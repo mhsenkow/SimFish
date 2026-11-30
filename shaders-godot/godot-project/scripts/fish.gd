@@ -629,6 +629,10 @@ var _eye_shine_t: float = 0.0
 var _column_scatter_t: float = 0.0
 var _eye_shine_on: bool = false
 var _sick_sheen: bool = false
+var _painting_fin_tip: bool = false
+var _fin_heal: float = 0.0
+var _fin_nip_wait: float = 0.0
+var _fin_nipped: Array = []
 var _dreaming: bool = false
 var _dream_note_logged: bool = false
 var _sleep_nook: Vector3 = Vector3.ZERO
@@ -3766,9 +3770,9 @@ func _build_body() -> void:
 			_add_tail_fin_voxel(
 				Vector3(0, v * (-1.1 * fl * tf), v * (1.7 * fl)),
 				Vector3(v * 0.12, v * (0.5 * fl), v * (0.7 * fl)), mat_tail)
-		3:  # square paddle
-			_add_tail_fin_voxel(Vector3(0, 0, v * (0.95 * fl)),
-				Vector3(v * 0.15, v * 1.0, v * (0.7 * fl)), mat_tail)
+		3:  # square paddle — short and tall, so it is not a lance
+			_add_tail_fin_voxel(Vector3(0, 0, v * (0.5 * fl)),
+				Vector3(v * 0.16, v * 1.55, v * (0.38 * fl)), mat_tail)
 		4:  # lunate / crescent — fast pelagic cruisers (tuna, jacks)
 			# Stiff narrow crescent: long swept tips top + bottom, pinched
 			# centre. tail_fork_depth widens the spread of the tips.
@@ -3785,11 +3789,11 @@ func _build_body() -> void:
 				Vector3(v * 0.15, v * 0.7, v * (0.6 * fl)), mat_tail)
 			_add_tail_fin_voxel(Vector3(0, 0, v * (1.5 * fl)),
 				Vector3(v * 0.12, v * 0.32, v * (0.55 * fl)), mat_tail)
-			_add_tail_fin_voxel(Vector3(0, 0, v * (2.0 * fl)),
-				Vector3(v * 0.1, v * 0.12, v * (0.45 * fl)), mat_tail)
-		_:  # 0 = forked (default)
+			_add_tail_fin_voxel(Vector3(0, 0, v * (2.55 * fl)),
+				Vector3(v * 0.08, v * 0.07, v * (0.38 * fl)), mat_tail)
+		_:  # 0 = forked (default) — open notch, tips apart
 			for fork_i in 3:
-				var fork_y: float = lerpf(0.18, 1.05, float(fork_i) / 2.0) * tf
+				var fork_y: float = lerpf(0.55, 1.3, float(fork_i) / 2.0) * tf
 				var fork_z: float = lerpf(0.75, 1.35, float(fork_i) / 2.0) * fl
 				_add_tail_fin_voxel(Vector3(0, v * fork_y, v * fork_z),
 					Vector3(v * 0.10, v * 0.22, v * (0.38 + 0.08 * float(fork_i))), mat_tail)
@@ -3946,8 +3950,10 @@ func _refresh_host_tint() -> void:
 
 
 func _add_tail_fin_voxel(pos: Vector3, size_v: Vector3, mat: Material) -> void:
+	_painting_fin_tip = pos.z > adult_voxel_scale * 1.15
 	_add_connected_fin_voxel(_tail_pivot, pos, size_v, mat,
 		Vector3(0, 0, adult_voxel_scale * 0.4))
+	_painting_fin_tip = false
 
 
 func _add_dorsal_fin_voxel(pos: Vector3, size_v: Vector3, mat: Material) -> void:
@@ -4075,6 +4081,8 @@ func _add_voxel_to(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -
 		var tagged: VoxelBatch.Handle = _voxel_builder.handles[_voxel_builder.handles.size() - 1]
 		if tagged != null:
 			tagged.set_meta("lod_role", _lod_paint_role)
+			if _painting_fin_tip:
+				tagged.set_meta("fin_tip", true)
 
 
 func _rides_the_bed() -> bool:
@@ -4593,6 +4601,51 @@ func _push_wave_phase() -> void:
 # (voxel_fauna_mm.gdshader, INSTANCE_CUSTOM.a). The ripple used to run on
 # global TIME for every fish, including sleeping and dead ones. Quantised,
 # with hysteresis, so a fish only re-uploads its voxels when the level moves.
+func note_fin_nip() -> void:
+	if _fin_heal > 0.0:
+		return
+	var hidden: int = 0
+	for child in _cached_meshes:
+		if hidden >= 3:
+			break
+		if not (child is VoxelBatch.Handle):
+			continue
+		var tip: VoxelBatch.Handle = child
+		if not tip.has_meta("fin_tip") or not tip.alive or not tip.visible:
+			continue
+		tip.set_color(tip.base_color.darkened(0.6))
+		tip.set_visible(false)
+		_fin_nipped.append(tip)
+		hidden += 1
+	if hidden > 0:
+		_fin_heal = 18.0
+
+
+func _tick_fin_damage(dt: float) -> void:
+	if _fin_heal > 0.0:
+		_fin_heal = maxf(0.0, _fin_heal - dt)
+		if _fin_heal <= 0.0:
+			for tip_v in _fin_nipped:
+				var tip_h: VoxelBatch.Handle = tip_v
+				if tip_h != null and tip_h.alive:
+					tip_h.set_color(tip_h.base_color)
+					tip_h.set_visible(true)
+			_fin_nipped.clear()
+		return
+	if spooked < 0.8 or sim == null:
+		return
+	_fin_nip_wait -= dt
+	if _fin_nip_wait > 0.0:
+		return
+	_fin_nip_wait = 0.7
+	for other in sim.fish:
+		if other == self or other == null or not is_instance_valid(other):
+			continue
+		if global_position.distance_squared_to((other as Node3D).global_position) < 0.7:
+			note_fin_nip()
+			return
+
+
 func _tick_sick_sheen() -> void:
 	var sick: bool = energy < 0.35 or stress > 0.75
 	if sick == _sick_sheen:
@@ -10013,6 +10066,7 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 	_update_motion_quiet()
 	_tick_eye_shine(dt)
 	_tick_sick_sheen()
+	_tick_fin_damage(dt)
 	_push_wave_phase()
 	_sanitize_posture_pivot(_bank_pivot)
 	_sanitize_posture_pivot(_tail_pivot)
