@@ -482,6 +482,7 @@ func _build_ui() -> void:
 	save.pressed.connect(_on_save)
 	# Actions only — Close is the header ×.
 	outer.add_child(PanelTheme.make_panel_footer(Callable(), save))
+	PanelTheme.arm_explore_sections(outer)
 	PanelTheme.fit_panel_content(outer)
 
 
@@ -1167,6 +1168,7 @@ func _fold_section(parent: Node, title: String) -> VBoxContainer:
 	var button := PanelTheme.make_secondary_button(title + " ▸")
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.toggle_mode = true
+	button.set_meta("explore_fold", true)
 	parent.add_child(button)
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 8)

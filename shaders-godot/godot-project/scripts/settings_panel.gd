@@ -951,6 +951,7 @@ func _build_ui() -> void:
 	apply.pressed.connect(_on_apply)
 	# Actions only — Close is the header ×.
 	outer.add_child(PanelTheme.make_panel_footer(Callable(), apply))
+	PanelTheme.arm_explore_sections(outer)
 	PanelTheme.fit_panel_content(outer)
 
 

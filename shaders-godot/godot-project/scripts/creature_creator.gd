@@ -449,6 +449,7 @@ func _rebuild_controls() -> void:
 		Kind.CORAL:   _build_coral_controls()
 		Kind.FLOATING: _build_floating_controls()
 		Kind.CLAM:    _build_clam_controls()
+	PanelTheme.arm_explore_sections.call_deferred(_controls_root)
 
 
 func _build_fish_controls() -> void:

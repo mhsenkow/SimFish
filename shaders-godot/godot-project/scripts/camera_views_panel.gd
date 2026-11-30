@@ -168,6 +168,7 @@ func _build_ui() -> void:
 	_fov_label.add_theme_color_override("font_color", PanelTheme.VALUE_FG)
 	PanelTheme.as_mono(_fov_label, PanelTheme.SIZE_BODY)
 	fov_row.add_child(_fov_label)
+	PanelTheme.arm_explore_sections(body)
 
 
 func _make_preset_btn(label: String, preset_id: String) -> Button:

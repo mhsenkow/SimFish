@@ -11566,12 +11566,11 @@ func _ensure_light_panel() -> void:
 	preset_row.add_child(_light_preset_option)
 	# Randomize button — picks a preset at random and jitters the values
 	# so successive presses still give variety.
-	var random_btn := Button.new()
-	random_btn.text = "🎲"
+	var random_btn: Button = preload("res://scripts/dice_button.gd").new()
 	random_btn.tooltip_text = tr("Randomize lighting (picks a preset and jitters its values)")
-	random_btn.custom_minimum_size = Vector2(36, 0)
-	random_btn.focus_mode = Control.FOCUS_NONE
-	random_btn.pressed.connect(_on_lighting_randomize_pressed)
+	random_btn.pressed.connect(func() -> void:
+		random_btn.call("roll_face")
+		_on_lighting_randomize_pressed())
 	preset_row.add_child(random_btn)
 
 	# Scroll body — every section gets added to `vbox` inside the scroll.
@@ -11913,6 +11912,7 @@ func _ensure_light_panel() -> void:
 	var hint := PanelTheme.make_description()
 	hint.text = tr("The aquarium lamp and daylight are separate. Drag the lamp or its pool in the tank to aim it; fixture shape is in Settings.")
 	vbox.add_child(hint)
+	PanelTheme.arm_explore_sections(outer)
 	_pull_light_panel_values()
 
 
@@ -12130,6 +12130,7 @@ func _add_light_section(parent: Node, label_text: String) -> void:
 	hdr.text = label_text
 	hdr.add_theme_font_size_override("font_size", 11)
 	hdr.add_theme_color_override("font_color", Color(0.72, 0.78, 0.85, 0.85))
+	hdr.set_meta("explore_section", true)
 	parent.add_child(hdr)
 	parent.add_child(PanelTheme.make_rule())
 

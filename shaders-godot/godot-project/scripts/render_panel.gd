@@ -363,6 +363,7 @@ func _build_ui() -> void:
 	apply.pressed.connect(_on_apply)
 	# Actions only (primary rightmost) — Close is the header ×.
 	outer.add_child(PanelTheme.make_panel_footer(Callable(), apply, [save_btn]))
+	PanelTheme.arm_explore_sections(outer)
 	PanelTheme.fit_panel_content(outer)
 
 
@@ -875,6 +876,7 @@ func _make_fold_section(parent: VBoxContainer, title: String, start_open: bool) 
 	header.add_theme_stylebox_override("normal", header_normal)
 	header.add_theme_stylebox_override("hover", header_hover)
 	header.add_theme_stylebox_override("pressed", header_hover)
+	header.set_meta("explore_fold", true)
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 6)
 	body.visible = start_open

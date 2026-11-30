@@ -9,6 +9,8 @@
 class_name PanelTheme
 extends RefCounted
 
+const _DiceButton := preload("res://scripts/dice_button.gd")
+
 
 # ---- Color tokens ------------------------------------------------------------
 
@@ -1090,7 +1092,151 @@ static func make_section(text: String) -> Label:
 	l.text = text.to_upper()
 	l.add_theme_font_size_override("font_size", scaled_size(SIZE_CAPTION))
 	l.add_theme_color_override("font_color", SECTION_FG)
+	l.set_meta("explore_section", true)
 	return l
+
+
+# Put a die on every section header that owns at least four controls.
+# Pressing it rolls a new face and a new combination of those controls.
+static func arm_explore_sections(root: Node) -> void:
+	if root == null:
+		return
+	_arm_explore_container(root)
+
+
+static func _arm_explore_container(node: Node) -> void:
+	var i := 0
+	while i < node.get_child_count():
+		var child := node.get_child(i)
+		if _explore_has_dice(child):
+			i += 1
+			continue
+		if _is_explore_header(child):
+			_install_explore_dice(child)
+			i += 1
+			continue
+		if child.get_child_count() > 0:
+			_arm_explore_container(child)
+		i += 1
+
+
+static func _is_explore_header(node: Node) -> bool:
+	return node.has_meta("explore_section") or node.has_meta("explore_fold")
+
+
+static func _explore_has_dice(node: Node) -> bool:
+	for child in node.get_children():
+		if String(child.name) == "ExploreDice":
+			return true
+	return false
+
+
+static func _install_explore_dice(header: Node) -> void:
+	if _targets_after(header).size() < 4:
+		return
+	var parent := header.get_parent()
+	if parent == null:
+		return
+	var idx := header.get_index()
+	var fold := header.has_meta("explore_fold")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.set_meta("explore_fold" if fold else "explore_section", true)
+	parent.add_child(row)
+	parent.move_child(row, idx)
+	parent.remove_child(header)
+	if header is Control:
+		(header as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(header)
+	var dice: Button = _DiceButton.new()
+	dice.name = "ExploreDice"
+	row.add_child(dice)
+	dice.pressed.connect(func() -> void:
+		dice.call("roll_face")
+		_roll_controls(_targets_after(row)))
+
+
+static func _targets_after(header: Node) -> Array[Node]:
+	var found: Array[Node] = []
+	var parent := header.get_parent()
+	if parent == null:
+		return found
+	var start := header.get_index() + 1
+	if header.has_meta("explore_fold"):
+		if start < parent.get_child_count():
+			_collect_rollable(parent.get_child(start), found)
+		return found
+	var j := start
+	while j < parent.get_child_count():
+		var sib := parent.get_child(j)
+		if _is_explore_header(sib):
+			break
+		_collect_rollable(sib, found)
+		j += 1
+	return found
+
+
+static func _collect_rollable(node: Node, found: Array[Node]) -> void:
+	if _is_rollable(node):
+		found.append(node)
+		return
+	if _is_explore_header(node):
+		return
+	for child in node.get_children():
+		if _is_explore_header(child):
+			continue
+		_collect_rollable(child, found)
+
+
+static func _is_rollable(node: Node) -> bool:
+	return node is HSlider or node is CheckBox or node is OptionButton or node is ColorPickerButton
+
+
+static func _roll_controls(controls: Array[Node]) -> void:
+	for node in controls:
+		if not node is Control:
+			continue
+		if node is HSlider:
+			var slider := node as HSlider
+			if not slider.editable:
+				continue
+			slider.value = _rolled_slider_value(slider)
+		elif node is CheckBox:
+			var box := node as CheckBox
+			if box.disabled:
+				continue
+			var nxt := randf() < 0.5
+			if nxt == box.button_pressed:
+				nxt = not nxt
+			box.button_pressed = nxt
+		elif node is OptionButton:
+			var opt := node as OptionButton
+			if opt.disabled or opt.item_count < 2:
+				continue
+			var idx: int = randi() % opt.item_count
+			if idx == opt.selected:
+				idx = (idx + 1) % opt.item_count
+			opt.select(idx)
+			opt.item_selected.emit(idx)
+		elif node is ColorPickerButton:
+			var picker := node as ColorPickerButton
+			if picker.disabled:
+				continue
+			var color := Color.from_hsv(randf(), randf_range(0.35, 0.9), randf_range(0.4, 0.95))
+			picker.color = color
+			picker.color_changed.emit(color)
+
+
+static func _rolled_slider_value(slider: HSlider) -> float:
+	var raw := randf_range(slider.min_value, slider.max_value)
+	if slider.step > 0.0:
+		var steps: float = round((raw - slider.min_value) / slider.step)
+		raw = slider.min_value + steps * slider.step
+	raw = clampf(raw, slider.min_value, slider.max_value)
+	if is_equal_approx(raw, slider.value) and slider.step > 0.0:
+		var bump := slider.step if randf() < 0.5 else -slider.step
+		raw = clampf(slider.value + bump, slider.min_value, slider.max_value)
+	return raw
 
 
 # Description line under a dropdown. Wraps automatically; reads as
