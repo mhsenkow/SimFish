@@ -11,14 +11,14 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 ### 5.1 `ink` — sumi-e ink wash
 
 - [x] **0401 [P1 M] Create `shaders/look_ink.gdshader`.** Convert to luma, map through five ink dilutions (`ink_steps`), output a warm black on rice paper (`paper_kind = 3`). Register `ink` with `palette_policy = "limited"`.
-- [ ] **0402 [P1 S] One accent colour.** Keep chroma only where the fauna weight is high and saturation exceeds 0.6, mapped to a single vermilion `ink_accent`. Everything else is ink.
-- [ ] **0403 [P2 S] Brush line from edges.** Draw `sobel_luma` edges as strokes whose width follows edge strength (1–4 px) and whose alpha breaks up with paper height (dry brush).
-- [ ] **0404 [P2 S] Empty water.** Water weight above 0.5 with low detail goes to bare paper. Only depth gradients and the pigment field leave a mark.
-- [ ] **0405 [P2 S] Ink bleed from the pigment field.** Composite `pigment_tex` luma as pale grey wash so fish wakes read as ink in water.
-- [ ] **0406 [P2 S] Plants as single strokes.** Raise the plant wash radius and posterize to two tones so a leaf is one stroke with a dark tip.
-- [ ] **0407 [P2 S] Mist at distance.** Fade far hardscape toward paper using the room weight and luma so the scene has three depth planes.
+- [x] **0402 [P1 S] One accent colour.** Keep chroma only where the fauna weight is high and saturation exceeds 0.6, mapped to a single vermilion `ink_accent`. Everything else is ink.
+- [x] **0403 [P2 S] Brush line from edges.** Draw `sobel_luma` edges as strokes whose width follows edge strength (1–4 px) and whose alpha breaks up with paper height (dry brush).
+- [x] **0404 [P2 S] Empty water.** Water weight above 0.5 with low detail goes to bare paper. Only depth gradients and the pigment field leave a mark.
+- [x] **0405 [P2 S] Ink bleed from the pigment field.** Composite `pigment_tex` luma as pale grey wash so fish wakes read as ink in water.
+- [x] **0406 [P2 S] Plants as single strokes.** Raise the plant wash radius and posterize to two tones so a leaf is one stroke with a dark tip.
+- [x] **0407 [P2 S] Mist at distance.** Fade far hardscape toward paper using the room weight and luma so the scene has three depth planes.
 - [ ] **0408 [P3 S] Seal mark.** In photo mode, stamp a small red square seal with the tank's initials in the lower right, drawn in the finish pass.
-- [ ] **0409 [P3 S] Night is inverted.** At night, optional `ink_night_invert` paints pale ink on dark indigo paper.
+- [x] **0409 [P3 S] Night is inverted.** At night, optional `ink_night_invert` paints pale ink on dark indigo paper.
 - [ ] **0410 [P3 S] Style rule and baseline.** Add an "Ink" rule block to the style guide (five greys, one accent, most of the sheet empty) and a baseline row.
 
 ### 5.2 `gouache` — flat opaque paint

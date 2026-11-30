@@ -118,7 +118,7 @@ const LOOKS: Dictionary = {
 		"filter": "linear",
 		"palette_policy": "free",
 		"min_internal": Vector2i(512, 288),
-		"uses_pigment_field": false,
+		"uses_pigment_field": true,
 		"uses_finish_pass": true,
 		"supports_potato": true,
 		"flatten": 0.6,
@@ -126,6 +126,7 @@ const LOOKS: Dictionary = {
 		"params": [
 			{"key": "strength", "label": "Strength", "min": 0.0, "max": 1.0, "default": 0.85, "step": 0.05},
 			{"key": "paper_kind", "label": "Paper kind", "min": 0.0, "max": 3.0, "default": 3.0, "step": 1.0},
+			{"key": "ink_night_invert", "label": "Night invert", "min": 0.0, "max": 1.0, "default": 1.0, "step": 1.0},
 		],
 	},
 	"gouache": {
