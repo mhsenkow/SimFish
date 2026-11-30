@@ -28,6 +28,7 @@ var _solid_tick: int = 0
 var _solid_generation: int = 0
 var _tier: int = 0
 var _pending_clear: int = 0
+var _steps_taken: int = 0
 
 
 func _ready() -> void:
@@ -113,6 +114,10 @@ func solid_generation() -> int:
 	return _solid_generation
 
 
+func steps_taken() -> int:
+	return _steps_taken
+
+
 # Classify the world frame into a 64×36 solid mask. The first call writes
 # immediately; later calls rewrite every SOLID_EVERY frames.
 func note_source(frame_tex: Texture2D) -> void:
@@ -167,6 +172,7 @@ func _advance(flow_tex: Texture2D, step_dt: float) -> void:
 		_push_stamps(write_mat)
 	write_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_read_a = not _read_a
+	_steps_taken += 1
 
 
 func _set_maccormack() -> void:
