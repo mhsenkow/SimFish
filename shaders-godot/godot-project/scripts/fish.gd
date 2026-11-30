@@ -8313,6 +8313,7 @@ func start_dying() -> void:
 	# a fish that's been stuck in dying state for too long (e.g. if
 	# _process is getting starved or dt is being suppressed somehow).
 	_dying_wall_start_unix = int(Time.get_unix_time_from_system())
+	_prepare_farewell_color()
 	# Stop all forward motion + steering targets so the brain's last
 	# commanded velocity doesn't keep the corpse swimming.
 	target_velocity = Vector3.ZERO
@@ -8320,6 +8321,34 @@ func start_dying() -> void:
 	burst_remaining = 0.0
 	# A corpse doesn't ripple.
 	_update_motion_quiet()
+
+
+var _farewell_mat: ShaderMaterial = null
+var _farewell_color: Color = Color.WHITE
+
+
+func _prepare_farewell_color() -> void:
+	if _bank_pivot == null or _farewell_mat != null:
+		return
+	var meshes: Array = _bank_pivot.find_children("*", "MeshInstance3D", true, false)
+	if meshes.is_empty():
+		return
+	var mi: MeshInstance3D = meshes[0]
+	if not (mi.material_override is ShaderMaterial):
+		return
+	_farewell_mat = (mi.material_override as ShaderMaterial).duplicate()
+	mi.material_override = _farewell_mat
+	var alb: Variant = _farewell_mat.get_shader_parameter("albedo")
+	_farewell_color = alb if alb is Color else Color(0.62, 0.55, 0.42)
+
+
+func _fade_farewell_color(progress: float) -> void:
+	if _farewell_mat == null:
+		_prepare_farewell_color()
+	if _farewell_mat == null:
+		return
+	_farewell_mat.set_shader_parameter("albedo",
+		_farewell_color.lerp(Color(0.42, 0.42, 0.46), progress))
 
 
 # Death pose: tilts onto its side, drifts slowly downward, shrinks toward
@@ -8347,6 +8376,7 @@ func _animate_death(dt: float) -> void:
 	var dt_use: float = maxf(dt, 0.001)
 	_dying_timer = maxf(0.0, _dying_timer - dt_use)
 	var progress: float = clampf(1.0 - (_dying_timer / DEATH_DURATION), 0.0, 1.0)
+	_fade_farewell_color(progress)
 	# Tilt: rotate onto right flank over the first ~30% of the death
 	# duration. Real fish flip belly-up or onto a flank when they die; the
 	# bank pivot already exists so we just push its z-rotation to PI/2.

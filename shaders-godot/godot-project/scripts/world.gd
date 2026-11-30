@@ -10158,6 +10158,35 @@ func restore_floaters(arr: Variant) -> void:
 			fp.age_s = float(d.age_s)
 
 
+func spawn_moment_ring(pos: Vector3) -> void:
+	for i in 8:
+		var mote := MeshInstance3D.new()
+		mote.mesh = VoxelMat.get_box(Vector3(0.04, 0.04, 0.04))
+		mote.material_override = VoxelMat.make(Color(0.95, 0.92, 0.78))
+		add_child(mote)
+		var ang: float = float(i) / 8.0 * TAU
+		mote.global_position = pos + Vector3(cos(ang) * 0.18, 0.05, sin(ang) * 0.18)
+		var tw := mote.create_tween()
+		tw.tween_property(mote, "position", mote.position + Vector3(cos(ang) * 0.35, 0.2, sin(ang) * 0.35), 1.1)
+		tw.tween_callback(mote.queue_free)
+
+
+func spawn_night_visitor() -> void:
+	var mote := MeshInstance3D.new()
+	mote.mesh = VoxelMat.get_box(Vector3(0.05, 0.04, 0.08))
+	mote.material_override = VoxelMat.make(Color(0.95, 0.86, 0.35))
+	add_child(mote)
+	var y: float = WATER_HEIGHT + 0.8
+	mote.position = Vector3(-TANK_HALF_W - 0.4, y, 0.2)
+	var tw := mote.create_tween()
+	tw.tween_property(mote, "position", Vector3(TANK_HALF_W + 0.6, y + 0.3, -0.4), 6.0)
+	tw.tween_callback(mote.queue_free)
+
+
+func clear_a_little() -> void:
+	_water_fresh_t = maxf(_water_fresh_t, 18.0)
+
+
 func spawn_jump_splash(pos: Vector3) -> void:
 	var surf := Vector3(pos.x, WATER_HEIGHT - 0.02, pos.z)
 	var splash_audio := _tank_audio()

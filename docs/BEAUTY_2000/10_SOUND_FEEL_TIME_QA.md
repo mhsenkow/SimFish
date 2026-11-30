@@ -99,16 +99,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 19.8 Moments
 
-- [ ] **1871 [P1 S] First light.** The first dawn in a new tank: slower sunrise, a held chord, one toast.
-- [ ] **1872 [P2 S] First birth.** Camera eases toward the fry, soft ring of motes (0884), birth motif.
-- [ ] **1873 [P2 S] First flower.** A short hold on the flower with a growth sparkle.
-- [ ] **1874 [P2 S] Balanced tank.** When the tank first reaches stable chemistry, the water clears visibly and a quiet chime plays.
-- [ ] **1875 [P2 S] Farewell.** A death is marked with a slow fade of the fish's colour and a chronicle entry; no pop-up.
-- [ ] **1876 [P2 S] Milestones.** Day 7, 30, 100, 365: a single unobtrusive toast and an album prompt.
-- [ ] **1877 [P3 S] Rare visitor.** Very rarely a firefly or moth drifts past the tank in the room at night.
-- [ ] **1878 [P3 S] Perfect moment.** When composition, light and a fish align (school in a ray at golden hour), offer a "take photo" hint once.
-- [ ] **1879 [P3 S] Return.** After time away, the away recap opens with a before/after pair.
-- [ ] **1880 [P3 S] Moments toggle.** A setting to turn camera moves for moments off.
+- [x] **1871 [P1 S] First light.** The first dawn in a new tank: slower sunrise, a held chord, one toast.
+- [x] **1872 [P2 S] First birth.** Camera eases toward the fry, soft ring of motes (0884), birth motif.
+- [x] **1873 [P2 S] First flower.** A short hold on the flower with a growth sparkle.
+- [x] **1874 [P2 S] Balanced tank.** When the tank first reaches stable chemistry, the water clears visibly and a quiet chime plays.
+- [x] **1875 [P2 S] Farewell.** A death is marked with a slow fade of the fish's colour and a chronicle entry; no pop-up.
+- [x] **1876 [P2 S] Milestones.** Day 7, 30, 100, 365: a single unobtrusive toast and an album prompt.
+- [x] **1877 [P3 S] Rare visitor.** Very rarely a firefly or moth drifts past the tank in the room at night.
+- [x] **1878 [P3 S] Perfect moment.** When composition, light and a fish align (school in a ray at golden hour), offer a "take photo" hint once.
+- [x] **1879 [P3 S] Return.** After time away, the away recap opens with a before/after pair.
+- [x] **1880 [P3 S] Moments toggle.** A setting to turn camera moves for moments off.
 
 ### 19.9 Being recognised
 

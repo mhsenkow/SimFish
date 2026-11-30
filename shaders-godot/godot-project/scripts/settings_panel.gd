@@ -640,6 +640,14 @@ func _build_ui() -> void:
 		TankConfig.request_save_to_disk())
 	stir_drag.button_pressed = bool(TankConfig.stir_with_drag)
 	vbox_adv.add_child(stir_drag)
+	var moments_cam := CheckBox.new()
+	moments_cam.text = tr("Moment camera")
+	moments_cam.tooltip_text = tr("The first dawn, the first fry, and the first flower may ease the camera. The tour still has its own switch.")
+	moments_cam.toggled.connect(func(v: bool):
+		TankConfig.moments_camera = v
+		TankConfig.request_save_to_disk())
+	moments_cam.button_pressed = bool(TankConfig.moments_camera)
+	vbox_adv.add_child(moments_cam)
 	_quiet_magic_check = CheckBox.new()
 	_quiet_magic_check.text = tr("Quiet magic (glimmer, glitter, petals)")
 	_quiet_magic_check.tooltip_text = tr("Small sparks at golden hour, when a school turns, and when fry are born. Stays off if reduced motion is on.")

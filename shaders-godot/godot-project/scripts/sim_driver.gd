@@ -15,6 +15,7 @@ extends Node
 class_name SimDriver
 
 const GuardianFish = preload("res://scripts/guardian_fish.gd")
+const _Moments = preload("res://scripts/tank_moments.gd")
 const GuardianMind = preload("res://scripts/guardian_mind.gd")
 const GuardianJournal = preload("res://scripts/guardian_journal.gd")
 const FishJournal = preload("res://scripts/fish_journal.gd")
@@ -1555,6 +1556,7 @@ func _tick_long_arc(dt: float) -> void:
 		tank_legacy["peak_shrimp"] = maxi(int(tank_legacy.get("peak_shrimp", 0)), shrimp.size())
 		tank_legacy["peak_biomass"] = maxi(int(tank_legacy.get("peak_biomass", 0)), total_plant_biomass)
 		_check_maturation_milestones()
+		_note_calendar_moments()
 
 
 # Gentle care nudges (#91/#92): when the tank drifts toward imbalance, surface
@@ -5190,6 +5192,8 @@ func _tick(dt: float) -> void:
 						actor.is_guardian = false
 						call_deferred("_ensure_guardian")
 					actor.start_dying()
+					var who: String = String(actor.get("fish_name")) if actor.get("fish_name") != null else ""
+					log_story_event(_Moments.farewell_line(who))
 				else:
 					# Fallback for entities without a death animation (snails,
 					# etc.) — old behavior: spawn waste + free immediately.
@@ -5539,6 +5543,7 @@ func _release_livebearer_fry(mother: Fish, brood_genome: Dictionary) -> void:
 		register_fish(fry)
 		MindLexicon.inherit_from_parent(fry, mother)
 		fry._reclamp_territory_to_tank()
+		_note_first_birth(fry)
 	# Mother's belly is empty: extra exhaustion + small recovery cooldown.
 	mother.energy = maxf(0.0, mother.energy - 0.20)
 	_play_ambient_event("birth", -1.0, _node_species(mother))
@@ -5577,6 +5582,7 @@ func _release_brooded_fry(mother: Fish, brood_genome: Dictionary, count: int) ->
 		register_fish(fry)
 		MindLexicon.inherit_from_parent(fry, mother)
 		fry._reclamp_territory_to_tank()
+		_note_first_birth(fry)
 	# Mother bottoms out — caring for a brood is expensive.
 	mother.energy = maxf(0.0, mother.energy - 0.25)
 	mother.stress = clampf(mother.stress * 0.5, 0.0, 0.5)
@@ -5621,6 +5627,7 @@ func _lay_eggs(a: Fish, b: Fish) -> void:
 			fry.begin_fry_spawn(mother.global_position.y, mother.heading)
 			register_fish(fry)
 			fry._reclamp_territory_to_tank()
+			_note_first_birth(fry)
 		# Mother's belly is empty: extra exhaustion + small recovery cooldown.
 		mother.energy = maxf(0.0, mother.energy - 0.20)
 		_play_ambient_event("birth", -1.0, _node_species(mother))
@@ -5761,6 +5768,7 @@ func _hatch(e: FishEgg) -> void:
 	if mc != null and mc.has_method("on_life_event"):
 		mc.on_life_event(fry.get_instance_id())
 	_play_ambient_event("birth", -1.0, _node_species(e))
+	_note_first_birth(fry)
 	if not _logged_first_hatch:
 		_logged_first_hatch = true
 		log_story_event("First fry hatched — a baby %s entered the tank." % e.species)
@@ -5874,6 +5882,74 @@ func _push_swim_activity() -> void:
 # engine supports the richer path (young deaths read higher/unresolved, old
 # deaths resolve to the tonic; starvation/hypoxia bend the chord). Falls back
 # to the plain death event on older audio builds.
+func _moment_cfg() -> Node:
+	return get_node_or_null("/root/TankConfig")
+
+
+func _note_first_birth(fry: Node) -> void:
+	var cfg := _moment_cfg()
+	if cfg == null or fry == null:
+		return
+	var flags: String = String(cfg.get("moment_flags"))
+	if _Moments.has_flag(flags, "first_birth"):
+		return
+	cfg.set("moment_flags", _Moments.add_flag(flags, "first_birth"))
+	var host: Node = get_parent()
+	if host != null and host.has_method("spawn_moment_ring"):
+		host.spawn_moment_ring(fry.global_position)
+	var main: Node = host.get_parent() if host != null else null
+	if main != null and bool(cfg.get("moments_camera")) and main.has_method("follow_creature"):
+		main.follow_creature(fry)
+
+
+func note_first_flower(plant: Node) -> void:
+	var cfg := _moment_cfg()
+	if cfg == null or plant == null:
+		return
+	var flags: String = String(cfg.get("moment_flags"))
+	if _Moments.has_flag(flags, "first_flower"):
+		return
+	cfg.set("moment_flags", _Moments.add_flag(flags, "first_flower"))
+	var host: Node = get_parent()
+	if host != null and host.has_method("spawn_moment_ring"):
+		host.spawn_moment_ring(plant.global_position)
+	var main: Node = host.get_parent() if host != null else null
+	if main != null and bool(cfg.get("moments_camera")) and main.has_method("follow_creature"):
+		main.follow_creature(plant)
+
+
+func _note_calendar_moments() -> void:
+	var cfg := _moment_cfg()
+	if cfg == null:
+		return
+	var flags: String = String(cfg.get("moment_flags"))
+	var changed: bool = false
+	var day: int = int(sim_day())
+	var due: int = _Moments.due_milestone(day, flags)
+	if due > 0:
+		flags = _Moments.add_flag(flags, "day_%d" % due)
+		changed = true
+		log_story_event(_Moments.album_line(due))
+		var main: Node = get_parent().get_parent() if get_parent() != null else null
+		if main != null and main.has_method("_push_notification"):
+			main._push_notification("story", "info", "Day %d" % due, _Moments.album_line(due), true)
+	if not _Moments.has_flag(flags, "balanced") and water_chemistry != null \
+			and water_chemistry.cycle_phase >= WaterChemistry.CyclePhase.ESTABLISHED:
+		flags = _Moments.add_flag(flags, "balanced")
+		changed = true
+		var host: Node = get_parent()
+		if host != null and host.has_method("clear_a_little"):
+			host.clear_a_little()
+		var audio := _ambient_audio()
+		if audio != null and audio.has_method("play_bell_pluck"):
+			audio.play_bell_pluck(392.0, 0.03, 1.2)
+		log_story_event("The water cleared. The tank is holding itself.")
+	if changed:
+		cfg.set("moment_flags", flags)
+		if cfg.has_method("request_save_to_disk"):
+			cfg.request_save_to_disk()
+
+
 func _play_ambient_death(node: Node, cause: String = "") -> void:
 	var audio := _ambient_audio()
 	if audio == null:

@@ -33,6 +33,7 @@ const _QuantizeShader = preload("res://shaders/palette_quantize.gdshader")
 const _QuantizePotatoShader = preload("res://shaders/palette_quantize_potato.gdshader")
 const _RenderLook := preload("res://scripts/render_look.gd")
 const _PigmentFieldScript := preload("res://scripts/pigment_field.gd")
+const _Moments = preload("res://scripts/tank_moments.gd")
 const _FlowScreenShader := preload("res://shaders/flow_screen.gdshader")
 const _FlowScreenCpu := preload("res://scripts/flow_screen_cpu.gd")
 
@@ -1988,6 +1989,71 @@ func _ensure_look_signal(cfg: Node) -> void:
 	_look_signal_hooked = true
 
 
+var _moment_wait: float = 1.5
+
+
+func _tick_moments(dt: float) -> void:
+	_moment_wait -= dt
+	if _moment_wait > 0.0 or _sim == null:
+		return
+	_moment_wait = 2.2
+	var cfg := _cfg()
+	if cfg == null:
+		return
+	var flags: String = String(cfg.get("moment_flags"))
+	var next_flags: String = flags
+	var age_days: float = float(_sim.get("tank_age_s")) / 864.0 if _sim.get("tank_age_s") != null else 0.0
+	var phase: float = fposmod(float(_sim.day_phase), 1.0) if _sim.get("day_phase") != null else 0.25
+	if _Moments.first_dawn(age_days, phase, flags):
+		next_flags = _Moments.add_flag(next_flags, "first_dawn")
+		if world != null and world.has_method("ramp_opening_lights"):
+			world.ramp_opening_lights(8.0)
+		var dawn_audio := get_node_or_null("AmbientAudio")
+		if dawn_audio != null and dawn_audio.has_method("play_bell_pluck"):
+			dawn_audio.play_bell_pluck(220.0, 0.035, 1.6)
+			dawn_audio.play_bell_pluck(330.0, 0.028, 1.9)
+		_push_notification("story", "info", "First light", "The tank has its first dawn.", true)
+	var night: float = 1.0 if (phase < 0.18 or phase > 0.78) else 0.0
+	if world != null and world.has_method("spawn_night_visitor") and _Moments.visitor_due(night, randf()):
+		world.spawn_night_visitor()
+	var dusk: float = clampf(1.0 - absf(phase - 0.5) / 0.12, 0.0, 1.0)
+	var school: int = 0
+	for f in _sim.fish:
+		if not is_instance_valid(f):
+			continue
+		var pat: String = String(f.get("swim_pattern"))
+		if pat == "school" or pat == "shoal" or float(f.get("schooling_strength")) > 0.4:
+			school += 1
+	if _Moments.perfect_moment(dusk, school, flags):
+		next_flags = _Moments.add_flag(next_flags, "photo_hint")
+		_push_notification("story", "info", "The light is right", "Take a photo.", true)
+	if next_flags != flags:
+		cfg.set("moment_flags", next_flags)
+		if cfg.has_method("request_save_to_disk"):
+			cfg.request_save_to_disk()
+
+
+func _remember_moment_before() -> void:
+	var cfg := _cfg()
+	if cfg == null or _sim == null:
+		return
+	var day: int = int(_sim.sim_day()) if _sim.has_method("sim_day") else 0
+	var n: int = _sim.fish.size() if _sim.get("fish") != null else 0
+	cfg.set("moment_before", "%d fish, day %d" % [n, day])
+	if cfg.has_method("request_save_to_disk"):
+		cfg.request_save_to_disk()
+
+
+func _moment_return_pair() -> String:
+	var cfg := _cfg()
+	if cfg == null or _sim == null:
+		return ""
+	var before: String = String(cfg.get("moment_before"))
+	var day: int = int(_sim.sim_day()) if _sim.has_method("sim_day") else 0
+	var n: int = _sim.fish.size() if _sim.get("fish") != null else 0
+	return _Moments.return_pair(before, "%d fish, day %d" % [n, day])
+
+
 func _sync_listen_mix() -> void:
 	var audio := get_node_or_null("AmbientAudio")
 	if audio == null or not audio.has_method("set_listen_underwater"):
@@ -2956,6 +3022,7 @@ func _process(dt: float) -> void:
 			set_cinema_mode(true, true)
 		elif AccessibilityRuntime.allow_auto_orbit(true):
 			_auto_orbit = true
+	_tick_moments(dt)
 	_sync_listen_mix()
 
 	_sync_rail_toggles()
@@ -5856,6 +5923,10 @@ func _present_guardian_toast(title: String, body: String, severity: String,
 		return
 	_guardian_recap_toast_body = null
 	_guardian_recap_toast = null
+	if track_recap:
+		var pair: String = _moment_return_pair()
+		if pair != "":
+			body = body + "\n" + pair
 	_push_notification("guardian", severity, title, body, important)
 	if not track_recap:
 		return
@@ -14207,6 +14278,7 @@ func _sync_day_clock() -> void:
 # transitions back to the tank picker. Also bound to Android's back button
 # via NOTIFICATION_WM_GO_BACK_REQUEST in _notification.
 func _on_back_to_menu() -> void:
+	_remember_moment_before()
 	if _save_restored:
 		await _save_active_tank_with_thumbnail()
 	_haptic(15)

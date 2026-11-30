@@ -4558,6 +4558,8 @@ func _begin_flowering() -> void:
 	_create_flower_node()
 	_build_flower_stage_geometry()
 	_apply_sway_personality()
+	if first_flower and sim_gate != null and sim_gate.has_method("note_first_flower"):
+		sim_gate.note_first_flower(self)
 	if first_flower and sim_gate != null and sim_gate.has_method("emit_eco_event"):
 		var fl: String = common_name if common_name != "" else plant_name
 		if fl != "":
