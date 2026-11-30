@@ -11655,6 +11655,31 @@ func _ensure_light_panel() -> void:
 	_light_biolum_slider.value_changed.connect(_on_biolum_changed)
 	_attach_reset(_light_biolum_slider, "biolum_multiplier")
 
+	_add_light_section(vbox, tr("Water"))
+	var water_row := HFlowContainer.new()
+	water_row.add_theme_constant_override("h_separation", 6)
+	water_row.add_theme_constant_override("v_separation", 6)
+	vbox.add_child(water_row)
+	var clear_water := Button.new()
+	clear_water.text = tr("Current")
+	clear_water.tooltip_text = tr("Keep the tank's own water colour.")
+	clear_water.pressed.connect(_on_water_preset.bind(""))
+	water_row.add_child(clear_water)
+	for preset_id in WorldAtmosphere.WATER_PRESETS.keys():
+		var spec: Dictionary = WorldAtmosphere.WATER_PRESETS[preset_id]
+		var chip := HBoxContainer.new()
+		chip.add_theme_constant_override("separation", 4)
+		var swatch := ColorRect.new()
+		swatch.custom_minimum_size = Vector2(16, 16)
+		swatch.color = spec.get("swatch", Color.WHITE)
+		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.add_child(swatch)
+		var chip_btn := Button.new()
+		chip_btn.text = tr(String(spec.get("label", preset_id)))
+		chip_btn.pressed.connect(_on_water_preset.bind(String(preset_id)))
+		chip.add_child(chip_btn)
+		water_row.add_child(chip)
+
 	# Sun direction 2D pad. Click/drag inside the box to set yaw (X axis) and
 	# pitch (Y axis). The pad mirrors cfg.light_yaw + cfg.light_pitch and
 	# replaces the two separate sliders that used to live in Settings.
@@ -12658,6 +12683,17 @@ func _on_ambient_floor_changed(v: float) -> void:
 	if is_instance_valid(_light_ambient_floor_value):
 		_light_ambient_floor_value.text = "%.2f" % v
 	_light_mark_custom()
+
+
+func _on_water_preset(id: String) -> void:
+	var cfg := _cfg()
+	if cfg == null:
+		return
+	cfg.set("water_preset", id)
+	if cfg.has_method("save_to_disk") and not bool(cfg.get("capture_mode")):
+		cfg.save_to_disk()
+	if world != null and world.has_method("flush_chemistry_visuals"):
+		world.flush_chemistry_visuals()
 
 
 func _on_biolum_changed(v: float) -> void:

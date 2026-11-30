@@ -10,16 +10,16 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 
 ### 7.1 Water character presets
 
-- [ ] **0601 [P1 M] Named water presets.** `TankConfig.WATER_PRESETS`: bundles of `shallow_color`, `deep_color`, `tint_strength`, `depth_absorption`, `aerial_haze`, `turbidity_haze`, `tannin_depth_ramp`. First five: `crystal`, `tea`, `emerald`, `jade_milk`, `moonpool`. Applied through `WorldAtmosphere.apply_water_shader`.
-- [ ] **0602 [P1 S] Water preset picker.** A row of swatch chips in the light panel (built in `main.gd`) that applies a preset and saves it under `water/preset`.
-- [ ] **0603 [P2 S] Preset follows chemistry.** The preset sets the *clean* colour. Tannin, bloom and turbidity from the sim still layer on top; check `tea` on a tank with no botanicals looks intentional.
-- [ ] **0604 [P2 S] `spring`.** A preset with very low absorption and a faint blue-green deep colour, for iwagumi tanks.
-- [ ] **0605 [P2 S] `peat`.** Deep amber with strong `tannin_depth_ramp`, for `blackwater_biotope`.
-- [ ] **0606 [P2 S] `lagoon`.** Turquoise shallow, cobalt deep, for `reef` and `nano_reef`.
-- [ ] **0607 [P2 S] `glacier`.** Pale cyan with raised `aerial_haze`, pairs with `hillstream_creek`.
+- [x] **0601 [P1 M] Named water presets.** `TankConfig.WATER_PRESETS`: bundles of `shallow_color`, `deep_color`, `tint_strength`, `depth_absorption`, `aerial_haze`, `turbidity_haze`, `tannin_depth_ramp`. First five: `crystal`, `tea`, `emerald`, `jade_milk`, `moonpool`. Applied through `WorldAtmosphere.apply_water_shader`.
+- [x] **0602 [P1 S] Water preset picker.** A row of swatch chips in the light panel (built in `main.gd`) that applies a preset and saves it under `water/preset`.
+- [x] **0603 [P2 S] Preset follows chemistry.** The preset sets the *clean* colour. Tannin, bloom and turbidity from the sim still layer on top; check `tea` on a tank with no botanicals looks intentional.
+- [x] **0604 [P2 S] `spring`.** A preset with very low absorption and a faint blue-green deep colour, for iwagumi tanks.
+- [x] **0605 [P2 S] `peat`.** Deep amber with strong `tannin_depth_ramp`, for `blackwater_biotope`.
+- [x] **0606 [P2 S] `lagoon`.** Turquoise shallow, cobalt deep, for `reef` and `nano_reef`.
+- [x] **0607 [P2 S] `glacier`.** Pale cyan with raised `aerial_haze`, pairs with `hillstream_creek`.
 - [ ] **0608 [P3 S] Custom water colour.** Two colour pickers (shallow, deep) that write a `custom` preset.
 - [ ] **0609 [P3 S] Scenario defaults.** Each `TANK_PRESETS` entry names a water preset.
-- [ ] **0610 [P3 S] Preset smoke.** Every preset key resolves and every colour has luma between 0.05 and 0.95.
+- [x] **0610 [P3 S] Preset smoke.** Every preset key resolves and every colour has luma between 0.05 and 0.95.
 
 ### 7.2 Depth and distance
 

@@ -12,6 +12,64 @@ const DEFAULTS: Dictionary = {
 	"sim_clock": true,
 }
 
+# BEAUTY_2000 #0601. Clean-water bundles. Chemistry still layers on top.
+const WATER_PRESETS: Dictionary = {
+	"crystal": {
+		"label": "Crystal", "swatch": Color(0.55, 0.78, 0.84),
+		"shallow_color": Color(0.62, 0.82, 0.86), "deep_color": Color(0.12, 0.38, 0.52),
+		"tint_strength": 0.05, "depth_absorption": 0.22, "aerial_haze": 0.16,
+		"turbidity_haze": 0.04, "tannin_depth_ramp": 0.0,
+	},
+	"tea": {
+		"label": "Tea", "swatch": Color(0.72, 0.48, 0.22),
+		"shallow_color": Color(0.72, 0.48, 0.22), "deep_color": Color(0.28, 0.12, 0.06),
+		"tint_strength": 0.28, "depth_absorption": 0.48, "aerial_haze": 0.30,
+		"turbidity_haze": 0.12, "tannin_depth_ramp": 0.45,
+	},
+	"emerald": {
+		"label": "Emerald", "swatch": Color(0.28, 0.62, 0.48),
+		"shallow_color": Color(0.28, 0.62, 0.48), "deep_color": Color(0.05, 0.24, 0.18),
+		"tint_strength": 0.18, "depth_absorption": 0.40, "aerial_haze": 0.26,
+		"turbidity_haze": 0.10, "tannin_depth_ramp": 0.08,
+	},
+	"jade_milk": {
+		"label": "Jade milk", "swatch": Color(0.70, 0.78, 0.62),
+		"shallow_color": Color(0.70, 0.78, 0.62), "deep_color": Color(0.42, 0.55, 0.40),
+		"tint_strength": 0.22, "depth_absorption": 0.36, "aerial_haze": 0.42,
+		"turbidity_haze": 0.34, "tannin_depth_ramp": 0.05,
+	},
+	"moonpool": {
+		"label": "Moonpool", "swatch": Color(0.45, 0.55, 0.72),
+		"shallow_color": Color(0.45, 0.55, 0.72), "deep_color": Color(0.08, 0.12, 0.32),
+		"tint_strength": 0.12, "depth_absorption": 0.44, "aerial_haze": 0.28,
+		"turbidity_haze": 0.06, "tannin_depth_ramp": 0.0,
+	},
+	"spring": {
+		"label": "Spring", "swatch": Color(0.62, 0.84, 0.78),
+		"shallow_color": Color(0.62, 0.84, 0.78), "deep_color": Color(0.35, 0.62, 0.58),
+		"tint_strength": 0.06, "depth_absorption": 0.12, "aerial_haze": 0.14,
+		"turbidity_haze": 0.03, "tannin_depth_ramp": 0.0,
+	},
+	"peat": {
+		"label": "Peat", "swatch": Color(0.55, 0.32, 0.14),
+		"shallow_color": Color(0.55, 0.32, 0.14), "deep_color": Color(0.22, 0.08, 0.05),
+		"tint_strength": 0.42, "depth_absorption": 0.70, "aerial_haze": 0.36,
+		"turbidity_haze": 0.16, "tannin_depth_ramp": 0.85,
+	},
+	"lagoon": {
+		"label": "Lagoon", "swatch": Color(0.35, 0.78, 0.74),
+		"shallow_color": Color(0.35, 0.78, 0.74), "deep_color": Color(0.08, 0.22, 0.55),
+		"tint_strength": 0.10, "depth_absorption": 0.30, "aerial_haze": 0.20,
+		"turbidity_haze": 0.05, "tannin_depth_ramp": 0.0,
+	},
+	"glacier": {
+		"label": "Glacier", "swatch": Color(0.72, 0.86, 0.90),
+		"shallow_color": Color(0.72, 0.86, 0.90), "deep_color": Color(0.45, 0.68, 0.78),
+		"tint_strength": 0.08, "depth_absorption": 0.18, "aerial_haze": 0.55,
+		"turbidity_haze": 0.08, "tannin_depth_ramp": 0.0,
+	},
+}
+
 
 static func atmosphere_profile(cfg: Node) -> Dictionary:
 	var out: Dictionary = DEFAULTS.duplicate()
@@ -192,6 +250,34 @@ static func apply_water_shader(mat: ShaderMaterial, column: Dictionary,
 	mat.set_shader_parameter("day_phase_offset", dn["day_phase_offset"])
 	# Always clear a previous cold preset when the tank warms again.
 	mat.set_shader_parameter("ice_lens", clampf(ice_lens, 0.0, 1.0))
+
+
+static func water_preset(cfg: Node) -> Dictionary:
+	if cfg == null:
+		return {}
+	var id := str(cfg.get("water_preset"))
+	if id.is_empty() or not WATER_PRESETS.has(id):
+		return {}
+	return WATER_PRESETS[id]
+
+
+static func clean_water_colors(cfg: Node, shallow: Color, deep: Color) -> Array:
+	var preset := water_preset(cfg)
+	if preset.is_empty():
+		return [shallow, deep]
+	return [preset["shallow_color"], preset["deep_color"]]
+
+
+static func apply_water_preset_bias(mat: ShaderMaterial, cfg: Node, column: Dictionary) -> void:
+	var preset := water_preset(cfg)
+	if preset.is_empty() or mat == null:
+		return
+	var chem := clampf(float(column.get("tint_strength", 0.0)), 0.0, 1.0)
+	mat.set_shader_parameter("tint_strength", lerpf(float(preset["tint_strength"]), float(mat.get_shader_parameter("tint_strength")), chem))
+	mat.set_shader_parameter("depth_absorption", lerpf(float(preset["depth_absorption"]), float(mat.get_shader_parameter("depth_absorption")), chem))
+	mat.set_shader_parameter("aerial_haze", lerpf(float(preset["aerial_haze"]), float(mat.get_shader_parameter("aerial_haze")), chem))
+	mat.set_shader_parameter("turbidity_haze", lerpf(float(preset["turbidity_haze"]), float(mat.get_shader_parameter("turbidity_haze")), chem))
+	mat.set_shader_parameter("tannin_depth_ramp", float(preset["tannin_depth_ramp"]) * (0.25 + chem))
 
 
 # Room clock: sim day-phase by default; wall time when preset sets sim_clock false.

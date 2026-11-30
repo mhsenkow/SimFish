@@ -674,9 +674,12 @@ func _refresh_atmosphere_caches(adt: float) -> void:
 	var bloom: float = float(sim.bloom_intensity)
 	var wc = sim.water_chemistry if sim.get("water_chemistry") != null else null
 	var atm: Dictionary = _cached_lighting.get("atmosphere", {})
+	var pair: Array = WorldAtmosphere.clean_water_colors(_cfg_node, C_WATER_SHALLOW, C_WATER_DEEP)
+	var shallow_c: Color = pair[0]
+	var deep_c: Color = pair[1]
 	var wc_fresh: Dictionary = WorldAtmosphere.water_column_bundle(
 		tannins, bloom, floater_coverage(), wc,
-		C_WATER_SHALLOW, C_WATER_DEEP, float(atm.get("tannin_affinity", 0.0)))
+		shallow_c, deep_c, float(atm.get("tannin_affinity", 0.0)))
 	for wk in wc_fresh:
 		_cached_water_column[wk] = wc_fresh[wk]
 	if tannins < 0.55:
@@ -916,6 +919,7 @@ func _process(dt: float) -> void:
 		var atm: Dictionary = ln_w.get("atmosphere", {})
 		var ice: float = WorldAtmosphere.ice_lens_uniform(ln_w, atm)
 		WorldAtmosphere.apply_water_shader(_water_material_ref, column, ln_w, ice)
+		WorldAtmosphere.apply_water_preset_bias(_water_material_ref, _cfg_node, column)
 		_tick_topdown_surface(sdt)
 		_apply_surface_dimples_to_water()
 		if _visuals != null and not _cached_water_column.is_empty():
@@ -8827,9 +8831,12 @@ func flush_chemistry_visuals() -> void:
 	var bloom: float = float(sim.bloom_intensity)
 	var wc = sim.water_chemistry if sim.get("water_chemistry") != null else null
 	var atm: Dictionary = _cached_lighting.get("atmosphere", {})
+	var pair: Array = WorldAtmosphere.clean_water_colors(_cfg_node, C_WATER_SHALLOW, C_WATER_DEEP)
+	var shallow_c: Color = pair[0]
+	var deep_c: Color = pair[1]
 	var wc_fresh: Dictionary = WorldAtmosphere.water_column_bundle(
 		tannins, bloom, floater_coverage(), wc,
-		C_WATER_SHALLOW, C_WATER_DEEP, float(atm.get("tannin_affinity", 0.0)))
+		shallow_c, deep_c, float(atm.get("tannin_affinity", 0.0)))
 	_cached_water_column = wc_fresh
 	# Nudge the 10 Hz cosmetic tick on the next _process frame (light/sky/etc.).
 	_ambient_accum = AMBIENT_VISUAL_INTERVAL
@@ -8839,6 +8846,7 @@ func flush_chemistry_visuals() -> void:
 		var atm2: Dictionary = ln_w.get("atmosphere", {})
 		var ice: float = WorldAtmosphere.ice_lens_uniform(ln_w, atm2)
 		WorldAtmosphere.apply_water_shader(_water_material_ref, column, ln_w, ice)
+		WorldAtmosphere.apply_water_preset_bias(_water_material_ref, _cfg_node, column)
 
 
 func restore_ambient(d: Variant) -> void:
