@@ -87,6 +87,7 @@ var _bleach_level: float = 0.0
 var _last_bleach_applied: float = 0.0
 var _bleach_event_band: int = -1
 var _bleach_recovery_logged: bool = false
+var _bleach_seen: float = 0.0
 # Tentacle / polyp extension state. 1.0 = corals actively feeding, fully
 # extended; 0.0 = retracted (stressed, bleached, or low-O2). Lerps toward
 # the target derived in tick() so the visual extension/retraction reads
@@ -1158,6 +1159,8 @@ func _apply_bleach_tint() -> void:
 	if _body_handles.is_empty() and _legacy_body_nodes.is_empty():
 		return
 	var b: float = clampf(_bleach_level, 0.0, 1.0)
+	var recovering: bool = b < _bleach_seen
+	_bleach_seen = b
 	var pale := Color(0.96, 0.92, 0.86)
 	var n_body: int = _body_handles.size()
 	for i in n_body:
@@ -1165,7 +1168,7 @@ func _apply_bleach_tint() -> void:
 		if not h.alive:
 			continue
 		var depth_w: float = clampf(float(i) / float(maxi(1, n_body - 1)), 0.0, 1.0)
-		var local_b: float = b * (0.45 + 0.55 * depth_w)
+		var local_b: float = b * smoothstep(0.1, 0.9, depth_w) if recovering else b * (0.45 + 0.55 * depth_w)
 		h.set_color(h.base_color.lerp(pale, local_b))
 	var n: int = _legacy_body_nodes.size()
 	for i in n:
@@ -1191,7 +1194,7 @@ func _apply_bleach_tint() -> void:
 		# Top quarter of voxels takes the full bleach hit; older base
 		# stays closer to its true color.
 		var depth_w: float = clampf(float(i) / float(maxi(1, n - 1)), 0.0, 1.0)
-		var local_b: float = b * (0.45 + 0.55 * depth_w)
+		var local_b: float = b * smoothstep(0.1, 0.9, depth_w) if recovering else b * (0.45 + 0.55 * depth_w)
 		var target: Color = orig.lerp(pale, local_b)
 		if not vx.has_meta("bleach_mat"):
 			var dup: ShaderMaterial = sm.duplicate() as ShaderMaterial

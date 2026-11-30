@@ -117,7 +117,7 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 - [x] **1283 [P2 S] Glow feeds bloom.** Fluorescing corals exceed the bloom threshold slightly at night.
 - [x] **1284 [P2 S] Fluorescent fish and inverts.** A few reef fish and the clam mantle pick up a weaker version.
 - [x] **1285 [P2 S] Bleaching.** `_apply_bleach_tint`: colour drains to white from the tips inward; `bleach_glow_dim` lowers fluorescence.
-- [ ] **1286 [P2 S] Recovery.** Colour returns from the base outward.
+- [x] **1286 [P2 S] Recovery.** Colour returns from the base outward.
 - [x] **1287 [P3 S] Dawn and dusk blues.** Reef tanks get a 10-minute blue-only period at each end of the day.
 - [x] **1288 [P3 S] Moonlight glow.** A faint glow under moonlight.
 - [x] **1289 [P3 S] Looks.** Under `lantern`, fluorescence is the main light source.

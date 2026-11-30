@@ -3377,11 +3377,11 @@ func _build_body() -> void:
 				var bw_c: float = seg_widths[i]
 				var bz_c: float = i * v
 				_add_voxel_to(_body_mid_pivot,
-					Vector3(0, v * (0.85 * back_arch + 0.25), bz_c),
-					Vector3(v * bw_c * 0.7, v * 0.6, v * 0.85), mat_top)
+					Vector3(0, v * (1.25 * back_arch + 0.25), bz_c),
+					Vector3(v * bw_c * 0.55, v * 0.9, v * 0.7), mat_top)
 				_add_voxel_to(_body_mid_pivot,
-					Vector3(0, -v * (0.85 * ventral_profile + 0.20), bz_c),
-					Vector3(v * bw_c * 0.7, v * 0.55, v * 0.85), mat_belly)
+					Vector3(0, -v * (1.2 * ventral_profile + 0.2), bz_c),
+					Vector3(v * bw_c * 0.55, v * 0.8, v * 0.7), mat_belly)
 		"globiform":
 			# Sphere body: add front + rear cap voxels plus lateral
 			# bulge voxels so the puffer reads round instead of as 3
@@ -3396,10 +3396,10 @@ func _build_body() -> void:
 			_add_voxel_to(_body_mid_pivot, Vector3(0, -v * 0.85, v * 1.0),
 				Vector3(v * 1.1, v * 0.35, v * 1.7), mat_belly)
 			# Lateral cheeks for that puffed-out width.
-			_add_voxel_to(_body_mid_pivot, Vector3(v * 0.9, 0, v * 1.0),
-				Vector3(v * 0.3, v * 1.0, v * 1.7), mat_body)
-			_add_voxel_to(_body_mid_pivot, Vector3(-v * 0.9, 0, v * 1.0),
-				Vector3(v * 0.3, v * 1.0, v * 1.7), mat_body)
+			_add_voxel_to(_body_mid_pivot, Vector3(v * 1.2, 0, v * 1.0),
+				Vector3(v * 0.55, v * 1.15, v * 1.5), mat_body)
+			_add_voxel_to(_body_mid_pivot, Vector3(-v * 1.2, 0, v * 1.0),
+				Vector3(v * 0.55, v * 1.15, v * 1.5), mat_body)
 		"anguilliform":
 			# Eel-like: extend the body further rearward with two extra
 			# tail-ward segments so the loach silhouette reads as a
@@ -3407,9 +3407,9 @@ func _build_body() -> void:
 			# #65: hang the rear segments on soft chain links so the 7-joint
 			# body plan actually flexes between mid and caudal.
 			_add_soft_chain(_body_mid_pivot, Vector3(0, 0, v * 2.6), 3, "body", 0.8, 1,
-				[Vector3.ZERO, Vector3(0, 0, v * 0.95), Vector3(0, 0, v * 0.9)],
-				[Vector3(v * 0.85, v * 0.85, v * 0.9), Vector3(v * 0.75, v * 0.75, v * 0.85),
-					Vector3(v * 0.65, v * 0.65, v * 0.8)],
+				[Vector3.ZERO, Vector3(0, 0, v * 1.25), Vector3(0, 0, v * 1.15)],
+				[Vector3(v * 0.7, v * 0.55, v * 0.85), Vector3(v * 0.58, v * 0.48, v * 0.8),
+					Vector3(v * 0.48, v * 0.4, v * 0.75)],
 				mat_body, "SpineSeg")
 		"depressed":
 			# Dorsoventrally flattened bottom-hugger (rays, flatfish, plecos,
@@ -3420,8 +3420,8 @@ func _build_body() -> void:
 				var bz_d: float = i * v
 				for x_side in [-1.0, 1.0]:
 					_add_voxel_to(_body_mid_pivot,
-						Vector3(x_side * v * bw_d * 0.55, -v * 0.16, bz_d),
-						Vector3(v * bw_d * 0.6, v * 0.26, v * 0.95), mat_body)
+						Vector3(x_side * v * bw_d * 0.8, -v * 0.2, bz_d),
+						Vector3(v * bw_d * 0.95, v * 0.18, v * 0.95), mat_body)
 			# A broad flat pectoral shelf near the head reads as ray "wings".
 			for x_side in [-1.0, 1.0]:
 				_add_voxel_to(_body_mid_pivot,

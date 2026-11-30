@@ -24,7 +24,7 @@ Judge at tank scale too (15–30 px long), not only in the portrait.
 - [x] **1005 [P2 S] Head mass.** Head voxels are 5% darker on top and carry `head_color` cleanly to the gill line.
 - [x] **1006 [P2 S] Gill line.** A one-voxel darker arc behind the head on fish longer than 8 voxels.
 - [x] **1007 [P2 S] Peduncle taper colour.** The tail base darkens slightly so the caudal fin separates from the body.
-- [ ] **1008 [P3 S] Body shapes read apart.** Lineup `fusiform`, `compressed`, `globiform`, `anguilliform`, `depressed` in a portrait; each silhouette must be nameable at 20 px.
+- [x] **1008 [P3 S] Body shapes read apart.** Lineup `fusiform`, `compressed`, `globiform`, `anguilliform`, `depressed` in a portrait; each silhouette must be nameable at 20 px.
 - [x] **1009 [P3 S] Nuchal hump.** `nuchal_hump` fish get a highlight on the hump crest.
 - [x] **1010 [P3 S] Armour plates.** `armor_plates` fish get alternating value on plate rows.
 
