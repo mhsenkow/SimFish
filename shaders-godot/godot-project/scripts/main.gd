@@ -2990,6 +2990,7 @@ func _process(dt: float) -> void:
 		_process_mouse_input(dt)
 	_update_plant_hover_meter()
 	_tick_hover_name(dt)
+	_sync_tool_cursor()
 
 	# Follow-cam: smoothly track the followed creature. Use the
 	# frame-rate-independent lerp formula `1 - exp(-k*dt)` instead of the
@@ -12043,6 +12044,8 @@ var _plant_hover: Plant = null
 var _hover_name: Label = null
 var _hover_name_id: int = 0
 var _hover_name_dwell: float = 0.0
+var _cursor_kind: String = ""
+var _cursor_textures: Dictionary = {}
 var _plant_hover_meter: Control = null
 var _plant_hover_bar: ProgressBar = null
 
@@ -12387,10 +12390,83 @@ func _ensure_hover_name() -> void:
 
 
 func _hover_caption(node: Node) -> String:
+	var caption: String = ""
 	if node is Plant:
 		var species_name: String = String(node.get("species_id")).replace("_", " ")
-		return species_name if species_name != "" else "Plant"
-	return _creature_display_name(node)
+		caption = species_name if species_name != "" else "Plant"
+	else:
+		caption = _creature_display_name(node)
+	var marks: String = _hover_status_marks(node)
+	if marks != "":
+		caption = "%s  %s" % [caption, marks]
+	return caption
+
+
+func _hover_status_marks(node: Node) -> String:
+	if not node is Fish:
+		return ""
+	var marks: PackedStringArray = PackedStringArray()
+	if float(node.get("hunger")) >= 0.65:
+		marks.append("○")
+	if bool(node.get("_asleep")):
+		marks.append("☾")
+	if float(node.get("court_timer")) > 0.4:
+		marks.append("♥")
+	if bool(node.get("_sick_sheen")):
+		marks.append("+")
+	return " ".join(marks)
+
+
+func _sync_tool_cursor() -> void:
+	if _cinema_active and _hud_idle_seconds > CINEMA_CURSOR_IDLE_S:
+		_cursor_kind = ""
+		return
+	var kind: String = _tool_cursor_kind()
+	if kind == _cursor_kind:
+		return
+	_cursor_kind = kind
+	Input.set_custom_mouse_cursor(_cursor_texture(kind), Input.CURSOR_ARROW, Vector2(8, 8))
+
+
+func _tool_cursor_kind() -> String:
+	if _drag_mode != "" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		return "hand"
+	if _hover_name_id != 0:
+		return "eye"
+	var pointer: Vector2 = get_viewport().get_mouse_position()
+	if display != null and display.get_global_rect().has_point(pointer) \
+			and not _click_hits_interactive_hud(pointer) \
+			and not _aquascape.is_active and not is_pond_mode():
+		return "pinch"
+	return "ring"
+
+
+func _cursor_texture(kind: String) -> ImageTexture:
+	if _cursor_textures.has(kind):
+		return _cursor_textures[kind]
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	var ink := Color(0.93, 0.96, 1.0, 0.92)
+	var center := 7.5
+	for y in 16:
+		for x in 16:
+			var dx: float = float(x) - center
+			var dy: float = float(y) - center
+			var dist: float = sqrt(dx * dx + dy * dy)
+			var on: bool = false
+			if kind == "pinch":
+				on = Vector2(dx + 3.0, dy + 2.0).length() < 1.7 \
+						or Vector2(dx - 3.0, dy - 2.0).length() < 1.7
+			elif kind == "hand":
+				on = dist < 3.4 and dy < 2.2
+			elif kind == "eye":
+				on = (dist > 3.2 and dist < 4.8) or dist < 1.4
+			else:
+				on = dist > 4.0 and dist < 5.5
+			if on:
+				img.set_pixel(x, y, ink)
+	var tex := ImageTexture.create_from_image(img)
+	_cursor_textures[kind] = tex
+	return tex
 
 
 var _water_popup: ChipPopup = null
