@@ -8,6 +8,7 @@ uniform vec4 bottom_color : source_color = vec4(0.05, 0.10, 0.16, 1.0);
 uniform vec4 fish_color : source_color = vec4(0.85, 0.62, 0.30, 1.0);
 uniform float seed = 0.0;
 uniform float shimmer_speed = 1.0;
+uniform float photo_mix = 0.0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -47,5 +48,9 @@ void fragment() {
 	// Soft vignette.
 	vec2 vc = uv - 0.5;
 	col *= 1.0 - dot(vc, vc) * 0.6;
+	float use_photo = clamp(photo_mix, 0.0, 1.0);
+	vec3 photo = texture(TEXTURE, UV).rgb;
+	col = mix(col, photo, use_photo);
+	col += vec3(0.72, 0.86, 0.95) * caust * use_photo * 0.45;
 	COLOR = vec4(col, 1.0);
 }

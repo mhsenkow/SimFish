@@ -195,7 +195,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 ### 18.5 The shelf
 
 - [x] **1741 [P1 S] Shelf as a room.** `tank_menu.tscn`: tanks sit on a softly lit shelf with shadows under each card (`make_page_background`).
-- [ ] **1742 [P1 S] Living cards.** `apply_shelf_card_chrome`: each card shows the tank's last thumbnail with a slow water shimmer (`tank_preview.gdshader`).
+- [x] **1742 [P1 S] Living cards.** `apply_shelf_card_chrome`: each card shows the tank's last thumbnail with a slow water shimmer (`tank_preview.gdshader`).
 - [x] **1743 [P2 S] Hover.** A card lifts 2 px, brightens, and its water shimmer speeds slightly.
 - [x] **1744 [P2 S] Card info.** Name in serif, age in days, three species icons, a health dot.
 - [x] **1745 [P2 S] New tank card.** An empty glass outline with a plus sign and a gentle pulse.

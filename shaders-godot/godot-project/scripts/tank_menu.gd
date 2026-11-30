@@ -428,12 +428,17 @@ func _make_card(entry: Dictionary, featured: bool = false) -> Control:
 			var mat := ShaderMaterial.new()
 			mat.shader = prev_shader
 			mat.set_shader_parameter("seed", float(slot) * 0.37)
+			var idle := 0.35
+			if AccessibilityRuntime.reduced_motion_enabled():
+				idle = 0.0
+			mat.set_shader_parameter("shimmer_speed", idle)
 			if bool(water_colors.get("set", false)):
 				mat.set_shader_parameter("top_color", water_colors["top"])
 				mat.set_shader_parameter("bottom_color", water_colors["bottom"])
 			ph.material = mat
 		thumb_wrap.add_child(ph)
 	else:
+		thumb.material = _living_photo(slot)
 		thumb_wrap.add_child(thumb)
 
 	var title_row := HBoxContainer.new()
@@ -1028,7 +1033,12 @@ func _apply_card_hover(card: Control, on: bool) -> void:
 	var bright := Color(1.08, 1.08, 1.06, card.modulate.a) if on else Color(1, 1, 1, card.modulate.a)
 	var shimmer: ShaderMaterial = _card_shimmer(card)
 	if shimmer != null:
-		shimmer.set_shader_parameter("shimmer_speed", 1.65 if on else 1.0)
+		var rate := 0.35
+		if AccessibilityRuntime.reduced_motion_enabled():
+			rate = 0.0
+		elif on:
+			rate = 1.65
+		shimmer.set_shader_parameter("shimmer_speed", rate)
 	if AccessibilityRuntime.reduced_motion_enabled():
 		card.position.y = goal_y
 		card.modulate = bright
@@ -1037,6 +1047,18 @@ func _apply_card_hover(card: Control, on: bool) -> void:
 	tw.set_parallel(true)
 	tw.tween_property(card, "position:y", goal_y, 0.12)
 	tw.tween_property(card, "modulate", bright, 0.12)
+
+
+func _living_photo(slot: int) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/tank_preview.gdshader")
+	mat.set_shader_parameter("photo_mix", 1.0)
+	mat.set_shader_parameter("seed", float(slot) * 0.37)
+	var rate := 0.35
+	if AccessibilityRuntime.reduced_motion_enabled():
+		rate = 0.0
+	mat.set_shader_parameter("shimmer_speed", rate)
+	return mat
 
 
 func _card_shimmer(node: Node) -> ShaderMaterial:
