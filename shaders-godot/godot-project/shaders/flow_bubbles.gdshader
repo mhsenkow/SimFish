@@ -20,6 +20,7 @@ uniform float scale_max = 1.25;
 uniform float wobble = 0.22;
 uniform float wobble_rate = 2.4;
 uniform float rise_grow = 0.0;
+uniform float can_merge = 0.0;
 
 float hash(uint n) {
 	n = (n << 13u) ^ n;
@@ -67,8 +68,15 @@ void process() {
 	// Bubbles have almost no mass: they take the local water velocity within
 	// a fraction of a second.
 	VELOCITY = mix(VELOCITY, want, clamp(DELTA * 8.0, 0.0, 1.0));
-	if (rise_grow > 0.5) {
-		float grown = s * mix(1.0, 1.28, climbed);
+	if (can_merge > 0.5 && CUSTOM.z < 0.5 && climbed > 0.42 && climbed < 0.62) {
+		if (hash(NUMBER * 17u + 3u) > 0.88) {
+			CUSTOM.y = max(s * 1.7, 0.9);
+			CUSTOM.z = 1.0;
+			s = CUSTOM.y;
+		}
+	}
+	if (rise_grow > 0.5 || CUSTOM.z > 0.5) {
+		float grown = s * (rise_grow > 0.5 ? mix(1.0, 1.28, climbed) : 1.0);
 		TRANSFORM[0].xyz = vec3(grown, 0.0, 0.0);
 		TRANSFORM[1].xyz = vec3(0.0, grown, 0.0);
 		TRANSFORM[2].xyz = vec3(0.0, 0.0, grown);

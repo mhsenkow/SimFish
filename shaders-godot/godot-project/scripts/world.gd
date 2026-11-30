@@ -186,6 +186,7 @@ var plant_lineages: PlantLineageRegistry = PlantLineageRegistry.new()
 
 # Shared pearling emitter pool (replaces per-plant GPUParticles3D nodes).
 var _pearling_pool: Array[GPUParticles3D] = []
+var _cut_streams: Array[GPUParticles3D] = []
 var _pearling_pool_root: Node3D = null
 const PEARLING_POOL_SIZE: int = 22
 
@@ -11790,6 +11791,43 @@ func _add_air_line(parent: Node, a: Vector3, b: Vector3) -> void:
 		parent.add_child(cup)
 
 
+func spawn_cut_stem_stream(pos: Vector3) -> void:
+	var kept: Array[GPUParticles3D] = []
+	for stream in _cut_streams:
+		if is_instance_valid(stream):
+			kept.append(stream)
+	_cut_streams = kept
+	if _cut_streams.size() >= 3:
+		return
+	var stream := GPUParticles3D.new()
+	stream.amount = 24
+	stream.lifetime = 0.9
+	stream.local_coords = false
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/flow_bubbles.gdshader") as Shader
+	mat.set_shader_parameter("emission_center", pos)
+	mat.set_shader_parameter("emission_extents", Vector3(0.03, 0.02, 0.03))
+	mat.set_shader_parameter("surface_y", WATER_HEIGHT - 0.04)
+	mat.set_shader_parameter("rise_speed", 1.85)
+	mat.set_shader_parameter("scale_min", 0.2)
+	mat.set_shader_parameter("scale_max", 0.38)
+	mat.set_shader_parameter("wobble", 0.05)
+	stream.process_material = mat
+	stream.visibility_aabb = AABB(pos + Vector3(-0.6, -0.2, -0.6), Vector3(1.2, 3.0, 1.2))
+	var bit := SphereMesh.new()
+	bit.radius = 0.012
+	bit.height = 0.024
+	bit.radial_segments = 4
+	bit.rings = 1
+	bit.material = VoxelMat.make_bubble(Color(0.9, 0.97, 0.95, 0.4))
+	stream.draw_pass_1 = bit
+	add_child(stream)
+	_cut_streams.append(stream)
+	var tw: Tween = create_tween()
+	tw.tween_interval(60.0)
+	tw.tween_callback(stream.queue_free)
+
+
 # Shared bubble emitter helper. Creates a GPUParticles3D rising straight up
 # from `base_pos` with emission box `extents` (half-extents on X/Y/Z).
 func _emit_rising_bubbles(parent: Node, base_pos: Vector3, extents: Vector3,
@@ -11840,6 +11878,7 @@ func _emit_rising_bubbles(parent: Node, base_pos: Vector3, extents: Vector3,
 	# Medium/large bubble tier (#134) — second pass reads 2×2–3×3 after quantize.
 	if rise_distance > 4.2:
 		pm.set_shader_parameter("rise_grow", 1.0)
+	pm.set_shader_parameter("can_merge", 1.0)
 	if bubble_radius >= 0.035:
 		var bm2 := SphereMesh.new()
 		bm2.radius = bubble_radius * 1.85

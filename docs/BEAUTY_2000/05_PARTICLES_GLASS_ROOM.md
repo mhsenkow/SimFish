@@ -40,7 +40,7 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 - [x] **0824 [P2 S] Column shape.** `_emit_rising_bubbles` column widens with height (a cone, not a cylinder).
 - [x] **0825 [P2 S] Pulsed airstone.** Emission in short bursts with gaps, not a constant stream.
 - [x] **0826 [P2 S] Pop at the surface.** `_spawn_surface_pop_emitter`: a ring and two or three droplets per large bubble.
-- [ ] **0827 [P3 S] Merge.** Two near bubbles of similar size occasionally merge into one larger.
+- [x] **0827 [P3 S] Merge.** Two near bubbles of similar size occasionally merge into one larger.
 - [x] **0828 [P3 S] Fish through the column.** A fish swimming through the column scatters bubbles sideways for a moment.
 - [x] **0829 [P3 S] Turbulence curve.** `_bubble_turbulence_curve` peaks at mid-height.
 - [x] **0830 [P3 S] Filter cavitation.** `_maybe_filter_cavitation` emits a short burst of fine fizz, rarely.
@@ -48,7 +48,7 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 ### 9.4 Pearling
 
 - [x] **0831 [P1 S] Pearls on leaves.** Before release, a pearl sits on the leaf as a bright dot for 1–3 s (through the pool in `_ensure_pearling_pool`).
-- [ ] **0832 [P2 S] Streams from cut stems.** A trimmed stem emits a fine fast stream for a minute.
+- [x] **0832 [P2 S] Streams from cut stems.** A trimmed stem emits a fine fast stream for a minute.
 - [x] **0833 [P2 S] Peak at midday.** Pearling rate follows light and CO2; nothing at night.
 - [x] **0834 [P2 S] Pearls catch light.** Pearls in a beam flash as they rise.
 - [x] **0835 [P2 S] Species differences.** `riccia` and mosses hold many pearls; broad leaves release large single bubbles.

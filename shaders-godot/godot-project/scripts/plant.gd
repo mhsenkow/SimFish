@@ -5210,7 +5210,18 @@ func trim_for_aquascape(frac: float, mode: String = "all") -> Dictionary:
 					break
 				_decay_one_voxel()
 	_trigger_trim_recoil()
+	_emit_cut_stem_stream()
 	return snap
+
+
+func _emit_cut_stem_stream() -> void:
+	var host: Node = get_parent()
+	while host != null and not host.has_method("spawn_cut_stem_stream"):
+		host = host.get_parent()
+	if host == null:
+		return
+	var tip: float = clampf(float(current_height) * 0.12, 0.4, 2.2)
+	host.call("spawn_cut_stem_stream", global_position + Vector3(0.0, tip, 0.0))
 
 
 func _trigger_trim_recoil() -> void:
