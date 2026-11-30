@@ -45,6 +45,8 @@ var _drift_target: Vector3 = Vector3.ZERO
 var _next_jitter_t: float = 0.0
 var _segments: Array[MeshInstance3D] = []
 var _is_emerged: bool = false
+var striped: bool = false
+var long_snout: bool = false
 
 
 func _ready() -> void:
@@ -57,6 +59,10 @@ func _ready() -> void:
 		Color8(170, 142, 102),
 		Color8(190, 162, 122),
 	]
+	if striped:
+		shell_palette = [Color8(228, 186, 48), Color8(48, 28, 16), Color8(210, 160, 36)]
+	elif long_snout:
+		shell_palette = [Color8(36, 30, 24), Color8(48, 40, 32), Color8(28, 24, 20)]
 	for i in SHELL_SEGMENTS:
 		var t: float = float(i) / float(maxi(1, SHELL_SEGMENTS - 1))
 		var radius: float = lerpf(SHELL_BASE_RADIUS, SHELL_BASE_RADIUS * 0.35, t)
@@ -71,6 +77,19 @@ func _ready() -> void:
 			0.0)
 		add_child(seg)
 		_segments.append(seg)
+		if not striped:
+			var flame := MeshInstance3D.new()
+			var flame_col: Color = Color8(220, 140, 36) if long_snout else Color8(72, 42, 24)
+			flame.mesh = VoxelMat.get_box(Vector3(radius * 0.7, 0.012, radius * 0.35))
+			flame.material_override = VoxelMat.make_fauna(flame_col)
+			flame.position = seg.position + Vector3(radius * 0.4, 0.0, 0.0)
+			add_child(flame)
+	if long_snout:
+		var body := MeshInstance3D.new()
+		body.mesh = VoxelMat.get_box(Vector3(0.04, 0.02, 0.03))
+		body.material_override = VoxelMat.make_fauna(Color8(220, 140, 36))
+		body.position = Vector3(0.03, 0.02, 0.0)
+		add_child(body)
 	_next_jitter_t = randf_range(REJITTER_INTERVAL_MIN, REJITTER_INTERVAL_MAX)
 	_drift_target = Vector3(
 		randf_range(-CRAWL_SPEED, CRAWL_SPEED),

@@ -1621,7 +1621,7 @@ func _spawn_continuous_slime(av: Node) -> void:
 		anchors = SnailSurface.slime_trail_anchors(
 			_slime_prev_pos, _slime_prev_normal, global_position, wall_normal)
 	for a in anchors:
-		av.spawn_snail_slime_at(a as Vector3)
+		av.spawn_snail_slime_at(a as Vector3, wall_normal)
 	_slime_prev_pos = global_position
 	_slime_prev_normal = wall_normal
 	_slime_prev_valid = true

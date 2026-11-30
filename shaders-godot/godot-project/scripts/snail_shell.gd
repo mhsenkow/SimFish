@@ -255,6 +255,11 @@ static func build(parent: Node3D, g: Dictionary, add_box: Callable,
 		# the snail is clamped, closing the opening the head went into.
 		add_box.call(op_pivot, Vector3(0.07 * ss, foot_y + 0.05 * ss, 0),
 			Vector3(0.12, 0.03, 0.1) * ss, shell_color.darkened(0.5))
+	if shape == "nassarius":
+		for fleck in 4:
+			var ang: float = float(fleck) * TAU * 0.25
+			add_box.call(parent, Vector3(cos(ang) * 0.06 * ss, 0.06 * ss, sin(ang) * 0.04 * ss),
+				Vector3(0.015, 0.015, 0.015) * ss, Color8(212, 170, 48))
 	if generation >= 2:
 		add_box.call(parent, Vector3(0.04 * ss, 0.1 * ss, 0.02 * ss),
 			Vector3(0.06, 0.04, 0.05) * ss, Color8(70, 120, 48))

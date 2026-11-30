@@ -2650,6 +2650,67 @@ func _snail_founder_layout_hex(is_saltwater: bool) -> Array:
 	return out
 
 
+func _dress_snail_kind(snail: Node3D, shape: String) -> void:
+	var salt: bool = bool(_active_substrate_profile.get("is_saltwater", false))
+	match shape:
+		"turbo":
+			if salt:
+				snail.set("shell_color", Color8(186, 190, 188))
+				snail.set("shell_accent_color", Color8(236, 232, 220))
+				snail.set("aperture_flare", 0.45)
+				snail.set("shell_pattern", 0)
+				snail.set("spire_height", 0.72)
+			else:
+				var roll: float = _rng.randf()
+				if roll < 0.4:
+					snail.set("shell_color", Color8(212, 170, 48))
+					snail.set("shell_accent_color", Color8(18, 16, 14))
+					snail.set("shell_pattern", 1)
+					snail.set("spire_height", 0.68)
+				elif roll < 0.75:
+					snail.set("shell_color", Color8(118, 128, 62))
+					snail.set("shell_accent_color", Color8(28, 32, 18))
+					snail.set("shell_pattern", 3)
+					snail.set("spire_height", 0.68)
+				else:
+					snail.set("shell_color", Color8(232, 196, 36))
+					snail.set("shell_accent_color", Color8(16, 14, 12))
+					snail.set("shell_spines", 0.62)
+					snail.set("shell_pattern", 1)
+					snail.set("shell_size", 0.52)
+		"apple":
+			var forms: Array[Color] = [Color8(214, 168, 46), Color8(236, 228, 206),
+				Color8(64, 108, 186), Color8(142, 72, 168)]
+			snail.set("shell_color", forms[_rng.randi() % forms.size()])
+			snail.set("shell_size", maxf(float(snail.get("shell_size")), 1.05))
+			snail.set("aperture_flare", 0.35)
+		"ramshorn":
+			var coils: Array[Color] = [Color8(186, 36, 32), Color8(214, 120, 150),
+				Color8(48, 96, 186)]
+			snail.set("shell_color", coils[_rng.randi() % coils.size()])
+			snail.set("body_color", Color8(176, 40, 34))
+			snail.set("shell_pattern", 0)
+		"tower":
+			if _rng.randf() < 0.5:
+				snail.set("shell_color", Color8(228, 186, 48))
+				snail.set("shell_accent_color", Color8(48, 28, 16))
+				snail.set("shell_pattern", 1)
+			else:
+				snail.set("shell_color", Color8(42, 36, 28))
+				snail.set("body_color", Color8(220, 140, 36))
+				snail.set("shell_pattern", 2)
+			snail.set("spire_height", 1.55)
+		"trochus":
+			snail.set("shell_color", Color8(120, 78, 42))
+			snail.set("shell_accent_color", Color8(48, 28, 16))
+			snail.set("shell_pattern", 3)
+		"nassarius":
+			snail.set("shell_color", Color8(214, 206, 186))
+			snail.set("shell_accent_color", Color8(212, 170, 48))
+			snail.set("shell_size", 0.38)
+			snail.set("shell_pattern", 2)
+
+
 func _active_preset_id() -> String:
 	var cfg := _cfg_node if _cfg_node != null else get_node_or_null("/root/TankConfig")
 	return String(cfg.get("tank_preset")) if cfg != null else ""
@@ -2811,6 +2872,7 @@ func _configure_snail_node(snail: Node3D, pos: Vector3, wall_n: Vector3,
 	snail.set("operculum", _rng.randf() < 0.4)
 	snail.set("aperture_flare",
 		_rng.randf_range(0.4, 0.9) if rolled_shape == "conch" else _rng.randf_range(0.0, 0.3))
+	_dress_snail_kind(snail, rolled_shape)
 
 
 # Detritivore feedback: snails / shrimp / fish that consume a waste particle
@@ -5218,10 +5280,11 @@ func _build_snail_body(snail: Node3D) -> void:
 	eye_stalks.name = "EyeStalks"
 	eye_stalks.position = Vector3(0.10, -0.06 * shell_size, 0)
 	body.add_child(eye_stalks)
+	var stalk_h: float = 0.16 * shell_size if shell_shape == "apple" else 0.10 * shell_size
 	_add_cube(eye_stalks, Vector3(0.0, 0.05 * shell_size, 0.06),
-		Vector3(0.03, 0.10 * shell_size, 0.03), body_mat)
+		Vector3(0.03, stalk_h, 0.03), body_mat)
 	_add_cube(eye_stalks, Vector3(0.0, 0.05 * shell_size, -0.06),
-		Vector3(0.03, 0.10 * shell_size, 0.03), body_mat)
+		Vector3(0.03, stalk_h, 0.03), body_mat)
 	var tip_mat: Material = VoxelMat.make(Color8(18, 16, 14))
 	_add_cube(eye_stalks, Vector3(0.02, 0.1 * shell_size, 0.06),
 		Vector3(0.02, 0.02, 0.02), tip_mat)
@@ -5361,12 +5424,13 @@ func _build_trumpet_snails() -> void:
 		if not is_inside_tank_volume(pos.x, pos.y, pos.z, 0.25):
 			continue
 		var ts: Node3D = preload("res://scripts/trumpet_snail.gd").new()
+		ts.set("striped", i % 3 == 0)
+		ts.set("long_snout", i % 3 == 1)
 		sim.snails_root.add_child(ts)
 		ts.global_position = pos
 		ts.sim = sim
 		ts.substrate_top_y = SUBSTRATE_DEPTH
-		# Stagger ages so the colony doesn't synchronously die-off.
-		ts._age = _rng.randf_range(0.0, 120.0)
+		ts.set("_age", _rng.randf_range(0.0, 120.0))
 
 
 # Spawn pale secretive bristle worms — substrate detritivores that

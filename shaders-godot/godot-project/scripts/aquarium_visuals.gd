@@ -341,14 +341,17 @@ func _pop_slime_mark() -> void:
 
 
 func spawn_snail_slime(pos: Vector3, wall_n: Vector3) -> void:
-	spawn_snail_slime_at(pos + wall_n * 0.02)
+	spawn_snail_slime_at(pos + wall_n * 0.02, wall_n)
 
 
-func spawn_snail_slime_at(anchor: Vector3) -> void:
+func spawn_snail_slime_at(anchor: Vector3, wall_n: Vector3 = Vector3.UP) -> void:
 	if _slime_marks.size() >= SLIME_CAP:
 		_pop_slime_mark()
 	var mi := MeshInstance3D.new()
-	mi.mesh = VoxelMat.get_box(Vector3(0.06, 0.02, 0.06))
+	mi.mesh = VoxelMat.get_box(Vector3(0.08, 0.05, 0.015))
+	var n: Vector3 = wall_n.normalized() if wall_n.length_squared() > 0.01 else Vector3.UP
+	var up: Vector3 = Vector3.UP if absf(n.dot(Vector3.UP)) < 0.85 else Vector3.RIGHT
+	mi.basis = Basis.looking_at(n, up)
 	# Duplicate the cached material so a fade tween on this mark doesn't
 	# alpha-down every other slime mark sharing the cache entry. Then
 	# tween the mark from its full alpha down to zero over the lifetime

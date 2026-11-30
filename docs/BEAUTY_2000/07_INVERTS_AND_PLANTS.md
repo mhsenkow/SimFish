@@ -43,20 +43,20 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 - [x] **1227 [P2 S] Shell wear.** `_apply_shell_visual`: low carbonate shows as pale pitting at the apex.
 - [x] **1228 [P3 S] Algae on shells.** Old snails carry a faint green patch on the shell.
 - [x] **1229 [P3 S] Growth line.** New shell at the lip is paler and thinner.
-- [ ] **1230 [P3 S] Slime trail.** Covered by 0877; confirm it shows on glass too.
+- [x] **1230 [P3 S] Slime trail.** Covered by 0877; confirm it shows on glass too.
 
 ### 13.4 Snail kinds
 
-- [ ] **1231 [P2 S] Round striped.** A `shell_shape` preset with a low round shell and black-gold stripes.
-- [ ] **1232 [P2 S] Round zigzag.** Same shape with dark zigzag on olive.
-- [ ] **1233 [P2 S] Horned.** Small yellow-and-black shell with two or three horn voxels.
-- [ ] **1234 [P2 S] Apple shape.** Large globular shell in gold, ivory, blue and purple forms, with long tentacles.
-- [ ] **1235 [P2 S] Flat coil.** A flat spiral in red, pink and blue, body red.
-- [ ] **1236 [P2 S] Cone.** `trumpet_snail.gd`: long cone with brown flame marks.
-- [ ] **1237 [P3 S] Striped cone.** Yellow and dark brown bands on a cone (a snail-eater).
-- [ ] **1238 [P3 S] Long snout.** Long dark cone with a bright orange or yellow speckled body.
-- [ ] **1239 [P3 S] Tiny bladder.** Small translucent shell with gold flecks.
-- [ ] **1240 [P3 S] Marine turbo.** The default `turbo` shape in pale grey with a pearl lip.
+- [x] **1231 [P2 S] Round striped.** A `shell_shape` preset with a low round shell and black-gold stripes.
+- [x] **1232 [P2 S] Round zigzag.** Same shape with dark zigzag on olive.
+- [x] **1233 [P2 S] Horned.** Small yellow-and-black shell with two or three horn voxels.
+- [x] **1234 [P2 S] Apple shape.** Large globular shell in gold, ivory, blue and purple forms, with long tentacles.
+- [x] **1235 [P2 S] Flat coil.** A flat spiral in red, pink and blue, body red.
+- [x] **1236 [P2 S] Cone.** `trumpet_snail.gd`: long cone with brown flame marks.
+- [x] **1237 [P3 S] Striped cone.** Yellow and dark brown bands on a cone (a snail-eater).
+- [x] **1238 [P3 S] Long snout.** Long dark cone with a bright orange or yellow speckled body.
+- [x] **1239 [P3 S] Tiny bladder.** Small translucent shell with gold flecks.
+- [x] **1240 [P3 S] Marine turbo.** The default `turbo` shape in pale grey with a pearl lip.
 
 ### 13.5 Clams, cucumbers, worms
 
