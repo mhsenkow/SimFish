@@ -901,9 +901,9 @@ static func build_bud(color: Color) -> Array:
 		[Vector3(VOXEL_SIZE * 0.18, VOXEL_SIZE * 0.02, 0.0), Vector3(0.28, 0.34, 0.32)],
 	]:
 		var lobe := MeshInstance3D.new()
-		lobe.mesh = VoxelMat.get_box(VOXEL_SIZE * spec[1])
-		# Calm flower mat — full foliage sway reads as tip thrash on tiny blooms.
-		lobe.material_override = VoxelMat.make_flower_foliage(color)
+		lobe.mesh = VoxelMat.get_box(VOXEL_SIZE * spec[1] * 1.12)
+		lobe.material_override = VoxelMat.make_flower_foliage(
+			color if spec[0].y > VOXEL_SIZE * 0.05 else color.darkened(0.15))
 		lobe.position = spec[0]
 		nodes.append(lobe)
 	return nodes
@@ -961,7 +961,12 @@ static func build_flower(petal_color: Color, center_color: Color,
 		n_petals: int = 5, open_frac: float = 1.0) -> Array:
 	var nodes: Array = []
 	n_petals = clampi(n_petals, 4, 6)
-	# Center pistil / stamen cluster — sits in the stem tip.
+	petal_color.s = minf(petal_color.s + 0.28, 1.0)
+	petal_color.v = minf(maxf(petal_color.v, 0.55) + 0.08, 1.0)
+	if absf(petal_color.h - center_color.h) < 0.08:
+		center_color.h = fposmod(petal_color.h + 0.5, 1.0)
+		center_color.s = minf(center_color.s + 0.2, 1.0)
+		center_color.v = minf(center_color.v + 0.1, 1.0)
 	var center := MeshInstance3D.new()
 	center.mesh = VoxelMat.get_box(Vector3(
 		VOXEL_SIZE * FLOWER_CENTER, VOXEL_SIZE * FLOWER_CENTER, VOXEL_SIZE * FLOWER_CENTER))
@@ -1027,14 +1032,18 @@ static func update_flower(nodes: Array, n_petals: int, open_frac: float) -> void
 
 # ---- Seed pod ----
 # Darkened, slightly larger than a bud. Precursor to seed release.
-static func build_seed_pod(color: Color) -> Array:
+static func build_seed_pod(color: Color, split: float = 0.35) -> Array:
 	var nodes: Array = []
+	var ripe: float = clampf(split, 0.0, 1.0)
+	var pod: Color = Color(0.34, 0.55, 0.28).lerp(Color(0.42, 0.28, 0.14), ripe)
+	pod = pod.lerp(color, 0.25)
 	for side in [-1.0, 1.0]:
 		var lobe := MeshInstance3D.new()
 		lobe.mesh = VoxelMat.get_box(Vector3(
 			VOXEL_SIZE * 0.27, VOXEL_SIZE * 0.48, VOXEL_SIZE * 0.32))
-		lobe.material_override = VoxelMat.make_flower_foliage(color.darkened(0.35))
-		lobe.position = Vector3(side * VOXEL_SIZE * 0.11, VOXEL_SIZE * 0.05, 0)
+		lobe.material_override = VoxelMat.make_flower_foliage(pod)
+		lobe.position = Vector3(side * VOXEL_SIZE * (0.08 + ripe * 0.12), VOXEL_SIZE * 0.05, 0)
+		lobe.rotation.z = side * ripe * 0.35
 		nodes.append(lobe)
 	return nodes
 
@@ -1053,11 +1062,18 @@ static func build_spike_bud(color: Color) -> Array:
 
 static func build_spike_flower(stalk_color: Color, tip_color: Color) -> Array:
 	var nodes: Array = build_spike_bud(stalk_color.darkened(0.1))
-	var tip := MeshInstance3D.new()
-	tip.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.34, VOXEL_SIZE * 0.28, VOXEL_SIZE * 0.34))
-	tip.material_override = VoxelMat.make_flower_foliage(tip_color)
-	tip.position = Vector3(0, VOXEL_SIZE * 0.95, 0)
-	nodes.append(tip)
+	for i in 5:
+		var along: float = float(i) / 4.0
+		var floret := MeshInstance3D.new()
+		var open: float = 1.0 - along
+		floret.mesh = VoxelMat.get_box(Vector3(
+			VOXEL_SIZE * lerpf(0.16, 0.28, open),
+			VOXEL_SIZE * 0.14,
+			VOXEL_SIZE * lerpf(0.16, 0.28, open)))
+		floret.material_override = VoxelMat.make_flower_foliage(
+			tip_color if open > 0.45 else stalk_color.darkened(0.1))
+		floret.position = Vector3(0.0, VOXEL_SIZE * (0.12 + along * 0.85), 0.0)
+		nodes.append(floret)
 	return nodes
 
 
@@ -1081,8 +1097,14 @@ static func build_crypt_flower(petal_color: Color, center_color: Color) -> Array
 	var nodes: Array = []
 	var hood := MeshInstance3D.new()
 	hood.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.36, VOXEL_SIZE * 0.28, VOXEL_SIZE * 0.32))
+	var cream: bool = petal_color.v > 0.78 and petal_color.s < 0.22
+	if not cream:
+		petal_color = petal_color.lerp(Color8(140, 36, 52), 0.62)
+		center_color = center_color.lerp(Color8(245, 228, 196), 0.7)
 	hood.material_override = VoxelMat.make_flower_foliage(petal_color)
 	hood.position = Vector3(0.0, VOXEL_SIZE * 0.16, VOXEL_SIZE * 0.03)
+	hood.rotation.y = 0.7
+	hood.rotation.z = 0.4
 	nodes.append(hood)
 	var spadix := MeshInstance3D.new()
 	spadix.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.16, VOXEL_SIZE * 0.22, VOXEL_SIZE * 0.16))

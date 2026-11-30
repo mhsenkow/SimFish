@@ -488,7 +488,7 @@ static func make_flower_foliage(color: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _get_foliage_shader()
 	m.set_shader_parameter("albedo", boosted)
-	m.set_shader_parameter("color_vibrancy", 1.22)
+	m.set_shader_parameter("color_vibrancy", 1.42)
 	m.set_shader_parameter("sss_color", Vector3(0.85, 1.0, 0.55))
 	m.set_shader_parameter("sway_amplitude", 0.0)
 	m.set_shader_parameter("sway_speed", 0.0)

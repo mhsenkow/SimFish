@@ -233,14 +233,14 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 
 ### 14.8 Flowers and seeds
 
-- [ ] **1371 [P1 S] Flower colour.** `build_flower` / `make_flower_foliage`: petals in a clean saturated colour with a contrasting centre.
-- [ ] **1372 [P2 S] Spikes.** `build_spike_bud` / `build_spike_flower`: small flowers open from the bottom of the spike upward.
-- [ ] **1373 [P2 S] Crypt flowers.** `build_crypt_flower`: a twisted trumpet in maroon and cream.
-- [ ] **1374 [P2 S] Anubias flower.** A cream spathe and spadix.
-- [ ] **1375 [P2 S] Surface flowers.** Flowers held at or above the surface with a reflection ring.
-- [ ] **1376 [P2 S] Buds.** `build_bud` buds swell and show colour before opening.
-- [ ] **1377 [P3 S] Seed pods.** `build_seed_pod` ripen from green to brown and split.
-- [ ] **1378 [P3 S] Floater flowers.** `_tick_flowering` / `_add_flower_voxel` for water hyacinth (lilac spike) and frogbit (small white).
+- [x] **1371 [P1 S] Flower colour.** `build_flower` / `make_flower_foliage`: petals in a clean saturated colour with a contrasting centre.
+- [x] **1372 [P2 S] Spikes.** `build_spike_bud` / `build_spike_flower`: small flowers open from the bottom of the spike upward.
+- [x] **1373 [P2 S] Crypt flowers.** `build_crypt_flower`: a twisted trumpet in maroon and cream.
+- [x] **1374 [P2 S] Anubias flower.** A cream spathe and spadix.
+- [x] **1375 [P2 S] Surface flowers.** Flowers held at or above the surface with a reflection ring.
+- [x] **1376 [P2 S] Buds.** `build_bud` buds swell and show colour before opening.
+- [x] **1377 [P3 S] Seed pods.** `build_seed_pod` ripen from green to brown and split.
+- [x] **1378 [P3 S] Floater flowers.** `_tick_flowering` / `_add_flower_voxel` for water hyacinth (lilac spike) and frogbit (small white).
 - [ ] **1379 [P3 S] Petal fall.** Covered by 0885.
 - [ ] **1380 [P3 S] Flower lean.** `_stabilize_flower_against_lean` keeps flowers upright.
 

@@ -4600,7 +4600,8 @@ func _build_flower_stage_geometry() -> void:
 			_update_flower_opening(
 				_flower_open_frac if flower_stage == FlowerStage.OPENING else 1.0)
 		FlowerStage.SEED_POD, FlowerStage.RELEASING:
-			_append_flower_voxels(LeafShapes.build_seed_pod(_flower_center_color))
+			var ripe: float = 0.4 if flower_stage == FlowerStage.SEED_POD else 0.9
+			_append_flower_voxels(LeafShapes.build_seed_pod(_flower_center_color, ripe))
 
 
 func _update_flower_opening(open_frac: float) -> void:
@@ -4780,13 +4781,23 @@ func _build_flower_meshes_once() -> void:
 			flower_voxels = LeafShapes.build_spike_flower(
 				_flower_petal_color.darkened(0.2), _flower_center_color)
 		"crypt":
-			flower_voxels = LeafShapes.build_crypt_flower(
-				_flower_petal_color, _flower_center_color)
+			if species_id.contains("anubias"):
+				flower_voxels = LeafShapes.build_crypt_flower(
+					Color8(245, 236, 214), Color8(232, 210, 150))
+			else:
+				flower_voxels = LeafShapes.build_crypt_flower(
+					_flower_petal_color, _flower_center_color)
 		_:
 			flower_voxels = LeafShapes.build_flower(
 				_flower_petal_color, _flower_center_color, 5, 0.0)
 	for v in flower_voxels:
 		_append_flower_voxels([v])
+	if _at_surface_cap() and _flower_node != null:
+		var ring := MeshInstance3D.new()
+		ring.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.9, 0.012, VOXEL_SIZE * 0.9))
+		ring.material_override = VoxelMat.make_translucent(Color(0.9, 0.94, 0.96, 0.35))
+		ring.position = Vector3(0.0, -0.02, 0.0)
+		_flower_node.add_child(ring)
 
 
 func _clear_bloom() -> void:

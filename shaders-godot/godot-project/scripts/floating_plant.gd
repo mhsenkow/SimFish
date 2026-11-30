@@ -965,18 +965,32 @@ func _add_flower_voxel() -> void:
 	# size that swamped small morphs.
 	var petal_w: float = leaf_size * (0.30 if open else 0.17)
 	var petal_h: float = leaf_size * 0.055
+	var bloom: Color = Color8(240, 200, 220) if open else Color8(180, 140, 90)
+	if morph == "water_hyacinth":
+		bloom = Color8(168, 120, 210)
+		petal_w *= 0.45
+		petal_h = leaf_size * 0.22
+	elif morph == "frogbit":
+		bloom = Color8(246, 246, 240)
+		petal_w *= 0.62
 	# Leaf plate is 0.07 tall and centred on y=0, so its top is ~0.035.
 	# Seat the bloom just into that surface instead of floating above it.
 	var seat_y: float = 0.030
 
 	var petals := MeshInstance3D.new()
 	petals.mesh = VoxelMat.get_box(Vector3(petal_w, petal_h, petal_w * 0.85))
-	petals.material_override = VoxelMat.make_foliage(
-		Color8(240, 200, 220) if open else Color8(180, 140, 90))
+	petals.material_override = VoxelMat.make_foliage(bloom)
 	_configure_mesh_instance(petals)
 	petals.position = Vector3(0, seat_y, 0)
 	petals.name = "flower"
 	add_child(petals)
+	if morph == "water_hyacinth" and open:
+		for i in 3:
+			var floret := MeshInstance3D.new()
+			floret.mesh = VoxelMat.get_box(Vector3(petal_w * 0.7, petal_h * 0.45, petal_w * 0.7))
+			floret.material_override = VoxelMat.make_foliage(bloom.lightened(0.08 * float(i)))
+			floret.position = Vector3(0, seat_y + petal_h * float(i + 1) * 0.7, 0)
+			add_child(floret)
 
 	# Center pip only once open — a closed bud is a single form.
 	if not open:
