@@ -60,6 +60,14 @@ static func legibility_gain(amplitude_units: float, ppu: float, target_px: float
 	return 1.0 + (g - 1.0) * exaggeration_scale()
 
 
+# BEAUTY_2000 #0536. A fish under 6 px tall needs a little more outline so the
+# body still reads as two colours. Close fish add nothing.
+static func distant_outline_boost(body_pixels: float) -> float:
+	if body_pixels >= 6.0:
+		return 0.0
+	return lerpf(0.06, 0.0, clampf(body_pixels / 6.0, 0.0, 1.0))
+
+
 # A channel smaller than this is invisible and not worth computing.
 static func worth_animating(amplitude_units: float, ppu: float, min_px: float = 0.5) -> bool:
 	return amplitude_px(amplitude_units, ppu) >= min_px

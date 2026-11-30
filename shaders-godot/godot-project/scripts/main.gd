@@ -10423,6 +10423,11 @@ func _creature_outline_amount(base: float) -> float:
 				float(cfg_now.get("camera_target_z")))
 			var dist: float = camera.global_position.distance_to(focus)
 			amount += clampf((dist - 18.0) / 32.0, 0.0, 1.0) * 0.07
+			var view_h: float = 288.0
+			if sub_viewport != null:
+				view_h = maxf(64.0, float(sub_viewport.size.y))
+			var body_px: float = MotionLod.amplitude_px(0.5, MotionLod.px_per_unit(camera, focus, view_h))
+			amount += MotionLod.distant_outline_boost(body_px)
 	if OS.get_name() == "macOS":
 		amount = minf(amount, 0.36)
 	return amount

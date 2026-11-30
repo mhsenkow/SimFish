@@ -190,7 +190,7 @@ The pixel look keeps its contract. These items give the player more ways to shap
 - [x] **0533 [P2 S] Pixel aspect.** `pixel_aspect` 1.0 or 1.2 (CRT-wide pixels), applied in `_apply_display_layout`.
 - [x] **0534 [P2 S] Camera pixel snap.** `CameraController.pixel_snap_eye` exists; confirm it is active in the pixel look during slow auto-orbit and fix edge crawl if not.
 - [x] **0535 [P2 S] Letterbox colour.** The border around an integer-scaled image uses the palette's darkest colour, or a bezel (0556).
-- [ ] **0536 [P2 S] Sub-pixel fish.** Fish under 6 px tall get a 1-px minimum eye and a guaranteed 2-colour body via a small boost to `creature_outline_strength` at distance.
+- [x] **0536 [P2 S] Sub-pixel fish.** Fish under 6 px tall get a 1-px minimum eye and a guaranteed 2-colour body via a small boost to `creature_outline_strength` at distance.
 - [ ] **0537 [P3 S] Dynamic resolution steps.** When adaptive quality lowers resolution, step only between sizes that divide the window evenly.
 - [ ] **0538 [P3 S] Pixel grid overlay.** Photo-mode toggle drawing faint grid lines at 4× and above.
 - [x] **0539 [P3 S] Chunky mode.** A one-click "Chunky" preset: 192×108, outline 0.5, dither 0.4, 16 colours.

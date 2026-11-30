@@ -2127,6 +2127,8 @@ var _soft_chains: Array = []
 # without yawing the whole head. MotionGaze (#53) drives the angles.
 var _eye_left_pivot: Node3D = null
 var _eye_right_pivot: Node3D = null
+var _built_eye: float = 0.12
+var _built_body_h: float = 0.5
 var _motion_gaze: MotionGaze = null
 # #303 / #305: opercula flap with breath; the jaw opens for gape/yawn/cough
 # instead of scaling the whole head.
@@ -3146,6 +3148,8 @@ func _build_body() -> void:
 	elif maturity == MATURITY_JUVENILE:
 		es *= 1.12
 	var eye_core: float = maxf(v * 0.18 * hp * es, v * 0.13 * hp)
+	_built_eye = eye_core
+	_built_body_h = maxf(v * 2.4 * hp, eye_core * 4.0)
 	var mat_eye_hi := VoxelMat.make(Color8(210, 228, 235))
 	var eye_hi: float = clampf(maxf(v * 0.05 * hp * es, v * 0.03 * hp), v * 0.028, eye_core * 0.36)
 	var eye_lift: float = float(asym["eye_lift"])
@@ -4029,6 +4033,20 @@ func _pose_lod_ppu() -> float:
 	if cam == null:
 		return INF
 	return MotionLod.px_per_unit(cam, global_position, vp.get_visible_rect().size.y)
+
+
+# Fish under 6 px tall keep an eye at least one pixel across. Close fish
+# stay at the built size.
+func _distant_eye_hold(ppu: float) -> float:
+	if not is_finite(ppu) or ppu <= 0.0:
+		return 1.0
+	var body_px: float = _built_body_h * scale.y * ppu
+	if body_px >= 6.0:
+		return 1.0
+	var eye_px: float = _built_eye * scale.y * ppu
+	if eye_px >= 1.0:
+		return 1.0
+	return clampf(1.0 / maxf(eye_px, 0.05), 1.0, 2.5)
 
 
 func _step_soft_chains(dt: float) -> void:
@@ -9878,10 +9896,11 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 			if beat_cfg != null and not bool(beat_cfg.get("music_visual_beat")):
 				eye_flash = 0.0
 		var eye_pulse: float = 1.0 + eye_flash * 0.035
+		var eye_hold: float = _distant_eye_hold(lod_ppu)
 		if _eye_left_pivot != null:
-			_eye_left_pivot.scale = Vector3.ONE * eye_pulse
+			_eye_left_pivot.scale = Vector3.ONE * eye_pulse * eye_hold
 		if _eye_right_pivot != null:
-			_eye_right_pivot.scale = Vector3.ONE * eye_pulse
+			_eye_right_pivot.scale = Vector3.ONE * eye_pulse * eye_hold
 		_head_pivot.scale = Vector3.ONE
 		FishPhase2Pose.apply_head_face(self, dt, rest_factor, breath_wave)
 		# Cough afterbeat (#247): two or three small cover beats after a flush.
