@@ -56,6 +56,7 @@ var velocity: Vector3 = Vector3.ZERO
 var heading: Vector3 = Vector3.FORWARD
 var speed: float = 0.0
 var _escape_remaining: float = 0.0
+var _pigment_flip_t: float = 0.0
 var _react_delay: float = 0.0  # #348: species reaction latency before flip
 var _settle_speed: float = 0.0
 var _floor_sample_remaining: float = 0.0
@@ -1694,6 +1695,11 @@ func _motion_substep(dt: float) -> void:
 		_speed_ease = speed
 	if flow_vel.length_squared() > 1e-6 and not on_floor and not bottom_walker:
 		global_position += flow_vel * dt * Hydrodynamics.flow_coupling(0.14)
+	if tail_flip and w != null and w.has_method("stamp_pigment"):
+		_pigment_flip_t -= dt
+		if _pigment_flip_t <= 0.0:
+			_pigment_flip_t = 0.12
+			w.stamp_pigment(global_position - heading * 0.12, 0.08, base_color, 0.08)
 	# Substrate grip — planted feet when walking, not tail-flipping (#21).
 	# Arriving from above, the last of the drop eases in instead of snapping
 	# 0.14 down in one frame (#37); once the feet are down the floor holds

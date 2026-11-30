@@ -83,7 +83,7 @@ The water in the watercolor look is a low-resolution pigment buffer in screen sp
 - [x] **0256 [P2 S] Displays bloom.** During courtship or flare, stamp a wide soft bloom (radius ×3, strength 0.2) of `accent_color` around the body once per second.
 - [x] **0257 [P2 S] Schools draw a ribbon.** For shoaling species, one stamp per school at the school centroid with the average colour, in addition to a reduced per-fish rate.
 - [x] **0258 [P2 S] Glow stamps.** Fish with `bioluminescence > 0` stamp *negative* density (lifted paper) at night, so they leave a pale trail.
-- [ ] **0259 [P3 S] Shrimp and snails.** Shrimp tail-flips stamp a tiny puff of their body colour; snails stamp nothing.
+- [x] **0259 [P3 S] Shrimp and snails.** Shrimp tail-flips stamp a tiny puff of their body colour; snails stamp nothing.
 - [ ] **0260 [P3 S] Sickness.** A fish below 40% health stamps a thin grey-green instead of its colour.
 
 ### 3.7 What bleeds: events
