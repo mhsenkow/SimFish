@@ -4290,6 +4290,12 @@ func _build_glass_cloche(parent: Node3D) -> void:
 	if lid_top != null:
 		lid_top.add_to_group("hair_mound_host")
 		lid_top.set_meta("mound_radius", radius * 0.8)
+	var knob := MeshInstance3D.new()
+	knob.name = "ClocheKnob"
+	knob.mesh = VoxelMat.get_box(Vector3(0.1, 0.08, 0.1))
+	knob.material_override = VoxelMat.make(Color8(236, 242, 248))
+	knob.position = Vector3(0.0, height * 0.98, 0.0)
+	cloche.add_child(knob)
 	# Occupancy on the ring only: the jar is hollow, and blocking its whole
 	# volume would push the carpet out of a patch it visibly sits on.
 	for k in 10:
@@ -4536,6 +4542,9 @@ func _build_glass() -> void:
 	_add_glass_silicone_seams(c, corners)
 	_add_black_base_trim(c, corners)
 	_add_open_top_rim(c, corners)
+	if _vessel_style() == 6.0:
+		_add_braced_rim(c, corners)
+	_add_glass_lid(c, corners)
 
 
 func _add_open_top_rim(parent: Node3D, corners: Array[Vector3]) -> void:
@@ -4567,6 +4576,13 @@ func _add_open_top_rim(parent: Node3D, corners: Array[Vector3]) -> void:
 		parent.add_child(lip)
 		lip.global_position = mid
 		lip.rotation.y = -atan2(p2.z - p1.z, p2.x - p1.x)
+		var shine := MeshInstance3D.new()
+		shine.name = "RimHighlight"
+		shine.mesh = VoxelMat.get_box(Vector3(length * 1.01, 0.02, RIM_D * 0.72))
+		shine.material_override = VoxelMat.make(Color8(214, 224, 232))
+		parent.add_child(shine)
+		shine.global_position = mid + Vector3(0.0, RIM_H * 0.55, 0.0)
+		shine.rotation.y = lip.rotation.y
 
 
 func _add_glass_silicone_seams(parent: Node3D, corners: Array[Vector3]) -> void:
@@ -4575,14 +4591,21 @@ func _add_glass_silicone_seams(parent: Node3D, corners: Array[Vector3]) -> void:
 	var seam_mat := VoxelMat.make(Color8(16, 20, 18))
 	const SEAM_W: float = 0.045
 	const SEAM_D: float = 0.055
-	for corner in corners:
-		var p: Vector3 = corner as Vector3
+	for i in corners.size():
+		var p: Vector3 = corners[i]
 		var seam := MeshInstance3D.new()
 		seam.name = "SiliconeSeam"
-		seam.mesh = VoxelMat.get_box(Vector3(SEAM_W, TANK_HEIGHT * 0.97, SEAM_D))
+		var wobble: float = 0.82 + float(i % 3) * 0.12
+		seam.mesh = VoxelMat.get_box(Vector3(SEAM_W * wobble, TANK_HEIGHT * 0.97, SEAM_D * wobble))
 		seam.material_override = seam_mat
 		seam.position = Vector3(p.x, TANK_HEIGHT * 0.5, p.z)
 		parent.add_child(seam)
+		var foot := MeshInstance3D.new()
+		foot.name = "SiliconeCorner"
+		foot.mesh = VoxelMat.get_box(Vector3(SEAM_W * 1.6, 0.22, SEAM_D * 1.5))
+		foot.material_override = VoxelMat.make(Color8(6, 7, 6))
+		foot.position = Vector3(p.x, 0.11, p.z)
+		parent.add_child(foot)
 	# Base bead along the floor joint (#26).
 	for i in corners.size():
 		var p1: Vector3 = corners[i]
@@ -4628,6 +4651,59 @@ func _add_black_base_trim(parent: Node3D, corners: Array[Vector3]) -> void:
 		parent.add_child(strip)
 		strip.global_position = mid
 		strip.rotation.y = -atan2(p2.z - p1.z, p2.x - p1.x)
+		var lip_hi := MeshInstance3D.new()
+		lip_hi.name = "BaseTrimHighlight"
+		lip_hi.mesh = VoxelMat.get_box(Vector3(length * 1.02, 0.02, 0.12))
+		lip_hi.material_override = VoxelMat.make(Color8(70, 74, 78))
+		parent.add_child(lip_hi)
+		lip_hi.global_position = mid + Vector3(0.0, TRIM_H * 0.48, 0.0)
+		lip_hi.rotation.y = strip.rotation.y
+
+
+func _add_braced_rim(parent: Node3D, corners: Array[Vector3]) -> void:
+	var brace := VoxelMat.make(Color8(12, 12, 14))
+	for i in corners.size():
+		var p1: Vector3 = corners[i]
+		var p2: Vector3 = corners[(i + 1) % corners.size()]
+		var length: float = p1.distance_to(p2)
+		if length < 0.05:
+			continue
+		var mid: Vector3 = (p1 + p2) * 0.5
+		mid.y = TANK_HEIGHT - 0.06
+		var bar := MeshInstance3D.new()
+		bar.name = "BracedRim"
+		bar.mesh = VoxelMat.get_box(Vector3(length * 1.02, 0.16, 0.18))
+		bar.material_override = brace
+		parent.add_child(bar)
+		bar.global_position = mid
+		bar.rotation.y = -atan2(p2.z - p1.z, p2.x - p1.x)
+
+
+func _add_glass_lid(parent: Node3D, corners: Array[Vector3]) -> void:
+	if _vessel_style() != 6.0 or corners.size() < 3:
+		return
+	var lid := MeshInstance3D.new()
+	lid.name = "GlassLid"
+	lid.mesh = VoxelMat.get_box(Vector3(TANK_HALF_W * 1.85, 0.03, TANK_HALF_D * 1.85))
+	var lid_mat: ShaderMaterial = _glass_material_ref.duplicate() as ShaderMaterial
+	lid_mat.set_shader_parameter("condensation", 0.45)
+	lid.material_override = lid_mat
+	lid.position = Vector3(0.0, TANK_HEIGHT + 0.18, 0.0)
+	parent.add_child(lid)
+	var hinge := MeshInstance3D.new()
+	hinge.name = "LidHinge"
+	hinge.mesh = VoxelMat.get_box(Vector3(TANK_HALF_W * 1.7, 0.04, 0.06))
+	hinge.material_override = VoxelMat.make(Color8(28, 30, 32))
+	hinge.position = Vector3(0.0, TANK_HEIGHT + 0.2, -TANK_HALF_D * 0.82)
+	parent.add_child(hinge)
+	for i in 5:
+		var bead := MeshInstance3D.new()
+		bead.name = "LidCondensation"
+		bead.mesh = VoxelMat.get_box(Vector3(0.05, 0.03, 0.05))
+		bead.material_override = VoxelMat.make(Color8(210, 224, 232))
+		bead.position = Vector3(lerpf(-TANK_HALF_W * 0.5, TANK_HALF_W * 0.5, float(i) / 4.0),
+			TANK_HEIGHT + 0.14, TANK_HALF_D * 0.2)
+		parent.add_child(bead)
 
 
 func _tank_footprint_corners() -> Array[Vector3]:
@@ -11266,8 +11342,15 @@ func _build_tank_stand(parent: Node3D, desk_y: float, desk_half_w: float,
 	# landed on one beige. Differentiate by VALUE, and use a low haze: the
 	# cabinet is the nearest thing to camera, so it should hold its own tone
 	# rather than fading into the back wall.
-	var body_mat: ShaderMaterial = VoxelMat.make_room(
-		desk_color.darkened(ROOM_VALUE_CABINET), 0.18, haze_tint)
+	var stand_color: Color = desk_color.darkened(ROOM_VALUE_CABINET)
+	var env_name: String = ""
+	if _cfg_node != null:
+		env_name = String(_cfg_node.environment_preset)
+	if env_name in ["dark_cabinet", "counter_mirror"]:
+		stand_color = Color(0.42, 0.44, 0.46)
+	elif env_name in ["sunny_window", "forest_window", "green_corner"]:
+		stand_color = desk_color.lightened(0.12).lerp(Color(0.72, 0.74, 0.7), 0.45)
+	var body_mat: ShaderMaterial = VoxelMat.make_room(stand_color, 0.18, haze_tint)
 	var door_mat: ShaderMaterial = VoxelMat.make_room(
 		desk_color.darkened(ROOM_VALUE_CABINET - 0.14), 0.18, haze_tint)
 	var dark_mat: ShaderMaterial = VoxelMat.make_room(
@@ -11301,6 +11384,30 @@ func _build_tank_stand(parent: Node3D, desk_y: float, desk_half_w: float,
 	glow.material_override = glow_mat
 	glow.position = Vector3(0.0, top_y + 0.02, 0.0)
 	parent.add_child(glow)
+	var shade := MeshInstance3D.new()
+	shade.name = "StandShadow"
+	shade.mesh = VoxelMat.get_box(Vector3(TANK_HALF_W * 1.9, 0.015, TANK_HALF_D * 1.9))
+	var shade_mat := StandardMaterial3D.new()
+	shade_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shade_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shade_mat.albedo_color = Color(0.02, 0.02, 0.03, 0.28)
+	shade.material_override = shade_mat
+	shade.position = Vector3(0.0, top_y + 0.008, 0.0)
+	parent.add_child(shade)
+	var floor_shade := MeshInstance3D.new()
+	floor_shade.name = "FloorShadow"
+	floor_shade.mesh = VoxelMat.get_box(Vector3(body_hw * 2.3, 0.012, body_hd * 2.3))
+	var floor_mat := shade_mat.duplicate() as StandardMaterial3D
+	floor_mat.albedo_color = Color(0.0, 0.0, 0.0, 0.18)
+	floor_shade.material_override = floor_mat
+	floor_shade.position = Vector3(0.0, floor_y + 0.01, 0.04)
+	parent.add_child(floor_shade)
+	var cable := MeshInstance3D.new()
+	cable.name = "EquipmentCable"
+	cable.mesh = VoxelMat.get_box(Vector3(0.035, stand_h * 0.72, 0.035))
+	cable.material_override = VoxelMat.make(Color8(22, 22, 24))
+	cable.position = Vector3(body_hw * 0.72, floor_y + stand_h * 0.42, -body_hd * 0.92)
+	parent.add_child(cable)
 
 	var kick := MeshInstance3D.new()
 	kick.name = "StandToeKick"

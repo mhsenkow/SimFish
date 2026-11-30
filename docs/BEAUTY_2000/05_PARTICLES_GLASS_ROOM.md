@@ -181,15 +181,15 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 
 ### 10.4 Rim, seams, stand
 
-- [ ] **0931 [P1 S] Rim highlight.** `_add_open_top_rim` and `_add_glass_rim_bevels`: a continuous bright line along the top edges.
-- [ ] **0932 [P2 S] Silicone seams.** `_add_glass_silicone_seams`: thin, slightly irregular, darker at the bottom corners.
-- [ ] **0933 [P2 S] Base trim.** `_add_black_base_trim`: a slim dark base with a soft highlight on its top edge.
-- [ ] **0934 [P2 S] Stand materials.** `_build_tank_stand` / `_spawn_stand`: wood grain, painted, or metal frame variants chosen by environment preset.
-- [ ] **0935 [P2 S] Stand shadow.** The tank casts a soft shadow onto the stand top and the stand onto the floor.
-- [ ] **0936 [P3 S] Braced rim.** A framed-tank option with a black plastic rim for the `standard_*` vessels.
-- [ ] **0937 [P3 S] Lid.** A glass lid with a hinge line and condensation.
-- [ ] **0938 [P3 S] Cable.** One tidy cable from the fixture and filter down behind the stand.
-- [ ] **0939 [P3 S] Cloche.** `_build_glass_cloche` gets a knob highlight.
+- [x] **0931 [P1 S] Rim highlight.** `_add_open_top_rim` and `_add_glass_rim_bevels`: a continuous bright line along the top edges.
+- [x] **0932 [P2 S] Silicone seams.** `_add_glass_silicone_seams`: thin, slightly irregular, darker at the bottom corners.
+- [x] **0933 [P2 S] Base trim.** `_add_black_base_trim`: a slim dark base with a soft highlight on its top edge.
+- [x] **0934 [P2 S] Stand materials.** `_build_tank_stand` / `_spawn_stand`: wood grain, painted, or metal frame variants chosen by environment preset.
+- [x] **0935 [P2 S] Stand shadow.** The tank casts a soft shadow onto the stand top and the stand onto the floor.
+- [x] **0936 [P3 S] Braced rim.** A framed-tank option with a black plastic rim for the `standard_*` vessels.
+- [x] **0937 [P3 S] Lid.** A glass lid with a hinge line and condensation.
+- [x] **0938 [P3 S] Cable.** One tidy cable from the fixture and filter down behind the stand.
+- [x] **0939 [P3 S] Cloche.** `_build_glass_cloche` gets a knob highlight.
 - [ ] **0940 [P3 S] Footprint probe.** Run `dev/footprint_probe.gd` after any change here.
 
 ### 10.5 Equipment
