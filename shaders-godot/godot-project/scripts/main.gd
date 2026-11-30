@@ -5234,7 +5234,7 @@ func _play_photo_flash() -> void:
 		_photo_flash.z_index = 500
 		add_child(_photo_flash)
 	_photo_flash.visible = true
-	_photo_flash.modulate.a = 1.0
+	_photo_flash.modulate.a = 0.42
 	var tw := create_tween()
 	tw.tween_property(_photo_flash, "modulate:a", 0.0, 0.22) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
