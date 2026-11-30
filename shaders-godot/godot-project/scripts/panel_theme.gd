@@ -36,6 +36,17 @@ const HUD_BORDER: Color = Color(0.35, 0.45, 0.6, 0.45)
 const RAIL_ACTIVE_BG: Color = Color(0.42, 0.62, 0.86, 0.96)
 const RAIL_ACTIVE_BORDER: Color = Color(0.72, 0.88, 1.0, 0.85)
 const SHELF_BG: Color = Color(0.05, 0.04, 0.07, 1.0)
+
+
+static func shelf_light(hour: int) -> Color:
+	var h: int = posmod(hour, 24)
+	if h < 6 or h >= 21:
+		return Color(0.025, 0.028, 0.05, 1.0)
+	if h < 9:
+		return Color(0.11, 0.07, 0.05, 1.0)
+	if h >= 17:
+		return Color(0.09, 0.055, 0.06, 1.0)
+	return SHELF_BG
 const SHELF_CARD_BG: Color = Color(0.07, 0.08, 0.13, 0.95)
 const MODAL_SCRIM: Color = Color(0.0, 0.0, 0.0, 0.55)
 const ELEVATION_HUD: int = 0

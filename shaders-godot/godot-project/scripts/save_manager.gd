@@ -174,6 +174,28 @@ static func save_active(host: Node, sim: Node, world: Node, aquascape: Aquascape
 	meta["runtime_s"] = int(sim.elapsed_runtime_s) if sim.get("elapsed_runtime_s") != null else int(meta.get("runtime_s", 0))
 	if sim.get("tank_age_s") != null:
 		meta["tank_age_s"] = float(sim.tank_age_s)
+	if sim.get("fish") is Array:
+		var species_seen: Dictionary = {}
+		for creature in sim.fish:
+			if creature == null or not is_instance_valid(creature):
+				continue
+			var species_name: String = String(creature.get("species"))
+			if species_name == "":
+				continue
+			species_seen[species_name] = true
+		var species_ids: Array = species_seen.keys()
+		species_ids.sort()
+		if species_ids.size() > 3:
+			species_ids = species_ids.slice(0, 3)
+		meta["species_ids"] = species_ids
+	var health: float = 1.0
+	if sim.get("water_chemistry") != null and sim.water_chemistry != null:
+		var nh3: float = float(sim.water_chemistry.get("ammonia"))
+		if nh3 >= 0.28:
+			health = 0.25
+		elif nh3 >= 0.15:
+			health = 0.55
+	meta["health"] = health
 	if sim.get("water_chemistry") != null and sim.water_chemistry != null:
 		meta["cycle_label"] = WaterChemistry.phase_label(sim.water_chemistry.cycle_phase)
 	if sim.has_method("sim_day_label"):

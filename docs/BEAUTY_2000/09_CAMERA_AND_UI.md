@@ -194,13 +194,13 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 18.5 The shelf
 
-- [ ] **1741 [P1 S] Shelf as a room.** `tank_menu.tscn`: tanks sit on a softly lit shelf with shadows under each card (`make_page_background`).
+- [x] **1741 [P1 S] Shelf as a room.** `tank_menu.tscn`: tanks sit on a softly lit shelf with shadows under each card (`make_page_background`).
 - [ ] **1742 [P1 S] Living cards.** `apply_shelf_card_chrome`: each card shows the tank's last thumbnail with a slow water shimmer (`tank_preview.gdshader`).
 - [x] **1743 [P2 S] Hover.** A card lifts 2 px, brightens, and its water shimmer speeds slightly.
-- [ ] **1744 [P2 S] Card info.** Name in serif, age in days, three species icons, a health dot.
-- [ ] **1745 [P2 S] New tank card.** An empty glass outline with a plus sign and a gentle pulse.
+- [x] **1744 [P2 S] Card info.** Name in serif, age in days, three species icons, a health dot.
+- [x] **1745 [P2 S] New tank card.** An empty glass outline with a plus sign and a gentle pulse.
 - [x] **1746 [P2 S] Menu fade.** `_fade_in_menu` staggers cards by 40 ms each.
-- [ ] **1747 [P2 S] Time of day.** The shelf's light matches the real time of day.
+- [x] **1747 [P2 S] Time of day.** The shelf's light matches the real time of day.
 - [ ] **1748 [P3 S] Featured tank.** The most recently played tank is larger.
 - [ ] **1749 [P3 S] Template previews.** `assets/template_previews` regenerated with final looks.
 - [ ] **1750 [P3 S] Layout capture.** `dev/menu_layout_capture.gd` at four window sizes.

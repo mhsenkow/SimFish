@@ -81,9 +81,19 @@ func _maybe_review_demo_autostart() -> void:
 
 
 func _setup_chrome() -> void:
-	var bg: ColorRect = $Background
-	if bg != null:
-		bg.color = PanelTheme.SHELF_BG
+	var bg: ColorRect = get_node_or_null("Background") as ColorRect
+	if bg == null:
+		bg = PanelTheme.make_page_background(self)
+	var clock: Dictionary = Time.get_datetime_dict_from_system()
+	bg.color = PanelTheme.shelf_light(int(clock.get("hour", 12)))
+	if get_node_or_null("ShelfLip") == null:
+		var lip := ColorRect.new()
+		lip.name = "ShelfLip"
+		lip.color = Color(0, 0, 0, 0.28)
+		lip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		lip.offset_top = -16.0
+		lip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(lip)
 	PanelTheme.as_serif(_title_label, PanelTheme.SIZE_TITLE, true)
 	_title_label.add_theme_color_override("font_color", PanelTheme.TITLE_FG)
 
@@ -299,6 +309,8 @@ func _refresh() -> void:
 		var slot: int = int(entry["slot"])
 		_listed_slots.append(slot)
 		_grid.add_child(_make_card(entry))
+	if has_tanks:
+		_grid.add_child(_make_new_tank_card())
 	_stagger_cards()
 	_prune_stale_selection()
 	_sync_select_all_checkbox()
@@ -435,6 +447,7 @@ func _make_card(entry: Dictionary) -> Control:
 	PanelTheme.as_serif(name_lbl, PanelTheme.SIZE_ITEM, true)
 	name_lbl.add_theme_color_override("font_color", PanelTheme.TITLE_FG)
 	title_row.add_child(name_lbl)
+	vb.add_child(_card_facts(entry))
 	var lived: float = float(entry.get("tank_age_s", 0.0)) / 864.0
 	if lived >= 100.0:
 		var badge := Label.new()
@@ -699,6 +712,78 @@ func _prune_stale_selection() -> void:
 	for slot in _selected_slots.keys():
 		if slot not in _listed_slots:
 			_selected_slots.erase(slot)
+
+
+func _card_facts(entry: Dictionary) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var days: int = int(round(float(entry.get("tank_age_s", 0.0)) / 864.0))
+	var age := Label.new()
+	age.text = PanelTheme.with_unit(str(days), "d")
+	age.tooltip_text = tr("Days this tank has lived")
+	PanelTheme.as_mono(age, PanelTheme.SIZE_CAPTION)
+	row.add_child(age)
+	var species: Array = entry.get("species_ids", [])
+	var shown: int = 0
+	for raw in species:
+		if shown >= 3:
+			break
+		var species_id: String = String(raw)
+		if species_id == "":
+			continue
+		var mark := Label.new()
+		mark.text = species_id.substr(0, mini(2, species_id.length())).to_upper()
+		mark.tooltip_text = species_id
+		PanelTheme.as_mono(mark, PanelTheme.SIZE_CAPTION)
+		row.add_child(mark)
+		shown += 1
+	var dot := ColorRect.new()
+	dot.custom_minimum_size = Vector2(8, 8)
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not entry.has("health"):
+		dot.color = Color(0.45, 0.48, 0.52, 0.8)
+		dot.tooltip_text = tr("Health shows after the next save")
+	else:
+		var health: float = float(entry.get("health", 1.0))
+		if health >= 0.75:
+			dot.color = Color(0.42, 0.76, 0.46)
+			dot.tooltip_text = tr("Doing well")
+		elif health >= 0.4:
+			dot.color = Color(0.86, 0.68, 0.28)
+			dot.tooltip_text = tr("Needs a look")
+		else:
+			dot.color = Color(0.82, 0.36, 0.32)
+			dot.tooltip_text = tr("Struggling")
+	row.add_child(dot)
+	return row
+
+
+func _make_new_tank_card() -> Control:
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(float(_grid_metrics()["card_w"]), 180)
+	var glass := StyleBoxFlat.new()
+	glass.bg_color = Color(0.10, 0.16, 0.20, 0.18)
+	glass.border_color = Color(0.70, 0.84, 0.90, 0.72)
+	glass.set_border_width_all(1)
+	glass.set_corner_radius_all(PanelTheme.CORNER_PANEL)
+	card.add_theme_stylebox_override("panel", glass)
+	var plus := Label.new()
+	plus.text = "+"
+	plus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	plus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	plus.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	plus.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	PanelTheme.as_serif(plus, PanelTheme.SIZE_DISPLAY)
+	plus.tooltip_text = tr("New tank")
+	card.add_child(plus)
+	if not AccessibilityRuntime.reduced_motion_enabled():
+		var tw := plus.create_tween().set_loops()
+		tw.tween_property(plus, "modulate:a", 0.45, 0.9)
+		tw.tween_property(plus, "modulate:a", 1.0, 0.9)
+	card.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			_on_new_pressed())
+	return card
 
 
 func _format_subtitle(entry: Dictionary) -> String:
