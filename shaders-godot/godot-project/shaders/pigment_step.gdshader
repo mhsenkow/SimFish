@@ -16,6 +16,7 @@ uniform float flow_encode_scale = 2.0;
 uniform float settle = 0.035;
 uniform float maccormack = 1.0;
 uniform float vorticity = 0.4;
+uniform float tannin = 0.0;
 uniform float clear_buf = 0.0;
 uniform int stamp_count = 0;
 uniform vec4 stamp_a[32];
@@ -124,6 +125,7 @@ void fragment() {
 	}
 	p *= water;
 	p *= 1.0 - clamp(orbit_rate * orbit_fade, 0.0, 0.5);
+	p.rgb = max(p.rgb, vec3(0.18, 0.10, 0.045) * clamp(tannin, 0.0, 1.0) * water);
 	if (clear_buf > 0.5) {
 		p = vec4(0.0);
 	}

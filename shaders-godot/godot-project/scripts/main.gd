@@ -2615,6 +2615,10 @@ func _tick_pigment() -> void:
 		_pigment_field.call("note_camera", camera, centre,
 			held.get("pos", Vector3.ZERO), held.get("roll", 0.0), true)
 	_pigment_field.call("set_pigment_life", _pigment_life_for_orbit())
+	var tannin := 0.0
+	if world != null:
+		tannin = clampf(float(world.get("tannins")) * 1.2, 0.0, 1.0)
+	_pigment_field.call("set_tannin", tannin)
 	_pigment_field.call("step", flow_tex, dt)
 	var sm := _quantize_material()
 	_set_post_uniform(sm, &"pigment_tex", _pigment_field.call("texture"))
