@@ -47,16 +47,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 17.4 Following a fish
 
-- [ ] **1631 [P1 S] Lead room.** `follow_creature` frames the fish with space in front of its heading (`follow_subject_frac`).
+- [x] **1631 [P1 S] Lead room.** `follow_creature` frames the fish with space in front of its heading (`follow_subject_frac`).
 - [ ] **1632 [P1 S] Dead zone.** `follow_deadzone_step` keeps the camera still for small movements.
 - [ ] **1633 [P2 S] Radius by size.** `radius_for_subject` / `follow_radius_floor`: small fish get closer framing without clipping the glass.
-- [ ] **1634 [P2 S] Occlusion.** `_tick_follow_occlusion` slides around plants instead of cutting.
+- [x] **1634 [P2 S] Occlusion.** `_tick_follow_occlusion` slides around plants instead of cutting.
 - [ ] **1635 [P2 S] Depth of field.** `_update_follow_dof` softens the background slightly when following.
-- [ ] **1636 [P2 S] Reticle.** `_update_follow_reticle` is a thin, quiet bracket that fades after 2 s.
-- [ ] **1637 [P2 S] Hand-off.** `cycle_follow` glides from one fish to the next.
-- [ ] **1638 [P3 S] Follow a school.** Following a schooling fish frames the school centroid.
-- [ ] **1639 [P3 S] Follow thoughts strip.** `_layout_follow_thought_strip` sits clear of the subject.
-- [ ] **1640 [P3 S] Lost subject.** If the fish hides, the camera waits at the entrance.
+- [x] **1636 [P2 S] Reticle.** `_update_follow_reticle` is a thin, quiet bracket that fades after 2 s.
+- [x] **1637 [P2 S] Hand-off.** `cycle_follow` glides from one fish to the next.
+- [x] **1638 [P3 S] Follow a school.** Following a schooling fish frames the school centroid.
+- [x] **1639 [P3 S] Follow thoughts strip.** `_layout_follow_thought_strip` sits clear of the subject.
+- [x] **1640 [P3 S] Lost subject.** If the fish hides, the camera waits at the entrance.
 
 ### 17.5 Cinema and idle
 

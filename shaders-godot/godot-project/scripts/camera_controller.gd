@@ -333,6 +333,29 @@ const FOLLOW_MIN_RADIUS: float = 2.6
 
 # HOLISTIC #024 — large subjects want a smaller on-screen fraction so they
 # remain readable without dominating the viewport.
+static func lead_room_aim(aim: Vector3, heading: Vector3, subject_h: float) -> Vector3:
+	if heading.length_squared() < 0.0001:
+		return aim
+	var lead: float = clampf(subject_h * 1.35, 0.48, 1.55)
+	return aim + heading.normalized() * lead
+
+
+static func school_centroid(self_pos: Vector3, others: Array) -> Vector3:
+	var sum: Vector3 = self_pos
+	var n: int = 1
+	for p in others:
+		if p is Vector3 and self_pos.distance_to(p as Vector3) < 2.6:
+			sum += p as Vector3
+			n += 1
+	return sum / float(n)
+
+
+static func reticle_alpha(age_s: float, base: float = 0.55) -> float:
+	if age_s < 2.0:
+		return base
+	return base * clampf(1.0 - (age_s - 2.0) / 0.55, 0.0, 1.0)
+
+
 static func follow_subject_frac(subject_h: float) -> float:
 	var h: float = maxf(subject_h, 0.02)
 	if h <= 0.9:

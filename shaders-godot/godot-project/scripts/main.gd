@@ -365,6 +365,11 @@ const FOLLOW_OCCLUDE_MAX: float = 0.38    # world-unit cap on orbit-target bias
 var _follow_chasing: bool = false         # HOLISTIC #027 hysteresis across the deadzone
 var _follow_los_blocked_s: float = 0.0
 var _follow_los_nudge: Vector3 = Vector3.ZERO
+var _follow_hold_aim: Vector3 = Vector3.ZERO
+var _follow_hold_valid: bool = false
+var _follow_reticle_age: float = 0.0
+var _follow_handoff_s: float = 0.0
+var _follow_slide_sign: float = 1.0
 # Orbit radius to restore when a CINEMATIC follow ends. 0 = nothing saved.
 var _follow_saved_radius: float = 0.0
 const CINEMA_INTERVAL_S: float = 12.0
@@ -2816,19 +2821,29 @@ func _process(dt: float) -> void:
 			# of trailing. Free framing lets it roam within a deadzone (less
 			# jitter); lock framing keeps it rigidly centered.
 			var aim: Vector3 = _follow_target.global_position
+			aim = _school_follow_aim(aim)
 			# HOLISTIC #024 — slight vertical bias so fry tails stay in frame.
 			aim.y += clampf(_follow_subject_height(_follow_target) * 0.12, 0.06, 0.28)
 			var vel_v: Variant = _follow_target.get("velocity")
 			if vel_v is Vector3:
 				# Soften velocity lead when heading lead also applies (#178).
 				aim += (vel_v as Vector3) * (FOLLOW_LEAD_TIME * 0.55)
-			# #178: lead room ahead of travel so the follow shot sells direction.
 			var head_v: Variant = _follow_target.get("heading")
 			if head_v is Vector3:
-				aim = MotionStaging.follow_lead_aim(aim, head_v as Vector3, 0.18)
+				aim = CameraController.lead_room_aim(aim, head_v as Vector3,
+					_follow_subject_height(_follow_target))
+			var hiding: bool = _follow_subject_is_hiding()
+			if hiding and _follow_hold_valid:
+				aim = _follow_hold_aim
+			elif not hiding:
+				_follow_hold_aim = aim
+				_follow_hold_valid = true
 			_tick_follow_occlusion(aim, dt)
 			aim += _follow_los_nudge
-			var t: float = 1.0 - exp(-FOLLOW_LERP_K * dt)
+			if _follow_handoff_s > 0.0:
+				_follow_handoff_s = maxf(0.0, _follow_handoff_s - dt)
+			var follow_k: float = FOLLOW_LERP_K * (0.45 if _follow_handoff_s > 0.0 else 1.0)
+			var t: float = 1.0 - exp(-follow_k * dt)
 			if _follow_lock:
 				target = target.lerp(aim, t)
 				_follow_chasing = false
@@ -5069,6 +5084,34 @@ func _follow_subject_height(creature: Node) -> float:
 	return 0.6
 
 
+func _follow_subject_is_hiding() -> bool:
+	if _follow_target == null:
+		return false
+	if bool(_follow_target.get("_asleep")):
+		return true
+	var mode_v: Variant = _follow_target.get("current_mode")
+	if mode_v == null:
+		return false
+	var mode_i: int = int(mode_v)
+	return mode_i == 4 or mode_i == 5
+
+
+func _school_follow_aim(self_pos: Vector3) -> Vector3:
+	if _sim == null or _follow_target == null or _follow_target.get("species") == null:
+		return self_pos
+	var sp: String = String(_follow_target.species)
+	var others: Array = []
+	for f in _sim.fish:
+		if f == _follow_target or not is_instance_valid(f):
+			continue
+		if f.get("species") == null or String(f.species) != sp:
+			continue
+		others.append(f.global_position)
+	if others.is_empty():
+		return self_pos
+	return CameraController.school_centroid(self_pos, others)
+
+
 func _tick_follow_occlusion(subject_pos: Vector3, dt: float) -> void:
 	# HOLISTIC #025 — sustained plant occlusion nudges orbit aim; intentional
 	# hiding (sleep / rest / flee) leaves the subject visually hidden.
@@ -5100,6 +5143,7 @@ func _tick_follow_occlusion(subject_pos: Vector3, dt: float) -> void:
 		# so the subject peeks past foliage without chasing every leaf.
 		var delta: Vector3 = ideal - subject_pos
 		want_nudge = (-delta * 0.45).limit_length(FOLLOW_OCCLUDE_MAX)
+		yaw += _follow_slide_sign * dt * 0.42
 	var nk: float = 1.0 - exp(-FOLLOW_LERP_K * 0.35 * dt)
 	_follow_los_nudge = _follow_los_nudge.lerp(want_nudge, nk)
 
@@ -5116,6 +5160,9 @@ func follow_creature(creature: Node, mode: int = FollowMode.PIP) -> void:
 		_clear_follow_thought_ui()
 		_follow_inner_thought_last_line = ""
 		_follow_inner_thought_cd = 0.0
+		_follow_reticle_age = 0.0
+		_follow_hold_valid = false
+		_follow_slide_sign = -_follow_slide_sign
 	_follow_target = creature as Node3D
 	_follow_mode = mode
 	_auto_orbit = false
@@ -5228,6 +5275,7 @@ func cycle_follow(dir: int) -> void:
 	var idx: int = pool.find(_follow_target)
 	var n: int = pool.size()
 	var next_idx: int = 0 if idx < 0 else (((idx + dir) % n) + n) % n
+	_follow_handoff_s = 0.7
 	follow_creature(pool[next_idx], _follow_mode)
 	_haptic(8)
 
@@ -6355,6 +6403,11 @@ func _layout_follow_thought_strip_in(regions: Dictionary) -> void:
 		return
 	var area: Rect2 = _bottom_stack_rects(regions)["strip"]
 	var vp: Vector2 = get_viewport().get_visible_rect().size
+	if camera != null and _follow_target != null and is_instance_valid(_follow_target) \
+			and not camera.is_position_behind(_follow_target.global_position):
+		var subj_px: Vector2 = camera.unproject_position(_follow_target.global_position)
+		if subj_px.x < vp.x * 0.4 and subj_px.y > vp.y * 0.42:
+			area.position.x = maxf(area.position.x, vp.x - minf(area.size.x, 420.0) - 28.0)
 	var strip_w: float = minf(area.size.x, clampf(vp.x * 0.38, 300.0, 420.0))
 	var inner_w: float = maxf(40.0, strip_w - 28.0)
 	var fixed_h: float = 20.0 + 8.0
@@ -6895,11 +6948,16 @@ func _update_follow_reticle(dt: float) -> void:
 		_follow_reticle.material_override = mat
 		_follow_reticle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		world.add_child(_follow_reticle)
-	_follow_reticle.visible = true
+	_follow_reticle_age += dt
+	var bracket: float = CameraController.reticle_alpha(_follow_reticle_age)
+	_follow_reticle.visible = bracket > 0.02
 	_follow_reticle.global_position = _follow_target.global_position
 	_reticle_phase += dt
-	var pulse: float = 1.0 + 0.10 * sin(_reticle_phase * 3.0)
-	_follow_reticle.scale = Vector3(pulse, pulse, pulse)
+	var pulse: float = 1.0 + 0.06 * sin(_reticle_phase * 3.0)
+	_follow_reticle.scale = Vector3(pulse, pulse, pulse) * 0.72
+	if _follow_reticle.material_override is StandardMaterial3D:
+		var rmat: StandardMaterial3D = _follow_reticle.material_override as StandardMaterial3D
+		rmat.albedo_color.a = bracket
 
 
 # SENTIENCE_THE_SPARK #70 — subtle halo on what the followed fish attends to.
