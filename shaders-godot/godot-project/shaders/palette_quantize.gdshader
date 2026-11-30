@@ -318,6 +318,28 @@ vec3 snap_to_palette(vec3 c, float dpat, float neutral_bias) {
 			best2 = d; bi = i;
 		}
 	}
+	// Stay on one ramp when the runner-up is a different family but a
+	// neighbour on this ramp is nearly as close (BEAUTY_2000 #0526).
+	int ramp = int(floor(float(ai) / 8.0));
+	if (int(floor(float(bi) / 8.0)) != ramp) {
+		int ramp_i = ramp * 8;
+		int ramp_end = min(ramp_i + 8, palette_size);
+		int same = ai;
+		float same_d = 1e9;
+		for (int j = ramp_i; j < ramp_end; j++) {
+			if (j == ai) {
+				continue;
+			}
+			float dj = pal_dist(c, palette_color(j));
+			if (dj < same_d) {
+				same_d = dj;
+				same = j;
+			}
+		}
+		if (same != ai && same_d < best2 * 1.35) {
+			bi = same;
+		}
+	}
 	vec3 a2 = palette_color(ai);
 	vec3 b2 = palette_color(bi);
 	vec3 ab = b2 - a2;
