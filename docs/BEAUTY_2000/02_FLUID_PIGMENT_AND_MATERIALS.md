@@ -31,7 +31,7 @@ The water in the watercolor look is a low-resolution pigment buffer in screen sp
 - [x] **0216 [P2 S] Step rate.** Step at 30 Hz regardless of frame rate using an accumulator; pass `dt` to the shader so behaviour is frame-rate independent.
 - [x] **0217 [P2 S] Clear and prewarm.** `PigmentField.clear()` zeroes both buffers; `prewarm(seconds)` runs N steps on tank load so the first frame already has drift.
 - [x] **0218 [P2 S] Save nothing.** Pigment is cosmetic. Do not add it to save data; note this in the script header.
-- [ ] **0219 [P2 S] Debug view.** `pigment_debug` in the look pass shows the buffer directly, with wetness in the alpha of a checkerboard.
+- [x] **0219 [P2 S] Debug view.** `pigment_debug` in the look pass shows the buffer directly, with wetness in the alpha of a checkerboard.
 - [x] **0220 [P2 S] Smoke.** `smoke_pigment_field.gd`: building and freeing the field leaks no nodes, and `texture()` is non-null after one step. (Headless has no image; assert structure only.)
 
 ### 3.3 Advection and diffusion

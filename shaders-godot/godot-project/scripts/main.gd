@@ -2554,6 +2554,10 @@ func _tick_pigment() -> void:
 	var sm := _quantize_material()
 	_set_post_uniform(sm, &"pigment_tex", _pigment_field.call("texture"))
 	_set_post_uniform(sm, &"pigment_gain", 0.85)
+	var pigment_debug := 0.0
+	if OS.get_environment("WALSTAD_PIGMENT_DEBUG") == "1":
+		pigment_debug = 1.0
+	_set_post_uniform(sm, &"pigment_debug", pigment_debug)
 	if flow_tex != null:
 		_set_post_uniform(sm, &"flow_tex", flow_tex)
 	var saves := get_node_or_null("/root/TankSaves")

@@ -24,6 +24,7 @@ uniform float reserve_white : hint_range(0.7, 0.98) = 0.86;
 uniform float paper_strength : hint_range(0.0, 0.2) = 0.06;
 uniform sampler2D pigment_tex : filter_linear, repeat_disable;
 uniform float pigment_gain : hint_range(0.0, 2.0) = 0.0;
+uniform float pigment_debug : hint_range(0.0, 1.0) = 0.0;
 uniform float ink_line : hint_range(0.0, 1.0) = 0.25;
 uniform vec3 line_color = vec3(0.33, 0.24, 0.18);
 uniform float line_debug : hint_range(0.0, 1.0) = 0.0;
@@ -280,6 +281,15 @@ void fragment() {
 	}
 	if (line_debug > 0.5) {
 		col = vec3(line_a);
+	}
+	if (pigment_debug > 0.5) {
+		vec4 pig = texture(pigment_tex, UV);
+		float check_x = step(0.5, fract(UV.x * 12.0));
+		float check_y = step(0.5, fract(UV.y * 12.0));
+		float board = abs(check_x - check_y);
+		board = mix(0.18, 0.82, board);
+		float wet = clamp(pig.a, 0.0, 1.0);
+		col = mix(vec3(board), pig.rgb, wet);
 	}
 	COLOR = vec4(apply_cvd(max(col, vec3(0.0))), 1.0);
 }
