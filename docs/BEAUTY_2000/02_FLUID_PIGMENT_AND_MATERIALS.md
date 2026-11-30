@@ -78,7 +78,7 @@ The water in the watercolor look is a low-resolution pigment buffer in screen sp
 - [x] **0251 [P1 M] Stamp API.** `PigmentField.stamp(world_pos: Vector3, radius: float, color: Color, strength: float, rise: float = 0.0)` projects to buffer UV with `Camera3D.unproject_position`, drops stamps outside the frame or behind the camera, and queues up to 32 per step in uniform arrays `stamp_a[32]` (uv, radius, strength) and `stamp_b[32]` (rgb density, rise).
 - [x] **0252 [P1 S] Fish leave a trace of their colour.** In `fish.gd`, at most twice a second per fish and only when speed exceeds 30% of max, call `stamp` at the tail with the fish's `base_color` at strength 0.05. Route through `World` so `fish.gd` does not reach into `main`.
 - [x] **0253 [P1 S] Budget the stamps.** `PigmentField` keeps the 32 strongest stamps per step, preferring those nearest the screen centre. A school of 80 fish must not exceed the budget.
-- [ ] **0254 [P2 S] Darts bleed more.** On burst or startle, stamp three times along the path at strength 0.15.
+- [x] **0254 [P2 S] Darts bleed more.** On burst or startle, stamp three times along the path at strength 0.15.
 - [ ] **0255 [P2 S] Accent colour from fins.** Bettas, guppies and other long-finned fish (`fin_length_factor > 1.3`) stamp `tail_color` instead of `base_color`.
 - [ ] **0256 [P2 S] Displays bloom.** During courtship or flare, stamp a wide soft bloom (radius ×3, strength 0.2) of `accent_color` around the body once per second.
 - [ ] **0257 [P2 S] Schools draw a ribbon.** For shoaling species, one stamp per school at the school centroid with the average colour, in addition to a reduced per-fish rate.

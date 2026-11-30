@@ -9243,8 +9243,21 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 		if w_h.has_method("stamp_pigment") and speed > max_speed * 0.3:
 			_pigment_stamp_t -= dt
 			if _pigment_stamp_t <= 0.0:
-				_pigment_stamp_t = 0.5
-				w_h.stamp_pigment(global_position, 0.28, base_color, 0.05)
+				var darting := burst_remaining > 0.0 or _startle_remaining > 0.0
+				_pigment_stamp_t = 0.2 if darting else 0.5
+				if darting:
+					var back := heading
+					if back.length_squared() < 0.000001:
+						back = move_dir
+					if back.length_squared() > 0.000001:
+						back = back.normalized()
+					else:
+						back = Vector3(0.0, 0.0, 1.0)
+					w_h.stamp_pigment(global_position, 0.28, base_color, 0.15)
+					w_h.stamp_pigment(global_position - back * 0.4, 0.22, base_color, 0.15)
+					w_h.stamp_pigment(global_position - back * 0.8, 0.16, base_color, 0.15)
+				else:
+					w_h.stamp_pigment(global_position, 0.28, base_color, 0.05)
 		if w_h.has_method("deposit_wake"):
 			w_h.deposit_wake(global_position, move_dir * speed, body_m)
 		if w_h.has_method("aerator_column") and w_h.has_method("deposit_flow_burst") \
