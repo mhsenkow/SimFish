@@ -609,6 +609,8 @@ var _sleep_nook: Vector3 = Vector3.ZERO
 var _sleep_have_nook: bool = false
 # Eye highlight target (local yaw the eye-dot looks toward).
 var _eye_look: float = 0.0
+var _catch_left: MeshInstance3D = null
+var _catch_right: MeshInstance3D = null
 # Cached content shimmer + breathing load for the animation layer.
 var _breath_load: float = 1.0
 
@@ -3059,7 +3061,7 @@ func _build_body() -> void:
 	var es: float = eye_size_factor
 	var eye_core: float = maxf(v * 0.18 * hp * es, v * 0.13 * hp)
 	var mat_eye_hi := VoxelMat.make(Color8(210, 228, 235))
-	var eye_hi: float = maxf(v * 0.05 * hp * es, v * 0.035 * hp)
+	var eye_hi: float = clampf(maxf(v * 0.05 * hp * es, v * 0.03 * hp), v * 0.028, eye_core * 0.36)
 	var eye_lift: float = float(asym["eye_lift"])
 	# The head extends to 0.475v: the old 0.4v centres buried both
 	# pupils and catchlights inside it at the default eye size.
@@ -3074,6 +3076,20 @@ func _build_body() -> void:
 	_eye_right_pivot.name = "EyeRight"
 	_eye_right_pivot.position = Vector3(eye_x, eye_y, eye_z)
 	head.add_child(_eye_right_pivot)
+	var iris_col: Color = accent_color.lightened(0.2)
+	var species_eye: String = species.to_lower()
+	if species_eye.contains("ram") or species_eye.contains("krib") or species_eye.contains("firemouth"):
+		iris_col = Color8(210, 64, 42)
+	elif species_eye.contains("angelfish") or species_eye.contains("discus"):
+		iris_col = Color8(212, 176, 72)
+	elif metallic_scales:
+		iris_col = Color8(186, 196, 204)
+	var mat_iris := _make_mat(iris_col)
+	var iris_s: float = eye_core * 1.65
+	_add_voxel_to(_eye_left_pivot, Vector3(0, 0, eye_core * 0.15),
+		Vector3(iris_s, iris_s, eye_core * 0.45), mat_iris)
+	_add_voxel_to(_eye_right_pivot, Vector3(0, 0, eye_core * 0.15),
+		Vector3(iris_s, iris_s, eye_core * 0.45), mat_iris)
 	_add_voxel_to(_eye_left_pivot, Vector3.ZERO,
 		Vector3(eye_core, eye_core, eye_core), mat_eye)
 	_add_voxel_to(_eye_right_pivot, Vector3.ZERO,
@@ -3086,6 +3102,19 @@ func _build_body() -> void:
 	_add_voxel_to(_eye_right_pivot,
 		Vector3(eye_core * 0.45, (0.04 + eye_lift) * v * hp, -0.06 * v),
 		Vector3(eye_hi, eye_hi, eye_hi), mat_eye_hi)
+	_catch_left = _eye_left_pivot.get_child(_eye_left_pivot.get_child_count() - 1) as MeshInstance3D
+	_catch_right = _eye_right_pivot.get_child(_eye_right_pivot.get_child_count() - 1) as MeshInstance3D
+	if _catch_left != null:
+		_catch_left.set_meta("rest_z", _catch_left.position.z)
+	if _catch_right != null:
+		_catch_right.set_meta("rest_z", _catch_right.position.z)
+	if species_eye.contains("angelfish") or species_eye.contains("ram"):
+		var mat_stripe := _make_mat(base_color.darkened(0.45))
+		_add_voxel_to(head, Vector3(0, eye_y, eye_z),
+			Vector3(v * 0.95 * hp, v * 0.12 * hp, v * 0.2), mat_stripe)
+	if species_eye.contains("ram") or species_eye.contains("krib") or species_eye.contains("firemouth"):
+		_add_voxel_to(head, Vector3(0, eye_y - v * 0.22 * hp, eye_z + v * 0.05),
+			Vector3(v * 0.55 * hp, v * 0.16 * hp, v * 0.16), mat_marking)
 	_motion_gaze = MotionGaze.new(hash(id) if id != "" else hash(get_instance_id()))
 	# Opercula (#303): cheek plates behind the eye. They yaw outward on the
 	# breath clock so resting fish pant without the whole head pulsing.
@@ -3115,7 +3144,8 @@ func _build_body() -> void:
 	# +1 = downturned (sifters), -1 = upturned (surface feeders), 0 = neutral.
 	var mouth_y: float = -v * 0.25 * hp * float(mouth_orientation) - v * 0.1 * hp
 	_add_voxel_to(head, Vector3(0, mouth_y, -3.0 * v),
-		Vector3(v * 0.35 * hp, v * 0.2 * hp, v * 0.2 * hp), mat_belly)
+		Vector3(v * 0.35 * hp, v * 0.12 * hp, v * 0.16 * hp),
+		_make_mat(base_color.darkened(0.42)))
 	if jaw_claw_size > 0.08:
 		var mat_claw := _make_mat(base_color.darkened(0.35).lerp(accent_color, 0.22))
 		var hook_len: float = v * (0.12 + jaw_claw_size * 0.28) * hp
@@ -3152,7 +3182,7 @@ func _build_body() -> void:
 	# MotionChain so they trail while swimming; inner whiskers stay static
 	# (draw-call budget).
 	if has_barbels and barbel_count > 0:
-		var mat_barbel := _make_mat(base_color.darkened(0.5))
+		var mat_barbel := VoxelMat.make(Color8(214, 198, 168))
 		var barbel_y: float = -v * 0.45 * hp
 		var barbel_z: float = -2.9 * v
 		@warning_ignore("integer_division")
@@ -3168,7 +3198,7 @@ func _build_body() -> void:
 						Vector3(x_side * x_off * v * hp, barbel_y, barbel_z),
 						2, "fin", 0.7, 0,
 						[Vector3.ZERO, Vector3(0, -v * 0.04, -v * 0.14)],
-						[Vector3(v * 0.06, v * 0.08, v * 0.22), Vector3(v * 0.05, v * 0.07, v * 0.20)],
+						[Vector3(v * 0.035, v * 0.04, v * 0.22), Vector3(v * 0.028, v * 0.035, v * 0.2)],
 						mat_barbel, "Barbel")
 				else:
 					_add_voxel_to(head, Vector3(x_side * x_off * v * hp, barbel_y, barbel_z),
@@ -9142,6 +9172,13 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 		var gaze_hold: float = clampf(_gaze_yaw, -0.3, 0.3) if _gaze_remaining > 0.0 else 0.0
 		gaze_hold += float(aff_anim.get("gaze_split", 0.0))
 		_eye_look = lerpf(_eye_look, gaze_hold * rest_factor, 1.0 - exp(-dt * 2.0))
+		if _catch_left != null and _catch_right != null:
+			var look_z: float = clampf(_eye_look, -0.4, 0.4) * 0.015
+			var dim: float = 0.35 if _asleep else (1.35 if _startle_remaining > 0.05 else 1.0)
+			_catch_left.position.z = float(_catch_left.get_meta("rest_z", 0.0)) - look_z
+			_catch_right.position.z = float(_catch_right.get_meta("rest_z", 0.0)) - look_z
+			_catch_left.scale = Vector3.ONE * dim
+			_catch_right.scale = Vector3.ONE * dim
 		var gaze_head: float = 0.0
 		if face_lod and _motion_gaze != null and (_eye_left_pivot != null or _eye_right_pivot != null):
 			# Keeper at the glass (#302) beats curiosity glances.

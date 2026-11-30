@@ -69,15 +69,15 @@ Judge at tank scale too (15–30 px long), not only in the portrait.
 
 ### 11.5 Eyes and faces
 
-- [ ] **1041 [P1 S] Eye ring.** Around the dark eye core (`mat_eye`), a one-voxel ring in a species iris colour (gold, red, silver, blue) where body size allows.
-- [ ] **1042 [P1 S] Catchlight.** The highlight pixel sits upper-front of the pupil and shifts with `_eye_look`.
-- [ ] **1043 [P2 S] Eye size by species.** `eye_size_factor` extremes (0.6 and 1.6) both read well; clamp the highlight so large eyes do not become white beads.
-- [ ] **1044 [P2 S] Mouth.** A one-voxel darker mouth line placed by `mouth_orientation` (up, forward, down).
-- [ ] **1045 [P2 S] Barbels.** `barbel_count` barbels are thin and pale, visible against dark substrate.
-- [ ] **1046 [P2 S] Cheek colour.** Species with cheek patches (ram, krib, firemouth) get a small `marking_color` patch below the eye.
-- [ ] **1047 [P3 S] Eye stripe.** A dark bar through the eye for species that have one (angelfish, ram).
-- [ ] **1048 [P3 S] Sleepy eyes.** Sleeping fish dim the catchlight.
-- [ ] **1049 [P3 S] Alert eyes.** On startle, the catchlight brightens for a moment (`_music_eye_flash` pattern).
+- [x] **1041 [P1 S] Eye ring.** Around the dark eye core (`mat_eye`), a one-voxel ring in a species iris colour (gold, red, silver, blue) where body size allows.
+- [x] **1042 [P1 S] Catchlight.** The highlight pixel sits upper-front of the pupil and shifts with `_eye_look`.
+- [x] **1043 [P2 S] Eye size by species.** `eye_size_factor` extremes (0.6 and 1.6) both read well; clamp the highlight so large eyes do not become white beads.
+- [x] **1044 [P2 S] Mouth.** A one-voxel darker mouth line placed by `mouth_orientation` (up, forward, down).
+- [x] **1045 [P2 S] Barbels.** `barbel_count` barbels are thin and pale, visible against dark substrate.
+- [x] **1046 [P2 S] Cheek colour.** Species with cheek patches (ram, krib, firemouth) get a small `marking_color` patch below the eye.
+- [x] **1047 [P3 S] Eye stripe.** A dark bar through the eye for species that have one (angelfish, ram).
+- [x] **1048 [P3 S] Sleepy eyes.** Sleeping fish dim the catchlight.
+- [x] **1049 [P3 S] Alert eyes.** On startle, the catchlight brightens for a moment (`_music_eye_flash` pattern).
 - [ ] **1050 [P3 S] Juvenile eyes.** Juveniles have proportionally larger eyes through `_maturity_scale`.
 
 ### 11.6 Colour by state
