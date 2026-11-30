@@ -7325,6 +7325,25 @@ func _sync_glass_lighting(dl: float, fixture: float, deep_night: float,
 		caustic = clampf(maxf(_last_caustic_intensity, 0.0) * 0.22, 0.0, 0.55)
 	if not master_on:
 		caustic = 0.0
+	var low_iron: float = 1.0 if _cfg_node != null and bool(_cfg_node.get("crystal_glass")) else 0.0
+	var tier: float = float(_cfg_node.shader_perf_tier) if _cfg_node != null else 0.0
+	var scratch: float = 0.0
+	if sim != null:
+		var age_days: float = float(sim.tank_age_s) / WaterChemistry.SIM_DAY_S
+		if age_days > 45.0:
+			scratch = clampf((age_days - 45.0) / 90.0, 0.0, 0.5)
+	var overhead: float = 1.0 if _topdown_surface_active() else 0.0
+	var yaw: float = 0.0
+	var glass_cam := _find_tank_camera()
+	if glass_cam != null:
+		yaw = glass_cam.global_rotation.y
+	var screen_refl: float = 0.1 if shape_id < 0.5 else 0.05
+	_glass_material_ref.set_shader_parameter("low_iron", low_iron)
+	_glass_material_ref.set_shader_parameter("perf_tier", tier)
+	_glass_material_ref.set_shader_parameter("scratch_strength", scratch)
+	_glass_material_ref.set_shader_parameter("topdown_glass", overhead)
+	_glass_material_ref.set_shader_parameter("camera_yaw", yaw)
+	_glass_material_ref.set_shader_parameter("screen_reflection", screen_refl)
 	var changed: bool = absf(shape_id - _last_glass_shape_id) > 0.01 \
 		or absf(shape_band - _last_glass_shape_band) > 0.005 \
 		or absf(reflection - _last_glass_reflection) > 0.005 \
@@ -7349,10 +7368,12 @@ func _sync_glass_lighting(dl: float, fixture: float, deep_night: float,
 	_glass_material_ref.set_shader_parameter("water_surface_y", WATER_HEIGHT)
 	_glass_material_ref.set_shader_parameter("caustic_band", caustic)
 	# HOLISTIC #055 — prism vs curved face-on veil (shader default is prism-safe).
-	var veil: float = 0.32 if shape_id < 0.5 else 0.40
+	var veil: float = 0.05 if shape_id < 0.5 else 0.09
+	if overhead > 0.5:
+		veil = 0.02
 	_glass_material_ref.set_shader_parameter("face_veil", veil)
 	_glass_material_ref.set_shader_parameter("corner_ghost",
-		0.18 if shape_id < 0.5 else 0.10)
+		0.28 if shape_id < 0.5 else 0.12)
 
 
 func _sync_light_beam_visibility(on: bool, color: Color = Color.WHITE) -> void:
@@ -12343,6 +12364,11 @@ func tint_substrate_cell(x: float, z: float, _color: Color, strength: float) -> 
 	if substrate_grid == null or strength <= 0.001:
 		return
 	substrate_grid.add_at(Vector3(x, SUBSTRATE_DEPTH, z), 0.001 * strength)
+
+
+func apply_particle_budget(amount_scale: float) -> void:
+	if _visuals != null and _visuals.has_method("apply_ambient_scale"):
+		_visuals.apply_ambient_scale(amount_scale)
 
 
 func begin_screenshot_boost(duration: float = 3.0) -> void:

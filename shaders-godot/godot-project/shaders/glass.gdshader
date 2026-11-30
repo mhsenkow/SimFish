@@ -15,7 +15,7 @@ uniform float rim_brightness : hint_range(0.0, 1.0) = 0.35;
 // and where it turns to a grazing angle, and all of those keep full alpha.
 // 1 = legacy.
 // HOLISTIC #055 — prism tanks stack 4 panes; keep face-on thinner than curved.
-uniform float face_veil : hint_range(0.0, 1.0) = 0.32;
+uniform float face_veil : hint_range(0.0, 1.0) = 0.08;
 // Reflection of the room's warm wall colour, blended in by fresnel +
 // vertical gradient inside the fragment. Bumped from 0.22 → 0.42 so the
 // room is visibly ghosted in the glass instead of being a faint hint —
@@ -68,6 +68,11 @@ uniform float scum_line : hint_range(0.0, 1.0) = 0.0;
 // #176 — fixture ghost reflection on front glass.
 uniform vec3 fixture_ghost_pos = vec3(0.0, 8.0, 0.0);
 uniform float fixture_ghost : hint_range(0.0, 1.0) = 0.0;
+uniform float camera_yaw = 0.0;
+uniform float perf_tier = 0.0;
+uniform float low_iron = 0.0;
+uniform float scratch_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float topdown_glass : hint_range(0.0, 1.0) = 0.0;
 
 float fp_hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -93,15 +98,18 @@ void fragment() {
 	// additive band; prism tanks already stack panes).
 	float band = 0.0;
 	float band_w = 0.45;
+	vec3 pane_n = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	if (tank_shape_id < 0.5) {
 		band = smoothstep(0.35, 0.65, abs(sin(world_pos.y * 0.55 + world_pos.x * 0.08)));
 		band_w = 0.32;
 	} else if (tank_shape_id < 1.5) {
-		band = smoothstep(0.82, 0.98, abs(dot(n, vec3(0.0, 0.3, 1.0))));
-		band_w = 0.38;
+		vec3 stripe = normalize(vec3(sin(camera_yaw), 0.06, cos(camera_yaw)));
+		band = smoothstep(0.55, 0.94, abs(dot(pane_n, stripe)));
+		band_w = 0.42;
 	} else {
-		band = smoothstep(0.7, 0.95, fresnel);
-		band_w = 0.28;
+		vec3 stripe = normalize(vec3(sin(camera_yaw), 0.2, cos(camera_yaw)));
+		band = smoothstep(0.62, 0.96, abs(dot(pane_n, stripe)));
+		band_w = 0.34;
 	}
 	col += glass_color.rgb * band * shape_band * band_w;
 
@@ -113,6 +121,7 @@ void fragment() {
 	// Travelling caustic shimmer on the back pane, just under the surface.
 	vec3 n_ws = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float back_pane = smoothstep(0.45, 0.82, n_ws.z);
+	col = mix(col, col * vec3(0.78, 0.86, 1.08), back_pane * 0.28);
 	if (plant_back_shade > 0.01 && back_pane > 0.4) {
 		float tall = smoothstep(water_surface_y * 0.2, water_surface_y * 0.78, world_pos.y);
 		col *= 1.0 - plant_back_shade * tall * back_pane * 0.32;
@@ -156,7 +165,7 @@ void fragment() {
 		col = mix(col, refl, clamp(refl_w, 0.0, 0.38));
 		// #31 — faint double-image ghost at corners (looking through two panes).
 		if (corner_ghost > 0.01) {
-			vec2 ghost_uv = refl_uv + vec2(0.012, -0.008);
+			vec2 ghost_uv = refl_uv + vec2(0.004, -0.003);
 			vec3 ghost = textureLod(screen_tex, clamp(ghost_uv, vec2(0.001), vec2(0.999)), 2.0).rgb;
 			float corner = smoothstep(0.55, 1.0, fresnel);
 			col = mix(col, ghost, corner * corner_ghost * 0.18);
@@ -284,9 +293,12 @@ void fragment() {
 
 	// Green edge tint — real aquarium glass reads green in section (#61).
 	float edge_section = smoothstep(0.62, 0.94, fresnel) * (1.0 - smoothstep(0.72, 0.98, abs(n.y)));
-	col = mix(col, col * vec3(0.82, 1.02, 0.86), edge_section * 0.38);
+	float iron = 1.0 - low_iron;
+	col = mix(col, col * vec3(0.82, 1.02, 0.86), edge_section * 0.38 * iron);
 	// Low-iron edge glow — blue-green luminous rim (REAL_TANK_FIDELITY #25).
-	col += vec3(0.35, 0.85, 0.78) * edge_section * edge_glow * 0.42;
+	col += vec3(0.35, 0.85, 0.78) * edge_section * edge_glow * 0.42 * mix(1.0, 0.12, low_iron);
+	float top_edge = smoothstep(0.78, 0.97, n.y) * smoothstep(0.15, 0.7, fresnel);
+	col += vec3(0.28, 0.72, 0.48) * top_edge * edge_glow * 0.4 * iron;
 
 	// Green dust algae film (#21–24). Heavier on light-facing / back panels;
 	// grazing tracks carve clean radiating paths through the dust.
@@ -320,10 +332,14 @@ void fragment() {
 	}
 
 	// Chromatic fringe on high-contrast glass edges (#35).
-	if (chroma_fringe > 0.01) {
-		float fringe = pow(fresnel, 2.2) * chroma_fringe;
-		col.r += fringe * 0.08;
-		col.b -= fringe * 0.06;
+	if (chroma_fringe > 0.01 && perf_tier < 0.5) {
+		float fringe = pow(fresnel, 8.0) * chroma_fringe;
+		col.r += fringe * 0.06;
+		col.b -= fringe * 0.05;
+	}
+	if (scratch_strength > 0.01) {
+		float hair = step(0.988, fp_hash(floor(vec2(world_pos.y * 46.0, world_pos.x * 2.2 + world_pos.z))));
+		col += vec3(0.86, 0.9, 0.93) * hair * scratch_strength * fresnel * 0.4;
 	}
 
 	// Dark silhouette frame (#58) — thin ink line at grazing tank edges so
@@ -349,12 +365,14 @@ void fragment() {
 		+ meniscus + ring_above, 0.0, 1.0);
 	float veil = mix(face_veil, face_veil * 0.15, iaq_look_flat);
 	alpha *= mix(veil, 1.0, glass_keep);
-	ALBEDO = col;
-	// The rim specular is the one thing allowed past the translucency cap —
-	// a mirrored lip hides what is behind it. Everything else about the glass
-	// is still glass.
 	// Prism stacks four panes — hold the translucency ceiling a hair lower so
 	// common front views never milk into opaque walls (#055).
 	float alpha_cap = tank_shape_id < 0.5 ? 0.26 : 0.30;
+	if (topdown_glass > 0.5) {
+		float lip = smoothstep(0.5, 0.9, max(abs(n.y), fresnel));
+		col += vec3(0.92, 0.97, 1.0) * lip * 0.7;
+		alpha = lip * 0.5;
+	}
+	ALBEDO = col;
 	ALPHA = max(clamp(alpha, 0.02, alpha_cap), rim_spec * 0.94);
 }

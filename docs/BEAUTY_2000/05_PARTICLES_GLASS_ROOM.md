@@ -127,7 +127,7 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 
 - [ ] **0891 [P1 S] Particle budget table.** Add each emitter's max count per tier to `docs/MOTION_BUDGET.md`.
 - [ ] **0892 [P2 S] Emitter LOD.** Emitters outside the camera frustum or behind dense planting halve their amount.
-- [ ] **0893 [P2 S] Battery saver.** `_apply_battery_saver_visuals` halves ambient emitters.
+- [x] **0893 [P2 S] Battery saver.** `_apply_battery_saver_visuals` halves ambient emitters.
 - [ ] **0894 [P2 S] Photo boost list.** Document which emitters `begin_screenshot_boost` raises.
 - [ ] **0895 [P2 S] Cost probe.** `dev/subsystem_cost_probe.tscn` before and after the section.
 - [ ] **0896 [P2 S] Smoke.** Emitters build and free without leaks on tank switch.
@@ -142,16 +142,16 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 
 ### 10.1 Panes
 
-- [ ] **0901 [P1 S] Glass is felt, not seen.** `glass.gdshader` `face_veil` at default should be invisible head-on and show only at grazing angles.
-- [ ] **0902 [P1 S] Edge thickness.** Pane edges show a green-tinted thickness line (`edge_glow`) at the corners and top.
-- [ ] **0903 [P2 S] Corner refraction.** At front corners, the scene behind shifts by a few pixels (`corner_ghost`), suggesting thick glass.
-- [ ] **0904 [P2 S] Chroma fringe.** `chroma_fringe` at pane edges, tier 0 only, 1 px.
-- [ ] **0905 [P2 S] Shape bands.** `shape_band` gives cylinder and sphere vessels a soft vertical highlight band that moves with camera yaw.
-- [ ] **0906 [P2 S] Back pane.** The back glass is slightly darker and bluer than the sides so depth is readable.
-- [ ] **0907 [P3 S] Low-iron option.** A "Crystal glass" toggle removes the green edge tint.
-- [ ] **0908 [P3 S] Scratches.** Very faint fine scratches catching the fixture light, on old tanks only.
+- [x] **0901 [P1 S] Glass is felt, not seen.** `glass.gdshader` `face_veil` at default should be invisible head-on and show only at grazing angles.
+- [x] **0902 [P1 S] Edge thickness.** Pane edges show a green-tinted thickness line (`edge_glow`) at the corners and top.
+- [x] **0903 [P2 S] Corner refraction.** At front corners, the scene behind shifts by a few pixels (`corner_ghost`), suggesting thick glass.
+- [x] **0904 [P2 S] Chroma fringe.** `chroma_fringe` at pane edges, tier 0 only, 1 px.
+- [x] **0905 [P2 S] Shape bands.** `shape_band` gives cylinder and sphere vessels a soft vertical highlight band that moves with camera yaw.
+- [x] **0906 [P2 S] Back pane.** The back glass is slightly darker and bluer than the sides so depth is readable.
+- [x] **0907 [P3 S] Low-iron option.** A "Crystal glass" toggle removes the green edge tint.
+- [x] **0908 [P3 S] Scratches.** Very faint fine scratches catching the fixture light, on old tanks only.
 - [ ] **0909 [P3 S] Acrylic option.** Bowed panels and warmer edge colour for an acrylic vessel style.
-- [ ] **0910 [P3 S] Glass in top-down.** Panes are thin bright lines from above.
+- [x] **0910 [P3 S] Glass in top-down.** Panes are thin bright lines from above.
 
 ### 10.2 Reflections
 

@@ -53,6 +53,7 @@ var _auto_feed_check: CheckBox
 var _battery_saver_check: CheckBox
 var _reduced_motion_check: CheckBox
 var _quiet_magic_check: CheckBox
+var _crystal_glass_check: CheckBox
 var _ui_font_scale_slider: HSlider
 var _ui_font_scale_label: Label
 var _fps_cap_option: OptionButton
@@ -600,6 +601,13 @@ func _build_ui() -> void:
 		TankConfig.quiet_magic = v
 		TankConfig.request_save_to_disk())
 	vbox_adv.add_child(_quiet_magic_check)
+	_crystal_glass_check = CheckBox.new()
+	_crystal_glass_check.text = tr("Crystal glass (no green edge)")
+	_crystal_glass_check.tooltip_text = tr("Low-iron glass. The pane edges lose the green tint of ordinary tank glass.")
+	_crystal_glass_check.toggled.connect(func(v):
+		TankConfig.crystal_glass = v
+		TankConfig.request_save_to_disk())
+	vbox_adv.add_child(_crystal_glass_check)
 	var font_desc := PanelTheme.make_description()
 	font_desc.text = tr("Reopen panels after changing font size.")
 	vbox_adv.add_child(font_desc)
@@ -1274,6 +1282,8 @@ func _pull_from_config() -> void:
 		_reduced_motion_check.button_pressed = bool(TankConfig.reduced_motion)
 	if _quiet_magic_check != null:
 		_quiet_magic_check.button_pressed = bool(TankConfig.quiet_magic)
+	if _crystal_glass_check != null:
+		_crystal_glass_check.button_pressed = bool(TankConfig.crystal_glass)
 	if _ui_font_scale_slider != null:
 		_ui_font_scale_slider.set_block_signals(true)
 		_ui_font_scale_slider.value = float(TankConfig.ui_font_scale)

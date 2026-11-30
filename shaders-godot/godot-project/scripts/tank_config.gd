@@ -67,6 +67,8 @@ var room_dither_scale: float = 0.35
 var reduced_motion: bool = false
 # Quiet sparkles (glimmer, glitter, birth ring, petals). Off when reduced motion is on.
 var quiet_magic: bool = true
+# Crystal glass drops the green edge tint of ordinary tank glass.
+var crystal_glass: bool = false
 # UI font scale multiplier (#87) — 0.8× low vision … 1.5× large text.
 var ui_font_scale: float = 1.0
 # Shader cost tier: 0=full, 1=reduced, 2=potato (#19–21).
@@ -3607,6 +3609,7 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "room_dither_scale", room_dither_scale)
 	cfg.set_value("render", "reduced_motion", reduced_motion)
 	cfg.set_value("render", "quiet_magic", quiet_magic)
+	cfg.set_value("render", "crystal_glass", crystal_glass)
 	cfg.set_value("render", "ui_font_scale", ui_font_scale)
 	# BROAD_DIRECTIONS #14 / #18. Both were reachable from Settings but never
 	# written here, so they reset on every restart.
@@ -3989,6 +3992,7 @@ func load_from_disk() -> void:
 	room_dither_scale = float(cfg.get_value("render", "room_dither_scale", room_dither_scale))
 	reduced_motion = cfg.get_value("render", "reduced_motion", reduced_motion)
 	quiet_magic = bool(cfg.get_value("render", "quiet_magic", quiet_magic))
+	crystal_glass = bool(cfg.get_value("render", "crystal_glass", crystal_glass))
 	ui_font_scale = cfg.get_value("render", "ui_font_scale", ui_font_scale)
 	locale = String(cfg.get_value("ui", "locale", locale))
 	settings_mode = String(cfg.get_value("ui", "settings_mode", settings_mode))

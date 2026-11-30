@@ -128,6 +128,20 @@ func tick(dt: float, ambient_due: bool) -> void:
 		_screenshot_boost_t = maxf(0.0, _screenshot_boost_t - dt)
 
 
+func apply_ambient_scale(amount_scale: float) -> void:
+	var emitters: Array[GPUParticles3D] = [
+		_haze_particles, _debris_particles, _snow_particles,
+		_current_ribbons, _rain_particles, _condensation_particles,
+	]
+	var k: float = clampf(amount_scale, 0.15, 1.5)
+	for p in emitters:
+		if p == null or not is_instance_valid(p):
+			continue
+		if not p.has_meta("base_amount"):
+			p.set_meta("base_amount", p.amount)
+		p.amount = maxi(1, int(round(float(p.get_meta("base_amount")) * k)))
+
+
 func begin_screenshot_boost(duration: float = 3.0) -> void:
 	# Light bump only. Rewriting the water shader and turning on macro blur
 	# stuck after the shot — the camera button had nothing left to undo.

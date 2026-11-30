@@ -13720,6 +13720,8 @@ func _apply_battery_saver_visuals() -> void:
 	if sm == null:
 		return
 	var saver: bool = bool(cfg.get("battery_saver"))
+	if world != null and world.has_method("apply_particle_budget"):
+		world.apply_particle_budget(0.5 if saver else 1.0)
 	var look_id := _RenderLook.resolve_id(String(cfg.get("render_look")))
 	if saver and look_id != "pixel":
 		_bind_look_pass(look_id, 2)

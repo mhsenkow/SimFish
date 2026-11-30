@@ -76,6 +76,7 @@ const MANIFEST: Dictionary = {
 	"room_dither_scale": [TIER_ADVANCED, "render"],
 	"reduced_motion": [TIER_ESSENTIAL, "accessibility"],
 	"quiet_magic": [TIER_COMMON, "accessibility"],
+	"crystal_glass": [TIER_ADVANCED, "render"],
 	"ui_font_scale": [TIER_ESSENTIAL, "accessibility"],
 	"shader_perf_tier": [TIER_ADVANCED, "render"],
 	"palette_bank_lock": [TIER_ADVANCED, "render"],
