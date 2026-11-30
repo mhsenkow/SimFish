@@ -43,6 +43,7 @@ var _crt: HSlider
 var _crt_label: Label
 var _crt_mode_option: OptionButton
 var _crt_mode_desc: Label
+var _search_roots: Array[Control] = []
 var _integer_upscale_check: CheckBox
 var _sharp_upscale_check: CheckBox
 var _pixel_snap_check: CheckBox
@@ -275,6 +276,12 @@ func _build_ui() -> void:
 	outer.add_child(PanelTheme.make_panel_header("Rendering", func(): visible = false, "R"))
 	outer.add_child(PanelTheme.make_subtitle(
 		"Pick a fidelity tier, then tune the look. Apply rebuilds the render viewport."))
+	var search := LineEdit.new()
+	search.name = "SettingsSearch"
+	search.placeholder_text = tr("Search CRT, dither, palette…")
+	search.clear_button_enabled = true
+	search.text_changed.connect(_apply_settings_search)
+	outer.add_child(search)
 	outer.add_child(PanelTheme.make_rule())
 
 	# The fidelity hero used to sit here, directly on `outer`, ABOVE the tabs
@@ -342,6 +349,7 @@ func _build_ui() -> void:
 	_build_quality_hero(vbox_fidelity)
 	_build_rendering_tab(vbox)
 	_build_color_tab(vbox_color)
+	_search_roots = [vbox_look, vbox_fidelity, vbox, vbox_color]
 	# Look is the first tab. Opening still lands on Fidelity, the one-tap tiers.
 	tabs.current_tab = 1
 	_sync_pixel_only_controls()
@@ -731,8 +739,10 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 		TankConfig.palette_enabled = v
 		_commit_render_to_main())
 	palette_body.add_child(_palette_check)
+	_tag_search(_palette_check, "palette")
 	_dither_label = Label.new()
 	_dither = PanelTheme.add_slider_row(palette_body, "Dither strength", 0.0, 1.0, 0.05, _dither_label)
+	_tag_search(palette_body.get_child(palette_body.get_child_count() - 1), "dither")
 	_dither.value_changed.connect(func(v): _on_dither(v))
 	var soft_label := Label.new()
 	var soft := PanelTheme.add_slider_row(
@@ -751,6 +761,7 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 		TankConfig.dither_pattern = idx
 		_paint_dither_chip(idx)
 		_commit_render_to_main())
+	_tag_search(palette_body.get_child(palette_body.get_child_count() - 1), "dither")
 	var chip := TextureRect.new()
 	chip.name = "DitherChip"
 	chip.custom_minimum_size = Vector2(16, 16)
@@ -874,6 +885,7 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 		_outline_label.text = "%.2f" % v)
 	_crt_label = Label.new()
 	_crt = PanelTheme.add_slider_row(polish_body, "CRT scanlines", 0.0, 1.0, 0.05, _crt_label)
+	_tag_search(polish_body.get_child(polish_body.get_child_count() - 1), "crt")
 	_crt.value_changed.connect(func(v):
 		TankConfig.crt_strength = v
 		_crt_label.text = "%.2f" % v)
@@ -885,6 +897,7 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 	_crt_mode_option.add_item("Slot mask", 4)
 	_crt_mode_option.item_selected.connect(_on_crt_mode_selected)
 	polish_body.add_child(_crt_mode_option)
+	_tag_search(_crt_mode_option, "crt")
 	_crt_mode_desc = PanelTheme.make_description()
 	_crt_mode_desc.text = _crt_mode_blurb(0)
 	polish_body.add_child(_crt_mode_desc)
@@ -1027,6 +1040,64 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 	_fov_label = Label.new()
 	_fov = PanelTheme.add_slider_row(camera_body, "Field of view", 30.0, 90.0, 1.0, _fov_label)
 	_fov.value_changed.connect(func(v): _on_fov(v))
+
+
+func _tag_search(node: Node, words: String) -> void:
+	node.set_meta("search_words", words)
+
+
+func _apply_settings_search(query: String) -> void:
+	var q := query.strip_edges().to_lower()
+	for root in _search_roots:
+		for child in root.get_children():
+			if not child is CanvasItem:
+				continue
+			if q.is_empty():
+				(child as CanvasItem).visible = true
+			else:
+				(child as CanvasItem).visible = _search_hit(child, q)
+		if q.is_empty():
+			_restore_fold_bodies(root)
+		else:
+			_open_matching_folds(root, q)
+
+
+func _search_hit(node: Node, q: String) -> bool:
+	var blob := ""
+	if node.has_meta("search_words"):
+		blob += String(node.get_meta("search_words"))
+	if node is Button:
+		blob += " " + (node as Button).text
+	elif node is Label:
+		blob += " " + (node as Label).text
+	if blob.to_lower().contains(q):
+		return true
+	for child in node.get_children():
+		if _search_hit(child, q):
+			return true
+	return false
+
+
+func _open_matching_folds(node: Node, q: String) -> void:
+	if node is Button and bool(node.get_meta("explore_fold", false)):
+		var parent := node.get_parent()
+		if parent != null and parent.get_child_count() > 1 and _search_hit(parent.get_child(1), q):
+			var body := parent.get_child(1) as CanvasItem
+			if body != null:
+				body.visible = true
+	for child in node.get_children():
+		_open_matching_folds(child, q)
+
+
+func _restore_fold_bodies(node: Node) -> void:
+	if node is Button and bool(node.get_meta("explore_fold", false)):
+		var parent := node.get_parent()
+		if parent != null and parent.get_child_count() > 1:
+			var body := parent.get_child(1) as CanvasItem
+			if body != null:
+				body.visible = String((node as Button).text).begins_with("▼")
+	for child in node.get_children():
+		_restore_fold_bodies(child)
 
 
 func _make_fold_section(parent: VBoxContainer, title: String, start_open: bool) -> VBoxContainer:
