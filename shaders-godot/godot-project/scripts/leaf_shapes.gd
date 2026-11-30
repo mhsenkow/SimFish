@@ -1085,7 +1085,7 @@ static func _leaf_color(ramp: Array, t: float, age_frac: float,
 	var color: Color = (ramp[idx_lo] as Color).lerp(ramp[idx_hi] as Color, frac)
 	# Midrib is slightly darker for visible venation.
 	if is_midrib:
-		color = color.darkened(0.22)
+		color = color.lightened(0.16)
 	# Fresh tip growth reads one step brighter than the blade interior.
 	if t > 0.82 and not is_midrib:
 		color = color.lightened((t - 0.82) * 0.55)

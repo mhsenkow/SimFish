@@ -48,6 +48,9 @@ uniform float dawn_top : hint_range(0.0, 1.0) = 0.0;
 uniform float wet_sheen_strength : hint_range(0.0, 1.0) = 0.32;
 uniform float golden_hour : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 foliage_light_dir = vec3(0.25, 0.8, 0.35);
+uniform float edge_bias : hint_range(-1.0, 1.0) = 0.0;
+uniform vec3 underside_tint : source_color = vec3(0.55, 0.62, 0.32);
+uniform float underside_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float palette_hue_shift : hint_range(-0.5, 0.5) = 0.0;
 uniform float palette_saturation : hint_range(0.5, 1.5) = 1.0;
 uniform float palette_warmth : hint_range(-1.0, 1.0) = 0.0;
@@ -146,18 +149,15 @@ void fragment() {
     // pow(1-NdotV, 3) keeps the rim a thin sliver instead of a halo.
     // Day-tracked so the rim disappears at night (matches foliage_mm).
     float rim = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.0);
-    float rim_amt = sss_strength * (0.08 + 0.72 * max(sss_daylight, tank_fixture_glow * 0.85));
-    col = mix(col, col * 0.7 + sss_color * 0.55, rim * rim_amt);
-    float wet_band = 1.0 - smoothstep(0.03, 0.16, abs(v_world_pos.y - fixture_water_top));
-    float wet_view = pow(1.0 - abs(dot(n, normalize(VIEW))), 2.0);
-    col += vec3(0.16, 0.20, 0.22) * wet_band * wet_view * wet_sheen_strength;
-    float sun_edge = pow(1.0 - abs(dot(n, normalize(VIEW))), 2.5)
-        * max(dot(n_ws, normalize(-foliage_light_dir)), 0.0);
-    col += vec3(0.18, 0.085, 0.025) * sun_edge * golden_hour;
+    float rim_amt = sss_strength * sss_daylight;
+    col = mix(col, col * 0.7 + sss_color * 0.55, rim * rim_amt * 0.45);
+    col = iaq_leaf_light_read(col, n, n_ws, v_world_pos, CAMERA_POSITION_WORLD, normalize(VIEW),
+        foliage_light_dir, golden_hour, sss_color, sss_strength, sss_daylight, 0.7,
+        wet_sheen_strength, underside_tint, underside_amount);
     if (tank_fixture_glow > 0.001 && v_world_pos.y < fixture_water_top - 0.05) {
         float span = max(fixture_water_top - fixture_water_floor, 0.5);
         float depth = clamp((fixture_water_top - v_world_pos.y) / span, 0.0, 1.0);
-        float wash = (1.0 - depth * 0.38) * tank_fixture_glow;
+        float wash = (1.0 - depth * 0.7) * tank_fixture_glow;
         float top_catch = smoothstep(0.20, 0.88, n_ws.y);
         col = iaq_leaf_fixture(col, tank_fixture_color, wash, top_catch);
     }

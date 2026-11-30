@@ -20,12 +20,12 @@ extends Node3D
 class_name Plant
 
 const PLANT_RAMP: Array[Color] = [
-	Color8(16, 38, 20),
-	Color8(29, 59, 34),
-	Color8(44, 90, 48),
-	Color8(62, 127, 64),
-	Color8(87, 162, 83),
-	Color8(121, 192, 105),
+	Color8(18, 40, 38),
+	Color8(26, 56, 42),
+	Color8(40, 84, 46),
+	Color8(62, 118, 48),
+	Color8(96, 154, 52),
+	Color8(150, 184, 68),
 ]
 const VOXEL_SIZE: float = 0.32
 # Sit the bloom on the tip face so the pedicel nests inside the last stem
@@ -2054,8 +2054,8 @@ func auxin_at_node(node_index: int) -> float:
 # Kept tiny (± one palette-ish step) so clumps read organic, not noisy.
 func _micro_vary_color(base: Color, voxel_key: int) -> Color:
 	var h: int = (asymmetry_seed ^ (voxel_key * 2654435761) ^ 0x9E3779B9) & 0x7FFFFFFF
-	var dh: float = (float(h % 2000) / 1000.0 - 1.0) * 0.018
-	var dv: float = (float(int(float(h) / 2000.0) % 2000) / 1000.0 - 1.0) * 0.035
+	var dh: float = (float(h % 2000) / 1000.0 - 1.0) * 0.03
+	var dv: float = (float(int(float(h) / 2000.0) % 2000) / 1000.0 - 1.0) * 0.03
 	var c: Color = base
 	c.h = wrapf(c.h + dh, 0.0, 1.0)
 	c.v = clampf(c.v + dv, 0.05, 1.0)
@@ -2154,6 +2154,16 @@ func _ensure_foliage_batch() -> VoxelBatch:
 			_foliage_mat.set_shader_parameter("sway_phase_offset", _phase)
 			_foliage_mat.set_shader_parameter("red_potential", red_potential)
 			VoxelMat.register_foliage_mm(_foliage_mat)
+			var broad_leaf: bool = leaf_form in ["paddle", "oval", "round", "spade", "cordate", "lobed", "fingered"]
+			_foliage_mat.set_shader_parameter("caustic_leaf", 1.0 if broad_leaf else 0.12)
+			if leaf_thickness > 0.62 or leaf_form in ["paddle", "oval", "spade", "cordate"]:
+				_foliage_mat.set_shader_parameter("edge_bias", 0.75)
+			elif leaf_form in ["needle", "ribbon", "lance", "downy"]:
+				_foliage_mat.set_shader_parameter("edge_bias", -0.7)
+			if underside_tone is Color:
+				var under_col: Color = underside_tone
+				_foliage_mat.set_shader_parameter("underside_tint", Vector3(under_col.r, under_col.g, under_col.b))
+				_foliage_mat.set_shader_parameter("underside_amount", 0.82)
 		_apply_sway_personality()
 		# RGBA custom data is the bounded per-leaf visual channel. R starts with
 		# geometric thickness; later channels remain available without materials.
@@ -2288,11 +2298,14 @@ func _apply_baked_self_occlusion(color: Color, origin: Vector3) -> Color:
 	var shade: float = 1.0
 	if own >= 2:
 		shade = lerpf(1.0, 0.72, clampf(float(local_density) / 12.0, 0.0, 1.0))
+	var span: float = maxf(float(maxi(max_height, 4)) * VOXEL_SIZE, VOXEL_SIZE * 2.0)
+	var low: float = 1.0 - clampf(origin.y / span, 0.0, 1.0)
+	shade *= lerpf(1.0, 0.58, low)
 	if _crown_density_cells.has(cell):
 		_crown_density_cells[cell] = mini(int(_crown_density_cells[cell]) + 1, 6)
 	elif _crown_density_cells.size() < CROWN_DENSITY_CELL_CAP:
 		_crown_density_cells[cell] = 1
-	return Color(color.r * shade, color.g * shade, color.b * shade, color.a)
+	return Color(color.r * shade, color.g * shade, minf(color.b * shade * lerpf(1.0, 1.12, low), 1.0), color.a)
 
 
 func _process_leaf_bake_queue() -> void:
@@ -2785,7 +2798,7 @@ func _grow_lance_pair(ramp: Array, age_frac: float, rel: float,
 	var stem_color: Color = Color8(40, 70, 30)
 	if ramp.size() > 2:
 		stem_color = (ramp[1] as Color).lerp(ramp[2] as Color, 0.35)
-	stem_mi.material_override = VoxelMat.make_foliage(stem_color.darkened(0.12))
+	stem_mi.material_override = VoxelMat.make_foliage(_stem_tone(stem_color))
 	var lean_l: Vector2 = _stem_lean_offset(rel)
 	stem_mi.position = _clamp_growth_offset(Vector3(
 		lean_l.x + photo_offset.x,
@@ -2793,6 +2806,7 @@ func _grow_lance_pair(ramp: Array, age_frac: float, rel: float,
 		lean_l.y + photo_offset.y,
 	))
 	var stem_pos: Vector3 = stem_mi.position
+	_add_petiole(stem_pos + Vector3(0.0, VOXEL_SIZE * 0.28, 0.0), ramp)
 	_register_stem_voxel(stem_mi)
 	# A pair at every node, each turned a quarter from the last (decussate),
 	# climbing steeper toward the apex. Every-other-node flat pairs on a bare
@@ -2903,11 +2917,13 @@ func _grow_shaped_leaf(ramp: Array, age_frac: float, rel: float,
 	if whorled_leaves and not is_epiphyte:
 		var stem_color: Color = (ramp[1] as Color).darkened(0.05) \
 			if ramp.size() > 1 else Color8(60, 80, 40)
+		stem_color = _stem_tone(stem_color)
 		var stem_mi := MeshInstance3D.new()
 		stem_mi.mesh = VoxelMat.get_box(Vector3(
 			VOXEL_SIZE * 0.18, VOXEL_SIZE * 0.85, VOXEL_SIZE * 0.18))
 		stem_mi.material_override = VoxelMat.make_foliage(stem_color)
 		stem_mi.position = leaf_node.position + Vector3(0.0, -VOXEL_SIZE * 0.30, 0.0)
+		_add_petiole(leaf_node.position, ramp)
 		_register_stem_voxel(stem_mi)
 	# Deterministic forms come from the shared data-only template cache (#23);
 	# the randomized ones below still build throwaway nodes, since their
@@ -5791,8 +5807,10 @@ func _spawn_stem_fragment(units: int) -> void:
 
 func _tick_nyctinasty(sim_v: Node) -> void:
 	var dl: float = SimGate.daylight(sim_v, 0.5)
-	var fold: float = lerpf(0.0, -0.26, 1.0 - dl)
+	var fold: float = lerpf(0.0, -0.42, 1.0 - dl)
 	rotation.x = _brush_bend.y + fold * 0.15
+	if _foliage_mat != null and (whorled_leaves or leaf_form == "lance" or leaf_form == "needle"):
+		_foliage_mat.set_shader_parameter("palette_value", lerpf(1.0, 0.74, 1.0 - dl))
 
 
 func _apply_limiting_factor_tint() -> void:
@@ -5836,6 +5854,10 @@ func _tick_dynamic_blush(sim_v: Node) -> void:
 		warmth += gsa_avg * 0.18
 	_foliage_mat.set_shader_parameter("palette_saturation", sat)
 	_foliage_mat.set_shader_parameter("palette_warmth", warmth)
+	var health_vib: float = lerpf(0.78, 1.26, clampf(health, 0.0, 1.0))
+	if absf(health_vib - _blush_last_vibrancy) > 0.04:
+		_foliage_mat.set_shader_parameter("color_vibrancy", health_vib)
+		_blush_last_vibrancy = health_vib
 	_apply_limiting_factor_tint()
 	if red_potential < 0.05:
 		return
@@ -6691,9 +6713,25 @@ func _lower_leaf_shade_life(idx: int) -> float:
 	return lerpf(1.0, 0.4, low * shade)
 
 
+func _stem_tone(stem_color: Color) -> Color:
+	if stem_color.r > stem_color.g * 1.15:
+		return stem_color.lerp(Color(0.55, 0.24, 0.16), 0.35)
+	return stem_color.lerp(Color(0.40, 0.30, 0.16), 0.48)
+
+
+func _add_petiole(at: Vector3, ramp: Array) -> void:
+	var blade: Color = ramp[mini(3, ramp.size() - 1)]
+	var stalk: Color = blade.lightened(0.2).lerp(Color(0.58, 0.42, 0.24), 0.58)
+	var mi := MeshInstance3D.new()
+	mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.12, VOXEL_SIZE * 0.2, VOXEL_SIZE * 0.12))
+	mi.material_override = VoxelMat.make_foliage(stalk)
+	mi.position = at
+	_register_stem_voxel(mi)
+
+
 func _young_leaf_color(base: Color) -> Color:
 	if red_potential > 0.3:
-		return base.lightened(0.22)
+		return base.lightened(0.18).lerp(Color(0.78, 0.4, 0.34), 0.55)
 	return Color(minf(base.r * 0.92 + 0.10, 1.0), minf(base.g * 1.22 + 0.10, 1.0),
 		base.b * 0.72, base.a)
 

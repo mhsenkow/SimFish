@@ -142,28 +142,28 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 
 ### 14.1 Leaf shading
 
-- [ ] **1301 [P1 S] Light side and shade side.** `foliage.gdshader` with `foliage_light_dir`: leaves facing the light are lighter and yellower; leaves facing away are darker and bluer.
-- [ ] **1302 [P1 S] Translucency.** `sss_strength` / `sss_color`: thin leaves between camera and light glow yellow-green.
-- [ ] **1303 [P2 S] Daylight response.** `sss_daylight` raises translucency at noon and lowers it at dusk.
-- [ ] **1304 [P2 S] Wet sheen.** `wet_sheen_strength`: a thin highlight along the upper edge of broad leaves.
-- [ ] **1305 [P2 S] Golden hour.** `golden_hour` warms the lit side only.
-- [ ] **1306 [P2 S] Depth shading.** Leaves lower in the plant are darker (self-shade), via `_apply_baked_self_occlusion`.
-- [ ] **1307 [P2 S] Underside.** `tone_under` leaves show a paler or red underside when they turn in the current.
-- [ ] **1308 [P3 S] Caustic patches.** `aquatic_caustic_intensity` on broad leaves only (ties to 0712).
-- [ ] **1309 [P3 S] Fixture glow.** `tank_fixture_glow` lights the canopy top more than the base.
-- [ ] **1310 [P3 S] Vibrancy.** `color_vibrancy` per plant scales with health.
+- [x] **1301 [P1 S] Light side and shade side.** `foliage.gdshader` with `foliage_light_dir`: leaves facing the light are lighter and yellower; leaves facing away are darker and bluer.
+- [x] **1302 [P1 S] Translucency.** `sss_strength` / `sss_color`: thin leaves between camera and light glow yellow-green.
+- [x] **1303 [P2 S] Daylight response.** `sss_daylight` raises translucency at noon and lowers it at dusk.
+- [x] **1304 [P2 S] Wet sheen.** `wet_sheen_strength`: a thin highlight along the upper edge of broad leaves.
+- [x] **1305 [P2 S] Golden hour.** `golden_hour` warms the lit side only.
+- [x] **1306 [P2 S] Depth shading.** Leaves lower in the plant are darker (self-shade), via `_apply_baked_self_occlusion`.
+- [x] **1307 [P2 S] Underside.** `tone_under` leaves show a paler or red underside when they turn in the current.
+- [x] **1308 [P3 S] Caustic patches.** `aquatic_caustic_intensity` on broad leaves only (ties to 0712).
+- [x] **1309 [P3 S] Fixture glow.** `tank_fixture_glow` lights the canopy top more than the base.
+- [x] **1310 [P3 S] Vibrancy.** `color_vibrancy` per plant scales with health.
 
 ### 14.2 Leaf colour
 
-- [ ] **1311 [P1 S] Ramps with hue travel.** `plant.gd` `PLANT_RAMP`: each ramp runs from blue-green shadow to yellow-green light, not one hue at different values.
-- [ ] **1312 [P1 S] New growth colour.** Young leaves are lighter and often pink or bronze for red species.
-- [ ] **1313 [P2 S] Micro variation.** `_micro_vary_color` gives each leaf ±3% hue and value.
-- [ ] **1314 [P2 S] Midrib.** A paler centre line on broad leaves.
-- [ ] **1315 [P2 S] Leaf edge.** A darker edge voxel on thick leaves (anubias); a paler edge on thin ones.
-- [ ] **1316 [P2 S] Red under strong light.** Stems that redden with light show a gradient from green base to red tip.
-- [ ] **1317 [P2 S] Petiole.** Leaf stalks are paler and browner than blades.
-- [ ] **1318 [P3 S] Stem colour.** Stems are distinct from leaves: green, red-brown or pale.
-- [ ] **1319 [P3 S] Night colour.** Stem plants fold slightly and darken at night.
+- [x] **1311 [P1 S] Ramps with hue travel.** `plant.gd` `PLANT_RAMP`: each ramp runs from blue-green shadow to yellow-green light, not one hue at different values.
+- [x] **1312 [P1 S] New growth colour.** Young leaves are lighter and often pink or bronze for red species.
+- [x] **1313 [P2 S] Micro variation.** `_micro_vary_color` gives each leaf ±3% hue and value.
+- [x] **1314 [P2 S] Midrib.** A paler centre line on broad leaves.
+- [x] **1315 [P2 S] Leaf edge.** A darker edge voxel on thick leaves (anubias); a paler edge on thin ones.
+- [x] **1316 [P2 S] Red under strong light.** Stems that redden with light show a gradient from green base to red tip.
+- [x] **1317 [P2 S] Petiole.** Leaf stalks are paler and browner than blades.
+- [x] **1318 [P3 S] Stem colour.** Stems are distinct from leaves: green, red-brown or pale.
+- [x] **1319 [P3 S] Night colour.** Stem plants fold slightly and darken at night.
 - [ ] **1320 [P3 S] Palette check.** `dev/regenerate_planted_palette.gd` covers every ramp entry.
 
 ### 14.3 Leaf shapes

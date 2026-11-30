@@ -106,6 +106,13 @@ vec3 iaq_leaf_light(vec3 col, vec3 wpos, vec3 n_ws, vec3 cam_pos, float thin,
 // luminance step between them the outline pass never fires and the whole
 // stand merges into one colour region.
 float iaq_blade_margin(vec3 local_box, float amount) {
+	float edge = smoothstep(0.55, 0.96, abs(local_box.x) * 2.0);
+	if (edge_bias > 0.02) {
+		return mix(1.0, mix(1.0, 0.58, edge), edge_bias);
+	}
+	if (edge_bias < -0.02) {
+		return mix(1.0, mix(1.0, 1.24, edge), -edge_bias);
+	}
 	if (amount <= 0.001) {
 		return 1.0;
 	}
@@ -151,6 +158,34 @@ vec3 iaq_leaf_aufwuchs(vec3 col, vec3 wpos, vec3 local_box, float fuzz) {
 
 // Continuous directional values retain voxel facets without brightness pops
 // as a leaf tilts. Both node and MultiMesh foliage use the same world frame.
+// Lit faces go lighter and yellower. Faces turned from the lamp go darker
+// and bluer. Golden hour warms only the lit side. Thin leaves between the
+// camera and the lamp glow. The upper edge carries a wet line, and a turned
+// leaf shows its underside.
+vec3 iaq_leaf_light_read(vec3 col, vec3 n, vec3 n_ws, vec3 wpos, vec3 cam_pos, vec3 view_vs,
+		vec3 light_dir, float golden, vec3 sss, float sss_amt, float day, float thin,
+		float sheen, vec3 under, float under_amt) {
+	vec3 to_lamp = vec3(0.0, 1.0, 0.0);
+	if (dot(light_dir, light_dir) > 0.0001) {
+		to_lamp = normalize(-light_dir);
+	}
+	float ndl = dot(n_ws, to_lamp);
+	float lit = smoothstep(-0.05, 0.72, ndl);
+	float shade = smoothstep(0.08, -0.62, ndl);
+	col = mix(col, col * vec3(1.14, 1.06, 0.78), lit * 0.5);
+	col = mix(col, col * vec3(0.68, 0.82, 1.1) * 0.8, shade * 0.58);
+	col = mix(col, col * vec3(1.3, 0.88, 0.55), golden * lit);
+	vec3 view_ws = normalize(cam_pos - wpos);
+	float through = max(dot(n_ws, view_ws), 0.0) * max(dot(-n_ws, to_lamp), 0.0);
+	col = mix(col, sss, clamp(through * sss_amt * day * thin, 0.0, 0.58));
+	float upper = smoothstep(0.4, 0.94, n_ws.y);
+	float crest = pow(1.0 - abs(dot(n, view_vs)), 2.0);
+	col += vec3(0.9, 0.96, 0.88) * upper * crest * sheen * 0.26;
+	float turned = smoothstep(0.04, 0.55, -n_ws.y);
+	col = mix(col, under, turned * under_amt);
+	return col;
+}
+
 float iaq_leaf_face_value(vec3 n_ws) {
 	float side = mix(0.66, 0.82, n_ws.x * n_ws.x);
 	float value = mix(side, 1.0, smoothstep(0.15, 0.90, n_ws.y));
