@@ -216,7 +216,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1757 [P3 S] Click-through.** Clicking a toast focuses the camera on its subject.
 - [x] **1758 [P3 S] Quiet hours.** Fewer toasts in cinema mode.
 - [x] **1759 [P3 S] Notifications panel.** `notifications_panel` groups by day with small thumbnails.
-- [ ] **1760 [P3 S] Smoke.** `smoke_toast.gd` still passes.
+- [x] **1760 [P3 S] Smoke.** `smoke_toast.gd` still passes.
 
 ### 18.7 Library and residents
 
