@@ -237,20 +237,20 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 
 - [x] **0771 [P1 S] Bloom shape.** The post bloom in `palette_quantize.gdshader` (`bloom_threshold`, `bloom_strength`) uses a wider two-ring kernel so glows are round, not square.
 - [x] **0772 [P2 S] Glow keeps hue.** `selective_glow` adds the source's hue, not white.
-- [ ] **0773 [P2 S] Emissive materials.** `VoxelMat.make_emissive` voxels exceed the bloom threshold by a set margin so they always glow.
-- [ ] **0774 [P2 S] Fixture halo.** A soft halo around the diffuser visible against a dark room.
-- [ ] **0775 [P2 S] Bubble glints.** `emissive_boost` on bubbles triggers a 1-px bloom at night under the light.
-- [ ] **0776 [P3 S] Glow in fog.** Bloom radius grows with `turbidity_haze`.
-- [ ] **0777 [P3 S] No bloom on white sand.** Raise the threshold locally for low-saturation bright substrate so the bed does not smear.
+- [x] **0773 [P2 S] Emissive materials.** `VoxelMat.make_emissive` voxels exceed the bloom threshold by a set margin so they always glow.
+- [x] **0774 [P2 S] Fixture halo.** A soft halo around the diffuser visible against a dark room.
+- [x] **0775 [P2 S] Bubble glints.** `emissive_boost` on bubbles triggers a 1-px bloom at night under the light.
+- [x] **0776 [P3 S] Glow in fog.** Bloom radius grows with `turbidity_haze`.
+- [x] **0777 [P3 S] No bloom on white sand.** Raise the threshold locally for low-saturation bright substrate so the bed does not smear.
 - [ ] **0778 [P3 S] Lava lamp and clock.** Room emissives bloom softly.
-- [ ] **0779 [P3 S] Photo-mode bloom.** `PHOTO_MODE_GRADE` raises bloom slightly for the shot.
+- [x] **0779 [P3 S] Photo-mode bloom.** `PHOTO_MODE_GRADE` raises bloom slightly for the shot.
 - [ ] **0780 [P3 S] Bloom off switch.** Confirm strength 0 fully skips the kernel taps.
 
 ### 8.9 Shadows and occlusion
 
-- [ ] **0781 [P1 S] Contact shadows everywhere.** `contact_ao_points` under stones, wood and ornaments: every object touching the bed has a dark seat.
-- [ ] **0782 [P2 S] Fish shadows on the bed.** `blob_shadow_points` shadows scale and soften with height above the bed; fade out above 60% tank height.
-- [ ] **0783 [P2 S] Shadow direction.** Blob shadows offset by light yaw and pitch.
+- [x] **0781 [P1 S] Contact shadows everywhere.** `contact_ao_points` under stones, wood and ornaments: every object touching the bed has a dark seat.
+- [x] **0782 [P2 S] Fish shadows on the bed.** `blob_shadow_points` shadows scale and soften with height above the bed; fade out above 60% tank height.
+- [x] **0783 [P2 S] Shadow direction.** Blob shadows offset by light yaw and pitch.
 - [ ] **0784 [P2 S] Plant self-shade.** `_apply_baked_self_occlusion` darkens inner leaves; confirm outer leaves are not darkened.
 - [ ] **0785 [P2 S] Occluder texture.** `iaq_occluder_tex` shades water under large hardscape; soften its edges by one texel.
 - [ ] **0786 [P2 S] Cave darkness.** Interiors of `cave_mouth` and arches are visibly darker with a cool tint.

@@ -346,7 +346,7 @@ static func apply_pixel_purity(cfg: Node) -> Dictionary:
 # Lavish capture grade — applied briefly around F12 / signature shot (#78).
 const PHOTO_MODE_GRADE: Dictionary = {
 	"outline_strength": 0.18,
-	"pp_bloom_strength": 0.82,
+	"pp_bloom_strength": 0.90,
 	"pp_bloom_threshold": 0.66,
 	"pp_vignette_strength": 0.32,
 	"selective_glow_strength": 0.72,

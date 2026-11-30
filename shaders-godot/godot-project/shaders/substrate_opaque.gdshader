@@ -11,7 +11,7 @@ uniform int material_id = 0;
 uniform float grain_variation : hint_range(0.0, 1.0) = 0.22;
 // Hardscape contact-shadow AO. Up to 8 hardscape feet (driftwood roots,
 // rock bases) — xyz = footprint center, w = radius.
-uniform vec4 contact_ao_points[8];
+uniform vec4 contact_ao_points[12];
 uniform float palette_hue_shift : hint_range(-0.5, 0.5) = 0.0;
 uniform float palette_saturation : hint_range(0.5, 1.5) = 1.0;
 uniform float palette_warmth : hint_range(-1.0, 1.0) = 0.0;
@@ -88,7 +88,7 @@ vec3 apply_material_grain(vec3 col, vec3 n, int mat_id, vec3 world_pos, float va
 
 float compute_contact_ao(vec3 world_pos) {
 	float ao = 1.0;
-	for (int i = 0; i < 8; i++) {
+	for (int i = 0; i < 12; i++) {
 		vec4 p = contact_ao_points[i];
 		if (p.w < 0.001) {
 			continue;

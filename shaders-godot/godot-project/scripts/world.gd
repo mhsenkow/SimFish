@@ -1157,6 +1157,10 @@ func _process(dt: float) -> void:
 			* (1.0 if fixture_active else 0.0)
 		fixture_glow *= clampf(fixture_energy * 1.85, 0.0, 1.0)
 		_sync_fixture_housing_glow(fixture_active, fixture_energy, fixture_color, dl, deep_night)
+		var bubble_mat: ShaderMaterial = VoxelMat.get_bubble_material()
+		if bubble_mat != null:
+			var glint: float = 1.35 if deep_night > 0.45 and fixture_active else 1.0
+			bubble_mat.set_shader_parameter("emissive_boost", glint)
 		if _world_environment != null and _world_environment.environment != null:
 			var env: Environment = _world_environment.environment
 			if master_on:
@@ -4181,9 +4185,27 @@ func _publish_substrate_contact_ao() -> void:
 		pool.append({"y": p.y, "x": p.x, "z": p.z, "r": maxf(size * 1.5, 0.55)})
 	pool.sort_custom(func(a, b): return a["y"] < b["y"])
 	var pts: Array = []
-	for i in mini(8, pool.size()):
-		var e = pool[i]
+	for e in pool:
+		var far: bool = true
+		for kept in pts:
+			var dx: float = float(e["x"]) - float(kept.x)
+			var dz: float = float(e["z"]) - float(kept.z)
+			if dx * dx + dz * dz < 1.2:
+				far = false
+				break
+		if not far:
+			continue
 		pts.append(Vector4(e["x"], e["y"], e["z"], e["r"]))
+		if pts.size() >= 12:
+			break
+	if pts.size() < 12:
+		for e in pool:
+			var v := Vector4(e["x"], e["y"], e["z"], e["r"])
+			if pts.has(v):
+				continue
+			pts.append(v)
+			if pts.size() >= 12:
+				break
 	_last_contact_ao_points = pts
 	VoxelMat.update_substrate_contact_ao(pts)
 	if _substrate_container != null and not pts.is_empty():
@@ -6933,6 +6955,9 @@ func _build_light_fixture() -> void:
 		_add_cube(_light_fixture_root, Vector3(0, -0.17, 0),
 			Vector3(bar_length * 0.12, 0.03, bar_width * 0.2),
 			_register_fixture_emit(VoxelMat.make_emissive(Color(1.28, 1.24, 1.05))))
+		_add_cube(_light_fixture_root, Vector3(0, -0.2, 0),
+			Vector3(bar_length * 0.42, 0.02, bar_width * 0.55),
+			_register_fixture_emit(VoxelMat.make_emissive(Color(0.62, 0.58, 0.46))))
 		# Suspension cords at both ends.
 		_add_cube(_light_fixture_root, Vector3(bar_length * 0.35, 0.4, 0),
 			Vector3(0.05, 0.6, 0.05), dark)
@@ -8223,7 +8248,7 @@ func _update_fish_lighting_contributors() -> void:
 			var advoxv2: Variant = fish_node.get("adult_voxel_scale")
 			if advoxv2 != null:
 				radius = clampf(float(advoxv2) * 3.4, 0.3, 1.1)
-			var reach: float = lerpf(0.12, 0.95, sunset_k)
+			var reach: float = lerpf(0.35, 1.15, sunset_k)
 			radius *= lerpf(1.2, 0.82, sunset_k)
 			blob_packed.append(Vector4(
 				fish_node.global_position.x + (yaw_k - 0.5) * reach,

@@ -35,6 +35,7 @@ uniform float palette_night_blend : hint_range(0.0, 1.0) = 0.0;
 // the "bioluminescent bloom" feel without a full bloom post pass.
 uniform float bloom_threshold : hint_range(0.0, 1.0) = 0.68;
 uniform float bloom_strength : hint_range(0.0, 1.0) = 0.85;
+uniform float bloom_spread : hint_range(0.5, 2.5) = 1.0;
 // Standalone vignette — runs independently of the CRT overlay so the
 // frame always has a soft dark corner that pulls the eye to the tank.
 // 0 = off, 1 = full corner darkening.
@@ -610,15 +611,19 @@ void fragment() {
 	if (bloom_strength > 0.001) {
 		vec2 px = 1.0 / internal_resolution;
 		float ring = 0.0;
-		ring += luma_of(texture(TEXTURE, UV + vec2(px.x, px.y) * 1.7).rgb);
-		ring += luma_of(texture(TEXTURE, UV + vec2(-px.x, px.y) * 1.7).rgb);
-		ring += luma_of(texture(TEXTURE, UV + vec2(px.x, -px.y) * 1.7).rgb);
-		ring += luma_of(texture(TEXTURE, UV + vec2(-px.x, -px.y) * 1.7).rgb);
-		ring += luma_of(texture(TEXTURE, UV + vec2(px.x, 0.0) * 3.3).rgb);
-		ring += luma_of(texture(TEXTURE, UV + vec2(-px.x, 0.0) * 3.3).rgb);
-		ring += luma_of(texture(TEXTURE, UV + vec2(0.0, px.y) * 3.3).rgb);
-		ring += luma_of(texture(TEXTURE, UV + vec2(0.0, -px.y) * 3.3).rgb);
+		ring += luma_of(texture(TEXTURE, UV + vec2(px.x, px.y) * 1.7 * bloom_spread).rgb);
+		ring += luma_of(texture(TEXTURE, UV + vec2(-px.x, px.y) * 1.7 * bloom_spread).rgb);
+		ring += luma_of(texture(TEXTURE, UV + vec2(px.x, -px.y) * 1.7 * bloom_spread).rgb);
+		ring += luma_of(texture(TEXTURE, UV + vec2(-px.x, -px.y) * 1.7 * bloom_spread).rgb);
+		ring += luma_of(texture(TEXTURE, UV + vec2(px.x, 0.0) * 3.3 * bloom_spread).rgb);
+		ring += luma_of(texture(TEXTURE, UV + vec2(-px.x, 0.0) * 3.3 * bloom_spread).rgb);
+		ring += luma_of(texture(TEXTURE, UV + vec2(0.0, px.y) * 3.3 * bloom_spread).rgb);
+		ring += luma_of(texture(TEXTURE, UV + vec2(0.0, -px.y) * 3.3 * bloom_spread).rgb);
 		float halo = max(ring * 0.125 - bloom_threshold, 0.0) * bloom_strength * 0.28;
+		float chroma = max(src.r, max(src.g, src.b)) - min(src.r, min(src.g, src.b));
+		if (src_luma > 0.72 && chroma < 0.08) {
+			halo = 0.0;
+		}
 		result += src * halo;
 	}
 

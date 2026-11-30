@@ -580,7 +580,11 @@ static func make_bubble(color: Color = Color(0.78, 0.92, 0.96, 0.42),
 static func make_emissive(color: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _get_shader()
-	m.set_shader_parameter("albedo", color)
+	var luma: float = color.r * 0.299 + color.g * 0.587 + color.b * 0.114
+	var albedo: Color = color
+	if luma > 0.2 and luma < 0.92:
+		albedo = Color(color.r, color.g, color.b, color.a) * (0.92 / luma)
+	m.set_shader_parameter("albedo", albedo)
 	# Keep fixture panels hot through palette tint + night quantize.
 	m.set_shader_parameter("palette_value", 1.18)
 	# A lamp is not lit by its own cone (VISUAL_DIRECTIONS #1). Without this
@@ -933,11 +937,11 @@ static func apply_substrate_strata(params: Dictionary) -> void:
 # Push hardscape contact-AO footprints (driftwood roots, rock bases) into
 # every substrate material so they darken the substrate where wood meets
 # sand. Accepts an Array of Vector4 (xyz = world position, w = radius);
-# the first 8 entries land in the shader's uniform array, the rest are
+# the first 12 entries land in the shader's uniform array, the rest are
 # silently dropped. Pass an empty array to clear AO.
 static func update_substrate_contact_ao(points: Array) -> void:
 	var packed: Array[Vector4] = []
-	for i in 8:
+	for i in 12:
 		if i < points.size():
 			var v_in: Variant = points[i]
 			if v_in is Vector4:

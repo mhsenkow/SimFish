@@ -9428,6 +9428,11 @@ func _update_palette_tod_tint() -> void:
 		# preserved by the per-section logic above, which writes BEFORE this
 		# line — so we override it with the user's pick if they touched it.
 		_set_post_uniform(mat, &"bloom_strength", float(cfg.pp_bloom_strength))
+		var bloom_spread: float = 1.0
+		if world != null and world.get("_cached_water_column") is Dictionary:
+			var column: Dictionary = world._cached_water_column
+			bloom_spread = lerpf(1.0, 1.65, clampf(1.0 - float(column.get("transmittance", 1.0)), 0.0, 1.0))
+		_set_post_uniform(mat, &"bloom_spread", bloom_spread)
 		_set_post_uniform(mat, &"bloom_threshold", float(cfg.pp_bloom_threshold))
 		_set_post_uniform(mat, &"film_grain_strength", float(cfg.film_grain_strength))
 		_set_post_uniform(mat, &"selective_glow", float(cfg.selective_glow_strength))

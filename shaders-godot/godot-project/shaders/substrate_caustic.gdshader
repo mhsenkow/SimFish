@@ -54,7 +54,7 @@ uniform float grain_variation : hint_range(0.0, 1.0) = 0.22;
 // Hardscape contact AO — same convention as substrate_opaque.gdshader.
 // xyz = footprint center, w = radius. World.gd publishes one slot per
 // driftwood root + rock base it places. Up to 8 active points.
-uniform vec4 contact_ao_points[8];
+uniform vec4 contact_ao_points[12];
 // Soft blob shadows cast by the nearest fish. xyz = fish world position,
 // w = radius. World.gd refreshes these each ambient tick. The substrate
 // darkens beneath a fish, grounding it in the water column (all lights run
@@ -148,11 +148,14 @@ float compute_blob_shadow(vec3 world_pos) {
 		}
 		vec2 d = vec2(world_pos.x - p.x, world_pos.z - p.z);
 		float height = max(p.y - world_pos.y, 0.0);
-		// Penumbra grows with height; opacity falls with height.
+		float span = max(water_surface_y - world_pos.y, 0.4);
+		float rel_h = height / span;
 		float radius = p.w * (1.0 + height * 0.35);
+		radius *= mix(1.0, 1.45, clamp(rel_h, 0.0, 0.6));
 		float n_d = length(d) / max(radius, 0.001);
 		float disc = 1.0 - smoothstep(0.4, 1.0, n_d);
 		float strength = 0.42 * blob_shadow_gain * clamp(1.0 - height * 0.12, 0.25, 1.0);
+		strength *= 1.0 - smoothstep(0.60, 0.85, rel_h);
 		strength *= mix(1.0, 0.35, shadow_calm);
 		strength *= 1.0 + blob_shadow_flash * 0.55;
 		shade *= mix(1.0, 1.0 - strength, disc);
@@ -165,7 +168,7 @@ float compute_blob_shadow(vec3 world_pos) {
 // same darkening band where wood meets sand.
 float compute_contact_ao(vec3 world_pos) {
 	float ao = 1.0;
-	for (int i = 0; i < 8; i++) {
+	for (int i = 0; i < 12; i++) {
 		vec4 p = contact_ao_points[i];
 		if (p.w < 0.001) {
 			continue;
