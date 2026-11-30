@@ -501,6 +501,7 @@ func _ready() -> void:
 	# drives it exists.
 	_spawn_aeration_system()
 	_spawn_mulm_layer()
+	_spawn_leaf_litter()
 	_spawn_water_ambience()
 	_visuals = AquariumVisuals.new()
 	_visuals.name = "AquariumVisuals"
@@ -1238,6 +1239,11 @@ func _process(dt: float) -> void:
 						randf_range(-TANK_HALF_W * 0.7, TANK_HALF_W * 0.7),
 						randf_range(-TANK_HALF_D * 0.7, TANK_HALF_D * 0.7),
 						0.45)
+				if quiet_magic_enabled():
+					_rain_spark_x += 0.22
+					if _rain_spark_x > TANK_HALF_W * 0.65:
+						_rain_spark_x = -TANK_HALF_W * 0.65
+					_push_surface_dimple(_rain_spark_x, randf_range(-0.35, 0.35), 0.28)
 			elif weather == "storm":
 				rain_amt = 1.0
 			rain_audio.set_rain_amount(rain_amt)
@@ -8840,6 +8846,7 @@ var _glass_face_pool_i: int = 0
 var _ripple_pool_i: int = 0
 var _active_ripples: int = 0
 var _rain_ring_wait: float = 0.0
+var _rain_spark_x: float = 0.0
 var _still_mote_t: float = 0.0
 var _eddy_mote_t: float = 0.8
 var _flow_overlay_on: bool = false
@@ -13438,6 +13445,36 @@ func _build_room_plant(parent: Node3D, base_pos: Vector3) -> void:
 		leaf.position = base_pos + Vector3(lean_x, 0.65 + height * 0.5, lean_z)
 		leaf.rotation = Vector3(cos(ang) * 0.4, ang, sin(ang) * 0.4)
 		fan.add_child(leaf)
+
+
+func _spawn_leaf_litter() -> void:
+	if _cfg_node == null:
+		return
+	var id: String = String(_cfg_node.get("water_preset")).to_lower()
+	if id.is_empty():
+		id = String(_cfg_node.get("tank_preset")).to_lower()
+	var dark_water: bool = id.contains("peat") or id.contains("tea") \
+		or id.contains("black") or id.contains("tannin")
+	if not dark_water:
+		return
+	var age: float = clampf(_hardscape_age_days() / 40.0, 0.0, 1.0)
+	var tint: Color = Color(0.46, 0.32, 0.16).lerp(Color(0.14, 0.09, 0.05), age)
+	var curl: float = lerpf(0.12, 0.75, age)
+	var litter := Node3D.new()
+	litter.name = "LeafLitter"
+	add_child(litter)
+	var count: int = 6 + int(age * 6.0)
+	for _i in count:
+		var leaf := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(randf_range(0.26, 0.52), randf_range(0.1, 0.2))
+		qm.orientation = PlaneMesh.FACE_Y
+		leaf.mesh = qm
+		leaf.material_override = VoxelMat.make(tint.darkened(randf_range(0.0, 0.18)))
+		var xz: Vector2 = _sample_substrate_xz(0.2, 0.4)
+		leaf.position = Vector3(xz.x, column_surface_y(xz.x, xz.y) + 0.02, xz.y)
+		leaf.rotation = Vector3(randf_range(-curl, curl), randf() * TAU, randf_range(-curl * 0.35, curl * 0.35))
+		litter.add_child(leaf)
 
 
 func _spawn_mulm_layer() -> void:

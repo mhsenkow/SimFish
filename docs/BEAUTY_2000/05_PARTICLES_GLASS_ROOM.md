@@ -77,7 +77,7 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 - [x] **0852 [P2 S] Mulm gathers.** Mulm accumulates in low-flow corners and behind hardscape.
 - [x] **0853 [P2 S] Disturbance puffs.** A fish digging lifts a small cloud that settles (`spawn_substrate_dust`).
 - [x] **0854 [P2 S] Waste variety.** `waste_particle_batch.gd` particles vary in length and colour by species diet.
-- [ ] **0855 [P2 S] Leaf litter.** Fallen leaves on the bed in blackwater tanks curl and darken over days.
+- [x] **0855 [P2 S] Leaf litter.** Fallen leaves on the bed in blackwater tanks curl and darken over days.
 - [x] **0856 [P3 S] Detritus worms.** Rare thin wriggles in old mulm (ties to `wriggle_worm.gd`).
 - [x] **0857 [P3 S] Shrimp sorting.** Shrimp feeding on mulm kick up fine specks.
 - [ ] **0858 [P3 S] Vacuum effect.** If a gravel-vac action exists, mulm lifts in a column and vanishes.
@@ -119,7 +119,7 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 - [x] **0885 [P2 S] Petal fall.** When an emergent plant flowers, a petal occasionally drops to the surface and floats.
 - [x] **0886 [P2 S] Night plankton.** On new-moon nights, faint blue specks light when a fish passes (bioluminescent wake).
 - [x] **0887 [P3 S] First-light dust.** At dawn, dust in the first beam is briefly golden.
-- [ ] **0888 [P3 S] Rain sparkle.** With rain at the window, tiny highlights run along the surface.
+- [x] **0888 [P3 S] Rain sparkle.** With rain at the window, tiny highlights run along the surface.
 - [x] **0889 [P3 S] Anniversary.** On a tank's day-100, a single slow ring of light crosses the tank.
 - [x] **0890 [P3 S] Toggle.** A "Quiet magic" setting (on by default) controls 0881–0889; off under reduced motion.
 
