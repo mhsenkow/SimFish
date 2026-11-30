@@ -32,12 +32,47 @@ static func save_image(source: Image, path: String) -> Error:
 
 # An honest illustration for older visited tanks whose photo is unavailable.
 # No World boot, save mutation, per-frame shader or heavyweight JSON parsing.
-static func illustration(slot: int) -> Image:
+static func water_colors_from_config(path: String) -> Dictionary:
+	var colors := {
+		"top": Color("25434b"),
+		"bottom": Color("111c26"),
+		"set": false,
+	}
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return colors
+	var cfg := ConfigFile.new()
+	if cfg.load(path) != OK:
+		return colors
+	var preset_id: String = String(cfg.get_value("water", "preset", ""))
+	var shallow: Color = Color("25434b")
+	var deep: Color = Color("111c26")
+	if preset_id == "custom":
+		var top_v: Variant = cfg.get_value("water", "custom_shallow", shallow)
+		var deep_v: Variant = cfg.get_value("water", "custom_deep", deep)
+		if top_v is Color:
+			shallow = top_v
+		if deep_v is Color:
+			deep = deep_v
+		colors["set"] = true
+	elif not preset_id.is_empty() and WorldAtmosphere.WATER_PRESETS.has(preset_id):
+		var preset: Dictionary = WorldAtmosphere.WATER_PRESETS[preset_id]
+		shallow = preset["shallow_color"]
+		deep = preset["deep_color"]
+		colors["set"] = true
+	colors["top"] = shallow
+	colors["bottom"] = deep
+	return colors
+
+
+static func illustration(slot: int, water: Color = Color("25434b")) -> Image:
 	var img := Image.create(480, 270, false, Image.FORMAT_RGB8)
 	img.fill(Color("111c26"))
-	img.fill_rect(Rect2i(24, 25, 432, 215), Color("25434b"))
+	img.fill_rect(Rect2i(24, 25, 432, 215), water)
 	img.fill_rect(Rect2i(26, 26, 428, 5), Color("5c8b8c"))
-	img.fill_rect(Rect2i(26, 216, 428, 22), Color("4e5140"))
+	var bed: Color = Color("4e5140")
+	if water != Color("25434b"):
+		bed = water.darkened(0.42)
+	img.fill_rect(Rect2i(26, 216, 428, 22), bed)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(slot) * 7919 + 83
 	for i in 17:

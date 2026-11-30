@@ -108,7 +108,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0675 [P2 S] Protein film.** `protein_film` shows an oily rainbow sheen on the surface in patches that break when a fish gulps.
 - [x] **0676 [P2 S] Thermal seam.** `thermal_seam` shows a faint shimmering line at `thermal_seam_y` when the tank is stratified.
 - [ ] **0677 [P3 S] Heater shimmer.** `heater_shimmer` rises as a narrow plume from `heater_world_pos`.
-- [ ] **0678 [P3 S] CO2 mist.** Fine bubbles from a diffuser drift with the flow as a pale haze.
+- [x] **0678 [P3 S] CO2 mist.** Fine bubbles from a diffuser drift with the flow as a pale haze.
 - [ ] **0679 [P3 S] Medication tint.** If a treatment exists in the sim, tint the water faintly blue or yellow while active.
 - [ ] **0680 [P3 S] Turbidity cone.** `turbidity_cone` makes the fixture's beam visible in cloudy water.
 
@@ -134,8 +134,8 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [ ] **0695 [P2 S] Potato path.** Each new water feature is gated by `shader_perf_tier` so tier 2 cost does not rise.
 - [ ] **0696 [P2 S] Probe after change.** Run `dev/water_lighting_probe.gd` after the section and record numbers in the commit.
 - [x] **0697 [P3 S] Reduced motion.** Wave trains and sparkle slow under reduced motion.
-- [ ] **0698 [P3 S] Photo boost.** `begin_screenshot_boost` raises wave detail for the shot.
-- [ ] **0699 [P3 S] Water in thumbnails.** Menu thumbnails use the tank's water preset colour.
+- [x] **0698 [P3 S] Photo boost.** `begin_screenshot_boost` raises wave detail for the shot.
+- [x] **0699 [P3 S] Water in thumbnails.** Menu thumbnails use the tank's water preset colour.
 - [ ] **0700 [P3 S] Review sheet.** Five scenarios × day and night after the section.
 
 ## 08 · Caustics, rays and light (0701–0800)

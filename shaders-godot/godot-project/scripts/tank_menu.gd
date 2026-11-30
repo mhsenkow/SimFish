@@ -333,6 +333,14 @@ func _build_empty_hero() -> void:
 	vb.add_child(cta)
 
 
+func _slot_water_colors(slot: int) -> Dictionary:
+	var saves: Node = get_node_or_null("/root/TankSaves")
+	var path: String = ""
+	if saves != null and saves.has_method("config_path"):
+		path = String(saves.call("config_path", slot))
+	return preload("res://scripts/tank_thumbnail.gd").water_colors_from_config(path)
+
+
 func _make_card(entry: Dictionary) -> Control:
 	var slot: int = int(entry["slot"])
 	var card := PanelContainer.new()
@@ -381,9 +389,11 @@ func _make_card(entry: Dictionary) -> Control:
 		var img: Image = preload("res://scripts/tank_thumbnail.gd").load_image(thumb_path)
 		if img != null:
 			thumb.texture = ImageTexture.create_from_image(img)
+	var water_colors: Dictionary = _slot_water_colors(slot)
 	if thumb.texture == null and bool(entry.get("has_saved_state", false)):
+		var water: Color = water_colors["top"] if bool(water_colors.get("set", false)) else Color("25434b")
 		thumb.texture = ImageTexture.create_from_image(
-			preload("res://scripts/tank_thumbnail.gd").illustration(slot))
+			preload("res://scripts/tank_thumbnail.gd").illustration(slot, water))
 		thumb_wrap.tooltip_text = tr("Tank illustration — a fresh photo is saved when you open it.")
 	if thumb.texture == null:
 		thumb_wrap.tooltip_text = tr("This tank has not been opened yet.")
@@ -396,6 +406,9 @@ func _make_card(entry: Dictionary) -> Control:
 			var mat := ShaderMaterial.new()
 			mat.shader = prev_shader
 			mat.set_shader_parameter("seed", float(slot) * 0.37)
+			if bool(water_colors.get("set", false)):
+				mat.set_shader_parameter("top_color", water_colors["top"])
+				mat.set_shader_parameter("bottom_color", water_colors["bottom"])
 			ph.material = mat
 		thumb_wrap.add_child(ph)
 	else:

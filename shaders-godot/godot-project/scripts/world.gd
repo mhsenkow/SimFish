@@ -1530,7 +1530,13 @@ func _process(dt: float) -> void:
 			if String(sim.aeration_fixture) == "filter":
 				wave_amp += flow * 0.014
 			var wind: float = float(_room_window_state.get("wind", 0.0)) if _room_has_window() else 0.0
-			_water_material_ref.set_shader_parameter("wave_amplitude", wave_amp * _water_wave_user_scale() * (1.0 + wind))
+			var wave_boost: float = 1.0
+			if _visuals != null and _visuals.has_method("screenshot_boost_active") \
+					and _visuals.screenshot_boost_active():
+				wave_boost = 1.35
+			_water_material_ref.set_shader_parameter("wave_amplitude",
+				wave_amp * _water_wave_user_scale() * (1.0 + wind) * wave_boost)
+			_water_material_ref.set_shader_parameter("wave2_amplitude", 0.012 * wave_boost)
 			var night := float(_cached_lighting.get("deep_night", 0.0))
 			var lights_on := bool(_cached_lighting.get("tank_lights_on", true))
 			var speed := WorldAtmosphere.surface_wave_speed(lights_on, night)
@@ -11924,23 +11930,27 @@ func _add_co2_checker(parent: Node3D, x: float, z: float) -> void:
 	drop.position = body.position + Vector3(0.0, 0.38, 0.0)
 	parent.add_child(drop)
 	var mist := GPUParticles3D.new()
-	mist.amount = 10
-	mist.lifetime = 1.6
+	mist.amount = 22
+	mist.lifetime = 2.6
 	mist.local_coords = false
-	mist.position = body.position + Vector3(0.0, 0.2, 0.0)
-	var pm := ParticleProcessMaterial.new()
-	pm.direction = Vector3(0, 1, 0)
-	pm.initial_velocity_min = 0.05
-	pm.initial_velocity_max = 0.14
-	pm.gravity = Vector3.ZERO
-	pm.spread = 8.0
+	var origin: Vector3 = body.position + Vector3(0.0, 0.16, 0.0)
+	var pm := ShaderMaterial.new()
+	pm.shader = load("res://shaders/flow_bubbles.gdshader") as Shader
+	pm.set_shader_parameter("emission_center", origin)
+	pm.set_shader_parameter("emission_extents", Vector3(0.05, 0.03, 0.05))
+	pm.set_shader_parameter("surface_y", WATER_HEIGHT - 0.04)
+	pm.set_shader_parameter("rise_speed", 0.32)
+	pm.set_shader_parameter("scale_min", 0.28)
+	pm.set_shader_parameter("scale_max", 0.55)
+	pm.set_shader_parameter("wobble", 0.06)
 	mist.process_material = pm
+	mist.visibility_aabb = AABB(origin + Vector3(-1.2, -0.2, -1.2), Vector3(2.4, WATER_HEIGHT, 2.4))
 	var bit := SphereMesh.new()
-	bit.radius = 0.02
-	bit.height = 0.04
+	bit.radius = 0.015
+	bit.height = 0.03
 	bit.radial_segments = 4
 	bit.rings = 1
-	bit.material = VoxelMat.make_bubble(Color(0.9, 0.95, 0.9, 0.35))
+	bit.material = VoxelMat.make_bubble(Color(0.9, 0.96, 0.9, 0.22))
 	mist.draw_pass_1 = bit
 	parent.add_child(mist)
 
