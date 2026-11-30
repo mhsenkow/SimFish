@@ -106,6 +106,9 @@ var _immersive_exit_btn: Button = null
 # Photo framing: the tank fills the screen. A small strip holds the clock,
 # the shutter, and a way out. That strip can hide too.
 var _photo_framing: bool = false
+var _photo_fstop: float = 5.6
+var _photo_focus_dist: float = -1.0
+const _PhotoLens = preload("res://scripts/photo_lens.gd")
 var _photo_chrome_on: bool = true
 var _photo_shot_restore_chrome: bool = true
 var _photo_mode_saved: Array = []
@@ -2404,8 +2407,15 @@ func _apply_render_config() -> void:
 			or float(cfg.get("photo_sensor_noise")) > 0.01
 		if photo_look:
 			sm.set_shader_parameter("highlight_rolloff", 0.65)
-			sm.set_shader_parameter("sensor_noise",
-				maxf(float(cfg.get("photo_sensor_noise")), 0.18))
+			var noise_amt: float = maxf(float(cfg.get("photo_sensor_noise")), 0.18)
+			var darkness: float = 0.35
+			if _sim != null and _sim.get("day_phase") != null:
+				var phase_n: float = fposmod(float(_sim.day_phase), 1.0)
+				if phase_n < 0.2 or phase_n > 0.78:
+					darkness = 0.9
+			sm.set_shader_parameter("sensor_noise", _PhotoLens.noise_for_dark(noise_amt, darkness))
+			if look_id == "pixel" and _photo_framing and _PhotoLens.is_wide(_photo_fstop):
+				sm.set_shader_parameter("dither_strength", minf(1.0, dither_v + 0.08))
 		else:
 			sm.set_shader_parameter("highlight_rolloff", 0.0)
 			sm.set_shader_parameter("sensor_noise", 0.0)
@@ -6895,6 +6905,8 @@ func _update_follow_dof() -> void:
 			dist = lerpf(maxf(dist * 0.42, 0.8), dist, rack)
 	elif want_room or want_photo:
 		dist = maxf(camera.global_position.distance_to(target), 0.5)
+		if _photo_focus_dist > 0.2:
+			dist = _photo_focus_dist
 	var blur_strength: float = 0.06
 	var far_soft: float = 2.0
 	var near_soft: float = 1.6
@@ -6902,7 +6914,9 @@ func _update_follow_dof() -> void:
 	var near_on: bool = true
 	if cfg_dof != null:
 		if want_photo:
-			blur_strength = 0.22 if bool(cfg_dof.get("photo_macro_mode")) else 0.14
+			blur_strength = _PhotoLens.aperture_blur(_photo_fstop)
+			if String(cfg_dof.get("render_look")) == "pixel":
+				blur_strength = 0.0
 			far_soft = 1.4 if bool(cfg_dof.get("photo_macro_mode")) else 2.2
 			near_soft = 1.1
 			focus_margin = 0.55 if bool(cfg_dof.get("photo_macro_mode")) else 1.0
@@ -8103,6 +8117,10 @@ func _input(event: InputEvent) -> void:
 			_key_was_pressed[KEY_ESCAPE] = true
 			get_viewport().set_input_as_handled()
 			return
+	if _photo_framing and event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			_photo_pick_focus(mb.position)
 
 	if event is InputEventKey and event.pressed and not event.echo \
 			and not _typing_focus_in_ui():
@@ -8647,6 +8665,8 @@ func _apply_camera(cinematic_follow: bool = false) -> void:
 		camera.rotation.z = float(held.get("roll", 0.0))
 	else:
 		camera.rotation.z = 0.0
+	if cfg != null and _photo_framing:
+		camera.rotation.z += deg_to_rad(float(cfg.get("photo_horizon_roll_deg")))
 	if cfg != null and bool(cfg.get("pixel_snap_camera")):
 		var fov_rad: float = deg_to_rad(float(camera.fov))
 		var rh: float = maxf(64.0, float(sub_viewport.size.y))
@@ -9718,6 +9738,8 @@ func _update_palette_tod_tint() -> void:
 	# count of small uniforms) and lets the sliders react live.
 	if cfg != null:
 		var vig: float = float(cfg.pp_vignette_strength)
+		if _photo_framing and camera != null:
+			vig = _PhotoLens.vignette_for_fov(vig, camera.fov)
 		if dl < 0.28:
 			vig = maxf(vig, 0.32 + (1.0 - dl) * 0.22)
 		if _sim != null and _sim.has_method("spark_dawn_active") and _sim.spark_dawn_active():
@@ -13540,6 +13562,48 @@ func _ensure_photo_strip() -> void:
 		if world != null and world.has_method("preview_patina_days"):
 			world.preview_patina_days(v))
 	age_row.add_child(age_slider)
+	var lens_row := HBoxContainer.new()
+	lens_row.add_theme_constant_override("separation", 6)
+	box.add_child(lens_row)
+	var aperture_label := Label.new()
+	aperture_label.text = _PhotoLens.fstop_label(_photo_fstop)
+	PanelTheme.as_mono(aperture_label, PanelTheme.SIZE_CAPTION)
+	lens_row.add_child(aperture_label)
+	var aperture := HSlider.new()
+	aperture.min_value = 1.4
+	aperture.max_value = 16.0
+	aperture.step = 0.1
+	aperture.value = _photo_fstop
+	aperture.custom_minimum_size = Vector2(120, 0)
+	aperture.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	aperture.tooltip_text = tr("Aperture. Wider is a shallower focus.")
+	aperture.value_changed.connect(func(v: float) -> void:
+		_photo_fstop = v
+		aperture_label.text = _PhotoLens.fstop_label(v)
+		var cfg_a := _cfg()
+		if cfg_a != null:
+			cfg_a.set("photo_macro_mode", _PhotoLens.is_wide(v)))
+	lens_row.add_child(aperture)
+	var hand := CheckBox.new()
+	hand.text = "Hand"
+	hand.tooltip_text = tr("A little handheld drift")
+	hand.toggled.connect(func(on: bool) -> void:
+		var cfg_h := _cfg()
+		if cfg_h != null:
+			cfg_h.set("photo_handheld", on))
+	lens_row.add_child(hand)
+	var roll := HSlider.new()
+	roll.min_value = -3.0
+	roll.max_value = 3.0
+	roll.step = 0.1
+	roll.value = 0.0
+	roll.custom_minimum_size = Vector2(80, 0)
+	roll.tooltip_text = tr("Horizon roll, in degrees")
+	roll.value_changed.connect(func(v: float) -> void:
+		var cfg_r := _cfg()
+		if cfg_r != null:
+			cfg_r.set("photo_horizon_roll_deg", v))
+	lens_row.add_child(roll)
 	var done := PanelTheme.make_secondary_button("Done")
 	done.tooltip_text = tr("Leave photo mode")
 	done.pressed.connect(_exit_photo_mode)
@@ -13554,6 +13618,28 @@ func _ensure_photo_strip() -> void:
 	UiIcons.apply_rail_button(_photo_reveal, "photo", true)
 	_photo_reveal.pressed.connect(func() -> void: _set_photo_chrome(true))
 	add_child(_photo_reveal)
+
+
+func _photo_pick_focus(screen_pos: Vector2) -> void:
+	if camera == null:
+		return
+	var origin: Vector3 = camera.project_ray_origin(screen_pos)
+	var dir: Vector3 = camera.project_ray_normal(screen_pos)
+	var hit: Vector3 = origin + dir * 4.0
+	if _sim != null:
+		var best_d: float = 4.0
+		for f in _sim.fish:
+			if not is_instance_valid(f):
+				continue
+			var along: float = (f.global_position - origin).dot(dir)
+			if along < 0.3:
+				continue
+			var closest: Vector3 = origin + dir * along
+			var miss: float = closest.distance_to(f.global_position)
+			if miss < 0.8 and along < best_d:
+				best_d = along
+				hit = f.global_position
+	_photo_focus_dist = camera.global_position.distance_to(hit)
 
 
 func _layout_photo_chrome() -> void:

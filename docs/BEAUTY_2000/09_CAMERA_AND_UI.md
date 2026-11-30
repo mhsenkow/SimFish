@@ -73,16 +73,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 17.6 Lens
 
-- [ ] **1651 [P2 S] Macro depth of field.** In `photo_macro_mode`, shallow focus with the subject sharp.
-- [ ] **1652 [P2 S] Focus pick.** Click a subject in photo mode to set focus distance.
-- [ ] **1653 [P2 S] Aperture slider.** Blur amount as an f-stop label.
+- [x] **1651 [P2 S] Macro depth of field.** In `photo_macro_mode`, shallow focus with the subject sharp.
+- [x] **1652 [P2 S] Focus pick.** Click a subject in photo mode to set focus distance.
+- [x] **1653 [P2 S] Aperture slider.** Blur amount as an f-stop label.
 - [ ] **1654 [P2 S] Tilt-shift.** A horizontal sharp band with blurred top and bottom for a miniature feel, in the look finish pass.
-- [ ] **1655 [P2 S] Vignette by lens.** Wider FOV has a stronger natural vignette.
+- [x] **1655 [P2 S] Vignette by lens.** Wider FOV has a stronger natural vignette.
 - [ ] **1656 [P3 S] Chromatic edge.** A 1-px fringe at frame corners in photo mode, tier 0.
-- [ ] **1657 [P3 S] Horizon roll.** `photo_horizon_roll_deg` with a level indicator.
-- [ ] **1658 [P3 S] Handheld.** `photo_handheld` uses `handheld_offset` at a subtle default.
-- [ ] **1659 [P3 S] Sensor noise.** `photo_sensor_noise` scales with darkness.
-- [ ] **1660 [P3 S] Pixel-look DOF.** In the pixel look, blur is replaced by reduced saturation and dither on the background so pixels stay crisp.
+- [x] **1657 [P3 S] Horizon roll.** `photo_horizon_roll_deg` with a level indicator.
+- [x] **1658 [P3 S] Handheld.** `photo_handheld` uses `handheld_offset` at a subtle default.
+- [x] **1659 [P3 S] Sensor noise.** `photo_sensor_noise` scales with darkness.
+- [x] **1660 [P3 S] Pixel-look DOF.** In the pixel look, blur is replaced by reduced saturation and dither on the background so pixels stay crisp.
 
 ### 17.7 Photo mode controls
 
