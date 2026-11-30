@@ -225,11 +225,11 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0761 [P1 S] Night is blue, not black.** Minimum scene luma at night stays above the palette's second-darkest entry in the water region.
 - [x] **0762 [P2 S] Moon phase.** Moon brightness follows a 29-day phase from the real date or tank age; `moonlight_intensity` is the cap.
 - [x] **0763 [P2 S] Moon pool.** A soft cool pool of light on the substrate that drifts across the tank over the night.
-- [ ] **0764 [P2 S] Eye shine.** Add a `nocturnal` genome flag for catfish, loaches and the bichir-like species; those fish get a 1-px eye glint at night when the camera is roughly in line with the light.
+- [x] **0764 [P2 S] Eye shine.** Add a `nocturnal` genome flag for catfish, loaches and the bichir-like species; those fish get a 1-px eye glint at night when the camera is roughly in line with the light.
 - [ ] **0765 [P2 S] Bioluminescence.** `bioluminescence` / `biolum_color` voxels glow and light motes nearby.
 - [x] **0766 [P2 S] Room at night.** City lights, lamp and clock glow in the room region are the warm counterpoint.
 - [x] **0767 [P3 S] Lights-out fade.** When the fixture goes off, the tank cools over 20 s, with the diffuser afterglow for 2 s.
-- [ ] **0768 [P3 S] Night motes.** Marine snow at night catches moonlight as occasional glints.
+- [x] **0768 [P3 S] Night motes.** Marine snow at night catches moonlight as occasional glints.
 - [x] **0769 [P3 S] Sleeping fish dim.** Sleeping fish desaturate 15% (visual only), restoring on wake.
 - [x] **0770 [P3 S] Dawn first light.** The first minute of dawn lights only the top third of the tank.
 

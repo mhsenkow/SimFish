@@ -42,7 +42,8 @@ void fragment() {
 	float depth_n = 1.0 - clamp((v_wp.y - water_floor) / max(water_top - water_floor, 0.5), 0.0, 1.0);
 	float beam = clamp(iaq_beam_at(v_wp).w * max(iaq_beam_cone.w, 0.0), 0.0, 1.0);
 	float moon = clamp(iaq_moon_light.w, 0.0, 1.0) * night_glint;
-	float lit = max(beam, moon);
+	float lit = max(beam, moon * 0.22);
+	float spark = step(0.93, fract(sin(v_seed * 91.7 + floor(TIME * 0.65) * 17.0) * 43758.5));
 	vec3 col = mote_color.rgb * mix(shade_level * 0.12, glint, lit * (0.45 + tw * 0.55));
 	col = mix(col, col * vec3(0.55, 0.75, 1.08), depth_n * 0.7);
 	col *= mix(1.0, 0.45, depth_n);
@@ -59,6 +60,7 @@ void fragment() {
 		float att = clamp(iaq_backlight.w / (1.0 + iaq_backlight_tint.a * dot(bd, bd)), 0.0, 1.0);
 		col += iaq_backlight_tint.rgb * att * glint * (0.35 + tw * 0.65) * lit;
 	}
+	col += vec3(0.72, 0.84, 1.0) * spark * moon;
 	col = apply_water_column_ws(col, v_wp, CAMERA_POSITION_WORLD);
 	ALBEDO = col;
 }

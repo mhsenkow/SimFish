@@ -111,6 +111,16 @@ static func oxygen_opercula_tempo(o2: float) -> float:
 
 
 # #336: per-species day/night activity.
+static func nocturnal_eyes(species: String, swim_pattern: String) -> bool:
+	var id: String = species.to_lower()
+	if id.contains("cory") or id.contains("loach") or id.contains("pleco") \
+			or id.contains("bichir") or id.contains("catfish"):
+		return true
+	if String(SPECIES_DIEL.get(species, "")) == "night":
+		return true
+	return swim_pattern == "shuffle"
+
+
 static func day_activity(species: String, daylight: float, swim_pattern: String) -> float:
 	var dl: float = clampf(daylight, 0.0, 1.0)
 	var mode: String = String(SPECIES_DIEL.get(species, ""))

@@ -625,6 +625,8 @@ var _relief_pulse: float = 0.0
 # nocturnal). Distinct from the cosmetic tilt — lowers sensing + speed and
 # parks the fish at a chosen nook until disturbed.
 var _asleep: bool = false
+var _eye_shine_t: float = 0.0
+var _eye_shine_on: bool = false
 var _dreaming: bool = false
 var _dream_note_logged: bool = false
 var _sleep_nook: Vector3 = Vector3.ZERO
@@ -4586,6 +4588,49 @@ func _push_wave_phase() -> void:
 # (voxel_fauna_mm.gdshader, INSTANCE_CUSTOM.a). The ripple used to run on
 # global TIME for every fish, including sleeping and dead ones. Quantised,
 # with hysteresis, so a fish only re-uploads its voxels when the level moves.
+func _tick_eye_shine(dt: float) -> void:
+	_eye_shine_t += dt
+	if _eye_shine_t < 0.45:
+		return
+	_eye_shine_t = 0.0
+	var want: bool = _eye_shine_wants()
+	if want == _eye_shine_on:
+		return
+	_eye_shine_on = want
+	var glint := Color(0.93, 0.96, 0.88)
+	for child in _cached_meshes:
+		if not (child is VoxelBatch.Handle):
+			continue
+		var h: VoxelBatch.Handle = child
+		if not h.has_meta("lod_role") or str(h.get_meta("lod_role")) != "eye":
+			continue
+		h.set_color(glint if want else h.base_color)
+
+
+func _eye_shine_wants() -> bool:
+	if not FishTiming.nocturnal_eyes(species, swim_pattern):
+		return false
+	if sim == null or float(sim.daylight()) > 0.25:
+		return false
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return false
+	var cam: Camera3D = vp.get_camera_3d()
+	if cam == null:
+		return false
+	var lamp := Vector3(0.0, 8.0, 0.2)
+	var host: Node = _world_node()
+	if host != null and host.has_method("light_fixture_head_world"):
+		var got: Vector3 = host.call("light_fixture_head_world")
+		if got.is_finite():
+			lamp = got
+	var to_cam: Vector3 = cam.global_position - global_position
+	var to_lamp: Vector3 = lamp - global_position
+	if to_cam.length_squared() < 0.04 or to_lamp.length_squared() < 0.04:
+		return false
+	return to_cam.normalized().dot(to_lamp.normalized()) > 0.62
+
+
 func _update_motion_quiet() -> void:
 	var q: int
 	if _dying:
@@ -9938,6 +9983,7 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 		_bank_pivot.scale = _body_proportions * _display_scale * _affect_scale
 
 	_update_motion_quiet()
+	_tick_eye_shine(dt)
 	_push_wave_phase()
 	_sanitize_posture_pivot(_bank_pivot)
 	_sanitize_posture_pivot(_tail_pivot)
