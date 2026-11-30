@@ -63,14 +63,14 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 ### 5.5 `pastel` — chalk on toned paper
 
 - [x] **0441 [P1 M] Create `shaders/look_pastel.gdshader`.** Toned mid-grey paper; colour is laid on only where it differs from the paper by more than a threshold, with coverage broken by paper height.
-- [ ] **0442 [P1 S] Chalk strokes.** Directional noise at 45° modulates coverage, so areas read as hatched strokes.
-- [ ] **0443 [P2 S] Soft blended lights.** Highlights are smudged: blur values above 0.7 by 3 px.
-- [ ] **0444 [P2 S] Dark accents.** Darkest 10% drawn as charcoal with high paper break-up.
-- [ ] **0445 [P2 S] Stroke direction by region.** Water strokes follow `flow_screen_tex`; plants vertical; substrate horizontal.
-- [ ] **0446 [P2 S] Dust.** A faint halo of colour around saturated shapes, as chalk dust spreads.
-- [ ] **0447 [P3 S] Paper colours.** Grey, buff, slate blue, black. Black paper suits night tanks.
-- [ ] **0448 [P3 S] Boil.** Stroke noise reseeds four times a second (off under reduced motion) for a hand-animated feel.
-- [ ] **0449 [P3 S] Fixative preset.** Lower dust, sharper edges.
+- [x] **0442 [P1 S] Chalk strokes.** Directional noise at 45° modulates coverage, so areas read as hatched strokes.
+- [x] **0443 [P2 S] Soft blended lights.** Highlights are smudged: blur values above 0.7 by 3 px.
+- [x] **0444 [P2 S] Dark accents.** Darkest 10% drawn as charcoal with high paper break-up.
+- [x] **0445 [P2 S] Stroke direction by region.** Water strokes follow `flow_screen_tex`; plants vertical; substrate horizontal.
+- [x] **0446 [P2 S] Dust.** A faint halo of colour around saturated shapes, as chalk dust spreads.
+- [x] **0447 [P3 S] Paper colours.** Grey, buff, slate blue, black. Black paper suits night tanks.
+- [x] **0448 [P3 S] Boil.** Stroke noise reseeds four times a second (off under reduced motion) for a hand-animated feel.
+- [x] **0449 [P3 S] Fixative preset.** Lower dust, sharper edges.
 - [ ] **0450 [P3 S] Style rule and baseline.**
 
 ### 5.6 `storybook` — flat cel colour and clean line

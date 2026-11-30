@@ -237,7 +237,16 @@ const LOOKS: Dictionary = {
 		"params": [
 			{"key": "strength", "label": "Strength", "min": 0.0, "max": 1.0, "default": 0.85, "step": 0.05},
 			{"key": "paper_kind", "label": "Paper kind", "min": 0.0, "max": 3.0, "default": 2.0, "step": 1.0},
+			{"key": "dust", "label": "Dust", "min": 0.0, "max": 1.0, "default": 0.6, "step": 0.05},
+			{"key": "edge_sharp", "label": "Fixative", "min": 0.0, "max": 1.0, "default": 0.0, "step": 0.05},
 		],
+		"presets": {
+			"fixative": {
+				"label": "Fixative",
+				"dust": 0.1,
+				"edge_sharp": 1.0,
+			},
+		},
 	},
 	"storybook": {
 		"label": "Storybook",
