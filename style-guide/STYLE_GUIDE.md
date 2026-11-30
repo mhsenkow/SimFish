@@ -71,6 +71,17 @@ Store palettes as 48×1 RGBA PNGs. Lookup in shader is `texture(palette, vec2(in
 - **No dither** for: hard edges (glass frame, hardscape silhouettes, fish body outlines).
 - Dither only happens at the quantization step in the shader — never bake into sprites.
 
+Player options, and what a new tank uses:
+
+- **Pattern** `dither_pattern` 0, Bayer mix. Also 1 Bayer 2×2, 2 coarse, 3 clustered, 4 lines, 5 hatch, 6 checker, 7 halftone, 8 stipple.
+- **Strength** `dither_strength` 0.72.
+- **Blue noise** `blue_noise_amount` 0.45, mixed in on low-saturation regions.
+- **Water, bed, room patterns** default −1, which means follow the global pattern.
+- **Angle** 0, **flow** 0, **animate** 0. Off.
+- **Fauna** `dither_fauna` 1, so creatures keep the full dither.
+- **Gradient only** and **shadows only** are 0. Off.
+- **Cell size** `dither_cell_user` 1.
+
 Bayer 4×4 matrix (divide by 16):
 
 ```
@@ -89,11 +100,25 @@ Bayer 4×4 matrix (divide by 16):
 - **Bubble:** 1px (microbubble), 2×2 (small), 3×3 cross-shape (medium), 4×4 with 1px highlight (large). Bubbles wobble by ±1px laterally as they rise.
 - **Hardscape:** silhouettes hand-authored, internal shading procedural from the palette ramp.
 
-## 5. Animation philosophy
+## 5. Animation and outlines
 
 - **No keyframed sprite animation for sim entities.** Fish swim because the sim moves them; plants sway because flow tilts them; bubbles rise because particles rise. Animation is a side effect of physics.
 - **Hand-authored** only for: water-change pouring, scoop tool, UI feedback, photo flash.
 - **Sub-pixel motion shows up as dither pattern shifts** — this is the shimmer effect. Do not damp sub-pixel motion in the sim just because the screen snaps to integers; that's what creates the life.
+- Leaf sway holds on a whole pixel until it has clearly moved on, so a one-pixel shiver does not flicker.
+
+Outlines, and what a new tank uses:
+
+- **Global outline** `outline_strength` 0. Off.
+- **Creature outline** `creature_outline_strength` 0.34. On, so fish stay readable. It lifts a little more when a fish is under six pixels tall.
+- **Colour** `outline_color_mode` 0, the current edge. 1 is a darker step of the fill, 2 is a fixed ink.
+- **Light side** `outline_selout` 0. Off.
+- **Exterior only** `outline_exterior` 0. Off.
+- **Plants** `plant_outline_strength` 0. Off.
+- **Hardscape** `hardscape_outline_strength` 0. Off. A drawn stone look is about 0.3.
+- **Thickness** `outline_px` 1. **Drop shadow** and **debug** are 0. Off.
+- **Night glow** `glow_outline` 1, but it only shows when the tank is dark.
+- **Haze** `outline_haze` 0. Off.
 
 ## 6. Lighting
 
