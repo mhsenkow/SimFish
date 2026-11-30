@@ -27,10 +27,14 @@ const CELLS_R: int = 8
 const CELLS_G: int = 10
 
 static var _tex: ImageTexture = null
+static var _bake_ms: float = -1.0
+static var _queued: Array[ShaderMaterial] = []
 
 
 static func reset_for_test() -> void:
 	_tex = null
+	_bake_ms = -1.0
+	_queued.clear()
 
 
 # Pure: periodic F2-F1 at pixel (x, y) for a tile with `cells` feature cells
@@ -93,5 +97,32 @@ static func texture() -> ImageTexture:
 static func apply_to_material(mat: ShaderMaterial, _shader_tier: int = 0) -> void:
 	if mat == null:
 		return
-	mat.set_shader_parameter("baked_caustics_tex", texture())
+	if not _queued.has(mat):
+		_queued.append(mat)
+	if _tex != null:
+		_bind(mat)
+	else:
+		mat.set_shader_parameter("caustic_baked", 0.0)
+
+
+static func _bind(mat: ShaderMaterial) -> void:
+	mat.set_shader_parameter("baked_caustics_tex", _tex)
 	mat.set_shader_parameter("caustic_baked", 1.0)
+
+
+# Bake on a later frame than the one that built the tank, and say how long
+# the tile took. Callers that need the texture immediately still use texture().
+static func finish_after_first_frame() -> float:
+	var fresh: bool = _tex == null
+	var t0: int = Time.get_ticks_usec()
+	texture()
+	if fresh:
+		_bake_ms = float(Time.get_ticks_usec() - t0) / 1000.0
+		print("caustic bake %.2f ms" % _bake_ms)
+	var live: Array[ShaderMaterial] = []
+	for mat in _queued:
+		if is_instance_valid(mat):
+			_bind(mat)
+			live.append(mat)
+	_queued = live
+	return _bake_ms

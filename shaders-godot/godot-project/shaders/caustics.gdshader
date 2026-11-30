@@ -7,6 +7,8 @@ uniform float caustic_intensity : hint_range(0.0, 1.0) = 1.0;
 uniform int aquatic_detail : hint_range(0, 3) = 0;
 uniform float caustic_speed = 0.8;
 uniform float caustic_phase = 0.0;
+uniform vec4 floater_holes[8];
+uniform int floater_hole_count = 0;
 uniform float caustic_scale = 1.2;
 uniform vec4 light_color : source_color = vec4(1.0, 0.9, 0.8, 1.0);
 // Surface-ripple coupling. Caustic intensity modulates with the wave
@@ -55,6 +57,20 @@ float worley_caustic(vec2 uv, float t) {
     // caustic web). Sharpen with a power and lift the cores.
     float web = clamp(d2 - d1, 0.0, 1.0);
     return pow(web, 1.6);
+}
+
+float floater_cut(vec2 xz) {
+    float keep = 1.0;
+    for (int i = 0; i < 8; i++) {
+        if (i >= floater_hole_count) {
+            break;
+        }
+        vec4 h = floater_holes[i];
+        float d = length(xz - h.xy);
+        float hole = 1.0 - smoothstep(h.z * 0.28, max(h.z, 0.05), d);
+        keep *= 1.0 - hole * 0.88;
+    }
+    return keep;
 }
 
 void fragment() {
@@ -146,6 +162,7 @@ void fragment() {
                         1.0 + wave_coupling * 0.65, lift_n);
 
     float final_intensity = caustics * caustic_intensity * up_fade * light_fade * wave_mod;
+    final_intensity *= floater_cut(world_pos.xz);
 
     ALBEDO = light_color.rgb * final_intensity;
     ALPHA = final_intensity;

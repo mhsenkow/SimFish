@@ -525,6 +525,13 @@ static func update_substrate_wave_speed(wave_speed: float) -> void:
 			mat.set_shader_parameter("wave_speed", wave_speed)
 
 
+static func update_floater_holes(holes: PackedVector4Array, count: int) -> void:
+	for mat in _sub_caustic_mat_cache.values():
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("floater_holes", holes)
+			mat.set_shader_parameter("floater_hole_count", count)
+
+
 static var _water_shader: Shader = null
 const WATER_SHADER_PATH := "res://shaders/water.gdshader"
 

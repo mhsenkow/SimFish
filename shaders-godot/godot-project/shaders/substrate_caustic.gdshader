@@ -84,6 +84,8 @@ uniform float palette_value : hint_range(0.7, 1.3) = 1.0;
 uniform sampler2D canopy_density_tex : filter_linear, repeat_disable;
 uniform vec4 canopy_bounds = vec4(-7.5, -3.5, 15.0, 7.0);
 uniform float canopy_shade : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 floater_holes[8];
+uniform int floater_hole_count = 0;
 #include "res://shaders/substrate_grain.gdshaderinc"
 #include "res://shaders/palette_tint.gdshaderinc"
 #include "res://shaders/beam_cone.gdshaderinc"
@@ -268,6 +270,20 @@ vec3 apply_patina(vec3 col, vec3 wp, vec3 wn) {
     return col;
 }
 
+float floater_cut(vec2 xz) {
+    float keep = 1.0;
+    for (int i = 0; i < 8; i++) {
+        if (i >= floater_hole_count) {
+            break;
+        }
+        vec4 h = floater_holes[i];
+        float d = length(xz - h.xy);
+        float hole = 1.0 - smoothstep(h.z * 0.28, max(h.z, 0.05), d);
+        keep *= 1.0 - hole * 0.88;
+    }
+    return keep;
+}
+
 void fragment() {
     // 1. Base voxel shading
     vec3 n = normalize(NORMAL);
@@ -441,6 +457,7 @@ void fragment() {
         caust_shaded *= shade * shade;
     }
     caust_shaded *= compute_blob_shadow(world_pos);
+    caust_shaded *= floater_cut(world_pos.xz);
     lit_base = iaq_backlight_light(lit_base, v_wpos, world_normal, CAMERA_POSITION_WORLD);
     ALBEDO = apply_water_column_ws(lit_base + light_color.rgb * caust_tint * caust_shaded, v_wpos, CAMERA_POSITION_WORLD);
 }

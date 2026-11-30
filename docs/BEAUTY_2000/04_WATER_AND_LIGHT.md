@@ -153,7 +153,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0707 [P3 S] Caustic beat.** `caustic_beat_pulse` ties to music; make sure it defaults to a subtle value.
 - [x] **0708 [P3 S] Pattern seed per tank.** Each tank's caustic phase starts from its seed.
 - [x] **0709 [P3 S] Reduced motion.** Caustic speed × 0.4 under reduced motion.
-- [ ] **0710 [P3 S] Bake time.** Print bake ms; keep it off the first frame.
+- [x] **0710 [P3 S] Bake time.** Print bake ms; keep it off the first frame.
 
 ### 8.2 Caustics on things
 
@@ -163,22 +163,22 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0714 [P2 S] On the back glass.** `caustic_band` near the surface on the back pane.
 - [x] **0715 [P2 S] On the room.** `_build_room_floor_caustic` projects moving light onto the desk; make it wobble with the same phase as the tank.
 - [x] **0716 [P2 S] Canopy shade.** `canopy_density_tex` blocks caustics under dense plants; edges of the shade are soft.
-- [ ] **0717 [P3 S] Floater shade.** Floating plants cut holes in the caustic web on the bed.
+- [x] **0717 [P3 S] Floater shade.** Floating plants cut holes in the caustic web on the bed.
 - [x] **0718 [P3 S] Fish shadow in caustics.** A fish passing overhead dims caustics below it through `blob_shadow_points`.
-- [ ] **0719 [P3 S] Caustics on bubbles.** Large bubbles flash when they cross a bright caustic line.
+- [x] **0719 [P3 S] Caustics on bubbles.** Large bubbles flash when they cross a bright caustic line.
 - [x] **0720 [P3 S] Night caustics.** Under moonlight, caustics are faint, blue and slower.
 
 ### 8.3 God rays
 
 - [x] **0721 [P1 S] Ray count and width.** `_add_god_ray_beam`: vary beam width ±40% and spacing irregularly so rays look natural, not like a comb.
-- [ ] **0722 [P2 S] Rays follow light yaw.** Beams tilt with `light_yaw` and `light_pitch`.
+- [x] **0722 [P2 S] Rays follow light yaw.** Beams tilt with `light_yaw` and `light_pitch`.
 - [x] **0723 [P2 S] Shaft streaks.** `shaft_streaks` adds fine lines within a beam; tie their speed to surface wave speed.
 - [ ] **0724 [P2 S] Occlusion by plants.** `canopy_density_tex` and `occluders` break rays under canopy; verify `_smooth_god_ray_occluders` avoids popping.
-- [ ] **0725 [P2 S] Dust in beams.** `dust_mote_density` shows motes only inside beams; raise slightly in old tanks with more mulm.
-- [ ] **0726 [P2 S] Rays in cloudy water.** Beam strength rises with turbidity (more scatter) up to a cap.
-- [ ] **0727 [P3 S] Golden-hour rays.** `sunset_warmth` tints beams amber and lowers their angle.
-- [ ] **0728 [P3 S] Moon rays.** One or two faint cool beams at night with moonlight on.
-- [ ] **0729 [P3 S] Rays end softly.** `depth_dissipation` fades beams before the substrate unless the water is very clear.
+- [x] **0725 [P2 S] Dust in beams.** `dust_mote_density` shows motes only inside beams; raise slightly in old tanks with more mulm.
+- [x] **0726 [P2 S] Rays in cloudy water.** Beam strength rises with turbidity (more scatter) up to a cap.
+- [x] **0727 [P3 S] Golden-hour rays.** `sunset_warmth` tints beams amber and lowers their angle.
+- [x] **0728 [P3 S] Moon rays.** One or two faint cool beams at night with moonlight on.
+- [x] **0729 [P3 S] Rays end softly.** `depth_dissipation` fades beams before the substrate unless the water is very clear.
 - [ ] **0730 [P3 S] Ray toggle and slider.** Confirm `light_volumetric` has a strength slider, not only a toggle.
 
 ### 8.4 Fixture and beam

@@ -574,6 +574,7 @@ var _room_desk_rim: SpotLight3D = null
 var _room_window_glow: OmniLight3D = null
 var _room_floor_caustic: MeshInstance3D = null
 var _room_floor_caustic_mat: ShaderMaterial = null
+var _caustic_bake_done: bool = false
 var _surface_dimples: Array[Dictionary] = []
 var _room_haze_base: Color = Color(0.20, 0.18, 0.17)
 var _room_clock_hour_pivot: Node3D = null
@@ -940,6 +941,7 @@ func _process(dt: float) -> void:
 			# Duckweed / lily mats steal surface light — dim caustics tank-wide
 			# and sell the "shaded column" read under dense floaters.
 			caust_i *= (1.0 - floater_coverage() * 0.42)
+			_push_floater_caustic_holes()
 			_visuals.sync_aquatic_uniforms(caust_i, _last_caustic_color, WATER_HEIGHT, dp, 0.35)
 			var foliage_light: float = SimGate.irradiance(sim, ln_w["dl"])
 			var bloom: float = float(column.get("bloom_haze", 0.0))
@@ -1099,6 +1101,9 @@ func _process(dt: float) -> void:
 				var pitch_deg: float = lerpf(-90.0, -10.0, clampf(float(cfg2.light_pitch), 0.0, 1.0))
 				_directional_light.rotation = Vector3(
 					deg_to_rad(pitch_deg), deg_to_rad(yaw_deg), 0.0)
+		if is_instance_valid(_light_fixture_root) and cfg2 != null:
+			_reaim_light_spots(float(cfg2.spot_aim_x), float(cfg2.spot_aim_z))
+			_update_light_beams()
 		var foliage_light_dir := Vector3(0.25, -0.8, 0.35)
 		if _directional_light != null:
 			foliage_light_dir = -_directional_light.global_basis.z
@@ -1232,6 +1237,9 @@ func _process(dt: float) -> void:
 			ray_alpha = maxf(ray_alpha, fixture_energy * 0.16)
 		var trans_ray: float = float(_cached_water_column.get("transmittance", 1.0))
 		ray_alpha = WorldAtmosphere.modulate_god_ray_alpha(ray_alpha, trans_ray)
+		var turb_k: float = clampf((1.0 - trans_ray) / 0.62, 0.0, 1.0)
+		var scattered: float = ray_alpha * lerpf(1.0, 1.48, turb_k)
+		ray_alpha = minf(scattered, ray_alpha + 0.14)
 		# Per-tank shaft strength, lifted by room darkness - a visible beam
 		# only reads against a dark surround, so the darker the room the more
 		# of the shaft survives.
@@ -1248,8 +1256,15 @@ func _process(dt: float) -> void:
 					float(beam_cfg.room_darkness), deep_night))
 		if cfg2 != null and not bool(cfg2.light_volumetric):
 			ray_alpha = 0.0
-		_sync_light_beam_visibility(ray_alpha > 0.0 and fixture_active, fixture_color)
-		var ray_color := Color(fixture_color.r, fixture_color.g, fixture_color.b, ray_alpha)
+		var moon_rays: bool = false
+		var ray_tint: Color = fixture_color
+		if not fixture_active and is_instance_valid(_moonlight) and _moonlight.visible \
+				and _moonlight.light_energy > 0.02 and deep_night > 0.45:
+			moon_rays = true
+			ray_alpha = clampf(0.02 + _moonlight.light_energy * 0.045, 0.0, 0.065)
+			ray_tint = Color(0.62, 0.76, 0.98)
+		_sync_light_beam_visibility(ray_alpha > 0.0 and (fixture_active or moon_rays), ray_tint)
+		var ray_color := Color(ray_tint.r, ray_tint.g, ray_tint.b, ray_alpha)
 		# Slightly higher exponent → softer cylinder edges (less "solid cone").
 		var exponent: float = lerp(1.35, 2.65, (anisotropy + 0.9) / 1.8)
 
@@ -1258,11 +1273,14 @@ func _process(dt: float) -> void:
 				mat.set_shader_parameter("beam_color", ray_color)
 				mat.set_shader_parameter("falloff_exponent", exponent)
 				mat.set_shader_parameter("water_surface_y", WATER_HEIGHT)
+				var clear_ray: float = clampf(float(_cached_water_column.get("transmittance", 1.0)), 0.0, 1.0)
+				mat.set_shader_parameter("depth_dissipation", lerpf(0.92, 0.38, clear_ray))
 				var sunset_w: float = 0.0
 				if _cached_lighting.has("sunset_hour"):
 					sunset_w = float(_cached_lighting["sunset_hour"])
 				mat.set_shader_parameter("sunset_warmth", clampf(sunset_w, 0.0, 1.0))
-				mat.set_shader_parameter("dust_mote_density", clampf(dl * 0.22, 0.04, 0.28))
+				var mulm_extra: float = clampf((float(_mulm_voxels.size()) - 40.0) / 80.0, 0.0, 1.0) * 0.16
+				mat.set_shader_parameter("dust_mote_density", clampf(dl * 0.22 + mulm_extra, 0.04, 0.42))
 				var streak_night := float(_cached_lighting.get("deep_night", 0.0))
 				var streak_lights := bool(_cached_lighting.get("tank_lights_on", true))
 				var streak_wave := WorldAtmosphere.surface_wave_speed(streak_lights, streak_night)
@@ -1359,6 +1377,9 @@ func set_aquatic_shader_detail(detail: int) -> void:
 
 
 func _tick_tank_fidelity(sdt: float) -> void:
+	if not _caustic_bake_done and Engine.get_process_frames() >= 1:
+		BakedCaustics.finish_after_first_frame()
+		_caustic_bake_done = true
 	if fidelity == null:
 		return
 	fidelity.tick_cap_toast(sdt)
@@ -7533,19 +7554,23 @@ func _reaim_light_spots(aim_x: float, aim_z: float) -> void:
 	if _light_fixture_root == null or not is_instance_valid(_light_fixture_root):
 		return
 	var aimed: bool = LightingRig.has_aim(aim_x, aim_z)
+	var sun: Vector3 = _sun_ray_rotation()
 	var rot := Vector3(-90.0, 0.0, 0.0)
 	if aimed:
 		rot = LightingRig.look_rotation_deg(
 			_light_fixture_root.position + _light_spots_centre_local(),
 			LightingRig.aim_target(TANK_HALF_W, TANK_HALF_D,
 				SUBSTRATE_DEPTH, aim_x, aim_z))
+		rot.x += sun.x + 90.0
+		rot.y += sun.y
 	for s in _light_fixture_spots:
 		if not is_instance_valid(s):
 			continue
 		if aimed:
 			s.rotation_degrees = rot
 		elif s.has_meta(LIGHT_BASE_ROT):
-			s.rotation_degrees = s.get_meta(LIGHT_BASE_ROT)
+			var base: Vector3 = s.get_meta(LIGHT_BASE_ROT)
+			s.rotation_degrees = Vector3(base.x + sun.x + 90.0, base.y + sun.y, base.z)
 
 
 # Length, direction and end radius of the shaft for one spot. Empty when
@@ -7564,6 +7589,40 @@ func _beam_geometry(parent: Node3D, spot: SpotLight3D) -> Dictionary:
 		return {}
 	return {"aim": aim, "dist": dist, "origin": origin, "line_axis": line_axis,
 		"radius": LightingRig.beam_end_radius(dist, spot.spot_angle)}
+
+
+func _sun_ray_rotation() -> Vector3:
+	var yaw: float = 0.5
+	var pitch: float = 0.3
+	if _cfg_node != null:
+		yaw = float(_cfg_node.light_yaw)
+		pitch = float(_cfg_node.light_pitch)
+	var sunset: float = 0.0
+	if not _cached_lighting.is_empty():
+		sunset = clampf(float(_cached_lighting.get("sunset_hour", 0.0)), 0.0, 1.2)
+	return Vector3(-90.0 + (pitch - 0.3) * 40.0 + sunset * 14.0,
+		(yaw - 0.5) * 80.0, 0.0)
+
+
+func _push_floater_caustic_holes() -> void:
+	var packed := PackedVector4Array()
+	packed.resize(8)
+	var n: int = 0
+	for f in _floaters:
+		if n >= 8:
+			break
+		if not (f is FloatingPlant) or not is_instance_valid(f):
+			continue
+		var fp: FloatingPlant = f
+		if fp.turion_buried:
+			continue
+		var radius: float = clampf(fp.shade_radius, 0.18, 1.6)
+		packed[n] = Vector4(fp.global_position.x, fp.global_position.z, radius, 1.0)
+		n += 1
+	if _caustics_mat != null:
+		_caustics_mat.set_shader_parameter("floater_holes", packed)
+		_caustics_mat.set_shader_parameter("floater_hole_count", n)
+	VoxelMat.update_floater_holes(packed, n)
 
 
 func _caustic_pattern_phase() -> float:
@@ -10095,6 +10154,8 @@ func _emit_rising_bubbles(parent: Node, base_pos: Vector3, extents: Vector3,
 	bm.radial_segments = 5
 	bm.rings = 3
 	bm.material = VoxelMat.make_bubble(Color(0.92, 0.98, 1.05, 0.48), 1.22)
+	if bm.material is ShaderMaterial:
+		(bm.material as ShaderMaterial).set_shader_parameter("bubble_radius", bubble_radius)
 	p.draw_pass_1 = bm
 	# Medium/large bubble tier (#134) — second pass reads 2×2–3×3 after quantize.
 	if bubble_radius >= 0.035:
@@ -10104,6 +10165,7 @@ func _emit_rising_bubbles(parent: Node, base_pos: Vector3, extents: Vector3,
 		bm2.radial_segments = 4
 		bm2.rings = 2
 		bm2.material = VoxelMat.make_bubble(Color(0.94, 0.99, 1.06, 0.38), 1.26)
+		(bm2.material as ShaderMaterial).set_shader_parameter("bubble_radius", bubble_radius * 1.85)
 		p.draw_passes = 2
 		p.draw_pass_2 = bm2
 	parent.add_child(p)
