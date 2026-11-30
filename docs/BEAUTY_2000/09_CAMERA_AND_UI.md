@@ -233,12 +233,12 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 18.8 Icons and cursor
 
-- [ ] **1771 [P1 S] One icon set.** All rail, chip and panel icons drawn on the same grid with the same stroke; pixel-art icons for the pixel look and line icons otherwise.
+- [x] **1771 [P1 S] One icon set.** All rail, chip and panel icons drawn on the same grid with the same stroke; pixel-art icons for the pixel look and line icons otherwise.
 - [x] **1772 [P2 S] Cursor.** A custom cursor: small ring by default, pinch for feeding, hand for drag, eye for inspect.
 - [x] **1773 [P2 S] Hover on creatures.** Hovering a fish shows a faint outline and name tag after 0.4 s.
 - [x] **1774 [P2 S] Hover on plants.** Same with the plant name.
 - [x] **1775 [P2 S] Tool cursors.** Aquascape tools show a brush footprint on the substrate.
-- [ ] **1776 [P3 S] Icon states.** Active, hover, disabled states from tokens.
+- [x] **1776 [P3 S] Icon states.** Active, hover, disabled states from tokens.
 - [ ] **1777 [P3 S] App icon.** Refresh from the final look if needed.
 - [ ] **1778 [P3 S] Species icons.** From 1197.
 - [x] **1779 [P3 S] Status glyphs.** Hunger, breeding, sleep, illness as tiny glyphs over a fish on hover.

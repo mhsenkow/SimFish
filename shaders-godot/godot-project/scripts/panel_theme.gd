@@ -114,6 +114,10 @@ static func look_is_paper() -> bool:
 	return _look_id != "pixel" and _look_id != "lantern"
 
 
+static func look_is_pixel() -> bool:
+	return _look_id == "pixel"
+
+
 static func apply_contrast(on: bool, root: Node = null) -> void:
 	var changed: bool = on != _high_contrast
 	_high_contrast = on

@@ -214,6 +214,16 @@ static func mark_text(id: String) -> String:
 	return String(MARKS.get(id, ""))
 
 
+static func apply_icon_states(btn: Button) -> void:
+	if btn == null:
+		return
+	btn.add_theme_color_override("font_color", PanelTheme.fg_for("label"))
+	btn.add_theme_color_override("font_hover_color", PanelTheme.fg_for("title"))
+	btn.add_theme_color_override("font_pressed_color", PanelTheme.fg_for("section"))
+	btn.add_theme_color_override("font_disabled_color", PanelTheme.fg_for("dim"))
+	btn.add_theme_color_override("font_focus_color", PanelTheme.fg_for("section"))
+
+
 static func apply_mark(btn: Button, id: String) -> void:
 	if btn == null:
 		return
@@ -228,12 +238,13 @@ static func apply_mark(btn: Button, id: String) -> void:
 	if edge < 36.0:
 		edge = 44.0
 	btn.custom_minimum_size = Vector2(edge, edge)
-	PanelTheme.apply_font(btn, mark_font(), int(round(edge * 0.46)))
-	var fg := Color(0.96, 0.97, 0.99)
-	btn.add_theme_color_override("font_color", fg)
-	btn.add_theme_color_override("font_hover_color", Color.WHITE)
-	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
-	btn.add_theme_color_override("font_focus_color", Color.WHITE)
+	var px: int = int(round(edge * 0.46))
+	var face: Font = mark_font()
+	if PanelTheme.look_is_pixel():
+		face = PanelTheme.FONT_MONO
+		px = maxi(12, px - (px % 4))
+	PanelTheme.apply_font(btn, face, px)
+	apply_icon_states(btn)
 	if MARK_TIPS.has(id) and btn.tooltip_text.strip_edges() == "":
 		btn.tooltip_text = String(MARK_TIPS[id])
 
@@ -247,6 +258,7 @@ static func apply_rail_button(btn: Button, id: String, force_short: bool = false
 	else:
 		btn.icon = null
 		btn.text = rail_label(id, force_short)
+		apply_icon_states(btn)
 
 
 static func chip_glyph(key: String) -> String:
