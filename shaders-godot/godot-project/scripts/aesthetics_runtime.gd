@@ -317,6 +317,32 @@ static func remap_palette_hexes(hexes: Array, mode: String) -> Array:
 	return out
 
 
+const SHADOW_BLUE := 240.0 / 360.0
+const SHADOW_SHIFT := 15.0 / 360.0
+
+
+static func cool_shadow_step(c: Color) -> Color:
+	var hue := c.h
+	var toward := fposmod(SHADOW_BLUE - hue + 0.5, 1.0) - 0.5
+	var step := clampf(toward, -SHADOW_SHIFT, SHADOW_SHIFT)
+	return Color.from_hsv(fposmod(hue + step, 1.0), c.s, c.v)
+
+
+# Darkest two steps of each 8-colour ramp move 15° toward blue.
+static func cool_shadow_hexes(hexes: Array) -> Array:
+	var out: Array = hexes.duplicate()
+	var i := 0
+	while i < out.size():
+		for step_i in 2:
+			var idx := i + step_i
+			if idx >= out.size():
+				break
+			var c := Color.from_string("#" + String(out[idx]), Color.BLACK)
+			out[idx] = cool_shadow_step(c).to_html(false)
+		i += 8
+	return out
+
+
 # --- Pure duotone mode ---------------------------------------------------
 # Two colors, one ramp, nothing else. The whole tank render is quantized
 # through this instead of the 48-slot biotope palette; palette_quantize's

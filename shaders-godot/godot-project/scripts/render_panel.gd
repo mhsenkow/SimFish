@@ -779,6 +779,14 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 		TankConfig.water_palette_cycle = on
 		_commit_render_to_main())
 	palette_body.add_child(cycle_water)
+	var cool := CheckBox.new()
+	cool.text = "Cool shadows"
+	cool.tooltip_text = tr("Shift the darkest two steps of each ramp 15° toward blue")
+	cool.button_pressed = TankConfig.cool_shadows
+	cool.toggled.connect(func(on: bool) -> void:
+		TankConfig.cool_shadows = on
+		_commit_render_to_main())
+	palette_body.add_child(cool)
 	var angle_label := Label.new()
 	var angle := PanelTheme.add_slider_row(palette_body, "Dither angle", 0.0, 180.0, 5.0, angle_label)
 	angle.value = TankConfig.dither_angle

@@ -2970,11 +2970,12 @@ func _night_palette_color(c: Color) -> Color:
 func _palette_variant_key(key: String, cfg: Node) -> String:
 	if cfg == null:
 		return key
-	return "%s|%s|%s|%d" % [
+	return "%s|%s|%s|%d|%s" % [
 		key,
 		String(cfg.get("colorblind_palette")),
 		String(cfg.get("duotone_mode")),
 		int(cfg.get("duotone_levels")),
+		"cool" if bool(cfg.get("cool_shadows")) else "flat",
 	]
 
 
@@ -3002,6 +3003,8 @@ func _biotope_palette_textures(key: String) -> Array:
 		hexes = duo_hexes
 	else:
 		hexes = AestheticsRuntime.remap_palette_hexes(hexes, cb_mode)
+		if cfg != null and bool(cfg.get("cool_shadows")):
+			hexes = AestheticsRuntime.cool_shadow_hexes(hexes)
 	var width: int = clampi(hexes.size(), 1, 48)
 	var day_img := Image.create(width, 1, false, Image.FORMAT_RGBA8)
 	var night_img := Image.create(width, 1, false, Image.FORMAT_RGBA8)
