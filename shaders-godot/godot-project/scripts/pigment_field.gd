@@ -7,6 +7,8 @@ extends Node
 const WIDTH := 256
 const HEIGHT := 144
 const MAX_STAMPS := 32
+const STEP_S := 1.0 / 30.0
+const MAX_STEPS_PER_FRAME := 4
 
 var _view_a: SubViewport
 var _view_b: SubViewport
@@ -96,10 +98,15 @@ func step(flow_tex: Texture2D, dt: float) -> void:
 		_queue.clear()
 		return
 	_accum += maxf(dt, 0.0)
-	if _accum < 1.0 / 30.0:
-		return
-	var step_dt := minf(_accum, 0.1)
-	_accum = 0.0
+	var taken := 0
+	while _accum >= STEP_S and taken < MAX_STEPS_PER_FRAME:
+		_accum -= STEP_S
+		_advance(flow_tex, STEP_S)
+		taken += 1
+		_queue.clear()
+
+
+func _advance(flow_tex: Texture2D, step_dt: float) -> void:
 	if _mat_a == null or _mat_b == null:
 		return
 	var write_mat := _mat_b if _read_a else _mat_a
@@ -111,7 +118,6 @@ func step(flow_tex: Texture2D, dt: float) -> void:
 	_push_stamps(write_mat)
 	write_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_read_a = not _read_a
-	_queue.clear()
 
 
 func clear_stamps() -> void:

@@ -28,7 +28,7 @@ The water in the watercolor look is a low-resolution pigment buffer in screen sp
 - [x] **0213 [P1 S] Wire it into `main.gd`.** Create `PigmentField` in `_ensure_post_pipeline` when the look asks for it, free it when it does not, and pass `pigment_tex` to the look pass material.
 - [x] **0214 [P1 S] Follow pause and quit.** `PigmentField` stops stepping when `_sync_viewport_update_mode` disables rendering and clears on tank switch.
 - [x] **0215 [P2 S] Resolution by tier.** 256×144 on tier 0, 192×108 on tier 1, off on tier 2 (`look_watercolor_lite`).
-- [ ] **0216 [P2 S] Step rate.** Step at 30 Hz regardless of frame rate using an accumulator; pass `dt` to the shader so behaviour is frame-rate independent.
+- [x] **0216 [P2 S] Step rate.** Step at 30 Hz regardless of frame rate using an accumulator; pass `dt` to the shader so behaviour is frame-rate independent.
 - [ ] **0217 [P2 S] Clear and prewarm.** `PigmentField.clear()` zeroes both buffers; `prewarm(seconds)` runs N steps on tank load so the first frame already has drift.
 - [ ] **0218 [P2 S] Save nothing.** Pigment is cosmetic. Do not add it to save data; note this in the script header.
 - [ ] **0219 [P2 S] Debug view.** `pigment_debug` in the look pass shows the buffer directly, with wetness in the alpha of a checkerboard.
