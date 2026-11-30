@@ -4210,6 +4210,8 @@ func _finish_opening() -> void:
 	_opening_hint = null
 	_opening_tween = null
 	_opening_settled = true
+	if _onboarding != null and _onboarding.has_method("maybe_show_whats_new"):
+		_onboarding.maybe_show_whats_new()
 	if _sim != null and _sim.get("fish") is Array and not (_sim.fish as Array).is_empty():
 		_boot_had_fish = true
 

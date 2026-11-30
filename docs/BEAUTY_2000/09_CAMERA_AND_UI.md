@@ -253,9 +253,9 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1785 [P2 S] Empty library.** A friendly line and a button.
 - [x] **1786 [P2 S] Loading hint.** During world build, one calm line of text over the thumbnail (1690).
 - [x] **1787 [P3 S] First fish.** The first stocking has its own brief camera move and toast.
-- [ ] **1788 [P3 S] Help panel.** Keys and gestures on one page with icons.
-- [ ] **1789 [P3 S] What's new.** A small card after an update listing three changes.
-- [ ] **1790 [P3 S] Credits.** A scrolling credits page over the tank.
+- [x] **1788 [P3 S] Help panel.** Keys and gestures on one page with icons.
+- [x] **1789 [P3 S] What's new.** A small card after an update listing three changes.
+- [x] **1790 [P3 S] Credits.** A scrolling credits page over the tank.
 
 ### 18.10 Checks
 

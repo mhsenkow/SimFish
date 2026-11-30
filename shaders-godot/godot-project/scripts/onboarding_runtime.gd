@@ -7,6 +7,7 @@ var _main: Node = null
 var _sim: Node = null
 var _resume_btn: Button = null
 var _help_overlay: Control = null
+var _credits_layer: Control = null
 var _nudge_panel: PanelContainer = null
 var _caption_label: Label = null
 var _card_overlay: Control = null
@@ -200,6 +201,16 @@ func toggle_help() -> void:
 		gamepad = gp.is_gamepad_active()
 	body.text = _help_body(mobile, "", gamepad)
 	search.text_changed.connect(func(t: String): body.text = _help_body(mobile, t, gamepad))
+	var extras := HBoxContainer.new()
+	extras.alignment = BoxContainer.ALIGNMENT_END
+	extras.add_theme_constant_override("separation", 8)
+	vb.add_child(extras)
+	var news := PanelTheme.make_secondary_button(tr("What's new"))
+	news.pressed.connect(show_whats_new)
+	extras.add_child(news)
+	var credits := PanelTheme.make_secondary_button(tr("Credits"))
+	credits.pressed.connect(show_credits)
+	extras.add_child(credits)
 	PanelTheme.schedule_couch_focus(_help_overlay, PackedStringArray(["×"]))
 
 
@@ -214,6 +225,77 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _help_icon(line: String) -> String:
+	var low: String = line.to_lower()
+	if low.contains("feed") or low.contains("tap water") or low.contains("cross"):
+		return "·"
+	if low.contains("zoom") or low.contains("pinch"):
+		return "⊕"
+	if low.contains("orbit") or low.contains("drag") or low.contains("stick"):
+		return "○"
+	if low.contains("help"):
+		return "?"
+	if low.contains("photo"):
+		return "▣"
+	return "–"
+
+
+func maybe_show_whats_new() -> void:
+	var current: String = str(ProjectSettings.get_setting("application/config/version", ""))
+	if current == "":
+		return
+	if str(OnboardingLegibility.global_pref("seen_version", "")) == current:
+		return
+	show_whats_new()
+
+
+func show_whats_new() -> void:
+	var current: String = str(ProjectSettings.get_setting("application/config/version", ""))
+	_show_card("What's new", "The shelf follows the hour.\nA rested pointer names the fish.\nThe guide speaks one sentence at a time.")
+	OnboardingLegibility.set_global_pref("seen_version", current)
+
+
+func show_credits() -> void:
+	if _main == null:
+		return
+	if _credits_layer != null and is_instance_valid(_credits_layer):
+		_credits_layer.queue_free()
+		_credits_layer = null
+		return
+	var layer := Control.new()
+	layer.name = "Credits"
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.z_index = PanelTheme.Z_HELP
+	_main.add_child(layer)
+	_credits_layer = layer
+	var scrim := ColorRect.new()
+	scrim.color = Color(0.02, 0.04, 0.06, 0.72)
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev.is_pressed():
+			show_credits())
+	layer.add_child(scrim)
+	var roll := VBoxContainer.new()
+	roll.alignment = BoxContainer.ALIGNMENT_CENTER
+	roll.add_theme_constant_override("separation", 14)
+	for line in ["walstad loom", "a tank you keep", "Godot", "IBM Plex", "the plants, the fish, the water"]:
+		var label := Label.new()
+		label.text = line
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		PanelTheme.as_serif(label, PanelTheme.SIZE_SECTION if line == "walstad loom" else PanelTheme.SIZE_BODY)
+		PanelTheme.paint_fg(label, "title")
+		roll.add_child(label)
+	layer.add_child(roll)
+	roll.position = Vector2(0, 640)
+	roll.custom_minimum_size.x = 640
+	if AccessibilityRuntime.reduced_motion_enabled():
+		roll.position = Vector2(0, 220)
+		return
+	var tw := roll.create_tween()
+	tw.tween_property(roll, "position:y", -420.0, 16.0)
+
+
 func _help_body(mobile: bool, query: String, gamepad: bool = false) -> String:
 	if query.strip_edges() != "":
 		var hits: PackedStringArray = OnboardingLegibility.search_help(query)
@@ -223,11 +305,11 @@ func _help_body(mobile: bool, query: String, gamepad: bool = false) -> String:
 	var parts: Array[String] = []
 	parts.append("[b]Controls[/b]")
 	for line in OnboardingLegibility.cheat_sheet_lines(mobile, gamepad):
-		parts.append(line)
+		parts.append("%s  %s" % [_help_icon(line), line])
 	if not gamepad and not mobile:
 		parts.append("\n[b]Gamepad[/b]")
 		for line in OnboardingLegibility.cheat_sheet_lines(false, true):
-			parts.append(line)
+			parts.append("%s  %s" % [_help_icon(line), line])
 	parts.append("\n[b]Tank tells[/b]")
 	for row in OnboardingLegibility.TANK_TELLS:
 		parts.append("• %s → %s" % [row.cue, row.meaning])
