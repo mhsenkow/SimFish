@@ -165,20 +165,24 @@ func _make_card(idx: int) -> Control:
 	hb.add_theme_constant_override("separation", 12)
 	frame.add_child(hb)
 
-	# Color swatch. Three vertical rects showing base + accent + tail tints
-	# so the player can preview the fish's palette at a glance.
-	var swatch := ColorRect.new()
-	swatch.custom_minimum_size = Vector2(44, 64)
-	swatch.color = g.get("base_color", Color.WHITE)
-	hb.add_child(swatch)
+	# A tiny tank so the three arrivals swim, instead of sitting as colour bars.
+	var tank := ColorRect.new()
+	tank.custom_minimum_size = Vector2(96, 64)
+	tank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var swim := ShaderMaterial.new()
+	swim.shader = load("res://shaders/tank_preview.gdshader")
+	swim.set_shader_parameter("seed", float(idx) * 1.7 + 0.4)
+	var pace: float = 0.0 if AccessibilityRuntime.reduced_motion_enabled() else 0.85
+	swim.set_shader_parameter("shimmer_speed", pace)
+	swim.set_shader_parameter("fish_color", g.get("base_color", Color(0.9, 0.62, 0.28)))
+	swim.set_shader_parameter("top_color", Color(0.10, 0.26, 0.36, 1.0))
+	swim.set_shader_parameter("bottom_color", Color(0.03, 0.07, 0.11, 1.0))
+	tank.material = swim
+	hb.add_child(tank)
 	var accent_swatch := ColorRect.new()
-	accent_swatch.custom_minimum_size = Vector2(12, 64)
+	accent_swatch.custom_minimum_size = Vector2(8, 64)
 	accent_swatch.color = g.get("accent_color", Color.GRAY)
 	hb.add_child(accent_swatch)
-	var tail_swatch := ColorRect.new()
-	tail_swatch.custom_minimum_size = Vector2(12, 64)
-	tail_swatch.color = g.get("tail_color", g.get("accent_color", Color.GRAY))
-	hb.add_child(tail_swatch)
 
 	# Text block — name on top, trait line beneath with looser leading
 	# (separation 4) so the description doesn't crowd the name.

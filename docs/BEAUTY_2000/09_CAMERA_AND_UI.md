@@ -225,7 +225,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1763 [P2 S] Residents list.** `residents_panel`: portrait, name, age, mood dot; favourites first.
 - [ ] **1764 [P2 S] Lineage view.** A small family tree with portraits.
 - [ ] **1765 [P2 S] Creature creator.** `creature_creator`: colour pickers constrained to palette-safe ranges with a live preview.
-- [ ] **1766 [P2 S] Adopt panel.** `adopt_panel`: three candidates shown swimming, not as static icons.
+- [x] **1766 [P2 S] Adopt panel.** `adopt_panel`: three candidates shown swimming, not as static icons.
 - [x] **1767 [P3 S] Plant cards.** Same card style for plants with growth form icon.
 - [x] **1768 [P3 S] Search and filter.** Filter chips by colour, size and temperament.
 - [ ] **1769 [P3 S] Chronicle.** `chronicle_panel` as a journal: date, small picture, one line.
