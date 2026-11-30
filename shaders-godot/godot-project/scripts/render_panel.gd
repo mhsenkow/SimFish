@@ -528,6 +528,15 @@ func _rebuild_look_params() -> void:
 			preset_btn.pressed.connect(_on_look_preset.bind(id, String(preset_id)))
 			preset_row.add_child(preset_btn)
 	if id == "pixel":
+		var style_row := HFlowContainer.new()
+		style_row.add_theme_constant_override("h_separation", 8)
+		style_row.add_theme_constant_override("v_separation", 8)
+		_look_params_box.add_child(style_row)
+		for style_id in _RenderLook.PIXEL_STYLES.keys():
+			var style: Dictionary = _RenderLook.PIXEL_STYLES[style_id]
+			var style_btn := PanelTheme.make_secondary_button(tr(String(style.get("label", style_id))))
+			style_btn.pressed.connect(_on_pixel_style.bind(String(style_id)))
+			style_row.add_child(style_btn)
 		_add_pixel_knob("Vibrance", "quantize_vibrance", 0.0, 1.5, 0.05)
 		_add_pixel_knob("Hue keeping", "quantize_chroma_weight", 0.0, 12.0, 0.5)
 		_add_pixel_knob("Bank strictness", "bank_soft_penalty", 0.0, 0.2, 0.005)
@@ -583,6 +592,12 @@ func _add_pixel_knob(label_text: String, key: String, lo: float, hi: float, step
 	var slider := PanelTheme.add_slider_row(_look_params_box, label_text, lo, hi, step, value_label)
 	slider.value = current
 	slider.value_changed.connect(_on_pixel_knob.bind(key, value_label))
+
+
+func _on_pixel_style(style_id: String) -> void:
+	_RenderLook.apply_pixel_style(TankConfig, style_id)
+	_rebuild_look_params()
+	_commit_render_to_main()
 
 
 func _on_pixel_knob(v: float, key: String, value_label: Label) -> void:

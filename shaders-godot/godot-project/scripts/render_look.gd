@@ -31,6 +31,69 @@ const COMMON_UNIFORMS: PackedStringArray = [
 	"look_time",
 ]
 
+const PIXEL_STYLES: Dictionary = {
+	"pocket": {
+		"label": "Pocket",
+		"w": 160, "h": 144,
+		"duotone_mode": "handheld",
+		"dither_pattern": 1,
+		"display_mode": 1.0,
+		"palette_limit": 4,
+		"crt_mode": 0.0,
+		"crt_curve": 0.0,
+		"phosphor_bloom": 0.0,
+	},
+	"sixteen": {
+		"label": "Sixteen-bit",
+		"w": 320, "h": 180,
+		"palette_limit": 32,
+		"dither_pattern": 0,
+		"outline_color_mode": 1.0,
+		"outline_strength": 0.45,
+		"display_mode": 0.0,
+		"duotone_mode": "none",
+	},
+	"arcade": {
+		"label": "Arcade",
+		"w": 384, "h": 216,
+		"palette_limit": 48,
+		"crt_mode": 3.0,
+		"crt_curve": 0.15,
+		"phosphor_bloom": 0.35,
+		"display_mode": 0.0,
+		"duotone_mode": "none",
+	},
+	"mono": {
+		"label": "Monochrome",
+		"w": 512, "h": 288,
+		"palette_limit": 2,
+		"dither_pattern": 3,
+		"display_mode": 2.0,
+		"outline_strength": 0.0,
+		"duotone_mode": "none",
+	},
+	"night_market": {
+		"label": "Night market",
+		"w": 320, "h": 180,
+		"palette_limit": 48,
+		"selective_glow_strength": 1.2,
+		"crt_strength": 0.5,
+		"crt_mode": 0.0,
+		"night_palette_scale": 1.4,
+		"display_mode": 0.0,
+	},
+	"diorama": {
+		"label": "Diorama",
+		"w": 640, "h": 360,
+		"palette_limit": 48,
+		"hardscape_outline_strength": 0.3,
+		"pp_vignette_strength": 0.55,
+		"dither_fauna": 0.0,
+		"display_mode": 0.0,
+		"crt_mode": 0.0,
+	},
+}
+
 const BUNDLES: Dictionary = {
 	"storybook": {"film_stock": "ghibli", "label": "Storybook"},
 }
@@ -339,6 +402,27 @@ const LOOKS: Dictionary = {
 		},
 	},
 }
+
+
+static func apply_pixel_style(cfg: Node, style_id: String) -> void:
+	if cfg == null:
+		return
+	var spec: Variant = PIXEL_STYLES.get(style_id, {})
+	if not spec is Dictionary or (spec as Dictionary).is_empty():
+		return
+	var style: Dictionary = spec
+	cfg.set("render_look", "pixel")
+	cfg.set("render_width", int(style.get("w", cfg.get("render_width"))))
+	cfg.set("render_height", int(style.get("h", cfg.get("render_height"))))
+	for key in style.keys():
+		var field: String = String(key)
+		if field == "label" or field == "w" or field == "h":
+			continue
+		cfg.set(field, style[key])
+	if not bool(cfg.get("capture_mode")) and cfg.has_method("save_to_disk"):
+		cfg.save_to_disk()
+	if cfg.has_method("notify_look_changed"):
+		cfg.call("notify_look_changed", "pixel")
 
 
 static func look_of_the_day() -> String:
