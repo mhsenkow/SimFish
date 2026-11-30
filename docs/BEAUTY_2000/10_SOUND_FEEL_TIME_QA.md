@@ -128,7 +128,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1891 [P2 S] Level probe.** `dev/audio_probe.tscn` per bus after the section; UI bus peaks under music.
 - [ ] **1892 [P2 S] No clipping.** Master never exceeds −1 dBFS in `-- fullbed`.
 - [x] **1893 [P2 S] Rate limits.** No event sound more than 8 times a second.
-- [ ] **1894 [P2 S] Thread safety.** New sounds follow the snapshot pattern (`_refresh_thread_cfg_snapshot`).
+- [x] **1894 [P2 S] Thread safety.** New sounds follow the snapshot pattern (`_refresh_thread_cfg_snapshot`).
 - [ ] **1895 [P2 S] Settings.** All new audio toggles in `sound_panel` and saved.
 - [ ] **1896 [P3 S] Web export.** Sounds degrade gracefully where audio threads differ.
 - [x] **1897 [P3 S] Reduced motion.** Moment camera moves become fades.
@@ -198,7 +198,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1942 [P2 S] Mature light.** Older tanks gain slightly warmer water and more motes.
 - [x] **1943 [P2 S] Overgrowth.** Unpruned tanks become jungles that still look good.
 - [x] **1944 [P2 S] Reset shine.** A big clean visibly refreshes glass and water.
-- [ ] **1945 [P3 S] Then and now.** The album pairs first-week and current photos.
+- [x] **1945 [P3 S] Then and now.** The album pairs first-week and current photos.
 - [ ] **1946 [P3 S] Generations.** Lineage colour traits persist (1068).
 - [x] **1947 [P3 S] Memorial stone.** A small pebble can be placed for a named fish.
 - [x] **1948 [P3 S] Old-tank badge.** A quiet mark on the shelf card after 100 days.
@@ -228,18 +228,18 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1966 [P2 S] Sound alternatives.** Every sound cue with meaning has a visual twin.
 - [x] **1967 [P2 S] Hold alternatives.** Hold gestures have a toggle alternative.
 - [x] **1968 [P3 S] Calm mode.** One switch: reduced motion, no moments camera, fewer toasts.
-- [ ] **1969 [P3 S] Readable looks.** A note in each look's description if it lowers legibility.
+- [x] **1969 [P3 S] Readable looks.** A note in each look's description if it lowers legibility.
 - [ ] **1970 [P3 S] Accessibility page.** Settings grouped on one page.
 
 ### 20.8 Capture and regression
 
 - [ ] **1971 [P1 S] Golden set.** A fixed set of 12 captures (scenario × time × look) stored as metrics lines; `scripts/visual_baseline_matrix.sh` compares new runs against them.
-- [ ] **1972 [P2 S] Metric additions.** `frame_metrics.gd` gains edge density and mean saturation per region so looks can be compared numerically.
+- [x] **1972 [P2 S] Metric additions.** `frame_metrics.gd` gains edge density and mean saturation per region so looks can be compared numerically.
 - [ ] **1973 [P2 S] Diff heatmaps.** `tools/look_diff.py` output attached to any commit that changes a baseline.
 - [ ] **1974 [P2 S] Clip set.** Three short clips (feeding, school turn, dusk) per look.
 - [ ] **1975 [P2 S] Portrait set.** Fish, invert and plant sheets regenerated in one command.
-- [ ] **1976 [P2 S] Smokes for looks in CI.** `scripts/run_smokes.sh --include look` in the CI shard list.
-- [ ] **1977 [P3 S] Shader check in CI.** `dev/shader_check.gd` runs beside `compile_check.gd`.
+- [x] **1976 [P2 S] Smokes for looks in CI.** `scripts/run_smokes.sh --include look` in the CI shard list.
+- [x] **1977 [P3 S] Shader check in CI.** `dev/shader_check.gd` runs beside `compile_check.gd`.
 - [ ] **1978 [P3 S] Warning gate.** `check_warnings.sh` stays green.
 - [ ] **1979 [P3 S] Baseline hygiene.** `scripts/smoke_baseline.txt` remains empty.
 - [ ] **1980 [P3 S] Output hygiene.** New capture paths are git-ignored.
@@ -247,7 +247,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 ### 20.9 Docs and store
 
 - [ ] **1981 [P2 S] Tick as you go.** Each shipped item ticked here in the same commit.
-- [ ] **1982 [P2 S] Index entry.** `docs/INDEX.md` lists this backlog with done counts.
+- [x] **1982 [P2 S] Index entry.** `docs/INDEX.md` lists this backlog with done counts.
 - [ ] **1983 [P2 S] GOALS mirror.** Shipped foundations summarized in `docs/GOALS.md`.
 - [ ] **1984 [P2 S] Architecture.** Looks, pigment field and palettes documented.
 - [ ] **1985 [P2 S] Style guide.** One rule block per shipped look.

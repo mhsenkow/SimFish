@@ -572,6 +572,9 @@ var _cached_music_off: bool = false
 var _cached_look: String = "pixel"
 var _cached_night: float = 0.0
 var _cached_dusk: float = 0.0
+var _cached_rain: float = 0.0
+var _cached_room_tone_on: bool = true
+var _cached_room_kind: String = "none"
 var _cached_potato_bed: bool = false
 var _cached_plink_bed_active: bool = false
 var _cached_delay_amount: float = 0.35
@@ -1584,9 +1587,6 @@ func harmony_voices(vit: float, jazz: float) -> int:
 
 
 func _apply_picture_bias() -> void:
-	_cached_look = _look_id()
-	_cached_night = _night_amount()
-	_cached_dusk = _dusk_amount()
 	var mix: Dictionary = picture_mix(_cached_look)
 	_cached_pad_mix *= float(mix["pad"])
 	_cached_lead_mix *= float(mix["lead"])
@@ -1673,6 +1673,12 @@ func _refresh_thread_cfg_snapshot() -> void:
 	_cached_influence_aeration = _influence("music_influence_aeration")
 	_cached_influence_fish = _influence("music_influence_fish")
 	_cached_music_seed = _music_seed()
+	_cached_look = _look_id()
+	_cached_night = _night_amount()
+	_cached_dusk = _dusk_amount()
+	_cached_rain = _rain_amount
+	_cached_room_tone_on = _room_tone_on
+	_cached_room_kind = _room_kind
 
 
 func _refresh_mix_cache() -> void:
@@ -3178,11 +3184,11 @@ func _fill_playback_buffers(batch: int) -> void:
 			_f_air_l += flow_s
 			_f_air_r += flow_s * 0.9
 
-		if _rain_amount > 0.02:
-			_rain_phase += _rain_amount * 14.0 * INV_SAMPLE_RATE
+		if _cached_rain > 0.02:
+			_rain_phase += _cached_rain * 14.0 * INV_SAMPLE_RATE
 			if _rain_phase >= 1.0:
 				_rain_phase -= 1.0
-				_rain_env = _rain_amount * 0.0035
+				_rain_env = _cached_rain * 0.0035
 			if not noise_ready:
 				shared_noise = _noise_sample()
 				noise_ready = true
@@ -3191,17 +3197,17 @@ func _fill_playback_buffers(batch: int) -> void:
 			_f_air_l += drop
 			_f_air_r += drop * 0.85
 
-		if _room_tone_on:
+		if _cached_room_tone_on:
 			if not noise_ready:
 				shared_noise = _noise_sample()
 				noise_ready = true
-			if _room_kind != "none":
+			if _cached_room_kind != "none":
 				var room_cut: float = 180.0
 				var room_lvl: float = 0.0004
-				if _room_kind == "air":
+				if _cached_room_kind == "air":
 					room_cut = 1600.0
 					room_lvl = 0.00028
-				elif _room_kind == "hush":
+				elif _cached_room_kind == "hush":
 					room_cut = 90.0
 					room_lvl = 0.00022
 				_room_lpf = _one_pole_cached(shared_noise, _room_lpf, _lpf_alpha(room_cut))

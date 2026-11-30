@@ -5291,6 +5291,7 @@ func _finish_photo(img: Image) -> void:
 	var path: String = dir + "/" + TankShare.postcard_filename(
 			tank_seed, int(Time.get_unix_time_from_system()), look_id)
 	out.save_png(path)
+	var shown: String = _note_album_pair(path)
 	# Sidecar carries the full share code, so a saved postcard can be turned
 	# back into a tank even though the PNG's own metadata will not survive
 	# being sent anywhere.
@@ -5304,7 +5305,38 @@ func _finish_photo(img: Image) -> void:
 	if lg != null and lg.has_method("info"):
 		lg.info("photo", "postcard saved: %s" % path)
 	_haptic(25)
-	_show_photo_toast(path)
+	_show_photo_toast(shown if shown != "" else path)
+
+
+func _note_album_pair(path: String) -> String:
+	var cfg: Node = _cfg()
+	if cfg == null:
+		return ""
+	var days: float = 0.0
+	if _sim != null and _sim.has_method("tank_age_days"):
+		days = float(_sim.tank_age_days())
+	var first: String = String(cfg.get("album_first"))
+	if days < 7.0:
+		if first == "":
+			cfg.set("album_first", path)
+		return ""
+	if first == "" or not FileAccess.file_exists(first):
+		return ""
+	var then_img: Image = Image.load_from_file(first)
+	var now_img: Image = Image.load_from_file(path)
+	if then_img == null or now_img == null or then_img.is_empty() or now_img.is_empty():
+		return ""
+	then_img.convert(Image.FORMAT_RGBA8)
+	now_img.convert(Image.FORMAT_RGBA8)
+	var height: int = mini(then_img.get_height(), now_img.get_height())
+	var then_w: int = then_img.get_width()
+	var now_w: int = now_img.get_width()
+	var pair := Image.create(then_w + now_w, height, false, Image.FORMAT_RGBA8)
+	pair.blit_rect(then_img, Rect2i(0, 0, then_w, height), Vector2i.ZERO)
+	pair.blit_rect(now_img, Rect2i(0, 0, now_w, height), Vector2i(then_w, 0))
+	var pair_path: String = path.get_basename() + "_then_now.png"
+	pair.save_png(pair_path)
+	return pair_path
 
 
 # Current tank's seed, from the sim (it is already saved with the tank).

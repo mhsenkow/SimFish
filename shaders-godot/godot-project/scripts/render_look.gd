@@ -111,7 +111,7 @@ const LOOKS: Dictionary = {
 	},
 	"ink": {
 		"label": "Ink",
-		"description": "Sumi ink on rice paper, with one vermilion accent.",
+		"description": "Sumi ink on rice paper, with one vermilion accent. Fine type is harder to read.",
 		"pass_shader": "res://shaders/look_ink.gdshader",
 		"pass_shader_lite": "res://shaders/look_ink.gdshader",
 		"finish_shader": "res://shaders/look_watercolor_finish.gdshader",
@@ -148,7 +148,7 @@ const LOOKS: Dictionary = {
 	},
 	"woodblock": {
 		"label": "Woodblock",
-		"description": "Flat colour plates and a dark key line.",
+		"description": "Flat colour plates and a dark key line. Fine type is harder to read.",
 		"pass_shader": "res://shaders/look_woodblock.gdshader",
 		"pass_shader_lite": "res://shaders/look_woodblock.gdshader",
 		"finish_shader": "",
@@ -166,7 +166,7 @@ const LOOKS: Dictionary = {
 	},
 	"stained_glass": {
 		"label": "Stained glass",
-		"description": "Leaded cells of saturated colour.",
+		"description": "Leaded cells of saturated colour. Fine type is harder to read.",
 		"pass_shader": "res://shaders/look_stained_glass.gdshader",
 		"pass_shader_lite": "res://shaders/look_stained_glass.gdshader",
 		"finish_shader": "",
@@ -221,7 +221,7 @@ const LOOKS: Dictionary = {
 	},
 	"cyanotype": {
 		"label": "Cyanotype",
-		"description": "A blueprint of the tank.",
+		"description": "A blueprint of the tank. One hue, so fine type is harder to read.",
 		"pass_shader": "res://shaders/look_cyanotype.gdshader",
 		"pass_shader_lite": "res://shaders/look_cyanotype.gdshader",
 		"finish_shader": "",
@@ -239,7 +239,7 @@ const LOOKS: Dictionary = {
 	},
 	"lantern": {
 		"label": "Lantern",
-		"description": "The tank lit from inside.",
+		"description": "The tank lit from inside. A dark picture, so fine type is harder to read.",
 		"pass_shader": "res://shaders/look_lantern.gdshader",
 		"pass_shader_lite": "res://shaders/look_lantern.gdshader",
 		"finish_shader": "",

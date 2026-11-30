@@ -51,6 +51,7 @@ jobs:
         run: |
           "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --editor --quit
           "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://dev/compile_check.gd
+          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://dev/shader_check.gd
 
       - name: Zero GDScript warnings (scripts/ + dev/)
         run: ./scripts/check_warnings.sh
@@ -89,6 +90,10 @@ jobs:
 
       - name: Run smoke suite (shard ${{ matrix.shard }}/4)
         run: bash scripts/run_smokes.sh --shard ${{ matrix.shard }}/4 --timeout 240
+
+      - name: Look smokes
+        if: matrix.shard == 1
+        run: bash scripts/run_smokes.sh --include look --timeout 180
 
   reference:
     name: Reference crates & schemas

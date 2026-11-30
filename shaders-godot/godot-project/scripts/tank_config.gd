@@ -745,6 +745,7 @@ var stir_with_drag: bool = true
 var stir_easy: bool = false
 var calm_mode: bool = false
 var memorial_stones: String = ""
+var album_first: String = ""
 var moments_camera: bool = true
 var moment_flags: String = ""
 var moment_before: String = ""
@@ -3586,6 +3587,7 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("camera", "stir_easy", stir_easy)
 	cfg.set_value("accessibility", "calm_mode", calm_mode)
 	cfg.set_value("moments", "memorial_stones", memorial_stones)
+	cfg.set_value("moments", "album_first", album_first)
 	cfg.set_value("camera", "moments_camera", moments_camera)
 	cfg.set_value("moments", "flags", moment_flags)
 	cfg.set_value("moments", "before", moment_before)
@@ -3985,6 +3987,7 @@ func load_from_disk() -> void:
 	stir_easy = bool(cfg.get_value("camera", "stir_easy", stir_easy))
 	calm_mode = bool(cfg.get_value("accessibility", "calm_mode", calm_mode))
 	memorial_stones = String(cfg.get_value("moments", "memorial_stones", memorial_stones))
+	album_first = String(cfg.get_value("moments", "album_first", album_first))
 	moments_camera = bool(cfg.get_value("camera", "moments_camera", moments_camera))
 	moment_flags = String(cfg.get_value("moments", "flags", moment_flags))
 	moment_before = String(cfg.get_value("moments", "before", moment_before))
@@ -4438,6 +4441,7 @@ func reset_to_defaults() -> void:
 	stir_easy = false
 	calm_mode = false
 	memorial_stones = ""
+	album_first = ""
 	moments_camera = true
 	moment_flags = ""
 	moment_before = ""

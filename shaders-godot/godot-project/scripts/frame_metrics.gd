@@ -164,6 +164,11 @@ static func read(img: Image, rect: Rect2i = Rect2i(), step: int = 1,
 	var pairs: int = 0
 	var diff_pairs: int = 0
 	var diff_luma_sum: float = 0.0
+	var edge_pairs: int = 0
+	var edge_diffs: int = 0
+	var sat_band: Array[float] = [0.0, 0.0, 0.0]
+	var sat_band_n: Array[int] = [0, 0, 0]
+	var third: float = float(r.size.y) / 3.0
 	var y: int = r.position.y
 	while y < r.position.y + r.size.y:
 		var x: int = r.position.x
@@ -172,7 +177,16 @@ static func read(img: Image, rect: Rect2i = Rect2i(), step: int = 1,
 			lumas.append(luma8(c))
 			var mx: float = maxf(maxf(c.r, c.g), c.b)
 			var mn: float = minf(minf(c.r, c.g), c.b)
-			sats.append(0.0 if mx <= 0.0001 else (mx - mn) / mx)
+			var sat: float = 0.0 if mx <= 0.0001 else (mx - mn) / mx
+			sats.append(sat)
+			var band: int = 0
+			var down: float = float(y - r.position.y)
+			if down >= third * 2.0:
+				band = 2
+			elif down >= third:
+				band = 1
+			sat_band[band] += sat
+			sat_band_n[band] += 1
 			# Quantize to 8-bit before counting: the capture is an 8-bit PNG
 			# but Image.get_pixel hands back floats, and float noise would
 			# inflate the count with colours no display can show.
@@ -186,6 +200,10 @@ static func read(img: Image, rect: Rect2i = Rect2i(), step: int = 1,
 			# not: A B B. So a pair only counts when the pixel two steps on
 			# comes back to the first value.
 			var l_here: float = luma8(c)
+			if x + stride < r.position.x + r.size.x:
+				edge_pairs += 1
+				if _key_of(img.get_pixel(x + stride, y)) != key:
+					edge_diffs += 1
 			if x + stride * 2 < r.position.x + r.size.x:
 				var cr: Color = img.get_pixel(x + stride, y)
 				if _key_of(img.get_pixel(x + stride * 2, y)) == key:
@@ -237,6 +255,10 @@ static func read(img: Image, rect: Rect2i = Rect2i(), step: int = 1,
 		"max_luma": brightest,
 		"stipple": 0.0 if pairs == 0 else float(diff_pairs) / float(pairs),
 		"stipple_contrast": 0.0 if diff_pairs == 0 else diff_luma_sum / float(diff_pairs),
+		"edge_density": 0.0 if edge_pairs == 0 else float(edge_diffs) / float(edge_pairs),
+		"sat_top": 0.0 if sat_band_n[0] == 0 else sat_band[0] / float(sat_band_n[0]),
+		"sat_mid": 0.0 if sat_band_n[1] == 0 else sat_band[1] / float(sat_band_n[1]),
+		"sat_bed": 0.0 if sat_band_n[2] == 0 else sat_band[2] / float(sat_band_n[2]),
 	}
 
 
