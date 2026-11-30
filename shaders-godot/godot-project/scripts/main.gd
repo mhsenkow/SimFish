@@ -10544,12 +10544,20 @@ func _adaptive_quality_tick(dt: float) -> void:
 	# Step down if we're missing target by >10%, or the governor is hot.
 	if fps < target_fps * 0.90 or (governor_down and fps < target_fps * 1.08):
 		if cur_idx > 0:
-			var nt: Dictionary = _ADAPTIVE_RES_TIERS[cur_idx - 1]
-			cfg.set("render_width", int(nt["w"]))
-			cfg.set("render_height", int(nt["h"]))
-			_apply_render_config()
-			_frame_history.fill(0.0)
-			return
+			var stepped := false
+			for step_i in range(cur_idx - 1, -1, -1):
+				var nt: Dictionary = _ADAPTIVE_RES_TIERS[step_i]
+				var even := _even_adaptive_size(int(nt["w"]), int(nt["h"]))
+				if even.x >= cur_w and even.y >= cur_h:
+					continue
+				cfg.set("render_width", even.x)
+				cfg.set("render_height", even.y)
+				_apply_render_config()
+				_frame_history.fill(0.0)
+				stepped = true
+				break
+			if stepped:
+				return
 		if _adaptive_shader_cost < 4:
 			_adaptive_shader_cost += 1
 			_apply_adaptive_shader_cost()
@@ -10568,6 +10576,11 @@ func _adaptive_quality_tick(dt: float) -> void:
 			cfg.set("render_height", int(nt2["h"]))
 			_apply_render_config()
 			_frame_history.fill(0.0)
+
+
+func _even_adaptive_size(want_w: int, want_h: int) -> Vector2i:
+	var win := get_viewport().get_visible_rect().size
+	return RenderResolutionAudit.even_divisor_size(want_w, want_h, int(win.x), int(win.y))
 
 
 # Update the palette_quantize shader's `palette_tint` uniform based on

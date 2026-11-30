@@ -98,6 +98,31 @@ static func size_for_window(base: Vector2i, window: Vector2) -> Vector2i:
 	return Vector2i(wi, hi)
 
 
+# Largest size at or under the requested tier whose width and height both
+# divide the window, so the upscale is a whole number of pixels.
+static func even_divisor_size(want_w: int, want_h: int, win_w: int, win_h: int) -> Vector2i:
+	var want := Vector2i(maxi(want_w, 1), maxi(want_h, 1))
+	if win_w < 64 or win_h < 64:
+		return want
+	var best := Vector2i.ZERO
+	var best_area := 0
+	var limit := mini(int(float(win_w) / 64.0), int(float(win_h) / 64.0))
+	for s in range(1, limit + 1):
+		if win_w % s != 0 or win_h % s != 0:
+			continue
+		var w := int(float(win_w) / float(s))
+		var h := int(float(win_h) / float(s))
+		if w > want.x or h > want.y or w < 160 or h < 90:
+			continue
+		var area := w * h
+		if area > best_area:
+			best_area = area
+			best = Vector2i(w, h)
+	if best == Vector2i.ZERO:
+		return want
+	return best
+
+
 # Vertical fov that keeps the 16:9 width when the window is taller, so the
 # extra space shows room instead of cropping the tank. Wider windows keep
 # the authored fov and reveal more to the sides.
