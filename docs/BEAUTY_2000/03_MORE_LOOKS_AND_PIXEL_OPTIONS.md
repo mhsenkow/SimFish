@@ -115,14 +115,14 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 ### 5.9 `oil` — thick paint
 
 - [x] **0481 [P1 M] Create `shaders/look_oil.gdshader`.** Anisotropic Kuwahara radius 4 with stroke direction from the gradient field, rich darks, saturated mids.
-- [ ] **0482 [P1 S] Impasto relief.** In the finish pass, derive a height from stroke-direction noise and luma and shade it with a top-left light at 6%.
-- [ ] **0483 [P2 S] Stroke size by region.** Large strokes for water and room, small for fauna.
-- [ ] **0484 [P2 S] Canvas weave.** A fine crosshatch weave shows where paint is thin (dark, low-saturation areas).
-- [ ] **0485 [P2 S] Water strokes follow the current.** Stroke direction in the water region comes from `flow_screen_tex`.
-- [ ] **0486 [P2 S] Glazed darks.** Shadows are warm and transparent, not black.
-- [ ] **0487 [P3 S] Palette-knife highlights.** The brightest 2% become flat, hard-edged slabs.
-- [ ] **0488 [P3 S] Varnish.** A faint overall gloss highlight band in photo mode.
-- [ ] **0489 [P3 S] Impressionist preset.** Shorter strokes, higher chroma, broken colour (alternate strokes shift hue ±10°).
+- [x] **0482 [P1 S] Impasto relief.** In the finish pass, derive a height from stroke-direction noise and luma and shade it with a top-left light at 6%.
+- [x] **0483 [P2 S] Stroke size by region.** Large strokes for water and room, small for fauna.
+- [x] **0484 [P2 S] Canvas weave.** A fine crosshatch weave shows where paint is thin (dark, low-saturation areas).
+- [x] **0485 [P2 S] Water strokes follow the current.** Stroke direction in the water region comes from `flow_screen_tex`.
+- [x] **0486 [P2 S] Glazed darks.** Shadows are warm and transparent, not black.
+- [x] **0487 [P3 S] Palette-knife highlights.** The brightest 2% become flat, hard-edged slabs.
+- [x] **0488 [P3 S] Varnish.** A faint overall gloss highlight band in photo mode.
+- [x] **0489 [P3 S] Impressionist preset.** Shorter strokes, higher chroma, broken colour (alternate strokes shift hue ±10°).
 - [ ] **0490 [P3 S] Style rule and baseline.**
 
 ### 5.10 Shared across looks

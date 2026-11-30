@@ -314,18 +314,29 @@ const LOOKS: Dictionary = {
 		"description": "Thick paint and a soft stroke.",
 		"pass_shader": "res://shaders/look_oil.gdshader",
 		"pass_shader_lite": "res://shaders/look_oil.gdshader",
-		"finish_shader": "",
+		"finish_shader": "res://shaders/look_oil_finish.gdshader",
 		"filter": "linear",
 		"palette_policy": "free",
 		"min_internal": Vector2i(512, 288),
 		"uses_pigment_field": false,
-		"uses_finish_pass": false,
+		"uses_finish_pass": true,
 		"supports_potato": true,
 		"flatten": 0.6,
 		"cost": "medium",
 		"params": [
 			{"key": "strength", "label": "Strength", "min": 0.0, "max": 1.0, "default": 0.85, "step": 0.05},
+			{"key": "stroke_scale", "label": "Stroke", "min": 0.3, "max": 1.6, "default": 1.0, "step": 0.05},
+			{"key": "chroma", "label": "Chroma", "min": 0.6, "max": 1.6, "default": 1.0, "step": 0.05},
+			{"key": "broken", "label": "Broken colour", "min": 0.0, "max": 1.0, "default": 0.0, "step": 1.0},
 		],
+		"presets": {
+			"impressionist": {
+				"label": "Impressionist",
+				"stroke_scale": 0.55,
+				"chroma": 1.35,
+				"broken": 1.0,
+			},
+		},
 	},
 }
 
