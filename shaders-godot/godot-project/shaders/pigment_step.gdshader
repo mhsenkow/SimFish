@@ -20,6 +20,12 @@ uniform float clear_buf = 0.0;
 uniform int stamp_count = 0;
 uniform vec4 stamp_a[32];
 uniform vec4 stamp_b[32];
+uniform mat4 inv_view_proj;
+uniform mat4 prev_view_proj;
+uniform vec3 plane_point = vec3(0.0);
+uniform vec3 plane_normal = vec3(0.0, 0.0, 1.0);
+uniform vec3 cam_pos = vec3(0.0);
+uniform float reproject = 0.0;
 
 float pigment_hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -34,6 +40,31 @@ vec2 pigment_curl(vec2 p) {
 	return vec2(top - bot, left - right);
 }
 
+// Where this screen pixel sat last frame, on the plane through the tank centre.
+vec2 pigment_reproject(vec2 uv) {
+	vec2 ndc = vec2(uv.x * 2.0 - 1.0, (1.0 - uv.y) * 2.0 - 1.0);
+	vec4 far_h = inv_view_proj * vec4(ndc, 1.0, 1.0);
+	float far_w = far_h.w;
+	if (abs(far_w) < 0.0001) {
+		far_w = 0.0001;
+	}
+	vec3 far_pos = far_h.xyz / far_w;
+	vec3 dir = far_pos - cam_pos;
+	float denom = dot(dir, plane_normal);
+	float travel = 0.0;
+	if (abs(denom) > 0.0001) {
+		travel = dot(plane_point - cam_pos, plane_normal) / denom;
+	}
+	vec3 hit = cam_pos + dir * travel;
+	vec4 prev_h = prev_view_proj * vec4(hit, 1.0);
+	float prev_w = prev_h.w;
+	if (abs(prev_w) < 0.0001) {
+		prev_w = 0.0001;
+	}
+	vec2 prev_ndc = prev_h.xy / prev_w;
+	return vec2(prev_ndc.x * 0.5 + 0.5, 1.0 - (prev_ndc.y * 0.5 + 0.5));
+}
+
 void fragment() {
 	vec4 flow = texture(flow_tex, UV);
 	vec2 vel = (flow.rg - vec2(0.5)) / max(flow_encode_scale, 0.001);
@@ -41,11 +72,15 @@ void fragment() {
 	float solid_ahead = texture(solid_tex, clamp(UV + vel * dt * advect_gain, vec2(0.0), vec2(1.0))).r;
 	float enter = solid_ahead * (1.0 - solid_here);
 	vel *= (1.0 - enter) * (1.0 - solid_here);
-	vec2 prev_uv = clamp(UV - vel * dt * advect_gain, vec2(0.0), vec2(1.0));
+	vec2 base_uv = UV;
+	if (reproject > 0.5) {
+		base_uv = pigment_reproject(UV);
+	}
+	vec2 prev_uv = clamp(base_uv - vel * dt * advect_gain, vec2(0.0), vec2(1.0));
 	float turb = clamp(flow.b, 0.0, 1.0);
 	vec2 stir = pigment_curl(UV * 9.0 + vec2(TIME * 0.12, 0.0));
 	prev_uv = clamp(prev_uv - stir * turb * dt * 0.45, vec2(0.0), vec2(1.0));
-	vec4 here = texture(pigment_prev, UV);
+	vec4 here = texture(pigment_prev, base_uv);
 	float buoy = clamp(here.r - here.b, -1.0, 1.0);
 	prev_uv.y -= settle * dt * (1.0 - 2.0 * buoy);
 	prev_uv = clamp(prev_uv, vec2(0.0), vec2(1.0));

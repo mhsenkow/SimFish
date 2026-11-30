@@ -29,6 +29,14 @@ var _solid_generation: int = 0
 var _tier: int = 0
 var _pending_clear: int = 0
 var _steps_taken: int = 0
+var _have_prev_view: bool = false
+var _reproject_on: bool = false
+var _inv_view_proj: Projection = Projection.IDENTITY
+var _prev_view_proj: Projection = Projection.IDENTITY
+var _current_view_proj: Projection = Projection.IDENTITY
+var _plane_point: Vector3 = Vector3.ZERO
+var _plane_normal: Vector3 = Vector3(0, 0, 1)
+var _cam_pos: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -118,6 +126,54 @@ func steps_taken() -> int:
 	return _steps_taken
 
 
+# Remember this frame's camera. The next step samples the previous buffer
+# through prev_view_proj * inverse(view_proj) on the tank-centre plane.
+func note_camera(cam: Camera3D, plane_point: Vector3) -> void:
+	if cam == null or not is_instance_valid(cam):
+		_reproject_on = false
+		return
+	var view_xform := cam.global_transform.affine_inverse()
+	var vp := cam.get_camera_projection() * Projection(view_xform)
+	if _have_prev_view:
+		_prev_view_proj = _current_view_proj
+		_reproject_on = true
+	else:
+		_prev_view_proj = vp
+		_reproject_on = false
+	_current_view_proj = vp
+	_inv_view_proj = vp.inverse()
+	_have_prev_view = true
+	_plane_point = plane_point
+	var toward := cam.global_position - plane_point
+	if toward.length_squared() < 0.000001:
+		toward = -cam.global_transform.basis.z
+	_plane_normal = toward.normalized()
+	_cam_pos = cam.global_position
+
+
+func reproject_uv(uv: Vector2) -> Vector2:
+	if not _reproject_on:
+		return uv
+	var ndc := Vector2(uv.x * 2.0 - 1.0, (1.0 - uv.y) * 2.0 - 1.0)
+	var far_h: Vector4 = _inv_view_proj * Vector4(ndc.x, ndc.y, 1.0, 1.0)
+	var far_w := far_h.w
+	if absf(far_w) < 0.0001:
+		far_w = 0.0001
+	var far_pos := Vector3(far_h.x, far_h.y, far_h.z) / far_w
+	var dir := far_pos - _cam_pos
+	var denom := dir.dot(_plane_normal)
+	var travel := 0.0
+	if absf(denom) > 0.0001:
+		travel = (_plane_point - _cam_pos).dot(_plane_normal) / denom
+	var hit := _cam_pos + dir * travel
+	var prev_h: Vector4 = _prev_view_proj * Vector4(hit.x, hit.y, hit.z, 1.0)
+	var prev_w := prev_h.w
+	if absf(prev_w) < 0.0001:
+		prev_w = 0.0001
+	var prev_ndc := Vector2(prev_h.x / prev_w, prev_h.y / prev_w)
+	return Vector2(prev_ndc.x * 0.5 + 0.5, 1.0 - (prev_ndc.y * 0.5 + 0.5))
+
+
 # Classify the world frame into a 64×36 solid mask. The first call writes
 # immediately; later calls rewrite every SOLID_EVERY frames.
 func note_source(frame_tex: Texture2D) -> void:
@@ -159,6 +215,7 @@ func _advance(flow_tex: Texture2D, step_dt: float) -> void:
 	write_mat.set_shader_parameter("solid_tex", solids)
 	write_mat.set_shader_parameter("dt", step_dt)
 	_set_maccormack()
+	_set_reproject(write_mat)
 	var wiping := _pending_clear > 0
 	if wiping:
 		_pending_clear -= 1
@@ -183,6 +240,20 @@ func _set_maccormack() -> void:
 		_mat_a.set_shader_parameter("maccormack", sharp)
 	if _mat_b != null:
 		_mat_b.set_shader_parameter("maccormack", sharp)
+
+
+func _set_reproject(mat: ShaderMaterial) -> void:
+	if mat == null:
+		return
+	var repro := 0.0
+	if _reproject_on:
+		repro = 1.0
+	mat.set_shader_parameter("reproject", repro)
+	mat.set_shader_parameter("inv_view_proj", _inv_view_proj)
+	mat.set_shader_parameter("prev_view_proj", _prev_view_proj)
+	mat.set_shader_parameter("plane_point", _plane_point)
+	mat.set_shader_parameter("plane_normal", _plane_normal)
+	mat.set_shader_parameter("cam_pos", _cam_pos)
 
 
 func clear() -> void:

@@ -2552,6 +2552,9 @@ func _tick_pigment() -> void:
 		dt *= 0.25
 	if is_instance_valid(sub_viewport):
 		_pigment_field.call("note_source", sub_viewport.get_texture())
+	if camera != null and is_instance_valid(camera) and world != null:
+		var centre := Vector3(0.0, float(world.get("WATER_HEIGHT")) * 0.5, 0.0)
+		_pigment_field.call("note_camera", camera, centre)
 	_pigment_field.call("step", flow_tex, dt)
 	var sm := _quantize_material()
 	_set_post_uniform(sm, &"pigment_tex", _pigment_field.call("texture"))
