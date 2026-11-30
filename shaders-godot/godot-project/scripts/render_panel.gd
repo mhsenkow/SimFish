@@ -1292,6 +1292,29 @@ func _build_color_tab(vbox: VBoxContainer) -> void:
 	hint.text = tr("Global material tint overlay — does not change saved fish or plant genomes. Preview is live.")
 	vbox.add_child(hint)
 
+	_add_section(vbox, "Your palettes")
+	var saved_hint := PanelTheme.make_description()
+	saved_hint.text = tr("Palettes saved from a photo. Picking one replaces the biotope colours. The tank palette button clears it.")
+	vbox.add_child(saved_hint)
+	var saved: PackedStringArray = AestheticsRuntime.list_user_palettes()
+	if saved.is_empty():
+		var none := PanelTheme.make_description()
+		none.text = tr("None yet. In photo mode, Palette saves this frame.")
+		vbox.add_child(none)
+	else:
+		for file_name in saved:
+			var picked: String = String(file_name)
+			var pick := PanelTheme.make_secondary_button(picked.get_basename())
+			pick.pressed.connect(func() -> void:
+				TankConfig.palette_name = "user:" + picked
+				_commit_render_to_main())
+			vbox.add_child(pick)
+		var clear_palette := PanelTheme.make_secondary_button("Use the tank palette")
+		clear_palette.pressed.connect(func() -> void:
+			TankConfig.palette_name = ""
+			_commit_render_to_main())
+		vbox.add_child(clear_palette)
+
 	_add_section(vbox, "Duotone")
 	var duotone_desc := PanelTheme.make_description()
 	duotone_desc.text = tr("Quantizes the whole tank through one two-color ramp — "

@@ -2988,7 +2988,11 @@ func _biotope_palette_textures(key: String) -> Array:
 	var cache_key := _palette_variant_key(key, cfg)
 	if _biotope_palette_cache.has(cache_key):
 		return _biotope_palette_cache[cache_key]
-	var hexes: Array = BIOTOPE_PALETTES.get(key, BIOTOPE_PALETTES["planted"])
+	var hexes: Array = []
+	if key.begins_with("user:"):
+		hexes = AestheticsRuntime.read_hex_palette(key.substr(5))
+	if hexes.is_empty():
+		hexes = BIOTOPE_PALETTES.get(key, BIOTOPE_PALETTES["planted"])
 	var cb_mode := "none"
 	var duo_mode := "none"
 	var duo_levels: int = 6

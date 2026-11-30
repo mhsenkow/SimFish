@@ -114,8 +114,12 @@ static func parse_code(code: String) -> Dictionary:
 		clean["render_look"] = _RenderLook.resolve_id(String(clean["render_look"]))
 	if clean.has("pixel_style") and not _RenderLook.PIXEL_STYLES.has(String(clean["pixel_style"])):
 		clean.erase("pixel_style")
-	if clean.has("palette_name") and not AestheticsRuntime.PALETTE_NAMES.has(String(clean["palette_name"])):
-		clean.erase("palette_name")
+	if clean.has("palette_name"):
+		var pname := String(clean["palette_name"])
+		var known := AestheticsRuntime.PALETTE_NAMES.has(pname)
+		var user_ok := pname.begins_with("user:") and AestheticsRuntime.palette_file_ok(pname.substr(5))
+		if not known and not user_ok:
+			clean.erase("palette_name")
 	return {"v": int(d.get("v", 1)), "seed": int(seed_v), "cfg": clean}
 
 

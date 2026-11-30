@@ -64,6 +64,9 @@ static func biotope_palette_key(cfg: Variant) -> String:
 			named = String(nv)
 	if PALETTE_NAMES.has(named):
 		return named
+	if named.begins_with("user:") and palette_file_ok(named.substr(5)) \
+			and not read_hex_palette(named.substr(5)).is_empty():
+		return named
 	var preset_l := ""
 	if cfg is Dictionary:
 		preset_l = String((cfg as Dictionary).get("tank_preset", "")).to_lower()
@@ -355,6 +358,47 @@ static func cool_shadow_hexes(hexes: Array) -> Array:
 			out[idx] = cool_shadow_step(c).to_html(false)
 		i += 8
 	return out
+
+
+static func palette_file_ok(file_name: String) -> bool:
+	if file_name.is_empty() or not file_name.ends_with(".hex"):
+		return false
+	if file_name.contains("/") or file_name.contains("\\") or file_name.contains(".."):
+		return false
+	return true
+
+
+static func read_hex_palette(file_name: String) -> Array:
+	var out: Array = []
+	if not palette_file_ok(file_name):
+		return out
+	var handle := FileAccess.open("user://palettes/" + file_name, FileAccess.READ)
+	if handle == null:
+		return out
+	while not handle.eof_reached() and out.size() < 64:
+		var line := handle.get_line().strip_edges()
+		if line.begins_with("#"):
+			line = line.substr(1)
+		if line.length() < 6:
+			continue
+		out.append(line.substr(0, 6).to_lower())
+	return out
+
+
+static func list_user_palettes() -> PackedStringArray:
+	var names := PackedStringArray()
+	var folder := DirAccess.open("user://palettes")
+	if folder == null:
+		return names
+	folder.list_dir_begin()
+	var file_name := folder.get_next()
+	while file_name != "":
+		if not folder.current_is_dir() and palette_file_ok(file_name):
+			names.append(file_name)
+		file_name = folder.get_next()
+	folder.list_dir_end()
+	names.sort()
+	return names
 
 
 static func _color_channel(c: Color, axis: int) -> float:
