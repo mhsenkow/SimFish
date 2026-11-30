@@ -545,6 +545,8 @@ func _rebuild_look_params() -> void:
 		_add_pixel_knob("Depth bands", "depth_fog_bands", 0.0, 1.0, 0.05)
 		_add_pixel_knob("Band count", "depth_fog_band_count", 0.0, 6.0, 1.0)
 		_add_pixel_knob("Ray bands", "beam_posterize", 0.0, 1.0, 0.02)
+		_add_pixel_knob("Pixel caustics", "caustic_pixel", 0.0, 1.0, 1.0)
+		_add_pixel_knob("Sparkle pixels", "sparkle_pixels", 0.0, 1.0, 1.0)
 		_add_pixel_knob("Plant outline", "plant_outline_strength", 0.0, 1.0, 0.05)
 		_add_pixel_knob("Stone outline", "hardscape_outline_strength", 0.0, 1.0, 0.05)
 		_add_pixel_knob("Outline thickness", "outline_px", 1.0, 2.0, 1.0)

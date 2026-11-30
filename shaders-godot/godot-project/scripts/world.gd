@@ -1048,6 +1048,8 @@ func _process(dt: float) -> void:
 			else:
 				_water_material_ref.set_shader_parameter("depth_fog_bands", float(_cfg_node.get("depth_fog_bands")))
 				_water_material_ref.set_shader_parameter("depth_fog_band_count", maxi(band_n, 2))
+			_water_material_ref.set_shader_parameter("caustic_pixel", float(_cfg_node.get("caustic_pixel")))
+			_water_material_ref.set_shader_parameter("sparkle_pixels", float(_cfg_node.get("sparkle_pixels")))
 		_apply_water_clarity()
 		_apply_water_sparkle()
 		_apply_water_fresh()

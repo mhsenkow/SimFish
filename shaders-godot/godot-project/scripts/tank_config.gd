@@ -149,6 +149,8 @@ var glow_outline: float = 1.0
 var depth_fog_bands: float = 0.75
 var depth_fog_band_count: float = 6.0
 var beam_posterize: float = 0.32
+var caustic_pixel: float = 0.0
+var sparkle_pixels: float = 0.0
 var palette_limit: int = 0
 var plant_outline_strength: float = 0.0
 var hardscape_outline_strength: float = 0.0
@@ -3768,6 +3770,8 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "depth_fog_bands", depth_fog_bands)
 	cfg.set_value("render", "depth_fog_band_count", depth_fog_band_count)
 	cfg.set_value("render", "beam_posterize", beam_posterize)
+	cfg.set_value("render", "caustic_pixel", caustic_pixel)
+	cfg.set_value("render", "sparkle_pixels", sparkle_pixels)
 	cfg.set_value("render", "palette_limit", palette_limit)
 	cfg.set_value("render", "plant_outline_strength", plant_outline_strength)
 	cfg.set_value("render", "hardscape_outline_strength", hardscape_outline_strength)
@@ -4202,6 +4206,8 @@ func load_from_disk() -> void:
 	depth_fog_bands = float(cfg.get_value("render", "depth_fog_bands", depth_fog_bands))
 	depth_fog_band_count = float(cfg.get_value("render", "depth_fog_band_count", depth_fog_band_count))
 	beam_posterize = float(cfg.get_value("render", "beam_posterize", beam_posterize))
+	caustic_pixel = float(cfg.get_value("render", "caustic_pixel", caustic_pixel))
+	sparkle_pixels = float(cfg.get_value("render", "sparkle_pixels", sparkle_pixels))
 	palette_limit = int(cfg.get_value("render", "palette_limit", palette_limit))
 	plant_outline_strength = float(cfg.get_value("render", "plant_outline_strength", plant_outline_strength))
 	hardscape_outline_strength = float(cfg.get_value("render", "hardscape_outline_strength", hardscape_outline_strength))
@@ -4630,6 +4636,8 @@ func reset_to_defaults() -> void:
 	depth_fog_bands = 0.75
 	depth_fog_band_count = 6.0
 	beam_posterize = 0.32
+	caustic_pixel = 0.0
+	sparkle_pixels = 0.0
 	palette_limit = 0
 	plant_outline_strength = 0.0
 	hardscape_outline_strength = 0.0

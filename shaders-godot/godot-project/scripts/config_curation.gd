@@ -81,6 +81,8 @@ const MANIFEST: Dictionary = {
 	"depth_fog_bands": [TIER_ADVANCED, "render"],
 	"depth_fog_band_count": [TIER_ADVANCED, "render"],
 	"beam_posterize": [TIER_ADVANCED, "render"],
+	"caustic_pixel": [TIER_ADVANCED, "render"],
+	"sparkle_pixels": [TIER_ADVANCED, "render"],
 	"crt_curve": [TIER_ADVANCED, "render"],
 	"phosphor_bloom": [TIER_ADVANCED, "render"],
 	"display_bezel": [TIER_ADVANCED, "render"],

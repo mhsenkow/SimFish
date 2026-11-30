@@ -15,6 +15,8 @@ uniform float wave2_amplitude : hint_range(0.0, 0.08) = 0.012;
 uniform float wave_speed = 0.85;
 uniform float wave_scale = 0.42;
 uniform float caustic_intensity : hint_range(0.0, 1.0) = 0.55;
+uniform float caustic_pixel : hint_range(0.0, 1.0) = 0.0;
+uniform float sparkle_pixels : hint_range(0.0, 1.0) = 0.0;
 // Adaptive quality is driven by Main's existing shader-cost ladder.  The
 // default (0) preserves the full three-scale water-light pattern.  Lower
 // tiers remove only high-frequency layers first, so stressed hardware still
@@ -539,6 +541,9 @@ void fragment() {
 		caustic_web += cw2 * cw3 * 0.35;
 	}
 	float caustics = smoothstep(0.12, 0.85, caustic_web) * caustic_intensity;
+	if (caustic_pixel > 0.5) {
+		caustics = step(0.18, caustics);
+	}
 	caustics *= 1.0 - depth_used * 0.35;
 	// Dampen caustic shimmer at the surface — thin stems flicker less (#28).
 	float surf_dist = abs(world_pos.y - water_surface_y);
@@ -547,6 +552,9 @@ void fragment() {
 		vec3(1.0 - depth_used * 0.55, 1.0 - depth_used * 0.22, 1.0),
 		depth_absorption);
 	col += light_color * caustics * 0.24 * caustic_absorb;
+	float spark_h = fract(sin(dot(floor(world_pos.xz * 48.0), vec2(127.1, 311.7))) * 43758.5453);
+	float spark_on = step(mod(floor(TIME * 12.0), 6.0), 1.5);
+	col += vec3(0.95, 0.98, 1.0) * step(0.992, spark_h) * spark_on * sparkle_pixels * (1.0 - depth_used);
 
 	vec3 n = normalize(NORMAL);
 	float spec_alpha = 0.0;

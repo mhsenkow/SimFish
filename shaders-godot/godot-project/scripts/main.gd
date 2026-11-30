@@ -191,6 +191,8 @@ var _light_pp_bloom_threshold_slider: HSlider = null
 var _light_pp_bloom_threshold_value: Label = null
 var _light_pp_bloom_strength_slider: HSlider = null
 var _light_pp_bloom_strength_value: Label = null
+var _light_selective_glow_slider: HSlider = null
+var _light_selective_glow_value: Label = null
 var _light_pp_outline_slider: HSlider = null
 var _light_pp_outline_value: Label = null
 var _light_pp_dither_slider: HSlider = null
@@ -12831,6 +12833,12 @@ func _ensure_light_panel() -> void:
 	_light_pp_bloom_strength_slider.value_changed.connect(_on_pp_bloom_strength_changed)
 	_attach_reset(_light_pp_bloom_strength_slider, "pp_bloom_strength")
 
+	_light_selective_glow_value = Label.new()
+	_light_selective_glow_slider = PanelTheme.add_slider_row(
+		vbox, tr("Selective glow"), 0.0, 1.5, 0.01, _light_selective_glow_value)
+	_light_selective_glow_slider.value_changed.connect(_on_selective_glow_changed)
+	_attach_reset(_light_selective_glow_slider, "selective_glow_strength")
+
 	_light_pp_outline_value = Label.new()
 	_light_pp_outline_slider = PanelTheme.add_slider_row(
 		vbox, tr("Edge outline"), 0.0, 1.0, 0.01, _light_pp_outline_value)
@@ -13229,6 +13237,9 @@ func _pull_light_panel_values() -> void:
 	if is_instance_valid(_light_pp_bloom_strength_slider):
 		_light_pp_bloom_strength_slider.set_value_no_signal(float(cfg.pp_bloom_strength))
 		_light_pp_bloom_strength_value.text = "%.2f" % float(cfg.pp_bloom_strength)
+	if is_instance_valid(_light_selective_glow_slider):
+		_light_selective_glow_slider.set_value_no_signal(float(cfg.selective_glow_strength))
+		_light_selective_glow_value.text = "%.2f" % float(cfg.selective_glow_strength)
 	if is_instance_valid(_light_pp_outline_slider):
 		_light_pp_outline_slider.set_value_no_signal(float(cfg.outline_strength))
 		_light_pp_outline_value.text = "%.2f" % float(cfg.outline_strength)
@@ -13723,6 +13734,16 @@ func _on_pp_bloom_threshold_changed(v: float) -> void:
 	if is_instance_valid(_light_pp_bloom_threshold_value):
 		_light_pp_bloom_threshold_value.text = "%.2f" % v
 	_light_mark_custom()
+
+
+func _on_selective_glow_changed(v: float) -> void:
+	var cfg := _cfg()
+	if cfg != null:
+		cfg.selective_glow_strength = v
+	if is_instance_valid(_light_selective_glow_value):
+		_light_selective_glow_value.text = "%.2f" % v
+	_light_mark_custom()
+	_apply_render_config()
 
 
 func _on_pp_bloom_strength_changed(v: float) -> void:
