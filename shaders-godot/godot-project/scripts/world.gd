@@ -8079,6 +8079,10 @@ func _sync_glass_lighting(dl: float, fixture: float, deep_night: float,
 		yaw = glass_cam.global_rotation.y
 	var screen_refl: float = 0.1 if shape_id < 0.5 else 0.05
 	_glass_material_ref.set_shader_parameter("low_iron", low_iron)
+	var acrylic: float = 1.0 if _cfg_node != null and bool(_cfg_node.get("acrylic_tank")) else 0.0
+	_glass_material_ref.set_shader_parameter("acrylic", acrylic)
+	if _vessel_style() == 6.0:
+		_glass_material_ref.set_shader_parameter("condensation", 0.48)
 	_glass_material_ref.set_shader_parameter("perf_tier", tier)
 	_glass_material_ref.set_shader_parameter("scratch_strength", scratch)
 	_glass_material_ref.set_shader_parameter("topdown_glass", overhead)

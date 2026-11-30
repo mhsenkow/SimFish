@@ -73,6 +73,7 @@ uniform float fixture_ghost : hint_range(0.0, 1.0) = 0.0;
 uniform float camera_yaw = 0.0;
 uniform float perf_tier = 0.0;
 uniform float low_iron = 0.0;
+uniform float acrylic = 0.0;
 uniform float scratch_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float topdown_glass : hint_range(0.0, 1.0) = 0.0;
 uniform float room_lit = 1.0;
@@ -91,7 +92,13 @@ float fp_hash(vec2 p) {
 varying vec3 world_pos;
 
 void vertex() {
-	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 pane = VERTEX;
+	if (acrylic > 0.5) {
+		float y01 = clamp(VERTEX.y / 7.0, 0.0, 1.0);
+		pane += NORMAL * sin(y01 * 3.14159) * 0.045;
+	}
+	VERTEX = pane;
+	world_pos = (MODEL_MATRIX * vec4(pane, 1.0)).xyz;
 }
 
 void fragment() {
@@ -268,6 +275,13 @@ void fragment() {
 		col = mix(col, biofilm_col, film_mask * 0.55);
 	}
 	col = mix(col, vec3(0.78, 0.84, 0.92), condensation * top_rim * 0.65);
+	if (condensation > 0.05 && world_pos.y > water_surface_y + 0.04) {
+		float bead = smoothstep(0.84, 0.97, fp_hash(floor(world_pos.xz * 14.0)));
+		float run = 1.0 - smoothstep(0.0, 0.08, abs(fract(world_pos.x * 2.4) - 0.5));
+		run *= smoothstep(0.15, 0.85, fract(world_pos.y * 0.22 - TIME * 0.03));
+		col = mix(col, vec3(0.84, 0.91, 0.96), bead * condensation * 0.75);
+		col = mix(col, vec3(0.72, 0.82, 0.9), run * condensation * 0.4);
+	}
 	// #37 — soft low-frequency condensation on the lower third (cool room).
 	if (condensation_lower > 0.01) {
 		float low = 1.0 - smoothstep(0.0, water_surface_y * 0.38, world_pos.y);
@@ -340,6 +354,9 @@ void fragment() {
 	col += vec3(0.35, 0.85, 0.78) * edge_section * edge_glow * 0.42 * mix(1.0, 0.12, low_iron);
 	float top_edge = smoothstep(0.78, 0.97, n.y) * smoothstep(0.15, 0.7, fresnel);
 	col += vec3(0.28, 0.72, 0.48) * top_edge * edge_glow * 0.4 * iron;
+	if (acrylic > 0.5) {
+		col += vec3(0.62, 0.4, 0.18) * edge_section * edge_glow * 0.38;
+	}
 
 	// Green dust algae film (#21–24). Heavier on light-facing / back panels;
 	// grazing tracks carve clean radiating paths through the dust.

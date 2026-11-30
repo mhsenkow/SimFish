@@ -70,6 +70,7 @@ var quiet_magic: bool = true
 var particle_scale: float = 1.0
 # Crystal glass drops the green edge tint of ordinary tank glass.
 var crystal_glass: bool = false
+var acrylic_tank: bool = false
 # Scales the computed glass reflection. 1 keeps the lighting-driven default.
 var glass_reflection: float = 1.0
 # Faint keeper silhouette on the front pane. Off until the player asks.
@@ -3729,6 +3730,7 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "quiet_magic", quiet_magic)
 	cfg.set_value("render", "particle_scale", particle_scale)
 	cfg.set_value("render", "crystal_glass", crystal_glass)
+	cfg.set_value("render", "acrylic_tank", acrylic_tank)
 	cfg.set_value("render", "glass_reflection", glass_reflection)
 	cfg.set_value("render", "keeper_reflection", keeper_reflection)
 	cfg.set_value("render", "ui_font_scale", ui_font_scale)
@@ -4158,6 +4160,7 @@ func load_from_disk() -> void:
 	quiet_magic = bool(cfg.get_value("render", "quiet_magic", quiet_magic))
 	particle_scale = float(cfg.get_value("render", "particle_scale", particle_scale))
 	crystal_glass = bool(cfg.get_value("render", "crystal_glass", crystal_glass))
+	acrylic_tank = bool(cfg.get_value("render", "acrylic_tank", acrylic_tank))
 	glass_reflection = clampf(float(cfg.get_value("render", "glass_reflection", glass_reflection)), 0.0, 1.5)
 	keeper_reflection = bool(cfg.get_value("render", "keeper_reflection", keeper_reflection))
 	ui_font_scale = cfg.get_value("render", "ui_font_scale", ui_font_scale)
@@ -4631,6 +4634,7 @@ func reset_to_defaults() -> void:
 	water_wave_scale = 1.0
 	water_sparkle_scale = 1.0
 	particle_scale = 1.0
+	acrylic_tank = false
 	render_look_params = {}
 	quantize_vibrance = 0.5
 	quantize_chroma_weight = 5.0

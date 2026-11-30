@@ -57,6 +57,7 @@ var _reduced_motion_check: CheckBox
 var _quiet_magic_check: CheckBox
 var _particle_slider: HSlider
 var _crystal_glass_check: CheckBox
+var _acrylic_check: CheckBox
 var _lily_pipes_check: CheckBox
 var _keeper_reflection_check: CheckBox
 var _glass_reflection_slider: HSlider
@@ -729,6 +730,13 @@ func _build_ui() -> void:
 		TankConfig.crystal_glass = v
 		TankConfig.request_save_to_disk())
 	vbox_adv.add_child(_crystal_glass_check)
+	_acrylic_check = CheckBox.new()
+	_acrylic_check.text = tr("Acrylic tank")
+	_acrylic_check.tooltip_text = tr("The panes bow a little and the edges go warm instead of green.")
+	_acrylic_check.toggled.connect(func(v: bool) -> void:
+		TankConfig.acrylic_tank = v
+		TankConfig.request_save_to_disk())
+	vbox_adv.add_child(_acrylic_check)
 	_lily_pipes_check = CheckBox.new()
 	_lily_pipes_check.text = tr("Lily pipes (clear glass filter)")
 	_lily_pipes_check.tooltip_text = tr("Replaces the dark filter pipes with pale glass. Shows on the next tank build.")
@@ -1436,6 +1444,8 @@ func _pull_from_config() -> void:
 		_particle_slider.set_value_no_signal(float(TankConfig.particle_scale))
 	if _crystal_glass_check != null:
 		_crystal_glass_check.button_pressed = bool(TankConfig.crystal_glass)
+	if _acrylic_check != null:
+		_acrylic_check.button_pressed = bool(TankConfig.acrylic_tank)
 	if _lily_pipes_check != null:
 		_lily_pipes_check.button_pressed = bool(TankConfig.lily_pipes)
 	if _keeper_reflection_check != null:

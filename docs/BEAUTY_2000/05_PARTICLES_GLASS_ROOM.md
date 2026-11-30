@@ -150,7 +150,7 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 - [x] **0906 [P2 S] Back pane.** The back glass is slightly darker and bluer than the sides so depth is readable.
 - [x] **0907 [P3 S] Low-iron option.** A "Crystal glass" toggle removes the green edge tint.
 - [x] **0908 [P3 S] Scratches.** Very faint fine scratches catching the fixture light, on old tanks only.
-- [ ] **0909 [P3 S] Acrylic option.** Bowed panels and warmer edge colour for an acrylic vessel style.
+- [x] **0909 [P3 S] Acrylic option.** Bowed panels and warmer edge colour for an acrylic vessel style.
 - [x] **0910 [P3 S] Glass in top-down.** Panes are thin bright lines from above.
 
 ### 10.2 Reflections
@@ -171,7 +171,7 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 - [x] **0921 [P1 S] Algae film pattern.** `green_dust` grows in soft patches from the corners and waterline inward, not uniformly.
 - [x] **0922 [P2 S] Graze tracks.** `graze_tracks` from snails and otocinclus leave clean meandering paths in the film.
 - [x] **0923 [P2 S] Wipe.** `wipe_glass_dust` clears a swath that follows the cursor with a slightly wet edge.
-- [ ] **0924 [P2 S] Condensation.** `condensation` beads above the waterline on lidded tanks, with occasional runs (`condensation_lower`).
+- [x] **0924 [P2 S] Condensation.** `condensation` beads above the waterline on lidded tanks, with occasional runs (`condensation_lower`).
 - [x] **0925 [P2 S] Salt creep.** `salt_creep` on reef tanks: white crust at the rim.
 - [x] **0926 [P2 S] Mineral streaks.** `_add_mineral_streak` below the waterline line on old tanks.
 - [x] **0927 [P3 S] Fingerprints.** `fingerprint_strength` after many glass taps; fades after a wipe.
