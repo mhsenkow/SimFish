@@ -161,7 +161,13 @@ func refresh(source: Array) -> void:
 		empty.add_theme_color_override("font_color", Color(0.70, 0.76, 0.86, 0.9))
 		_list.add_child(empty)
 		return
+	var last_day := ""
 	for n in rows:
+		var stamp := int(n.get("ts", 0))
+		var key := day_key(stamp)
+		if key != last_day:
+			last_day = key
+			_list.add_child(_day_heading(stamp))
 		_list.add_child(build_row(n))
 
 
@@ -185,6 +191,7 @@ func build_row(n: Dictionary) -> Control:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 8)
 	row.add_child(hb)
+	hb.add_child(_note_thumb(n))
 
 	var icon := Label.new()
 	icon.text = CommsInbox.kind_icon(String(n.get("kind", "system")))
@@ -212,6 +219,66 @@ func build_row(n: Dictionary) -> Control:
 	body.add_theme_font_size_override("font_size", 11)
 	vb.add_child(body)
 	return row
+
+
+const _MONTHS: PackedStringArray = [
+	"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+	"Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+]
+
+
+static func day_key(unix_ts: int) -> String:
+	var d: Dictionary = Time.get_datetime_dict_from_unix_time(unix_ts)
+	return "%04d-%02d-%02d" % [int(d["year"]), int(d["month"]), int(d["day"])]
+
+
+static func day_heading_text(unix_ts: int, now_unix: int = -1) -> String:
+	var now: int = now_unix if now_unix >= 0 else int(Time.get_unix_time_from_system())
+	if day_key(unix_ts) == day_key(now):
+		return "Today"
+	if day_key(unix_ts) == day_key(now - 86400):
+		return "Yesterday"
+	var d: Dictionary = Time.get_datetime_dict_from_unix_time(unix_ts)
+	var month_i: int = clampi(int(d["month"]) - 1, 0, _MONTHS.size() - 1)
+	return "%d %s" % [int(d["day"]), _MONTHS[month_i]]
+
+
+func _day_heading(unix_ts: int) -> Label:
+	var lbl := Label.new()
+	lbl.name = "DayHeading_%s" % day_key(unix_ts)
+	lbl.set_meta("day_heading", true)
+	lbl.text = day_heading_text(unix_ts)
+	PanelTheme.as_mono(lbl, PanelTheme.SIZE_CAPTION)
+	lbl.add_theme_color_override("font_color", PanelTheme.DIM_FG)
+	return lbl
+
+
+func _note_thumb(n: Dictionary) -> Control:
+	var frame := ColorRect.new()
+	frame.name = "NoteThumb"
+	frame.custom_minimum_size = Vector2(28, 28)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/tank_preview.gdshader")
+	mat.set_shader_parameter("seed", float(absi(int(n.get("ts", 0))) % 97))
+	var rate := 0.25
+	if AccessibilityRuntime.reduced_motion_enabled():
+		rate = 0.0
+	mat.set_shader_parameter("shimmer_speed", rate)
+	frame.material = mat
+	var path := String(n.get("thumbnail", ""))
+	if path != "" and FileAccess.file_exists(path):
+		var img := Image.new()
+		if img.load(path) == OK:
+			var tex := TextureRect.new()
+			tex.name = "NoteThumb"
+			tex.custom_minimum_size = Vector2(28, 28)
+			tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tex.texture = ImageTexture.create_from_image(img)
+			tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			return tex
+	return frame
 
 
 # --- Controls --------------------------------------------------------------
