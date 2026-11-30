@@ -227,7 +227,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1765 [P2 S] Creature creator.** `creature_creator`: colour pickers constrained to palette-safe ranges with a live preview.
 - [ ] **1766 [P2 S] Adopt panel.** `adopt_panel`: three candidates shown swimming, not as static icons.
 - [x] **1767 [P3 S] Plant cards.** Same card style for plants with growth form icon.
-- [ ] **1768 [P3 S] Search and filter.** Filter chips by colour, size and temperament.
+- [x] **1768 [P3 S] Search and filter.** Filter chips by colour, size and temperament.
 - [ ] **1769 [P3 S] Chronicle.** `chronicle_panel` as a journal: date, small picture, one line.
 - [ ] **1770 [P3 S] Mind panel.** `mind_panel` uses the same card system.
 
@@ -263,7 +263,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1792 [P2 S] Over each look.** Panels legible over each look's brightest and darkest frame.
 - [ ] **1793 [P2 S] Couch focus.** `apply_couch_focus_tree`: every panel navigable by gamepad with visible focus.
 - [ ] **1794 [P2 S] Touch sizes.** `touch_size` ≥ `MIN_TOUCH_INCHES` on all buttons.
-- [ ] **1795 [P2 S] Reduced motion.** Panel and toast motion shorten to fades.
+- [x] **1795 [P2 S] Reduced motion.** Panel and toast motion shorten to fades.
 - [ ] **1796 [P2 S] Screen reader labels.** Buttons have accessible names where the engine supports it.
 - [ ] **1797 [P3 S] Z-order.** `z_for_region` audit: no panel under a toast.
 - [ ] **1798 [P3 S] Narrow windows.** `MOBILE_NARROW_W` layouts checked.

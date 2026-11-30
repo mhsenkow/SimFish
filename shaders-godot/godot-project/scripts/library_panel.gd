@@ -202,6 +202,8 @@ var _tab_tank: Button = null
 var _tab_global: Button = null
 var _tab_ecosystem: Button = null
 var _tab_species: Button = null
+var _trait_filter: String = ""
+var _trait_chips: Array[Button] = []
 
 var _preview_viewport: SubViewport = null
 var _preview_root: Node3D = null
@@ -383,6 +385,21 @@ func _build_ui() -> void:
 	_tab_species = _make_tab_button("Species 🌿", false)
 	_tab_species.pressed.connect(func(): _set_scope(Scope.SPECIES))
 	header.add_child(_tab_species)
+
+	var traits := HBoxContainer.new()
+	traits.add_theme_constant_override("separation", 6)
+	outer.add_child(traits)
+	for trait_name in ["Warm", "Small", "Calm"]:
+		var chip := PanelTheme.make_secondary_button(trait_name)
+		chip.toggle_mode = true
+		chip.focus_mode = Control.FOCUS_ALL
+		var picked: String = trait_name.to_lower()
+		var this_chip: Button = chip
+		chip.toggled.connect(func(on: bool) -> void:
+			var chosen: String = picked if on else ""
+			_set_trait_filter(chosen, this_chip))
+		traits.add_child(chip)
+		_trait_chips.append(chip)
 
 	outer.add_child(PanelTheme.make_rule())
 
@@ -1195,8 +1212,6 @@ func _filter_entries(entries: Array) -> Array:
 	# always shown in full there.
 	if _scope == Scope.ECOSYSTEM:
 		return entries
-	if _type_filter == TypeFilter.ALL:
-		return entries
 	var want: String = {
 		TypeFilter.FISH: SpeciesLibrary.ORGANISM_FISH,
 		TypeFilter.SHRIMP: SpeciesLibrary.ORGANISM_SHRIMP,
@@ -1209,7 +1224,43 @@ func _filter_entries(entries: Array) -> Array:
 			var otype: String = String(e.get("organism_type", SpeciesLibrary.ORGANISM_FISH))
 			if otype == want:
 				out.append(e)
-	return out
+	if _trait_filter == "":
+		return out if _type_filter != TypeFilter.ALL else entries
+	var narrowed: Array = []
+	var pool: Array = out if _type_filter != TypeFilter.ALL else entries
+	for row in pool:
+		if row is Dictionary and _entry_matches_trait(row, _trait_filter):
+			narrowed.append(row)
+	return narrowed
+
+
+func _set_trait_filter(next: String, source: Button) -> void:
+	_trait_filter = next
+	for chip in _trait_chips:
+		if chip != source:
+			chip.set_pressed_no_signal(false)
+	if visible:
+		_deferred_refresh_list()
+
+
+func _entry_matches_trait(entry: Dictionary, trait_id: String) -> bool:
+	var genome: Dictionary = {}
+	var raw: Variant = entry.get("genome", {})
+	if raw is Dictionary:
+		genome = raw
+	var body_scale: float = float(genome.get("adult_voxel_scale", genome.get("body_length_factor", 1.0)))
+	var habit: String = String(genome.get("swim_pattern", genome.get("leaf_form", ""))).to_lower()
+	var tint: Variant = genome.get("body_color", genome.get("color", null))
+	var warm: bool = true
+	if tint is Color:
+		warm = (tint as Color).r >= (tint as Color).b
+	if trait_id == "warm":
+		return warm
+	if trait_id == "small":
+		return body_scale < 1.05
+	if trait_id == "calm":
+		return habit == "" or habit.contains("still") or habit.contains("hover") or habit.contains("rosette")
+	return true
 
 
 func _build_lineage_edges(entries: Array) -> void:

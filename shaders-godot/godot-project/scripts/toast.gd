@@ -267,9 +267,10 @@ func dismiss() -> void:
 		return
 	_dismissing = true
 	set_process(false)
+	var exit_s: float = 0.12 if AccessibilityRuntime.reduced_motion_enabled() else EXIT_S
 	var tw := create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(self, "modulate:a", 0.0, EXIT_S) \
+	tw.tween_property(self, "modulate:a", 0.0, exit_s) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tw.set_parallel(false)
 	tw.tween_callback(func() -> void:

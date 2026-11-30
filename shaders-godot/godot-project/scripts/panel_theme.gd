@@ -883,10 +883,20 @@ static func transition_panel(panel: Control, open: bool, edge: String = "right")
 	preload("res://scripts/ui_sfx.gd").play("open" if open else "close")
 	_kill_panel_tween(panel)
 	if AccessibilityRuntime.reduced_motion_enabled():
-		panel.set_meta(_META_CLOSING, false)
-		panel.visible = open
-		_reset_panel_transform(panel)
+		panel.set_meta(_META_CLOSING, not open)
+		panel.visible = true
+		panel.scale = Vector2.ONE
+		panel.modulate.a = 0.0 if open else 1.0
 		panel.mouse_filter = Control.MOUSE_FILTER_STOP if open else Control.MOUSE_FILTER_IGNORE
+		var soft: Tween = panel.create_tween()
+		soft.tween_property(panel, "modulate:a", 1.0 if open else 0.0, 0.08)
+		if not open:
+			soft.tween_callback(func() -> void:
+				if _is_closing(panel):
+					panel.visible = false
+					_reset_panel_transform(panel)
+					panel.set_meta(_META_CLOSING, false))
+		panel.set_meta(_META_TWEEN, soft)
 		return
 	if open:
 		panel.set_meta(_META_CLOSING, false)
