@@ -150,6 +150,7 @@ static func _add_skyline_pillars(layer: Node3D, wall_z: float, sky_y: float, z_b
 		var pillar := MeshInstance3D.new()
 		pillar.mesh = VoxelMat.get_box(Vector3(w, h, 0.05))
 		pillar.material_override = mat
+		pillar.set_meta("_season_base", color)
 		pillar.position = Vector3(px, base_y + h * 0.5, wall_z - z_back)
 		layer.add_child(pillar)
 
@@ -397,6 +398,26 @@ static func _build_window_frame(parent: Node3D, wall_z: float, sky_y: float,
 	parent.add_child(m_horiz)
 
 
+static func _tint_forest(state: Dictionary) -> void:
+	var tint: Color = state.get("season_tree", Color(1, 1, 1))
+	for layer in state.get("parallax_layers", []):
+		if layer == null or not is_instance_valid(layer):
+			continue
+		if not String(layer.name).begins_with("ParallaxForest"):
+			continue
+		for child in layer.get_children():
+			var pillar := child as MeshInstance3D
+			if pillar == null or not (pillar.material_override is ShaderMaterial):
+				continue
+			if not pillar.has_meta("_season_mat"):
+				var dup: ShaderMaterial = (pillar.material_override as ShaderMaterial).duplicate()
+				pillar.set_meta("_season_mat", dup)
+				pillar.material_override = dup
+			var live: ShaderMaterial = pillar.get_meta("_season_mat")
+			var base: Color = pillar.get_meta("_season_base", Color(0.1, 0.18, 0.12))
+			live.set_shader_parameter("albedo", Color(base.r * tint.r, base.g * tint.g, base.b * tint.b))
+
+
 static func tick_window(state: Dictionary, ln: Dictionary, room_time: float,
 		sky_col: Color) -> Color:
 	if state.is_empty():
@@ -427,6 +448,7 @@ static func tick_window(state: Dictionary, ln: Dictionary, room_time: float,
 		state["flash"] = flash
 		out = out.lerp(Color8(210, 216, 230), flash)
 
+	_tint_forest(state)
 	var sky_mat = state.get("sky_mat")
 	if sky_mat != null:
 		sky_mat.set_shader_parameter("albedo", out)

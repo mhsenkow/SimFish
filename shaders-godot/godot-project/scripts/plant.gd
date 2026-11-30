@@ -6063,8 +6063,8 @@ func _tick_nyctinasty(sim_v: Node) -> void:
 		if whorled_leaves or leaf_form == "lance" or leaf_form == "needle":
 			layer *= lerpf(1.0, 0.74, 1.0 - dl)
 		_foliage_mat.set_shader_parameter("palette_value", layer)
-		var month_now: int = int(Time.get_datetime_dict_from_system().get("month", 6))
-		var season_shift: float = sin((float(month_now) - 1.0) / 12.0 * TAU) * 0.08
+		var season_cfg: Node = get_node_or_null("/root/TankConfig") if is_inside_tree() else null
+		var season_shift: float = float(WorldAtmosphere.seasonal_light_for(season_cfg).get("hue", 0.0))
 		_foliage_mat.set_shader_parameter("palette_hue_shift", season_shift)
 
 

@@ -155,13 +155,13 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 20.2 Seasons
 
-- [ ] **1911 [P2 S] Seasonal light.** `_compute_seasonal_hue`: winter light is cooler and lower; summer is warmer and higher.
-- [ ] **1912 [P2 S] Day length.** Light period lengthens in summer.
-- [ ] **1913 [P2 S] Window backdrop.** Trees in `forest_window` change through the year.
-- [ ] **1914 [P2 S] Water temperature look.** Slightly more haze in warm months.
-- [ ] **1915 [P2 S] Plant response.** From 1486–1488.
-- [ ] **1916 [P3 S] Season from date.** Follows the system date with a hemisphere setting.
-- [ ] **1917 [P3 S] Manual season.** A setting to pin a season.
+- [x] **1911 [P2 S] Seasonal light.** `_compute_seasonal_hue`: winter light is cooler and lower; summer is warmer and higher.
+- [x] **1912 [P2 S] Day length.** Light period lengthens in summer.
+- [x] **1913 [P2 S] Window backdrop.** Trees in `forest_window` change through the year.
+- [x] **1914 [P2 S] Water temperature look.** Slightly more haze in warm months.
+- [x] **1915 [P2 S] Plant response.** From 1486–1488.
+- [x] **1916 [P3 S] Season from date.** Follows the system date with a hemisphere setting.
+- [x] **1917 [P3 S] Manual season.** A setting to pin a season.
 - [ ] **1918 [P3 S] Seasonal palette.** From 0528.
 - [ ] **1919 [P3 S] Seasonal room prop.** From 0980.
 - [ ] **1920 [P3 S] Season strip.** Four captures of one view.

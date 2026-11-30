@@ -1053,5 +1053,7 @@ func _make_floater_shadow() -> MeshInstance3D:
 
 
 func _compute_seasonal_hue() -> float:
-	var month: int = Time.get_datetime_dict_from_system().get("month", 6)
-	return sin((float(month) - 1.0) / 12.0 * TAU) * 0.08
+	var cfg: Node = null
+	if _world != null and _world.is_inside_tree():
+		cfg = _world.get_node_or_null("/root/TankConfig")
+	return float(WorldAtmosphere.seasonal_light_for(cfg).get("hue", 0.0))

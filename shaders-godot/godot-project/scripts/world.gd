@@ -853,6 +853,10 @@ func _process(dt: float) -> void:
 				var weather_pick: String = String(_cfg_node.get("window_weather")) if _cfg_node != null else ""
 				if weather_pick != "" and weather_pick != "auto":
 					_room_window_state["weather"] = weather_pick
+				if _cfg_node != null:
+					var season_win: Dictionary = WorldAtmosphere.seasonal_light_for(_cfg_node)
+					_room_window_state["season"] = String(season_win.get("name", ""))
+					_room_window_state["season_tree"] = season_win.get("tree", Color.WHITE)
 				sky_col = WorldRoomBuilder.tick_window(
 					_room_window_state, ln, _room_time_passed, sky_col)
 				_room_sky_mat = _room_window_state.get("sky_mat", _room_sky_mat)
@@ -1165,6 +1169,11 @@ func _process(dt: float) -> void:
 			var key: Dictionary = WorldAtmosphere.day_keyframe(dp, planted)
 			beam_color = beam_color.lerp(key["color"], 0.42)
 			global_energy *= lerpf(0.82, 1.0, float(key["energy"]))
+			var season_now: Dictionary = WorldAtmosphere.seasonal_light_for(cfg2)
+			global_energy *= float(season_now.get("energy", 1.0))
+			beam_color = beam_color.lerp(Color(1.0, 0.9, 0.75), maxf(0.0, float(season_now.get("hue", 0.0))) * 1.5)
+			if float(season_now.get("hue", 0.0)) < 0.0:
+				beam_color = beam_color.lerp(Color(0.75, 0.84, 0.98), absf(float(season_now.get("hue", 0.0))) * 1.5)
 		if mv != null and mv.has_method("light_beam_warmth_mix"):
 			var beam_warm: float = float(mv.light_beam_warmth_mix())
 			if beam_warm > 0.001:

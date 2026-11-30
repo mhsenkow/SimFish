@@ -648,6 +648,25 @@ func _build_ui() -> void:
 		TankConfig.request_save_to_disk())
 	moments_cam.button_pressed = bool(TankConfig.moments_camera)
 	vbox_adv.add_child(moments_cam)
+	var season_pin := OptionButton.new()
+	for season_name in ["auto", "winter", "spring", "summer", "autumn"]:
+		season_pin.add_item(season_name)
+	season_pin.tooltip_text = tr("Pin a season, or leave it on auto to follow the date. South of the equator flips the year.")
+	var hemi := CheckBox.new()
+	hemi.text = tr("Southern hemisphere")
+	hemi.button_pressed = int(TankConfig.season_hemisphere) < 0
+	hemi.toggled.connect(func(v: bool) -> void:
+		TankConfig.season_hemisphere = -1 if v else 1
+		TankConfig.request_save_to_disk())
+	vbox_adv.add_child(hemi)
+	var pin_now: String = String(TankConfig.season_pin)
+	for i in season_pin.item_count:
+		if season_pin.get_item_text(i) == pin_now:
+			season_pin.select(i)
+	season_pin.item_selected.connect(func(idx: int) -> void:
+		TankConfig.season_pin = season_pin.get_item_text(idx)
+		TankConfig.request_save_to_disk())
+	vbox_adv.add_child(season_pin)
 	_quiet_magic_check = CheckBox.new()
 	_quiet_magic_check.text = tr("Quiet magic (glimmer, glitter, petals)")
 	_quiet_magic_check.tooltip_text = tr("Small sparks at golden hour, when a school turns, and when fry are born. Stays off if reduced motion is on.")

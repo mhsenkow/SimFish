@@ -3255,6 +3255,11 @@ func _physics_process(dt: float) -> void:
 # bell. day_phase 0.25 = peak (midday), 0.75 = trough (midnight).
 func daylight() -> float:
 	var raw: float = 0.5 + 0.5 * cos((day_phase - 0.25) * TAU)
+	var span: float = 1.0
+	var cfg_day: Node = _cfg()
+	if cfg_day != null:
+		span = float(WorldAtmosphere.seasonal_light_for(cfg_day).get("day", 1.0))
+	raw = clampf(raw * span, 0.0, 1.0)
 	# Smooth dawn/dusk ramp (photoperiod crossfade ~30 sim-seconds at 1×).
 	return raw * raw * (3.0 - 2.0 * raw)
 

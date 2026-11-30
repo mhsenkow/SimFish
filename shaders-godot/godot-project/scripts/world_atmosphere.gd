@@ -90,6 +90,52 @@ static func atmosphere_profile(cfg: Node) -> Dictionary:
 	return out
 
 
+# Winter is cool and short, summer is warm and long. A negative hemisphere
+# flips the calendar. A pin ("winter", "spring", "summer", "autumn") holds it.
+static func season_name(month: int, hemisphere: int, pin: String) -> String:
+	var held: String = pin.to_lower()
+	if held in ["winter", "spring", "summer", "autumn"]:
+		return held
+	var shifted: int = month
+	if hemisphere < 0:
+		shifted = ((month - 1 + 6) % 12) + 1
+	if shifted == 12 or shifted <= 2:
+		return "winter"
+	if shifted <= 5:
+		return "spring"
+	if shifted <= 8:
+		return "summer"
+	return "autumn"
+
+
+static func seasonal_light(month: int, hemisphere: int, pin: String) -> Dictionary:
+	match season_name(month, hemisphere, pin):
+		"winter":
+			return {"name": "winter", "hue": -0.07, "energy": 0.9, "day": 0.84, "haze": 0.0,
+				"tree": Color(0.72, 0.78, 0.74)}
+		"spring":
+			return {"name": "spring", "hue": 0.05, "energy": 0.98, "day": 1.0, "haze": 0.02,
+				"tree": Color(0.62, 0.95, 0.48)}
+		"summer":
+			return {"name": "summer", "hue": 0.08, "energy": 1.06, "day": 1.16, "haze": 0.07,
+				"tree": Color(0.42, 0.72, 0.32)}
+		_:
+			return {"name": "autumn", "hue": 0.03, "energy": 0.95, "day": 0.94, "haze": 0.03,
+				"tree": Color(0.78, 0.48, 0.22)}
+
+
+static func seasonal_light_for(cfg: Node) -> Dictionary:
+	var month: int = int(Time.get_datetime_dict_from_system().get("month", 6))
+	var hemisphere: int = 1
+	var pin: String = ""
+	if cfg != null:
+		hemisphere = int(cfg.get("season_hemisphere"))
+		if hemisphere == 0:
+			hemisphere = 1
+		pin = String(cfg.get("season_pin"))
+	return seasonal_light(month, hemisphere, pin)
+
+
 # How much of the day the amber dusk occupies. At least an eighth of the cycle.
 static func golden_span() -> float:
 	return 0.16
@@ -156,6 +202,7 @@ static func day_night_lighting(sim_n: Node, cfg: Node) -> Dictionary:
 		tank_lights_on = not not cfg.tank_lights_on
 	var planted: bool = cfg != null and String(cfg.get("lighting_preset")) == "planted"
 	var key: Dictionary = day_keyframe(dp, planted)
+	var season: Dictionary = seasonal_light_for(cfg)
 	return {
 		"dl": dl,
 		"dp": dp,
@@ -166,6 +213,9 @@ static func day_night_lighting(sim_n: Node, cfg: Node) -> Dictionary:
 		"key_color": key["color"],
 		"key_energy": key["energy"],
 		"period": key["period"],
+		"season_haze": float(season.get("haze", 0.0)),
+		"season_energy": float(season.get("energy", 1.0)),
+		"season_name": String(season.get("name", "summer")),
 	}
 
 
@@ -279,7 +329,8 @@ static func apply_water_shader(mat: ShaderMaterial, column: Dictionary,
 	# low internal resolutions. This changes no render passes or texture reads.
 	mat.set_shader_parameter("surface_spec_power", 64.0)
 	mat.set_shader_parameter("under_glow", 1.0)
-	mat.set_shader_parameter("turbidity_haze", clampf((1.0 - trans) * 0.85, 0.0, 0.72))
+	mat.set_shader_parameter("turbidity_haze", clampf((1.0 - trans) * 0.85
+		+ float(day_night.get("season_haze", 0.0)), 0.0, 0.72))
 	mat.set_shader_parameter("flow_distortion", 0.38)
 	mat.set_shader_parameter("floor_bounce", clampf(0.22 + float(dn["sunset_warmth"]) * 0.18, 0.0, 0.55))
 	# Screen-space refraction removed — see the header of water.gdshader

@@ -650,6 +650,8 @@ var light_master_enabled: bool = true
 # rest of the sim (animals, growth, water chem) keeps ticking.
 var day_cycle_enabled: bool = true
 var day_follows_clock: bool = false
+var season_hemisphere: int = 1
+var season_pin: String = "auto"
 
 # ---- Split global vs tank-fixture controls (introduced 2026 lighting pass) ----
 # light_energy / light_warmth historically controlled BOTH the postprocess
@@ -3519,6 +3521,8 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("light", "master_enabled", light_master_enabled)
 	cfg.set_value("light", "day_cycle_enabled", day_cycle_enabled)
 	cfg.set_value("light", "follows_clock", day_follows_clock)
+	cfg.set_value("light", "season_hemisphere", season_hemisphere)
+	cfg.set_value("light", "season_pin", season_pin)
 	cfg.set_value("light", "global_intensity", global_intensity)
 	cfg.set_value("light", "global_warmth", global_warmth)
 	cfg.set_value("light", "tank_fixture_intensity", tank_fixture_intensity)
@@ -3895,6 +3899,8 @@ func load_from_disk() -> void:
 	light_master_enabled = cfg.get_value("light", "master_enabled", light_master_enabled)
 	day_cycle_enabled = cfg.get_value("light", "day_cycle_enabled", day_cycle_enabled)
 	day_follows_clock = bool(cfg.get_value("light", "follows_clock", day_follows_clock))
+	season_hemisphere = int(cfg.get_value("light", "season_hemisphere", season_hemisphere))
+	season_pin = String(cfg.get_value("light", "season_pin", season_pin))
 	# New split intensity/warmth. Defaults fall back to legacy light_energy
 	# /light_warmth so saved tanks from before the split keep their look.
 	global_intensity = cfg.get_value("light", "global_intensity", light_energy)
@@ -4368,6 +4374,8 @@ func reset_to_defaults() -> void:
 	light_master_enabled = true
 	day_cycle_enabled = true
 	day_follows_clock = false
+	season_hemisphere = 1
+	season_pin = "auto"
 	global_intensity = 0.5
 	global_warmth = 0.6
 	tank_fixture_intensity = 0.5
