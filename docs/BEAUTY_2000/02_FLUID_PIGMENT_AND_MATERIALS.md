@@ -66,7 +66,7 @@ The water in the watercolor look is a low-resolution pigment buffer in screen sp
 - [x] **0242 [P1 S] Base water wash.** The water's own colour comes from the frame (it already carries `shallow_color`/`deep_color`, tannin and bloom). Reduce its density by `water_wash_thin` (default 0.35) so the base reads as a pale wash and the pigment field supplies the life.
 - [x] **0243 [P2 S] Pigment passes behind subjects.** Multiply the composite by `1.0 - fauna_weight` and `1.0 - plant_weight` so fish and leaves stay crisp over the drifting colour.
 - [x] **0244 [P2 S] Wetness softens edges.** Where `pigment_tex.a` is high, widen the wet-edge blur of 0137 by up to 2 px so shapes near fresh pigment bleed into the water.
-- [ ] **0245 [P2 S] Granulate along streamlines.** Sample the paper granulation at `uv + flow * 0.01` in the water region so the grain appears to lie along the current.
+- [x] **0245 [P2 S] Granulate along streamlines.** Sample the paper granulation at `uv + flow * 0.01` in the water region so the grain appears to lie along the current.
 - [ ] **0246 [P2 S] Depth tint.** Multiply pigment density by a vertical ramp so pigment near the substrate reads slightly darker and cooler, matching `depth_absorption`.
 - [ ] **0247 [P2 S] Tannin base.** Under blackwater (`tannin_depth_ramp > 0`), seed the whole buffer with a low sepia density that never fully fades.
 - [ ] **0248 [P2 S] Bacterial bloom base.** When `bacterial_bloom > 0`, seed a milky pale-green density and raise diffusion, so a bloom looks like dirty brush water.

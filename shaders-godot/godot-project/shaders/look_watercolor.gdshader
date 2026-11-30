@@ -222,7 +222,9 @@ void fragment() {
 		col *= exp(-extra2 * pigment_load);
 	}
 	vec4 flow_s = texture(flow_tex, UV);
-	float floc = fbm4(UV * 16.0 + flow_s.rg * look_time * 0.02);
+	vec2 stream_uv = UV + (flow_s.rg - vec2(0.5)) * 0.01;
+	vec2 grain_uv = mix(UV, stream_uv, clamp(water_like, 0.0, 1.0));
+	float floc = fbm4(grain_uv * 16.0 + flow_s.rg * look_time * 0.02);
 	col *= 1.0 + (floc - 0.5) * 0.10 * clamp(water_like, 0.0, 1.0);
 	if (water_like > 0.45 && flow_s.a > 0.5) {
 		vec2 vel = flow_s.rg - vec2(0.5);
