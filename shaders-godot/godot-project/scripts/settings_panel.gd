@@ -224,6 +224,7 @@ func _build_ui() -> void:
 	var vbox_env := _new_settings_tab(tabs, "Environment")
 	var vbox_fauna := _new_settings_tab(tabs, "Fauna")
 	var vbox_ai := _new_settings_tab(tabs, "AI")
+	var vbox_access := _new_settings_tab(tabs, "Accessibility")
 	var vbox_adv := _new_settings_tab(tabs, "Advanced")
 
 	# -- Tank tab --
@@ -645,8 +646,8 @@ func _build_ui() -> void:
 	_fauna_glance_check.toggled.connect(func(v): TankConfig.fauna_player_glance_enabled = v)
 	vbox_fauna.add_child(_fauna_glance_check)
 
-	# -- Advanced tab --
-	_add_section(vbox_adv, "Accessibility")
+	# -- Accessibility tab --
+	_add_section(vbox_access, "Reading and motion")
 	_reduced_motion_check = CheckBox.new()
 	_reduced_motion_check.text = tr("Reduced motion (less sway, pulse, auto-orbit)")
 	_reduced_motion_check.tooltip_text = tr("Turns off school pulse, plant sway, and cinematic auto-orbit.")
@@ -663,7 +664,7 @@ func _build_ui() -> void:
 			TankConfig.reduced_motion = true
 			TankConfig.moments_camera = false
 		TankConfig.request_save_to_disk())
-	vbox_adv.add_child(calm)
+	vbox_access.add_child(calm)
 	var stir_easy := CheckBox.new()
 	stir_easy.text = tr("Stir without Ctrl")
 	stir_easy.tooltip_text = tr("Drag in open water stirs even without holding Ctrl.")
@@ -672,7 +673,7 @@ func _build_ui() -> void:
 		TankConfig.stir_easy = v
 		TankConfig.request_save_to_disk())
 	vbox_adv.add_child(stir_easy)
-	vbox_adv.add_child(_reduced_motion_check)
+	vbox_access.add_child(_reduced_motion_check)
 	_high_contrast_check = CheckBox.new()
 	_high_contrast_check.text = tr("High contrast")
 	_high_contrast_check.tooltip_text = tr("Black panels and white type.")
@@ -681,7 +682,7 @@ func _build_ui() -> void:
 		TankConfig.high_contrast = v
 		PanelTheme.apply_contrast(v, get_tree().root)
 		TankConfig.request_save_to_disk())
-	vbox_adv.add_child(_high_contrast_check)
+	vbox_access.add_child(_high_contrast_check)
 	_minimal_hud_check = CheckBox.new()
 	_minimal_hud_check.text = tr("Minimal HUD")
 	_minimal_hud_check.tooltip_text = tr("Hide the HUD until the pointer is at the screen edge.")
@@ -689,7 +690,7 @@ func _build_ui() -> void:
 	_minimal_hud_check.toggled.connect(func(v: bool) -> void:
 		TankConfig.minimal_hud = v
 		TankConfig.request_save_to_disk())
-	vbox_adv.add_child(_minimal_hud_check)
+	vbox_access.add_child(_minimal_hud_check)
 	var idle_tour := CheckBox.new()
 	idle_tour.name = "IdleCinemaTour"
 	idle_tour.text = tr("Idle cinema tour")
@@ -806,10 +807,10 @@ func _build_ui() -> void:
 		TankConfig.request_save_to_disk())
 	var font_desc := PanelTheme.make_description()
 	font_desc.text = tr("Reopen panels after changing font size.")
-	vbox_adv.add_child(font_desc)
+	vbox_access.add_child(font_desc)
 	_ui_font_scale_label = Label.new()
 	_ui_font_scale_slider = PanelTheme.add_slider_row(
-		vbox_adv, "UI font scale", 0.8, 1.5, 0.05, _ui_font_scale_label)
+		vbox_access, "UI font scale", 0.8, 1.5, 0.05, _ui_font_scale_label)
 	_ui_font_scale_slider.value_changed.connect(func(v: float):
 		TankConfig.ui_font_scale = v
 		_ui_font_scale_label.text = "%.0f%%" % (v * 100.0)

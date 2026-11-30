@@ -199,7 +199,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1943 [P2 S] Overgrowth.** Unpruned tanks become jungles that still look good.
 - [x] **1944 [P2 S] Reset shine.** A big clean visibly refreshes glass and water.
 - [x] **1945 [P3 S] Then and now.** The album pairs first-week and current photos.
-- [ ] **1946 [P3 S] Generations.** Lineage colour traits persist (1068).
+- [x] **1946 [P3 S] Generations.** Lineage colour traits persist (1068).
 - [x] **1947 [P3 S] Memorial stone.** A small pebble can be placed for a named fish.
 - [x] **1948 [P3 S] Old-tank badge.** A quiet mark on the shelf card after 100 days.
 - [x] **1949 [P3 S] Away growth.** After time away, growth and patina have advanced plausibly.
@@ -229,7 +229,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1967 [P2 S] Hold alternatives.** Hold gestures have a toggle alternative.
 - [x] **1968 [P3 S] Calm mode.** One switch: reduced motion, no moments camera, fewer toasts.
 - [x] **1969 [P3 S] Readable looks.** A note in each look's description if it lowers legibility.
-- [ ] **1970 [P3 S] Accessibility page.** Settings grouped on one page.
+- [x] **1970 [P3 S] Accessibility page.** Settings grouped on one page.
 
 ### 20.8 Capture and regression
 

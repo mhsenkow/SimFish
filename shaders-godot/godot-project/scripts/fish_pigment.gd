@@ -7,9 +7,21 @@ static func blend_parents(a: Color, b: Color, t: float) -> Color:
 	var k: float = clampf(t, 0.0, 1.0)
 	k = k * k * (3.0 - 2.0 * k)
 	var mixed: Color = a.lerp(b, k)
-	if a.get_luminance() > 0.01:
-		mixed.h = lerpf(a.h, mixed.h, 0.72)
+	var keeper: Color = a if a.get_luminance() >= b.get_luminance() else b
+	if keeper.get_luminance() > 0.01 and keeper.s > 0.05:
+		var hue: float = _lerp_hue(keeper.h, mixed.h, 0.35)
+		var sat: float = maxf(mixed.s, keeper.s * 0.65)
+		mixed = Color.from_hsv(hue, sat, mixed.v, mixed.a)
 	return mixed
+
+
+static func _lerp_hue(from_h: float, to_h: float, t: float) -> float:
+	var delta: float = to_h - from_h
+	if delta > 0.5:
+		delta -= 1.0
+	elif delta < -0.5:
+		delta += 1.0
+	return fposmod(from_h + delta * t, 1.0)
 
 
 static func compose(original: Color, state: Vector4, flush: float,
