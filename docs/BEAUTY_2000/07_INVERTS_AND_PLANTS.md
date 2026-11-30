@@ -216,7 +216,7 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 - [x] **1357 [P3 S] Nibble marks.** Grazed leaves have notches.
 - [x] **1358 [P3 S] Root tabs.** A faint darker green halo of healthy growth around a root tab.
 - [x] **1359 [P3 S] CO2 response.** Plants with good CO2 pearl and stand more upright.
-- [ ] **1360 [P3 S] Health legend.** The plant inspector shows a small colour key.
+- [x] **1360 [P3 S] Health legend.** The plant inspector shows a small colour key.
 
 ### 14.7 Stems, roots, runners
 

@@ -11890,6 +11890,7 @@ var _story_follow_row: HBoxContainer = null
 var _guardian_consent_layer: Control = null
 var _plant_inspector: PanelContainer = null
 var _plant_inspector_body: Label = null
+var _plant_health_chips: Array[ColorRect] = []
 var _plant_hover: Plant = null
 var _plant_hover_meter: Control = null
 var _plant_hover_bar: ProgressBar = null
@@ -12073,6 +12074,23 @@ func _ensure_plant_inspector() -> void:
 	_plant_inspector_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	PanelTheme.apply_font(_plant_inspector_body, PanelTheme.FONT_SANS, PanelTheme.SIZE_BODY)
 	vbox.add_child(_plant_inspector_body)
+	var key := HBoxContainer.new()
+	key.add_theme_constant_override("separation", 6)
+	var key_label := Label.new()
+	key_label.text = "Health"
+	PanelTheme.apply_font(key_label, PanelTheme.FONT_SANS, PanelTheme.SIZE_CAPTION)
+	key.add_child(key_label)
+	var bands: Array[Color] = [
+		Color(0.45, 0.32, 0.16), Color(0.55, 0.62, 0.28), Color(0.28, 0.62, 0.34),
+	]
+	for band_col in bands:
+		var chip := ColorRect.new()
+		chip.custom_minimum_size = Vector2(16, 12)
+		chip.color = band_col
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		key.add_child(chip)
+		_plant_health_chips.append(chip)
+	vbox.add_child(key)
 	add_child(_plant_inspector)
 
 
@@ -12096,6 +12114,10 @@ func _show_plant_inspector(plant: Plant) -> void:
 			float(diag.get("f_co2", 0.0)) * 100.0,
 		])
 	_plant_inspector_body.text = "\n".join(lines)
+	var health_now: float = float(info.get("health", 0.0))
+	var health_band: int = 0 if health_now < 0.4 else (1 if health_now < 0.75 else 2)
+	for chip_i in _plant_health_chips.size():
+		_plant_health_chips[chip_i].modulate = Color(1, 1, 1, 1) if chip_i == health_band else Color(1, 1, 1, 0.35)
 	var anchor: Vector3 = plant.global_position + Vector3(0, plant.top_world_y() + 0.35, 0)
 	var screen: Vector2 = _subviewport_to_root_ui(camera.unproject_position(anchor))
 	var vp: Vector2 = get_viewport().get_visible_rect().size
