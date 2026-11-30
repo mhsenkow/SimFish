@@ -50,14 +50,14 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 ### 5.4 `stained_glass` — leaded cells
 
 - [x] **0431 [P1 M] Create `shaders/look_stained_glass.gdshader`.** Voronoi cells at `cell_size` (default 14 px), each filled with the mean colour sampled at its seed, and a dark lead line on cell borders.
-- [ ] **0432 [P1 S] Cells follow edges.** Jitter seeds toward low-gradient positions so lead lines tend to run along shape boundaries.
-- [ ] **0433 [P2 S] Glass glow.** Raise saturation 30% and add a soft inner glow per cell (brighter at the centre).
-- [ ] **0434 [P2 S] Smaller cells on life.** Cell size × 0.5 where the fauna weight is high so fish keep their shape.
-- [ ] **0435 [P2 S] Light through glass.** Caustic and god-ray brightness modulates cell brightness, so light appears to shine through from behind.
-- [ ] **0436 [P2 S] Water cells drift.** Offset water-region seeds by `flow_screen_tex * look_time` at low speed, so the water panes slowly rearrange.
-- [ ] **0437 [P3 S] Lead texture.** Lead lines get a faint metallic highlight on their upper edge.
-- [ ] **0438 [P3 S] Rose-window vignette.** Optional circular frame with radial cells outside the tank silhouette.
-- [ ] **0439 [P3 S] Reduced motion.** Seeds do not drift under reduced motion.
+- [x] **0432 [P1 S] Cells follow edges.** Jitter seeds toward low-gradient positions so lead lines tend to run along shape boundaries.
+- [x] **0433 [P2 S] Glass glow.** Raise saturation 30% and add a soft inner glow per cell (brighter at the centre).
+- [x] **0434 [P2 S] Smaller cells on life.** Cell size × 0.5 where the fauna weight is high so fish keep their shape.
+- [x] **0435 [P2 S] Light through glass.** Caustic and god-ray brightness modulates cell brightness, so light appears to shine through from behind.
+- [x] **0436 [P2 S] Water cells drift.** Offset water-region seeds by `flow_screen_tex * look_time` at low speed, so the water panes slowly rearrange.
+- [x] **0437 [P3 S] Lead texture.** Lead lines get a faint metallic highlight on their upper edge.
+- [x] **0438 [P3 S] Rose-window vignette.** Optional circular frame with radial cells outside the tank silhouette.
+- [x] **0439 [P3 S] Reduced motion.** Seeds do not drift under reduced motion.
 - [ ] **0440 [P3 S] Style rule and baseline.**
 
 ### 5.5 `pastel` — chalk on toned paper

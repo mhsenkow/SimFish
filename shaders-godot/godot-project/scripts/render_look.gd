@@ -216,6 +216,8 @@ const LOOKS: Dictionary = {
 		"cost": "medium",
 		"params": [
 			{"key": "strength", "label": "Strength", "min": 0.0, "max": 1.0, "default": 0.85, "step": 0.05},
+			{"key": "cell_size", "label": "Cell size", "min": 6.0, "max": 28.0, "default": 14.0, "step": 1.0},
+			{"key": "rose_window", "label": "Rose window", "min": 0.0, "max": 1.0, "default": 0.0, "step": 1.0},
 		],
 	},
 	"pastel": {

@@ -2193,6 +2193,7 @@ func _advance_look_time() -> void:
 func _push_common_look_uniforms(sm: ShaderMaterial, render_w: int, render_h: int) -> void:
 	_set_post_uniform(sm, &"internal_resolution", Vector2(float(render_w), float(render_h)))
 	_set_post_uniform(sm, &"look_time", _look_time)
+	_set_post_uniform(sm, &"motion_scale", AccessibilityRuntime.motion_scale())
 	if world != null:
 		var world_vis := world.get_node_or_null("AquariumVisuals") as AquariumVisuals
 		if world_vis != null:
