@@ -8826,6 +8826,8 @@ var _canopy_density_next_ms: int = 0
 var _ripple_pool: Array = []
 var _tap_ripple_pool: Array[MeshInstance3D] = []
 var _tap_ripple_pool_i: int = 0
+var _glass_face_pool: Array[MeshInstance3D] = []
+var _glass_face_pool_i: int = 0
 var _ripple_pool_i: int = 0
 var _active_ripples: int = 0
 var _rain_ring_wait: float = 0.0
@@ -10569,6 +10571,7 @@ func spawn_glass_tap_ripples(pos: Vector3) -> void:
 		var ang := TAU * float(i) / 8.0
 		var ring := pos + Vector3(cos(ang), 0.0, sin(ang)) * 0.35
 		stamp_pigment(ring, 0.16, Color(0.9, 0.88, 0.8), -0.12)
+	_spawn_glass_face_ring(pos, false)
 
 
 func _push_surface_dimple(x: float, z: float, strength: float, lift: bool = false) -> void:
@@ -10844,6 +10847,123 @@ func spawn_feeding_boil(pos: Vector3) -> void:
 			away.y = 0.0
 			if away.length_squared() > 0.02:
 				fp.position += away.normalized() * randf_range(0.25, 0.65)
+
+
+func _nearest_glass_face(pos: Vector3) -> Dictionary:
+	var best_d: float = 1.0e9
+	var axis: String = "z"
+	var coord: float = TANK_HALF_D
+	var faces: Array = [
+		["x", TANK_HALF_W, absf(pos.x - TANK_HALF_W)],
+		["x", -TANK_HALF_W, absf(pos.x + TANK_HALF_W)],
+		["z", TANK_HALF_D, absf(pos.z - TANK_HALF_D)],
+		["z", -TANK_HALF_D, absf(pos.z + TANK_HALF_D)],
+	]
+	for face in faces:
+		var gap: float = float(face[2])
+		if gap < best_d:
+			best_d = gap
+			axis = String(face[0])
+			coord = float(face[1])
+	return {"axis": axis, "coord": coord}
+
+
+func _glass_face_point(pos: Vector3, face: Dictionary) -> Vector3:
+	var point: Vector3 = pos
+	var inward: float = 0.05
+	if String(face["axis"]) == "x":
+		var wall_x: float = float(face["coord"])
+		point.x = wall_x - signf(wall_x) * inward
+	else:
+		var wall_z: float = float(face["coord"])
+		point.z = wall_z - signf(wall_z) * inward
+	point.y = clampf(point.y, SUBSTRATE_DEPTH + 0.35, WATER_HEIGHT - 0.15)
+	return point
+
+
+func _mirror_off_glass_frame(center: Vector3, face: Dictionary) -> Vector3:
+	var mirrored: Vector3 = center
+	var side_gap: float
+	var side_edge: float
+	if String(face["axis"]) == "z":
+		if absf(center.x + TANK_HALF_W) < absf(TANK_HALF_W - center.x):
+			side_gap = absf(center.x + TANK_HALF_W)
+			side_edge = -TANK_HALF_W
+		else:
+			side_gap = absf(TANK_HALF_W - center.x)
+			side_edge = TANK_HALF_W
+	else:
+		if absf(center.z + TANK_HALF_D) < absf(TANK_HALF_D - center.z):
+			side_gap = absf(center.z + TANK_HALF_D)
+			side_edge = -TANK_HALF_D
+		else:
+			side_gap = absf(TANK_HALF_D - center.z)
+			side_edge = TANK_HALF_D
+	var top_gap: float = absf(WATER_HEIGHT - center.y)
+	var bed_y: float = SUBSTRATE_DEPTH + 0.15
+	var bed_gap: float = absf(center.y - bed_y)
+	if top_gap <= side_gap and top_gap <= bed_gap:
+		mirrored.y = WATER_HEIGHT + top_gap
+	elif bed_gap <= side_gap:
+		mirrored.y = bed_y - bed_gap
+	elif String(face["axis"]) == "z":
+		mirrored.x = side_edge + (side_edge - center.x)
+	else:
+		mirrored.z = side_edge + (side_edge - center.z)
+	return mirrored
+
+
+func _spawn_glass_face_ring(pos: Vector3, reflected: bool) -> void:
+	var face: Dictionary = _nearest_glass_face(pos)
+	var center: Vector3 = pos if reflected else _glass_face_point(pos, face)
+	var ring: MeshInstance3D = _acquire_glass_face_ring()
+	if ring.has_meta("glass_tw"):
+		var old: Variant = ring.get_meta("glass_tw")
+		if old is Tween and (old as Tween).is_valid():
+			(old as Tween).kill()
+	ring.visible = true
+	if String(face["axis"]) == "x":
+		ring.rotation = Vector3(0.0, PI * 0.5, 0.0)
+	else:
+		ring.rotation = Vector3.ZERO
+	ring.position = center
+	ring.scale = Vector3(0.16, 0.16, 1.0)
+	var base_col: Color = _ripple_tint(0.72 if reflected else 0.9)
+	var mat: ShaderMaterial = VoxelMat.make_surface_ripple(base_col).duplicate() as ShaderMaterial
+	mat.set_shader_parameter("ripple_color", base_col)
+	mat.set_shader_parameter("ring_strength", 0.8)
+	ring.material_override = mat
+	var end_size: float = 1.35 if reflected else 2.4
+	var tw: Tween = create_tween()
+	ring.set_meta("glass_tw", tw)
+	tw.set_parallel(true)
+	tw.tween_property(ring, "scale", Vector3(end_size, end_size, 1.0), 0.85) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	var faded: Color = base_col
+	faded.a = 0.0
+	tw.tween_method(_set_surface_ripple_color.bind(mat), base_col, faded, 0.85) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_callback(func() -> void:
+		ring.visible = false)
+	if not reflected:
+		var bounce: Vector3 = _mirror_off_glass_frame(center, face)
+		_spawn_glass_face_ring(bounce, true)
+
+
+func _acquire_glass_face_ring() -> MeshInstance3D:
+	if _glass_face_pool.is_empty():
+		for _i in 8:
+			var pane := MeshInstance3D.new()
+			var qm := QuadMesh.new()
+			qm.size = Vector2(1.0, 1.0)
+			qm.orientation = PlaneMesh.FACE_Z
+			pane.mesh = qm
+			pane.visible = false
+			add_child(pane)
+			_glass_face_pool.append(pane)
+	var pane_node: MeshInstance3D = _glass_face_pool[_glass_face_pool_i % _glass_face_pool.size()]
+	_glass_face_pool_i += 1
+	return pane_node
 
 
 func _spawn_tap_ripple_ring(pos: Vector3, delay: float, alpha: float, end_size: float) -> void:
@@ -13475,8 +13595,12 @@ func tick_flow_convection(dt: float) -> void:
 func foliage_flow_vec() -> Vector3:
 	if _flow_field == null:
 		return Vector3.ZERO
+	# Same sample the lane motes ride, taken at the outflow, so the plants
+	# lean the way the current is going there.
 	var probe: Vector3 = Vector3(0.0, WATER_HEIGHT * 0.55, 0.0)
-	return _flow_field.sample(probe)
+	if _filter_jet_pos != Vector3.ZERO:
+		probe = _filter_jet_pos
+	return sample_flow(probe)
 
 
 func deposit_wake(pos: Vector3, vel: Vector3, body_size: float) -> void:
