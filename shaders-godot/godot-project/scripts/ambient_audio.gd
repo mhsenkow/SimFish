@@ -1351,6 +1351,25 @@ func _update_lead_increments(freq: float) -> void:
 		_lead_increments[i] = f * INV_SAMPLE_RATE
 
 
+const _CUE_WORDS: Dictionary = {
+	"birth": "A birth",
+	"spawn": "A new life",
+	"death": "A farewell",
+	"eat": "Feeding",
+	"startle": "A startle",
+	"plant": "New growth",
+	"courtship": "Courtship",
+}
+
+
+func _show_cue_twin(event_name: String) -> void:
+	if not _CUE_WORDS.has(event_name):
+		return
+	var host: Node = get_parent()
+	if host != null and host.has_method("show_sound_cue"):
+		host.show_sound_cue(String(_CUE_WORDS[event_name]))
+
+
 func _react_to_event(event_name: String, _species: String = "") -> void:
 	# Most reactions only make sense when the trance bed is live, but we still
 	# allow events to nudge phrase state so the visual moment lines up.
@@ -1881,6 +1900,7 @@ func _event_budget() -> bool:
 func play_aquarium_event(event_name: String, intensity: float = -1.0, species: String = "") -> void:
 	if not _events_enabled() or not _event_budget():
 		return
+	_show_cue_twin(event_name)
 	_react_to_event(event_name, species)
 	match event_name:
 		"birth":
@@ -3727,6 +3747,7 @@ func play_aquarium_event_extended(event_name: String, species: String = "",
 		intensity: float = -1.0, age01: float = -1.0, cause: String = "") -> void:
 	if not _events_enabled() or not _event_budget():
 		return
+	_show_cue_twin(event_name)
 	if event_name == "death":
 		# Age-coded death — young = higher minor7; old = tonic resolved.
 		# (We don't have age in the standard signature so route here when set.)

@@ -225,7 +225,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1963 [P2 S] Colour-blind remaps under each look.** From 0046 and 0493.
 - [ ] **1964 [P2 S] Contrast.** From 1709.
 - [ ] **1965 [P2 S] Font scale.** From 1717.
-- [ ] **1966 [P2 S] Sound alternatives.** Every sound cue with meaning has a visual twin.
+- [x] **1966 [P2 S] Sound alternatives.** Every sound cue with meaning has a visual twin.
 - [x] **1967 [P2 S] Hold alternatives.** Hold gestures have a toggle alternative.
 - [x] **1968 [P3 S] Calm mode.** One switch: reduced motion, no moments camera, fewer toasts.
 - [x] **1969 [P3 S] Readable looks.** A note in each look's description if it lowers legibility.

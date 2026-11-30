@@ -7244,6 +7244,35 @@ func _pulse_follow_thought_symbol() -> void:
 	tw.tween_property(_follow_thought_symbol, "modulate:a", 0.72, 0.55)
 
 
+var _sound_cue: Label = null
+var _sound_cue_tween: Tween = null
+
+
+func show_sound_cue(words: String) -> void:
+	if words == "":
+		return
+	if _sound_cue == null or not is_instance_valid(_sound_cue):
+		_sound_cue = Label.new()
+		_sound_cue.name = "SoundCue"
+		_sound_cue.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_sound_cue.z_index = PanelTheme.Z_STACK
+		PanelTheme.as_serif_italic(_sound_cue, PanelTheme.SIZE_BODY)
+		PanelTheme.paint_fg(_sound_cue, "title")
+		add_child(_sound_cue)
+	_sound_cue.text = words
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	_sound_cue.position = Vector2(vp.x * 0.5 - 80.0, vp.y * 0.62)
+	_sound_cue.modulate.a = 0.0
+	_sound_cue.visible = true
+	if _sound_cue_tween != null and _sound_cue_tween.is_valid():
+		_sound_cue_tween.kill()
+	var hold: float = 0.15 if AccessibilityRuntime.reduced_motion_enabled() else 0.9
+	_sound_cue_tween = create_tween()
+	_sound_cue_tween.tween_property(_sound_cue, "modulate:a", 1.0, 0.12)
+	_sound_cue_tween.tween_interval(hold)
+	_sound_cue_tween.tween_property(_sound_cue, "modulate:a", 0.0, 0.25)
+
+
 func _show_follow_thought_typewriter(speaker: Fish, speaker_name: String, text: String,
 		is_reply: bool = false) -> void:
 	if _follow_target != speaker or not is_instance_valid(speaker):
