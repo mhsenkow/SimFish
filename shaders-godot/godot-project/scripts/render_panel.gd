@@ -11,6 +11,7 @@ const _RenderLook := preload("res://scripts/render_look.gd")
 
 
 var _look_params_box: VBoxContainer
+var _look_preview: Control
 var _res_option: OptionButton
 var _film_option: OptionButton
 var _dither: HSlider
@@ -397,6 +398,8 @@ func _build_look_tab(parent: VBoxContainer) -> void:
 	var look_hint := PanelTheme.make_description()
 	look_hint.text = "Pixel is the default. Watercolor paints the tank as pigment on paper."
 	parent.add_child(look_hint)
+	_look_preview = PanelTheme.make_living_preview(_look_accent(), 1.1, 72.0)
+	parent.add_child(_look_preview)
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 8)
 	row.add_theme_constant_override("v_separation", 8)
@@ -418,6 +421,32 @@ func _build_look_tab(parent: VBoxContainer) -> void:
 	_look_params_box.add_theme_constant_override("separation", 6)
 	parent.add_child(_look_params_box)
 	_rebuild_look_params()
+
+
+func _look_accent() -> Color:
+	match _RenderLook.resolve_id(String(TankConfig.render_look)):
+		"watercolor":
+			return Color(0.45, 0.62, 0.78)
+		"ink":
+			return Color(0.22, 0.24, 0.28)
+		"gouache":
+			return Color(0.72, 0.46, 0.34)
+		"woodblock":
+			return Color(0.62, 0.24, 0.18)
+		"stained_glass":
+			return Color(0.28, 0.55, 0.78)
+		"pastel":
+			return Color(0.74, 0.62, 0.78)
+		"storybook":
+			return Color(0.78, 0.55, 0.28)
+		"cyanotype":
+			return Color(0.22, 0.38, 0.68)
+		"lantern":
+			return Color(0.88, 0.62, 0.28)
+		"oil":
+			return Color(0.48, 0.38, 0.28)
+		_:
+			return Color(0.36, 0.68, 0.46)
 
 
 func _crt_mode_blurb(mode: int) -> String:
@@ -498,6 +527,7 @@ func _roll_surprise_look() -> void:
 func _on_look_selected(id: String) -> void:
 	_RenderLook.apply(TankConfig, id)
 	_RenderLook.apply_paired_stock(TankConfig, id)
+	PanelTheme.retint_living_preview(_look_preview, _look_accent())
 	_rebuild_look_params()
 	_sync_pixel_only_controls()
 

@@ -146,6 +146,8 @@ var _light_btn: Button = null
 var _light_panel: PanelContainer = null
 # Top-of-panel preset picker. "custom" means "user is on their own".
 var _light_preset_option: OptionButton = null
+var _light_preview: Control = null
+var _water_preview: Control = null
 # --- Global section (drives the postprocess tint, sun, room) ---
 var _light_master_check: CheckBox = null
 var _light_day_cycle_check: CheckBox = null
@@ -13466,6 +13468,8 @@ func _ensure_light_panel() -> void:
 	vbox.add_theme_constant_override("separation", 8)
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(vbox)
+	_light_preview = PanelTheme.make_living_preview(_light_preview_accent(), 3.2, 72.0)
+	vbox.add_child(_light_preview)
 	# Stash so _position_light_panel can resize it to fit the viewport.
 
 	# ---- Global section ----
@@ -13546,6 +13550,8 @@ func _ensure_light_panel() -> void:
 	_attach_reset(_light_biolum_slider, "biolum_multiplier")
 
 	_add_light_section(vbox, tr("Water"))
+	_water_preview = PanelTheme.make_living_preview(_water_preview_accent(), 4.6, 72.0)
+	vbox.add_child(_water_preview)
 	var water_row := HFlowContainer.new()
 	water_row.add_theme_constant_override("h_separation", 6)
 	water_row.add_theme_constant_override("v_separation", 6)
@@ -14075,6 +14081,28 @@ func _on_light_tint_swatch(tint: Color) -> void:
 	if cfg == null:
 		return
 	cfg.light_tint_rgb = tint
+	PanelTheme.retint_living_preview(_light_preview, tint)
+
+
+func _light_preview_accent() -> Color:
+	var cfg := _cfg()
+	if cfg == null:
+		return Color(0.85, 0.72, 0.42)
+	var warmth := clampf(float(cfg.get("global_warmth")), 0.0, 1.0)
+	return Color(0.55, 0.72, 0.88).lerp(Color(0.95, 0.58, 0.28), warmth)
+
+
+func _water_preview_accent() -> Color:
+	var cfg := _cfg()
+	if cfg == null:
+		return Color(0.28, 0.62, 0.62)
+	var id := String(cfg.get("water_preset"))
+	if id == "custom":
+		return cfg_water_color("water_shallow")
+	if WorldAtmosphere.WATER_PRESETS.has(id):
+		var spec: Dictionary = WorldAtmosphere.WATER_PRESETS[id]
+		return spec.get("swatch", Color(0.28, 0.62, 0.62)) as Color
+	return Color(0.28, 0.62, 0.62)
 
 
 func _add_light_section(parent: Node, label_text: String) -> void:
@@ -14520,6 +14548,7 @@ func _on_global_warmth_changed(v: float) -> void:
 		cfg.global_warmth = v
 	if is_instance_valid(_light_global_warmth_value):
 		_light_global_warmth_value.text = "%d K" % _warmth_kelvin(v)
+	PanelTheme.retint_living_preview(_light_preview, _light_preview_accent())
 	_light_mark_custom()
 
 
@@ -14802,6 +14831,7 @@ func _on_custom_water(color: Color, key: String) -> void:
 		return
 	cfg.set(key, color)
 	cfg.set("water_preset", "custom")
+	PanelTheme.retint_living_preview(_water_preview, color)
 	_apply_render_config()
 
 
@@ -14814,6 +14844,7 @@ func _on_water_preset(id: String) -> void:
 		cfg.save_to_disk()
 	if world != null and world.has_method("flush_chemistry_visuals"):
 		world.flush_chemistry_visuals()
+	PanelTheme.retint_living_preview(_water_preview, _water_preview_accent())
 
 
 func _on_biolum_changed(v: float) -> void:

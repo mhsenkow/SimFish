@@ -176,7 +176,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1726 [P2 S] Dropdowns.** `add_dropdown_row` popups match panel chrome.
 - [ ] **1727 [P2 S] Footer.** `make_panel_footer` with primary action right-aligned.
 - [x] **1728 [P3 S] Scroll edges.** `list_edge_fade.gdshader` fades list tops and bottoms.
-- [ ] **1729 [P3 S] Living preview.** `make_living_preview` used in the Look, Light and Water sections so changes preview in the panel.
+- [x] **1729 [P3 S] Living preview.** `make_living_preview` used in the Look, Light and Water sections so changes preview in the panel.
 - [x] **1730 [P3 S] Modal scrim.** `MODAL_SCRIM` blurs and darkens the tank behind modals.
 
 ### 18.4 HUD

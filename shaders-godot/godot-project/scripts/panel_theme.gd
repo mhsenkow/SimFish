@@ -1271,6 +1271,22 @@ static func make_living_preview(accent: Color, preview_seed: float, height: floa
 	return frame
 
 
+static func retint_living_preview(frame: Control, accent: Color) -> void:
+	if frame == null or frame.get_child_count() < 1:
+		return
+	var water := frame.get_child(0) as CanvasItem
+	if water == null:
+		return
+	var mat := water.material as ShaderMaterial
+	if mat == null:
+		return
+	var top: Color = accent.lerp(Color(0.18, 0.38, 0.46), 0.55)
+	var bottom: Color = Color(0.04, 0.08, 0.12).lerp(accent, 0.18)
+	mat.set_shader_parameter("top_color", top)
+	mat.set_shader_parameter("bottom_color", bottom)
+	mat.set_shader_parameter("fish_color", accent)
+
+
 static func make_shot_preview(tex: Texture2D, height: float = 120.0) -> TextureRect:
 	var shot := TextureRect.new()
 	shot.name = "QuitShot"
