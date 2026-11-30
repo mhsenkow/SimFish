@@ -1,8 +1,9 @@
 class_name PigmentField
 extends Node
 
-# Ping-pong pigment buffer (BEAUTY_2000 #0211–#0214). Cosmetic only: nothing
-# here is saved. The two viewports trade the read and write role each step.
+# Ping-pong pigment buffer (BEAUTY_2000 #0211–#0218). Cosmetic only.
+# Do not add pigment to save data. The two viewports trade the read and write
+# role each step.
 
 const WIDTH := 256
 const HEIGHT := 144
