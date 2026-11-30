@@ -5830,7 +5830,7 @@ func _hatch(e: FishEgg) -> void:
 	_note_first_birth(fry)
 	if not _logged_first_hatch:
 		_logged_first_hatch = true
-		log_story_event("First fry hatched — a baby %s entered the tank." % e.species)
+		log_story_event("First fry hatched — a baby %s entered the tank." % e.species, false, String(fry.id))
 
 
 # Helper - look up the audio node and emit a specific musical event.
@@ -7198,7 +7198,7 @@ var _logged_first_death: bool = false
 var _logged_first_cyano: bool = false
 
 
-func log_story_event(text: String, skip_notification: bool = false) -> void:
+func log_story_event(text: String, skip_notification: bool = false, subject_id: String = "") -> void:
 	var entry: Dictionary = {
 		"t": elapsed_runtime_s,
 		"tank_age_s": tank_age_s,
@@ -7206,6 +7206,7 @@ func log_story_event(text: String, skip_notification: bool = false) -> void:
 		"day_phase": day_phase,
 		"text": text,
 		"skip_notification": skip_notification,
+		"subject_id": subject_id,
 	}
 	_StoryChronicleBufferScript.append(entry)
 	_maybe_guardian_journal_from_story(text)

@@ -7,6 +7,7 @@ uniform vec4 top_color : source_color = vec4(0.16, 0.34, 0.42, 1.0);
 uniform vec4 bottom_color : source_color = vec4(0.05, 0.10, 0.16, 1.0);
 uniform vec4 fish_color : source_color = vec4(0.85, 0.62, 0.30, 1.0);
 uniform float seed = 0.0;
+uniform float shimmer_speed = 1.0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -16,7 +17,7 @@ void fragment() {
 	vec2 uv = UV;
 	// Depth gradient.
 	vec3 col = mix(top_color.rgb, bottom_color.rgb, smoothstep(0.0, 1.0, uv.y));
-	float t = TIME * 0.6 + seed * 7.0;
+	float t = TIME * 0.6 * max(shimmer_speed, 0.0) + seed * 7.0;
 
 	// Caustic shimmer (cheap sine web) brighter near the top.
 	float c = sin(uv.x * 18.0 + t) * cos(uv.y * 14.0 - t * 0.8)

@@ -299,6 +299,7 @@ func _refresh() -> void:
 		var slot: int = int(entry["slot"])
 		_listed_slots.append(slot)
 		_grid.add_child(_make_card(entry))
+	_stagger_cards()
 	_prune_stale_selection()
 	_sync_select_all_checkbox()
 	_update_bulk_delete_ui()
@@ -508,7 +509,7 @@ func _make_card(entry: Dictionary) -> Control:
 	actions.add_child(dup_btn)
 	actions.add_child(del_btn)
 	vb.add_child(actions)
-
+	card.set_meta("hovered", false)
 	return card
 
 
@@ -901,6 +902,74 @@ func _finish_new_tank(scenario: Dictionary, guided: bool = false) -> void:
 	cfg.save_to_disk()
 	_show_toast("Saved '%s'" % tank_name)
 	_transition_to_main()
+
+
+func _process(_dt: float) -> void:
+	if _grid == null:
+		return
+	for child in _grid.get_children():
+		if child is Control:
+			_sync_card_hover(child as Control)
+
+
+func _sync_card_hover(card: Control) -> void:
+	var inside: bool = card.get_global_rect().has_point(card.get_global_mouse_position())
+	var was: bool = bool(card.get_meta("hovered", false))
+	if inside == was:
+		return
+	card.set_meta("hovered", inside)
+	_apply_card_hover(card, inside)
+
+
+func _apply_card_hover(card: Control, on: bool) -> void:
+	var rest_y: float = float(card.get_meta("rest_y", card.position.y))
+	if on:
+		rest_y = card.position.y
+		card.set_meta("rest_y", rest_y)
+	var goal_y: float = rest_y - 2.0 if on else rest_y
+	var bright := Color(1.08, 1.08, 1.06, card.modulate.a) if on else Color(1, 1, 1, card.modulate.a)
+	var shimmer: ShaderMaterial = _card_shimmer(card)
+	if shimmer != null:
+		shimmer.set_shader_parameter("shimmer_speed", 1.65 if on else 1.0)
+	if AccessibilityRuntime.reduced_motion_enabled():
+		card.position.y = goal_y
+		card.modulate = bright
+		return
+	var tw := card.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(card, "position:y", goal_y, 0.12)
+	tw.tween_property(card, "modulate", bright, 0.12)
+
+
+func _card_shimmer(node: Node) -> ShaderMaterial:
+	if node is CanvasItem:
+		var mat: Material = (node as CanvasItem).material
+		if mat is ShaderMaterial:
+			var shader_mat: ShaderMaterial = mat as ShaderMaterial
+			var sh: Shader = shader_mat.shader
+			if sh != null and sh.resource_path.ends_with("tank_preview.gdshader"):
+				return shader_mat
+	for child in node.get_children():
+		var hit: ShaderMaterial = _card_shimmer(child)
+		if hit != null:
+			return hit
+	return null
+
+
+func _stagger_cards() -> void:
+	if AccessibilityRuntime.reduced_motion_enabled():
+		return
+	var step: int = 0
+	for child in _grid.get_children():
+		if not (child is Control):
+			continue
+		var card: Control = child as Control
+		var delay: float = float(step) * 0.04
+		step += 1
+		card.modulate.a = 0.0
+		var tw := card.create_tween()
+		tw.tween_interval(delay)
+		tw.tween_property(card, "modulate:a", 1.0, 0.22)
 
 
 func _fade_in_menu() -> void:

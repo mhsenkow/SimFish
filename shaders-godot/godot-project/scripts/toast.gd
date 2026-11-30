@@ -62,6 +62,7 @@ var _remaining: float = 0.0
 var _hovered: bool = false
 var _dismissing: bool = false
 var _action: Callable = Callable()
+var _focus: Callable = Callable()
 # Kept so callers can stream text into a live toast (the guardian recap does)
 # without walking the node tree by assumed child index.
 var _body_label: Label = null
@@ -86,6 +87,7 @@ func _configure(cfg: Dictionary) -> void:
 	var body: String = String(cfg.get("body", ""))
 	var icon: String = String(cfg.get("icon", ""))
 	_action = cfg.get("action", Callable())
+	_focus = cfg.get("focus", Callable())
 	var kind: String = String(cfg.get("kind", ""))
 	dwell = float(cfg.get("dwell", dwell_for(title + body)))
 	# A critical message should not vanish quickly. A story lingers longer.
@@ -226,6 +228,8 @@ func _process(delta: float) -> void:
 func _gui_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		if _focus.is_valid():
+			_focus.call()
 		dismiss()
 		accept_event()
 

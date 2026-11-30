@@ -11904,12 +11904,18 @@ func _spawn_notification_toast(notif: Dictionary) -> void:
 	_notification_toast_active += 1
 	var kind: String = String(notif.get("kind", "system"))
 	var severity: String = String(notif.get("severity", NOTIF_SEVERITY_INFO))
+	var toast_meta: Dictionary = notif.get("meta", {})
+	var subject_id: String = String(toast_meta.get("subject_id", ""))
+	var focus_toast := Callable()
+	if subject_id != "":
+		focus_toast = _focus_toast_subject.bind(subject_id)
 	var t: Toast = ToastStack.present(_notifications_toast_layer, {
 		"title": String(notif.get("title", "")),
 		"body": String(notif.get("body", "")),
 		"icon": _kind_icon(kind),
 		"level": Toast.level_for_severity(severity, kind),
 		"kind": kind,
+		"focus": focus_toast,
 	})
 	if t == null:
 		_notification_toast_active = maxi(0, _notification_toast_active - 1)
@@ -11937,14 +11943,25 @@ func _collect_story_notifications() -> void:
 		if text == "" or bool(e.get("skip_notification", false)):
 			continue
 		var info: Dictionary = _classify_story_notification(text)
+		var story_meta: Dictionary = {}
+		var story_subject: String = String(e.get("subject_id", ""))
+		if story_subject != "":
+			story_meta["subject_id"] = story_subject
 		_push_notification(
 			String(info.get("kind", "milestone")),
 			String(info.get("severity", NOTIF_SEVERITY_INFO)),
 			String(info.get("title", "Tank event")),
 			text,
-			bool(info.get("toast", false))
+			bool(info.get("toast", false)),
+			story_meta
 		)
 	_notification_story_idx = events.size()
+
+
+func _focus_toast_subject(subject_id: String) -> void:
+	var fish: Fish = _fish_by_id(subject_id)
+	if fish != null and is_instance_valid(fish):
+		follow_creature(fish, FollowMode.CINEMATIC)
 
 
 func _classify_story_notification(text: String) -> Dictionary:
