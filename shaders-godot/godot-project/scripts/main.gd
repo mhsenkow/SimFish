@@ -2196,6 +2196,92 @@ func _apply_finish_pass(look_id: String) -> void:
 	display.material = mat
 	var win := get_viewport().get_visible_rect().size
 	_set_post_uniform(mat, &"display_resolution", win)
+	_sync_photo_stamps()
+
+
+func _photo_glyph_index(ch: String) -> float:
+	if ch.length() != 1:
+		return -1.0
+	var code := ch.unicode_at(0)
+	if code >= 65 and code <= 90:
+		return float(code - 65)
+	return -1.0
+
+
+func _active_tank_label() -> String:
+	var slot_saves := get_node_or_null("/root/TankSaves")
+	if slot_saves == null or not slot_saves.has_method("get_tank_meta"):
+		return "Tank"
+	var meta: Dictionary = slot_saves.get_tank_meta(int(slot_saves.active_slot))
+	var label := String(meta.get("name", "Tank")).strip_edges()
+	return label if not label.is_empty() else "Tank"
+
+
+func _tank_initials(label: String) -> String:
+	var upper := label.to_upper()
+	var letters := ""
+	for part in upper.split(" ", false):
+		var word := String(part)
+		for i in word.length():
+			var ch := word.substr(i, 1)
+			if _photo_glyph_index(ch) >= 0.0:
+				letters += ch
+				break
+		if letters.length() >= 2:
+			break
+	if letters.length() < 2:
+		letters = ""
+		for i in upper.length():
+			var ch2 := upper.substr(i, 1)
+			if _photo_glyph_index(ch2) >= 0.0:
+				letters += ch2
+			if letters.length() >= 2:
+				break
+	if letters.is_empty():
+		return "WL"
+	if letters.length() == 1:
+		return letters + "L"
+	return letters.substr(0, 2)
+
+
+func _sync_photo_stamps() -> void:
+	var cfg := _cfg()
+	var look_id := "pixel"
+	if cfg != null:
+		look_id = _RenderLook.resolve_id(String(cfg.get("render_look")))
+	var mat: ShaderMaterial = _finish_materials.get(look_id) as ShaderMaterial
+	if mat == null:
+		return
+	var label := _active_tank_label()
+	var initials := _tank_initials(label)
+	var seal_on := _photo_framing and look_id == "ink"
+	var title_on := _photo_framing and look_id == "woodblock"
+	_set_post_uniform(mat, &"stamp_seal", 1.0 if seal_on else 0.0)
+	_set_post_uniform(mat, &"seal_a", _photo_glyph_index(initials.substr(0, 1)))
+	_set_post_uniform(mat, &"seal_b", _photo_glyph_index(initials.substr(1, 1)))
+	var glyphs: PackedFloat32Array = PackedFloat32Array()
+	glyphs.resize(8)
+	var count := 0
+	var upper := label.to_upper()
+	for i in upper.length():
+		if count >= 8:
+			break
+		var ch := upper.substr(i, 1)
+		if ch == " ":
+			glyphs[count] = -1.0
+			count += 1
+			continue
+		var glyph := _photo_glyph_index(ch)
+		if glyph < 0.0:
+			continue
+		glyphs[count] = glyph
+		count += 1
+	for i in range(count, 8):
+		glyphs[i] = -1.0
+	_set_post_uniform(mat, &"stamp_title", 1.0 if title_on else 0.0)
+	_set_post_uniform(mat, &"title_len", float(count))
+	_set_post_uniform(mat, &"title_a", Vector4(glyphs[0], glyphs[1], glyphs[2], glyphs[3]))
+	_set_post_uniform(mat, &"title_b", Vector4(glyphs[4], glyphs[5], glyphs[6], glyphs[7]))
 
 
 func _advance_look_time() -> void:
@@ -14584,6 +14670,7 @@ func _enter_photo_mode() -> void:
 	_layout_photo_chrome()
 	_set_photo_chrome(true)
 	_sync_day_clock()
+	_sync_photo_stamps()
 
 
 func _photo_lens_toggle(param: StringName, amount: float) -> void:
@@ -14607,6 +14694,7 @@ func _exit_photo_mode() -> void:
 	_set_post_uniform(_quantize_material(), &"photo_marks", 0.0)
 	_set_post_uniform(_quantize_material(), &"tilt_shift", 0.0)
 	_set_post_uniform(_quantize_material(), &"photo_fringe", 0.0)
+	_sync_photo_stamps()
 	if world != null:
 		var room_back: Node = world.get_node_or_null("RoomEnvironment")
 		if room_back is Node3D:

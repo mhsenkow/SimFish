@@ -17,7 +17,7 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 - [x] **0405 [P2 S] Ink bleed from the pigment field.** Composite `pigment_tex` luma as pale grey wash so fish wakes read as ink in water.
 - [x] **0406 [P2 S] Plants as single strokes.** Raise the plant wash radius and posterize to two tones so a leaf is one stroke with a dark tip.
 - [x] **0407 [P2 S] Mist at distance.** Fade far hardscape toward paper using the room weight and luma so the scene has three depth planes.
-- [ ] **0408 [P3 S] Seal mark.** In photo mode, stamp a small red square seal with the tank's initials in the lower right, drawn in the finish pass.
+- [x] **0408 [P3 S] Seal mark.** In photo mode, stamp a small red square seal with the tank's initials in the lower right, drawn in the finish pass.
 - [x] **0409 [P3 S] Night is inverted.** At night, optional `ink_night_invert` paints pale ink on dark indigo paper.
 - [ ] **0410 [P3 S] Style rule and baseline.** Add an "Ink" rule block to the style guide (five greys, one accent, most of the sheet empty) and a baseline row.
 
@@ -43,7 +43,7 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 - [x] **0425 [P2 S] Water lines.** Draw the current as thin parallel curved lines following `flow_screen_tex` direction, spaced 10 px, in the water region.
 - [x] **0426 [P2 S] Wave claws at the surface.** Where surface ripple slope is high, add small white hooked shapes along the waterline.
 - [x] **0427 [P2 S] Fish with scale pattern.** In the fauna region, overlay a small repeating scallop pattern at low contrast aligned to the screen.
-- [ ] **0428 [P3 S] Title cartouche.** Photo mode: a vertical cartouche with the tank name in the upper right.
+- [x] **0428 [P3 S] Title cartouche.** Photo mode: a vertical cartouche with the tank name in the upper right.
 - [x] **0429 [P3 S] Aged paper.** Optional foxing spots and a slight yellowing toward the edges.
 - [ ] **0430 [P3 S] Style rule and baseline.**
 

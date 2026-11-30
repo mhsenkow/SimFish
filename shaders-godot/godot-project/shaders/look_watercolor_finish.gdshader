@@ -5,6 +5,7 @@ render_mode unshaded;
 
 #include "res://shaders/look_common.gdshaderinc"
 #include "res://shaders/paper.gdshaderinc"
+#include "res://shaders/look_stamp.gdshaderinc"
 
 uniform vec2 display_resolution = vec2(1280.0, 720.0);
 uniform float paper_strength : hint_range(0.0, 0.2) = 0.06;
@@ -53,5 +54,6 @@ void fragment() {
 	float margin = min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y));
 	float torn = smoothstep(0.0, 0.045, margin + (h - 0.5) * 0.02);
 	col = mix(col, paper_tint, (1.0 - torn) * deckle);
+	col = stamp_marks(col, FRAGCOORD.xy, display_resolution);
 	COLOR = vec4(max(col, vec3(0.0)), 1.0);
 }
