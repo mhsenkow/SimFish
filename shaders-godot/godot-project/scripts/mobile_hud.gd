@@ -70,7 +70,9 @@ func _on_viewport_resized() -> void:
 		var btn_size: Vector2 = _btn_size()
 		var fs: int = _font_size()
 		for btn in _all_buttons():
-			if btn.text.contains(" "):
+			if btn.has_meta("segment_edge"):
+				btn.custom_minimum_size = _segment_size()
+			elif btn.text.contains(" "):
 				btn.custom_minimum_size = Vector2(maxf(btn_size.x, 76.0), btn_size.y)
 				btn.add_theme_font_size_override("font_size", 15)
 			else:
@@ -307,17 +309,25 @@ func _apply_layout() -> void:
 	if _build_row != null:
 		var build_min: Vector2 = _build_row.get_combined_minimum_size()
 		var build_w: float = maxf(build_min.x, btn_size.x * 7.0 + 28.0)
-		var left_clear: float = safe.position.x + 304.0
-		var max_left: float = maxf(safe.position.x + 12.0, _action_container.offset_left - build_w - 12.0)
-		var build_left: float = minf(left_clear, max_left)
 		_build_row.anchor_left = 0.0
 		_build_row.anchor_top = 0.0
 		_build_row.anchor_right = 0.0
 		_build_row.anchor_bottom = 0.0
-		_build_row.offset_left = build_left
-		_build_row.offset_top = bottom_y - btn_size.y
-		_build_row.offset_right = build_left + build_w
-		_build_row.offset_bottom = bottom_y
+		if _is_mobile:
+			# One thumb: the build tools sit just above the action cluster.
+			var stacked_w: float = minf(build_w, right_x - safe.position.x - 12.0)
+			_build_row.offset_right = right_x
+			_build_row.offset_left = right_x - stacked_w
+			_build_row.offset_bottom = _action_container.offset_top - 8.0
+			_build_row.offset_top = _build_row.offset_bottom - btn_size.y
+		else:
+			var left_clear: float = safe.position.x + 304.0
+			var max_left: float = maxf(safe.position.x + 12.0, _action_container.offset_left - build_w - 12.0)
+			var build_left: float = minf(left_clear, max_left)
+			_build_row.offset_left = build_left
+			_build_row.offset_top = bottom_y - btn_size.y
+			_build_row.offset_right = build_left + build_w
+			_build_row.offset_bottom = bottom_y
 
 
 func _make_btn(label: String, color: Color, icon_id: String = "") -> Button:
@@ -361,10 +371,14 @@ func _style_segment(btn: Button, edge: String, active: bool) -> void:
 	btn.add_theme_stylebox_override("pressed", _segment_box(edge, PanelTheme.PRIMARY_BG))
 	btn.add_theme_stylebox_override("focus", _segment_box(edge, bg))
 	btn.add_theme_color_override("font_color", PanelTheme.PRIMARY_FG if active else PanelTheme.LABEL_FG)
-	var seg_h := 30.0
-	if _is_mobile:
-		seg_h = maxf(seg_h, _btn_size().y)
-	btn.custom_minimum_size = Vector2(44, seg_h)
+	btn.custom_minimum_size = _segment_size()
+
+
+func _segment_size() -> Vector2:
+	if not _is_mobile:
+		return Vector2(44, 30)
+	var edge := PanelTheme.touch_size(get_viewport(), 44.0)
+	return Vector2(edge, edge)
 
 
 func _segment_box(edge: String, bg: Color) -> StyleBoxFlat:
