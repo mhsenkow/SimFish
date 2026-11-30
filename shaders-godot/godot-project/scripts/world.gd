@@ -1253,9 +1253,26 @@ func _process(dt: float) -> void:
 			if String(sim.aeration_fixture) == "filter":
 				wave_amp += flow * 0.014
 			_water_material_ref.set_shader_parameter("wave_amplitude", wave_amp)
+			var night := float(_cached_lighting.get("deep_night", 0.0))
+			var lights_on := bool(_cached_lighting.get("tank_lights_on", true))
+			_water_material_ref.set_shader_parameter("wave_speed",
+				WorldAtmosphere.surface_wave_speed(lights_on, night))
 			var glint_w: float = maxf(TANK_HALF_W * 1.35, 4.0)
-			_water_material_ref.set_shader_parameter("fixture_glint_center", 0.0)
+			var glint_x := 0.0
+			var cam := _find_tank_camera()
+			if cam != null:
+				glint_x = sin(cam.global_rotation.y) * TANK_HALF_W * 0.65
+			_water_material_ref.set_shader_parameter("fixture_glint_center", glint_x)
 			_water_material_ref.set_shader_parameter("fixture_glint_width", glint_w)
+			var outlet := Vector2(999.0, 999.0)
+			var outflow := 0.0
+			var outlet_v: Variant = _flow_equipment.get("outlet", null)
+			if outlet_v is Vector3:
+				var spout: Vector3 = outlet_v
+				outlet = Vector2(spout.x, spout.z)
+				outflow = 1.0
+			_water_material_ref.set_shader_parameter("outflow_xz", outlet)
+			_water_material_ref.set_shader_parameter("outflow_gain", outflow)
 		if _room_floor_caustic_mat != null:
 			var floor_i: float = maxf(0.0, _last_caustic_intensity)
 			if cfg2 != null and not cfg2.light_caustics:

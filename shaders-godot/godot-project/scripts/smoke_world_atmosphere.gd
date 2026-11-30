@@ -51,4 +51,8 @@ func _init() -> void:
 	var water_src := FileAccess.get_file_as_string("res://shaders/water.gdshader")
 	suite.check(water_src.contains("1.0 - depth_used * 0.72") and water_src.contains("1.0 - depth_used * 0.32"),
 		"depth absorption drops red before green")
+	suite.approx(WorldAtmosphere.surface_wave_speed(true, 1.0), 0.85, "a lit night keeps the day wave speed")
+	suite.approx(WorldAtmosphere.surface_wave_speed(false, 0.8), 0.595, "lights-off night slows the waves by 30 percent")
+	suite.check(water_src.contains("outflow_gain") and water_src.contains("w_flow"),
+		"the surface has a flow train and a local outflow")
 	quit(suite.finish())

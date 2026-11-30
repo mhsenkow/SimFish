@@ -36,15 +36,15 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 
 ### 7.3 The surface seen from the side
 
-- [ ] **0621 [P1 S] Meniscus line.** A bright 1-px line where the water meets the front glass, with a darker line just below. Check it survives the pixel quantize at 512×288.
+- [x] **0621 [P1 S] Meniscus line.** A bright 1-px line where the water meets the front glass, with a darker line just below. Check it survives the pixel quantize at 512×288.
 - [ ] **0622 [P2 S] Surface band thickness.** The visible underside band of the surface is at least 2 internal px at the default camera; scale with `camera_radius`.
-- [ ] **0623 [P2 S] Wave trains.** `wave_amplitude` and `wave2_amplitude` run at different directions; add a third low-amplitude train driven by flow speed at the surface (`iaq_flow_at`).
-- [ ] **0624 [P2 S] Outflow agitation.** The surface lifts and roughens locally above the filter outflow position, not uniformly.
-- [ ] **0625 [P2 S] Calm at night.** Lower `wave_speed` by 30% at night when the fixture is off.
-- [ ] **0626 [P2 S] Fixture glint.** `fixture_glint_center` and `fixture_glint_width` draw the light's reflection on the surface; it should move with camera yaw.
+- [x] **0623 [P2 S] Wave trains.** `wave_amplitude` and `wave2_amplitude` run at different directions; add a third low-amplitude train driven by flow speed at the surface (`iaq_flow_at`).
+- [x] **0624 [P2 S] Outflow agitation.** The surface lifts and roughens locally above the filter outflow position, not uniformly.
+- [x] **0625 [P2 S] Calm at night.** Lower `wave_speed` by 30% at night when the fixture is off.
+- [x] **0626 [P2 S] Fixture glint.** `fixture_glint_center` and `fixture_glint_width` draw the light's reflection on the surface; it should move with camera yaw.
 - [ ] **0627 [P3 S] Surface specular sparkle.** `surface_spec_gain` flickers single bright pixels at wave crests; limit to about 6 visible at once.
 - [ ] **0628 [P3 S] Evaporation line.** A faint dry mineral line on the glass just above the current waterline when the level has dropped (`scum_line`).
-- [ ] **0629 [P3 S] Floaters dent the surface.** `floater_pts` already reach the shader; add a small downward dimple and darker ring around each.
+- [x] **0629 [P3 S] Floaters dent the surface.** `floater_pts` already reach the shader; add a small downward dimple and darker ring around each.
 - [ ] **0630 [P3 S] Open-top vs lidded.** With a lid, lower `surface_reflection` of the room sky and add faint condensation above the waterline.
 
 ### 7.4 The surface seen from above

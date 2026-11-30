@@ -252,6 +252,13 @@ static func apply_water_shader(mat: ShaderMaterial, column: Dictionary,
 	mat.set_shader_parameter("ice_lens", clampf(ice_lens, 0.0, 1.0))
 
 
+static func surface_wave_speed(lights_on: bool, deep_night: float) -> float:
+	var speed := 0.85
+	if not lights_on and deep_night > 0.55:
+		speed *= 0.7
+	return speed
+
+
 static func water_preset(cfg: Node) -> Dictionary:
 	if cfg == null:
 		return {}

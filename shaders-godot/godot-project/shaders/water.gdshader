@@ -95,6 +95,8 @@ uniform vec4 pond_dimple_points[12];
 // Specular glint band — tracks fixture position along tank width (#52).
 uniform float fixture_glint_center : hint_range(-24.0, 24.0) = 0.0;
 uniform float fixture_glint_width : hint_range(0.5, 16.0) = 7.0;
+uniform vec2 outflow_xz = vec2(999.0, 999.0);
+uniform float outflow_gain : hint_range(0.0, 1.0) = 0.0;
 uniform float tank_half_depth : hint_range(1.0, 24.0) = 4.0;
 uniform float tank_half_width : hint_range(1.0, 24.0) = 4.0;
 uniform float flow_distortion : hint_range(0.0, 1.0) = 0.0;
@@ -338,6 +340,31 @@ void vertex() {
 		surface_lift = (wave_amplitude * (w1 * 0.52 + w2 * 0.33)
 			+ wave2_amplitude * w3
 			+ pond_wind * wave_amplitude * 0.35 * wind_w) * calm_waves * wake_amp;
+		vec2 fdir = su.xz;
+		float flen = length(fdir);
+		vec2 faxis = vec2(0.83, 0.56);
+		if (flen > 0.02) {
+			faxis = fdir / flen;
+		}
+		float w_flow = sin(dot(wp.xz, faxis) * wave_scale * 0.7 + TIME * wave_speed * (0.35 + flen));
+		surface_lift += wave_amplitude * 0.14 * w_flow * clamp(flen * 3.0, 0.0, 1.0);
+		vec2 od = wp.xz - outflow_xz;
+		float near_out = exp(-dot(od, od) * 1.8) * outflow_gain;
+		surface_lift += (wave_amplitude * 1.4 + sin(TIME * wave_speed * 3.0 + wp.x * 4.0) * 0.012) * near_out;
+		if (floater_count > 0) {
+			for (int fi = 0; fi < 32; fi++) {
+				if (fi >= floater_count) {
+					break;
+				}
+				vec4 ff = floater_pts[fi];
+				if (ff.w < 0.5) {
+					continue;
+				}
+				vec2 fd = wp.xz - ff.xy;
+				float fr = max(ff.z, 0.05);
+				surface_lift -= exp(-dot(fd, fd) / (fr * fr)) * 0.012;
+			}
+		}
 		for (int i = 0; i < 12; i++) {
 			vec4 pt = pond_dimple_points[i];
 			if (pt.w < 0.01) {
@@ -657,6 +684,15 @@ void fragment() {
 	// Meniscus bright ring — day side brighter than the water below (#46).
 	col += vec3(1.0, 1.0, 0.98) * meniscus * max(0.0, n.y - 0.50) * 0.18;
 	col = mix(col, col * vec3(1.08, 1.06, 1.02), near_surface * surface * 0.22);
+	float front = smoothstep(tank_half_depth * 0.45, tank_half_depth * 0.9, world_pos.z);
+	float bright_line = (1.0 - smoothstep(0.0, 0.035, abs(world_pos.y - water_surface_y))) * vertical * front;
+	float dark_line = (1.0 - smoothstep(0.0, 0.04, abs(world_pos.y - (water_surface_y - 0.07)))) * vertical * front;
+	col += vec3(0.96, 0.98, 1.0) * bright_line * 0.42;
+	col *= 1.0 - dark_line * (1.0 - bright_line) * 0.28;
+	if (floater_count > 0 && surface > 0.2) {
+		vec2 dent = floater_cover(world_pos.xz);
+		col *= 1.0 - dent.y * 0.18;
+	}
 	// Film and trapped bubbles seen from ABOVE (alive pass): the same still-
 	// water clustering as the underside - a dull protein sheen and bright
 	// bead-sized bubbles in the rings round floaters and along the glass,
