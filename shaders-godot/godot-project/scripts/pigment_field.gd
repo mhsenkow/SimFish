@@ -37,6 +37,10 @@ var _current_view_proj: Projection = Projection.IDENTITY
 var _plane_point: Vector3 = Vector3.ZERO
 var _plane_normal: Vector3 = Vector3(0, 0, 1)
 var _cam_pos: Vector3 = Vector3.ZERO
+var _have_orbit: bool = false
+var _orbit_yaw: float = 0.0
+var _orbit_pitch: float = 0.0
+var _orbit_rate: float = 0.0
 
 
 func _ready() -> void:
@@ -149,6 +153,25 @@ func note_camera(cam: Camera3D, plane_point: Vector3) -> void:
 		toward = -cam.global_transform.basis.z
 	_plane_normal = toward.normalized()
 	_cam_pos = cam.global_position
+	_note_orbit(cam)
+
+
+func orbit_rate() -> float:
+	return _orbit_rate
+
+
+func _note_orbit(cam: Camera3D) -> void:
+	var forward := -cam.global_transform.basis.z
+	var yaw := atan2(forward.x, forward.z)
+	var pitch := asin(clampf(forward.y, -1.0, 1.0))
+	if _have_orbit:
+		var dyaw := wrapf(yaw - _orbit_yaw, -PI, PI)
+		var dpitch := pitch - _orbit_pitch
+		_orbit_rate += sqrt(dyaw * dyaw + dpitch * dpitch)
+	else:
+		_have_orbit = true
+	_orbit_yaw = yaw
+	_orbit_pitch = pitch
 
 
 func reproject_uv(uv: Vector2) -> Vector2:
@@ -254,6 +277,8 @@ func _set_reproject(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("plane_point", _plane_point)
 	mat.set_shader_parameter("plane_normal", _plane_normal)
 	mat.set_shader_parameter("cam_pos", _cam_pos)
+	mat.set_shader_parameter("orbit_rate", _orbit_rate)
+	_orbit_rate = 0.0
 
 
 func clear() -> void:

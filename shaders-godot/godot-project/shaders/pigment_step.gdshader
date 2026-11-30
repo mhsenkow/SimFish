@@ -26,6 +26,8 @@ uniform vec3 plane_point = vec3(0.0);
 uniform vec3 plane_normal = vec3(0.0, 0.0, 1.0);
 uniform vec3 cam_pos = vec3(0.0);
 uniform float reproject = 0.0;
+uniform float orbit_rate = 0.0;
+uniform float orbit_fade = 1.0;
 
 float pigment_hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -121,6 +123,7 @@ void fragment() {
 		p.a = max(p.a, w);
 	}
 	p *= water;
+	p *= 1.0 - clamp(orbit_rate * orbit_fade, 0.0, 0.5);
 	if (clear_buf > 0.5) {
 		p = vec4(0.0);
 	}
