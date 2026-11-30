@@ -5668,15 +5668,29 @@ func _lay_eggs(a: Fish, b: Fish) -> void:
 			cam_lay = vp.get_camera_3d()
 	lay_at = MotionStaging.prefer_visible_site(lay_at, cam_lay, plants, 0.8)
 
+	var lay_species: String = String(a.species).to_lower()
+	var neat_clutch: bool = a.guards_clutch or lay_species in [
+		"ram", "krib", "convict", "firemouth", "angelfish", "discus", "oscar",
+		"severum", "flowerhorn", "frontosa", "apisto",
+	]
+	var scatter: bool = lay_species.contains("tetra") or lay_species.contains("rasbora") \
+		or lay_species == "danio"
 	for i in n:
 		var g: Dictionary = a.produce_offspring_genome(b)
 		var e := FishEgg.new()
 		fauna_root.add_child(e)
-		e.global_position = lay_at + Vector3(
-			randf_range(-0.2, 0.2),
-			randf_range(0.0, 0.15),
-			randf_range(-0.2, 0.2),
-		)
+		var egg_off: Vector3
+		if neat_clutch:
+			var col: int = i % 4
+			var row: int = int(float(i) / 4.0)
+			egg_off = Vector3(float(col) * 0.07 - 0.1, 0.02, float(row) * 0.07)
+		elif scatter:
+			egg_off = Vector3(randf_range(-0.55, 0.55), randf_range(0.0, 0.22),
+				randf_range(-0.55, 0.55))
+		else:
+			egg_off = Vector3(randf_range(-0.2, 0.2), randf_range(0.0, 0.15),
+				randf_range(-0.2, 0.2))
+		e.global_position = lay_at + egg_off
 		_clamp_entity_to_bounds(e, 0.22, 0.06)
 		e.init(g)
 		register_egg(e)
@@ -5718,6 +5732,14 @@ func _hatch(e: FishEgg) -> void:
 	fry.hunger = 0.3
 	fry.energy = 1.0
 	fry.begin_fry_spawn(e.global_position.y)
+	var pop := MeshInstance3D.new()
+	pop.mesh = VoxelMat.get_box(Vector3(0.05, 0.02, 0.07))
+	pop.material_override = VoxelMat.make_translucent(Color(0.86, 0.9, 0.82, 0.5))
+	pop.global_position = e.global_position
+	fauna_root.add_child(pop)
+	var pop_tw := pop.create_tween()
+	pop_tw.tween_property(pop, "scale", Vector3(1.6, 1.6, 1.6), 0.28)
+	pop_tw.tween_callback(pop.queue_free)
 	# LIVING_MOTION #89 — fry form tight nervous micro-schools on hatch.
 	if fry.swim_pattern in ["school", "shoal"] or fry.schooling_strength > 0.35:
 		fry.swim_pattern = "school"

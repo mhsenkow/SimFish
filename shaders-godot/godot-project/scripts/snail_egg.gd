@@ -113,6 +113,10 @@ func _build_visual() -> void:
 	# Ramshorn: flat disc. Pond/bladder: elongated sausage.
 	var c := Color8(235, 220, 170, 180)
 	var c2 := Color8(215, 200, 150)
+	if inherited_shell_shape == "apple":
+		c = Color8(230, 140, 160, 180)
+		c2 = Color8(210, 110, 140)
+		position.y += 0.35
 	var dot := Color8(90, 70, 50)
 	var sc: float = clampf(clutch_scale, 0.4, 1.2)
 	if clutch_morph == "disc":

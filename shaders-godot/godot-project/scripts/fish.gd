@@ -9935,8 +9935,9 @@ func _prepare_group_wash() -> void:
 	_group_night = SimGate.daylight(sim, 1.0)
 	_group_young = maturity == MATURITY_FRY or maturity == MATURITY_JUVENILE
 	_group_family = _colour_family()
-	_group_breed = _group_family == "cichlid" and (_courtship_flare or _lb_sigmoid > 0.3) \
-		and (species == "ram" or species == "krib" or species == "convict" or species == "firemouth")
+	_group_breed = (_group_family == "cichlid" and (_courtship_flare or _lb_sigmoid > 0.3) \
+		and (species == "ram" or species == "krib" or species == "convict" or species == "firemouth")) \
+		or (guards_clutch and partner != null)
 
 
 func _group_stamp_now() -> int:
@@ -9981,6 +9982,14 @@ func _apply_group_wash(painted: Color, original: Color, role: String) -> Color:
 		if _group_fear:
 			painted.s *= 0.88
 			painted.v *= 0.94
+		if maturity == MATURITY_FRY and role != "eye":
+			var stage: float = clampf(_color_maturity, 0.0, 1.0)
+			if stage < 0.3:
+				painted = Color(0.86, 0.88, 0.84, painted.a)
+			elif stage < 0.55 and painted.v < 0.6:
+				painted = painted.lerp(Color8(96, 64, 40), 0.5)
+			elif stage < 0.8:
+				painted.s *= 0.4
 		if _group_young:
 			match species:
 				"oscar":

@@ -92,6 +92,7 @@ var _moult_pale: float = 0.0
 var _moult_paled: bool = false
 var _gut_color: Color = Color8(48, 32, 24)
 var _gut_handle: VoxelBatch.Handle = null
+var _egg_handles: Array = []
 const MOLT_INTERVAL_MIN: float = 60.0
 const MOLT_INTERVAL_MAX: float = 120.0
 
@@ -934,6 +935,11 @@ func tick(dt: float, plants: Array, algae_array: Array, waste: Array, _fry_array
 	# Gravidity: if carrying eggs, count down and release fry when ready.
 	if is_gravid:
 		gravid_timer += dt
+		var egg_t: float = clampf(gravid_timer / GRAVIDITY_DURATION, 0.0, 1.0)
+		var egg_col: Color = Color(0.72, 0.86, 0.32).lerp(Color(0.55, 0.55, 0.52), egg_t)
+		for h in _egg_handles:
+			if h != null:
+				FaunaVoxelBuilder.set_handle_color(h, egg_col)
 		if gravid_timer >= GRAVIDITY_DURATION:
 			events["release_fry"] = gravid_partner_genome
 			is_gravid = false
@@ -2181,8 +2187,11 @@ func _spawn_egg_cluster() -> void:
 		Color(0.55, 0.82, 0.28, 0.62) if egg_green else Color(0.94, 0.65, 0.24, 0.62))
 	for ex in [-0.18, 0.0, 0.18]:
 		for ez in [-0.1, 0.1]:
+			var before: int = _voxel_builder.handles.size() if _voxel_builder != null else 0
 			_voxel(_egg_cluster, Vector3(ex * v, 0.0, ez * v),
 				Vector3(v * 0.18, v * 0.18, v * 0.18), mat_egg)
+			if _voxel_builder != null and _voxel_builder.handles.size() > before:
+				_egg_handles.append(_voxel_builder.handles[_voxel_builder.handles.size() - 1])
 
 
 # Where the egg mass hangs in TailPivot space: just under each body plan's

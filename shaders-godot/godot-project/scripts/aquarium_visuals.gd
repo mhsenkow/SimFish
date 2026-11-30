@@ -392,7 +392,20 @@ func spawn_snail_bubble(pos: Vector3) -> void:
 
 # #322: always-on bubble for nest building (no random drop).
 func spawn_nest_bubble(pos: Vector3) -> void:
-	_spawn_bubble_at(pos, 0.028)
+	for i in 6:
+		var col: int = i % 3
+		var row: int = int(float(i) / 3.0)
+		_spawn_bubble_at(pos + Vector3(float(col) * 0.035 - 0.035, 0.0, float(row) * 0.035), 0.02)
+	for k in 3:
+		var dot := MeshInstance3D.new()
+		dot.mesh = VoxelMat.get_box(Vector3(0.012, 0.012, 0.012))
+		dot.material_override = VoxelMat.make_fauna(Color8(230, 170, 70))
+		dot.position = pos + Vector3((float(k) - 1.0) * 0.02, -0.01, 0.01)
+		if _world != null:
+			_world.add_child(dot)
+			var st: SceneTree = _world.get_tree()
+			if st != null:
+				st.create_timer(8.0).timeout.connect(dot.queue_free)
 
 
 func _spawn_bubble_at(pos: Vector3, radius: float) -> void:

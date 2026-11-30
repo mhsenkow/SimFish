@@ -102,13 +102,13 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 - [x] **1271 [P1 S] Egg anatomy.** `egg.gd` `_build_visual`: clear shell, yolk dot; eyes appear as two dark specks at 60% `development_fraction`.
 - [x] **1272 [P2 S] Egg colour by species.** Amber, white, green or clear by family.
 - [x] **1273 [P2 S] Fungus.** Dead eggs turn opaque white and fuzzy.
-- [ ] **1274 [P2 S] Clutches.** Clutches sit in neat rows on leaves or stone for cichlids, scattered for tetras.
-- [ ] **1275 [P2 S] Bubble nests.** `spawn_nest_bubble`: a raft of small bubbles at the surface with eggs as dots inside.
-- [ ] **1276 [P2 S] Hatch.** A tiny pop and a clear wriggler with a yolk sac.
-- [ ] **1277 [P3 S] Snail eggs.** `snail_egg.gd` jelly clutch with visible dots; pink clutch above water for apple-shape snails.
-- [ ] **1278 [P3 S] Shrimp eggs.** Colour changes from yellow-green to grey as they develop.
-- [ ] **1279 [P3 S] Fry growth.** Fry gain pigment in stages: eye, gut, spine line, then body colour.
-- [ ] **1280 [P3 S] Guarding parents.** Parents near eggs show breeding colours (ties to 1187).
+- [x] **1274 [P2 S] Clutches.** Clutches sit in neat rows on leaves or stone for cichlids, scattered for tetras.
+- [x] **1275 [P2 S] Bubble nests.** `spawn_nest_bubble`: a raft of small bubbles at the surface with eggs as dots inside.
+- [x] **1276 [P2 S] Hatch.** A tiny pop and a clear wriggler with a yolk sac.
+- [x] **1277 [P3 S] Snail eggs.** `snail_egg.gd` jelly clutch with visible dots; pink clutch above water for apple-shape snails.
+- [x] **1278 [P3 S] Shrimp eggs.** Colour changes from yellow-green to grey as they develop.
+- [x] **1279 [P3 S] Fry growth.** Fry gain pigment in stages: eye, gut, spine line, then body colour.
+- [x] **1280 [P3 S] Guarding parents.** Parents near eggs show breeding colours (ties to 1187).
 
 ### 13.9 Fluorescence and bleaching
 
