@@ -15,6 +15,32 @@ const _DiceButton := preload("res://scripts/dice_button.gd")
 # ---- Color tokens ------------------------------------------------------------
 
 const BG: Color = Color(0.06, 0.07, 0.12, 0.75)
+const LIST_EDGE_FADE := preload("res://shaders/list_edge_fade.gdshader")
+
+
+static func attach_list_fades(host: Control) -> void:
+	host.add_child(_list_edge_fade(true))
+	host.add_child(_list_edge_fade(false))
+
+
+static func _list_edge_fade(top: bool) -> ColorRect:
+	var strip := ColorRect.new()
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.custom_minimum_size = Vector2(0, 22)
+	if top:
+		strip.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		strip.offset_bottom = 22
+	else:
+		strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		strip.offset_top = -22
+	var mat := ShaderMaterial.new()
+	mat.shader = LIST_EDGE_FADE
+	mat.set_shader_parameter("edge_color", BG)
+	mat.set_shader_parameter("flip", 0.0 if top else 1.0)
+	strip.material = mat
+	return strip
+
+
 const SPACE_1: int = 4
 const SPACE_2: int = 8
 const SPACE_3: int = 12

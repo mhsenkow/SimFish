@@ -263,6 +263,18 @@ func _refresh_palette_inspector() -> void:
 	_palette_inspector.refresh_from_main(main)
 
 
+func _mount_faded_tab(tabs: TabContainer, scroll: ScrollContainer) -> void:
+	var host := Control.new()
+	host.name = scroll.name
+	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.name = "Body"
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(scroll)
+	PanelTheme.attach_list_fades(host)
+	tabs.add_child(host)
+
+
 func _build_ui() -> void:
 	custom_minimum_size = Vector2(PanelTheme.PANEL_MIN_W, 0)
 	PanelTheme.apply_panel_chrome(self)
@@ -303,7 +315,7 @@ func _build_ui() -> void:
 	look_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	look_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	look_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tabs.add_child(look_scroll)
+	_mount_faded_tab(tabs, look_scroll)
 	var vbox_look := VBoxContainer.new()
 	vbox_look.add_theme_constant_override("separation", 8)
 	vbox_look.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -314,7 +326,7 @@ func _build_ui() -> void:
 	fidelity_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fidelity_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	fidelity_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tabs.add_child(fidelity_scroll)
+	_mount_faded_tab(tabs, fidelity_scroll)
 
 	var vbox_fidelity := VBoxContainer.new()
 	vbox_fidelity.add_theme_constant_override("separation", 8)
@@ -326,7 +338,7 @@ func _build_ui() -> void:
 	render_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	render_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	render_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tabs.add_child(render_scroll)
+	_mount_faded_tab(tabs, render_scroll)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 8)
@@ -338,7 +350,7 @@ func _build_ui() -> void:
 	color_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	color_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	color_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tabs.add_child(color_scroll)
+	_mount_faded_tab(tabs, color_scroll)
 
 	var vbox_color := VBoxContainer.new()
 	vbox_color.add_theme_constant_override("separation", 8)

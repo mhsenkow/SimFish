@@ -1176,12 +1176,16 @@ func _close_panel() -> void:
 
 
 func _new_settings_tab(tabs: TabContainer, title: String) -> VBoxContainer:
+	var host := Control.new()
+	host.name = title
+	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tabs.add_child(host)
 	var scroll := ScrollContainer.new()
-	scroll.name = title
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tabs.add_child(scroll)
+	host.add_child(scroll)
+	PanelTheme.attach_list_fades(host)
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 8)
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
