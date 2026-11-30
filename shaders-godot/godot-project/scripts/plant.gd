@@ -4590,6 +4590,12 @@ func _tick_flowering(dt: float) -> void:
 			if _flower_timer > 4.0:
 				flower_stage = FlowerStage.MATURE
 				_flower_timer = 0.0
+				if emergent_growth and randf() < 0.45:
+					var petal_world: Node = get_parent()
+					if petal_world != null:
+						petal_world = petal_world.get_parent()
+					if petal_world != null and petal_world.has_method("spawn_floating_petal"):
+						petal_world.spawn_floating_petal(global_position + Vector3(0.0, _get_stem_top(), 0.0))
 		FlowerStage.MATURE:
 			# Stay open for 20-40 seconds, then transition to seed pod.
 			if _flower_timer > 25.0:

@@ -92,8 +92,8 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 - [x] **0864 [P2 S] Glints.** One in ten specks flashes when turning.
 - [x] **0865 [P2 S] Colour.** Pale by day, dark against bright water (pick by local background luma estimate from depth).
 - [x] **0866 [P3 S] Seed motes.** `seed_mote_dynamics.gd` motes spin slowly and catch light.
-- [ ] **0867 [P3 S] Fry clouds.** Newborn fry move as a tight shimmering cluster near cover.
-- [ ] **0868 [P3 S] Snail eggs.** `snail_egg.gd` clutches are translucent with visible dots.
+- [x] **0867 [P3 S] Fry clouds.** Newborn fry move as a tight shimmering cluster near cover.
+- [x] **0868 [P3 S] Snail eggs.** `snail_egg.gd` clutches are translucent with visible dots.
 - [x] **0869 [P3 S] Hydra.** `hydra_fresh` tentacles sway and contract when touched.
 - [x] **0870 [P3 S] Macro mode.** In photo macro mode, raise microfauna visibility.
 
@@ -107,21 +107,21 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 - [x] **0876 [P3 S] Tail slap.** A startled fish near the bed leaves a puff.
 - [x] **0877 [P3 S] Snail trail.** `spawn_snail_slime` trails are faintly glossy and fade over minutes.
 - [x] **0878 [P3 S] Gas pockets.** `_maybe_gas_escape` from deep substrate: a single large bubble and a puff.
-- [ ] **0879 [P3 S] Dust in light.** Dust clouds brighten in the beam.
+- [x] **0879 [P3 S] Dust in light.** Dust clouds brighten in the beam.
 - [ ] **0880 [P3 S] Dust settles on leaves.** A faint dulling of leaves near a big disturbance for 10 s.
 
 ### 9.9 Magic
 
-- [ ] **0881 [P1 M] Glimmer event.** A rare, quiet event (`World.spawn_glimmer`): for 20 s at golden hour, 20–30 warm motes rise slowly through the tank and fade. Triggered at most once per real hour when tank health is high.
+- [x] **0881 [P1 M] Glimmer event.** A rare, quiet event (`World.spawn_glimmer`): for 20 s at golden hour, 20–30 warm motes rise slowly through the tank and fade. Triggered at most once per real hour when tank health is high.
 - [x] **0882 [P2 S] Growth sparkle.** `_spawn_growth_sparkle` on a new leaf: three tiny rising sparks, not a burst.
-- [ ] **0883 [P2 S] Scale glitter.** When a school turns together, two or three single-pixel flashes drift behind them.
-- [ ] **0884 [P2 S] Birth shimmer.** A soft ring of light motes where fry are born.
-- [ ] **0885 [P2 S] Petal fall.** When an emergent plant flowers, a petal occasionally drops to the surface and floats.
-- [ ] **0886 [P2 S] Night plankton.** On new-moon nights, faint blue specks light when a fish passes (bioluminescent wake).
-- [ ] **0887 [P3 S] First-light dust.** At dawn, dust in the first beam is briefly golden.
+- [x] **0883 [P2 S] Scale glitter.** When a school turns together, two or three single-pixel flashes drift behind them.
+- [x] **0884 [P2 S] Birth shimmer.** A soft ring of light motes where fry are born.
+- [x] **0885 [P2 S] Petal fall.** When an emergent plant flowers, a petal occasionally drops to the surface and floats.
+- [x] **0886 [P2 S] Night plankton.** On new-moon nights, faint blue specks light when a fish passes (bioluminescent wake).
+- [x] **0887 [P3 S] First-light dust.** At dawn, dust in the first beam is briefly golden.
 - [ ] **0888 [P3 S] Rain sparkle.** With rain at the window, tiny highlights run along the surface.
-- [ ] **0889 [P3 S] Anniversary.** On a tank's day-100, a single slow ring of light crosses the tank.
-- [ ] **0890 [P3 S] Toggle.** A "Quiet magic" setting (on by default) controls 0881–0889; off under reduced motion.
+- [x] **0889 [P3 S] Anniversary.** On a tank's day-100, a single slow ring of light crosses the tank.
+- [x] **0890 [P3 S] Toggle.** A "Quiet magic" setting (on by default) controls 0881–0889; off under reduced motion.
 
 ### 9.10 Budgets
 

@@ -44,6 +44,7 @@ class Plankton:
 	var hop_t: float = 0.0
 	var hop_cd: float = 0.0
 	var glint: bool = false
+	var wake_flash: float = 0.0
 
 
 var sim: Node = null
@@ -185,6 +186,9 @@ func _step(dt: float) -> void:
 		if p.drift.length_squared() > 1e-6 and p.hop_t <= 0.0:
 			p.pos += p.drift * dt
 		p.pos += flow_vel * dt * 0.32
+		if wake_push.length_squared() > 0.004 and daylight < 0.22 and _new_moon():
+			p.wake_flash = 0.4
+		p.wake_flash = maxf(0.0, p.wake_flash - dt)
 		if wake_push.length_squared() > 0.001:
 			var split := Vector3(-wake_push.z, 0.0, wake_push.x)
 			if split.length_squared() > 1e-8:
@@ -313,7 +317,21 @@ func _speck_color(p: Plankton) -> Color:
 		col = col.lightened((0.55 - depth_k) * 0.4)
 	if p.glint and sin(p.bob * 2.4) > 0.82:
 		col = col.lightened(0.62)
+	if p.wake_flash > 0.05 and _quiet_night_ok():
+		col = Color(0.42, 0.70, 1.0).lerp(col, 1.0 - clampf(p.wake_flash, 0.0, 1.0))
 	return col
+
+
+func _new_moon() -> bool:
+	var phase: float = fposmod(Time.get_unix_time_from_system() / 86400.0 / 29.53, 1.0)
+	return phase < 0.08 or phase > 0.92
+
+
+func _quiet_night_ok() -> bool:
+	var world: Node = get_parent()
+	if world != null and world.has_method("quiet_magic_enabled"):
+		return world.quiet_magic_enabled()
+	return true
 
 
 func _seed_drift() -> Vector3:

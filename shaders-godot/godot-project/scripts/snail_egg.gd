@@ -119,7 +119,7 @@ func _build_visual() -> void:
 		# Flat translucent disc of eggs.
 		var base := MeshInstance3D.new()
 		base.mesh = VoxelMat.get_box(Vector3(0.22 * sc, 0.04 * sc, 0.22 * sc))
-		base.material_override = VoxelMat.make_fauna(c)
+		base.material_override = _jelly(c)
 		add_child(base)
 		for i in 5:
 			var ang: float = float(i) / 5.0 * TAU
@@ -134,13 +134,21 @@ func _build_visual() -> void:
 			var mi := MeshInstance3D.new()
 			mi.mesh = VoxelMat.get_box(Vector3(0.07 * sc, 0.06 * sc, 0.07 * sc))
 			mi.position = Vector3(float(i) * 0.05 * sc, 0.02 * float(i % 2), 0.0)
-			mi.material_override = VoxelMat.make_fauna(c if (i & 1) == 0 else c2)
+			mi.material_override = _jelly(c if (i & 1) == 0 else c2)
 			add_child(mi)
 			var d := MeshInstance3D.new()
 			d.mesh = VoxelMat.get_box(Vector3(0.025, 0.025, 0.025))
 			d.position = mi.position + Vector3(0.01, 0.02, 0.0)
 			d.material_override = VoxelMat.make_fauna(dot)
 			add_child(d)
+
+
+func _jelly(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(c.r, c.g, c.b, 0.34)
+	return m
 
 
 func _process(dt: float) -> void:

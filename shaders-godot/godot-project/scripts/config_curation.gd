@@ -75,6 +75,7 @@ const MANIFEST: Dictionary = {
 	"blue_noise_amount": [TIER_ADVANCED, "render"],
 	"room_dither_scale": [TIER_ADVANCED, "render"],
 	"reduced_motion": [TIER_ESSENTIAL, "accessibility"],
+	"quiet_magic": [TIER_COMMON, "accessibility"],
 	"ui_font_scale": [TIER_ESSENTIAL, "accessibility"],
 	"shader_perf_tier": [TIER_ADVANCED, "render"],
 	"palette_bank_lock": [TIER_ADVANCED, "render"],

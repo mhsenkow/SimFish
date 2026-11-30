@@ -1988,6 +1988,8 @@ var _aerial_return_y: float = INF
 var _sift_timer: float = 0.0
 var _sift_cooldown: float = 0.0
 var _sift_puff_cd: float = 0.0
+var _glitter_heading: Vector3 = Vector3.ZERO
+var _glitter_cd: float = 0.0
 # Startle: one fish triggering a burst can cause its school-mates to
 # panic in the SAME direction (classic predator-evasion behavior).
 # When _startle_remaining > 0, the dart heading is forced to match the
@@ -4632,6 +4634,16 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 			slap_world.spawn_substrate_dust(global_position)
 	set_meta("_startle_was", _startle_remaining)
 	_startle_remaining = maxf(0.0, _startle_remaining - dt)
+	if schooling_strength > 0.45 and maturity != MATURITY_FRY and heading.length_squared() > 0.01:
+		_glitter_cd = maxf(0.0, _glitter_cd - dt)
+		var glitter_now: Vector3 = heading.normalized()
+		if _glitter_cd <= 0.0 and _glitter_heading.length_squared() > 0.1 \
+				and glitter_now.dot(_glitter_heading) < 0.65:
+			_glitter_cd = 1.8
+			var glitter_world: Node = _world_node()
+			if glitter_world != null and glitter_world.has_method("spawn_scale_glitter"):
+				glitter_world.spawn_scale_glitter(global_position - glitter_now * 0.22)
+		_glitter_heading = glitter_now
 	if prev_startle > 0.08 and _startle_remaining <= 0.0 and _trait("boldness") > 0.42 \
 			and _trait("curiosity") > 0.32 and _interest_target.length_squared() > 0.08:
 		_curiosity_return_t = lerpf(1.4, 2.6, _trait("curiosity"))
@@ -5135,6 +5147,27 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 	# food (tier 1b) still fire when their conditions are met — this only
 	# provides a default resting bias.
 	if maturity == MATURITY_FRY:
+		if sim != null:
+			var cloud := Vector3.ZERO
+			var cloud_n: int = 0
+			for other in sim.fish:
+				if other == self or not is_instance_valid(other):
+					continue
+				if int(other.get("maturity")) != MATURITY_FRY:
+					continue
+				var to_fry: Vector3 = other.position - position
+				var fry_d2: float = to_fry.length_squared()
+				if fry_d2 < 1.2 and fry_d2 > 0.01:
+					cloud += to_fry
+					cloud_n += 1
+				if cloud_n >= 6:
+					break
+			if cloud_n >= 2 and cloud.length_squared() > 1e-6:
+				desired += cloud.normalized() * effective_max * 0.24
+				if randf() < dt * 1.4:
+					var shimmer_world: Node = _world_node()
+					if shimmer_world != null and shimmer_world.has_method("spawn_scale_glitter"):
+						shimmer_world.spawn_scale_glitter(global_position)
 		var shelter: Plant = null
 		var shelter_d2: float = 16.0  # within 4 units
 		var candidates: Array = sim.query_plants_in_radius(position, 4.0) \

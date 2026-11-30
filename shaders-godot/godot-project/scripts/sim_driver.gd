@@ -5542,6 +5542,9 @@ func _release_livebearer_fry(mother: Fish, brood_genome: Dictionary) -> void:
 	# Mother's belly is empty: extra exhaustion + small recovery cooldown.
 	mother.energy = maxf(0.0, mother.energy - 0.20)
 	_play_ambient_event("birth", -1.0, _node_species(mother))
+	var birth_world: Node = get_parent()
+	if birth_world != null and birth_world.has_method("spawn_birth_shimmer"):
+		birth_world.spawn_birth_shimmer(mother.global_position)
 
 
 # Mouthbrooder fry release. Drops a small clutch from the female's
@@ -5578,6 +5581,9 @@ func _release_brooded_fry(mother: Fish, brood_genome: Dictionary, count: int) ->
 	mother.energy = maxf(0.0, mother.energy - 0.25)
 	mother.stress = clampf(mother.stress * 0.5, 0.0, 0.5)
 	_play_ambient_event("birth", -1.0, _node_species(mother))
+	var brood_world: Node = get_parent()
+	if brood_world != null and brood_world.has_method("spawn_birth_shimmer"):
+		brood_world.spawn_birth_shimmer(mother.global_position)
 	if not _logged_first_hatch:
 		_logged_first_hatch = true
 		log_story_event("First fry released from mouthbrooding")

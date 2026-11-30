@@ -760,6 +760,8 @@ func _process(dt: float) -> void:
 		var dl: float = ln["dl"]
 		var sunset_hour: float = ln["sunset_hour"]
 		var deep_night: float = ln["deep_night"]
+		_maybe_glimmer(sunset_hour)
+		_maybe_anniversary()
 		if _heater_glow != null and _cfg_node != null:
 			var hon: bool = not not _cfg_node.heater_enabled
 			if hon:
@@ -12122,6 +12124,12 @@ func spawn_substrate_dust(pos: Vector3) -> void:
 		rise_h = 0.16
 		up_t = 0.32
 		down_t = 0.5
+	if _cfg_node != null and bool(_cfg_node.get("tank_lights_on")):
+		dust_col = dust_col.lightened(0.28)
+	if sim != null:
+		var phase: float = fposmod(float(sim.day_phase), 1.0)
+		if quiet_magic_enabled() and (phase < 0.06 or phase > 0.96):
+			dust_col = dust_col.lerp(Color8(255, 196, 110), 0.55)
 	var n: int = randi_range(3, 5)
 	for i in n:
 		var mi := MeshInstance3D.new()
@@ -12158,6 +12166,124 @@ func _spawn_plant_dust_ring(pos: Vector3) -> void:
 	for i in 5:
 		var ang: float = float(i) / 5.0 * TAU
 		spawn_substrate_dust(pos + Vector3(cos(ang) * 0.16, 0.02, sin(ang) * 0.16))
+
+
+func quiet_magic_enabled() -> bool:
+	if AccessibilityRuntime.reduced_motion_enabled():
+		return false
+	if _cfg_node != null and not bool(_cfg_node.get("quiet_magic")):
+		return false
+	return true
+
+
+func _tank_looks_healthy() -> bool:
+	if sim == null or sim.water_chemistry == null:
+		return false
+	if float(sim.water_chemistry.ammonia) > 0.2:
+		return false
+	if float(sim.water_chemistry.nitrite) > 0.15:
+		return false
+	return plants_root != null and plants_root.get_child_count() >= 2
+
+
+func _maybe_glimmer(sunset: float) -> void:
+	if sunset < 0.28 or not quiet_magic_enabled() or not _tank_looks_healthy():
+		return
+	var now: float = Time.get_unix_time_from_system()
+	if now - float(get_meta("_glimmer_last_unix", 0.0)) < 3600.0:
+		return
+	if get_node_or_null("Glimmer") != null:
+		return
+	set_meta("_glimmer_last_unix", now)
+	spawn_glimmer()
+
+
+func spawn_glimmer() -> void:
+	var root := Node3D.new()
+	root.name = "Glimmer"
+	add_child(root)
+	var count: int = randi_range(20, 30)
+	for i in count:
+		var mote := MeshInstance3D.new()
+		mote.mesh = VoxelMat.get_box(Vector3(0.035, 0.035, 0.035))
+		var warm := Color8(255, 186, 96)
+		mote.material_override = VoxelMat.make(warm).duplicate()
+		var pt: Vector3 = _sample_point_in_tank(SUBSTRATE_DEPTH + 0.4, WATER_HEIGHT - 0.5, 0.4)
+		mote.position = clamp_xyz_in_tank(pt, 0.35, 0.08)
+		root.add_child(mote)
+		var lift := Vector3(randf_range(-0.15, 0.15), randf_range(0.7, 1.4), randf_range(-0.15, 0.15))
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(mote, "position", mote.position + lift, 20.0)
+		var mat: ShaderMaterial = mote.material_override as ShaderMaterial
+		if mat != null:
+			var end := Color(warm.r, warm.g, warm.b, 0.0)
+			tw.tween_property(mat, "shader_parameter/albedo", end, 20.0)
+	get_tree().create_timer(21.0).timeout.connect(root.queue_free)
+
+
+func spawn_scale_glitter(pos: Vector3) -> void:
+	if not quiet_magic_enabled():
+		return
+	for i in randi_range(2, 3):
+		var mote := MeshInstance3D.new()
+		mote.mesh = VoxelMat.get_box(Vector3(0.02, 0.02, 0.02))
+		var col := Color8(245, 248, 255)
+		mote.material_override = VoxelMat.make(col)
+		mote.position = pos + Vector3(randf_range(-0.06, 0.06), randf_range(-0.02, 0.04), randf_range(-0.06, 0.06))
+		add_child(mote)
+		var tw := create_tween()
+		tw.tween_property(mote, "position", mote.position + Vector3(0, 0.08, 0), 0.55)
+		tw.tween_callback(mote.queue_free)
+
+
+func spawn_birth_shimmer(pos: Vector3) -> void:
+	if not quiet_magic_enabled():
+		return
+	for i in 8:
+		var mote := MeshInstance3D.new()
+		mote.mesh = VoxelMat.get_box(Vector3(0.025, 0.025, 0.025))
+		var col := Color8(255, 236, 190)
+		mote.material_override = VoxelMat.make(col)
+		var ang: float = float(i) / 8.0 * TAU
+		mote.position = pos + Vector3(cos(ang) * 0.08, 0.02, sin(ang) * 0.08)
+		add_child(mote)
+		var tw := create_tween()
+		tw.tween_property(mote, "position",
+			pos + Vector3(cos(ang) * 0.28, 0.06, sin(ang) * 0.28), 0.8)
+		tw.tween_callback(mote.queue_free)
+
+
+func spawn_floating_petal(pos: Vector3) -> void:
+	if not quiet_magic_enabled():
+		return
+	var petal := MeshInstance3D.new()
+	petal.mesh = VoxelMat.get_box(Vector3(0.06, 0.012, 0.04))
+	petal.material_override = VoxelMat.make(Color8(232, 150, 168))
+	var surface := Vector3(pos.x, WATER_HEIGHT - 0.04, pos.z)
+	petal.position = clamp_xyz_in_tank(surface, 0.3, 0.02)
+	add_child(petal)
+	var drift := petal.position + Vector3(randf_range(-0.35, 0.35), 0.0, randf_range(-0.25, 0.25))
+	var tw := create_tween()
+	tw.tween_property(petal, "position", clamp_xyz_in_tank(drift, 0.3, 0.02), 8.0)
+	tw.tween_callback(petal.queue_free)
+
+
+func _maybe_anniversary() -> void:
+	if not quiet_magic_enabled() or sim == null or has_meta("_anniversary_shown"):
+		return
+	var days: float = float(sim.tank_age_s) / WaterChemistry.SIM_DAY_S
+	if days < 100.0 or days >= 101.0:
+		return
+	set_meta("_anniversary_shown", true)
+	var start := Vector3(-TANK_HALF_W * 0.7, WATER_HEIGHT * 0.45, 0.0)
+	var mote := MeshInstance3D.new()
+	mote.mesh = VoxelMat.get_box(Vector3(0.04, 0.04, 0.04))
+	mote.material_override = VoxelMat.make(Color8(255, 214, 140))
+	mote.position = start
+	add_child(mote)
+	var tw := create_tween()
+	tw.tween_property(mote, "position", Vector3(TANK_HALF_W * 0.7, start.y, 0.0), 14.0)
+	tw.tween_callback(mote.queue_free)
 
 
 # Called by sim_driver when a waste particle settles. Mulm depth scales with
