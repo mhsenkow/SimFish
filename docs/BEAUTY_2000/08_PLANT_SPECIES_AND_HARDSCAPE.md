@@ -234,21 +234,21 @@ Add each as a new entry in `real_species_library.gd` using existing templates an
 
 ### 16.7 Ornaments (`AquascapeObjectMeshes`)
 
-- [ ] **1561 [P2 S] `boulder`.** Uses the stone kinds of 1531.
-- [ ] **1562 [P2 S] `pebble`.** Scatter with three sizes and mixed tones.
-- [ ] **1563 [P2 S] `arch`.** Moss on top, shadow beneath, swim-through sized for mid fish.
-- [ ] **1564 [P2 S] `torii`.** Vermilion posts with dark caps and a weathered base.
-- [ ] **1565 [P2 S] `castle`.** Pale stone with dark windows, a little moss, one lit window at night.
-- [ ] **1566 [P2 S] `treasure`.** Wooden chest with gold glints that catch light occasionally.
-- [ ] **1567 [P2 S] `shipwreck`.** Broken ribs, dark timber, a porthole glow at night.
-- [ ] **1568 [P2 S] `ruin_column`.** Fluted pale stone, broken top, algae at the base.
-- [ ] **1569 [P2 S] `cave_mouth`.** Dark interior with a rim highlight.
-- [ ] **1570 [P2 S] `amphora`.** Terracotta with a dark opening and a pale band.
-- [ ] **1571 [P2 S] `crystal_spire`.** Translucent faceted crystal with an inner glow.
-- [ ] **1572 [P2 S] `anchor`.** Rusted iron with orange streaks.
-- [ ] **1573 [P3 S] `pumpkin`.** Orange with a carved face that glows.
-- [ ] **1574 [P3 S] `gift_box`.** Wrapped box with a ribbon; opens once.
-- [ ] **1575 [P3 S] `blossom_tree`.** Dark trunk with pink moss "blossom" and falling petals.
+- [x] **1561 [P2 S] `boulder`.** Uses the stone kinds of 1531.
+- [x] **1562 [P2 S] `pebble`.** Scatter with three sizes and mixed tones.
+- [x] **1563 [P2 S] `arch`.** Moss on top, shadow beneath, swim-through sized for mid fish.
+- [x] **1564 [P2 S] `torii`.** Vermilion posts with dark caps and a weathered base.
+- [x] **1565 [P2 S] `castle`.** Pale stone with dark windows, a little moss, one lit window at night.
+- [x] **1566 [P2 S] `treasure`.** Wooden chest with gold glints that catch light occasionally.
+- [x] **1567 [P2 S] `shipwreck`.** Broken ribs, dark timber, a porthole glow at night.
+- [x] **1568 [P2 S] `ruin_column`.** Fluted pale stone, broken top, algae at the base.
+- [x] **1569 [P2 S] `cave_mouth`.** Dark interior with a rim highlight.
+- [x] **1570 [P2 S] `amphora`.** Terracotta with a dark opening and a pale band.
+- [x] **1571 [P2 S] `crystal_spire`.** Translucent faceted crystal with an inner glow.
+- [x] **1572 [P2 S] `anchor`.** Rusted iron with orange streaks.
+- [x] **1573 [P3 S] `pumpkin`.** Orange with a carved face that glows.
+- [x] **1574 [P3 S] `gift_box`.** Wrapped box with a ribbon; opens once.
+- [x] **1575 [P3 S] `blossom_tree`.** Dark trunk with pink moss "blossom" and falling petals.
 
 ### 16.8 Reef rock
 

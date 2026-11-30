@@ -2041,9 +2041,12 @@ func _eyedrop_build_color(mouse_pos: Vector2) -> void:
 
 
 func _object_mesh_params() -> Dictionary:
+	var params: Dictionary = {}
 	if selected_object_id == "castle":
-		return {"towers": castle_towers, "height": castle_height}
-	return {}
+		params = {"towers": castle_towers, "height": castle_height}
+	if _world != null and _world.get("_stone_kind") != null:
+		params["stone_kind"] = String(_world.get("_stone_kind"))
+	return params
 
 
 func _library_object_surface_point(mouse_pos: Vector2) -> Vector3:
@@ -2062,7 +2065,28 @@ func _place_library_object(mouse_pos: Vector2) -> void:
 	if center == INVALID_HIT:
 		_notify_object_failed("Aim at an open spot on the bed or stack.")
 		return
+	if selected_object_id == "gift_box":
+		var gift: Node3D = _nearest_unopened_gift(center)
+		if gift != null and ObjectMeshes.open_gift(gift):
+			return
 	_place_object_mesh(center, selected_object_id, _object_mesh_params(), true)
+
+
+func _nearest_unopened_gift(center: Vector3) -> Node3D:
+	var best: Node3D = null
+	var best_d: float = 0.8
+	for node in _placed:
+		if not is_instance_valid(node):
+			continue
+		if String(node.get_meta("aquascape_object_id", "")) != "gift_box":
+			continue
+		if bool(node.get_meta("opened", false)):
+			continue
+		var d: float = node.global_position.distance_to(center)
+		if d < best_d:
+			best_d = d
+			best = node
+	return best
 
 
 func _place_object_mesh(center: Vector3, oid: String, params: Dictionary, push_undo: bool) -> void:
