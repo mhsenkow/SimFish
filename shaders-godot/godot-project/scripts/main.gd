@@ -10277,19 +10277,20 @@ func _make_chip(icon: String, accent: Color, key: String = "", tier: String = "s
 	# Chips sit inside the StatsBar's tinted panel — no fill, just a 2-px
 	# accent strip on the left so the eye can find each category.
 	style.bg_color = Color(0, 0, 0, 0)
-	style.border_color = accent
+	style.border_color = _chip_idle_border()
 	style.border_width_left = 3 if tier == "primary" else 2
 	style.corner_radius_top_left = PanelTheme.CORNER_CHIP
 	style.corner_radius_top_right = PanelTheme.CORNER_CHIP
 	style.corner_radius_bottom_left = PanelTheme.CORNER_CHIP
 	style.corner_radius_bottom_right = PanelTheme.CORNER_CHIP
 	if PanelTheme.cohesion_active():
-		style.border_color = accent.lerp(PanelTheme.cohesion_border(), 0.45)
+		style.border_color = _chip_idle_border().lerp(PanelTheme.cohesion_border(), 0.45)
 	style.content_margin_left = 8
 	style.content_margin_right = 10
 	style.content_margin_top = 4
 	style.content_margin_bottom = 4
 	pc.add_theme_stylebox_override("panel", style)
+	pc.set_meta("chip_style", style)
 
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 6)
@@ -10301,7 +10302,7 @@ func _make_chip(icon: String, accent: Color, key: String = "", tier: String = "s
 	var icon_lbl := Label.new()
 	icon_lbl.text = icon
 	icon_lbl.add_theme_font_size_override("font_size", PanelTheme.SIZE_ITEM)
-	icon_lbl.add_theme_color_override("font_color", accent)
+	icon_lbl.add_theme_color_override("font_color", PanelTheme.DIM_FG)
 	icon_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	icon_wrap.add_child(icon_lbl)
 	hb.add_child(icon_wrap)
@@ -10312,9 +10313,10 @@ func _make_chip(icon: String, accent: Color, key: String = "", tier: String = "s
 		shape.name = "ShapeGlyph"
 		shape.text = _chip_shape_glyph(key)
 		PanelTheme.apply_font(shape, PanelTheme.FONT_MONO, PanelTheme.SIZE_CAPTION)
-		shape.add_theme_color_override("font_color", accent.lerp(PanelTheme.VALUE_FG, 0.35))
+		shape.add_theme_color_override("font_color", PanelTheme.DIM_FG)
 		shape.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		hb.add_child(shape)
+		pc.set_meta("shape_label", shape)
 
 	# Value → Mono so digits line up; size carries the tier hierarchy.
 	var value_lbl := Label.new()
@@ -10332,6 +10334,7 @@ func _make_chip(icon: String, accent: Color, key: String = "", tier: String = "s
 
 	pc.set_meta("value_label", value_lbl)
 	pc.set_meta("sublabel_label", sublabel_lbl)
+	pc.set_meta("icon_label", icon_lbl)
 	pc.set_meta("accent", accent)
 	pc.set_meta("tier", tier)
 	pc.focus_mode = Control.FOCUS_ALL
@@ -10369,6 +10372,26 @@ func _update_chip(key: String, value: String, sublabel: String,
 		warn_mod = Color(1.0, 0.86, 0.62) if key == "alert" else Color(1.0, 0.7, 0.7)
 	if chip.modulate != warn_mod:
 		chip.modulate = warn_mod
+	_paint_chip_chrome(chip, warn or critical)
+
+
+func _chip_idle_border() -> Color:
+	return Color(PanelTheme.BORDER.r, PanelTheme.BORDER.g, PanelTheme.BORDER.b, 0.45)
+
+
+func _paint_chip_chrome(chip: Control, hot: bool) -> void:
+	var accent: Color = chip.get_meta("accent", PanelTheme.VALUE_FG)
+	var ink := accent if hot else PanelTheme.DIM_FG
+	var edge := accent if hot else _chip_idle_border()
+	var style := chip.get_meta("chip_style", null) as StyleBoxFlat
+	if style != null:
+		style.border_color = edge
+	var icon: Label = chip.get_meta("icon_label", null) as Label
+	if icon != null:
+		icon.add_theme_color_override("font_color", ink)
+	var shape: Label = chip.get_meta("shape_label", null) as Label
+	if shape != null:
+		shape.add_theme_color_override("font_color", ink)
 
 
 func _stats_bar_inner_width() -> float:

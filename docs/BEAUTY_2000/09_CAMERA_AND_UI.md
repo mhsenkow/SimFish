@@ -182,7 +182,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 ### 18.4 HUD
 
 - [x] **1731 [P1 S] Quiet HUD.** After 5 s without input, HUD chips fade to 35% opacity and return on movement.
-- [ ] **1732 [P1 S] Chips.** `_build_hud_chips`: each chip is an icon and a short value; colour only when attention is needed.
+- [x] **1732 [P1 S] Chips.** `_build_hud_chips`: each chip is an icon and a short value; colour only when attention is needed.
 - [ ] **1733 [P2 S] Tooltips.** `_chip_tooltip` shows one sentence and a hint of what to do.
 - [ ] **1734 [P2 S] Feed dock.** `_setup_feed_dock` / `_pulse_feed_dock`: a small pulse when fish are hungry, no nagging.
 - [ ] **1735 [P2 S] Day timeline.** `day_timeline.gd`: a thin arc showing sun and moon with marks for events.
