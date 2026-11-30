@@ -86,10 +86,13 @@ func _configure(cfg: Dictionary) -> void:
 	var body: String = String(cfg.get("body", ""))
 	var icon: String = String(cfg.get("icon", ""))
 	_action = cfg.get("action", Callable())
+	var kind: String = String(cfg.get("kind", ""))
 	dwell = float(cfg.get("dwell", dwell_for(title + body)))
-	# A critical message should not vanish quickly.
+	# A critical message should not vanish quickly. A story lingers longer.
 	if level == Level.CRITICAL:
 		dwell = maxf(dwell, 6.0)
+	if is_story_kind(kind):
+		dwell = maxf(dwell, 7.5)
 	_remaining = dwell
 
 	custom_minimum_size = Vector2(PanelTheme.TOAST_STACK_W - 8.0, 0)
@@ -105,6 +108,10 @@ func _configure(cfg: Dictionary) -> void:
 	# A thicker leading edge in the accent colour reads as severity at a
 	# glance without tinting the text.
 	style.border_width_left = 3
+	if kind == "guardian":
+		style.shadow_color = Color(0.55, 0.75, 0.95, 0.55)
+		style.shadow_size = 14
+		style.shadow_offset = Vector2(0, 0)
 	add_theme_stylebox_override("panel", style)
 
 	# Row, not column: the ✕ pins to the top-right of the card while the
@@ -119,12 +126,17 @@ func _configure(cfg: Dictionary) -> void:
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(vb)
+	if kind == "guardian":
+		row.add_child(_portrait_mark())
+		row.move_child(row.get_child(row.get_child_count() - 1), 0)
 
 	if not title.is_empty():
 		var title_lbl := Label.new()
 		title_lbl.text = ("%s %s" % [icon, title]).strip_edges()
 		title_lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
 		title_lbl.add_theme_font_size_override("font_size", 12)
+		if is_story_kind(kind):
+			PanelTheme.as_serif_italic(title_lbl, 12)
 		title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(title_lbl)
@@ -135,6 +147,8 @@ func _configure(cfg: Dictionary) -> void:
 		body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body_lbl.add_theme_color_override("font_color", Color(0.80, 0.88, 0.96, 0.95))
 		body_lbl.add_theme_font_size_override("font_size", 10)
+		if is_story_kind(kind):
+			PanelTheme.as_serif_italic(body_lbl, 12)
 		body_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(body_lbl)
 		_body_label = body_lbl
@@ -264,6 +278,10 @@ func is_dismissing() -> bool:
 
 
 # Map the project's severity strings onto a level.
+static func is_story_kind(kind: String) -> bool:
+	return kind == "story" or kind == "birth" or kind == "death"
+
+
 static func level_for_severity(severity: String, kind: String = "") -> int:
 	match severity:
 		"critical":
@@ -284,6 +302,24 @@ static func level_for_severity(severity: String, kind: String = "") -> int:
 # which happened to work only because every toast had a title above it. A
 # titleless toast, or one with an action button, would have silently found
 # the wrong node or nothing at all.
+func _portrait_mark() -> Control:
+	var mark := PanelContainer.new()
+	mark.name = "PortraitMark"
+	mark.custom_minimum_size = Vector2(22, 22)
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var disc := StyleBoxFlat.new()
+	disc.bg_color = Color(0.55, 0.75, 0.95, 0.45)
+	disc.set_corner_radius_all(11)
+	mark.add_theme_stylebox_override("panel", disc)
+	var glyph := Label.new()
+	glyph.text = "G"
+	glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	PanelTheme.as_serif(glyph, 12)
+	mark.add_child(glyph)
+	return mark
+
+
 func body_label() -> Label:
 	return _body_label if is_instance_valid(_body_label) else null
 

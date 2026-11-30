@@ -11909,6 +11909,7 @@ func _spawn_notification_toast(notif: Dictionary) -> void:
 		"body": String(notif.get("body", "")),
 		"icon": _kind_icon(kind),
 		"level": Toast.level_for_severity(severity, kind),
+		"kind": kind,
 	})
 	if t == null:
 		_notification_toast_active = maxi(0, _notification_toast_active - 1)
@@ -11948,6 +11949,12 @@ func _collect_story_notifications() -> void:
 
 func _classify_story_notification(text: String) -> Dictionary:
 	var low: String = text.to_lower()
+	if low.contains("passed") or low.contains("death") or low.contains("died"):
+		return {"kind": "death", "severity": NOTIF_SEVERITY_INFO, "title": "A life", "toast": true}
+	if low.contains("hatch") or low.contains("born") or low.contains("fry") or low.contains("eggs laid"):
+		return {"kind": "birth", "severity": NOTIF_SEVERITY_INFO, "title": "A birth", "toast": true}
+	if low.begins_with("first "):
+		return {"kind": "story", "severity": NOTIF_SEVERITY_INFO, "title": "A first", "toast": true}
 	if low.contains("collapsed") or low.contains("extirpated") or low.contains("gone"):
 		return {"kind": "population", "severity": NOTIF_SEVERITY_CRITICAL, "title": "Population collapse", "toast": true}
 	if low.contains("swelling") or low.contains("population at"):

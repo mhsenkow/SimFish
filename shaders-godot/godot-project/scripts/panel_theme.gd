@@ -1381,11 +1381,19 @@ static func _rolled_slider_value(slider: HSlider) -> float:
 
 # Description line under a dropdown. Wraps automatically; reads as
 # secondary information so it doesn't compete with the labels.
+static func description_wrap_width() -> float:
+	var px: int = scaled_size(SIZE_CAPTION)
+	return FONT_SANS.get_string_size("n".repeat(62), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+
+
 static func make_description() -> Label:
 	var l := Label.new()
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", scaled_size(SIZE_CAPTION))
-	l.add_theme_color_override("font_color", DIM_FG)
+	paint_fg(l, "dim")
+	# About 62 characters: inside the 45–70 measure, and not the full panel.
+	l.custom_minimum_size.x = description_wrap_width()
+	l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	return l
 
 
