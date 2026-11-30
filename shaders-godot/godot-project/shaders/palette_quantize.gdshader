@@ -145,6 +145,7 @@ uniform int dither_pattern_substrate = -1;
 uniform int dither_pattern_room = -1;
 uniform float dither_angle : hint_range(0.0, 180.0) = 0.0;
 uniform float dither_flow : hint_range(0.0, 1.0) = 0.0;
+uniform float dither_animate : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2D flow_tex : filter_linear, repeat_disable;
 uniform float dither_fauna : hint_range(0.0, 1.0) = 1.0;
 uniform float dither_gradient_only : hint_range(0.0, 1.0) = 0.0;
@@ -531,7 +532,11 @@ void fragment() {
 	vec2 screen_px = UV * internal_resolution / max(dither_cell_scale, 0.5);
 	vec2 world_px = dither_world_origin + (UV - 0.5) * internal_resolution;
 	vec2 px = mix(screen_px, world_px, dither_world_lock);
-	float dpat_coarse = mix(bayer_at(px * 0.5), ign(px * 1.7), 0.55);
+	vec2 anim = vec2(0.0);
+	if (dither_animate > 0.5) {
+		anim = vec2(floor(TIME * 8.0), 0.0);
+	}
+	float dpat_coarse = mix(bayer_at(px * 0.5), ign(px * 1.7 + anim), 0.55);
 	// Blend the dither kernel toward blue-noise on low-saturation pixels (the
 	// smooth water/fog/substrate gradients) where Bayer's grid is most visible;
 	// keep Bayer on saturated fauna/plants so their silhouettes stay crisp.
@@ -553,7 +558,7 @@ void fragment() {
 	vec2 spun = vec2(px.x * cs - px.y * sn, px.x * sn + px.y * cs);
 	vec2 flow = texture(flow_tex, UV).rg;
 	spun += flow * dither_flow * 8.0 * water_like;
-	float dpat = mix(bayer_at(px), ign(px), bn_region);
+	float dpat = mix(bayer_at(px), ign(px + anim), bn_region);
 	if (pat == 1) {
 		vec2 q2 = mod(floor(px), vec2(2.0));
 		dpat = (q2.x + q2.y * 2.0) / 4.0 - 0.5;
@@ -580,7 +585,7 @@ void fragment() {
 		dpat = length(cell7) - 0.32;
 	}
 	if (pat == 8) {
-		dpat = ign(px * 0.35);
+		dpat = ign(px * 0.35 + anim);
 	}
 	dpat = mix(dpat, dpat_coarse, coarse);
 	eff_dither *= mix(1.0, dither_fauna, fauna_like);

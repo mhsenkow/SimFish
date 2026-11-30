@@ -413,6 +413,10 @@ func spawn_nest_bubble(pos: Vector3) -> void:
 
 
 func _spawn_bubble_at(pos: Vector3, radius: float) -> void:
+	var min_r: float = 0.04
+	if _world != null and _world.has_method("min_pixel_world"):
+		min_r = maxf(min_r, float(_world.call("min_pixel_world")))
+	radius = maxf(radius, min_r)
 	var p := GPUParticles3D.new()
 	p.amount = 1
 	p.lifetime = 1.2

@@ -17,6 +17,7 @@ uniform float wave_scale = 0.42;
 uniform float caustic_intensity : hint_range(0.0, 1.0) = 0.55;
 uniform float caustic_pixel : hint_range(0.0, 1.0) = 0.0;
 uniform float sparkle_pixels : hint_range(0.0, 1.0) = 0.0;
+uniform float caustic_step : hint_range(0.0, 1.0) = 0.0;
 // Adaptive quality is driven by Main's existing shader-cost ladder.  The
 // default (0) preserves the full three-scale water-light pattern.  Lower
 // tiers remove only high-frequency layers first, so stressed hardware still
@@ -514,7 +515,11 @@ void fragment() {
 
 	// Organic caustics web instead of sine interference.
 	vec2 cuv = world_pos.xz * 1.15;
-	float t = TIME * 0.78 + day_phase_offset * 6.28318;
+	float ct = TIME;
+	if (caustic_step > 0.5) {
+		ct = floor(TIME * 8.0) / 8.0;
+	}
+	float t = ct * 0.78 + day_phase_offset * 6.28318;
 	float cw1 = 0.0;
 	float cw2 = 0.0;
 	float cw3 = 0.0;

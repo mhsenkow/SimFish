@@ -1050,6 +1050,7 @@ func _process(dt: float) -> void:
 				_water_material_ref.set_shader_parameter("depth_fog_band_count", maxi(band_n, 2))
 			_water_material_ref.set_shader_parameter("caustic_pixel", float(_cfg_node.get("caustic_pixel")))
 			_water_material_ref.set_shader_parameter("sparkle_pixels", float(_cfg_node.get("sparkle_pixels")))
+			_water_material_ref.set_shader_parameter("caustic_step", float(_cfg_node.get("caustic_step")))
 		_apply_water_clarity()
 		_apply_water_sparkle()
 		_apply_water_fresh()
@@ -10384,6 +10385,15 @@ func spawn_tail_wake(pos: Vector3, back: Vector3) -> void:
 		})
 
 
+func min_pixel_world() -> float:
+	var px: float = 512.0
+	if _cfg_node != null:
+		var rw: float = float(_cfg_node.get("render_width"))
+		if rw > 1.0:
+			px = rw
+	return (TANK_HALF_W * 2.0) / px
+
+
 func spawn_burst_ripple(pos: Vector3, intensity: float = 1.0) -> void:
 	if _active_ripples >= _RIPPLE_POOL_SIZE + 6:
 		return
@@ -10402,6 +10412,7 @@ func spawn_burst_ripple(pos: Vector3, intensity: float = 1.0) -> void:
 	ring.position = Vector3(pos.x, WATER_HEIGHT - 0.04, pos.z)
 	var ring_size: float = 4.0 * intensity
 	var final_scale: Vector3 = Vector3(ring_size, 0.6, ring_size)
+	final_scale.y = maxf(final_scale.y, min_pixel_world() / 0.04)
 	var duration: float = 0.75 * sqrt(intensity)
 	var tw: Tween = create_tween().set_parallel(true)
 	tw.tween_property(ring, "scale", final_scale, duration) \

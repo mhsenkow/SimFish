@@ -64,6 +64,7 @@ var _flow_cpu_frame: int = 0
 var _use_flow_cpu: bool = false
 var _letterbox: ColorRect = null
 var _display_glass: ShaderMaterial = null
+var _pixel_hold: float = 0.0
 @onready var camera: Camera3D = $SubViewport/World/Camera3D
 @onready var world: Node3D = $SubViewport/World
 @onready var settings_panel: PanelContainer = $SettingsPanel
@@ -2406,6 +2407,7 @@ func _sync_viewport_update_mode(active: bool) -> void:
 		sub_viewport.render_target_update_mode = mode
 	if is_instance_valid(_post_viewport):
 		_post_viewport.render_target_update_mode = mode
+		_hold_pixel_post_frame()
 	if is_instance_valid(_flow_view):
 		_flow_view.render_target_update_mode = mode
 	if _pigment_field != null and is_instance_valid(_pigment_field):
@@ -2520,6 +2522,7 @@ func _apply_render_config() -> void:
 		_set_post_uniform(sm, &"dither_pattern_room", int(cfg.get("dither_pattern_room")))
 		ShaderUniformLedger.write(sm, &"dither_angle", float(cfg.get("dither_angle")))
 		ShaderUniformLedger.write(sm, &"dither_flow", float(cfg.get("dither_flow")))
+		ShaderUniformLedger.write(sm, &"dither_animate", float(cfg.get("dither_animate")))
 		if _flow_view != null and is_instance_valid(_flow_view):
 			_set_post_uniform(sm, &"flow_tex", _flow_view.get_texture())
 		_set_post_uniform(sm, &"dither_fauna", float(cfg.get("dither_fauna")))
@@ -10377,6 +10380,26 @@ func _tank_health_grade(transmittance: float) -> float:
 
 # The tank picture covers the window on both axes. A kept frame used to
 # leave black bars on the left and right.
+func _hold_pixel_post_frame() -> void:
+	if not is_instance_valid(_post_viewport):
+		return
+	var cfg := _cfg()
+	var fps: float = 0.0
+	var look: String = "pixel"
+	if cfg != null:
+		fps = float(cfg.get("pixel_anim_fps"))
+		look = String(cfg.get("render_look"))
+	if fps < 12.0 or look != "pixel":
+		_pixel_hold = 0.0
+		return
+	_pixel_hold += get_process_delta_time()
+	if _pixel_hold < 1.0 / fps:
+		_post_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	else:
+		_pixel_hold = 0.0
+		_post_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
 func _apply_display_glass() -> void:
 	if display == null:
 		return
