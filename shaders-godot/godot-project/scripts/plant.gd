@@ -2160,6 +2160,8 @@ func _ensure_foliage_batch() -> VoxelBatch:
 				_foliage_mat.set_shader_parameter("edge_bias", 0.75)
 			elif leaf_form in ["needle", "ribbon", "lance", "downy"]:
 				_foliage_mat.set_shader_parameter("edge_bias", -0.7)
+			if iridescence > 0.01:
+				_foliage_mat.set_shader_parameter("iridescence", iridescence)
 			if underside_tone is Color:
 				var under_col: Color = underside_tone
 				_foliage_mat.set_shader_parameter("underside_tint", Vector3(under_col.r, under_col.g, under_col.b))
@@ -2238,6 +2240,9 @@ func _bake_leaf_template(leaf_xform: Transform3D, template: Array,
 	for v in template:
 		var lv: LeafShapes.LeafVoxel = v
 		var inst_xform: Transform3D = leaf_xform * lv.xform
+		if leaf_form in ["paddle", "spade", "oval", "cordate"] and absf(inst_xform.origin.x) > VOXEL_SIZE * 0.35:
+			var curl_sign: float = 1.0 if asymmetry_seed % 2 == 0 else -1.0
+			inst_xform.origin.y += curl_sign * absf(inst_xform.origin.x) * 0.4
 		var scaled := Transform3D(inst_xform.basis.scaled(lv.size), inst_xform.origin)
 		var color: Color = _voxel_depth_jitter(
 			lv.base_color(ramp, age_frac, mods), inst_xform.origin)
@@ -2583,7 +2588,7 @@ func _ribbon_blade_segments(serial: int, birth_h: int, h: int,
 	var reach_len: float = maxf(surface_y - crown.y, 0.0)
 	var base_w: float = VOXEL_SIZE * lerpf(0.45, 1.0, clampf((rows - 4.0) / 14.0, 0.0, 1.0)) \
 		* clampf(leaf_size_mult, 0.8, 1.2) * 0.9 * lerpf(0.88, 1.12, _ribbon_hash(serial, 15))
-	var twist_turns: float = lerpf(0.35, 1.1, _ribbon_hash(serial, 4))
+	var twist_turns: float = 0.5
 	var twist_phase: float = _ribbon_hash(serial, 5) * TAU
 	var wob_amp: float = lerpf(0.05, 0.16, _ribbon_hash(serial, 6)) * (1.4 if wavy_edges else 1.0)
 	var wob_phase: float = _ribbon_hash(serial, 7) * TAU
@@ -2970,8 +2975,9 @@ func _grow_shaped_leaf(ramp: Array, age_frac: float, rel: float,
 			template = LeafShapes.get_leaf_template("four_leaf")
 		"fingered":
 			var fl: int = clampi(int(leaf_length * lsm), 4, 8)
+			var finger_n: int = 2 + int(clampf(age_frac, 0.0, 1.0) * 2.0)
 			template = LeafShapes.get_leaf_template("fingered", {
-				"length": fl, "fingers": 3, "quilted": quilted,
+				"length": fl, "fingers": finger_n, "quilted": quilted,
 			})
 		"downy":
 			leaf_voxels = LeafShapes.build_downy(ramp, age_frac, mods)
@@ -6452,7 +6458,7 @@ func _small_leaf_template(node_idx: int) -> Array:
 			return LeafShapes.get_leaf_template("pinnate", {"length": 3, "quilted": quilted})
 		"fingered":
 			return LeafShapes.get_leaf_template("fingered",
-				{"length": 4, "fingers": 3, "quilted": quilted})
+				{"length": 4, "fingers": 2, "quilted": quilted})
 		"cordate":
 			return LeafShapes.get_leaf_template("cordate",
 				{"quilted": quilted, "wavy": wavy_edges})

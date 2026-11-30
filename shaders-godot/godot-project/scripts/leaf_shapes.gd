@@ -62,17 +62,18 @@ static var _template_evictions: int = 0
 static func _modify_color(base: Color, t: float, varieg: float,
 		tone_under_v: Variant, iridescence: float = 0.0) -> Color:
 	var c: Color = base
-	if varieg > 0.0 and randf() < varieg:
-		c = Color(
-			randf_range(0.88, 0.96),
-			randf_range(0.92, 0.98),
-			randf_range(0.88, 0.95),
-		)
+	if varieg > 0.0:
+		var margin: bool = t > 0.74
+		var centre: bool = t > 0.32 and t < 0.58
+		if (margin or centre) and randf() < varieg:
+			c = c.lightened(0.38)
 	if tone_under_v is Color and t > 0.85:
 		var k: float = (t - 0.85) / 0.15
 		c = c.lerp(tone_under_v, k * 0.35)
 	if iridescence > 0.0:
-		c = iridescent_shift(c, t, iridescence)
+		c = iridescent_shift(c, t, iridescence * 0.35)
+	if c.v < 0.42 and randf() < 0.16:
+		c = c.lightened(0.42)
 	return c
 
 
@@ -82,7 +83,7 @@ static func _quilt_offset(quilted: bool, idx: int) -> float:
 		return 0.0
 	# Deterministic per-voxel based on idx so the bumps don't shimmer.
 	var phase: float = float(idx % 7) * 0.9 + float(idx % 3) * 0.3
-	return sin(phase) * VOXEL_SIZE * 0.08
+	return sin(phase) * VOXEL_SIZE * 0.16
 
 
 # Apply wavy edge: lateral offset on a leaf's edge voxel only.
@@ -137,10 +138,23 @@ class LeafVoxel extends RefCounted:
 		var c: Color = LeafShapes._leaf_color(ramp, shade_t, age_frac, midrib)
 		if not modulated:
 			return c
-		return LeafShapes._modify_color(c, shade_t,
+		c = LeafShapes._modify_color(c, shade_t,
 			float(mods.get("variegation", 0.0)),
 			mods.get("tone_under", null),
 			float(mods.get("iridescence", 0.0)))
+		if bool(mods.get("quilted", false)):
+			var bump: float = sin(shade_t * 18.0)
+			if bump > 0.25:
+				c = c.lightened(0.14)
+			elif bump < -0.25:
+				c = c.darkened(0.12)
+		if bool(mods.get("wavy", false)) and sin(shade_t * PI * 3.0) > 0.55:
+			c = c.lightened(0.12)
+		if not midrib and shade_t > 0.22 and shade_t < 0.82 \
+				and fmod(shade_t * 7.0, 1.0) < 0.16 \
+				and float(mods.get("leaf_thickness", 0.0)) > 0.55:
+			c = c.darkened(0.14)
+		return c
 
 	# The albedo `_bake_leaf` reads back off the foliage material.
 	func base_color(ramp: Array, age_frac: float, mods: Dictionary) -> Color:
@@ -433,11 +447,14 @@ static func _template_lance_pair(pair_index: int, rise: int = 0) -> Array:
 			var t: float = float(i) / float(leaf_len - 1)
 			var dist: float = (0.34 + float(i) * 0.52) * VOXEL_SIZE
 			var seg_up: float = up * (1.0 - 0.35 * t)
-			var width: float = 0.70 if i == 1 else (0.42 if i == 0 else 0.26)
+			var tip: bool = i == leaf_len - 1
+			var width: float = 0.22 if tip else (0.70 if i == 1 else 0.42)
 			var lv := LeafVoxel.new(
 				outward * (dist * cos(seg_up))
 					+ Vector3.UP * (VOXEL_SIZE * 0.08 + dist * sin(seg_up)),
-				Vector3(VOXEL_SIZE * 0.66, VOXEL_SIZE * 0.24, VOXEL_SIZE * width),
+				Vector3(VOXEL_SIZE * (0.2 if tip else 0.66),
+					VOXEL_SIZE * (0.2 if tip else 0.24),
+					VOXEL_SIZE * width),
 				t, i == 0)
 			# Long axis (local X) along the blade: pitch it up, then yaw it out.
 			lv.xform.basis = Basis(Vector3.UP, -angle) * Basis(Vector3.BACK, seg_up)
@@ -453,17 +470,17 @@ static func build_needle(length: int, ramp: Array, age_frac: float) -> Array:
 
 static func _template_needle(length: int) -> Array:
 	var out: Array = []
-	for i in length:
-		var t: float = float(i) / float(maxi(1, length - 1))
-		out.append(LeafVoxel.new(
-			Vector3(VOXEL_SIZE * 0.30 * t * t, float(i) * VOXEL_SIZE * 0.75,
-				VOXEL_SIZE * 0.12 * sin(t * PI)),
-			Vector3(
-				VOXEL_SIZE * lerpf(0.36, 0.16, t),
-				VOXEL_SIZE * 0.8,
-				VOXEL_SIZE * lerpf(0.36, 0.16, t),
-			),
-			t, false, false))
+	var count: int = 5
+	for k in count:
+		var ang: float = float(k) / float(count) * TAU
+		var len_k: int = maxi(2, length + (k % 3) - 1)
+		for i in len_k:
+			var t: float = float(i) / float(maxi(1, len_k - 1))
+			var radius: float = float(i) * VOXEL_SIZE * 0.2
+			out.append(LeafVoxel.new(
+				Vector3(cos(ang) * radius, float(i) * VOXEL_SIZE * 0.68, sin(ang) * radius),
+				Vector3(VOXEL_SIZE * 0.16, VOXEL_SIZE * 0.5, VOXEL_SIZE * 0.16),
+				t, false, false))
 	return out
 
 
@@ -556,20 +573,25 @@ static func _template_spade(length: int, width: int, quilted: bool,
 			profile = 0.85 + (t - 0.20) * 0.35
 		else:
 			profile = 1.05 - (t - 0.65) * 2.4
-		var row_width: int = clampi(int(float(width) * profile), 1, width + 1)
-		var row_half: int = int(row_width / 2.0)
+		var row_width: int = 1 if row == length - 1 else clampi(int(float(width) * profile), 1, width + 1)
+		var row_half: int = int(float(row_width) / 2.0)
 		for dx in range(-row_half, row_half + 1):
 			var sy: float = VOXEL_SIZE * 0.4
-			# Tip and base voxels slightly smaller for rounded silhouette.
-			if row == length - 1 or row == 0:
+			var sx: float = VOXEL_SIZE * 0.95
+			var sz: float = VOXEL_SIZE * 0.85
+			if row == 0:
 				sy *= 0.7
+			if row == length - 1:
+				sy = VOXEL_SIZE * 0.22
+				sx = VOXEL_SIZE * 0.22
+				sz = VOXEL_SIZE * 0.22
 			out.append(LeafVoxel.new(
 				Vector3(
 					float(dx) * VOXEL_SIZE * 0.7 + _wave_x_offset(wavy, dx, row),
 					float(row) * VOXEL_SIZE * 0.72 + _quilt_offset(quilted, row * 3 + dx),
 					0.0,
 				),
-				Vector3(VOXEL_SIZE * 0.95, sy, VOXEL_SIZE * 0.85),
+				Vector3(sx, sy, sz),
 				t, dx == 0))
 	return out
 
@@ -592,7 +614,8 @@ static func _template_cordate(quilted: bool, wavy: bool) -> Array:
 		[1, 1, 1, 1, 1, 1],
 		[1, 1, 1, 1, 1, 1],
 		[0, 1, 1, 1, 1, 0],
-		[0, 0, 1, 0, 1, 0],  # base notch
+		[0, 1, 0, 0, 0, 1],
+		[0, 0, 0, 1, 0, 0],
 	]
 	for row in pattern.size():
 		for col in pattern[row].size():
@@ -637,10 +660,9 @@ static func _template_pinnate(length: int, quilted: bool) -> Array:
 				+ _quilt_offset(quilted, i), 0.0),
 			Vector3(VOXEL_SIZE * 0.32, VOXEL_SIZE * 0.85, VOXEL_SIZE * 0.32),
 			t, true, false))
-		# Leaflets: paired, length tapers toward the tip.
-		var leaflet_len: int = clampi(3 - int(t * 2.0), 1, 3)
-		for side in [-1, 1]:
-			for j in leaflet_len:
+		var leaflet_len: int = clampi(int(round(3.0 - t * 2.6)), 1, 3)
+		var side: int = -1 if i % 2 == 0 else 1
+		for j in leaflet_len:
 				out.append(LeafVoxel.new(
 					Vector3(
 						float(side) * (VOXEL_SIZE * 0.55 + float(j) * VOXEL_SIZE * 0.55),
@@ -756,15 +778,18 @@ static func build_downy(ramp: Array, age_frac: float,
 	var varieg: float = float(mods.get("variegation", 0.0))
 	var iridescence: float = float(mods.get("iridescence", 0.0))
 	var tone_under_v: Variant = mods.get("tone_under", null)
-	var n: int = 9
+	var n: int = 18
 	for i in n:
-		var angle: float = randf() * TAU
-		var r: float = randf_range(0.0, VOXEL_SIZE * 0.6)
-		var t: float = randf_range(0.4, 1.0)
+		var angle: float = float(i) / float(n) * TAU
+		var r: float = VOXEL_SIZE * (0.15 + 0.55 * float(i % 4) / 3.0)
+		var t: float = 0.45 + 0.5 * float(i % 5) / 4.0
 		var c: Color = _modify_color(
 			_leaf_color(ramp, t, age_frac, false), t, varieg, tone_under_v, iridescence)
+		c = c.lightened(0.16)
 		var mi := MeshInstance3D.new()
-		var sz: float = VOXEL_SIZE * randf_range(0.35, 0.5)
+		var sz: float = VOXEL_SIZE * (0.16 if i % 3 == 0 else 0.28)
+		if i % 3 == 0:
+			c = Color(0.86, 0.84, 0.72, c.a)
 		mi.mesh = VoxelMat.get_box(Vector3(sz, sz, sz))
 		mi.material_override = VoxelMat.make_foliage(c)
 		mi.position = Vector3(

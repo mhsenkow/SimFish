@@ -43,6 +43,7 @@ uniform vec3 foliage_light_dir = vec3(0.25, 0.8, 0.35);
 uniform float edge_bias : hint_range(-1.0, 1.0) = 0.0;
 uniform vec3 underside_tint : source_color = vec3(0.55, 0.62, 0.32);
 uniform float underside_amount : hint_range(0.0, 1.0) = 0.0;
+uniform float iridescence : hint_range(0.0, 1.0) = 0.0;
 // Subsurface rim — same warm translucent rim as foliage.gdshader so the
 // node-based and MultiMesh paths look identical.
 uniform float sss_strength : hint_range(0.0, 1.0) = 0.42;
@@ -250,9 +251,14 @@ void fragment() {
 	float glow = clamp(dot(lit_col - col, vec3(0.333)) * 3.0, 0.0, 1.0);
 	float vein = step(0.78, fract(v_local.x * 3.0 + 0.5)) * blade_shade;
 	col = lit_col * (1.0 - vein * glow * 0.2);
-	col = iaq_leaf_light_read(col, n, n_ws, v_world_pos, CAMERA_POSITION_WORLD, normalize(VIEW),
+	vec3 view_vs = normalize(VIEW);
+	col = iaq_leaf_light_read(col, n, n_ws, v_world_pos, CAMERA_POSITION_WORLD, view_vs,
 		foliage_light_dir, golden_hour, sss_color, sss_strength, daylight,
 		thin_transmission, wet_sheen_strength, underside_tint, underside_amount);
+	if (iridescence > 0.001) {
+		float graze = pow(1.0 - abs(dot(n, view_vs)), 2.2);
+		col = mix(col, vec3(0.32, 0.55, 0.95), graze * iridescence * 0.55);
+	}
 	if (tank_fixture_glow > 0.001 && v_world_pos.y < water_surface_y - 0.05) {
 		float span = max(water_surface_y - fixture_water_floor, 0.5);
 		float depth = clamp((water_surface_y - v_world_pos.y) / span, 0.0, 1.0);

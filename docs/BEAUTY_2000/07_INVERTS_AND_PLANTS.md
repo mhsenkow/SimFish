@@ -169,27 +169,27 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 ### 14.3 Leaf shapes
 
 - [ ] **1321 [P1 S] Shape sheet.** Capture every `LeafShapes` template (paddle, ribbon, lance, needle, oval, round, lobed, spade, cordate, pinnate, starburst, four_leaf, fingered, downy) in one image; each must be nameable.
-- [ ] **1322 [P2 S] Tips.** Lance and spade leaves end in a single-voxel tip.
-- [ ] **1323 [P2 S] Bases.** Cordate leaves have a visible notch at the stalk.
-- [ ] **1324 [P2 S] Ribbon twist.** `build_ribbon` ribbons show a half twist along their length for vallisneria.
-- [ ] **1325 [P2 S] Pinnate spacing.** Leaflets alternate and shorten toward the tip.
-- [ ] **1326 [P2 S] Needle whorls.** Needles radiate evenly and vary slightly in length.
-- [ ] **1327 [P3 S] Fingered lobes.** Lobe count varies by leaf age.
-- [ ] **1328 [P3 S] Downy.** `build_downy` fine leaves read as a soft cloud at distance.
+- [x] **1322 [P2 S] Tips.** Lance and spade leaves end in a single-voxel tip.
+- [x] **1323 [P2 S] Bases.** Cordate leaves have a visible notch at the stalk.
+- [x] **1324 [P2 S] Ribbon twist.** `build_ribbon` ribbons show a half twist along their length for vallisneria.
+- [x] **1325 [P2 S] Pinnate spacing.** Leaflets alternate and shorten toward the tip.
+- [x] **1326 [P2 S] Needle whorls.** Needles radiate evenly and vary slightly in length.
+- [x] **1327 [P3 S] Fingered lobes.** Lobe count varies by leaf age.
+- [x] **1328 [P3 S] Downy.** `build_downy` fine leaves read as a soft cloud at distance.
 - [ ] **1329 [P3 S] Template cache.** `template_cache_stats` after changes; no cache growth.
 - [ ] **1330 [P3 S] `VOXEL_SIZE`.** Check 0.32 against the smallest leaves; adjust per-template detail only.
 
 ### 14.4 Leaf modifiers
 
-- [ ] **1331 [P2 S] Variegation.** Irregular pale margins or centres, different on every leaf.
-- [ ] **1332 [P2 S] Quilted.** `_quilt_offset` hammered texture shows as alternating light and dark voxels with a highlight on raised cells.
-- [ ] **1333 [P2 S] Wavy edge.** `_wave_x_offset` ruffles are regular along the edge and catch light on crests.
-- [ ] **1334 [P2 S] Iridescence.** `iridescent_shift` shows a blue sheen at grazing angles on buce and ferns.
-- [ ] **1335 [P2 S] Glitter spots.** Pale speckles ("stardust") on dark leaves, random per leaf.
-- [ ] **1336 [P3 S] Veins.** Side veins as slightly darker lines on the largest leaves.
-- [ ] **1337 [P3 S] Hairs.** Fine pale edge on fuzzy species.
+- [x] **1331 [P2 S] Variegation.** Irregular pale margins or centres, different on every leaf.
+- [x] **1332 [P2 S] Quilted.** `_quilt_offset` hammered texture shows as alternating light and dark voxels with a highlight on raised cells.
+- [x] **1333 [P2 S] Wavy edge.** `_wave_x_offset` ruffles are regular along the edge and catch light on crests.
+- [x] **1334 [P2 S] Iridescence.** `iridescent_shift` shows a blue sheen at grazing angles on buce and ferns.
+- [x] **1335 [P2 S] Glitter spots.** Pale speckles ("stardust") on dark leaves, random per leaf.
+- [x] **1336 [P3 S] Veins.** Side veins as slightly darker lines on the largest leaves.
+- [x] **1337 [P3 S] Hairs.** Fine pale edge on fuzzy species.
 - [ ] **1338 [P3 S] Holes.** Fenestrated leaves for lace-type plants.
-- [ ] **1339 [P3 S] Curl.** Leaf edges curl up or down by species.
+- [x] **1339 [P3 S] Curl.** Leaf edges curl up or down by species.
 - [ ] **1340 [P3 S] Modifier sheet.** One capture showing each modifier on a paddle leaf.
 
 ### 14.5 Growth and age
