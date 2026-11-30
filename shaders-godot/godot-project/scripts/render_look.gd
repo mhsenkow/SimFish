@@ -145,6 +145,22 @@ const PIXEL_STYLES: Dictionary = {
 		"display_mode": 0.0,
 		"duotone_mode": "none",
 	},
+	"print": {
+		"label": "Print",
+		"w": 512, "h": 288,
+		"palette_limit": 8,
+		"dither_pattern": 7,
+		"dither_strength": 0.85,
+		"outline_strength": 0.0,
+		"creature_outline_strength": 0.0,
+		"paper_finish": true,
+		"upscale_mode": "",
+		"crt_mode": 0.0,
+		"crt_curve": 0.0,
+		"phosphor_bloom": 0.0,
+		"display_mode": 0.0,
+		"duotone_mode": "none",
+	},
 }
 
 const BUNDLES: Dictionary = {
@@ -472,6 +488,10 @@ static func apply_pixel_style(cfg: Node, style_id: String) -> void:
 		if field == "label" or field == "w" or field == "h":
 			continue
 		cfg.set(field, style[key])
+	if not style.has("upscale_mode"):
+		cfg.set("upscale_mode", "")
+	if not style.has("paper_finish"):
+		cfg.set("paper_finish", false)
 	if not bool(cfg.get("capture_mode")) and cfg.has_method("save_to_disk"):
 		cfg.save_to_disk()
 	if cfg.has_method("notify_look_changed"):

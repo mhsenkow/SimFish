@@ -19,6 +19,11 @@ func _initialize() -> void:
 	t.check(float(soft.get("dither_strength", 1.0)) == 0.3, "soft pixel dithers lightly")
 	t.check(float(soft.get("outline_strength", 1.0)) == 0.0, "soft pixel has no outline")
 	t.check(String(soft.get("upscale_mode", "")) == "sharp", "soft pixel uses sharp bilinear")
+	var printed: Dictionary = styles["print"]
+	t.check(String(printed.get("label", "")) == "Print", "print is a style")
+	t.check(int(printed.get("palette_limit", 0)) == 8, "print keeps eight colours")
+	t.check(int(printed.get("dither_pattern", 0)) == 7, "print uses halftone dots")
+	t.check(bool(printed.get("paper_finish", false)), "print asks for paper")
 	var panel: String = FileAccess.get_file_as_string("res://scripts/render_panel.gd")
 	t.check(panel.contains("_on_pixel_style"), "the pixel look shows the style cards")
 	quit(t.finish())

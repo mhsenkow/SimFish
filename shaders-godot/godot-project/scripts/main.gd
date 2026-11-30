@@ -65,6 +65,7 @@ var _use_flow_cpu: bool = false
 var _letterbox: ColorRect = null
 var _display_glass: ShaderMaterial = null
 var _display_sharp: ShaderMaterial = null
+var _display_paper: ShaderMaterial = null
 var _pixel_hold: float = 0.0
 @onready var camera: Camera3D = $SubViewport/World/Camera3D
 @onready var world: Node3D = $SubViewport/World
@@ -10918,6 +10919,14 @@ func _apply_display_glass() -> void:
 			display.material = _display_sharp
 			_push_sharp_uniforms(_display_sharp, true)
 			display.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			return
+		var paper: bool = look_id == "pixel" and cfg != null and bool(cfg.get("paper_finish"))
+		if paper:
+			if _display_paper == null:
+				_display_paper = ShaderMaterial.new()
+				_display_paper.shader = load("res://shaders/print_paper.gdshader")
+			display.material = _display_paper
+			_display_paper.set_shader_parameter("display_resolution", get_viewport().get_visible_rect().size)
 			return
 		display.material = null
 		return
