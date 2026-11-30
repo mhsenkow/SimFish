@@ -17,10 +17,26 @@ uniform int stamp_count = 0;
 uniform vec4 stamp_a[32];
 uniform vec4 stamp_b[32];
 
+float pigment_hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+vec2 pigment_curl(vec2 p) {
+	float e = 0.02;
+	float top = pigment_hash(p + vec2(0.0, e));
+	float bot = pigment_hash(p - vec2(0.0, e));
+	float right = pigment_hash(p + vec2(e, 0.0));
+	float left = pigment_hash(p - vec2(e, 0.0));
+	return vec2(top - bot, left - right);
+}
+
 void fragment() {
 	vec4 flow = texture(flow_tex, UV);
 	vec2 vel = (flow.rg - vec2(0.5)) / max(flow_encode_scale, 0.001);
 	vec2 prev_uv = clamp(UV - vel * dt * advect_gain, vec2(0.0), vec2(1.0));
+	float turb = clamp(flow.b, 0.0, 1.0);
+	vec2 stir = pigment_curl(UV * 9.0 + vec2(TIME * 0.12, 0.0));
+	prev_uv = clamp(prev_uv - stir * turb * dt * 0.45, vec2(0.0), vec2(1.0));
 	vec4 p = texture(pigment_prev, prev_uv);
 	vec2 px = vec2(1.0 / 256.0, 1.0 / 144.0);
 	vec4 blur = texture(pigment_prev, prev_uv) * 0.4;
