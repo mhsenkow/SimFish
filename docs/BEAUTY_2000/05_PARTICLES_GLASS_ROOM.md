@@ -207,16 +207,16 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 
 ### 10.6 Rooms
 
-- [ ] **0951 [P1 S] Room value plan.** In every `ENVIRONMENT_PRESETS` entry, the room is darker and less saturated than the tank's brightest area. Measure with `frame_metrics.gd` and adjust `room_darkness`.
-- [ ] **0952 [P2 S] `bedroom_desk`.** Warm lamp pool on the desk, cool ambient elsewhere.
-- [ ] **0953 [P2 S] `sunny_window`.** A window light patch that moves across the wall over the day.
-- [ ] **0954 [P2 S] `dark_cabinet`.** Near-black surround with a faint rim of light along the cabinet edge.
-- [ ] **0955 [P2 S] `forest_window`.** Green dappled light on the wall.
-- [ ] **0956 [P2 S] `blackwater_den`.** Amber lamp, dark wood, low ambient.
-- [ ] **0957 [P2 S] `counter_mirror`.** A mirror behind the tank that shows a dim, blurred back view.
-- [ ] **0958 [P3 S] `green_corner`.** House plants frame the tank with out-of-focus leaves in the foreground.
-- [ ] **0959 [P3 S] New: `studio`.** A seamless grey backdrop with soft top light for clean photos.
-- [ ] **0960 [P3 S] New: `shop_shelf`.** Rows of other softly lit tanks blurred in the background.
+- [x] **0951 [P1 S] Room value plan.** In every `ENVIRONMENT_PRESETS` entry, the room is darker and less saturated than the tank's brightest area. Measure with `frame_metrics.gd` and adjust `room_darkness`.
+- [x] **0952 [P2 S] `bedroom_desk`.** Warm lamp pool on the desk, cool ambient elsewhere.
+- [x] **0953 [P2 S] `sunny_window`.** A window light patch that moves across the wall over the day.
+- [x] **0954 [P2 S] `dark_cabinet`.** Near-black surround with a faint rim of light along the cabinet edge.
+- [x] **0955 [P2 S] `forest_window`.** Green dappled light on the wall.
+- [x] **0956 [P2 S] `blackwater_den`.** Amber lamp, dark wood, low ambient.
+- [x] **0957 [P2 S] `counter_mirror`.** A mirror behind the tank that shows a dim, blurred back view.
+- [x] **0958 [P3 S] `green_corner`.** House plants frame the tank with out-of-focus leaves in the foreground.
+- [x] **0959 [P3 S] New: `studio`.** A seamless grey backdrop with soft top light for clean photos.
+- [x] **0960 [P3 S] New: `shop_shelf`.** Rows of other softly lit tanks blurred in the background.
 
 ### 10.7 Window and weather
 

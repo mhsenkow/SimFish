@@ -567,6 +567,7 @@ const _ROOM_AMBIENT_CAP: float = 0.32
 
 # Lofi room environment dynamic variables
 var _room_sky_mat: ShaderMaterial = null
+var _sun_patch: MeshInstance3D = null
 var _room_window_state: Dictionary = {}
 var _room_stars: Array[MeshInstance3D] = []
 var _room_tank_spill: OmniLight3D = null
@@ -764,6 +765,9 @@ func _process(dt: float) -> void:
 		var deep_night: float = ln["deep_night"]
 		_maybe_glimmer(sunset_hour)
 		_maybe_anniversary()
+		if _sun_patch != null and sim != null:
+			var sun_phase: float = fposmod(float(sim.day_phase), 1.0)
+			_sun_patch.position.x = lerpf(-5.5, 5.5, sun_phase)
 		if _heater_glow != null and _cfg_node != null:
 			var hon: bool = not not _cfg_node.heater_enabled
 			if hon:
@@ -11049,6 +11053,83 @@ const ROOM_VALUE_KICK: float = 0.74
 const ROOM_VALUE_FLOOR: float = 0.80
 
 
+func _dress_room_look(room: Node3D, preset_name: String, desk_y: float,
+		desk_half_w: float, desk_half_d: float, wall_z: float, light_color: Color) -> void:
+	if preset_name == "bedroom_desk":
+		_add_light_pool(room, Vector3(-desk_half_w + 2.2, desk_y + 0.04, -desk_half_d + 2.2),
+			Color(light_color.r, light_color.g * 0.82, light_color.b * 0.55, 0.22), 2.4)
+	elif preset_name == "sunny_window":
+		var patch := _add_light_pool(room, Vector3(-2.0, desk_y + 3.2, wall_z + 0.2),
+			Color(1.0, 0.94, 0.78, 0.28), 3.2)
+		_sun_patch = patch
+	elif preset_name == "dark_cabinet":
+		var rim := MeshInstance3D.new()
+		rim.name = "CabinetRim"
+		rim.mesh = VoxelMat.get_box(Vector3(desk_half_w * 1.8, 0.04, 0.06))
+		rim.material_override = VoxelMat.make_emissive(Color(0.55, 0.62, 0.7))
+		rim.position = Vector3(0.0, desk_y + 0.08, desk_half_d * 0.15)
+		room.add_child(rim)
+	elif preset_name == "forest_window":
+		for i in 6:
+			var dap := MeshInstance3D.new()
+			dap.mesh = VoxelMat.get_box(Vector3(0.7, 0.9, 0.04))
+			var leaf := StandardMaterial3D.new()
+			leaf.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			leaf.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			leaf.albedo_color = Color(0.35, 0.55, 0.28, 0.22)
+			dap.material_override = leaf
+			dap.position = Vector3(lerpf(-4.0, 4.0, float(i) / 5.0), desk_y + 3.0 + float(i % 2), wall_z + 0.15)
+			room.add_child(dap)
+	elif preset_name == "blackwater_den":
+		_add_light_pool(room, Vector3(-desk_half_w + 2.2, desk_y + 0.05, -desk_half_d + 2.0),
+			Color(0.85, 0.48, 0.18, 0.26), 2.2)
+	elif preset_name == "green_corner":
+		for i in 3:
+			var leaf_box := MeshInstance3D.new()
+			leaf_box.mesh = VoxelMat.get_box(Vector3(1.4, 0.35, 0.9))
+			var soft := StandardMaterial3D.new()
+			soft.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			soft.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			soft.albedo_color = Color(0.2, 0.38, 0.16, 0.45)
+			leaf_box.material_override = soft
+			leaf_box.position = Vector3(-2.2 + float(i) * 1.6, desk_y + 0.4, desk_half_d - 0.2)
+			leaf_box.rotation.y = 0.4 * float(i)
+			room.add_child(leaf_box)
+	elif preset_name == "studio":
+		var top := OmniLight3D.new()
+		top.light_color = Color(0.9, 0.92, 0.95)
+		top.light_energy = 0.45
+		top.omni_range = 14.0
+		top.position = Vector3(0.0, desk_y + 8.0, 0.0)
+		room.add_child(top)
+	elif preset_name == "shop_shelf":
+		for row in 2:
+			for col in 4:
+				var other := MeshInstance3D.new()
+				other.mesh = VoxelMat.get_box(Vector3(1.3, 1.0, 0.7))
+				var dim := StandardMaterial3D.new()
+				dim.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				dim.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				dim.albedo_color = Color(0.25, 0.4, 0.48, 0.35)
+				other.material_override = dim
+				other.position = Vector3(-4.5 + float(col) * 2.4, desk_y + 1.4 + float(row) * 1.5, wall_z + 0.6)
+				room.add_child(other)
+
+
+func _add_light_pool(room: Node3D, at: Vector3, col: Color, span: float) -> MeshInstance3D:
+	var pool := MeshInstance3D.new()
+	pool.name = "LightPool"
+	pool.mesh = VoxelMat.get_box(Vector3(span, 0.02, span * 0.7))
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = col
+	pool.material_override = mat
+	pool.position = at
+	room.add_child(pool)
+	return pool
+
+
 func _room_calm_color(c: Color, darken: float, desat: float) -> Color:
 	var out: Color = c.darkened(clampf(darken, 0.0, 0.9))
 	var luma: float = out.r * 0.299 + out.g * 0.587 + out.b * 0.114
@@ -11098,9 +11179,9 @@ func _build_room_environment() -> void:
 	# light, the wall sits behind it, the cabinet is a vertical face in
 	# shadow, and the floor is darkest. Keep these gaps wide or the ladder
 	# collapses back into beige.
-	desk_color = _room_calm_color(desk_color, ROOM_VALUE_DESK, 0.30)
-	wall_color = _room_calm_color(wall_color, ROOM_VALUE_WALL, 0.42)
-	accent_color = _room_calm_color(accent_color, 0.28, 0.35)
+	desk_color = _room_calm_color(desk_color, ROOM_VALUE_DESK + 0.06, 0.40)
+	wall_color = _room_calm_color(wall_color, ROOM_VALUE_WALL + 0.08, 0.56)
+	accent_color = _room_calm_color(accent_color, 0.36, 0.44)
 	# Cache four shades of the desk colour so the surface reads as
 	# organic wood grain instead of a 2-tone checkerboard. Hash-noise
 	# below picks one of these per cell so the pattern looks irregular.
@@ -11369,6 +11450,7 @@ func _build_room_environment() -> void:
 	if preset.get("include_lamp", false):
 		_build_room_lamp(room, Vector3(-desk_half_w + 2.0, desk_y, -desk_half_d + 1.6),
 			accent_color, light_color)
+	_dress_room_look(room, preset_name, desk_y, desk_half_w, desk_half_d, wall_z, light_color)
 
 	# Book stack on the right side of the desk.
 	if preset.get("include_books", false):
@@ -11402,7 +11484,7 @@ func _build_counter_mirror_props(parent: Node3D, desk_y: float,
 		desk_half_w: float, desk_half_d: float, _wall_mat: Material,
 		haze_tint: Color) -> void:
 	# REAL_TANK_FIDELITY #179–181 — mirror behind the tank + white mat under it.
-	var mirror_mat := VoxelMat.make_emissive(Color(0.72, 0.78, 0.82))
+	var mirror_mat := VoxelMat.make_emissive(Color(0.28, 0.32, 0.36))
 	var frame_mat := VoxelMat.make_room(Color8(90, 88, 84), 0.55, haze_tint)
 	var wall_z: float = -desk_half_d + 0.4
 	# Mirror pane — reflects tank glow by being slightly emissive.

@@ -1002,6 +1002,28 @@ const ENVIRONMENT_PRESETS: Dictionary = {
 		"night_depth_boost": 1.10,
 		"sim_clock": false,
 	},
+	"studio": {
+		"label": "Studio",
+		"description": "Seamless grey backdrop and a soft top light, for a clean photograph of the tank.",
+		"suggested_lighting": "shop_display",
+		"desk_color": [118, 118, 120],
+		"wall_color": [132, 132, 134],
+		"accent_color": [150, 150, 152],
+		"light_color": [236, 238, 242],
+		"include_lamp": false,
+		"room_warmth": 0.2,
+	},
+	"shop_shelf": {
+		"label": "Shop shelf",
+		"description": "Rows of other tanks, softly lit and out of focus, behind the one you are keeping.",
+		"suggested_lighting": "shop_display",
+		"desk_color": [70, 68, 74],
+		"wall_color": [48, 46, 58],
+		"accent_color": [90, 110, 130],
+		"light_color": [210, 220, 235],
+		"include_lamp": false,
+		"room_warmth": 0.35,
+	},
 }
 
 
