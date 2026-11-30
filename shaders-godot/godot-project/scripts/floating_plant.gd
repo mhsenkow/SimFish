@@ -777,11 +777,11 @@ func _root_curtain(count: int, length: float, spread: float) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var bio: float = clampf(root_biofilm, 0.0, 1.0) * 0.55
 	var film := Color8(196, 186, 160)
-	var crown: Color = Color8(212, 190, 160).lerp(film, bio)
-	var body: Color = Color8(150, 72, 46).lerp(film, bio)
-	var tip: Color = Color8(92, 42, 32).lerp(film, bio * 0.6)
+	var crown: Color = Color8(232, 226, 210).lerp(film, bio)
+	var body: Color = Color8(214, 204, 184).lerp(film, bio)
+	var tip: Color = Color8(96, 78, 58).lerp(film, bio * 0.6)
 	# Thin: overlapping wide ribbons merge into one solid post (first capture).
-	var half_w: float = clampf(0.028 + length * 0.012, 0.03, 0.055)
+	var half_w: float = clampf(0.016 + length * 0.006, 0.016, 0.032)
 	var base_i: int = 0
 	for i in count:
 		var ang: float = randf() * TAU

@@ -1286,6 +1286,12 @@ func _build_initial_roots() -> void:
 	var initial_roots: int = _rng_range(2, mini(3, _max_roots))
 	for i in initial_roots:
 		_add_root(root_ramp)
+	if bulb_max_dormancy_s > 0.0:
+		var bulb := MeshInstance3D.new()
+		bulb.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.7, VOXEL_SIZE * 0.42, VOXEL_SIZE * 0.7))
+		bulb.material_override = VoxelMat.make_foliage(Color(0.62, 0.48, 0.28))
+		bulb.position = Vector3(0.0, VOXEL_SIZE * 0.12, 0.0)
+		add_child(bulb)
 
 
 # Epiphyte holdfast / rhizome: real anubias, buce, java fern, bolbitis
@@ -1342,7 +1348,7 @@ func _build_holdfast_anchor() -> void:
 	var dir_angle: float = randf() * TAU
 	var dir: Vector3 = Vector3(cos(dir_angle), 0.0, sin(dir_angle))
 	_rhizome_dir = dir
-	var rhizome_color: Color = (ramp[0] as Color).darkened(0.15)
+	var rhizome_color: Color = (ramp[1] as Color).lerp(Color(0.4, 0.3, 0.16), 0.5) if ramp.size() > 1 else (ramp[0] as Color).darkened(0.1)
 	# Pale root-hair color — slightly cream-tinted off-white, the visible
 	# signal that "this plant has rhizome roots on display."
 	var hair_color: Color = Color(0.86, 0.84, 0.74)
@@ -1350,7 +1356,7 @@ func _build_holdfast_anchor() -> void:
 		# Trunk segment.
 		var seg := MeshInstance3D.new()
 		seg.mesh = VoxelMat.get_box(Vector3(
-			VOXEL_SIZE * 0.55, VOXEL_SIZE * 0.32, VOXEL_SIZE * 0.45))
+			VOXEL_SIZE * 0.72, VOXEL_SIZE * 0.4, VOXEL_SIZE * 0.58))
 		seg.material_override = VoxelMat.make_foliage(rhizome_color)
 		var seg_pos: Vector3 = dir * float(i) * VOXEL_SIZE * 0.55
 		seg.position = seg_pos
@@ -1382,6 +1388,13 @@ func _build_holdfast_anchor() -> void:
 		anchor.position = seg_pos + Vector3(0.0, -VOXEL_SIZE * 0.30, 0.0)
 		var anchor_handle: VoxelBatch.Handle = _bake_root_voxel(anchor)
 		root_voxels.append(anchor_handle)
+		for grip in [-1.0, 1.0]:
+			var claw := MeshInstance3D.new()
+			claw.mesh = VoxelMat.get_box(Vector3(
+				VOXEL_SIZE * 0.1, VOXEL_SIZE * 0.16, VOXEL_SIZE * 0.1))
+			claw.material_override = VoxelMat.make_foliage(hair_color.darkened(0.28))
+			claw.position = seg_pos + Vector3(grip * VOXEL_SIZE * 0.16, -VOXEL_SIZE * 0.42, 0.0)
+			root_voxels.append(_bake_root_voxel(claw))
 	_rhizome_segments = rhizome_len
 	_root_count = root_voxels.size()
 
@@ -1410,7 +1423,7 @@ func _extend_rhizome() -> bool:
 	if _rhizome_segments >= RHIZOME_MAX_SEGMENTS:
 		return false
 	var ramp: Array = ramp_override if ramp_override.size() == 6 else PLANT_RAMP
-	var rhizome_color: Color = (ramp[0] as Color).darkened(0.15)
+	var rhizome_color: Color = (ramp[1] as Color).lerp(Color(0.4, 0.3, 0.16), 0.5) if ramp.size() > 1 else (ramp[0] as Color).darkened(0.1)
 	var hair_color: Color = Color(0.86, 0.84, 0.74)
 	# Curve the runner. A symmetric jitter alone can land on ~0 for a given
 	# seed, which produces a rhizome marching in a dead-straight line — the
@@ -1424,7 +1437,7 @@ func _extend_rhizome() -> bool:
 		_rhizome_dir * float(_rhizome_segments) * RHIZOME_STEP)
 	var seg := MeshInstance3D.new()
 	seg.mesh = VoxelMat.get_box(Vector3(
-		VOXEL_SIZE * 0.55, VOXEL_SIZE * 0.32, VOXEL_SIZE * 0.45))
+		VOXEL_SIZE * 0.72, VOXEL_SIZE * 0.4, VOXEL_SIZE * 0.58))
 	seg.material_override = VoxelMat.make_foliage(rhizome_color)
 	seg.position = seg_pos
 	var seg_handle: VoxelBatch.Handle = _bake_root_voxel(seg)
@@ -1455,8 +1468,8 @@ func _add_root(root_ramp: Array) -> void:
 	# first few roots already claimed. This is the visible "established
 	# plant has a denser root mat" effect.
 	var angle: float
-	angle = _nutrient_seeking_root_angle()
-	angle += randf_range(-0.4, 0.4)  # jitter
+	angle = PI if _root_count == 0 else _nutrient_seeking_root_angle()
+	angle += randf_range(-0.25, 0.25)
 	# Lateral spread: later-grown roots reach further from the stem,
 	# giving the mature plant a wider root halo just under the substrate
 	# instead of all roots stacking under the trunk.
@@ -1464,6 +1477,7 @@ func _add_root(root_ramp: Array) -> void:
 	var depth: int = _rng_range(2, 4)
 	var root_color: Color = root_ramp[0] if root_ramp.size() > 0 else Color8(60, 45, 30)
 	var root_light: Color = root_ramp[1] if root_ramp.size() > 1 else Color8(80, 60, 40)
+	root_color = root_color.lerp(_substrate_stain(root_color), 0.4)
 	for j in depth:
 		var t: float = float(j) / float(depth)
 		var spread: float = t * VOXEL_SIZE * 1.2 * lateral_bias
@@ -1474,7 +1488,10 @@ func _add_root(root_ramp: Array) -> void:
 			VOXEL_SIZE * 0.55,
 			VOXEL_SIZE * 0.22 * taper,
 		))
-		mi.material_override = VoxelMat.make_foliage(root_color.lerp(root_light, t * 0.3))
+		var painted: Color = root_color.lerp(root_light, t * 0.3)
+		if j == depth - 1:
+			painted = Color(0.93, 0.91, 0.84)
+		mi.material_override = VoxelMat.make_foliage(painted)
 		mi.position = Vector3(
 			cos(angle) * spread,
 			-float(j) * VOXEL_SIZE * 0.5,
@@ -1499,6 +1516,48 @@ func _add_root(root_ramp: Array) -> void:
 				var hair_handle: VoxelBatch.Handle = _bake_root_voxel(hair)
 				root_voxels.append(hair_handle)
 	_root_count += 1
+	if root_foraging > 0.0 and _nutrient_richer_than_home(angle):
+		_add_rootlet(angle + 0.22, root_color)
+
+
+func _substrate_stain(fallback: Color) -> Color:
+	var cfg: Node = get_node_or_null("/root/TankConfig")
+	if cfg == null or not cfg.has_method("current_substrate_profile"):
+		return fallback
+	var colors: Array = cfg.current_substrate_profile().get("colors", [])
+	if colors.is_empty() or not (colors[0] is Color):
+		return fallback
+	var bed: Color = colors[0]
+	if bed.v > 0.42:
+		return fallback
+	return bed
+
+
+func _nutrient_richer_than_home(angle: float) -> bool:
+	var sim: Node = _find_sim()
+	if sim == null or sim.get("substrate") == null:
+		return false
+	var substrate: SubstrateGrid = sim.substrate
+	var home: float = substrate.get_at(_world_pos)
+	var probe: Vector3 = _world_pos + Vector3(cos(angle), 0.0, sin(angle)) * substrate.cell_size
+	return substrate.get_at(probe) > home * 1.12
+
+
+func _add_rootlet(angle: float, root_color: Color) -> void:
+	for j in 2:
+		var mi := MeshInstance3D.new()
+		mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.14, VOXEL_SIZE * 0.4, VOXEL_SIZE * 0.14))
+		mi.material_override = VoxelMat.make_foliage(root_color if j == 0 else Color(0.93, 0.91, 0.84))
+		mi.position = Vector3(cos(angle) * VOXEL_SIZE * float(j) * 0.4, -float(j) * VOXEL_SIZE * 0.35, sin(angle) * VOXEL_SIZE * float(j) * 0.4)
+		root_voxels.append(_bake_root_voxel(mi))
+
+
+func _add_aerial_root(at: Vector3) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.08, VOXEL_SIZE * 0.42, VOXEL_SIZE * 0.08))
+	mi.material_override = VoxelMat.make_foliage(Color(0.9, 0.88, 0.8))
+	mi.position = at + Vector3(VOXEL_SIZE * 0.12, -VOXEL_SIZE * 0.2, 0.0)
+	root_voxels.append(_bake_root_voxel(mi))
 
 
 func _nutrient_seeking_root_angle(substrate_override: SubstrateGrid = null) -> float:
@@ -1981,6 +2040,8 @@ func _grow_one() -> bool:
 		if randf() < evo_chance:
 			_add_evolutionary_accessory(effective_ramp, rel, photo_offset)
 
+	if not is_epiphyte and not is_carpet and current_height % 4 == 3:
+		_add_aerial_root(Vector3(0.0, float(current_height) * VOXEL_SIZE, 0.0))
 	current_height += 1
 	_peak_biomass = maxi(_peak_biomass, biomass())
 	if _damage_episode_active and biomass() >= int(float(_peak_biomass) * 0.9):
@@ -2824,7 +2885,7 @@ func _grow_lance_pair(ramp: Array, age_frac: float, rel: float,
 	# leaves' own mid tone: on a healthy stem plant the stem is a thread the
 	# foliage hides, not the dark pole every other node used to hang off.
 	var stem_mi := MeshInstance3D.new()
-	stem_mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.24, VOXEL_SIZE * 0.9, VOXEL_SIZE * 0.24))
+	stem_mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.4, VOXEL_SIZE * 0.9, VOXEL_SIZE * 0.4))
 	var stem_color: Color = Color8(40, 70, 30)
 	if ramp.size() > 2:
 		stem_color = (ramp[1] as Color).lerp(ramp[2] as Color, 0.35)
@@ -2945,12 +3006,12 @@ func _grow_shaped_leaf(ramp: Array, age_frac: float, rel: float,
 	# with no stem connecting them. Skipped for epiphytes (the rhizome IS
 	# the visible structural element).
 	if whorled_leaves and not is_epiphyte:
-		var stem_color: Color = (ramp[1] as Color).darkened(0.05) \
-			if ramp.size() > 1 else Color8(60, 80, 40)
+		var stem_color: Color = (ramp[1] as Color).darkened(0.22) \
+			if ramp.size() > 1 else Color8(48, 62, 32)
 		stem_color = _stem_tone(stem_color)
 		var stem_mi := MeshInstance3D.new()
 		stem_mi.mesh = VoxelMat.get_box(Vector3(
-			VOXEL_SIZE * 0.18, VOXEL_SIZE * 0.85, VOXEL_SIZE * 0.18))
+			VOXEL_SIZE * 0.36, VOXEL_SIZE * 0.85, VOXEL_SIZE * 0.36))
 		stem_mi.material_override = VoxelMat.make_foliage(stem_color)
 		stem_mi.position = leaf_node.position + Vector3(0.0, -VOXEL_SIZE * 0.30, 0.0)
 		_add_petiole(leaf_node.position, ramp)

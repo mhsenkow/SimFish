@@ -220,16 +220,16 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 
 ### 14.7 Stems, roots, runners
 
-- [ ] **1361 [P1 S] Roots at the glass.** `build_roots` / `_add_root`: white root tips visible against the front glass in the substrate (ties to `root_density`).
-- [ ] **1362 [P2 S] Aerial roots.** Stems send thin white roots from nodes.
-- [ ] **1363 [P2 S] Rhizomes.** `_extend_rhizome`: thick green-brown rhizome visible on wood and stone with pale root hairs.
-- [ ] **1364 [P2 S] Holdfasts.** `_build_holdfast_anchor`: roots grip the hardscape surface.
-- [ ] **1365 [P2 S] Runners.** `build_runner`: a pale runner with a small plantlet at the end.
-- [ ] **1366 [P2 S] Root colour by substrate.** Roots stain slightly in dark soil.
-- [ ] **1367 [P3 S] Floating roots.** `_root_curtain` on floaters: fine, pale, with darker tips.
-- [ ] **1368 [P3 S] Bulbs.** A visible bulb at the base of bulb plants.
-- [ ] **1369 [P3 S] Stem nodes.** Slightly thicker, darker nodes at each leaf pair.
-- [ ] **1370 [P3 S] Root growth direction.** `_nutrient_seeking_root_angle` leads to visible root clustering near tabs.
+- [x] **1361 [P1 S] Roots at the glass.** `build_roots` / `_add_root`: white root tips visible against the front glass in the substrate (ties to `root_density`).
+- [x] **1362 [P2 S] Aerial roots.** Stems send thin white roots from nodes.
+- [x] **1363 [P2 S] Rhizomes.** `_extend_rhizome`: thick green-brown rhizome visible on wood and stone with pale root hairs.
+- [x] **1364 [P2 S] Holdfasts.** `_build_holdfast_anchor`: roots grip the hardscape surface.
+- [x] **1365 [P2 S] Runners.** `build_runner`: a pale runner with a small plantlet at the end.
+- [x] **1366 [P2 S] Root colour by substrate.** Roots stain slightly in dark soil.
+- [x] **1367 [P3 S] Floating roots.** `_root_curtain` on floaters: fine, pale, with darker tips.
+- [x] **1368 [P3 S] Bulbs.** A visible bulb at the base of bulb plants.
+- [x] **1369 [P3 S] Stem nodes.** Slightly thicker, darker nodes at each leaf pair.
+- [x] **1370 [P3 S] Root growth direction.** `_nutrient_seeking_root_angle` leads to visible root clustering near tabs.
 
 ### 14.8 Flowers and seeds
 

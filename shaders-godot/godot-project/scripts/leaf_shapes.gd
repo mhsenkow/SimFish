@@ -872,15 +872,21 @@ static func build_runner(start: Vector3, end: Vector3, color: Color) -> Array:
 	var dist: float = dir.length()
 	if dist < 0.01:
 		return nodes
+	var pale: Color = color.lightened(0.38)
 	var steps: int = maxi(2, int(dist / (VOXEL_SIZE * 0.6)))
 	for i in steps:
-		var t: float = float(i) / float(steps - 1)
+		var t: float = float(i) / float(maxi(1, steps - 1))
 		var pos: Vector3 = start.lerp(end, t)
 		var mi := MeshInstance3D.new()
-		mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.2, VOXEL_SIZE * 0.15, VOXEL_SIZE * 0.2))
-		mi.material_override = VoxelMat.make_foliage(color)
+		mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.16, VOXEL_SIZE * 0.1, VOXEL_SIZE * 0.16))
+		mi.material_override = VoxelMat.make_foliage(pale)
 		mi.position = pos
 		nodes.append(mi)
+	var plantlet := MeshInstance3D.new()
+	plantlet.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.28, VOXEL_SIZE * 0.22, VOXEL_SIZE * 0.28))
+	plantlet.material_override = VoxelMat.make_foliage(Color(0.35, 0.62, 0.32))
+	plantlet.position = end + Vector3(0.0, VOXEL_SIZE * 0.16, 0.0)
+	nodes.append(plantlet)
 	return nodes
 
 
