@@ -168,16 +168,16 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 
 ### 10.3 Life on the glass
 
-- [ ] **0921 [P1 S] Algae film pattern.** `green_dust` grows in soft patches from the corners and waterline inward, not uniformly.
-- [ ] **0922 [P2 S] Graze tracks.** `graze_tracks` from snails and otocinclus leave clean meandering paths in the film.
-- [ ] **0923 [P2 S] Wipe.** `wipe_glass_dust` clears a swath that follows the cursor with a slightly wet edge.
+- [x] **0921 [P1 S] Algae film pattern.** `green_dust` grows in soft patches from the corners and waterline inward, not uniformly.
+- [x] **0922 [P2 S] Graze tracks.** `graze_tracks` from snails and otocinclus leave clean meandering paths in the film.
+- [x] **0923 [P2 S] Wipe.** `wipe_glass_dust` clears a swath that follows the cursor with a slightly wet edge.
 - [ ] **0924 [P2 S] Condensation.** `condensation` beads above the waterline on lidded tanks, with occasional runs (`condensation_lower`).
-- [ ] **0925 [P2 S] Salt creep.** `salt_creep` on reef tanks: white crust at the rim.
-- [ ] **0926 [P2 S] Mineral streaks.** `_add_mineral_streak` below the waterline line on old tanks.
-- [ ] **0927 [P3 S] Fingerprints.** `fingerprint_strength` after many glass taps; fades after a wipe.
-- [ ] **0928 [P3 S] Biofilm iridescence.** `biofilm_iridescence` shows only at grazing angles.
-- [ ] **0929 [P3 S] Spot algae.** Hard green dots (`GSA`) on the glass in high-light tanks.
-- [ ] **0930 [P3 S] Clean-glass sparkle.** For 30 s after a wipe, the glass has extra sparkle.
+- [x] **0925 [P2 S] Salt creep.** `salt_creep` on reef tanks: white crust at the rim.
+- [x] **0926 [P2 S] Mineral streaks.** `_add_mineral_streak` below the waterline line on old tanks.
+- [x] **0927 [P3 S] Fingerprints.** `fingerprint_strength` after many glass taps; fades after a wipe.
+- [x] **0928 [P3 S] Biofilm iridescence.** `biofilm_iridescence` shows only at grazing angles.
+- [x] **0929 [P3 S] Spot algae.** Hard green dots (`GSA`) on the glass in high-light tanks.
+- [x] **0930 [P3 S] Clean-glass sparkle.** For 30 s after a wipe, the glass has extra sparkle.
 
 ### 10.4 Rim, seams, stand
 

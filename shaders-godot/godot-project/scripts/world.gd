@@ -1526,10 +1526,13 @@ func _apply_equipment_in_frame() -> void:
 			(child as Node3D).visible = visible_now
 
 
-func wipe_glass_dust(amount: float = 0.85) -> void:
+func wipe_glass_dust(amount: float = 0.85, at: Vector3 = Vector3.INF) -> void:
 	# REAL_TANK_FIDELITY #21/#90 — player wipe maintenance action.
 	if fidelity != null:
-		fidelity.wipe_glass(amount)
+		var where: Vector3 = at
+		if not where.is_finite():
+			where = Vector3(0.0, WATER_HEIGHT * 0.55, 0.0)
+		fidelity.wipe_glass(amount, where)
 
 
 func disturb_substrate(amount: float = 0.55) -> void:
@@ -8453,7 +8456,7 @@ func play_care_feedback(action: String, magnitude: float,
 			clamp_xyz_in_tank(at + off, 0.3))
 	var wipe: float = float(evt.get("glass_wipe", 0.0))
 	if wipe > 0.01:
-		wipe_glass_dust(wipe)
+		wipe_glass_dust(wipe, at)
 	var disturb: float = float(evt.get("substrate_disturb", 0.0))
 	if disturb > 0.01:
 		disturb_substrate(disturb)
@@ -9593,6 +9596,8 @@ func _acquire_ripple_ring() -> MeshInstance3D:
 
 # Glass tap — concentric meniscus rings expanding from the strike point.
 func spawn_glass_tap_ripples(pos: Vector3) -> void:
+	if fidelity != null:
+		fidelity.note_fingerprint(0.045)
 	spawn_burst_ripple(pos, 1.75)
 	_spawn_tap_ripple_ring(pos, 0.10, 0.95, 2.4)
 	_spawn_tap_ripple_ring(pos, 0.26, 0.78, 3.8)

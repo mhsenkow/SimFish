@@ -78,6 +78,10 @@ uniform float room_lit = 1.0;
 uniform float tank_lit = 1.0;
 uniform float window_reflect = 0.0;
 uniform float keeper_reflect = 0.0;
+uniform vec3 wipe_center = vec3(0.0);
+uniform float wipe_radius = 0.0;
+uniform float clean_sparkle = 0.0;
+uniform float spot_algae = 0.0;
 
 float fp_hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -233,7 +237,6 @@ void fragment() {
 	// here gets a thin-film iridescent shimmer — real glass-side biofilm
 	// shows a faint oily rainbow at grazing angles where the bacterial
 	// film thickness varies, especially in established tanks.
-	float corner = smoothstep(0.55, 1.0, fresnel);
 	if (biofilm > 0.01) {
 		// Base green-brown creep (preserved from the original).
 		vec3 biofilm_base = vec3(0.42, 0.52, 0.38);
@@ -250,8 +253,13 @@ void fragment() {
 		// Lift toward iri_hue only where the biofilm is THICK (corner +
 		// biofilm uniform both high) so the rainbow only shows where the
 		// player would expect a film build-up.
-		vec3 biofilm_col = mix(biofilm_base, iri_hue, biofilm_iridescence * 0.45);
-		col = mix(col, biofilm_col, biofilm * corner * 0.55);
+		float iri_gate = smoothstep(0.72, 0.96, fresnel) * biofilm_iridescence;
+		vec3 biofilm_col = mix(biofilm_base, iri_hue, iri_gate);
+		float film_patch = smoothstep(0.42, 0.78, fp_hash(floor(world_pos.xz * 1.5)));
+		float film_edge = smoothstep(0.45, 1.5, max(abs(world_pos.x), abs(world_pos.z)));
+		float film_line = 1.0 - smoothstep(0.0, 0.9, abs(world_pos.y - water_surface_y));
+		float film_mask = biofilm * max(film_edge, film_line) * mix(0.3, 1.0, film_patch);
+		col = mix(col, biofilm_col, film_mask * 0.55);
 	}
 	col = mix(col, vec3(0.78, 0.84, 0.92), condensation * top_rim * 0.65);
 	// #37 — soft low-frequency condensation on the lower third (cool room).
@@ -305,6 +313,10 @@ void fragment() {
 	float rim_travel = sin(world_pos.x * 9.0 + camera_yaw * 5.0 + world_pos.z * 3.5);
 	float rim_glint = smoothstep(0.8, 0.97, rim_travel) * smoothstep(0.9, 0.995, n.y);
 	col += vec3(1.0) * rim_glint * max(sparkle, 0.2) * 0.5;
+	if (clean_sparkle > 0.01) {
+		float clean = step(0.82, fp_hash(floor(world_pos.xy * 18.0 + camera_yaw)));
+		col += vec3(1.0) * clean * clean_sparkle * fresnel * 0.45;
+	}
 
 	// Front-pane specular streak (#57) — soft diagonal highlight sells "glass
 	// between you and the tank." Weighted toward panes facing the camera.
@@ -330,28 +342,49 @@ void fragment() {
 		float panel = mix(0.35, 1.0, dust_panel_bias);
 		// Back glass (facing -Z) and light-facing get more dust.
 		float face_w = mix(0.55, 1.15, smoothstep(-0.2, 0.85, -n.z));
-		float dust_n = fp_hash(floor(world_pos.xy * 14.0 + world_pos.z * 3.0));
-		float dust_cov = green_dust * panel * face_w * mix(0.55, 1.0, dust_n);
+		float dust_n = fp_hash(floor(world_pos.xy * 6.0 + world_pos.z * 2.0));
+		float from_edge = smoothstep(0.4, 1.6, max(abs(world_pos.x), abs(world_pos.z)));
+		float from_line = 1.0 - smoothstep(0.05, 1.15, abs(world_pos.y - water_surface_y));
+		float patch = smoothstep(0.38, 0.72, dust_n);
+		float dust_cov = green_dust * panel * face_w * mix(0.12, 1.0, max(from_edge, from_line) * patch);
 		vec3 dust_col = vec3(0.28, 0.48, 0.22);
-		// Carve grazing tracks.
 		float clear = 0.0;
 		for (int i = 0; i < 24; i++) {
 			vec4 t = graze_tracks[i];
 			if (t.w < 0.01) {
 				continue;
 			}
-			float d = length(world_pos - t.xyz);
+			vec3 wander = vec3(-t.z, 0.15, t.x);
+			float wander_len = length(wander);
+			if (wander_len > 0.001) {
+				wander /= wander_len;
+			}
+			wander *= sin(float(i) * 1.7 + t.y * 3.0) * t.w * 0.45;
+			float d = length(world_pos - (t.xyz + wander));
 			clear = max(clear, (1.0 - smoothstep(0.0, t.w, d)) * clamp(t.w * 2.5, 0.0, 1.0));
 		}
 		dust_cov *= 1.0 - clear * 0.92;
+		if (wipe_radius > 0.02) {
+			float wd = length(world_pos - wipe_center);
+			float cleared = 1.0 - smoothstep(wipe_radius * 0.7, wipe_radius, wd);
+			float wet = smoothstep(wipe_radius * 0.78, wipe_radius * 0.94, wd)
+				* (1.0 - smoothstep(wipe_radius * 0.94, wipe_radius * 1.12, wd));
+			dust_cov *= 1.0 - cleared * 0.96;
+			col += vec3(0.82, 0.93, 1.0) * wet * 0.4;
+		}
+		if (spot_algae > 0.01) {
+			float gsa = step(0.972, fp_hash(floor(world_pos.xy * 26.0 + world_pos.z)));
+			col = mix(col, vec3(0.1, 0.38, 0.08), gsa * spot_algae);
+		}
 		col = mix(col, mix(col, dust_col, 0.72), clamp(dust_cov, 0.0, 0.78));
 		dust_keep = clamp(dust_cov * 1.4, 0.0, 1.0);
 	}
 
 	// Salt creep / hard-water spots above the waterline (#32).
 	if (salt_creep > 0.01 && world_pos.y > water_surface_y) {
-		float spot = step(0.92, fp_hash(floor(world_pos.xz * 18.0 + world_pos.y * 9.0)));
-		col = mix(col, col * 1.15 + vec3(0.12, 0.11, 0.09), spot * salt_creep * 0.55);
+		float rim_band = 1.0 - smoothstep(0.0, 0.55, world_pos.y - water_surface_y);
+		float spot = step(0.9, fp_hash(floor(world_pos.xz * 18.0 + world_pos.y * 9.0)));
+		col = mix(col, col * 1.2 + vec3(0.16, 0.15, 0.12), spot * rim_band * salt_creep * 0.7);
 	}
 
 	// Chromatic fringe on high-contrast glass edges (#35).

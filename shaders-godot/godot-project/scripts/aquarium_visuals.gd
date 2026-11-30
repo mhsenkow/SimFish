@@ -744,7 +744,16 @@ func _update_glass_cosmetics(sdt: float) -> void:
 		_glass_mat.set_shader_parameter("green_dust", fr.glass_dust)
 		_glass_mat.set_shader_parameter("dust_panel_bias", fr.dust_panel_bias)
 		_glass_mat.set_shader_parameter("graze_tracks", fr.track_uniform_array())
-		_glass_mat.set_shader_parameter("salt_creep", clampf(bio * 0.45 + humidity * 0.3, 0.0, 0.7))
+		var salty: bool = false
+		if _world.get("_active_substrate_profile") is Dictionary:
+			salty = bool((_world.get("_active_substrate_profile") as Dictionary).get("is_saltwater", false))
+		var creep: float = clampf(bio * 0.45 + humidity * 0.3, 0.0, 0.7) if salty else 0.0
+		_glass_mat.set_shader_parameter("salt_creep", creep)
+		_glass_mat.set_shader_parameter("wipe_center", fr.wipe_center)
+		_glass_mat.set_shader_parameter("wipe_radius", fr.wipe_radius)
+		_glass_mat.set_shader_parameter("clean_sparkle", fr.clean_sparkle)
+		_glass_mat.set_shader_parameter("fingerprint_strength", fr.fingerprints)
+		_glass_mat.set_shader_parameter("spot_algae", clampf((light - 0.55) * fr.glass_dust * 1.6, 0.0, 1.0))
 		_glass_mat.set_shader_parameter("edge_glow", 0.55)
 		_glass_mat.set_shader_parameter("chroma_fringe", 0.35)
 		var room_lit_v: float = 1.0
@@ -778,7 +787,10 @@ func _update_glass_cosmetics(sdt: float) -> void:
 				Vector3(glint_x, float(_world.WATER_HEIGHT), 0.0))
 			var ghost: float = 0.22 if tank_on_v > 0.5 else 0.0
 			_glass_mat.set_shader_parameter("fixture_ghost", ghost)
-	if randf() < sdt * 0.002 and _glass_walls.size() > 0:
+	var old_tank: bool = false
+	if _sim != null:
+		old_tank = float(_sim.get("tank_age_s")) / 864.0 > 40.0
+	if old_tank and randf() < sdt * 0.002 and _glass_walls.size() > 0:
 		_add_mineral_streak()
 
 
@@ -922,7 +934,7 @@ func _add_mineral_streak() -> void:
 	_glass_root.add_child(streak)
 	streak.global_position = Vector3(
 		gp.x + randf_range(-0.1, 0.1),
-		randf_range(wh - 0.45, wh - 0.05),
+		randf_range(wh - 0.9, wh - 0.2),
 		gp.z + randf_range(-0.1, 0.1))
 	_mineral_streaks.append(streak)
 	if _mineral_streaks.size() > 28:

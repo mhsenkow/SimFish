@@ -10,6 +10,10 @@ var _track_points: Array[Vector4] = []  # xyz = world, w = radius+strength
 var _track_fade_t: float = 0.0
 var turbidity_spike: float = 0.0
 var wipe_cooldown: float = 0.0
+var wipe_center: Vector3 = Vector3.ZERO
+var wipe_radius: float = 0.0
+var clean_sparkle: float = 0.0
+var fingerprints: float = 0.0
 var cap_bind_toast_cd: float = 0.0
 var last_cap_bind_kind: String = ""
 
@@ -129,6 +133,10 @@ func tick_glass_dust(dt: float, light: float, nutrients: float, snail_graze: flo
 	# Daytime grows faster; upper-pane bias via daylight alone (shader height).
 	grow *= lerpf(0.45, 1.0, daylight)
 	glass_dust = clampf(glass_dust + grow - snail_graze * dt * 0.002, 0.0, 1.0)
+	clean_sparkle = maxf(0.0, clean_sparkle - dt / 30.0)
+	if clean_sparkle <= 0.001:
+		wipe_radius = 0.0
+	fingerprints = maxf(0.0, fingerprints - dt * 0.0015)
 	# Fade tracks over hours (item 23) — ~sim hours compressed.
 	_track_fade_t += dt
 	if _track_fade_t >= 2.5:
@@ -150,10 +158,18 @@ func record_graze_track(world_pos: Vector3, radius: float = 0.18) -> void:
 		_track_points.pop_front()
 
 
-func wipe_glass(amount: float = 0.85) -> void:
+func wipe_glass(amount: float = 0.85, at: Vector3 = Vector3.ZERO) -> void:
 	glass_dust = maxf(0.0, glass_dust * (1.0 - amount))
 	_track_points.clear()
 	wipe_cooldown = 8.0
+	wipe_center = at
+	wipe_radius = lerpf(0.55, 1.15, clampf(amount, 0.0, 1.0))
+	clean_sparkle = 1.0
+	fingerprints = maxf(0.0, fingerprints * (1.0 - amount))
+
+
+func note_fingerprint(amount: float = 0.04) -> void:
+	fingerprints = clampf(fingerprints + amount, 0.0, 1.0)
 
 
 func spike_turbidity(amount: float = 0.55) -> void:
