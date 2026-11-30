@@ -287,6 +287,7 @@ const MANIFEST: Dictionary = {
 	"music_ambient_enabled": [TIER_ADVANCED, "music"],
 	"music_events_enabled": [TIER_ADVANCED, "music"],
 	"music_environment_enabled": [TIER_ADVANCED, "music"],
+	"room_tone_enabled": [TIER_COMMON, "music"],
 	"music_event_volume": [TIER_ADVANCED, "music"],
 	"music_reactivity": [TIER_ADVANCED, "music"],
 	"music_showiness": [TIER_ADVANCED, "music"],

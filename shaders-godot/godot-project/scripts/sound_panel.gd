@@ -569,6 +569,20 @@ func _build_tank_score_tab(vbox: VBoxContainer) -> void:
 	ui_vol.value_changed.connect(func(v: float) -> void:
 		preload("res://scripts/ui_sfx.gd").set_volume_db(linear_to_db(maxf(v, 0.001))))
 	_tank_score_body.add_child(ui_vol)
+	var no_room := CheckBox.new()
+	no_room.text = tr("No room tone")
+	no_room.button_pressed = false
+	var cfg_room := get_node_or_null("/root/TankConfig")
+	if cfg_room != null:
+		no_room.button_pressed = not bool(cfg_room.get("room_tone_enabled"))
+	no_room.tooltip_text = tr("Silence the desk, the window, the clock, and the lamp. The tank's own sounds stay.")
+	no_room.toggled.connect(func(on: bool) -> void:
+		var cfg_n := get_node_or_null("/root/TankConfig")
+		if cfg_n != null:
+			cfg_n.set("room_tone_enabled", not on)
+			if cfg_n.has_method("save_to_disk"):
+				cfg_n.save_to_disk())
+	_tank_score_body.add_child(no_room)
 	for def in SLIDERS["master"]:
 		if String(def["key"]) == "music_showiness":
 			continue

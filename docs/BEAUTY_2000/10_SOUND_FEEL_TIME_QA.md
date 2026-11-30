@@ -47,16 +47,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 19.4 Room tone
 
-- [ ] **1831 [P2 S] Room bed per environment.** Each `ENVIRONMENT_PRESETS` entry has a faint tone: desk hum, window air, cabinet hush.
-- [ ] **1832 [P2 S] Clock tick.** Very quiet, only when the clock is in frame.
-- [ ] **1833 [P2 S] Record crackle.** `_vinyl_cfg` crackle when the record player spins.
-- [ ] **1834 [P2 S] Street at night.** Rare distant sounds through the window.
-- [ ] **1835 [P3 S] Birds at dawn.** A few notes with the first light when there is a window.
-- [ ] **1836 [P3 S] Storm.** Low distant thunder in `storm` lighting.
-- [ ] **1837 [P3 S] Lamp click.** When the room lamp toggles.
-- [ ] **1838 [P3 S] Fixture hum.** Almost inaudible; stops when the light is off.
-- [ ] **1839 [P3 S] Room reverb.** `_apply_temperature_to_reverb` plus a room-size term.
-- [ ] **1840 [P3 S] Silence option.** A "No room tone" toggle.
+- [x] **1831 [P2 S] Room bed per environment.** Each `ENVIRONMENT_PRESETS` entry has a faint tone: desk hum, window air, cabinet hush.
+- [x] **1832 [P2 S] Clock tick.** Very quiet, only when the clock is in frame.
+- [x] **1833 [P2 S] Record crackle.** `_vinyl_cfg` crackle when the record player spins.
+- [x] **1834 [P2 S] Street at night.** Rare distant sounds through the window.
+- [x] **1835 [P3 S] Birds at dawn.** A few notes with the first light when there is a window.
+- [x] **1836 [P3 S] Storm.** Low distant thunder in `storm` lighting.
+- [x] **1837 [P3 S] Lamp click.** When the room lamp toggles.
+- [x] **1838 [P3 S] Fixture hum.** Almost inaudible; stops when the light is off.
+- [x] **1839 [P3 S] Room reverb.** `_apply_temperature_to_reverb` plus a room-size term.
+- [x] **1840 [P3 S] Silence option.** A "No room tone" toggle.
 
 ### 19.5 Music follows the picture
 

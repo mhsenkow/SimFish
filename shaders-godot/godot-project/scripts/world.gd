@@ -894,6 +894,8 @@ func _process(dt: float) -> void:
 		var clk: Dictionary = WorldAtmosphere.clock_hand_rotations(_cfg_node, sim)
 		_room_clock_hour_pivot.rotation.z = clk["hour_z"]
 		_room_clock_min_pivot.rotation.z = clk["min_z"]
+	if _ambient_due:
+		_note_room_tone(sim)
 	if _ambient_due and _room_mug_steam != null and sim != null:
 		var morning: float = fposmod(float(sim.day_phase), 1.0)
 		_room_mug_steam.emitting = morning > 0.05 and morning < 0.28
@@ -12594,6 +12596,50 @@ func _toggle_room_lamp() -> void:
 		_room_lamp_light.light_energy = 0.25 if _room_lamp_on else 0.0
 	if _room_lamp_glow != null:
 		_room_lamp_glow.visible = _room_lamp_on
+	var lamp_audio := _tank_audio()
+	if lamp_audio != null and lamp_audio.has_method("play_lamp_click"):
+		lamp_audio.play_lamp_click()
+
+
+func _clock_in_frame() -> bool:
+	if _room_clock_hour_pivot == null:
+		return false
+	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return false
+	var at: Vector3 = _room_clock_hour_pivot.global_position
+	if cam.is_position_behind(at):
+		return false
+	var pt: Vector2 = cam.unproject_position(at)
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	return pt.x > 0.0 and pt.y > 0.0 and pt.x < vp.x and pt.y < vp.y
+
+
+func _note_room_tone(sim_node: Node) -> void:
+	var audio := _tank_audio()
+	if audio == null or not audio.has_method("note_room") or _cfg_node == null:
+		return
+	var preset_id: String = String(_cfg_node.get("environment_preset"))
+	var profile: Dictionary = {}
+	if _cfg_node.has_method("current_environment_profile"):
+		profile = _cfg_node.current_environment_profile()
+	var weather: String = String(profile.get("window_weather", "clear"))
+	if weather == "auto":
+		weather = String(_room_window_state.get("weather", "clear"))
+	var phase: float = 0.25
+	if sim_node != null and sim_node.get("day_phase") != null:
+		phase = fposmod(float(sim_node.day_phase), 1.0)
+	var fixture_on: bool = bool(_cfg_node.get("tank_lights_on"))
+	var lighting_id: String = String(_cfg_node.get("lighting_preset"))
+	audio.note_room(
+		preset_id,
+		_clock_in_frame(),
+		_room_record_speed,
+		fixture_on,
+		weather == "storm" or lighting_id.contains("storm"),
+		bool(profile.get("include_window", false)),
+		phase,
+		bool(_cfg_node.get("room_tone_enabled")))
 
 
 func _build_food_tin(parent: Node3D, at: Vector3) -> void:

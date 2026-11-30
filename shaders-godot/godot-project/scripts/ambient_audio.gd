@@ -392,6 +392,28 @@ var _rain_env: float = 0.0
 var _listen_underwater: float = 0.0
 var _under_lpf_l: float = 0.0
 var _under_lpf_r: float = 0.0
+var _room_tone_on: bool = true
+var _room_kind: String = "none"
+var _room_lpf: float = 0.0
+var _clock_audible: bool = false
+var _clock_phase: float = 0.0
+var _clock_env: float = 0.0
+var _record_spinning: bool = false
+var _fixture_on: bool = true
+var _fixture_phase: float = 0.0
+var _storm_on: bool = false
+var _window_open: bool = false
+var _room_phase: float = 0.25
+var _street_phase: float = 0.0
+var _street_env: float = 0.0
+var _bird_phase: float = 0.0
+var _bird_env: float = 0.0
+var _bird_hz: float = 880.0
+var _bird_osc: float = 0.0
+var _thunder_phase: float = 0.0
+var _thunder_env: float = 0.0
+var _thunder_osc: float = 0.0
+var _crackle_lpf: float = 0.0
 var _swim_activity: float = 0.0
 # Per-fish presence pan in [-1, 1]: the follow camera biases the ambience
 # toward where the watched creature sits, so the Portal cam feels intimate.
@@ -1109,7 +1131,12 @@ func _apply_temperature_to_reverb() -> void:
 	if fx is AudioEffectReverb:
 		var rv: AudioEffectReverb = fx
 		# Cold = larger room, lower damping; warm = small + damped.
-		rv.room_size = lerpf(0.85, 0.55, t)
+		var room_term: float = 0.0
+		if _room_kind == "hush":
+			room_term = -0.1
+		elif _room_kind == "air":
+			room_term = 0.12
+		rv.room_size = clampf(lerpf(0.85, 0.55, t) + room_term, 0.2, 0.95)
 		rv.damping = lerpf(0.22, 0.55, t)
 
 
@@ -1910,6 +1937,36 @@ func set_rain_amount(amount: float) -> void:
 
 func set_listen_underwater(on: bool) -> void:
 	_listen_underwater = 1.0 if on else 0.0
+
+
+func room_tone_kind(preset_id: String) -> String:
+	match preset_id:
+		"void":
+			return "none"
+		"sunny_window", "forest_window", "night_window":
+			return "air"
+		"dark_cabinet", "counter_mirror", "green_corner":
+			return "hush"
+		_:
+			return "hum"
+
+
+func note_room(preset_id: String, clock_on: bool, record_speed: float, fixture_on: bool,
+		storm: bool, has_window: bool, phase: float, enabled: bool) -> void:
+	_room_kind = room_tone_kind(preset_id)
+	_clock_audible = clock_on
+	_record_spinning = record_speed > 0.2
+	_fixture_on = fixture_on
+	_storm_on = storm
+	_window_open = has_window
+	_room_phase = phase
+	_room_tone_on = enabled
+
+
+func play_lamp_click() -> void:
+	if not _room_tone_on:
+		return
+	play_bell_pluck(210.0, 0.02, 0.05, 0.35)
 
 
 func play_riser_sfx(intensity: float = 0.65) -> void:
@@ -2993,6 +3050,76 @@ func _fill_playback_buffers(batch: int) -> void:
 			_rain_env *= 0.9
 			_f_air_l += drop
 			_f_air_r += drop * 0.85
+
+		if _room_tone_on:
+			if not noise_ready:
+				shared_noise = _noise_sample()
+				noise_ready = true
+			if _room_kind != "none":
+				var room_cut: float = 180.0
+				var room_lvl: float = 0.0004
+				if _room_kind == "air":
+					room_cut = 1600.0
+					room_lvl = 0.00028
+				elif _room_kind == "hush":
+					room_cut = 90.0
+					room_lvl = 0.00022
+				_room_lpf = _one_pole_cached(shared_noise, _room_lpf, _lpf_alpha(room_cut))
+				_f_air_l += _room_lpf * room_lvl
+				_f_air_r += _room_lpf * room_lvl * 0.9
+			if _clock_audible:
+				_clock_phase += INV_SAMPLE_RATE
+				if _clock_phase >= 1.0:
+					_clock_phase -= 1.0
+					_clock_env = 0.0011
+				var tick: float = shared_noise * _clock_env
+				_clock_env *= 0.82
+				_f_air_l += tick
+				_f_air_r += tick
+			if _record_spinning:
+				_crackle_lpf = _one_pole_cached(shared_noise, _crackle_lpf, _lpf_alpha(2400.0))
+				var dust: float = _crackle_lpf * 0.00045
+				_f_air_l += dust
+				_f_air_r += dust * 0.8
+			if _fixture_on:
+				_fixture_phase = fposmod(_fixture_phase + 120.0 * INV_SAMPLE_RATE, 1.0)
+				var hum: float = sin(_fixture_phase * TAU) * 0.00012
+				_f_air_l += hum
+				_f_air_r += hum
+			var night_room: bool = _room_phase < 0.18 or _room_phase > 0.78
+			var dawn_room: bool = _room_phase < 0.16
+			if _window_open and night_room:
+				_street_phase += 0.04 * INV_SAMPLE_RATE
+				if _street_phase >= 1.0:
+					_street_phase -= 1.0
+					_street_env = 0.0007
+				var far: float = shared_noise * _street_env
+				_street_env *= 0.9
+				_f_air_l += far * 0.7
+				_f_air_r += far
+			if _window_open and dawn_room:
+				_bird_phase += 0.22 * INV_SAMPLE_RATE
+				if _bird_phase >= 1.0:
+					_bird_phase -= 1.0
+					_bird_env = 0.0014
+					_bird_hz = 740.0 if (_sample_clock & 1) == 0 else 980.0
+				if _bird_env > 0.00001:
+					_bird_osc = fposmod(_bird_osc + _bird_hz * INV_SAMPLE_RATE, 1.0)
+				_bird_env *= 0.992
+				var bird: float = sin(_bird_osc * TAU) * _bird_env
+				_f_air_l += bird
+				_f_air_r += bird * 0.85
+			if _storm_on:
+				_thunder_phase += 0.03 * INV_SAMPLE_RATE
+				if _thunder_phase >= 1.0:
+					_thunder_phase -= 1.0
+					_thunder_env = 0.0022
+				if _thunder_env > 0.00001:
+					_thunder_osc = fposmod(_thunder_osc + 42.0 * INV_SAMPLE_RATE, 1.0)
+				_thunder_env *= 0.9992
+				var rumble: float = sin(_thunder_osc * TAU) * _thunder_env
+				_f_air_l += rumble
+				_f_air_r += rumble * 0.9
 
 		# SENTIENCE_THE_SPARK E71 — low O₂ stress tone at dawn (tank gasping for air).
 		var o2_stress: float = clampf((0.48 - o2_amb) / 0.38, 0.0, 1.0)

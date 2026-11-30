@@ -354,4 +354,6 @@ verse,verse
 Interface sounds,Interface sounds
 "Soft clicks for buttons, panels, and sliders. Stays off when the master bus is muted.","Soft clicks for buttons, panels, and sliders. Stays off when the master bus is muted."
 Interface volume,Interface volume
+No room tone,No room tone
+"Silence the desk, the window, the clock, and the lamp. The tank's own sounds stay.","Silence the desk, the window, the clock, and the lamp. The tank's own sounds stay."
 "Photo mode — Esc leaves · click sets focus · aperture is an f-stop · 2× saves large · Signature is the poster shot","Photo mode — Esc leaves · click sets focus · aperture is an f-stop · 2× saves large · Signature is the poster shot"
