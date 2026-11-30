@@ -42,7 +42,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0624 [P2 S] Outflow agitation.** The surface lifts and roughens locally above the filter outflow position, not uniformly.
 - [x] **0625 [P2 S] Calm at night.** Lower `wave_speed` by 30% at night when the fixture is off.
 - [x] **0626 [P2 S] Fixture glint.** `fixture_glint_center` and `fixture_glint_width` draw the light's reflection on the surface; it should move with camera yaw.
-- [ ] **0627 [P3 S] Surface specular sparkle.** `surface_spec_gain` flickers single bright pixels at wave crests; limit to about 6 visible at once.
+- [x] **0627 [P3 S] Surface specular sparkle.** `surface_spec_gain` flickers single bright pixels at wave crests; limit to about 6 visible at once.
 - [ ] **0628 [P3 S] Evaporation line.** A faint dry mineral line on the glass just above the current waterline when the level has dropped (`scum_line`).
 - [x] **0629 [P3 S] Floaters dent the surface.** `floater_pts` already reach the shader; add a small downward dimple and darker ring around each.
 - [ ] **0630 [P3 S] Open-top vs lidded.** With a lid, lower `surface_reflection` of the room sky and add faint condensation above the waterline.
@@ -55,7 +55,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [ ] **0634 [P2 S] Fish under the surface.** Fish near the surface in top-down view get a soft dark halo and a slight colour shift toward the water colour.
 - [ ] **0635 [P2 S] Lily shadow.** Floating leaves cast a soft shadow on the bed in top-down view, offset by light yaw.
 - [x] **0636 [P2 S] Colour spill.** `pond_color_spill` tints water around bright fish; cap it so a school of neon tetras does not turn the pond blue.
-- [ ] **0637 [P3 S] Surface gloss by health.** `pond_health_gloss` ties gloss to tank health; verify a healthy tank visibly gleams.
+- [x] **0637 [P3 S] Surface gloss by health.** `pond_health_gloss` ties gloss to tank health; verify a healthy tank visibly gleams.
 - [ ] **0638 [P3 S] Rain rings.** Under `window_weather` rain with an open top, spawn dimple points at random.
 - [ ] **0639 [P3 S] Feeding rings.** Food hitting the surface spawns a ring per pellet in top-down view.
 - [ ] **0640 [P3 S] Wake vees.** `spawn_surface_wake_ex` draws a V behind surface swimmers; widen with speed.
@@ -64,7 +64,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 
 - [x] **0641 [P1 S] Bright window overhead.** Looking up, a bright circle of sky (`tir_strength` controls the edge) with the mirrored tank outside it.
 - [x] **0642 [P2 S] Mirror of the scape.** `underside_mirror` and `under_reflect` show a faint reflection of plants at low camera pitch; cap it at 25% so it never confuses the scene.
-- [ ] **0643 [P2 S] Under-glow.** `under_glow` brightens the underside near the fixture; shape it as an ellipse aligned with the fixture.
+- [x] **0643 [P2 S] Under-glow.** `under_glow` brightens the underside near the fixture; shape it as an ellipse aligned with the fixture.
 - [x] **0644 [P2 S] Ripple underside.** Surface ripples appear as moving bright lines on the underside.
 - [ ] **0645 [P2 S] Floaters from below.** Floating plants show as dark discs with bright rims; `floater_roots.gdshader` roots catch backlight.
 - [ ] **0646 [P3 S] Bubble arrival.** Bubbles reaching the surface from below flatten into a lens for 0.2 s before popping.

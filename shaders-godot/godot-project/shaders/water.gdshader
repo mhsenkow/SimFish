@@ -624,6 +624,9 @@ void fragment() {
 		vec3 body = mix(shallow_color.rgb, vec3(0.92, 0.92, 0.94), 0.62);
 		vec3 sheet = body * mix(vec3(1.0), lamp, 0.72) * under_glow * 1.12;
 		sheet *= 1.0 + dot(rgrad, vec2(0.55, 0.84)) * 0.55 + ceil_web * 0.10;
+		vec2 lamp_rel = world_pos.xz - fixture_world_pos.xz;
+		float fixture_ellipse = exp(-(lamp_rel.x * lamp_rel.x) / 18.0 - (lamp_rel.y * lamp_rel.y) / 8.0);
+		sheet *= mix(0.72, 1.18, fixture_ellipse);
 		float ripple_line = smoothstep(0.015, 0.11, length(rgrad));
 		sheet += vec3(0.88, 0.94, 1.0) * ripple_line * 0.18;
 		// A lamp glowing behind the plants lights its own patch of ceiling.
@@ -761,6 +764,9 @@ void fragment() {
 		// A specular carries the source spectrum, without introducing white
 		// into a deeply colored fixture. The palette supplies its final steps.
 		col += lamp_rgb(light_color, incident_rgb) * spec * surface_spec_gain * direct_share;
+		float spark_cell = fract(sin(dot(floor(world_pos.xz * 14.0), vec2(12.9898, 78.233))) * 43758.5453);
+		float crest = smoothstep(0.03, 0.1, length(rgrad));
+		col += vec3(1.0, 0.98, 0.94) * step(0.993, spark_cell) * crest * surface * surface_spec_gain;
 		// AND the surface must become opaque where it sparks. This is the step
 		// that was missing first time round: the water is blend_mix with alpha
 		// capped at 0.62, so however hot `col` gets a translucent fragment can
