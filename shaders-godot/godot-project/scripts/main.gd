@@ -10233,16 +10233,25 @@ func _build_hud_chips() -> void:
 
 func _chip_tooltip(key: String) -> String:
 	match key:
-		"state": return "■ Sim day & time scale — tap for cycle history"
-		"mood": return "● Ecosystem mood — tap for story log"
-		"water": return "◆ N-cycle & O₂ (ppm / saturation) — tap for chemistry"
-		"alert": return "▲ Active alerts — tap for guidance & Care"
-		"fish": return "◉ Fish population — tap for sparkline"
-		"shrimp": return "◇ Shrimp population — tap for sparkline"
-		"snails": return "○ Snail population — tap for sparkline"
-		"flora": return "♣ Plant cover — tap for sparkline"
-		"morphs": return "✦ Unique morphs — tap for sparkline"
-	return "Tap for details"
+		"state":
+			return "This is the tank's day and how fast time is moving.\nTap to see the cycle."
+		"mood":
+			return "This is how the tank feels right now.\nTap to open the story log."
+		"water":
+			return "This is the nitrogen cycle and the oxygen in the water.\nTap to open chemistry."
+		"alert":
+			return "Something in the tank needs care.\nTap for guidance."
+		"fish":
+			return "This is how many fish are in the tank.\nTap to see the recent count."
+		"shrimp":
+			return "This is how many shrimp are in the tank.\nTap to see the recent count."
+		"snails":
+			return "This is how many snails are in the tank.\nTap to see the recent count."
+		"flora":
+			return "This is how much of the tank the plants cover.\nTap to see the recent cover."
+		"morphs":
+			return "This is how many unique morphs are living here.\nTap to see the recent count."
+	return "Tap for details."
 
 
 # Wish #261 — shape glyph so chips stay distinct without hue alone.
