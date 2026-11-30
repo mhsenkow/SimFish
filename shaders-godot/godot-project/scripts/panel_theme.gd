@@ -729,6 +729,7 @@ static func transition_panel(panel: Control, open: bool, edge: String = "right")
 	# click-outside during the fade cannot ping-pong the panel.
 	if not open and _is_closing(panel):
 		return
+	preload("res://scripts/ui_sfx.gd").play("open" if open else "close")
 	_kill_panel_tween(panel)
 	if AccessibilityRuntime.reduced_motion_enabled():
 		panel.set_meta(_META_CLOSING, false)
@@ -1304,6 +1305,8 @@ static func add_slider_row(parent: Node, label_text: String, min_val: float,
 	# Numeric readout → Mono so decimals line up in the fixed-width column.
 	as_mono(value_label, SIZE_BODY)
 	row.add_child(value_label)
+	var sfx: GDScript = preload("res://scripts/ui_sfx.gd")
+	s.value_changed.connect(func(_v: float) -> void: sfx.play("tick"))
 	return s
 
 
@@ -1362,6 +1365,7 @@ static func make_primary_button(text: String) -> Button:
 	b.add_theme_stylebox_override("focus", focus_sb)
 	b.focus_mode = _chrome_focus_mode()
 	b.set_meta("couch_was_none", true)
+	_wire_ui_button(b)
 	return b
 
 
@@ -1384,6 +1388,7 @@ static func make_secondary_button(text: String) -> Button:
 	b.add_theme_stylebox_override("focus", focus_sb)
 	b.focus_mode = _chrome_focus_mode()
 	b.set_meta("couch_was_none", true)
+	_wire_ui_button(b)
 	return b
 
 
@@ -1407,6 +1412,7 @@ static func make_chip_button(text: String) -> Button:
 	b.add_theme_stylebox_override("hover", _filled_stylebox(Color(0.16, 0.20, 0.28, 0.82)))
 	b.add_theme_stylebox_override("pressed", _filled_stylebox(Color(0.20, 0.26, 0.34, 0.9)))
 	b.add_theme_stylebox_override("focus", normal)
+	_wire_ui_button(b)
 	return b
 
 
@@ -1431,7 +1437,18 @@ static func make_icon_button(glyph: String) -> Button:
 	b.add_theme_stylebox_override("pressed",
 		_icon_button_stylebox(Color(0.20, 0.26, 0.34, 0.9)))
 	b.add_theme_stylebox_override("focus", normal)
+	_wire_ui_button(b)
 	return b
+
+
+static func _wire_ui_button(b: BaseButton) -> void:
+	var sfx: GDScript = preload("res://scripts/ui_sfx.gd")
+	if b is CheckBox:
+		b.toggled.connect(func(on: bool) -> void:
+			sfx.play("toggle_on" if on else "toggle_off"))
+	else:
+		b.pressed.connect(func() -> void: sfx.play("press"))
+	b.mouse_entered.connect(func() -> void: sfx.play("hover"))
 
 
 static func _icon_button_stylebox(bg: Color) -> StyleBoxFlat:

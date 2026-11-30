@@ -132,8 +132,8 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1695 [P2 S] Performance.** High-resolution capture restores the previous resolution and tier.
 - [ ] **1696 [P3 S] Controller.** All photo controls reachable by gamepad.
 - [ ] **1697 [P3 S] Touch.** Pinch, drag and two-finger pan feel the same as mouse.
-- [ ] **1698 [P3 S] Localization.** New labels in `strings.csv`.
-- [ ] **1699 [P3 S] Docs.** Photo mode keys in the help panel.
+- [x] **1698 [P3 S] Localization.** New labels in `strings.csv`.
+- [x] **1699 [P3 S] Docs.** Photo mode keys in the help panel.
 - [ ] **1700 [P3 S] Review.** Ten photos in a gallery under `marketing/`.
 
 ## 18 · UI chrome, menus, typography (1701–1800)

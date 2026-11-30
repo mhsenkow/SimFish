@@ -143,6 +143,7 @@ static func cheat_sheet_lines(mobile: bool, gamepad: bool = false) -> PackedStri
 		"O — Settings · R — Rendering · M — Sound · Shift+M — Motion debug",
 		"B — Aquascape · [ / ] — brush size · Backspace — undo",
 		"H — Focus mode (hides chrome) · P — Pause · T — Timelapse · 1–8 — Sim speed · F12 — Photo",
+		"Photo mode — Esc leaves · click sets focus · aperture is an f-stop · 2× saves large · Signature is the poster shot",
 		"Click water — feed · 9 / 0 — food type · Shift+click — tap glass (startle)",
 		"Footer Care — Water change · Filter rinse",
 		"Click stat chips — history / water / mood / alerts",

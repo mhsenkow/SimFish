@@ -4844,6 +4844,7 @@ func _on_eight() -> void:
 
 
 func _take_photo() -> void:
+	preload("res://scripts/ui_sfx.gd").play("shutter")
 	_clear_stuck_photo_look()
 	_play_photo_flash()
 	if _photo_framing:

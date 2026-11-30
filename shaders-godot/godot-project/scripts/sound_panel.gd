@@ -553,6 +553,22 @@ func _build_tank_score_tab(vbox: VBoxContainer) -> void:
 
 	_add_section(_tank_score_body, "Master & character")
 	_add_check(_tank_score_body, "music_enabled", "Enable procedural sound")
+	var ui_sounds := CheckBox.new()
+	ui_sounds.text = tr("Interface sounds")
+	ui_sounds.button_pressed = true
+	ui_sounds.tooltip_text = tr("Soft clicks for buttons, panels, and sliders. Stays off when the master bus is muted.")
+	ui_sounds.toggled.connect(func(on: bool) -> void:
+		preload("res://scripts/ui_sfx.gd").enabled = on)
+	_tank_score_body.add_child(ui_sounds)
+	var ui_vol := HSlider.new()
+	ui_vol.min_value = 0.0
+	ui_vol.max_value = 1.0
+	ui_vol.step = 0.05
+	ui_vol.value = 0.5
+	ui_vol.tooltip_text = tr("Interface volume")
+	ui_vol.value_changed.connect(func(v: float) -> void:
+		preload("res://scripts/ui_sfx.gd").set_volume_db(linear_to_db(maxf(v, 0.001))))
+	_tank_score_body.add_child(ui_vol)
 	for def in SLIDERS["master"]:
 		if String(def["key"]) == "music_showiness":
 			continue

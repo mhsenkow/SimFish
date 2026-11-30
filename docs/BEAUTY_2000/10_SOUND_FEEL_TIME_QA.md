@@ -8,16 +8,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 19.1 Interface sounds
 
-- [ ] **1801 [P1 M] UI sound bank.** Add `scripts/ui_sfx.gd` (`UiSfx`): short procedural sounds built with the same synth helpers as `ambient_audio.gd` (`play_event_plink`, `play_bell_pluck`). Events: hover, press, toggle on, toggle off, open, close, error.
-- [ ] **1802 [P1 S] UI bus.** Add a `UI` bus to `default_bus_layout.tres` with its own volume slider in `sound_panel`.
-- [ ] **1803 [P2 S] Water-drop palette.** UI sounds are soft drops and wooden taps, pitched to the current music scale (`_get_current_scale`).
-- [ ] **1804 [P2 S] Wire buttons.** `PanelTheme.make_primary_button`, `make_secondary_button`, `make_chip_button` and `make_icon_button` connect to `UiSfx` once, centrally.
-- [ ] **1805 [P2 S] Sliders.** A faint tick per step, rate-limited.
-- [ ] **1806 [P2 S] Panels.** `transition_panel` plays open and close.
+- [x] **1801 [P1 M] UI sound bank.** Add `scripts/ui_sfx.gd` (`UiSfx`): short procedural sounds built with the same synth helpers as `ambient_audio.gd` (`play_event_plink`, `play_bell_pluck`). Events: hover, press, toggle on, toggle off, open, close, error.
+- [x] **1802 [P1 S] UI bus.** Add a `UI` bus to `default_bus_layout.tres` with its own volume slider in `sound_panel`.
+- [x] **1803 [P2 S] Water-drop palette.** UI sounds are soft drops and wooden taps, pitched to the current music scale (`_get_current_scale`).
+- [x] **1804 [P2 S] Wire buttons.** `PanelTheme.make_primary_button`, `make_secondary_button`, `make_chip_button` and `make_icon_button` connect to `UiSfx` once, centrally.
+- [x] **1805 [P2 S] Sliders.** A faint tick per step, rate-limited.
+- [x] **1806 [P2 S] Panels.** `transition_panel` plays open and close.
 - [ ] **1807 [P2 S] Toasts.** One soft chime per kind (1754).
 - [ ] **1808 [P3 S] Look change.** From 0100.
-- [ ] **1809 [P3 S] Photo shutter.** A soft shutter, with a paper slide for postcards.
-- [ ] **1810 [P3 S] Mute rule.** UI sounds obey master mute and a separate "interface sounds" toggle.
+- [x] **1809 [P3 S] Photo shutter.** A soft shutter, with a paper slide for postcards.
+- [x] **1810 [P3 S] Mute rule.** UI sounds obey master mute and a separate "interface sounds" toggle.
 
 ### 19.2 Water sounds
 
