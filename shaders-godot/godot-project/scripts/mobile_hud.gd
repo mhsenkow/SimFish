@@ -47,8 +47,8 @@ const LIT_MODULATE: Color = Color(1, 1, 1, 1)
 
 const SPEED_STEPS: Array = [
 	{"label": "1×", "scale": 1.0},
+	{"label": "2×", "scale": 2.0},
 	{"label": "4×", "scale": 4.0},
-	{"label": "16×", "scale": 16.0},
 ]
 
 
@@ -128,9 +128,7 @@ func sync_time_scale(ts: float) -> void:
 		return
 	if ts <= 0.0:
 		UiIcons.apply_mark(_pause_btn, "play")
-		for s in _speed_btns.keys():
-			PanelTheme.style_hud_toggle_button(_speed_btns[s], false)
-			_speed_btns[s].modulate = Color(0.65, 0.65, 0.65)
+		_paint_segments(1.0, true)
 		return
 	UiIcons.apply_mark(_pause_btn, "pause")
 	var best_key: float = 1.0
@@ -140,9 +138,7 @@ func sync_time_scale(ts: float) -> void:
 		if diff < best_diff:
 			best_diff = diff
 			best_key = float(s)
-	for s in _speed_btns.keys():
-		_speed_btns[s].modulate = Color.WHITE
-	_highlight_speed(best_key)
+	_paint_segments(best_key, false)
 
 
 # Button size is driven by PanelTheme.min_touch_px(), which converts a ~7 mm
@@ -183,7 +179,8 @@ func _safe_area() -> Rect2:
 func _build_speed_row() -> void:
 	var slot: Node = get_node_or_null(footer_speed_slot) if footer_speed_slot != NodePath("") else null
 	_speed_container = HBoxContainer.new()
-	_speed_container.add_theme_constant_override("separation", 6)
+	_speed_container.name = "SpeedSegments"
+	_speed_container.add_theme_constant_override("separation", 0)
 	_speed_container.mouse_filter = Control.MOUSE_FILTER_STOP
 	if slot != null:
 		slot.add_child(_speed_container)
@@ -192,21 +189,26 @@ func _build_speed_row() -> void:
 
 	_pause_btn = _make_btn("", Color8(220, 180, 80), "pause")
 	_pause_btn.tooltip_text = tr("Pause / resume the simulation (P)")
+	_pause_btn.set_meta("segment_edge", "left")
 	_pause_btn.pressed.connect(func():
 		_buzz(18)
 		pause_pressed.emit())
 	_speed_container.add_child(_pause_btn)
 
+	var step_i := 0
 	for entry in SPEED_STEPS:
+		step_i += 1
 		var btn := _make_btn(String(entry["label"]), Color8(180, 200, 220))
-		var s: float = float(entry["scale"])
-		btn.tooltip_text = "Run sim at %s speed" % String(entry["label"])
+		var rate: float = float(entry["scale"])
+		var edge := "right" if step_i == SPEED_STEPS.size() else "mid"
+		btn.set_meta("segment_edge", edge)
+		btn.tooltip_text = "Run the tank at %s" % String(entry["label"])
 		btn.pressed.connect(func():
 			_buzz(12)
-			speed_pressed.emit(s))
+			speed_pressed.emit(rate))
 		_speed_container.add_child(btn)
-		_speed_btns[s] = btn
-	_highlight_speed(1.0)
+		_speed_btns[rate] = btn
+	_paint_segments(1.0, false)
 
 
 func _build_action_row() -> void:
@@ -339,10 +341,50 @@ func _make_btn(label: String, color: Color, icon_id: String = "") -> Button:
 	return btn
 
 
-func _highlight_speed(active: float) -> void:
+func _paint_segments(active: float, paused: bool) -> void:
+	if _pause_btn != null:
+		_style_segment(_pause_btn, "left", paused)
+	var n := _speed_btns.size()
+	var i := 0
 	for s in _speed_btns.keys():
+		i += 1
 		var btn: Button = _speed_btns[s]
-		PanelTheme.style_hud_toggle_button(btn, is_equal_approx(float(s), active))
+		var edge := "right" if i == n else "mid"
+		var on := (not paused) and is_equal_approx(float(s), active)
+		_style_segment(btn, edge, on)
+
+
+func _style_segment(btn: Button, edge: String, active: bool) -> void:
+	var bg := PanelTheme.PRIMARY_BG if active else Color(0.08, 0.10, 0.14, 0.9)
+	btn.add_theme_stylebox_override("normal", _segment_box(edge, bg))
+	btn.add_theme_stylebox_override("hover", _segment_box(edge, bg.lightened(0.08)))
+	btn.add_theme_stylebox_override("pressed", _segment_box(edge, PanelTheme.PRIMARY_BG))
+	btn.add_theme_stylebox_override("focus", _segment_box(edge, bg))
+	btn.add_theme_color_override("font_color", PanelTheme.PRIMARY_FG if active else PanelTheme.LABEL_FG)
+	var seg_h := 30.0
+	if _is_mobile:
+		seg_h = maxf(seg_h, _btn_size().y)
+	btn.custom_minimum_size = Vector2(44, seg_h)
+
+
+func _segment_box(edge: String, bg: Color) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
+	var radius := 8
+	if edge == "left":
+		sb.corner_radius_top_left = radius
+		sb.corner_radius_bottom_left = radius
+	elif edge == "right":
+		sb.corner_radius_top_right = radius
+		sb.corner_radius_bottom_right = radius
+	if edge != "right":
+		sb.border_width_right = 1
+		sb.border_color = PanelTheme.BORDER
+	return sb
 
 
 func set_aquascape_mode(on: bool) -> void:

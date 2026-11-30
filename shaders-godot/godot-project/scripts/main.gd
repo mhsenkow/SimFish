@@ -5132,7 +5132,7 @@ func _sync_aquascape_pad_focus() -> void:
 func _cycle_sim_speed(dir: int) -> void:
 	if _aquascape.is_active:
 		return
-	var scales: Array[float] = [1.0, 4.0, 16.0]
+	var scales: Array[float] = [1.0, 2.0, 4.0]
 	var cur: float = _saved_time_scale
 	var idx: int = 0
 	for i in range(scales.size()):
