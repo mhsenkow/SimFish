@@ -1730,13 +1730,9 @@ func _stabilize_flower_against_lean(dt: float = 0.0) -> void:
 	var tip_basis: Basis = tip.transform.basis.orthonormalized()
 	var anchor: Vector3 = tip.transform.origin + tip_basis.y * FLOWER_TIP_NEST
 	anchor += _chain_offset_local(anchor.y)
-	# Damped follow, not an assignment. The anchor is the sum of stem lean,
-	# canopy layover, gust tilt, circumnutation, brush bend and a voxel
-	# re-lay on every growth step; snapping a rigid bloom onto that sum
-	# reproduced all of it at full amplitude with zero lag, which is what
-	# read as the flower thrashing on a calm stem. See FlowerMotion.
+	var upright: Basis = tip_basis.slerp(Basis.IDENTITY, 0.82)
 	_flower_node.transform = FlowerMotion.step(
-		_flower_node.transform, Transform3D(tip_basis, anchor), dt,
+		_flower_node.transform, Transform3D(upright, anchor), dt,
 		dt <= 0.0)
 
 
@@ -2350,6 +2346,10 @@ func _bake_leaf_template(leaf_xform: Transform3D, template: Array,
 	var thin: float = _shade_thin_mult()
 	var voxel_i: int = 0
 	for v in template:
+		if _leaf_has_holes() and voxel_i % 5 == 2 and voxel_i > 1 \
+				and voxel_i + 2 < template.size():
+			voxel_i += 1
+			continue
 		var lv: LeafShapes.LeafVoxel = v
 		var inst_xform: Transform3D = leaf_xform * lv.xform
 		if leaf_form in ["paddle", "spade", "oval", "cordate"] and absf(inst_xform.origin.x) > VOXEL_SIZE * 0.35:
@@ -2373,6 +2373,12 @@ func _bake_leaf_template(leaf_xform: Transform3D, template: Array,
 	else:
 		batch.flush()
 	return group
+
+
+func _leaf_has_holes() -> bool:
+	var hole_id: String = species_id.to_lower()
+	return hole_id.contains("lace") or hole_id.contains("fenestra") \
+		or hole_id.contains("madagasc") or hole_id.begins_with("aponogeton")
 
 
 func _leaf_thickness(size: Vector3, voxel_i: int, voxel_count: int) -> float:

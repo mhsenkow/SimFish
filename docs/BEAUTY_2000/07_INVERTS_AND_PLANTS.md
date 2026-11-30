@@ -188,7 +188,7 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 - [x] **1335 [P2 S] Glitter spots.** Pale speckles ("stardust") on dark leaves, random per leaf.
 - [x] **1336 [P3 S] Veins.** Side veins as slightly darker lines on the largest leaves.
 - [x] **1337 [P3 S] Hairs.** Fine pale edge on fuzzy species.
-- [ ] **1338 [P3 S] Holes.** Fenestrated leaves for lace-type plants.
+- [x] **1338 [P3 S] Holes.** Fenestrated leaves for lace-type plants.
 - [x] **1339 [P3 S] Curl.** Leaf edges curl up or down by species.
 - [ ] **1340 [P3 S] Modifier sheet.** One capture showing each modifier on a paddle leaf.
 
@@ -242,7 +242,7 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 - [x] **1377 [P3 S] Seed pods.** `build_seed_pod` ripen from green to brown and split.
 - [x] **1378 [P3 S] Floater flowers.** `_tick_flowering` / `_add_flower_voxel` for water hyacinth (lilac spike) and frogbit (small white).
 - [ ] **1379 [P3 S] Petal fall.** Covered by 0885.
-- [ ] **1380 [P3 S] Flower lean.** `_stabilize_flower_against_lean` keeps flowers upright.
+- [x] **1380 [P3 S] Flower lean.** `_stabilize_flower_against_lean` keeps flowers upright.
 
 ### 14.9 Canopy
 
