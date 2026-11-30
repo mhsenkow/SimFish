@@ -725,6 +725,23 @@ void fragment() {
 		}
 		window_c = mix(window_c, lamp * 0.55, clamp(moonlight, 0.0, 1.0) * 0.85);
 		vec3 under_col = mix(window_c, refl, tir);
+		if (floater_count > 0) {
+			for (int li = 0; li < 8; li++) {
+				if (li >= floater_count) {
+					break;
+				}
+				vec4 leaf = floater_pts[li];
+				if (leaf.w < 0.5) {
+					continue;
+				}
+				float leaf_d = length(world_pos.xz - leaf.xy);
+				float leaf_r = max(leaf.z, 0.08);
+				float disc = 1.0 - smoothstep(leaf_r * 0.72, leaf_r, leaf_d);
+				float rim = smoothstep(leaf_r * 0.78, leaf_r * 0.96, leaf_d) * (1.0 - smoothstep(leaf_r, leaf_r * 1.12, leaf_d));
+				under_col = mix(under_col, under_col * vec3(0.22, 0.28, 0.2), disc);
+				under_col += vec3(0.75, 0.9, 0.62) * rim;
+			}
+		}
 		// A floater's canopy sits just ABOVE the cap, so from below the cap
 		// is the nearer surface and an opaque mirror would paint over every
 		// leaf. Let the canopy through; the ring around it stays mirror.

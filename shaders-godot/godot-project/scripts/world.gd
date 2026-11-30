@@ -9169,6 +9169,22 @@ func _update_fish_lighting_contributors() -> void:
 				break
 			var plant_node: Node = _plant_blob_buf[i][0]
 			blob_packed.append(plant_node.canopy_shadow_sphere())
+		if _topdown_surface_active() and _visuals != null:
+			var leaves: Variant = _visuals.get("_floater_mask_pts")
+			if leaves is PackedVector4Array:
+				var yaw: float = 0.4
+				if _cfg_node != null:
+					yaw = float(_cfg_node.get("light_yaw"))
+				var shade: Vector2 = Vector2(cos(yaw), sin(yaw)) * 0.4
+				var leaf_n: int = 0
+				for leaf in leaves:
+					if leaf_n >= 4 or blob_packed.size() >= _BLOB_SHADOW_SLOTS:
+						break
+					if leaf.w < 0.5:
+						continue
+					blob_packed.append(Vector4(
+						leaf.x + shade.x, bed_y + 0.02, leaf.y + shade.y, maxf(leaf.z, 0.2)))
+					leaf_n += 1
 		while blob_packed.size() < _BLOB_SHADOW_SLOTS:
 			blob_packed.append(Vector4.ZERO)
 		blob_packed = _merge_school_shadow(blob_packed, bed_y)

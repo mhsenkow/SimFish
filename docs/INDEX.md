@@ -171,7 +171,7 @@ starting.
 | [COMMS_AI_1000_IDEAS.md](COMMS_AI_1000_IDEAS.md) | Inbox / voice / toast campaign |
 | [PLAYER_WISH_1000_IDEAS.md](PLAYER_WISH_1000_IDEAS.md) | UI / friction mega-campaign |
 | [HOLISTIC_IMPROVEMENTS_1000.md](HOLISTIC_IMPROVEMENTS_1000.md) | Oct review: WL-0001–WL-1000 proposals (**no checkboxes** by design) |
-| [BEAUTY_2000/README.md](BEAUTY_2000/README.md) | 2000-item look system. 1347 done, 654 open. |
+| [BEAUTY_2000/README.md](BEAUTY_2000/README.md) | 2000-item look system. 1350 done, 651 open. |
 | [HOLISTIC_IMPROVEMENTS_1000_LEDGER.md](HOLISTIC_IMPROVEMENTS_1000_LEDGER.md) | Thin execution notes for the Oct review pass |
 
 ## ADRs

@@ -53,7 +53,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0632 [P2 S] Ripple interference.** `pond_dimple_points[12]` produce rings; make overlapping rings add and cancel so crossing ripples form moiré.
 - [x] **0633 [P2 S] Wind ruffles.** `pond_wind` adds patches of fine ripple that drift across the surface.
 - [x] **0634 [P2 S] Fish under the surface.** Fish near the surface in top-down view get a soft dark halo and a slight colour shift toward the water colour.
-- [ ] **0635 [P2 S] Lily shadow.** Floating leaves cast a soft shadow on the bed in top-down view, offset by light yaw.
+- [x] **0635 [P2 S] Lily shadow.** Floating leaves cast a soft shadow on the bed in top-down view, offset by light yaw.
 - [x] **0636 [P2 S] Colour spill.** `pond_color_spill` tints water around bright fish; cap it so a school of neon tetras does not turn the pond blue.
 - [x] **0637 [P3 S] Surface gloss by health.** `pond_health_gloss` ties gloss to tank health; verify a healthy tank visibly gleams.
 - [x] **0638 [P3 S] Rain rings.** Under `window_weather` rain with an open top, spawn dimple points at random.
@@ -66,8 +66,8 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0642 [P2 S] Mirror of the scape.** `underside_mirror` and `under_reflect` show a faint reflection of plants at low camera pitch; cap it at 25% so it never confuses the scene.
 - [x] **0643 [P2 S] Under-glow.** `under_glow` brightens the underside near the fixture; shape it as an ellipse aligned with the fixture.
 - [x] **0644 [P2 S] Ripple underside.** Surface ripples appear as moving bright lines on the underside.
-- [ ] **0645 [P2 S] Floaters from below.** Floating plants show as dark discs with bright rims; `floater_roots.gdshader` roots catch backlight.
-- [ ] **0646 [P3 S] Bubble arrival.** Bubbles reaching the surface from below flatten into a lens for 0.2 s before popping.
+- [x] **0645 [P2 S] Floaters from below.** Floating plants show as dark discs with bright rims; `floater_roots.gdshader` roots catch backlight.
+- [x] **0646 [P3 S] Bubble arrival.** Bubbles reaching the surface from below flatten into a lens for 0.2 s before popping.
 - [ ] **0647 [P3 S] Food from below.** Floating food is a set of dark dots with a bright meniscus ring.
 - [x] **0648 [P3 S] Low-angle camera preset.** Add a `low` camera preset that looks up from near the substrate.
 - [x] **0649 [P3 S] Surface film from below.** `surface_film` shows as a dull patchy layer blocking part of the bright window.

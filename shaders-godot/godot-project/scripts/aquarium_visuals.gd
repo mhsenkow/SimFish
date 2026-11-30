@@ -440,6 +440,9 @@ func _spawn_bubble_at(pos: Vector3, radius: float) -> void:
 	p.draw_pass_1 = bm
 	_world.add_child(p)
 	p.emitting = true
+	var flatten := p.create_tween()
+	flatten.tween_interval(0.85)
+	flatten.tween_property(p, "scale", Vector3(1.7, 0.12, 1.7), 0.2)
 	var main: Node = _world.get_parent().get_parent() if _world != null else null
 	var audio: Node = main.get_node_or_null("AmbientAudio") if main != null else null
 	if audio != null and audio.has_method("play_bubble_sfx"):
