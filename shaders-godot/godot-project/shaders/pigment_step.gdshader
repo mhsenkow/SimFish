@@ -15,6 +15,7 @@ uniform float wet_life = 5.0;
 uniform float flow_encode_scale = 2.0;
 uniform float settle = 0.035;
 uniform float maccormack = 1.0;
+uniform float vorticity = 0.4;
 uniform float clear_buf = 0.0;
 uniform int stamp_count = 0;
 uniform vec4 stamp_a[32];
@@ -66,6 +67,7 @@ void fragment() {
 	}
 	vec4 blur = p * 0.4 + tap_r * 0.15 + tap_l * 0.15 + tap_u * 0.15 + tap_d * 0.15;
 	p = mix(p, blur, clamp(diffusion * dt, 0.0, 1.0));
+	p += clamp((p - blur) * vorticity * turb, vec4(-0.25), vec4(0.25));
 	p.rgb *= exp(-dt / max(pigment_life, 0.05));
 	p.a *= exp(-dt / max(wet_life, 0.05));
 	float water = clamp(flow.a, 0.0, 1.0);

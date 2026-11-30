@@ -44,7 +44,7 @@ The water in the watercolor look is a low-resolution pigment buffer in screen sp
 - [x] **0226 [P2 S] Confine to water.** Multiply by `flow_screen_tex.a` each step so pigment never leaves the tank silhouette.
 - [x] **0227 [P2 S] Stop at solids.** In the look pass, write a low-res "solid" mask (substrate + hardscape weights from the classifier) to a uniform texture every 8 frames; the step shader damps velocity into solid texels so pigment pools against rocks.
 - [x] **0228 [P2 S] MacCormack option.** Tier 0 only: one forward and one backward lookup with a clamp, to keep thin filaments from blurring away.
-- [ ] **0229 [P3 S] Vorticity sharpening.** Add a small unsharp term proportional to local turbulence so eddies show as curls.
+- [x] **0229 [P3 S] Vorticity sharpening.** Add a small unsharp term proportional to local turbulence so eddies show as curls.
 - [ ] **0230 [P3 S] Frame-rate test.** Run `dev/look_clip.gd` at 30 and 60 fps; a stamp must travel the same distance in 3 s in both.
 
 ### 3.4 Staying stable under the camera
