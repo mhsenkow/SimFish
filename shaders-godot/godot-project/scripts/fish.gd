@@ -9262,7 +9262,9 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 				else:
 					_pigment_stamp_t = 0.5
 				var ink := base_color
-				if fin_length_factor > 1.3 and _tail_color_set:
+				if energy < 0.4:
+					ink = Color(0.45, 0.52, 0.42)
+				elif fin_length_factor > 1.3 and _tail_color_set:
 					ink = tail_color
 				if darting:
 					var back := heading
