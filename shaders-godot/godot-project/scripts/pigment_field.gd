@@ -56,6 +56,7 @@ func apply_tier(tier: int) -> void:
 		_view_a.size = sz
 	if _view_b != null and _view_b.size != sz:
 		_view_b.size = sz
+	_set_maccormack()
 
 
 func _buffer_size() -> Vector2i:
@@ -152,6 +153,7 @@ func _advance(flow_tex: Texture2D, step_dt: float) -> void:
 		solids = _solid_view.get_texture()
 	write_mat.set_shader_parameter("solid_tex", solids)
 	write_mat.set_shader_parameter("dt", step_dt)
+	_set_maccormack()
 	var wiping := _pending_clear > 0
 	if wiping:
 		_pending_clear -= 1
@@ -165,6 +167,16 @@ func _advance(flow_tex: Texture2D, step_dt: float) -> void:
 		_push_stamps(write_mat)
 	write_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_read_a = not _read_a
+
+
+func _set_maccormack() -> void:
+	var sharp := 0.0
+	if _tier == 0:
+		sharp = 1.0
+	if _mat_a != null:
+		_mat_a.set_shader_parameter("maccormack", sharp)
+	if _mat_b != null:
+		_mat_b.set_shader_parameter("maccormack", sharp)
 
 
 func clear() -> void:

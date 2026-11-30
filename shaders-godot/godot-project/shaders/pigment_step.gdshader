@@ -14,6 +14,7 @@ uniform float pigment_life = 14.0;
 uniform float wet_life = 5.0;
 uniform float flow_encode_scale = 2.0;
 uniform float settle = 0.035;
+uniform float maccormack = 1.0;
 uniform float clear_buf = 0.0;
 uniform int stamp_count = 0;
 uniform vec4 stamp_a[32];
@@ -49,11 +50,21 @@ void fragment() {
 	prev_uv = clamp(prev_uv, vec2(0.0), vec2(1.0));
 	vec4 p = texture(pigment_prev, prev_uv);
 	vec2 px = vec2(1.0 / 256.0, 1.0 / 144.0);
-	vec4 blur = texture(pigment_prev, prev_uv) * 0.4;
-	blur += texture(pigment_prev, prev_uv + vec2(px.x, 0.0)) * 0.15;
-	blur += texture(pigment_prev, prev_uv + vec2(-px.x, 0.0)) * 0.15;
-	blur += texture(pigment_prev, prev_uv + vec2(0.0, px.y)) * 0.15;
-	blur += texture(pigment_prev, prev_uv + vec2(0.0, -px.y)) * 0.15;
+	vec4 tap_r = texture(pigment_prev, prev_uv + vec2(px.x, 0.0));
+	vec4 tap_l = texture(pigment_prev, prev_uv + vec2(-px.x, 0.0));
+	vec4 tap_u = texture(pigment_prev, prev_uv + vec2(0.0, px.y));
+	vec4 tap_d = texture(pigment_prev, prev_uv + vec2(0.0, -px.y));
+	if (maccormack > 0.5) {
+		vec4 flow_dep = texture(flow_tex, prev_uv);
+		vec2 vel_dep = (flow_dep.rg - vec2(0.5)) / max(flow_encode_scale, 0.001);
+		vec2 back_uv = clamp(prev_uv + vel_dep * dt * advect_gain, vec2(0.0), vec2(1.0));
+		vec4 back = texture(pigment_prev, back_uv);
+		vec4 corrected = p + 0.5 * (here - back);
+		vec4 lo = min(p, min(min(tap_r, tap_l), min(tap_u, tap_d)));
+		vec4 hi = max(p, max(max(tap_r, tap_l), max(tap_u, tap_d)));
+		p = clamp(corrected, lo, hi);
+	}
+	vec4 blur = p * 0.4 + tap_r * 0.15 + tap_l * 0.15 + tap_u * 0.15 + tap_d * 0.15;
 	p = mix(p, blur, clamp(diffusion * dt, 0.0, 1.0));
 	p.rgb *= exp(-dt / max(pigment_life, 0.05));
 	p.a *= exp(-dt / max(wet_life, 0.05));
