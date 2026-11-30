@@ -1537,7 +1537,7 @@ static func make_primary_button(text: String) -> Button:
 	b.add_theme_stylebox_override("focus", focus_sb)
 	b.focus_mode = _chrome_focus_mode()
 	b.set_meta("couch_was_none", true)
-	_wire_ui_button(b)
+	_seal_button(b)
 	return b
 
 
@@ -1560,7 +1560,7 @@ static func make_secondary_button(text: String) -> Button:
 	b.add_theme_stylebox_override("focus", focus_sb)
 	b.focus_mode = _chrome_focus_mode()
 	b.set_meta("couch_was_none", true)
-	_wire_ui_button(b)
+	_seal_button(b)
 	return b
 
 
@@ -1584,7 +1584,7 @@ static func make_chip_button(text: String) -> Button:
 	b.add_theme_stylebox_override("hover", _filled_stylebox(Color(0.16, 0.20, 0.28, 0.82)))
 	b.add_theme_stylebox_override("pressed", _filled_stylebox(Color(0.20, 0.26, 0.34, 0.9)))
 	b.add_theme_stylebox_override("focus", normal)
-	_wire_ui_button(b)
+	_seal_button(b)
 	return b
 
 
@@ -1609,8 +1609,31 @@ static func make_icon_button(glyph: String) -> Button:
 	b.add_theme_stylebox_override("pressed",
 		_icon_button_stylebox(Color(0.20, 0.26, 0.34, 0.9)))
 	b.add_theme_stylebox_override("focus", normal)
-	_wire_ui_button(b)
+	_seal_button(b)
 	return b
+
+
+static func _seal_button(b: Button) -> void:
+	_name_button(b)
+	if is_touch_device():
+		var floor_px: float = 44.0
+		if b.is_inside_tree():
+			floor_px = touch_size(b.get_viewport(), floor_px)
+		b.custom_minimum_size = Vector2(
+			maxf(b.custom_minimum_size.x, floor_px),
+			maxf(b.custom_minimum_size.y, floor_px))
+	_wire_ui_button(b)
+
+
+static func _name_button(b: Button) -> void:
+	var spoken: String = b.text.strip_edges()
+	if spoken.length() <= 2 and b.tooltip_text.strip_edges() != "":
+		spoken = b.tooltip_text.strip_edges()
+	if spoken == "":
+		spoken = "Button"
+	if b.tooltip_text.strip_edges() == "":
+		b.tooltip_text = spoken
+	b.accessibility_name = spoken
 
 
 static func _wire_ui_button(b: BaseButton) -> void:

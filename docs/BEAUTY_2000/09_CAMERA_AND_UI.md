@@ -262,9 +262,9 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1791 [P1 S] UI capture set.** `dev/ui_capture.tscn` captures every panel at 1152×648 and 1920×1080.
 - [ ] **1792 [P2 S] Over each look.** Panels legible over each look's brightest and darkest frame.
 - [ ] **1793 [P2 S] Couch focus.** `apply_couch_focus_tree`: every panel navigable by gamepad with visible focus.
-- [ ] **1794 [P2 S] Touch sizes.** `touch_size` ≥ `MIN_TOUCH_INCHES` on all buttons.
+- [x] **1794 [P2 S] Touch sizes.** `touch_size` ≥ `MIN_TOUCH_INCHES` on all buttons.
 - [x] **1795 [P2 S] Reduced motion.** Panel and toast motion shorten to fades.
-- [ ] **1796 [P2 S] Screen reader labels.** Buttons have accessible names where the engine supports it.
+- [x] **1796 [P2 S] Screen reader labels.** Buttons have accessible names where the engine supports it.
 - [ ] **1797 [P3 S] Z-order.** `z_for_region` audit: no panel under a toast.
 - [ ] **1798 [P3 S] Narrow windows.** `MOBILE_NARROW_W` layouts checked.
 - [ ] **1799 [P3 S] Localization.** New strings extracted with `dev/i18n_extract.gd`.
