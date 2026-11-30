@@ -67,9 +67,9 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 - [x] **1245 [P2 S] Bristle worm.** `bristle_worm.gd`: pink segments with white bristle tufts.
 - [x] **1246 [P3 S] Wriggle worm.** `wriggle_worm.gd`: thin red-brown, paler at the tips.
 - [ ] **1247 [P3 S] Feather duster.** A fan of banded feathers on a tube that snaps shut (if present; else skip).
-- [ ] **1248 [P3 S] Planaria.** Tiny flat pale shape on the glass with two eye dots (pest indicator).
+- [x] **1248 [P3 S] Planaria.** Tiny flat pale shape on the glass with two eye dots (pest indicator).
 - [x] **1249 [P3 S] Limpets.** Tiny domes on glass and stone.
-- [ ] **1250 [P3 S] Scuds.** Curved specks that dart among mosses.
+- [x] **1250 [P3 S] Scuds.** Curved specks that dart among mosses.
 
 ### 13.6 Coral forms
 

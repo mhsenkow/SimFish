@@ -14384,6 +14384,110 @@ func _maintain_microfauna(sdt: float) -> void:
 	# feed it the current target capacity (tank volume / mulm / biofilm / bloom).
 	if microfauna_root != null:
 		microfauna_root.set_target(microfauna_carrying_capacity())
+	_tick_glass_pests(sdt)
+
+
+var _planaria: Array[MeshInstance3D] = []
+var _scuds: Array[MeshInstance3D] = []
+var _pest_wait: float = 1.5
+
+
+func _tick_glass_pests(dt: float) -> void:
+	_pest_wait -= dt
+	if _pest_wait <= 0.0:
+		_pest_wait = 2.5
+		_ensure_planaria()
+		_ensure_scuds()
+	_slide_planaria(dt)
+	_dart_scuds(dt)
+
+
+func _ensure_planaria() -> void:
+	var want: int = 2 if _mulm_voxels.size() > 70 or _hardscape_age_days() > 21.0 else 0
+	_planaria = _live_meshes(_planaria)
+	while _planaria.size() > want:
+		var gone: MeshInstance3D = _planaria.pop_back()
+		if is_instance_valid(gone):
+			gone.queue_free()
+	while _planaria.size() < want:
+		var worm := MeshInstance3D.new()
+		worm.mesh = VoxelMat.get_box(Vector3(0.22, 0.04, 0.1))
+		worm.material_override = VoxelMat.make(Color(0.78, 0.74, 0.66))
+		var eye_l := MeshInstance3D.new()
+		eye_l.mesh = VoxelMat.get_box(Vector3(0.03, 0.03, 0.03))
+		eye_l.material_override = VoxelMat.make(Color(0.12, 0.1, 0.08))
+		eye_l.position = Vector3(-0.05, 0.02, 0.04)
+		worm.add_child(eye_l)
+		var eye_r := eye_l.duplicate()
+		eye_r.position.x = 0.05
+		worm.add_child(eye_r)
+		worm.position = Vector3(randf_range(-TANK_HALF_W * 0.6, TANK_HALF_W * 0.6),
+			randf_range(SUBSTRATE_DEPTH + 0.8, WATER_HEIGHT * 0.7), TANK_HALF_D - 0.08)
+		worm.set_meta("crawl", randf_range(-0.08, 0.08))
+		add_child(worm)
+		_planaria.append(worm)
+
+
+func _slide_planaria(dt: float) -> void:
+	for worm in _planaria:
+		if not is_instance_valid(worm):
+			continue
+		var crawl: float = float(worm.get_meta("crawl", 0.04))
+		worm.position.x += crawl * dt
+		if absf(worm.position.x) > TANK_HALF_W * 0.7:
+			crawl = -crawl
+			worm.set_meta("crawl", crawl)
+		worm.rotation.y = 0.15 * sin(Time.get_ticks_msec() * 0.001 + worm.position.x)
+
+
+func _ensure_scuds() -> void:
+	var planted: bool = sim != null and sim.plants.size() > 0
+	var want: int = 3 if planted else 0
+	_scuds = _live_meshes(_scuds)
+	while _scuds.size() > want:
+		var gone: MeshInstance3D = _scuds.pop_back()
+		if is_instance_valid(gone):
+			gone.queue_free()
+	while _scuds.size() < want:
+		var scud := MeshInstance3D.new()
+		scud.mesh = VoxelMat.get_box(Vector3(0.08, 0.035, 0.05))
+		scud.material_override = VoxelMat.make(Color(0.55, 0.48, 0.32))
+		var tail := MeshInstance3D.new()
+		tail.mesh = VoxelMat.get_box(Vector3(0.04, 0.02, 0.03))
+		tail.material_override = VoxelMat.make(Color(0.42, 0.36, 0.24))
+		tail.position = Vector3(-0.05, 0.01, 0.0)
+		tail.rotation.z = 0.6
+		scud.add_child(tail)
+		var plant: Node = sim.plants[randi() % sim.plants.size()]
+		var at: Vector3 = (plant as Node3D).global_position if plant is Node3D else Vector3.ZERO
+		scud.position = at + Vector3(randf_range(-0.4, 0.4), randf_range(0.2, 0.8), randf_range(-0.3, 0.3))
+		scud.set_meta("dart", randf_range(0.4, 1.4))
+		add_child(scud)
+		_scuds.append(scud)
+
+
+func _dart_scuds(dt: float) -> void:
+	for scud in _scuds:
+		if not is_instance_valid(scud):
+			continue
+		var wait: float = float(scud.get_meta("dart", 1.0)) - dt
+		scud.position.x += sin(Time.get_ticks_msec() * 0.002 + scud.position.z) * dt * 0.02
+		if wait > 0.0:
+			scud.set_meta("dart", wait)
+			continue
+		scud.set_meta("dart", randf_range(0.6, 1.8))
+		scud.position += Vector3(randf_range(-0.35, 0.35), randf_range(-0.1, 0.15), randf_range(-0.25, 0.25))
+		scud.position.x = clampf(scud.position.x, -TANK_HALF_W, TANK_HALF_W)
+		scud.position.y = clampf(scud.position.y, SUBSTRATE_DEPTH + 0.15, WATER_HEIGHT - 0.2)
+		scud.position.z = clampf(scud.position.z, -TANK_HALF_D, TANK_HALF_D)
+
+
+func _live_meshes(items: Array[MeshInstance3D]) -> Array[MeshInstance3D]:
+	var kept: Array[MeshInstance3D] = []
+	for item in items:
+		if is_instance_valid(item):
+			kept.append(item)
+	return kept
 
 
 func _maintain_wriggle_worms(sdt: float) -> void:
