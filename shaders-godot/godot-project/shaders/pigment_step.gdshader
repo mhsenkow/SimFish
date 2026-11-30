@@ -6,6 +6,7 @@ render_mode unshaded;
 
 uniform sampler2D pigment_prev : filter_linear, repeat_disable;
 uniform sampler2D flow_tex : filter_linear, repeat_disable;
+uniform sampler2D solid_tex : filter_linear, repeat_disable;
 uniform float dt = 0.033;
 uniform float advect_gain = 1.0;
 uniform float diffusion = 0.35;
@@ -34,6 +35,10 @@ vec2 pigment_curl(vec2 p) {
 void fragment() {
 	vec4 flow = texture(flow_tex, UV);
 	vec2 vel = (flow.rg - vec2(0.5)) / max(flow_encode_scale, 0.001);
+	float solid_here = texture(solid_tex, UV).r;
+	float solid_ahead = texture(solid_tex, clamp(UV + vel * dt * advect_gain, vec2(0.0), vec2(1.0))).r;
+	float enter = solid_ahead * (1.0 - solid_here);
+	vel *= (1.0 - enter) * (1.0 - solid_here);
 	vec2 prev_uv = clamp(UV - vel * dt * advect_gain, vec2(0.0), vec2(1.0));
 	float turb = clamp(flow.b, 0.0, 1.0);
 	vec2 stir = pigment_curl(UV * 9.0 + vec2(TIME * 0.12, 0.0));

@@ -2550,6 +2550,8 @@ func _tick_pigment() -> void:
 		dt = 0.0
 	if AccessibilityRuntime.reduced_motion_enabled():
 		dt *= 0.25
+	if is_instance_valid(sub_viewport):
+		_pigment_field.call("note_source", sub_viewport.get_texture())
 	_pigment_field.call("step", flow_tex, dt)
 	var sm := _quantize_material()
 	_set_post_uniform(sm, &"pigment_tex", _pigment_field.call("texture"))

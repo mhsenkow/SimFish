@@ -10,6 +10,8 @@ const HEIGHT := 144
 const MAX_STAMPS := 32
 const STEP_S := 1.0 / 30.0
 const MAX_STEPS_PER_FRAME := 4
+const SOLID_SIZE := Vector2i(64, 36)
+const SOLID_EVERY := 8
 
 var _view_a: SubViewport
 var _view_b: SubViewport
@@ -19,6 +21,11 @@ var _read_a: bool = true
 var _queue: Array[Dictionary] = []
 var _accum: float = 0.0
 var _neutral: ImageTexture
+var _solid_blank: ImageTexture
+var _solid_view: SubViewport
+var _solid_rect: TextureRect
+var _solid_tick: int = 0
+var _solid_generation: int = 0
 var _tier: int = 0
 var _pending_clear: int = 0
 
@@ -27,6 +34,9 @@ func _ready() -> void:
 	var blank := Image.create(4, 4, false, Image.FORMAT_RGBAF)
 	blank.fill(Color(0.5, 0.5, 0.0, 0.0))
 	_neutral = ImageTexture.create_from_image(blank)
+	var black := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	black.fill(Color(0, 0, 0, 1))
+	_solid_blank = ImageTexture.create_from_image(black)
 	var shader := load("res://shaders/pigment_step.gdshader") as Shader
 	_view_a = _make_view("PigmentA", shader)
 	_view_b = _make_view("PigmentB", shader)
@@ -34,6 +44,9 @@ func _ready() -> void:
 	_mat_b = _material_of(_view_b)
 	_mat_a.set_shader_parameter("flow_tex", _neutral)
 	_mat_b.set_shader_parameter("flow_tex", _neutral)
+	_mat_a.set_shader_parameter("solid_tex", _solid_blank)
+	_mat_b.set_shader_parameter("solid_tex", _solid_blank)
+	_solid_view = _make_solid_view()
 
 
 func apply_tier(tier: int) -> void:
@@ -95,6 +108,24 @@ func stamp_count() -> int:
 	return _queue.size()
 
 
+func solid_generation() -> int:
+	return _solid_generation
+
+
+# Classify the world frame into a 64×36 solid mask. The first call writes
+# immediately; later calls rewrite every SOLID_EVERY frames.
+func note_source(frame_tex: Texture2D) -> void:
+	if _tier >= 2 or frame_tex == null or _solid_view == null or _solid_rect == null:
+		return
+	_solid_tick += 1
+	if _solid_generation > 0 and _solid_tick < SOLID_EVERY:
+		return
+	_solid_tick = 0
+	_solid_generation += 1
+	_solid_rect.texture = frame_tex
+	_solid_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
 func step(flow_tex: Texture2D, dt: float) -> void:
 	if _tier >= 2:
 		_queue.clear()
@@ -116,6 +147,10 @@ func _advance(flow_tex: Texture2D, step_dt: float) -> void:
 	var write_view := _view_b if _read_a else _view_a
 	write_mat.set_shader_parameter("pigment_prev", read_view.get_texture())
 	write_mat.set_shader_parameter("flow_tex", flow_tex if flow_tex != null else _neutral)
+	var solids: Texture2D = _solid_blank
+	if _solid_view != null and _solid_generation > 0:
+		solids = _solid_view.get_texture()
+	write_mat.set_shader_parameter("solid_tex", solids)
 	write_mat.set_shader_parameter("dt", step_dt)
 	var wiping := _pending_clear > 0
 	if wiping:
@@ -165,6 +200,29 @@ func _push_stamps(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("stamp_count", n)
 	mat.set_shader_parameter("stamp_a", a)
 	mat.set_shader_parameter("stamp_b", b)
+
+
+func _make_solid_view() -> SubViewport:
+	var view := SubViewport.new()
+	view.name = "PigmentSolid"
+	view.size = SOLID_SIZE
+	view.transparent_bg = false
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	view.disable_3d = true
+	var rect := TextureRect.new()
+	rect.name = "SolidFrame"
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_SCALE
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.texture = _solid_blank
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/pigment_solid.gdshader") as Shader
+	rect.material = mat
+	view.add_child(rect)
+	add_child(view)
+	_solid_rect = rect
+	return view
 
 
 func _make_view(view_name: String, shader: Shader) -> SubViewport:
