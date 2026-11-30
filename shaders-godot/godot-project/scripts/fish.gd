@@ -2987,6 +2987,19 @@ func _build_body() -> void:
 		else base_color.darkened(0.15)
 	var mat_tail := VoxelMat.make_translucent(
 		Color(effective_tail.r, effective_tail.g, effective_tail.b, TAIL_ALPHA))
+	var fin_root_c: Color = base_color
+	fin_root_c.a = 0.82
+	var fin_tip_c: Color = effective_tail.lerp(accent_color, 0.4)
+	fin_tip_c.a = 0.34
+	var fin_edge_c: Color = effective_tail.darkened(0.38)
+	fin_edge_c.a = 0.72
+	var mat_fin_root := VoxelMat.make_translucent(fin_root_c)
+	var mat_fin_tip := VoxelMat.make_translucent(fin_tip_c)
+	var mat_fin_edge := VoxelMat.make_translucent(fin_edge_c)
+	var mat_fin_accent := VoxelMat.make_translucent(
+		Color(accent_color.r, accent_color.g, accent_color.b, 0.7))
+	var mat_pec := VoxelMat.make_translucent(
+		Color(base_color.r, base_color.g, base_color.b, 0.26))
 	# Marking material: the secondary ornament color zone (tetra blue band,
 	# rasbora rear wedge, gourami flank, eye-spot ring). Falls back to accent
 	# when the genome supplies no explicit marking_color.
@@ -3426,12 +3439,19 @@ func _build_body() -> void:
 	_dorsal_pivot.name = "DorsalPivot"
 	_dorsal_pivot.position = Vector3(0, v * 0.75 * _body_depth_profile(v * 1.0), v * 1.0)
 	_body_mid_pivot.add_child(_dorsal_pivot)
-	var ray_n: int = 4
+	var ray_n: int = 3 if dh <= 0.75 else 4
+	var sail: float = 1.3 if dh >= 1.5 else (0.55 if dh <= 0.75 else 1.0)
+	var spike: bool = dh > 1.15 and dorsal_length_factor < 0.95
 	for r in ray_n:
 		var rz: float = lerpf(-0.15, 0.85, float(r) / float(maxi(1, ray_n - 1))) * v
-		var ray_h: float = v * (0.12 + 0.10 * float(r)) * dh
+		var spike_k: float = 0.35 if spike and r != ray_n - 2 else 1.0
+		var ray_h: float = v * (0.12 + 0.10 * float(r)) * dh * sail * spike_k
+		var ray_mat: Material = mat_fin_root if r < ray_n - 1 else mat_fin_tip
 		_add_dorsal_fin_voxel(Vector3(0, ray_h, rz),
-			Vector3(v * 0.07, v * (0.18 + 0.06 * float(r)) * dh, v * 0.32), mat_fin)
+			Vector3(v * 0.07, v * (0.18 + 0.06 * float(r)) * dh * sail * spike_k, v * 0.32), ray_mat)
+		if r == ray_n - 1:
+			_add_dorsal_fin_voxel(Vector3(0, ray_h + v * 0.12 * dh, rz),
+				Vector3(v * 0.05, v * 0.06, v * 0.2), mat_fin_edge)
 	# Long-based dorsal: stretch the dorsal's base fore-and-aft along the back
 	# (plecos, bichirs, oscars, knifefish). Scales with dorsal_length_factor.
 	if dorsal_length_factor > 1.05:
@@ -3451,9 +3471,9 @@ func _build_body() -> void:
 		_dorsal2_pivot.position = Vector3(0, v * 0.75 * _body_depth_profile(v * 1.95), v * 1.95)
 		_body_mid_pivot.add_child(_dorsal2_pivot)
 		_add_voxel_to(_dorsal2_pivot, Vector3(0, v * 0.16 * dh, 0),
-			Vector3(v * 0.13, v * 0.3 * dh, v * 0.7), mat_fin)
+			Vector3(v * 0.13, v * 0.3 * dh, v * 0.7), mat_fin_accent)
 		_add_voxel_to(_dorsal2_pivot, Vector3(0, v * 0.34 * dh, v * 0.12),
-			Vector3(v * 0.1, v * 0.2 * dh, v * 0.4), mat_fin)
+			Vector3(v * 0.1, v * 0.2 * dh, v * 0.4), mat_fin_tip)
 	# Anal fin (bottom). Default = small nub (anal_fin_length_factor < 1.0).
 	# When the factor is high, build a long trailing fin that mirrors the
 	# dorsal - this is what defines the angelfish + betta silhouette where
@@ -3481,7 +3501,7 @@ func _build_body() -> void:
 		_adipose_pivot.position = Vector3(0, v * 0.72, v * 2.2)
 		_body_mid_pivot.add_child(_adipose_pivot)
 		_add_voxel_to(_adipose_pivot, Vector3.ZERO,
-			Vector3(v * 0.10, v * 0.25, v * 0.4), mat_fin)
+			Vector3(v * 0.10, v * 0.25, v * 0.4), mat_fin_accent)
 	# Pectoral fins on both sides - each gets its own pivot so they can
 	# flutter independently like a real fish's hovering stroke.
 	var pec_r: float = float(asym["pec_r"])
@@ -3491,13 +3511,17 @@ func _build_body() -> void:
 	_pec_right_pivot.position = Vector3(v * 0.55, -v * 0.1, v * 0.2)
 	_body_mid_pivot.add_child(_pec_right_pivot)
 	_add_voxel_to(_pec_right_pivot, Vector3(v * 0.1, 0, 0),
-		Vector3(v * 0.12, v * 0.25 * pec_r, v * 0.5 * pec_r), mat_fin)
+		Vector3(v * 0.12, v * 0.25 * pec_r, v * 0.5 * pec_r), mat_pec)
+	_add_voxel_to(_pec_right_pivot, Vector3(v * 0.16, v * 0.08, -v * 0.02),
+		Vector3(v * 0.04, v * 0.16, v * 0.28), mat_fin_edge)
 	_pec_left_pivot = Node3D.new()
 	_pec_left_pivot.name = "PecLeft"
 	_pec_left_pivot.position = Vector3(-v * 0.55, -v * 0.1, v * 0.2)
 	_body_mid_pivot.add_child(_pec_left_pivot)
 	_add_voxel_to(_pec_left_pivot, Vector3(-v * 0.1, 0, 0),
-		Vector3(v * 0.12, v * 0.25 * pec_l, v * 0.5 * pec_l), mat_fin)
+		Vector3(v * 0.12, v * 0.25 * pec_l, v * 0.5 * pec_l), mat_pec)
+	_add_voxel_to(_pec_left_pivot, Vector3(-v * 0.16, v * 0.08, -v * 0.02),
+		Vector3(v * 0.04, v * 0.16, v * 0.28), mat_fin_edge)
 	# Pelvic fins (#379): hang under the belly just behind the pectorals.
 	# Bottom fish use them as a rest tripod later (#380); gouramis replace
 	# them with long feelers on the same pivots (#228 foundation).
@@ -3512,12 +3536,12 @@ func _build_body() -> void:
 	if ventral_feelers:
 		# Living feelers (#228): two-link veil chains hanging from the pelvic
 		# roots so they trail at speed and settle when the fish stops.
-		var feeler_color: Color = Color(effective_marking.r, effective_marking.g, effective_marking.b, 0.65)
+		var feeler_color: Color = Color(0.9, 0.88, 0.78, 0.5)
 		var mat_feeler := VoxelMat.make_translucent(feeler_color)
 		for pivot in [_pelvic_left_pivot, _pelvic_right_pivot]:
 			_add_soft_chain(pivot, Vector3(0, -v * 0.2, 0), 2, "veil", 0.65, 0,
 				[Vector3.ZERO, Vector3(0, -v * 0.65, v * 0.18)],
-				[Vector3(v * 0.06, v * 0.9, v * 0.08), Vector3(v * 0.05, v * 0.75, v * 0.07)],
+				[Vector3(v * 0.03, v * 0.85, v * 0.04), Vector3(v * 0.025, v * 0.7, v * 0.035)],
 				mat_feeler, "Feeler")
 	else:
 		_add_voxel_to(_pelvic_right_pivot, Vector3(v * 0.04, -v * 0.18, v * 0.05),
@@ -3620,7 +3644,7 @@ func _build_body() -> void:
 				Vector3(v * 0.1, v * 0.12, v * (0.45 * fl)), mat_tail)
 		_:  # 0 = forked (default)
 			for fork_i in 3:
-				var fork_y: float = lerpf(0.35, 0.75, float(fork_i) / 2.0) * tf
+				var fork_y: float = lerpf(0.18, 1.05, float(fork_i) / 2.0) * tf
 				var fork_z: float = lerpf(0.75, 1.35, float(fork_i) / 2.0) * fl
 				_add_tail_fin_voxel(Vector3(0, v * fork_y, v * fork_z),
 					Vector3(v * 0.10, v * 0.22, v * (0.38 + 0.08 * float(fork_i))), mat_tail)

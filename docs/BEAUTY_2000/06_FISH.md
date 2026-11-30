@@ -56,15 +56,15 @@ Judge at tank scale too (15–30 px long), not only in the portrait.
 
 ### 11.4 Fins
 
-- [ ] **1031 [P1 S] Fin gradient.** Fins fade from body colour at the base to `tail_color` / `accent_color` at the tip over the fin's length.
-- [ ] **1032 [P1 S] Translucent tips.** `fin_translucency` rises toward the fin edge so tips show the water behind.
-- [ ] **1033 [P2 S] Fin edge line.** The outermost fin voxels take a darker or lighter trim colour per species.
+- [x] **1031 [P1 S] Fin gradient.** Fins fade from body colour at the base to `tail_color` / `accent_color` at the tip over the fin's length.
+- [x] **1032 [P1 S] Translucent tips.** `fin_translucency` rises toward the fin edge so tips show the water behind.
+- [x] **1033 [P2 S] Fin edge line.** The outermost fin voxels take a darker or lighter trim colour per species.
 - [ ] **1034 [P2 S] Tail shapes read apart.** The six `tail_shape` values are distinguishable at 20 px; adjust `_add_tail_fin_voxel` placement within the existing count.
-- [ ] **1035 [P2 S] Fork depth.** `tail_fork_depth` visibly changes the notch.
-- [ ] **1036 [P2 S] Dorsal profile.** `dorsal_height_factor` and `dorsal_length_factor`: sail, spike and low ridge profiles are distinct.
-- [ ] **1037 [P2 S] Second dorsal and adipose.** `second_dorsal` and `adipose_fin` appear as a separate small fin, coloured as an accent.
-- [ ] **1038 [P3 S] Ventral feelers.** `ventral_feelers` (gouramis) are a thin pale line.
-- [ ] **1039 [P3 S] Pectorals.** Pectoral fins are nearly clear with one bright leading-edge voxel.
+- [x] **1035 [P2 S] Fork depth.** `tail_fork_depth` visibly changes the notch.
+- [x] **1036 [P2 S] Dorsal profile.** `dorsal_height_factor` and `dorsal_length_factor`: sail, spike and low ridge profiles are distinct.
+- [x] **1037 [P2 S] Second dorsal and adipose.** `second_dorsal` and `adipose_fin` appear as a separate small fin, coloured as an accent.
+- [x] **1038 [P3 S] Ventral feelers.** `ventral_feelers` (gouramis) are a thin pale line.
+- [x] **1039 [P3 S] Pectorals.** Pectoral fins are nearly clear with one bright leading-edge voxel.
 - [ ] **1040 [P3 S] Fin damage.** Nipped fins show a ragged edge (colour-only: darker tip voxels hidden), healing over time.
 
 ### 11.5 Eyes and faces
