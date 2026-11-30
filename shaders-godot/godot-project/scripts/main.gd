@@ -63,6 +63,7 @@ var _flow_cpu_tex: ImageTexture = null
 var _flow_cpu_frame: int = 0
 var _use_flow_cpu: bool = false
 var _letterbox: ColorRect = null
+var _display_glass: ShaderMaterial = null
 @onready var camera: Camera3D = $SubViewport/World/Camera3D
 @onready var world: Node3D = $SubViewport/World
 @onready var settings_panel: PanelContainer = $SettingsPanel
@@ -10374,9 +10375,43 @@ func _tank_health_grade(transmittance: float) -> float:
 
 # The tank picture covers the window on both axes. A kept frame used to
 # leave black bars on the left and right.
+func _apply_display_glass() -> void:
+	if display == null:
+		return
+	var cfg := _cfg()
+	var mode: float = 0.0
+	var curve: float = 0.0
+	var bloom: float = 0.0
+	var bezel_amt: float = 0.0
+	var kind: float = 0.0
+	if cfg != null:
+		mode = float(cfg.get("crt_mode"))
+		curve = float(cfg.get("crt_curve"))
+		bloom = float(cfg.get("phosphor_bloom"))
+		bezel_amt = float(cfg.get("display_bezel"))
+		kind = float(cfg.get("display_mode"))
+	var glass_on: bool = mode >= 3.0 or curve > 0.001 or bloom > 0.001 \
+		or bezel_amt > 0.001 or kind > 0.5
+	if not glass_on:
+		display.material = null
+		return
+	if _display_glass == null:
+		_display_glass = ShaderMaterial.new()
+		_display_glass.shader = load("res://shaders/display_finish.gdshader")
+	display.material = _display_glass
+	var win: Vector2 = get_viewport().get_visible_rect().size
+	_display_glass.set_shader_parameter("display_resolution", win)
+	_display_glass.set_shader_parameter("crt_mode", mode)
+	_display_glass.set_shader_parameter("crt_curve", curve)
+	_display_glass.set_shader_parameter("phosphor_bloom", bloom)
+	_display_glass.set_shader_parameter("bezel", bezel_amt)
+	_display_glass.set_shader_parameter("display_mode", kind)
+
+
 func _apply_display_layout() -> void:
 	if display == null:
 		return
+	_apply_display_glass()
 	# Cover the window on both axes. A kept frame, or integer upscale's
 	# centered rect, is what left the black bars on the left and right.
 	RenderResolutionAudit.fill_window(get_window())

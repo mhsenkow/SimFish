@@ -404,6 +404,10 @@ func _crt_mode_blurb(mode: int) -> String:
 		return "Vertical RGB stripes, like an aperture grille."
 	if mode == 2:
 		return "Staggered shadow-mask dots."
+	if mode == 3:
+		return "RGB stripes on the glass, bright enough to keep the picture."
+	if mode == 4:
+		return "A staggered slot mask on the glass."
 	return "Horizontal scanlines. Darkens every other row."
 
 
@@ -845,11 +849,46 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 	_crt_mode_option.add_item("Scanlines", 0)
 	_crt_mode_option.add_item("Aperture grille", 1)
 	_crt_mode_option.add_item("Shadow mask", 2)
+	_crt_mode_option.add_item("RGB grille", 3)
+	_crt_mode_option.add_item("Slot mask", 4)
 	_crt_mode_option.item_selected.connect(_on_crt_mode_selected)
 	polish_body.add_child(_crt_mode_option)
 	_crt_mode_desc = PanelTheme.make_description()
 	_crt_mode_desc.text = _crt_mode_blurb(0)
 	polish_body.add_child(_crt_mode_desc)
+	var curve_label := Label.new()
+	var curve := PanelTheme.add_slider_row(polish_body, "Screen curve", 0.0, 1.0, 0.05, curve_label)
+	curve.value = TankConfig.crt_curve
+	curve_label.text = "%.2f" % TankConfig.crt_curve
+	curve.value_changed.connect(func(v: float) -> void:
+		TankConfig.crt_curve = v
+		curve_label.text = "%.2f" % v
+		_commit_render_to_main())
+	var phosphor_label := Label.new()
+	var phosphor := PanelTheme.add_slider_row(polish_body, "Phosphor bloom", 0.0, 1.0, 0.05, phosphor_label)
+	phosphor.value = TankConfig.phosphor_bloom
+	phosphor_label.text = "%.2f" % TankConfig.phosphor_bloom
+	phosphor.value_changed.connect(func(v: float) -> void:
+		TankConfig.phosphor_bloom = v
+		phosphor_label.text = "%.2f" % v
+		_commit_render_to_main())
+	var bezel_label := Label.new()
+	var bezel := PanelTheme.add_slider_row(polish_body, "Bezel", 0.0, 1.0, 0.05, bezel_label)
+	bezel.value = TankConfig.display_bezel
+	bezel_label.text = "%.2f" % TankConfig.display_bezel
+	bezel.value_changed.connect(func(v: float) -> void:
+		TankConfig.display_bezel = v
+		bezel_label.text = "%.2f" % v
+		_commit_render_to_main())
+	var glass_mode := OptionButton.new()
+	glass_mode.add_item("Glass clear", 0)
+	glass_mode.add_item("LCD grid", 1)
+	glass_mode.add_item("E-ink", 2)
+	glass_mode.selected = int(TankConfig.display_mode)
+	glass_mode.item_selected.connect(func(idx: int) -> void:
+		TankConfig.display_mode = float(idx)
+		_commit_render_to_main())
+	polish_body.add_child(glass_mode)
 	_integer_upscale_check = CheckBox.new()
 	_integer_upscale_check.text = tr("Integer upscale (eliminate sub-pixel shimmer)")
 	_integer_upscale_check.toggled.connect(func(v):

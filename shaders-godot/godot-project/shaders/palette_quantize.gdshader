@@ -821,7 +821,7 @@ void fragment() {
 				col >= 2.0 ? 0.92 : 1.0);
 			result *= mix(vec3(1.0), grille, crt_strength * 0.55);
 			scan = mix(1.0, 0.88 + sl * 0.10, crt_strength * 0.45);
-		} else {
+		} else if (crt_mode < 2.5) {
 			// Shadow mask — offset dot triad.
 			float mx = mod(FRAGCOORD.x + FRAGCOORD.y * 0.5, 3.0);
 			float mask = 0.90 + 0.10 * step(0.5, abs(sin(mx * 2.094)));

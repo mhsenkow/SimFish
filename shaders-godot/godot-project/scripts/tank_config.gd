@@ -217,6 +217,10 @@ var beauty_defaults_applied: bool = false
 var film_grain_strength: float = 0.0
 var selective_glow_strength: float = 0.55
 var crt_mode: float = 0.0
+var crt_curve: float = 0.0
+var phosphor_bloom: float = 0.0
+var display_bezel: float = 0.0
+var display_mode: float = 0.0
 # F12 applies a richer post grade briefly (#78).
 var photo_mode_enhanced: bool = true
 # REAL_TANK_FIDELITY §L — "photo taken by a person" bundle (items 187–194).
@@ -3798,6 +3802,10 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "film_grain_strength", film_grain_strength)
 	cfg.set_value("render", "selective_glow_strength", selective_glow_strength)
 	cfg.set_value("render", "crt_mode", crt_mode)
+	cfg.set_value("render", "crt_curve", crt_curve)
+	cfg.set_value("render", "phosphor_bloom", phosphor_bloom)
+	cfg.set_value("render", "display_bezel", display_bezel)
+	cfg.set_value("render", "display_mode", display_mode)
 	cfg.set_value("render", "photo_mode_enhanced", photo_mode_enhanced)
 	cfg.set_value("render", "start_matured", start_matured)
 	cfg.set_value("render", "fog_density", fog_density)
@@ -4157,6 +4165,10 @@ func load_from_disk() -> void:
 	film_grain_strength = float(cfg.get_value("render", "film_grain_strength", film_grain_strength))
 	selective_glow_strength = float(cfg.get_value("render", "selective_glow_strength", selective_glow_strength))
 	crt_mode = float(cfg.get_value("render", "crt_mode", crt_mode))
+	crt_curve = float(cfg.get_value("render", "crt_curve", crt_curve))
+	phosphor_bloom = float(cfg.get_value("render", "phosphor_bloom", phosphor_bloom))
+	display_bezel = float(cfg.get_value("render", "display_bezel", display_bezel))
+	display_mode = float(cfg.get_value("render", "display_mode", display_mode))
 	photo_mode_enhanced = cfg.get_value("render", "photo_mode_enhanced", photo_mode_enhanced)
 	start_matured = cfg.get_value("render", "start_matured", start_matured)
 	integer_upscale = cfg.get_value("render", "integer_upscale", integer_upscale)
@@ -4581,6 +4593,10 @@ func reset_to_defaults() -> void:
 	creature_outline_strength = 0.34
 	crt_strength = 0.0
 	crt_mode = 0.0
+	crt_curve = 0.0
+	phosphor_bloom = 0.0
+	display_bezel = 0.0
+	display_mode = 0.0
 	selective_glow_strength = 0.55
 	integer_upscale = false
 	render_look = "pixel"
