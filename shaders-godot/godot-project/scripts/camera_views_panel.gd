@@ -74,6 +74,12 @@ func _build_ui() -> void:
 	row2.add_child(_make_preset_btn("Top", PRESET_TOP))
 	row2.add_child(_make_preset_btn("3/4", PRESET_THREE_QUARTER))
 	row2.add_child(_make_preset_btn("Low", PRESET_LOW))
+	var row3 := HBoxContainer.new()
+	row3.add_theme_constant_override("separation", 6)
+	body.add_child(row3)
+	row3.add_child(_make_preset_btn("Corner", "corner"))
+	row3.add_child(_make_preset_btn("Macro", "macro"))
+	row3.add_child(_make_preset_btn("Room", "room"))
 	var pond := PanelTheme.make_primary_button("Pond mode")
 	pond.tooltip_text = tr("Top-down orthographic view tuned for surface patterns and dance")
 	pond.pressed.connect(_on_pond_pressed)
@@ -146,6 +152,17 @@ func _build_ui() -> void:
 
 	body.add_child(PanelTheme.make_rule())
 	body.add_child(PanelTheme.make_section("Lens"))
+	var lens_row := HBoxContainer.new()
+	lens_row.add_theme_constant_override("separation", 4)
+	body.add_child(lens_row)
+	for mm in [24, 35, 50, 85]:
+		var focal: int = int(mm)
+		var lens_btn := PanelTheme.make_secondary_button("%d mm" % focal)
+		lens_btn.tooltip_text = "Set the lens to %d mm" % focal
+		lens_btn.pressed.connect(func():
+			if main_ref != null and main_ref.has_method("set_camera_fov"):
+				main_ref.set_camera_fov(CameraController.fov_for_focal_mm(float(focal))))
+		lens_row.add_child(lens_btn)
 	_fov_label = Label.new()
 	_fov_label.text = "55°"
 	_fov_row_label = Label.new()

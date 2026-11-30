@@ -34,16 +34,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 17.3 Views and presets
 
-- [ ] **1621 [P1 S] Preset transitions.** `apply_camera_preset` (front, side, top, three_quarter) glides along an arc instead of cutting.
+- [x] **1621 [P1 S] Preset transitions.** `apply_camera_preset` (front, side, top, three_quarter) glides along an arc instead of cutting.
 - [ ] **1622 [P2 S] `low` preset.** Looking up from near the bed (0648).
-- [ ] **1623 [P2 S] `corner` preset.** Looking along the diagonal through a front corner.
-- [ ] **1624 [P2 S] `macro` preset.** At `MACRO_MIN_RADIUS` on the most interesting nearby subject.
-- [ ] **1625 [P2 S] `room` preset.** Pulled back to show the tank in its room.
+- [x] **1623 [P2 S] `corner` preset.** Looking along the diagonal through a front corner.
+- [x] **1624 [P2 S] `macro` preset.** At `MACRO_MIN_RADIUS` on the most interesting nearby subject.
+- [x] **1625 [P2 S] `room` preset.** Pulled back to show the tank in its room.
 - [ ] **1626 [P2 S] View slots.** `save_camera_view_slot` a/b/c show thumbnails in `camera_views_panel`.
-- [ ] **1627 [P3 S] Orthographic toggle.** `apply_camera_projection` switches with a brief FOV ease so it does not pop.
-- [ ] **1628 [P3 S] FOV presets.** `set_camera_fov`: 24 mm, 35 mm, 50 mm, 85 mm equivalents with labels.
+- [x] **1627 [P3 S] Orthographic toggle.** `apply_camera_projection` switches with a brief FOV ease so it does not pop.
+- [x] **1628 [P3 S] FOV presets.** `set_camera_fov`: 24 mm, 35 mm, 50 mm, 85 mm equivalents with labels.
 - [ ] **1629 [P3 S] Top-down polish.** In `top`, the rim is evenly lit and the surface reads clearly (ties to 0631).
-- [ ] **1630 [P3 S] Preset keys.** Number keys 1–6 select presets; shown in the views panel.
+- [x] **1630 [P3 S] Preset keys.** Number keys 1–6 select presets; shown in the views panel.
 
 ### 17.4 Following a fish
 

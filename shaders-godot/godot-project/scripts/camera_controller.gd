@@ -294,6 +294,10 @@ static func handheld_offset(t: float, amp: float = 1.0) -> Dictionary:
 	return {"pos": pos, "roll": roll_rad}
 
 
+static func fov_for_focal_mm(mm: float) -> float:
+	return clampf(rad_to_deg(2.0 * atan(12.0 / maxf(mm, 8.0))), 20.0, 90.0)
+
+
 static func min_radius_for_mode(macro: bool) -> float:
 	return MACRO_MIN_RADIUS if macro else MIN_RADIUS
 

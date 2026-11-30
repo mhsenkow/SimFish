@@ -548,6 +548,18 @@ func _glide_camera_to(d: Dictionary, dur: float) -> void:
 	, 0.0, 1.0, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 
+func _ease_camera_size(goal: float) -> void:
+	if camera == null:
+		return
+	var start: float = camera.size
+	var dur: float = CameraController.motion_seconds(0.35, AccessibilityRuntime.reduced_motion_enabled())
+	var tw := create_tween()
+	tw.tween_method(func(s: float) -> void:
+		if camera != null:
+			camera.size = s
+	, start, goal, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
 func _ease_camera_target(goal: Vector3) -> void:
 	if _panel_frame_tween != null and _panel_frame_tween.is_valid():
 		_panel_frame_tween.kill()
@@ -790,46 +802,73 @@ func apply_camera_preset(preset_id: String) -> void:
 			base_r *= 0.94
 	_release_cinematic_follow()
 	_auto_orbit = false
+	var goal_target := Vector3(0.0, tank_h * 0.42, 0.0)
+	var goal_yaw: float = 0.0
+	var goal_pitch: float = 0.0
+	var goal_radius: float = base_r
 	match preset_id:
 		"front":
-			# Looking down the +Z axis at the front face. Camera level.
-			target = Vector3(0.0, tank_h * 0.42, 0.0)
-			yaw = 0.0
-			pitch = 0.0
-			radius = base_r
+			pass
 		"side":
-			# Looking down the +X axis at the side. Camera level.
-			target = Vector3(0.0, tank_h * 0.42, 0.0)
-			yaw = -PI * 0.5
-			pitch = 0.0
-			radius = base_r
+			goal_yaw = -PI * 0.5
 		"top":
-			# Bird's-eye down. Framing follows the tank footprint so round
-			# bowls fill the frame instead of swimming in a box-shaped crop.
 			var top_frame: Dictionary = _topdown_framing()
-			target = top_frame["target"]
-			yaw = 0.0
-			pitch = 1.40
-			radius = float(top_frame["radius"])
+			goal_target = top_frame["target"]
+			goal_pitch = 1.40
+			goal_radius = float(top_frame["radius"])
 		"three_quarter":
-			# Hero composition — optical centre, designed pitch (#10).
-			target = Vector3(0.0, tank_h * 0.40, 0.0)
-			yaw = DEFAULT_YAW
-			pitch = DEFAULT_PITCH
-			radius = DEFAULT_RADIUS * (maxf(tank_hw, tank_hd * 0.85) / 8.0)
+			goal_target = Vector3(0.0, tank_h * 0.40, 0.0)
+			goal_yaw = DEFAULT_YAW
+			goal_pitch = DEFAULT_PITCH
+			goal_radius = DEFAULT_RADIUS * (maxf(tank_hw, tank_hd * 0.85) / 8.0)
 		"low":
-			# Near the substrate, looking up through the column.
-			target = Vector3(0.0, tank_h * 0.62, 0.0)
-			yaw = 0.0
-			pitch = -0.72
-			radius = maxf(tank_h * 0.9, footprint_r * 0.85)
+			goal_target = Vector3(0.0, tank_h * 0.62, 0.0)
+			goal_pitch = -0.72
+			goal_radius = maxf(tank_h * 0.9, footprint_r * 0.85)
+		"corner":
+			goal_target = Vector3(tank_hw * 0.18, tank_h * 0.4, -tank_hd * 0.12)
+			goal_yaw = -PI * 0.25
+			goal_pitch = 0.22
+			goal_radius = base_r * 0.82
+		"macro":
+			goal_target = _macro_subject_point(tank_h)
+			goal_yaw = yaw
+			goal_pitch = 0.08
+			goal_radius = CameraController.MACRO_MIN_RADIUS
+		"room":
+			goal_target = Vector3(0.0, tank_h * 0.32, 0.0)
+			goal_yaw = DEFAULT_YAW
+			goal_pitch = 0.32
+			goal_radius = base_r * 1.9
 		_:
 			_reset_camera_to_default()
 			return
-	radius = _clamp_radius_to_frame(radius)
-	pitch = clampf(pitch, MIN_PITCH, MAX_PITCH)
-	_apply_camera()
+	goal_radius = _clamp_radius_to_frame(goal_radius)
+	goal_pitch = clampf(goal_pitch, MIN_PITCH, MAX_PITCH)
+	var reduced: bool = AccessibilityRuntime.reduced_motion_enabled()
+	_glide_camera_to({
+		"target": goal_target,
+		"yaw": goal_yaw,
+		"pitch": goal_pitch,
+		"radius": goal_radius,
+	}, CameraController.motion_seconds(0.7, reduced))
 	_haptic(10)
+
+
+func _macro_subject_point(tank_h: float) -> Vector3:
+	var fallback := Vector3(0.0, tank_h * 0.4, 0.0)
+	if camera == null or _sim == null:
+		return fallback
+	var best: Vector3 = fallback
+	var best_d: float = INF
+	for f in _sim.fish:
+		if not is_instance_valid(f) or f.get("_dying") == true:
+			continue
+		var d: float = camera.global_position.distance_squared_to(f.global_position)
+		if d < best_d:
+			best_d = d
+			best = f.global_position
+	return best
 
 
 func save_camera_view_slot(idx: int) -> void:
@@ -1052,7 +1091,7 @@ func apply_camera_projection(proj_id: String) -> void:
 			# Pick an ortho size that roughly matches what the current
 			# perspective view was showing — uses tank-relative metric so
 			# the switch isn't jarring. Falls back to a sensible default.
-			camera.size = _ortho_size_from_tank()
+			_ease_camera_size(_ortho_size_from_tank())
 		"isometric":
 			camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 			camera.size = _ortho_size_from_tank()
@@ -4565,39 +4604,55 @@ func _set_time_scale(s: float) -> void:
 	_haptic(12)
 
 
+func _camera_views_open() -> bool:
+	return _camera_views_panel != null and _camera_views_panel.visible and not _aquascape.is_active
+
+
 func _on_one() -> void:
-	if _aquascape.is_active:
+	if _camera_views_open():
+		apply_camera_preset("front")
+	elif _aquascape.is_active:
 		_aquascape.snap_camera("top")
 	else:
 		_set_time_scale(1.0)
 
 
 func _on_two() -> void:
-	if _aquascape.is_active:
+	if _camera_views_open():
+		apply_camera_preset("side")
+	elif _aquascape.is_active:
 		_aquascape.snap_camera("front")
 	else:
 		_set_time_scale(4.0)
 
 
 func _on_three() -> void:
-	if _aquascape.is_active:
+	if _camera_views_open():
+		apply_camera_preset("top")
+	elif _aquascape.is_active:
 		_aquascape.snap_camera("side")
 	else:
 		_set_time_scale(16.0)
 
 
 func _on_four() -> void:
-	if _aquascape.is_active:
+	if _camera_views_open():
+		apply_camera_preset("three_quarter")
+	elif _aquascape.is_active:
 		_aquascape.snap_camera("three_quarter")
 
 
 func _on_five() -> void:
-	if _aquascape.is_active:
+	if _camera_views_open():
+		apply_camera_preset("low")
+	elif _aquascape.is_active:
 		_aquascape.set_tool("stone")
 
 
 func _on_six() -> void:
-	if _aquascape.is_active:
+	if _camera_views_open():
+		apply_camera_preset("corner")
+	elif _aquascape.is_active:
 		_aquascape.set_tool("wood")
 
 
