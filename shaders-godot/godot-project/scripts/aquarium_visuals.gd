@@ -157,9 +157,39 @@ func record_compaction(x: float, z: float, amount: float = 0.02) -> void:
 func spawn_splash_crown(pos: Vector3) -> void:
 	if _world == null:
 		return
-	const _TransientParticlePoolScript = preload("res://scripts/transient_particle_pool.gd")
-	_TransientParticlePoolScript.burst(_world, "splash", Vector3(pos.x, _world.WATER_HEIGHT - 0.03, pos.z))
-	spawn_burst_ripple_proxy(pos)
+	var surf := Vector3(pos.x, _world.WATER_HEIGHT - 0.03, pos.z)
+	var drops := GPUParticles3D.new()
+	drops.amount = 10
+	drops.lifetime = 0.55
+	drops.one_shot = true
+	drops.explosiveness = 1.0
+	drops.local_coords = false
+	drops.position = surf
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 1, 0)
+	pm.initial_velocity_min = 0.7
+	pm.initial_velocity_max = 1.35
+	pm.gravity = Vector3(0, -3.4, 0)
+	pm.spread = 62.0
+	pm.scale_min = 0.2
+	pm.scale_max = 0.4
+	drops.process_material = pm
+	var drop_mesh := SphereMesh.new()
+	drop_mesh.radius = 0.02
+	drop_mesh.height = 0.04
+	drop_mesh.radial_segments = 4
+	drop_mesh.rings = 2
+	drop_mesh.material = VoxelMat.make_bubble(Color(0.9, 0.97, 1.0, 0.45))
+	drops.draw_pass_1 = drop_mesh
+	_world.add_child(drops)
+	drops.finished.connect(drops.queue_free)
+	if _world.has_method("spawn_burst_ripple"):
+		_world.spawn_burst_ripple(surf, 1.05)
+		var count := randi_range(8, 12)
+		for i in count:
+			var ang := TAU * float(i) / float(count)
+			var land := surf + Vector3(cos(ang), 0.0, sin(ang)) * randf_range(0.22, 0.55)
+			_world.spawn_burst_ripple(land, 0.42)
 
 
 func spawn_pop_spray(pos: Vector3) -> void:

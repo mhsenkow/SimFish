@@ -90,18 +90,18 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 
 - [x] **0661 [P1 S] Ripple ring quality.** `surface_ripple.gdshader` rings: one bright crest, one dark trough, fading by radius; no solid disc.
 - [ ] **0662 [P2 S] Tap ripples on the glass face.** `spawn_glass_tap_ripples` rings spread on the glass plane from the tap point and reflect once off the frame.
-- [ ] **0663 [P2 S] Splash crown shape.** `spawn_splash_crown`: 8–12 droplets in a ring, each on a ballistic arc, then secondary rings where they land.
-- [ ] **0664 [P2 S] Feeding boil.** `spawn_feeding_boil`: overlapping small rings and a brief raised patch.
+- [x] **0663 [P2 S] Splash crown shape.** `spawn_splash_crown`: 8–12 droplets in a ring, each on a ballistic arc, then secondary rings where they land.
+- [x] **0664 [P2 S] Feeding boil.** `spawn_feeding_boil`: overlapping small rings and a brief raised patch.
 - [ ] **0665 [P2 S] Jump splash.** A fish breaking the surface makes a column, a crown and three widening rings.
 - [ ] **0666 [P2 S] Underwater wake.** Fast fish leave a short trail of 3–5 fading motes behind the tail.
 - [ ] **0667 [P3 S] Bubble pop rings.** Each surfacing bubble spawns one small ring (pooled through `_acquire_ripple_ring`).
 - [ ] **0668 [P3 S] Snail at the surface.** A snail on the surface film makes a slow tiny dimple.
-- [ ] **0669 [P3 S] Ripple pool cap.** Confirm the ripple pool never visibly drops rings during a feeding frenzy; raise the cap or fade oldest first.
+- [x] **0669 [P3 S] Ripple pool cap.** Confirm the ripple pool never visibly drops rings during a feeding frenzy; raise the cap or fade oldest first.
 - [x] **0670 [P3 S] Ripple colour.** `_set_surface_ripple_color` takes the light colour by day and moon colour at night.
 
 ### 7.8 Chemistry you can see
 
-- [ ] **0671 [P1 S] Clear after a water change.** For 60 s after a water change, lower `turbidity_haze` and raise sparkle so the tank visibly looks fresh, then ease back.
+- [x] **0671 [P1 S] Clear after a water change.** For 60 s after a water change, lower `turbidity_haze` and raise sparkle so the tank visibly looks fresh, then ease back.
 - [ ] **0672 [P2 S] Tannin gradient.** `tannin_depth_ramp` makes tea colour stronger at depth; near botanicals add a local stronger tint.
 - [ ] **0673 [P2 S] Green water.** An algae bloom tints toward green with rising `bloom_haze`; fish become silhouettes at distance.
 - [ ] **0674 [P2 S] Bacterial bloom.** `bacterial_bloom` gives milky white haze; lights get soft halos.

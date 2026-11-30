@@ -1362,6 +1362,7 @@ func _tick_tank_fidelity(sdt: float) -> void:
 		_water_material_ref.set_shader_parameter("protein_film",
 			clampf(0.25 - floater_coverage() * 0.2, 0.0, 0.4))
 		_water_material_ref.set_shader_parameter("turbidity_cone", 0.55)
+		_apply_water_fresh()
 		_water_material_ref.set_shader_parameter("underside_mirror", 0.32)
 		var preset_id: String = String(cfg.get("tank_preset")) if cfg != null else ""
 		if preset_id == "valli_jungle" or preset_id == "hex_jungle":
@@ -7715,7 +7716,7 @@ func _add_god_ray_beam(parent: Node3D, spot: SpotLight3D, _spot_angle: float) ->
 const _GOD_RAY_OCCLUDER_SLOTS: int = 8
 const _BLOB_SHADOW_SLOTS: int = 32
 const _PLANT_BLOB_SHADOW_SLOTS: int = 8
-const _RIPPLE_POOL_SIZE: int = 24
+const _RIPPLE_POOL_SIZE: int = 48
 const _TAP_RIPPLE_POOL_SIZE: int = 12
 var _occluder_buf: Array = []
 var _occluder_smooth: Array[Vector4] = []
@@ -9137,8 +9138,10 @@ func spawn_glass_tap_ripples(pos: Vector3) -> void:
 		stamp_pigment(ring, 0.16, Color(0.9, 0.88, 0.8), -0.12)
 
 
-func _push_surface_dimple(x: float, z: float, strength: float) -> void:
-	_surface_dimples.append({"x": x, "z": z, "s": strength, "life": 1.0})
+func _push_surface_dimple(x: float, z: float, strength: float, lift: bool = false) -> void:
+	_surface_dimples.append({
+		"x": x, "z": z, "s": strength, "life": 1.0, "lift": lift,
+	})
 	while _surface_dimples.size() > 12:
 		_surface_dimples.pop_front()
 
@@ -9174,7 +9177,8 @@ func _apply_surface_dimples_to_water() -> void:
 	for e in _surface_dimples:
 		if di >= 12:
 			break
-		dimples[di] = Vector4(float(e["x"]), float(e["z"]), 0.8, float(e["s"]))
+		var lift_z := -1.15 if bool(e.get("lift", false)) else 0.8
+		dimples[di] = Vector4(float(e["x"]), float(e["z"]), lift_z, float(e["s"]))
 		di += 1
 	_water_material_ref.set_shader_parameter("pond_dimple_points", dimples)
 	_water_material_ref.set_shader_parameter("tank_half_depth", TANK_HALF_D)
@@ -9195,10 +9199,29 @@ func _push_floor_bounce_tint() -> void:
 	_water_material_ref.set_shader_parameter("floor_bounce_tint", tint)
 
 
+var _water_fresh_t: float = 0.0
+
+
+func note_water_change() -> void:
+	_water_fresh_t = 60.0
+
+
+func _apply_water_fresh() -> void:
+	if _water_fresh_t > 0.0:
+		_water_fresh_t = maxf(0.0, _water_fresh_t - 0.1)
+	if _water_material_ref == null or _water_fresh_t <= 0.0:
+		return
+	var k := clampf(_water_fresh_t / 60.0, 0.0, 1.0)
+	var turb: float = float(_water_material_ref.get_shader_parameter("turbidity_haze"))
+	_water_material_ref.set_shader_parameter("turbidity_haze", turb * (1.0 - 0.62 * k))
+	var spec: float = float(_water_material_ref.get_shader_parameter("surface_spec_gain"))
+	_water_material_ref.set_shader_parameter("surface_spec_gain", spec * (1.0 + 0.4 * k))
+
+
 func spawn_feeding_boil(pos: Vector3) -> void:
 	var surf_y: float = WATER_HEIGHT - 0.025
 	var center := Vector3(pos.x, surf_y, pos.z)
-	_push_surface_dimple(pos.x, pos.z, 1.35)
+	_push_surface_dimple(pos.x, pos.z, 1.35, true)
 	TransientParticlePool.burst(self, "splash", center)
 	for i in 10:
 		var ang: float = float(i) / 10.0 * TAU + randf_range(-0.25, 0.25)

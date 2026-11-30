@@ -2070,6 +2070,11 @@ func do_water_change(fraction: float = 0.35) -> void:
 	if water_chemistry != null and water_chemistry.has_method("apply_water_change"):
 		water_chemistry.apply_water_change(fraction)
 	log_story_event("Water change — nitrate diluted, minerals refreshed.")
+	var scene := get_tree().current_scene if is_inside_tree() else null
+	if scene != null:
+		var host: Variant = scene.get("world")
+		if host != null and host.has_method("note_water_change"):
+			host.note_water_change()
 	for ff in fish:
 		if is_instance_valid(ff):
 			note_keeper_care_for_fish(ff, "water_change")
