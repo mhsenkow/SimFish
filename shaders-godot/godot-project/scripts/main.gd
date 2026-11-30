@@ -147,8 +147,6 @@ var _light_btn: Button = null
 var _light_panel: PanelContainer = null
 # Top-of-panel preset picker. "custom" means "user is on their own".
 var _light_preset_option: OptionButton = null
-var _light_preview: Control = null
-var _water_preview: Control = null
 # --- Global section (drives the postprocess tint, sun, room) ---
 var _light_master_check: CheckBox = null
 var _light_day_cycle_check: CheckBox = null
@@ -1755,6 +1753,7 @@ func _is_touch_active() -> bool:
 
 func _ready() -> void:
 	_DartTrailPoolScript.reset_for_test()
+	PanelTheme.install_check_icons()
 	MainUiRefs.bind_from(self)
 	ShaderUniformLedger.set_debug(OS.is_debug_build())
 	# Apply render-config values BEFORE the SubViewport assigns its texture
@@ -4634,9 +4633,10 @@ func _fade_in_from_black() -> void:
 	settling.add_theme_color_override("font_color", Color(0.95, 0.93, 0.86))
 	add_child(settling)
 	_opening_hint = settling
-	_maybe_play_opening_camera()
+	var pull_s: float = _maybe_play_opening_camera()
 	var reduced: bool = AccessibilityRuntime.reduced_motion_enabled()
-	var fade_s: float = 0.4 if reduced else 4.0
+	# _finish_opening ends the pull-back, so the fade must outlast it.
+	var fade_s: float = 0.4 if reduced else maxf(4.0, pull_s)
 	var tw := create_tween()
 	_opening_tween = tw
 	tw.tween_property(overlay, "modulate:a", 0.0, fade_s) \
@@ -4694,11 +4694,12 @@ func _skip_opening() -> void:
 	_finish_opening()
 
 
-func _maybe_play_opening_camera() -> void:
+# Returns how long the pull-back runs, or 0.0 when there is none.
+func _maybe_play_opening_camera() -> float:
 	var cfg := _cfg()
 	if cfg != null and cfg.camera_state_saved:
 		_opening_active = false
-		return
+		return 0.0
 	var reduced: bool = AccessibilityRuntime.reduced_motion_enabled()
 	var hero: Dictionary = _default_camera_for_tank()
 	var end_r: float = clampf(float(hero["radius"]), MIN_RADIUS, MAX_RADIUS)
@@ -4712,7 +4713,7 @@ func _maybe_play_opening_camera() -> void:
 	_apply_camera()
 	_opening_active = not reduced
 	if reduced:
-		return
+		return 0.0
 	var first: bool = not FileAccess.file_exists("user://opening_seen.cfg")
 	var away: bool = _opening_long_absence()
 	var dur: float = 6.0 if first else 4.0
@@ -4741,6 +4742,7 @@ func _maybe_play_opening_camera() -> void:
 		tw.tween_callback(func() -> void:
 			AUTO_ORBIT_SPEED = 0.025
 			_auto_orbit = true)
+	return dur
 
 
 func _opening_plant_target(fallback: Vector3) -> Vector3:
@@ -12799,7 +12801,6 @@ var _hover_name: Label = null
 var _hover_name_id: int = 0
 var _hover_name_dwell: float = 0.0
 var _cursor_kind: String = ""
-var _cursor_textures: Dictionary = {}
 var _plant_hover_meter: Control = null
 var _plant_hover_bar: ProgressBar = null
 
@@ -13171,6 +13172,9 @@ func _hover_status_marks(node: Node) -> String:
 	return " ".join(marks)
 
 
+# System cursor shapes over the tank: a grab hand while dragging the view and a
+# pointing hand over a creature that can be clicked. The Display ignores the
+# mouse, so the viewport's default shape is the one that shows.
 func _sync_tool_cursor() -> void:
 	if _cinema_active and _hud_idle_seconds > CINEMA_CURSOR_IDLE_S:
 		_cursor_kind = ""
@@ -13179,48 +13183,21 @@ func _sync_tool_cursor() -> void:
 	if kind == _cursor_kind:
 		return
 	_cursor_kind = kind
-	Input.set_custom_mouse_cursor(_cursor_texture(kind), Input.CURSOR_ARROW, Vector2(8, 8))
+	match kind:
+		"drag":
+			Input.set_default_cursor_shape(Input.CURSOR_DRAG)
+		"point":
+			Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND)
+		_:
+			Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
 
 func _tool_cursor_kind() -> String:
 	if _drag_mode != "" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		return "hand"
+		return "drag"
 	if _hover_name_id != 0:
-		return "eye"
-	var pointer: Vector2 = get_viewport().get_mouse_position()
-	if display != null and display.get_global_rect().has_point(pointer) \
-			and not _click_hits_interactive_hud(pointer) \
-			and not _aquascape.is_active and not is_pond_mode():
-		return "pinch"
-	return "ring"
-
-
-func _cursor_texture(kind: String) -> ImageTexture:
-	if _cursor_textures.has(kind):
-		return _cursor_textures[kind]
-	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
-	var ink := Color(0.93, 0.96, 1.0, 0.92)
-	var center := 7.5
-	for y in 16:
-		for x in 16:
-			var dx: float = float(x) - center
-			var dy: float = float(y) - center
-			var dist: float = sqrt(dx * dx + dy * dy)
-			var on: bool = false
-			if kind == "pinch":
-				on = Vector2(dx + 3.0, dy + 2.0).length() < 1.7 \
-						or Vector2(dx - 3.0, dy - 2.0).length() < 1.7
-			elif kind == "hand":
-				on = dist < 3.4 and dy < 2.2
-			elif kind == "eye":
-				on = (dist > 3.2 and dist < 4.8) or dist < 1.4
-			else:
-				on = dist > 4.0 and dist < 5.5
-			if on:
-				img.set_pixel(x, y, ink)
-	var tex := ImageTexture.create_from_image(img)
-	_cursor_textures[kind] = tex
-	return tex
+		return "point"
+	return "arrow"
 
 
 var _water_popup: ChipPopup = null
@@ -13631,8 +13608,6 @@ func _ensure_light_panel() -> void:
 	vbox.add_theme_constant_override("separation", 8)
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(vbox)
-	_light_preview = PanelTheme.make_living_preview(_light_preview_accent(), 3.2, 72.0)
-	vbox.add_child(_light_preview)
 	# Stash so _position_light_panel can resize it to fit the viewport.
 
 	# ---- Global section ----
@@ -13713,8 +13688,6 @@ func _ensure_light_panel() -> void:
 	_attach_reset(_light_biolum_slider, "biolum_multiplier")
 
 	_add_light_section(vbox, tr("Water"))
-	_water_preview = PanelTheme.make_living_preview(_water_preview_accent(), 4.6, 72.0)
-	vbox.add_child(_water_preview)
 	var water_row := HFlowContainer.new()
 	water_row.add_theme_constant_override("h_separation", 6)
 	water_row.add_theme_constant_override("v_separation", 6)
@@ -14244,28 +14217,6 @@ func _on_light_tint_swatch(tint: Color) -> void:
 	if cfg == null:
 		return
 	cfg.light_tint_rgb = tint
-	PanelTheme.retint_living_preview(_light_preview, tint)
-
-
-func _light_preview_accent() -> Color:
-	var cfg := _cfg()
-	if cfg == null:
-		return Color(0.85, 0.72, 0.42)
-	var warmth := clampf(float(cfg.get("global_warmth")), 0.0, 1.0)
-	return Color(0.55, 0.72, 0.88).lerp(Color(0.95, 0.58, 0.28), warmth)
-
-
-func _water_preview_accent() -> Color:
-	var cfg := _cfg()
-	if cfg == null:
-		return Color(0.28, 0.62, 0.62)
-	var id := String(cfg.get("water_preset"))
-	if id == "custom":
-		return cfg_water_color("water_shallow")
-	if WorldAtmosphere.WATER_PRESETS.has(id):
-		var spec: Dictionary = WorldAtmosphere.WATER_PRESETS[id]
-		return spec.get("swatch", Color(0.28, 0.62, 0.62)) as Color
-	return Color(0.28, 0.62, 0.62)
 
 
 func _add_light_section(parent: Node, label_text: String) -> void:
@@ -14711,7 +14662,6 @@ func _on_global_warmth_changed(v: float) -> void:
 		cfg.global_warmth = v
 	if is_instance_valid(_light_global_warmth_value):
 		_light_global_warmth_value.text = "%d K" % _warmth_kelvin(v)
-	PanelTheme.retint_living_preview(_light_preview, _light_preview_accent())
 	_light_mark_custom()
 
 
@@ -14994,7 +14944,6 @@ func _on_custom_water(color: Color, key: String) -> void:
 		return
 	cfg.set(key, color)
 	cfg.set("water_preset", "custom")
-	PanelTheme.retint_living_preview(_water_preview, color)
 	_apply_render_config()
 
 
@@ -15007,7 +14956,6 @@ func _on_water_preset(id: String) -> void:
 		cfg.save_to_disk()
 	if world != null and world.has_method("flush_chemistry_visuals"):
 		world.flush_chemistry_visuals()
-	PanelTheme.retint_living_preview(_water_preview, _water_preview_accent())
 
 
 func _on_biolum_changed(v: float) -> void:

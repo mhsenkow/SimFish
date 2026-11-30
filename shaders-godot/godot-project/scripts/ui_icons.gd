@@ -55,16 +55,6 @@ const MARK_TIPS: Dictionary = {
 }
 
 static var _mark_font: Font
-static var _rail_font: Font
-
-const RAIL_EXTRA: Dictionary = {
-	"pause": "||",
-	"play": "▶",
-	"photo": "▣",
-	"camera": "⌖",
-	"residents": "◇",
-	"undo": "↩",
-}
 
 const RAIL: Dictionary = {
 	"portal": {"emoji": "◉", "text": "◉", "tip": "Follow portal (creature PiP)"},
@@ -114,9 +104,9 @@ const FAUNA: Dictionary = {
 }
 
 const MENU: Dictionary = {
-	"duplicate": {"emoji": "⧉", "text": "Dup", "tip": "Duplicate tank"},
-	"delete": {"emoji": "✕", "text": "Del", "tip": "Delete tank"},
-	"edit": {"emoji": "✎", "text": "Ed", "tip": "Rename tank"},
+	"duplicate": {"emoji": "⧉", "text": "Duplicate", "tip": "Duplicate tank"},
+	"delete": {"emoji": "✕", "text": "Delete", "tip": "Delete tank"},
+	"edit": {"emoji": "✎", "text": "Rename", "tip": "Rename tank"},
 	"more": {"emoji": "⋯", "text": "...", "tip": "More actions"},
 }
 
@@ -248,56 +238,29 @@ static func apply_mark(btn: Button, id: String) -> void:
 	if edge < 36.0:
 		edge = 44.0
 	btn.custom_minimum_size = Vector2(edge, edge)
-	var px: int = int(round(edge * 0.46))
-	var face: Font = mark_font()
-	if PanelTheme.look_is_pixel():
-		face = PanelTheme.FONT_MONO
-		px = maxi(12, px - (px % 4))
-	PanelTheme.apply_font(btn, face, px)
-	apply_icon_states(btn)
+	PanelTheme.apply_font(btn, mark_font(), int(round(edge * 0.46)))
+	# Colour emoji are multiplied by font_color, so the rest state stays near
+	# white; a grey token would muddy every mark.
+	var fg := Color(0.96, 0.97, 0.99)
+	btn.add_theme_color_override("font_color", fg)
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
+	btn.add_theme_color_override("font_focus_color", Color.WHITE)
+	btn.add_theme_color_override("font_disabled_color", Color(fg, 0.4))
 	if MARK_TIPS.has(id) and btn.tooltip_text.strip_edges() == "":
 		btn.tooltip_text = String(MARK_TIPS[id])
-
-
-static func rail_font() -> Font:
-	if _rail_font != null:
-		return _rail_font
-	var symbols := SystemFont.new()
-	symbols.font_names = PackedStringArray([
-		"Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans",
-	])
-	var chain: Array[Font] = [PanelTheme.FONT_SANS]
-	symbols.fallbacks = chain
-	_rail_font = symbols
-	return _rail_font
-
-
-static func apply_rail_font(btn: Button, px: int) -> void:
-	if btn == null:
-		return
-	PanelTheme.apply_font(btn, rail_font(), px)
-
-
-static func rail_glyph(id: String, force_short: bool = false) -> String:
-	if RAIL.has(id):
-		return rail_label(id, force_short)
-	if RAIL_EXTRA.has(id):
-		return String(RAIL_EXTRA[id])
-	return mark_text(id)
 
 
 static func apply_rail_button(btn: Button, id: String, force_short: bool = false) -> void:
 	if btn == null:
 		return
 	btn.tooltip_text = rail_tooltip(id)
-	btn.icon = null
-	btn.text = rail_glyph(id, force_short)
-	btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	btn.clip_text = false
-	if btn.custom_minimum_size.x < 36.0:
-		btn.custom_minimum_size = Vector2(44, 44)
-	apply_rail_font(btn, PanelTheme.rail_glyph_px(btn.custom_minimum_size.x))
-	apply_icon_states(btn)
+	if mark_text(id) != "":
+		apply_mark(btn, id)
+	else:
+		btn.icon = null
+		btn.text = rail_label(id, force_short)
+		apply_icon_states(btn)
 
 
 static func chip_glyph(key: String) -> String:

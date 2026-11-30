@@ -112,7 +112,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 17.9 Openings and transitions
 
-- [x] **1681 [P1 S] Opening shot.** `_maybe_play_opening_camera`: start close on one plant, pull back to the hero frame over 4 s while `_fade_in_from_black` runs.
+- [x] **1681 [P1 S] Opening shot.** `_maybe_play_opening_camera`: start close on one plant, pull back to the hero frame over 4 s while `_fade_in_from_black` runs. *Fixed 2026-11-30: the first-launch pull-back runs 6 s but the 4 s fade ended it early, leaving the camera too close and aimed at the plant; the fade now lasts as long as the pull-back.*
 - [x] **1682 [P2 S] Lights-on opening.** If the tank loads at dawn, the fixture ramps on during the pull-back.
 - [x] **1683 [P2 S] Menu to tank.** `tank_menu.gd` `_transition_to_main`: the chosen card grows to fill the screen, then cross-fades to the live tank.
 - [x] **1684 [P2 S] Tank to menu.** The reverse: the tank shrinks to its card.
@@ -172,11 +172,11 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1722 [P1 S] Frosted glass.** `glass_panel.gdshader` blur and tint tuned so the tank is visible but text stays readable; fall back to solid `BG` on tier 2.
 - [ ] **1723 [P2 S] Header.** `make_panel_header`: title, optional subtitle, close button, one rule.
 - [ ] **1724 [P2 S] Sections.** `make_section` with consistent spacing above and below; collapsible for advanced groups.
-- [x] **1725 [P2 S] Sliders.** `add_slider_row`: label left, value right in mono, filled track in `PRIMARY_BG`, larger grab on touch.
+- [x] **1725 [P2 S] Sliders.** `add_slider_row`: label left, value right in mono, filled track in `PRIMARY_BG`, larger grab on touch. *Redone 2026-11-30: the first pass drew a 16 px fill with an invisible track and a thumb the colour of the fill, so every slider read as a progress bar. `style_slider` now draws a 4 px visible track and a light thumb ringed in `PRIMARY_BG`.*
 - [x] **1726 [P2 S] Dropdowns.** `add_dropdown_row` popups match panel chrome.
 - [ ] **1727 [P2 S] Footer.** `make_panel_footer` with primary action right-aligned.
 - [x] **1728 [P3 S] Scroll edges.** `list_edge_fade.gdshader` fades list tops and bottoms.
-- [x] **1729 [P3 S] Living preview.** `make_living_preview` used in the Look, Light and Water sections so changes preview in the panel.
+- [ ] **1729 [P3 S] Living preview.** `make_living_preview` used in the Look, Light and Water sections so changes preview in the panel. *Tried and reverted 2026-11-30: the tile is a generic tinted water shader, not the tank, while the real tank changes live beside the panel; it only pushed the controls down.*
 - [x] **1730 [P3 S] Modal scrim.** `MODAL_SCRIM` blurs and darkens the tank behind modals.
 
 ### 18.4 HUD
@@ -187,7 +187,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1734 [P2 S] Feed dock.** `_setup_feed_dock` / `_pulse_feed_dock`: a small pulse when fish are hungry, no nagging.
 - [x] **1735 [P2 S] Day timeline.** `day_timeline.gd`: a thin arc showing sun and moon with marks for events.
 - [x] **1736 [P2 S] Speed HUD.** `_setup_speed_hud`: pause, 1×, 2×, 4× as small segmented control.
-- [x] **1737 [P2 S] Rail.** `style_rail_button` icons share one stroke weight and size.
+- [x] **1737 [P2 S] Rail.** `style_rail_button` icons share one stroke weight and size. *2026-11-30: one face (the colour emoji marks in `UiIcons.MARKS`) and one size; the 18 px monochrome symbol glyphs from the first pass were too small to read and were reverted.*
 - [x] **1738 [P3 S] Minimal mode.** A setting hides all HUD except on hover at screen edges.
 - [x] **1739 [P3 S] Mobile HUD.** `mobile_hud.gd` reachable with one thumb; `min_touch_px` respected.
 - [x] **1740 [P3 S] HUD in photo mode.** `_set_hud_visible_for_photo` fades, not pops.
@@ -197,11 +197,11 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1741 [P1 S] Shelf as a room.** `tank_menu.tscn`: tanks sit on a softly lit shelf with shadows under each card (`make_page_background`).
 - [x] **1742 [P1 S] Living cards.** `apply_shelf_card_chrome`: each card shows the tank's last thumbnail with a slow water shimmer (`tank_preview.gdshader`).
 - [x] **1743 [P2 S] Hover.** A card lifts 2 px, brightens, and its water shimmer speeds slightly.
-- [x] **1744 [P2 S] Card info.** Name in serif, age in days, three species icons, a health dot.
+- [x] **1744 [P2 S] Card info.** Name in serif, age in days, three species icons, a health dot. *2026-11-30: species are named rather than two-letter codes, the dot is round and only appears once a save has measured the water, and the day stays on the existing status line instead of a second "0 d".*
 - [x] **1745 [P2 S] New tank card.** An empty glass outline with a plus sign and a gentle pulse.
 - [x] **1746 [P2 S] Menu fade.** `_fade_in_menu` staggers cards by 40 ms each.
 - [x] **1747 [P2 S] Time of day.** The shelf's light matches the real time of day.
-- [x] **1748 [P3 S] Featured tank.** The most recently played tank is larger.
+- [ ] **1748 [P3 S] Featured tank.** The most recently played tank is larger. *Tried and reverted 2026-11-30: the larger card made the shelf grid uneven, and any resize reset it to the normal size anyway.*
 - [ ] **1749 [P3 S] Template previews.** `assets/template_previews` regenerated with final looks.
 - [ ] **1750 [P3 S] Layout capture.** `dev/menu_layout_capture.gd` at four window sizes.
 
@@ -215,7 +215,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1756 [P2 S] Guardian toast.** `_present_guardian_toast` has its own soft glow and portrait mark.
 - [x] **1757 [P3 S] Click-through.** Clicking a toast focuses the camera on its subject.
 - [x] **1758 [P3 S] Quiet hours.** Fewer toasts in cinema mode.
-- [x] **1759 [P3 S] Notifications panel.** `notifications_panel` groups by day with small thumbnails.
+- [x] **1759 [P3 S] Notifications panel.** `notifications_panel` groups by day with small thumbnails. *2026-11-30: a thumbnail shows only when a note carries a picture. No note does yet, so every row had shown the same animated stand-in tile.*
 - [x] **1760 [P3 S] Smoke.** `smoke_toast.gd` still passes.
 
 ### 18.7 Library and residents
@@ -225,16 +225,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1763 [P2 S] Residents list.** `residents_panel`: portrait, name, age, mood dot; favourites first.
 - [x] **1764 [P2 S] Lineage view.** A small family tree with portraits.
 - [x] **1765 [P2 S] Creature creator.** `creature_creator`: colour pickers constrained to palette-safe ranges with a live preview.
-- [x] **1766 [P2 S] Adopt panel.** `adopt_panel`: three candidates shown swimming, not as static icons.
+- [ ] **1766 [P2 S] Adopt panel.** `adopt_panel`: three candidates shown swimming, not as static icons. *Tried and reverted 2026-11-30: the "swimming" tile was the generic water shader with a 2 px dot, which hid the body, accent and tail colours the player chooses between. The swatches are back; a real swimming portrait would need the Life Library's preview viewport.*
 - [x] **1767 [P3 S] Plant cards.** Same card style for plants with growth form icon.
 - [x] **1768 [P3 S] Search and filter.** Filter chips by colour, size and temperament.
-- [x] **1769 [P3 S] Chronicle.** `chronicle_panel` as a journal: date, small picture, one line.
+- [ ] **1769 [P3 S] Chronicle.** `chronicle_panel` as a journal: date, small picture, one line. *Tried and reverted 2026-11-30: the strip repeated the day the chapter title already shows (three times on one page) over a stand-in picture.*
 - [x] **1770 [P3 S] Mind panel.** `mind_panel` uses the same card system.
 
 ### 18.8 Icons and cursor
 
-- [x] **1771 [P1 S] One icon set.** All rail, chip and panel icons drawn on the same grid with the same stroke; pixel-art icons for the pixel look and line icons otherwise.
-- [x] **1772 [P2 S] Cursor.** A custom cursor: small ring by default, pinch for feeding, hand for drag, eye for inspect.
+- [ ] **1771 [P1 S] One icon set.** All rail, chip and panel icons drawn on the same grid with the same stroke; pixel-art icons for the pixel look and line icons otherwise. *Tried and reverted 2026-11-30: swapping the marks for system symbol glyphs (mono face in the pixel look) made them tiny and inconsistent across platforms. A real set needs drawn icon art; until then the colour emoji marks stay.*
+- [x] **1772 [P2 S] Cursor.** A custom cursor: small ring by default, pinch for feeding, hand for drag, eye for inspect. *Redone 2026-11-30 with system shapes: the drawn 16 px ring replaced the arrow over panels and buttons too. Now the arrow at rest, a grab hand while dragging the view, a pointing hand over a creature.*
 - [x] **1773 [P2 S] Hover on creatures.** Hovering a fish shows a faint outline and name tag after 0.4 s.
 - [x] **1774 [P2 S] Hover on plants.** Same with the plant name.
 - [x] **1775 [P2 S] Tool cursors.** Aquascape tools show a brush footprint on the substrate.
@@ -246,7 +246,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 18.9 First run and empty states
 
-- [x] **1781 [P1 M] Title card.** A title moment before the shelf: the name over slow water, 2 s, skippable. There is no splash scene today.
+- [x] **1781 [P1 M] Title card.** A title moment before the shelf: the name over slow water, 2 s, skippable. There is no splash scene today. *2026-11-30: once per launch. Returning from a tank reloads the shelf scene and had replayed the card every time.*
 - [x] **1782 [P2 S] Walkthrough style.** `walkthrough.gd` steps use the toast style with a soft pointer, one sentence each.
 - [x] **1783 [P2 S] Coachmarks.** `Z_COACHMARK` hints fade in near the control they describe and are dismissible forever.
 - [x] **1784 [P2 S] Empty tank.** An empty tank shows a gentle prompt in the substrate area, not a blank screen.

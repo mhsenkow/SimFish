@@ -191,7 +191,9 @@ func build_row(n: Dictionary) -> Control:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 8)
 	row.add_child(hb)
-	hb.add_child(_note_thumb(n))
+	var thumb: Control = _note_thumb(n)
+	if thumb != null:
+		hb.add_child(thumb)
 
 	var icon := Label.new()
 	icon.text = CommsInbox.kind_icon(String(n.get("kind", "system")))
@@ -253,32 +255,23 @@ func _day_heading(unix_ts: int) -> Label:
 	return lbl
 
 
+# Only a note that carries a real picture gets one. A stand-in water tile on
+# every row repeated the same image down the list and animated each copy.
 func _note_thumb(n: Dictionary) -> Control:
-	var frame := ColorRect.new()
-	frame.name = "NoteThumb"
-	frame.custom_minimum_size = Vector2(28, 28)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/tank_preview.gdshader")
-	mat.set_shader_parameter("seed", float(absi(int(n.get("ts", 0))) % 97))
-	var rate := 0.25
-	if AccessibilityRuntime.reduced_motion_enabled():
-		rate = 0.0
-	mat.set_shader_parameter("shimmer_speed", rate)
-	frame.material = mat
 	var path := String(n.get("thumbnail", ""))
-	if path != "" and FileAccess.file_exists(path):
-		var img := Image.new()
-		if img.load(path) == OK:
-			var tex := TextureRect.new()
-			tex.name = "NoteThumb"
-			tex.custom_minimum_size = Vector2(28, 28)
-			tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-			tex.texture = ImageTexture.create_from_image(img)
-			tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			return tex
-	return frame
+	if path == "" or not FileAccess.file_exists(path):
+		return null
+	var img := Image.new()
+	if img.load(path) != OK:
+		return null
+	var tex := TextureRect.new()
+	tex.name = "NoteThumb"
+	tex.custom_minimum_size = Vector2(28, 28)
+	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	tex.texture = ImageTexture.create_from_image(img)
+	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tex
 
 
 # --- Controls --------------------------------------------------------------

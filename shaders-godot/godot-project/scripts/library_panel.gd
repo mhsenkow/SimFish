@@ -1779,6 +1779,7 @@ func _spawn_preview_fish(g: Dictionary) -> Fish:
 	g.erase("preferred_y_frac")
 	f.maturity = Fish.MATURITY_ADULT
 	f.init_genome(g)
+	f.pose_as_adult_portrait()
 	f.scale = Vector3.ONE
 	f.target_velocity = Vector3.ZERO
 	f.speed = 0.0

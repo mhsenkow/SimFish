@@ -21,6 +21,8 @@ func _initialize() -> void:
 	if out.is_empty():
 		out = OS.get_environment("GODOT_DEV_OUT_ROOT") + "/menu"
 	DirAccess.make_dir_recursive_absolute(out)
+	# The cold-start name card would cover the first shelf shots.
+	Engine.set_meta(&"walstad_title_shown", true)
 	var menu: Control = load("res://tank_menu.tscn").instantiate()
 	root.add_child(menu)
 	var sizes: Array[Vector2i] = [Vector2i(1152, 648), Vector2i(900, 600), Vector2i(390, 844)]

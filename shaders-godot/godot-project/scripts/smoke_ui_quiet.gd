@@ -10,7 +10,13 @@ func _initialize() -> void:
 	var theme: String = FileAccess.get_file_as_string("res://scripts/panel_theme.gd")
 	var main: String = FileAccess.get_file_as_string("res://scripts/main.gd")
 	t.check(theme.contains("const SPACE_6: int = 32"), "spacing has six steps")
-	t.check(theme.contains("content_margin_left = SPACE_5"), "panels use that spacing")
+	t.check(theme.contains("content_margin_left = SPACE_4"), "panels use that spacing")
+	var panel := PanelContainer.new()
+	PanelTheme.apply_panel_chrome(panel)
+	var chrome := panel.get_theme_stylebox("panel") as StyleBoxFlat
+	t.check(chrome != null and chrome.content_margin_left <= 18.0,
+		"side padding leaves the Settings tab row its width")
+	panel.free()
 	t.check(main.contains("1.0, 0.94, 0.86"), "night HUD is warm")
 	t.check(main.contains("HUD_IDLE_DIM_SECONDS: float = 5.0"), "the HUD waits five seconds")
 	t.check(main.contains("0.35)"), "an idle HUD fades to about a third")

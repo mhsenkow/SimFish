@@ -138,6 +138,17 @@ func _rebuild_cards() -> void:
 		_cards_container.add_child(_make_card(i))
 
 
+func _swatch(color: Color, width: float) -> Panel:
+	var chip := Panel.new()
+	chip.custom_minimum_size = Vector2(width, 64)
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = color
+	fill.set_corner_radius_all(3)
+	chip.add_theme_stylebox_override("panel", fill)
+	return chip
+
+
 func _make_card(idx: int) -> Control:
 	var g: Dictionary = _options[idx]
 	# Outer card frame. Cyan-on-dark-blue arcade hatchery look —
@@ -165,24 +176,11 @@ func _make_card(idx: int) -> Control:
 	hb.add_theme_constant_override("separation", 12)
 	frame.add_child(hb)
 
-	# A tiny tank so the three arrivals swim, instead of sitting as colour bars.
-	var tank := ColorRect.new()
-	tank.custom_minimum_size = Vector2(96, 64)
-	tank.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var swim := ShaderMaterial.new()
-	swim.shader = load("res://shaders/tank_preview.gdshader")
-	swim.set_shader_parameter("seed", float(idx) * 1.7 + 0.4)
-	var pace: float = 0.0 if AccessibilityRuntime.reduced_motion_enabled() else 0.85
-	swim.set_shader_parameter("shimmer_speed", pace)
-	swim.set_shader_parameter("fish_color", g.get("base_color", Color(0.9, 0.62, 0.28)))
-	swim.set_shader_parameter("top_color", Color(0.10, 0.26, 0.36, 1.0))
-	swim.set_shader_parameter("bottom_color", Color(0.03, 0.07, 0.11, 1.0))
-	tank.material = swim
-	hb.add_child(tank)
-	var accent_swatch := ColorRect.new()
-	accent_swatch.custom_minimum_size = Vector2(8, 64)
-	accent_swatch.color = g.get("accent_color", Color.GRAY)
-	hb.add_child(accent_swatch)
+	# Body, accent and tail swatches: the palette is what you choose a fish by.
+	# A water tile with a 2-px swimmer here hid all three colours.
+	hb.add_child(_swatch(g.get("base_color", Color.WHITE), 44.0))
+	hb.add_child(_swatch(g.get("accent_color", Color.GRAY), 12.0))
+	hb.add_child(_swatch(g.get("tail_color", g.get("accent_color", Color.GRAY)), 12.0))
 
 	# Text block — name on top, trait line beneath with looser leading
 	# (separation 4) so the description doesn't crowd the name.

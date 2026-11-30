@@ -271,7 +271,8 @@ func _add_tab(parent: Node, kind: int, label: String) -> void:
 	var b := Button.new()
 	b.text = label
 	b.toggle_mode = true
-	b.custom_minimum_size = Vector2(110, 32)
+	# Seven tabs must fit one row inside the modal's padding.
+	b.custom_minimum_size = Vector2(100, 32)
 	b.pressed.connect(func(): _select_kind(kind))
 	parent.add_child(b)
 	_tab_buttons[kind] = b
@@ -1081,8 +1082,9 @@ func _spawn_preview_fish(g: Dictionary) -> Node3D:
 	_preview_pivot.add_child(f)
 	f.position = Vector3.ZERO
 	g.erase("preferred_y_frac")
-	f.init_genome(g)
 	f.maturity = Fish.MATURITY_ADULT
+	f.init_genome(g)
+	f.pose_as_adult_portrait()
 	f.scale = Vector3.ONE
 	f.target_velocity = Vector3.ZERO
 	f.speed = 0.0

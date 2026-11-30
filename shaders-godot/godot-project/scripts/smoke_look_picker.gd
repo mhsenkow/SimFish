@@ -18,7 +18,7 @@ func _initialize() -> void:
 	t.check(main_src.contains("ShaderUniformLedger.write(sm, &\"highlight_rolloff\""),
 		"highlight softness goes through the uniform ledger")
 	var menu: String = FileAccess.get_file_as_string("res://scripts/tank_menu.gd")
-	t.check(menu.contains("look_of_the_day"), "the shelf names today's look")
+	t.check(not menu.contains("look_of_the_day"), "a shelf card does not name a look it is not using")
 	var strings: String = FileAccess.get_file_as_string("res://assets/i18n/strings.csv")
 	t.check(strings.contains("Thick paint and a soft stroke."), "look sentences are in the string table")
 	quit(t.finish())

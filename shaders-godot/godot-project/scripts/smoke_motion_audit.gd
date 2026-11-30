@@ -12,7 +12,6 @@ func _initialize() -> void:
 		"res://scripts/toast.gd",
 		"res://scripts/panel_theme.gd",
 		"res://scripts/main.gd",
-		"res://scripts/adopt_panel.gd",
 		"res://scripts/onboarding_runtime.gd",
 	]
 	for path in files:

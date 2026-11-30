@@ -10789,6 +10789,16 @@ func _apply_maturity_color() -> void:
 	_write_fauna_pigment(true)
 
 
+# Portrait previews (Creature Creator, Life Library) freeze a freshly built
+# fish. init_genome derives maturity from age, so without this the portrait
+# keeps a newborn's washed-out body and a newcomer's shy pallor for good.
+func pose_as_adult_portrait() -> void:
+	age = maxf(max_age_s, 1.0) * 0.5
+	_known_s = 3.0 * 864.0
+	_update_maturity()
+	_apply_maturity_color()
+
+
 func _all_meshes(node: Node) -> Array:
 	var out: Array = []
 	for c in node.get_children():

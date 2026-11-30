@@ -32,7 +32,6 @@ var _manage_cluster: HBoxContainer = null
 var _overflow_btn: Button = null
 var _empty_card: PanelContainer = null
 var _shelf_caption: Label = null
-var _today_shown: bool = false
 
 var _selected_slots: Dictionary = {}
 var _slot_checkboxes: Dictionary = {}
@@ -41,6 +40,7 @@ var _syncing_select_all: bool = false
 
 
 func _ready() -> void:
+	PanelTheme.install_check_icons()
 	_setup_chrome()
 	_setup_top_bar()
 	VoxelMat.warm_shader_variants(get_node_or_null("/root/TankConfig"))
@@ -88,14 +88,6 @@ func _setup_chrome() -> void:
 		bg = PanelTheme.make_page_background(self)
 	var clock: Dictionary = Time.get_datetime_dict_from_system()
 	bg.color = PanelTheme.shelf_light(int(clock.get("hour", 12)))
-	if get_node_or_null("ShelfLip") == null:
-		var lip := ColorRect.new()
-		lip.name = "ShelfLip"
-		lip.color = Color(0, 0, 0, 0.28)
-		lip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-		lip.offset_top = -16.0
-		lip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(lip)
 	PanelTheme.as_serif(_title_label, PanelTheme.SIZE_TITLE, true)
 	_title_label.add_theme_color_override("font_color", PanelTheme.TITLE_FG)
 
@@ -254,6 +246,7 @@ func _apply_responsive_layout() -> void:
 		var content_h: float = _top_shell.get_combined_minimum_size().y + 4.0
 		var shell_h: float = clampf(content_h, 108.0, 156.0)
 		_top_shell.offset_bottom = _top_shell.offset_top + shell_h
+		_refit_top_shell.call_deferred()
 	if _scroll != null:
 		_scroll.offset_left = edge + pad.x
 		_scroll.offset_right = -(edge + pad.z)
@@ -276,6 +269,20 @@ func _apply_responsive_layout() -> void:
 			var thumbnail: Control = card.find_child("Thumbnail", true, false)
 			if thumbnail != null:
 				thumbnail.custom_minimum_size.y = clampf(float(m["card_w"]) * 0.53, 120.0, 210.0)
+
+
+# A header that was laid out wide keeps that width after the wide-only buttons
+# hide, centred off both edges of a phone screen. Godot re-fits an anchored
+# control only when an offset changes, so nudge one once the layout settles.
+func _refit_top_shell() -> void:
+	if _top_shell == null or not is_instance_valid(_top_shell):
+		return
+	var want: float = size.x - _top_shell.offset_left + _top_shell.offset_right
+	if _top_shell.size.x <= want + 0.5:
+		return
+	var left: float = _top_shell.offset_left
+	_top_shell.offset_left = left + 1.0
+	_top_shell.offset_left = left
 
 
 # Divide a centered shelf into cards that keep their names and actions readable.
@@ -308,13 +315,10 @@ func _refresh() -> void:
 	_scroll.visible = has_tanks
 	if not has_tanks:
 		_build_empty_hero()
-	_today_shown = false
-	var featured: bool = true
 	for entry in tanks:
 		var slot: int = int(entry["slot"])
 		_listed_slots.append(slot)
-		_grid.add_child(_make_card(entry, featured))
-		featured = false
+		_grid.add_child(_make_card(entry))
 	if has_tanks:
 		_grid.add_child(_make_new_tank_card())
 	_stagger_cards()
@@ -360,12 +364,11 @@ func _slot_water_colors(slot: int) -> Dictionary:
 	return preload("res://scripts/tank_thumbnail.gd").water_colors_from_config(path)
 
 
-func _make_card(entry: Dictionary, featured: bool = false) -> Control:
+func _make_card(entry: Dictionary) -> Control:
 	var slot: int = int(entry["slot"])
 	var card := PanelContainer.new()
 	var card_w: float = float(_grid_metrics()["card_w"])
 	card.custom_minimum_size = Vector2(card_w, 0)
-	card.set_meta("featured", featured)
 	PanelTheme.apply_shelf_card_chrome(card)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.set_meta("tank_slot", slot)
@@ -375,8 +378,6 @@ func _make_card(entry: Dictionary, featured: bool = false) -> Control:
 	card.add_child(vb)
 
 	var thumb_h: float = clampf(card_w * 0.53, 120.0, 210.0)
-	if featured:
-		thumb_h = clampf(thumb_h * 1.35, 160.0, 280.0)
 	var thumb_wrap := PanelContainer.new()
 	thumb_wrap.name = "Thumbnail"
 	thumb_wrap.custom_minimum_size = Vector2(0, thumb_h)
@@ -388,14 +389,6 @@ func _make_card(entry: Dictionary, featured: bool = false) -> Control:
 	thumb_style.corner_radius_bottom_right = 6
 	thumb_wrap.add_theme_stylebox_override("panel", thumb_style)
 	vb.add_child(thumb_wrap)
-	if not _today_shown:
-		_today_shown = true
-		var today := Label.new()
-		var today_id: String = RenderLook.look_of_the_day()
-		var today_name: String = String(RenderLook.entry(today_id).get("label", today_id))
-		today.text = tr("Today") + " · " + tr(today_name)
-		PanelTheme.as_mono(today, PanelTheme.SIZE_CAPTION)
-		vb.add_child(today)
 
 	var thumb := TextureRect.new()
 	thumb.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -458,7 +451,7 @@ func _make_card(entry: Dictionary, featured: bool = false) -> Control:
 	var tank_name: String = String(entry.get("name", "Tank %d" % slot))
 	PanelTheme.ellipsize(name_lbl, tank_name)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	PanelTheme.as_serif(name_lbl, PanelTheme.SIZE_SECTION if featured else PanelTheme.SIZE_ITEM, true)
+	PanelTheme.as_serif(name_lbl, PanelTheme.SIZE_ITEM, true)
 	name_lbl.add_theme_color_override("font_color", PanelTheme.TITLE_FG)
 	title_row.add_child(name_lbl)
 	vb.add_child(_card_facts(entry))
@@ -481,7 +474,7 @@ func _make_card(entry: Dictionary, featured: bool = false) -> Control:
 		_commit_tank_rename(slot, name_edit.text, name_edit, name_lbl))
 	title_row.add_child(name_edit)
 
-	var edit_btn := PanelTheme.make_icon_button(UiIcons.menu_label("edit"))
+	var edit_btn := PanelTheme.make_ghost_button(UiIcons.menu_label("edit"))
 	edit_btn.tooltip_text = UiIcons.menu_tooltip("edit")
 	edit_btn.pressed.connect(func():
 		name_lbl.visible = false
@@ -490,12 +483,11 @@ func _make_card(entry: Dictionary, featured: bool = false) -> Control:
 		name_edit.select_all())
 	title_row.add_child(edit_btn)
 
-	var dup_btn := PanelTheme.make_icon_button(UiIcons.menu_label("duplicate"))
+	var dup_btn := PanelTheme.make_ghost_button(UiIcons.menu_label("duplicate"))
 	dup_btn.tooltip_text = UiIcons.menu_tooltip("duplicate")
 	dup_btn.pressed.connect(func(): _on_duplicate(slot))
 
-
-	var del_btn := PanelTheme.make_icon_button(UiIcons.menu_label("delete"))
+	var del_btn := PanelTheme.make_ghost_button(UiIcons.menu_label("delete"))
 	del_btn.tooltip_text = UiIcons.menu_tooltip("delete")
 	del_btn.pressed.connect(func():
 		_on_delete_confirm([slot], [tank_name]))
@@ -732,72 +724,82 @@ func _prune_stale_selection() -> void:
 			_selected_slots.erase(slot)
 
 
+# A health dot once a save has measured the water, then the first species by
+# name. Age is already on the status line below, so it is not repeated here.
 func _card_facts(entry: Dictionary) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	var days: int = int(round(float(entry.get("tank_age_s", 0.0)) / 864.0))
-	var age := Label.new()
-	age.text = PanelTheme.with_unit(str(days), "d")
-	age.tooltip_text = tr("Days this tank has lived")
-	PanelTheme.as_mono(age, PanelTheme.SIZE_CAPTION)
-	row.add_child(age)
-	var species: Array = entry.get("species_ids", [])
-	var shown: int = 0
-	for raw in species:
-		if shown >= 3:
-			break
-		var species_id: String = String(raw)
-		if species_id == "":
-			continue
-		var mark := Label.new()
-		mark.text = species_id.substr(0, mini(2, species_id.length())).to_upper()
-		mark.tooltip_text = species_id
-		PanelTheme.as_mono(mark, PanelTheme.SIZE_CAPTION)
-		row.add_child(mark)
-		shown += 1
-	var dot := ColorRect.new()
-	dot.custom_minimum_size = Vector2(8, 8)
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if not entry.has("health"):
-		dot.color = Color(0.45, 0.48, 0.52, 0.8)
-		dot.tooltip_text = tr("Health shows after the next save")
-	else:
+	row.add_theme_constant_override("separation", 8)
+	if entry.has("health"):
 		var health: float = float(entry.get("health", 1.0))
+		var dot := Panel.new()
+		dot.custom_minimum_size = Vector2(8, 8)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		dot.mouse_filter = Control.MOUSE_FILTER_PASS
+		var disc := StyleBoxFlat.new()
+		disc.set_corner_radius_all(4)
+		disc.anti_aliasing = true
 		if health >= 0.75:
-			dot.color = Color(0.42, 0.76, 0.46)
+			disc.bg_color = Color(0.42, 0.76, 0.46)
 			dot.tooltip_text = tr("Doing well")
 		elif health >= 0.4:
-			dot.color = Color(0.86, 0.68, 0.28)
+			disc.bg_color = Color(0.86, 0.68, 0.28)
 			dot.tooltip_text = tr("Needs a look")
 		else:
-			dot.color = Color(0.82, 0.36, 0.32)
+			disc.bg_color = Color(0.82, 0.36, 0.32)
 			dot.tooltip_text = tr("Struggling")
-	row.add_child(dot)
+		dot.add_theme_stylebox_override("panel", disc)
+		row.add_child(dot)
+	var names: PackedStringArray = PackedStringArray()
+	for raw in entry.get("species_ids", []):
+		var species_id: String = String(raw)
+		if species_id != "":
+			names.append(species_id.replace("_", " ").capitalize())
+	if not names.is_empty():
+		var who := Label.new()
+		PanelTheme.ellipsize(who, " · ".join(names))
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		who.add_theme_font_size_override("font_size", PanelTheme.SIZE_CAPTION)
+		PanelTheme.paint_fg(who, "dim")
+		row.add_child(who)
+	row.visible = row.get_child_count() > 0
 	return row
 
 
 func _make_new_tank_card() -> Control:
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(float(_grid_metrics()["card_w"]), 180)
+	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	card.tooltip_text = tr("New tank")
 	var glass := StyleBoxFlat.new()
 	glass.bg_color = Color(0.10, 0.16, 0.20, 0.18)
-	glass.border_color = Color(0.70, 0.84, 0.90, 0.72)
+	glass.border_color = Color(0.70, 0.84, 0.90, 0.38)
 	glass.set_border_width_all(1)
 	glass.set_corner_radius_all(PanelTheme.CORNER_PANEL)
 	card.add_theme_stylebox_override("panel", glass)
+	var stack := VBoxContainer.new()
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(stack)
 	var plus := Label.new()
 	plus.text = "+"
 	plus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	plus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	plus.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	plus.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	plus.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	PanelTheme.as_serif(plus, PanelTheme.SIZE_DISPLAY)
-	plus.tooltip_text = tr("New tank")
-	card.add_child(plus)
-	if not AccessibilityRuntime.reduced_motion_enabled():
-		var tw := plus.create_tween().set_loops()
-		tw.tween_property(plus, "modulate:a", 0.45, 0.9)
-		tw.tween_property(plus, "modulate:a", 1.0, 0.9)
+	PanelTheme.paint_fg(plus, "dim")
+	stack.add_child(plus)
+	var caption := Label.new()
+	caption.text = tr("New tank")
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caption.add_theme_font_size_override("font_size", PanelTheme.SIZE_SMALL)
+	PanelTheme.paint_fg(caption, "dim")
+	stack.add_child(caption)
+	card.mouse_entered.connect(func() -> void:
+		glass.border_color.a = 0.8
+		plus.add_theme_color_override("font_color", PanelTheme.TITLE_FG))
+	card.mouse_exited.connect(func() -> void:
+		glass.border_color.a = 0.38
+		PanelTheme.paint_fg(plus, "dim"))
 	card.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			_on_new_pressed())
@@ -1093,11 +1095,14 @@ func _stagger_cards() -> void:
 
 
 func _present_opening() -> void:
-	if AccessibilityRuntime.reduced_motion_enabled():
+	# The name card belongs to a cold start. Coming back from a tank reloads
+	# this scene, so the flag lives on Engine, which outlives the scene.
+	if AccessibilityRuntime.reduced_motion_enabled() or Engine.has_meta(&"walstad_title_shown"):
 		_fade_in_menu()
 		return
 	if OS.get_environment("WALSTAD_REVIEW_DEMO") == "1":
 		return
+	Engine.set_meta(&"walstad_title_shown", true)
 	_show_title_card()
 
 

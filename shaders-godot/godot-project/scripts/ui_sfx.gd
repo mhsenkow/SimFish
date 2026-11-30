@@ -77,6 +77,8 @@ static func play(kind: String) -> void:
 	if tree == null or tree.root == null:
 		return
 	_ensure_player(tree)
+	if not _player.is_inside_tree():
+		return
 	_player.stream = make_stream(kind)
 	_player.play()
 
@@ -98,7 +100,9 @@ static func _ensure_player(tree: SceneTree) -> void:
 	_player = AudioStreamPlayer.new()
 	_player.bus = "UI" if AudioServer.get_bus_index("UI") >= 0 else "Master"
 	_player.volume_db = -8.0
-	tree.root.add_child(_player)
+	# Panels are built while the main scene is still adding its children, when
+	# the root refuses add_child; the first sound in that window is dropped.
+	tree.root.add_child.call_deferred(_player)
 
 
 static func _drop(freq: float, dur: float, amp: float) -> AudioStreamWAV:

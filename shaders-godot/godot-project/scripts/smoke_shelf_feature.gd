@@ -1,7 +1,7 @@
 extends SceneTree
 
 # BEAUTY_2000 1738 — a minimal HUD stays hidden until the pointer finds an edge.
-# BEAUTY_2000 1748 — the tank you opened last is larger.
+# BEAUTY_2000 1748 (reverted) — every shelf card is one size, so the grid stays even.
 # BEAUTY_2000 1753 — older toasts shrink so three can share the stack.
 
 
@@ -14,7 +14,7 @@ func _initialize() -> void:
 	t.check(cfg.contains("var minimal_hud: bool = false"), "minimal HUD is a setting")
 	t.check(main.contains("func _minimal_hud_hidden"), "the HUD can stay off the glass")
 	t.check(main.contains("36.0"), "it returns at the screen edge")
-	t.check(menu.contains("thumb_h * 1.35"), "the latest tank is larger")
+	t.check(not menu.contains("featured"), "the latest tank is not enlarged")
 	t.check(stack.contains("Vector2(0.92, 0.92)"), "older toasts compress")
 	t.check(stack.contains("MAX_VISIBLE: int = 3"), "at most three toasts stay up")
 	quit(t.finish())

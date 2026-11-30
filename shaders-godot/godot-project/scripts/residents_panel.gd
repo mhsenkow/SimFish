@@ -335,12 +335,12 @@ func _refresh_card_stats() -> void:
 		var star: Button = card.get_meta("star")
 		if star != null:
 			star.text = "★" if _is_favorite(c) else "☆"
-		var pip: ColorRect = card.get_meta("pip", null)
-		if pip != null:
-			pip.color = _condition_color(c)
-		var mood_dot: ColorRect = card.get_meta("mood_dot", null)
-		if mood_dot != null:
-			mood_dot.color = _mood_color(c)
+		# get_meta(key, null) still errors on a missing key: a null default
+		# counts as no default. Only fish carry a mood dot.
+		if card.has_meta("pip"):
+			_paint_dot(card.get_meta("pip") as Panel, _condition_color(c))
+		if card.has_meta("mood_dot"):
+			_paint_dot(card.get_meta("mood_dot") as Panel, _mood_color(c))
 
 
 func _connect_sim() -> void:
@@ -552,32 +552,29 @@ func _make_card(c: Node) -> Control:
 	col.add_theme_constant_override("separation", 0)
 	var name_lbl := Label.new()
 	PanelTheme.ellipsize(name_lbl, _card_name(c))
+	# The row is the button: a label that stops the mouse eats the click.
+	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.tooltip_text = _card_name(c)
 	PanelTheme.as_sans(name_lbl, PanelTheme.SIZE_BODY, true)
 	name_lbl.add_theme_color_override("font_color", PanelTheme.LABEL_FG)
 	col.add_child(name_lbl)
 	var sub_lbl := Label.new()
 	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sub_lbl.text = _sub_text(c)
+	# Long backstory lines would widen the row and push the pip and star off the panel.
+	sub_lbl.clip_text = true
+	sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	PanelTheme.as_mono(sub_lbl, PanelTheme.SIZE_CAPTION)
 	sub_lbl.add_theme_color_override("font_color", PanelTheme.DIM_FG)
 	col.add_child(sub_lbl)
 	row.add_child(col)
 
 	# Condition pip — green/amber/red at-a-glance health (hunger + energy).
-	var pip := ColorRect.new()
-	pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pip.custom_minimum_size = Vector2(10, 10)
-	pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pip.color = _condition_color(c)
+	var pip := _make_dot(_condition_color(c))
 	row.add_child(pip)
 	if c.get("mood") != null:
-		var mood := ColorRect.new()
+		var mood := _make_dot(_mood_color(c))
 		mood.name = "MoodDot"
-		mood.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		mood.custom_minimum_size = Vector2(10, 10)
-		mood.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mood.tooltip_text = tr("Mood")
-		mood.color = _mood_color(c)
 		row.add_child(mood)
 		card.set_meta("mood_dot", mood)
 
@@ -850,6 +847,27 @@ func _condition_color(c: Node) -> Color:
 	if s >= 0.3:
 		return Color(0.95, 0.80, 0.35)   # peckish
 	return Color(0.95, 0.40, 0.40)       # needs attention
+
+
+func _make_dot(color: Color) -> Panel:
+	var dot := Panel.new()
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dot.custom_minimum_size = Vector2(10, 10)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var disc := StyleBoxFlat.new()
+	disc.set_corner_radius_all(5)
+	disc.anti_aliasing = true
+	dot.add_theme_stylebox_override("panel", disc)
+	_paint_dot(dot, color)
+	return dot
+
+
+func _paint_dot(dot: Panel, color: Color) -> void:
+	if dot == null:
+		return
+	var disc := dot.get_theme_stylebox("panel") as StyleBoxFlat
+	if disc != null and disc.bg_color != color:
+		disc.bg_color = color
 
 
 func _mood_color(c: Node) -> Color:

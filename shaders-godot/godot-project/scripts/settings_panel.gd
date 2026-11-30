@@ -217,6 +217,7 @@ func _build_ui() -> void:
 	var tabs := TabContainer.new()
 	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	PanelTheme.compact_tabs(tabs)
 	outer.add_child(tabs)
 
 	var vbox_tank := _new_settings_tab(tabs, "Tank")

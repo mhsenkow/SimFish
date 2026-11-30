@@ -153,6 +153,8 @@ static func apply_look(id: String, root: Node = null) -> void:
 	var next: String = id if id != "" else "pixel"
 	var changed: bool = next != _look_id
 	_look_id = next
+	if changed and _check_icons_installed:
+		_paint_check_icons()
 	if changed and root != null:
 		_restyle_look(root)
 
@@ -168,8 +170,79 @@ static func look_is_pixel() -> bool:
 static func apply_contrast(on: bool, root: Node = null) -> void:
 	var changed: bool = on != _high_contrast
 	_high_contrast = on
+	if changed and _check_icons_installed:
+		_paint_check_icons()
 	if changed and root != null:
 		_restyle_look(root)
+
+
+static var _check_icons_installed: bool = false
+
+
+# Godot's stock unticked box is a dark tile that vanishes on these panels, so
+# an unticked option read as a bare label and the shelf showed a dark square
+# before every tank name. Outline it in the label ink and fill the ticked box
+# in the primary colour. Safe to call from every entry scene.
+static func install_check_icons() -> void:
+	if _check_icons_installed or ThemeDB.get_project_theme() == null:
+		return
+	_check_icons_installed = true
+	_paint_check_icons()
+
+
+static func _paint_check_icons() -> void:
+	var theme: Theme = ThemeDB.get_project_theme()
+	if theme == null:
+		return
+	var px: int = 18 if is_touch_device() else 16
+	var ink: Color = fg_for("label")
+	var faded := Color(ink, 0.35)
+	theme.set_icon("unchecked", "CheckBox", _check_icon(px, false, ink))
+	theme.set_icon("checked", "CheckBox", _check_icon(px, true, ink))
+	theme.set_icon("unchecked_disabled", "CheckBox", _check_icon(px, false, faded))
+	theme.set_icon("checked_disabled", "CheckBox", _check_icon(px, true, faded))
+
+
+static func _check_icon(px: int, on: bool, ink: Color) -> ImageTexture:
+	# Drawn at 3x and shown at px, like the slider thumb.
+	var n: int = px * 3
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var half := float(n) * 0.5
+	var box_half := half - 3.0
+	var radius := float(n) * 0.2
+	var stroke := maxf(3.0, float(n) * 0.09)
+	var fill: Color = Color(PRIMARY_BG, 1.0) if on else Color(ink, 0.05)
+	var edge: Color = Color(PRIMARY_BG, 1.0) if on else Color(ink, ink.a * 0.7)
+	if ink.a < 0.5:
+		fill.a *= 0.45
+		edge.a = minf(edge.a, ink.a)
+	var tick_a := Vector2(0.27, 0.53) * float(n)
+	var tick_b := Vector2(0.43, 0.69) * float(n)
+	var tick_c := Vector2(0.74, 0.34) * float(n)
+	var tick_w := float(n) * 0.12
+	for y in n:
+		for x in n:
+			var p := Vector2(float(x) + 0.5, float(y) + 0.5)
+			var q := (p - Vector2(half, half)).abs() - Vector2(box_half - radius, box_half - radius)
+			var d: float = Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0) - radius
+			var inside := clampf(0.5 - d, 0.0, 1.0)
+			var ring := clampf(0.5 - (absf(d + stroke * 0.5) - stroke * 0.5), 0.0, 1.0)
+			var c := Color(fill, fill.a * inside)
+			c = c.blend(Color(edge, edge.a * ring))
+			if on:
+				var dist := minf(_segment_distance(p, tick_a, tick_b), _segment_distance(p, tick_b, tick_c))
+				var mark := clampf(tick_w * 0.5 - dist + 0.5, 0.0, 1.0)
+				c = c.blend(Color(1.0, 1.0, 1.0, mark * inside * (1.0 if ink.a >= 0.5 else 0.6)))
+			img.set_pixel(x, y, c)
+	var tex := ImageTexture.create_from_image(img)
+	tex.set_size_override(Vector2i(px, px))
+	return tex
+
+
+static func _segment_distance(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab := b - a
+	var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+	return p.distance_to(a + ab * t)
 
 
 static func high_contrast() -> bool:
@@ -308,7 +381,6 @@ const RAIL_WIDTH: float = 56.0
 const RAIL_CLEARANCE: float = 14.0
 const RAIL_BOTTOM_HEIGHT: float = 60.0
 const RAIL_BUTTON: float = 48.0
-const RAIL_GLYPH: int = 18
 # Creature follow card width (side-by-side layout) — keep in sync with main._relayout_portal.
 const PORTAL_CARD_W: float = 312.0
 const PORTAL_CARD_W_ABOVE: float = 208.0
@@ -592,10 +664,11 @@ static func apply_panel_chrome(panel: PanelContainer, modal: bool = false) -> vo
 	style.border_width_right = 1
 	style.border_width_bottom = 1
 	style.set_corner_radius_all(CORNER_MODAL if modal else CORNER_PANEL)
-	# Generous inner padding — the old panels were CRAMPED right against the
-	# rounded edge; bumping to 18/14 gives the form room to breathe.
-	style.content_margin_left = SPACE_5
-	style.content_margin_right = SPACE_5
+	# Room to breathe inside the rounded edge. Wider sides (24) pushed the
+	# Settings tab row past its width, hiding "Advanced" behind scroll arrows,
+	# and wrapped the Creature Creator's tabs.
+	style.content_margin_left = SPACE_4
+	style.content_margin_right = SPACE_4
 	style.content_margin_top = SPACE_4
 	style.content_margin_bottom = SPACE_3
 	apply_elevation(style, ELEVATION_MODAL if modal else ELEVATION_PANEL)
@@ -1529,42 +1602,73 @@ static func make_spacer(height: int) -> Control:
 
 # ---- Form rows ---------------------------------------------------------------
 
-# Filled track in the primary colour, and a thumb big enough to grab on a phone.
+# A tab row that has to fit many tabs across a side panel: the small size and
+# tighter padding keep every tab visible instead of behind the scroll arrows.
+# The stock tab boxes are duplicated, so the tabs keep their look.
+static func compact_tabs(tabs: TabContainer) -> void:
+	tabs.add_theme_font_size_override("font_size", scaled_size(SIZE_SMALL))
+	for item in ["tab_selected", "tab_unselected", "tab_hovered", "tab_disabled", "tab_focus"]:
+		var stock: StyleBox = tabs.get_theme_stylebox(item)
+		if stock == null:
+			continue
+		var tight: StyleBox = stock.duplicate()
+		tight.content_margin_left = 7.0
+		tight.content_margin_right = 7.0
+		tabs.add_theme_stylebox_override(item, tight)
+
+
+static var _slider_grab_cache: Dictionary = {}
+
+
+# A thin visible track filled in the primary colour, and a light thumb ringed
+# in that colour so it reads as a handle on dark and paper panels alike.
+# The track's height is its content margins: Godot draws the fill at the same
+# height, so thick margins turn the slider into a progress bar.
 static func style_slider(s: HSlider) -> void:
 	var touch := is_touch_device()
 	var track := StyleBoxFlat.new()
-	track.bg_color = Color(BG.r, BG.g, BG.b, 0.9)
-	track.set_corner_radius_all(4)
-	track.content_margin_top = 8
-	track.content_margin_bottom = 8
+	track.bg_color = Color(BORDER.r, BORDER.g, BORDER.b, 0.45)
+	track.set_corner_radius_all(2)
+	track.content_margin_top = 2
+	track.content_margin_bottom = 2
 	s.add_theme_stylebox_override("slider", track)
-	var fill := StyleBoxFlat.new()
+	var fill := track.duplicate() as StyleBoxFlat
 	fill.bg_color = PRIMARY_BG
-	fill.set_corner_radius_all(4)
-	fill.content_margin_top = 8
-	fill.content_margin_bottom = 8
 	s.add_theme_stylebox_override("grabber_area", fill)
-	var fill_hi := fill.duplicate() as StyleBoxFlat
+	var fill_hi := track.duplicate() as StyleBoxFlat
 	fill_hi.bg_color = PRIMARY_BG_HOVER
 	s.add_theme_stylebox_override("grabber_area_highlight", fill_hi)
-	var grab_px := 28 if touch else 16
-	var row_h := 40 if touch else 24
-	s.add_theme_constant_override("center_grabber", 1)
-	s.add_theme_icon_override("grabber", _slider_grab(grab_px, PRIMARY_BG))
-	s.add_theme_icon_override("grabber_highlight", _slider_grab(grab_px, PRIMARY_BG_HOVER))
-	s.custom_minimum_size = Vector2(0, row_h)
+	var grab_px := 26 if touch else 14
+	s.add_theme_icon_override("grabber",
+		_slider_grab(grab_px, Color(0.90, 0.93, 0.97), PRIMARY_BG))
+	s.add_theme_icon_override("grabber_highlight",
+		_slider_grab(grab_px, Color.WHITE, PRIMARY_BG_HOVER))
+	s.add_theme_icon_override("grabber_disabled",
+		_slider_grab(grab_px, Color(0.52, 0.56, 0.62), Color(0.34, 0.39, 0.47)))
+	s.custom_minimum_size = Vector2(0, 40 if touch else 24)
 
 
-static func _slider_grab(px: int, color: Color) -> ImageTexture:
-	var img := Image.create(px, px, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var radius := float(px) * 0.5 - 1.0
-	var mid := Vector2(float(px) * 0.5, float(px) * 0.5)
-	for y in px:
-		for x in px:
-			if mid.distance_to(Vector2(float(x) + 0.5, float(y) + 0.5)) <= radius:
-				img.set_pixel(x, y, color)
-	return ImageTexture.create_from_image(img)
+static func _slider_grab(px: int, fill: Color, ring: Color) -> ImageTexture:
+	var key := "%d|%s|%s" % [px, fill.to_html(), ring.to_html()]
+	if _slider_grab_cache.has(key):
+		return _slider_grab_cache[key]
+	# Drawn at 3x and shown at px, so the edge stays smooth on a scaled canvas.
+	var n: int = px * 3
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var mid := float(n) * 0.5
+	var outer := mid - 1.0
+	var band := maxf(3.0, float(n) * 0.14)
+	for y in n:
+		for x in n:
+			var d := Vector2(float(x) + 0.5 - mid, float(y) + 0.5 - mid).length()
+			var cover := clampf(outer - d + 0.5, 0.0, 1.0)
+			var c := fill.lerp(ring, clampf(d - (outer - band) + 0.5, 0.0, 1.0))
+			c.a *= cover
+			img.set_pixel(x, y, c)
+	var tex := ImageTexture.create_from_image(img)
+	tex.set_size_override(Vector2i(px, px))
+	_slider_grab_cache[key] = tex
+	return tex
 
 
 # Standard label + slider + value layout. The value_label is built by
@@ -1600,7 +1704,12 @@ static func add_slider_row(parent: Node, label_text: String, min_val: float,
 	as_mono(value_label, SIZE_BODY)
 	row.add_child(value_label)
 	var sfx: GDScript = preload("res://scripts/ui_sfx.gd")
-	s.value_changed.connect(func(_v: float) -> void: sfx.play("tick"))
+	# value_changed also fires when a panel loads its settings; only a slider
+	# the player is handling should tick.
+	s.value_changed.connect(func(_v: float) -> void:
+		if s.has_focus() or (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+				and s.get_global_rect().has_point(s.get_global_mouse_position())):
+			sfx.play("tick"))
 	return s
 
 
@@ -1799,9 +1908,11 @@ static func _name_button(b: Button) -> void:
 
 static func _wire_ui_button(b: BaseButton) -> void:
 	var sfx: GDScript = preload("res://scripts/ui_sfx.gd")
+	# pressed fires only for the player's click (after the state flips); toggled
+	# also fires when a panel loads saved values, which chirped on every refresh.
 	if b is CheckBox:
-		b.toggled.connect(func(on: bool) -> void:
-			sfx.play("toggle_on" if on else "toggle_off"))
+		b.pressed.connect(func() -> void:
+			sfx.play("toggle_on" if b.button_pressed else "toggle_off"))
 	else:
 		b.pressed.connect(func() -> void: sfx.play("press"))
 	b.mouse_entered.connect(func() -> void: sfx.play("hover"))
@@ -1960,11 +2071,6 @@ static func _rail_button_stylebox(bg: Color, radius: int = 8) -> StyleBoxFlat:
 	return s
 
 
-static func rail_glyph_px(edge: float) -> int:
-	var rel := clampf(edge / RAIL_BUTTON, 1.0, 1.35)
-	return int(round(float(RAIL_GLYPH) * rel))
-
-
 # Style a rail icon button. `active` tints the background when its panel/mode
 # is open so the dock communicates state at a glance.
 static func style_rail_button(btn: Button, active: bool = false) -> void:
@@ -1975,12 +2081,14 @@ static func style_rail_button(btn: Button, active: bool = false) -> void:
 	if btn.is_inside_tree():
 		edge = rail_button_size(btn.get_viewport())
 	btn.custom_minimum_size = Vector2(edge, edge)
-	# One glyph size for every rail icon, scaled only with the shared button size.
-	var glyph_px := rail_glyph_px(edge)
-	UiIcons.apply_rail_font(btn, glyph_px)
+	# Size only: the emoji face is set by UiIcons.apply_mark, which callers run
+	# before or after this. The mark scales with the button so a finger-sized
+	# target does not read as a small icon lost in a big empty square.
+	btn.add_theme_font_size_override("font_size",
+		int(round(20.0 * clampf(edge / RAIL_BUTTON, 1.0, 1.6))))
 	if btn.icon != null:
 		btn.expand_icon = true
-		btn.add_theme_constant_override("icon_max_width", glyph_px)
+		btn.add_theme_constant_override("icon_max_width", int(round(edge * 0.58)))
 	btn.add_theme_stylebox_override("normal",
 		_rail_button_stylebox(Color(0, 0, 0, 0)))
 	btn.add_theme_stylebox_override("hover",

@@ -1,6 +1,7 @@
 extends SceneTree
 
-# BEAUTY_2000 1759 — notifications group by day and each row has a small thumbnail.
+# BEAUTY_2000 1759 — notifications group by day; a row shows a thumbnail only
+# when the note carries a picture.
 
 
 func _initialize() -> void:
@@ -24,6 +25,6 @@ func _initialize() -> void:
 			headings += 1
 	var thumbs := p.find_children("NoteThumb*", "", true, false).size()
 	t.check(headings == 2, "two days get two headings")
-	t.check(thumbs == 2, "each note has a small thumbnail")
+	t.check(thumbs == 0, "a note without a picture gets no stand-in tile")
 	p.free()
 	quit(t.finish())

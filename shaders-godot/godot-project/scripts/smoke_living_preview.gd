@@ -1,6 +1,8 @@
 extends SceneTree
 
-# BEAUTY_2000 1729 — Look, Light, and Water each show a living preview that follows the setting.
+# BEAUTY_2000 1729 (reverted in the side panels) — Look, Light, and Water change
+# the real tank beside the panel, so they carry no stand-in preview tile. The
+# helper stays for the quit dialogs.
 
 
 func _initialize() -> void:
@@ -12,9 +14,9 @@ func _initialize() -> void:
 	var fish: Color = mat.get_shader_parameter("fish_color")
 	t.check(is_equal_approx(fish.g, 0.8), "a setting change retints the preview")
 	var look: String = FileAccess.get_file_as_string("res://scripts/render_panel.gd")
-	t.check(look.contains("make_living_preview(_look_accent()"), "Look shows a preview")
+	t.check(not look.contains("make_living_preview("), "the Look tab has no stand-in tile")
 	var main: String = FileAccess.get_file_as_string("res://scripts/main.gd")
-	t.check(main.contains("_light_preview_accent()"), "Light shows a preview")
-	t.check(main.contains("_water_preview_accent()"), "Water shows a preview")
+	t.check(not main.contains("_light_preview_accent()"), "the Light panel has no stand-in tile")
+	t.check(not main.contains("_water_preview_accent()"), "the Water section has no stand-in tile")
 	frame.free()
 	quit(t.finish())
