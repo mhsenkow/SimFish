@@ -338,6 +338,9 @@ func _refresh_card_stats() -> void:
 		var pip: ColorRect = card.get_meta("pip", null)
 		if pip != null:
 			pip.color = _condition_color(c)
+		var mood_dot: ColorRect = card.get_meta("mood_dot", null)
+		if mood_dot != null:
+			mood_dot.color = _mood_color(c)
 
 
 func _connect_sim() -> void:
@@ -567,6 +570,16 @@ func _make_card(c: Node) -> Control:
 	pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pip.color = _condition_color(c)
 	row.add_child(pip)
+	if c.get("mood") != null:
+		var mood := ColorRect.new()
+		mood.name = "MoodDot"
+		mood.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mood.custom_minimum_size = Vector2(10, 10)
+		mood.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mood.tooltip_text = tr("Mood")
+		mood.color = _mood_color(c)
+		row.add_child(mood)
+		card.set_meta("mood_dot", mood)
 
 	if c is Fish:
 		# Hover a resident to read its backstory.
@@ -715,8 +728,12 @@ func _species_of(c: Node) -> String:
 
 
 func _age_of(c: Node) -> float:
-	if c != null and c.get("age") != null:
+	if c == null:
+		return 0.0
+	if c.get("age") != null:
 		return float(c.age)
+	if c.has_meta("age"):
+		return float(c.get_meta("age"))
 	return 0.0
 
 
@@ -746,12 +763,11 @@ func _sub_text(c: Node) -> String:
 				base = "%s · %s" % [base, arc]
 			if c.fish_journal.size() > 0:
 				base = "%s · %d journal" % [base, c.fish_journal.size()]
-			return base
+			return "%s · %s" % [base, _age_label(c)]
 	var gen := 0
 	if c.get("generation") != null:
 		gen = int(c.generation)
-	var age_s := _age_of(c)
-	var age_str := "%dm" % int(age_s / 60.0) if age_s >= 60.0 else "%ds" % int(age_s)
+	var age_str := _age_label(c)
 	# Lead with what it's doing right now — the "these are individuals" signal.
 	var act := ""
 	if main_ref != null and main_ref.has_method("creature_activity_label"):
@@ -765,6 +781,17 @@ func _sub_text(c: Node) -> String:
 	if sp == "":
 		return "Gen %d · %s" % [gen, age_str]
 	return "%s · Gen %d · %s" % [sp, gen, age_str]
+
+
+func _age_label(c: Node) -> String:
+	var age_s := _age_of(c)
+	if age_s >= 86400.0:
+		return "%dd" % int(age_s / 86400.0)
+	if age_s >= 3600.0:
+		return "%dh" % int(age_s / 3600.0)
+	if age_s >= 60.0:
+		return "%dm" % int(age_s / 60.0)
+	return "%ds" % int(age_s)
 
 
 func _type_of(c: Node) -> int:
@@ -823,6 +850,17 @@ func _condition_color(c: Node) -> Color:
 	if s >= 0.3:
 		return Color(0.95, 0.80, 0.35)   # peckish
 	return Color(0.95, 0.40, 0.40)       # needs attention
+
+
+func _mood_color(c: Node) -> Color:
+	if c == null or not is_instance_valid(c) or c.get("mood") == null:
+		return Color(0.75, 0.78, 0.82)
+	var mood := clampf(float(c.mood), -1.0, 1.0)
+	if mood >= 0.25:
+		return Color(0.45, 0.82, 0.95)
+	if mood >= -0.15:
+		return Color(0.75, 0.78, 0.82)
+	return Color(0.55, 0.48, 0.85)
 
 
 func _make_section_divider(text: String) -> Control:

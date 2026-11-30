@@ -222,7 +222,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 - [x] **1761 [P1 S] Species cards.** `library_panel.gd`: a live portrait, name in serif, three trait chips, one sentence.
 - [x] **1762 [P2 S] Portrait lighting.** Library previews use a soft key and rim so every species looks its best.
-- [ ] **1763 [P2 S] Residents list.** `residents_panel`: portrait, name, age, mood dot; favourites first.
+- [x] **1763 [P2 S] Residents list.** `residents_panel`: portrait, name, age, mood dot; favourites first.
 - [x] **1764 [P2 S] Lineage view.** A small family tree with portraits.
 - [x] **1765 [P2 S] Creature creator.** `creature_creator`: colour pickers constrained to palette-safe ranges with a live preview.
 - [x] **1766 [P2 S] Adopt panel.** `adopt_panel`: three candidates shown swimming, not as static icons.
