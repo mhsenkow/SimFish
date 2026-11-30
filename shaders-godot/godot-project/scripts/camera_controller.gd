@@ -381,9 +381,14 @@ const STAND_FRAME_OF_TANK: float = 0.20
 
 
 static func stand_allowed_in_frame(tank_h: float,
-		stand_h: float = STAND_WORLD_REF) -> float:
-	return minf(minf(maxf(0.0, stand_h), STAND_FRAME_MAX),
+		stand_h: float = STAND_WORLD_REF, aspect: float = 1.78) -> float:
+	var sliver: float = minf(minf(maxf(0.0, stand_h), STAND_FRAME_MAX),
 		maxf(0.0, tank_h) * STAND_FRAME_OF_TANK)
+	if aspect < 1.2:
+		return 0.0
+	if aspect < 1.45:
+		return sliver * 0.35
+	return sliver
 
 
 # Orbit radius that frames tank + capped stand at `fill` of the viewport.
@@ -393,7 +398,7 @@ static func stand_allowed_in_frame(tank_h: float,
 static func hero_fit_radius(half_w: float, half_d: float, tank_h: float,
 		fov_deg: float, aspect: float, yaw: float, pitch: float,
 		fill: float = 0.68, stand_h: float = STAND_WORLD_REF) -> float:
-	var stand_vis: float = stand_allowed_in_frame(tank_h, stand_h)
+	var stand_vis: float = stand_allowed_in_frame(tank_h, stand_h, aspect)
 	var cy: float = absf(cos(yaw))
 	var sy: float = absf(sin(yaw))
 	var ext_x: float = half_w * cy + half_d * sy

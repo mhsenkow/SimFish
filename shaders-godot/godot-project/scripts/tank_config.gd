@@ -291,8 +291,8 @@ var display_deband: float = 0.35 if OS.get_name() == "macOS" else 0.15
 # Camera state - preserved across scene reloads so changing settings doesn't
 # snap the view back to the default. Saved by main.gd.save_camera_state()
 # right before a panel triggers reload_current_scene.
-var camera_yaw: float = -0.42
-var camera_pitch: float = 0.18
+var camera_yaw: float = -0.175
+var camera_pitch: float = 0.14
 var camera_radius: float = 15.5
 var camera_target_x: float = 0.0
 var camera_target_y: float = 2.8

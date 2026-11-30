@@ -384,11 +384,11 @@ var _key_was_pressed: Dictionary = {}
 const TankSizing := preload("res://scripts/tank_sizing.gd")
 const DEFAULT_TARGET := Vector3(0, 2.8, 0)
 const DEFAULT_RADIUS := 15.5
-const DEFAULT_YAW := -0.42
-const DEFAULT_PITCH := 0.18
+const DEFAULT_YAW := -0.175
+const DEFAULT_PITCH := 0.14
 const DEFAULT_FOV := 45.0
 # Rule-of-thirds bias — substrate ~lower third, waterline ~upper third (#6).
-const HERO_TARGET_Y_FRAC := 0.36
+const HERO_TARGET_Y_FRAC := 0.48
 # Soft framing — allow close zooms; only stop short of clipping the glass.
 const HERO_MAX_FILL := 0.95
 const HERO_TARGET_FILL := 0.58
@@ -460,13 +460,20 @@ func _default_camera_for_tank() -> Dictionary:
 	# Hero 3/4 — optical centre, scenario pitch/yaw. Radius fits tank + capped
 	# stand to ~68% of the usable view at the live fov and aspect.
 	var hero_r: float = CameraController.hero_fit_radius(tank_hw, tank_hd, tank_h, fov, aspect,
-		yaw_v, pitch_v)
+		yaw_v, pitch_v, 0.75)
+	var section_pan: bool = tank_hw > tank_hd * 2.2 and not portrait
+	if section_pan:
+		hero_r *= 0.72
+	if aspect > 2.15:
+		hero_r *= 1.12
+		target_v.x = 0.0
 	_refresh_vessel_speed_scale(hero_r, maxf(tank_hw, tank_hd))
 	return {
 		"target": target_v,
 		"radius": clampf(hero_r, MIN_RADIUS, MAX_RADIUS),
 		"yaw": yaw_v,
 		"pitch": pitch_v,
+		"section_pan": section_pan,
 	}
 
 
@@ -520,6 +527,20 @@ func _reset_camera_to_default() -> void:
 # Manual orbit/pan while a side panel is stealing centre: drop the stash so
 # closing the panel keeps the player's edit instead of replaying the pre-open
 # shot (HOLISTIC #022).
+var _panel_frame_tween: Tween = null
+
+
+func _ease_camera_target(goal: Vector3) -> void:
+	if _panel_frame_tween != null and _panel_frame_tween.is_valid():
+		_panel_frame_tween.kill()
+	var start: Vector3 = target
+	_panel_frame_tween = create_tween()
+	_panel_frame_tween.tween_method(func(w: float) -> void:
+		target = start.lerp(goal, w)
+		_apply_camera()
+	, 0.0, 1.0, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
 func _abandon_panel_framing() -> void:
 	if _panel_framing_active:
 		_panel_framing_suppressed = true
@@ -1825,13 +1846,20 @@ func _restore_camera_state() -> void:
 		float(cfg.camera_target_y),
 		float(cfg.camera_target_z),
 	)
+	if camera != null and cfg.get("camera_fov") != null:
+		camera.fov = clampf(float(cfg.camera_fov), 20.0, 110.0)
 
 
 func _apply_portrait_camera_defaults_if_unsaved() -> void:
-	if not _is_mobile():
-		return
 	var cfg := _cfg()
 	if cfg == null or cfg.camera_state_saved:
+		return
+	var vp: Vector2 = get_viewport().get_visible_rect().size if get_viewport() != null else Vector2(1536, 864)
+	var portrait: bool = vp.y > vp.x * 1.02
+	var tank_h: float = float(cfg.get("tank_height")) if cfg.get("tank_height") != null else 7.0
+	var tank_hw: float = float(cfg.get("tank_half_w")) if cfg.get("tank_half_w") != null else 8.0
+	var tall: bool = tank_h > tank_hw * 1.6
+	if not _is_mobile() and not (portrait and tall):
 		return
 	# Use the shape-aware defaults helper. It already knows that a cylinder
 	# in a portrait viewport wants different framing from a box in landscape,
@@ -1858,6 +1886,8 @@ func save_camera_state() -> void:
 	cfg.camera_target_x = target.x
 	cfg.camera_target_y = target.y
 	cfg.camera_target_z = target.z
+	if camera != null:
+		cfg.camera_fov = camera.fov
 	cfg.camera_state_saved = true
 	cfg.save_to_disk()
 
@@ -3691,6 +3721,10 @@ func _maybe_play_opening_camera() -> void:
 		radius = r
 		_apply_camera()
 	, start_r, end_r, 2.4)
+	if bool(hero.get("section_pan", false)):
+		tw.tween_callback(func() -> void:
+			AUTO_ORBIT_SPEED = 0.025
+			_auto_orbit = true)
 
 
 # ---- Time controls + photo mode ----
@@ -10038,13 +10072,12 @@ func _sync_camera_to_available_center() -> void:
 		if _panel_framing_active:
 			var s: Dictionary = _panel_framing_stash
 			if not s.is_empty():
-				target = s.get("target", target) as Vector3
 				radius = float(s.get("radius", radius))
 				yaw = float(s.get("yaw", yaw))
 				pitch = float(s.get("pitch", pitch))
+				_ease_camera_target(s.get("target", target) as Vector3)
 			_panel_framing_stash.clear()
 			_panel_framing_active = false
-			_apply_camera()
 
 
 func _apply_available_center_framing() -> void:
@@ -10070,11 +10103,11 @@ func _apply_available_center_framing() -> void:
 		right = right.normalized()
 	var up: Vector3 = right.cross(forward).normalized()
 	var fov: float = float(camera.fov)
-	target = CameraController.available_center_target(
+	var goal: Vector3 = CameraController.available_center_target(
 		base_t, bias, right, up, radius, fov, full_aspect)
 	yaw = float(_panel_framing_stash["yaw"])
 	pitch = float(_panel_framing_stash["pitch"])
-	_apply_camera()
+	_ease_camera_target(goal)
 
 
 # Split BOTTOM_LEFT_STACK: the notification toasts own its bottom while any

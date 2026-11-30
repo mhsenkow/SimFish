@@ -8,15 +8,15 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 17.1 The default frame
 
-- [ ] **1601 [P1 S] Hero framing per vessel.** `_default_camera_for_tank` with `CameraController.hero_fit_radius`: each `VESSEL_PRESETS` entry fills 70–80% of the frame height with the waterline at the upper third.
-- [ ] **1602 [P1 S] Slight three-quarter.** The default yaw is 8–12° off front so one side pane shows and the tank has depth.
-- [ ] **1603 [P2 S] Eye level.** Default pitch puts the camera just above mid-water so both the surface underside and the bed are visible.
-- [ ] **1604 [P2 S] Stand in frame.** `stand_allowed_in_frame`: show a sliver of stand in wide windows, none in narrow ones.
-- [ ] **1605 [P2 S] Panel-aware centring.** `available_center_target` re-centres the tank when a side panel opens, with an eased move.
-- [ ] **1606 [P2 S] Portrait windows.** `_apply_portrait_camera_defaults_if_unsaved`: tall tanks fill portrait frames; long tanks frame a section and pan slowly.
-- [ ] **1607 [P2 S] Ultrawide.** At 21:9, widen the room view and keep the tank centred.
+- [x] **1601 [P1 S] Hero framing per vessel.** `_default_camera_for_tank` with `CameraController.hero_fit_radius`: each `VESSEL_PRESETS` entry fills 70–80% of the frame height with the waterline at the upper third.
+- [x] **1602 [P1 S] Slight three-quarter.** The default yaw is 8–12° off front so one side pane shows and the tank has depth.
+- [x] **1603 [P2 S] Eye level.** Default pitch puts the camera just above mid-water so both the surface underside and the bed are visible.
+- [x] **1604 [P2 S] Stand in frame.** `stand_allowed_in_frame`: show a sliver of stand in wide windows, none in narrow ones.
+- [x] **1605 [P2 S] Panel-aware centring.** `available_center_target` re-centres the tank when a side panel opens, with an eased move.
+- [x] **1606 [P2 S] Portrait windows.** `_apply_portrait_camera_defaults_if_unsaved`: tall tanks fill portrait frames; long tanks frame a section and pan slowly.
+- [x] **1607 [P2 S] Ultrawide.** At 21:9, widen the room view and keep the tank centred.
 - [ ] **1608 [P3 S] Scenario hero orbit.** `scenario_hero_orbit` gives each scenario a best angle used for its thumbnail.
-- [ ] **1609 [P3 S] Remember per tank.** `save_camera_state` / `_restore_camera_state` restore exactly, including FOV.
+- [x] **1609 [P3 S] Remember per tank.** `save_camera_state` / `_restore_camera_state` restore exactly, including FOV.
 - [ ] **1610 [P3 S] Frame sheet.** Default frame for every vessel in one contact sheet.
 
 ### 17.2 How the camera moves
