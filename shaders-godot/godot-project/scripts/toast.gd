@@ -35,9 +35,9 @@ enum Level { INFO, GOOD, WARN, CRITICAL }
 # Accent per level. The border and the leading rule take this; the body
 # stays neutral so text contrast never depends on severity.
 const LEVEL_ACCENT: Dictionary = {
-	Level.INFO: Color(0.42, 0.60, 0.82, 0.85),
-	Level.GOOD: Color(0.42, 0.78, 0.55, 0.85),
-	Level.WARN: Color(0.90, 0.68, 0.32, 0.90),
+	Level.INFO: PanelTheme.ACCENT_INFO,
+	Level.GOOD: PanelTheme.ACCENT_GOOD,
+	Level.WARN: PanelTheme.ACCENT_CARE,
 	Level.CRITICAL: Color(0.92, 0.40, 0.38, 0.95),
 }
 
