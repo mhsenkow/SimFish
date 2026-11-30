@@ -248,7 +248,7 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 
 - [ ] **0981 [P1 S] Tank glow on the wall.** `_sync_tank_glow_globals` (`iaq_tank_glow`) casts a soft coloured glow on the wall behind and the surface below.
 - [x] **0982 [P2 S] Glow colour follows water.** The glow takes the water preset's colour.
-- [ ] **0983 [P2 S] Ripple light on the ceiling.** A faint moving caustic above an open-top tank at night.
+- [x] **0983 [P2 S] Ripple light on the ceiling.** A faint moving caustic above an open-top tank at night.
 - [ ] **0984 [P2 S] Room lamp reaches the tank.** `iaq_room_light` adds a warm side fill on the near pane.
 - [ ] **0985 [P2 S] Window light reaches the tank.** Morning sun from the window adds a directional warm tint from that side.
 - [ ] **0986 [P3 S] Room haze.** `room_haze_strength` gives the room slight depth haze.
@@ -259,12 +259,12 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 
 ### 10.10 Backgrounds and QA
 
-- [ ] **0991 [P1 S] Tank background options.** A back-panel setting: clear, black, frosted white, gradient blue, and a soft painted scene, built as a quad behind the back glass in `world.gd`.
-- [ ] **0992 [P2 S] Frosted glow.** The frosted background lights evenly from behind (pairs with `iaq_backlight`).
-- [ ] **0993 [P2 S] Gradient by time.** The gradient background follows day phase.
-- [ ] **0994 [P2 S] Background in looks.** Each background reads correctly under watercolor (0381).
-- [ ] **0995 [P2 S] Scenario defaults.** Iwagumi: frosted; blackwater: black; reef: blue.
-- [ ] **0996 [P3 S] Player image.** Not in scope: note that custom image backgrounds are deferred.
+- [x] **0991 [P1 S] Tank background options.** A back-panel setting: clear, black, frosted white, gradient blue, and a soft painted scene, built as a quad behind the back glass in `world.gd`.
+- [x] **0992 [P2 S] Frosted glow.** The frosted background lights evenly from behind (pairs with `iaq_backlight`).
+- [x] **0993 [P2 S] Gradient by time.** The gradient background follows day phase.
+- [x] **0994 [P2 S] Background in looks.** Each background reads correctly under watercolor (0381).
+- [x] **0995 [P2 S] Scenario defaults.** Iwagumi: frosted; blackwater: black; reef: blue.
+- [x] **0996 [P3 S] Player image.** Not in scope: note that custom image backgrounds are deferred.
 - [ ] **0997 [P3 S] Environment thumbnails.** Each environment preset has a thumbnail in the picker.
 - [ ] **0998 [P3 S] Smoke.** All environments and backgrounds build on all tank shapes (`smoke_tank_shapes.gd` pattern).
 - [ ] **0999 [P3 S] Cost.** Room build time printed and unchanged.

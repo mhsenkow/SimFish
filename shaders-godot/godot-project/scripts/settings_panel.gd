@@ -45,6 +45,7 @@ var _aeration_strength: HSlider
 var _aeration_strength_label: Label
 var _environment_option: OptionButton
 var _weather_option: OptionButton
+var _backdrop_option: OptionButton
 var _environment_desc: Label
 var _aeration_x: HSlider
 var _aeration_x_label: Label
@@ -512,6 +513,18 @@ func _build_ui() -> void:
 		TankConfig.window_weather = String(_weather_option.get_item_metadata(idx))
 		TankConfig.request_save_to_disk())
 	vbox_env.add_child(_weather_option)
+	_backdrop_option = OptionButton.new()
+	_backdrop_option.custom_minimum_size = Vector2(0, 30)
+	_backdrop_option.tooltip_text = tr("Panel behind the glass. Custom image backgrounds are deferred.")
+	var back_ids: Array[String] = ["auto", "clear", "black", "frosted", "blue", "gradient", "painted"]
+	var back_labels: Array[String] = ["Backdrop: auto", "Clear", "Black", "Frosted white", "Blue", "Gradient", "Painted"]
+	for i in back_ids.size():
+		_backdrop_option.add_item(back_labels[i])
+		_backdrop_option.set_item_metadata(i, back_ids[i])
+	_backdrop_option.item_selected.connect(func(idx: int):
+		TankConfig.tank_background = String(_backdrop_option.get_item_metadata(idx))
+		TankConfig.request_save_to_disk())
+	vbox_env.add_child(_backdrop_option)
 	_environment_desc = PanelTheme.make_description()
 	vbox_env.add_child(_environment_desc)
 
@@ -1313,6 +1326,10 @@ func _pull_from_config() -> void:
 		for i in _weather_option.item_count:
 			if String(_weather_option.get_item_metadata(i)) == TankConfig.window_weather:
 				_weather_option.select(i)
+	if _backdrop_option != null:
+		for i in _backdrop_option.item_count:
+			if String(_backdrop_option.get_item_metadata(i)) == TankConfig.tank_background:
+				_backdrop_option.select(i)
 				break
 		_update_environment_desc()
 	_auto_respawn_check.button_pressed = TankConfig.auto_respawn_fauna

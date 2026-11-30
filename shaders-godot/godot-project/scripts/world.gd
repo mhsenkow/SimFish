@@ -399,6 +399,7 @@ func _ready() -> void:
 	_build_hardscape(not start_empty)
 	_build_water_volume()
 	_build_glass()
+	_build_tank_backdrop()
 	sim.snails_root = _build_snails(not start_empty)
 	_build_light_fixture()
 	_setup_caustics()
@@ -591,6 +592,9 @@ var _room_lamp_on: bool = true
 var _room_plant_sway: Node3D = null
 var _food_tin_lid: MeshInstance3D = null
 var _food_tin_open: float = 0.0
+var _tank_backdrop: MeshInstance3D = null
+var _backdrop_mode: String = "clear"
+var _ceiling_ripple: MeshInstance3D = null
 var _room_record_speed: float = 0.0
 var _room_lava_lamp_blobs: Array[MeshInstance3D] = []
 var _room_lava_lamp_light: OmniLight3D = null
@@ -878,6 +882,24 @@ func _process(dt: float) -> void:
 	if _ambient_due and _room_plant_sway != null and _cfg_node != null \
 			and String(_cfg_node.environment_preset).contains("window"):
 		_room_plant_sway.rotation.z = sin(_room_time_passed * 0.7) * 0.05
+	if _ambient_due and _backdrop_mode == "gradient" and _tank_backdrop != null and sim != null:
+		var band: float = fposmod(float(sim.day_phase), 1.0)
+		var day_col := Color(0.35, 0.55, 0.78)
+		var night_col := Color(0.08, 0.1, 0.22)
+		var dawn_col := Color(0.72, 0.42, 0.28)
+		var grad: Color = day_col
+		if band < 0.12 or band > 0.9:
+			grad = night_col.lerp(dawn_col, 0.4)
+		elif band < 0.75:
+			grad = day_col
+		else:
+			grad = day_col.lerp(Color(0.55, 0.28, 0.22), (band - 0.75) / 0.15)
+		if _tank_backdrop.material_override is ShaderMaterial:
+			(_tank_backdrop.material_override as ShaderMaterial).set_shader_parameter("albedo", grad)
+	if _ambient_due and _ceiling_ripple != null:
+		var night: float = float(_cached_lighting.get("deep_night", 0.0))
+		_ceiling_ripple.visible = night > 0.45 and _vessel_style() != 6.0
+		_ceiling_ripple.position.x = sin(_room_time_passed * 0.35) * 0.35
 	if _ambient_due and _food_tin_lid != null:
 		_food_tin_open = maxf(0.0, _food_tin_open - adt)
 		_food_tin_lid.rotation.x = lerpf(0.0, -1.15, clampf(_food_tin_open, 0.0, 1.0))
@@ -4569,6 +4591,69 @@ func _build_sphere_water() -> void:
 	water.material_override = _water_material_ref
 	_water_mesh = water
 	add_child(water)
+
+
+func _resolve_backdrop_mode() -> String:
+	var pick: String = "auto"
+	if _cfg_node != null:
+		pick = String(_cfg_node.get("tank_background"))
+	if pick != "" and pick != "auto":
+		return pick
+	var scenario: String = ""
+	if _cfg_node != null:
+		scenario = String(_cfg_node.get("tank_preset")).to_lower()
+	if scenario.contains("iwagumi"):
+		return "frosted"
+	if scenario.contains("blackwater") or scenario.contains("tea"):
+		return "black"
+	if scenario.contains("reef") or scenario.contains("salt") or scenario.contains("marine"):
+		return "blue"
+	return "clear"
+
+
+func _build_tank_backdrop() -> void:
+	_backdrop_mode = _resolve_backdrop_mode()
+	if _backdrop_mode == "clear":
+		return
+	var panel := MeshInstance3D.new()
+	panel.name = "TankBackdrop"
+	panel.mesh = VoxelMat.get_box(Vector3(TANK_HALF_W * 2.05, TANK_HEIGHT * 0.98, 0.05))
+	var col := Color8(12, 12, 14)
+	if _backdrop_mode == "frosted":
+		col = Color(0.86, 0.88, 0.9)
+		panel.material_override = VoxelMat.make_emissive(col)
+	elif _backdrop_mode == "blue":
+		col = Color(0.28, 0.48, 0.72)
+		panel.material_override = VoxelMat.make(col)
+	elif _backdrop_mode == "painted":
+		col = Color(0.42, 0.58, 0.48)
+		panel.material_override = VoxelMat.make(col)
+	elif _backdrop_mode == "gradient":
+		panel.material_override = VoxelMat.make(Color(0.35, 0.55, 0.78)).duplicate()
+	else:
+		panel.material_override = VoxelMat.make(col)
+	panel.position = Vector3(0.0, TANK_HEIGHT * 0.48, -TANK_HALF_D - 0.12)
+	add_child(panel)
+	_tank_backdrop = panel
+	if _backdrop_mode == "painted":
+		var hill := MeshInstance3D.new()
+		hill.mesh = VoxelMat.get_box(Vector3(TANK_HALF_W * 1.4, TANK_HEIGHT * 0.28, 0.04))
+		hill.material_override = VoxelMat.make(Color(0.28, 0.42, 0.32))
+		hill.position = Vector3(0.4, TANK_HEIGHT * 0.22, -TANK_HALF_D - 0.08)
+		add_child(hill)
+	if _vessel_style() != 6.0:
+		var ripple := MeshInstance3D.new()
+		ripple.name = "CeilingRipple"
+		ripple.mesh = VoxelMat.get_box(Vector3(TANK_HALF_W * 1.4, 0.02, TANK_HALF_D * 1.2))
+		var ripple_mat := StandardMaterial3D.new()
+		ripple_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ripple_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ripple_mat.albedo_color = Color(0.65, 0.78, 0.95, 0.16)
+		ripple.material_override = ripple_mat
+		ripple.position = Vector3(0.0, TANK_HEIGHT + 0.35, 0.0)
+		ripple.visible = false
+		add_child(ripple)
+		_ceiling_ripple = ripple
 
 
 func _build_glass() -> void:
