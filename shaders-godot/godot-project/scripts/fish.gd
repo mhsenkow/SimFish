@@ -649,6 +649,7 @@ var _scarred: bool = false
 var _mate_id: String = ""
 var maturity: int = MATURITY_FRY
 var velocity: Vector3 = Vector3.ZERO
+var _wake_mote_cd: float = 0.0
 var breed_cooldown: float = 0.0
 var nibble_cooldown: float = 0.0
 var target_plant: Plant = null
@@ -7017,9 +7018,12 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 				and sim != null and sim.has_method("get_parent"):
 			var w := sim.get_parent()
 			if w != null:
-				if w.has_method("spawn_burst_ripple"):
+				if w.has_method("spawn_jump_splash"):
+					w.spawn_jump_splash(position)
+				elif w.has_method("spawn_burst_ripple"):
 					w.spawn_burst_ripple(position)
-				if w.has_method("get_node") and w.get_node_or_null("AquariumVisuals") != null:
+				if w.has_method("get_node") and w.get_node_or_null("AquariumVisuals") != null \
+						and not w.has_method("spawn_jump_splash"):
 					w.get_node("AquariumVisuals").spawn_splash_crown(position)
 	# #314: surface dwellers dimple the meniscus with quiet fin flicks.
 	if preferred_y >= 4.5 and position.y > _water_surface_y() - 0.85 \
@@ -7027,6 +7031,18 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 		var w_dim: Node = _world_node()
 		if w_dim != null and w_dim.has_method("spawn_surface_dimple"):
 			w_dim.spawn_surface_dimple(global_position, 0.4)
+	if speed > max_speed * 0.72:
+		_wake_mote_cd -= dt
+		if _wake_mote_cd <= 0.0:
+			_wake_mote_cd = 0.14
+			var w_wake: Node = _world_node()
+			if w_wake != null and w_wake.has_method("spawn_tail_wake"):
+				var back := Vector3.ZERO
+				if velocity.length_squared() > 0.0001:
+					back = -velocity.normalized()
+				w_wake.spawn_tail_wake(global_position, back)
+	else:
+		_wake_mote_cd = 0.0
 
 	# Music-sync darts — any species can get an extra groove-driven burst.
 	var music_dart: float = float(music_mods.get("dart_chance", 0.0))

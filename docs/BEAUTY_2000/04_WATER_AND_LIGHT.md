@@ -92,10 +92,10 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [ ] **0662 [P2 S] Tap ripples on the glass face.** `spawn_glass_tap_ripples` rings spread on the glass plane from the tap point and reflect once off the frame.
 - [x] **0663 [P2 S] Splash crown shape.** `spawn_splash_crown`: 8–12 droplets in a ring, each on a ballistic arc, then secondary rings where they land.
 - [x] **0664 [P2 S] Feeding boil.** `spawn_feeding_boil`: overlapping small rings and a brief raised patch.
-- [ ] **0665 [P2 S] Jump splash.** A fish breaking the surface makes a column, a crown and three widening rings.
-- [ ] **0666 [P2 S] Underwater wake.** Fast fish leave a short trail of 3–5 fading motes behind the tail.
-- [ ] **0667 [P3 S] Bubble pop rings.** Each surfacing bubble spawns one small ring (pooled through `_acquire_ripple_ring`).
-- [ ] **0668 [P3 S] Snail at the surface.** A snail on the surface film makes a slow tiny dimple.
+- [x] **0665 [P2 S] Jump splash.** A fish breaking the surface makes a column, a crown and three widening rings.
+- [x] **0666 [P2 S] Underwater wake.** Fast fish leave a short trail of 3–5 fading motes behind the tail.
+- [x] **0667 [P3 S] Bubble pop rings.** Each surfacing bubble spawns one small ring (pooled through `_acquire_ripple_ring`).
+- [x] **0668 [P3 S] Snail at the surface.** A snail on the surface film makes a slow tiny dimple.
 - [x] **0669 [P3 S] Ripple pool cap.** Confirm the ripple pool never visibly drops rings during a feeding frenzy; raise the cap or fade oldest first.
 - [x] **0670 [P3 S] Ripple colour.** `_set_surface_ripple_color` takes the light colour by day and moon colour at night.
 

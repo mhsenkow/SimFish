@@ -218,6 +218,7 @@ const WATERLINE_DWELL_MAX: float = 16.0
 
 # Remaining glide time; > 0.0 exactly when the snail is under the film.
 var _film_dwell: float = 0.0
+var _film_dimple_t: float = 0.0
 
 const WALL_TRANSITION_COOLDOWN: float = 1.5
 # Set when the snail is attached to a CURVED tank wall (cylinder or
@@ -2252,6 +2253,11 @@ func _reclamp_to_footprint() -> void:
 		var wf := _world_node()
 		var film_y: float = SnailSurface.film_plane_y(_water_y(), FILM_SUBMERGE)
 		global_position.y = film_y
+		_film_dimple_t -= 0.1
+		if _film_dimple_t <= 0.0:
+			_film_dimple_t = 0.7
+			if wf != null and wf.has_method("spawn_surface_dimple"):
+				wf.spawn_surface_dimple(global_position, 0.18)
 		if wf != null and wf.has_method("clamp_xyz_in_tank"):
 			var margin_f: float = 0.20 + shell_size * 0.05
 			global_position = wf.clamp_xyz_in_tank(

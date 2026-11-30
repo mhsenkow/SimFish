@@ -177,7 +177,7 @@ var _flow_tex_serial: int = -1
 const FLOW_SCENE_REFRESH_S: float = 4.0
 var _flow_lane_mote_t: float = 0.0
 var _flow_lane_motes: Array = []
-const FLOW_LANE_MOTE_CAP: int = 14
+const FLOW_LANE_MOTE_CAP: int = 22
 
 # Naturalism #441 — named strains / drift bookkeeping for the plant meadow.
 var plant_lineages: PlantLineageRegistry = PlantLineageRegistry.new()
@@ -1388,6 +1388,11 @@ func _tick_tank_fidelity(sdt: float) -> void:
 			_water_material_ref.set_shader_parameter("bubble_column_glow", 0.55)
 			_water_material_ref.set_shader_parameter("bubble_column_pos",
 				Vector3(-TANK_HALF_W * 0.55, SUBSTRATE_DEPTH + 0.3, -TANK_HALF_D * 0.4))
+			_bubble_pop_t += 0.1
+			if _bubble_pop_t >= 0.45:
+				_bubble_pop_t = 0.0
+				spawn_burst_ripple(Vector3(
+					-TANK_HALF_W * 0.55, WATER_HEIGHT - 0.02, -TANK_HALF_D * 0.4), 0.55)
 		if _light_fixture_root != null:
 			_water_material_ref.set_shader_parameter("fixture_world_pos",
 				_light_fixture_root.global_position)
@@ -9083,6 +9088,37 @@ func restore_floaters(arr: Variant) -> void:
 			fp.age_s = float(d.age_s)
 
 
+func spawn_jump_splash(pos: Vector3) -> void:
+	var surf := Vector3(pos.x, WATER_HEIGHT - 0.02, pos.z)
+	if _visuals != null and _visuals.has_method("spawn_splash_column"):
+		_visuals.spawn_splash_column(surf)
+	if _visuals != null and _visuals.has_method("spawn_splash_crown"):
+		_visuals.spawn_splash_crown(surf)
+	spawn_burst_ripple(surf, 0.75)
+	spawn_burst_ripple(surf, 1.1)
+	spawn_burst_ripple(surf, 1.45)
+
+
+func spawn_tail_wake(pos: Vector3, back: Vector3) -> void:
+	if back.length_squared() < 0.0001:
+		back = Vector3(0.0, 0.0, 1.0)
+	else:
+		back = back.normalized()
+	for i in 4:
+		if _flow_lane_motes.size() >= FLOW_LANE_MOTE_CAP:
+			break
+		var mote := MeshInstance3D.new()
+		mote.mesh = VoxelMat.get_box(Vector3(0.03, 0.03, 0.045))
+		mote.material_override = VoxelMat.make_bubble(Color(0.75, 0.88, 0.95, 0.3))
+		add_child(mote)
+		mote.global_position = pos + back * (0.1 * float(i + 1))
+		_flow_lane_motes.append({
+			"node": mote,
+			"life": 0.28 + 0.1 * float(i),
+			"kind": "wake",
+		})
+
+
 func spawn_burst_ripple(pos: Vector3, intensity: float = 1.0) -> void:
 	if _active_ripples >= _RIPPLE_POOL_SIZE + 6:
 		return
@@ -9219,6 +9255,7 @@ func _push_floor_bounce_tint() -> void:
 var _water_fresh_t: float = 0.0
 var _film_break_t: float = 0.0
 var _film_break_xz: Vector2 = Vector2(999.0, 999.0)
+var _bubble_pop_t: float = 0.0
 
 
 func _on_surface_gulp(ev: Dictionary) -> void:
@@ -9637,19 +9674,30 @@ func _valid_shoreline_seed_cell(pos: Vector3) -> bool:
 
 func _tick_flow_lane_motes(dt: float) -> void:
 	# LIVING_MOTION #72 — micro-tracers ride the filter jet so current is visible.
-	if _filter_jet_pos == Vector3.ZERO:
-		return
-	_flow_lane_mote_t += dt
-	if _flow_lane_mote_t >= 0.38:
-		_flow_lane_mote_t = 0.0
-		_spawn_flow_lane_mote()
+	if _filter_jet_pos != Vector3.ZERO:
+		_flow_lane_mote_t += dt
+		if _flow_lane_mote_t >= 0.38:
+			_flow_lane_mote_t = 0.0
+			_spawn_flow_lane_mote()
 	var i: int = _flow_lane_motes.size() - 1
 	while i >= 0:
 		var e: Dictionary = _flow_lane_motes[i]
+		var life: float = float(e.get("life", 0.0)) - dt
+		if e.get("kind", "") == "wake":
+			e["life"] = life
+			var wake_node: MeshInstance3D = e.get("node") as MeshInstance3D
+			if life <= 0.0 or wake_node == null or not is_instance_valid(wake_node):
+				if wake_node != null and is_instance_valid(wake_node):
+					wake_node.queue_free()
+				_flow_lane_motes.remove_at(i)
+			else:
+				wake_node.scale = Vector3.ONE * clampf(life, 0.2, 1.0)
+				_flow_lane_motes[i] = e
+			i -= 1
+			continue
 		if e.get("kind", "") != "lane":
 			i -= 1
 			continue
-		var life: float = float(e.get("life", 0.0)) - dt
 		e["life"] = life
 		var n: MeshInstance3D = e.get("node") as MeshInstance3D
 		if life <= 0.0 or n == null or not is_instance_valid(n):

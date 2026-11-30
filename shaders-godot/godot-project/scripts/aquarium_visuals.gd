@@ -154,6 +154,34 @@ func record_compaction(x: float, z: float, amount: float = 0.02) -> void:
 		_world.tint_substrate_cell(x, z, Color(0.72, 0.68, 0.58), float(_compaction[key]) * 0.48)
 
 
+func spawn_splash_column(pos: Vector3) -> void:
+	var column := GPUParticles3D.new()
+	column.amount = 8
+	column.lifetime = 0.42
+	column.one_shot = true
+	column.explosiveness = 1.0
+	column.local_coords = false
+	column.position = pos
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 1, 0)
+	pm.initial_velocity_min = 0.9
+	pm.initial_velocity_max = 1.5
+	pm.gravity = Vector3(0, -2.2, 0)
+	pm.spread = 8.0
+	pm.scale_min = 0.25
+	pm.scale_max = 0.45
+	column.process_material = pm
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.018
+	mesh.height = 0.05
+	mesh.radial_segments = 4
+	mesh.rings = 2
+	mesh.material = VoxelMat.make_bubble(Color(0.92, 0.97, 1.0, 0.5))
+	column.draw_pass_1 = mesh
+	_world.add_child(column)
+	column.finished.connect(column.queue_free)
+
+
 func spawn_splash_crown(pos: Vector3) -> void:
 	if _world == null:
 		return
