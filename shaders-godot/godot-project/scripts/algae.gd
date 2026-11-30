@@ -169,6 +169,10 @@ func tick(dt: float, conditions_favor: bool) -> bool:
 		_age += dt * growth_rate * 1.5
 	if _graze_pressure > 0.12:
 		_age = maxf(0.0, _age - dt * _graze_pressure * 0.35)
+		if _graze_pressure > 0.4 and not _voxels.is_empty():
+			var cleared: VoxelBatch.Handle = _voxels[0]
+			if cleared != null and cleared.alive:
+				cleared.set_color(Color(0.74, 0.72, 0.64))
 	_phase += dt
 	var flow_s: float = 0.0
 	var w: Node = get_parent()

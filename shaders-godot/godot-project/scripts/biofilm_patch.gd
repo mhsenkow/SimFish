@@ -50,14 +50,14 @@ func _ready() -> void:
 	# Pale palette — biofilm in real tanks is off-white with a hint of
 	# yellow or pink depending on the bacterial / archaeal species mix.
 	var palette: Array[Color] = [
-		Color8(238, 232, 218),
-		Color8(225, 220, 200),
-		Color8(232, 225, 210),
+		Color(0.94, 0.93, 0.88, 0.42),
+		Color(0.9, 0.88, 0.82, 0.36),
+		Color(0.96, 0.94, 0.9, 0.4),
 	]
 	# Flat sheet-like shape — wider than tall. Same size for every sheet
 	# in the patch, so the per-instance basis just bakes this scale + the
 	# wave rotation; no per-sheet BoxMesh allocation.
-	_sheet_size = Vector3(VOXEL_SIZE * 0.5, VOXEL_SIZE * 0.15, VOXEL_SIZE * 0.5)
+	_sheet_size = Vector3(VOXEL_SIZE * 1.6, VOXEL_SIZE * 0.06, VOXEL_SIZE * 1.6)
 	_batch = VoxelBatch.new(self, VoxelMat.make_voxel_mm(),
 		mini(maxi(count, SHEET_COUNT_MAX), 16))
 	for i in count:

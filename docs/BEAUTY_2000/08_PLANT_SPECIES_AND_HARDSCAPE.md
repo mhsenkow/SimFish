@@ -94,23 +94,23 @@ Each species item: open the entry in `real_species_library.gd`, render it with t
 
 ### 15.11 Films
 
-- [ ] **1457 [P2 S] Biofilm patches.** `biofilm_patch.gd`: pale translucent sheets with soft edges.
-- [ ] **1458 [P2 S] Wood film.** `_apply_driftwood_biofilm`: a white fuzz on new wood that shrimp clear.
-- [ ] **1459 [P3 S] Substrate film.** `_spawn_substrate_film_voxel`: a faint green tint on lit substrate.
-- [ ] **1460 [P3 S] Graze marks.** Cleared patches where grazers fed.
+- [x] **1457 [P2 S] Biofilm patches.** `biofilm_patch.gd`: pale translucent sheets with soft edges.
+- [x] **1458 [P2 S] Wood film.** `_apply_driftwood_biofilm`: a white fuzz on new wood that shrimp clear.
+- [x] **1459 [P3 S] Substrate film.** `_spawn_substrate_film_voxel`: a faint green tint on lit substrate.
+- [x] **1460 [P3 S] Graze marks.** Cleared patches where grazers fed.
 
 ### 15.12 Twenty more species
 
 Add each as a new entry in `real_species_library.gd` using existing templates and modifiers; give it a category in `CATEGORIES`.
 
-- [ ] **1461 [P2 S] Bacopa caroliniana.** Thick paired oval leaves on upright stems, green to bronze.
-- [ ] **1462 [P2 S] Limnophila sessiliflora.** Whorls of fine feathery leaves.
-- [ ] **1463 [P2 S] Pogostemon erectus.** Soft needle whorls in bright green columns.
-- [ ] **1464 [P2 S] Staurogyne repens.** Low bushy stems with small lance leaves.
-- [ ] **1465 [P2 S] Hygrophila polysperma.** Fast pale-green stems with pink veins in the variegated form.
-- [ ] **1466 [P2 S] Tiger lotus.** Round red-and-green mottled pads on long stalks; some reach the surface.
-- [ ] **1467 [P2 S] Aponogeton crispus.** Long translucent leaves with tightly ruffled edges.
-- [ ] **1468 [P2 S] Cryptocoryne balansae.** Very long narrow hammered leaves.
+- [x] **1461 [P2 S] Bacopa caroliniana.** Thick paired oval leaves on upright stems, green to bronze.
+- [x] **1462 [P2 S] Limnophila sessiliflora.** Whorls of fine feathery leaves.
+- [x] **1463 [P2 S] Pogostemon erectus.** Soft needle whorls in bright green columns.
+- [x] **1464 [P2 S] Staurogyne repens.** Low bushy stems with small lance leaves.
+- [x] **1465 [P2 S] Hygrophila polysperma.** Fast pale-green stems with pink veins in the variegated form.
+- [x] **1466 [P2 S] Tiger lotus.** Round red-and-green mottled pads on long stalks; some reach the surface.
+- [x] **1467 [P2 S] Aponogeton crispus.** Long translucent leaves with tightly ruffled edges.
+- [x] **1468 [P2 S] Cryptocoryne balansae.** Very long narrow hammered leaves.
 - [ ] **1469 [P2 S] Hydrocotyle tripartita.** Tiny clover leaves on creeping vines.
 - [ ] **1470 [P2 S] Micranthemum umbrosum.** Round pale leaves in pairs on thin stems.
 - [ ] **1471 [P2 S] Lobelia cardinalis.** Spoon leaves, green above and purple below.

@@ -12446,7 +12446,7 @@ func _spawn_mulm_layer() -> void:
 func _apply_biofilm_tints() -> void:
 	if _driftwood_voxels.is_empty():
 		return
-	var cream: Color = Color(1.28, 1.22, 1.10)  # warm-white biofilm (mid+upper logs)
+	var cream: Color = Color(1.55, 1.52, 1.42)
 	# Green/black algae tone for the substrate-joint band. Real driftwood
 	# carries a stripe of moss + algae where it meets the gravel — the
 	# wood stays damp there, light scrapes the bottom, and grazers can't
@@ -13115,11 +13115,9 @@ func _spawn_substrate_film_voxel() -> void:
 	mi.mesh = bm
 	mi.position = Vector3(xz.x, column_surface_y(xz.x, xz.y) + 0.08, xz.y)
 	var bloom: float = float(sim.bloom_intensity) if sim != null else 0.0
-	var green: Color = Color8(72, 118, 58)
-	var brown: Color = Color8(88, 72, 44)
-	var col: Color = green.lerp(brown, clampf(biofilm_progress * 0.6 + bloom * 0.35, 0.0, 1.0))
-	col = col.lerp(Color8(140, 165, 95), bloom * 0.25)
-	mi.material_override = VoxelMat.make(col)
+	var col := Color(0.45, 0.62, 0.38, 0.28)
+	col = col.lerp(Color(0.62, 0.74, 0.42, 0.36), clampf(bloom, 0.0, 1.0))
+	mi.material_override = VoxelMat.make_translucent(col)
 	_film_root.add_child(mi)
 	_film_voxels.append(mi)
 
