@@ -8829,6 +8829,8 @@ var _tap_ripple_pool_i: int = 0
 var _ripple_pool_i: int = 0
 var _active_ripples: int = 0
 var _rain_ring_wait: float = 0.0
+var _still_mote_t: float = 0.0
+var _eddy_mote_t: float = 0.8
 
 
 func _smooth_god_ray_occluders(target: Array[Vector4]) -> Array[Vector4]:
@@ -11204,6 +11206,14 @@ func _tick_flow_lane_motes(dt: float) -> void:
 		if _flow_lane_mote_t >= 0.38:
 			_flow_lane_mote_t = 0.0
 			_spawn_flow_lane_mote()
+	_still_mote_t += dt
+	if _still_mote_t >= 1.4:
+		_still_mote_t = 0.0
+		_spawn_still_mote()
+	_eddy_mote_t += dt
+	if _eddy_mote_t >= 2.8:
+		_eddy_mote_t = 0.0
+		_spawn_eddy_motes()
 	var i: int = _flow_lane_motes.size() - 1
 	while i >= 0:
 		var e: Dictionary = _flow_lane_motes[i]
@@ -11220,7 +11230,29 @@ func _tick_flow_lane_motes(dt: float) -> void:
 				_flow_lane_motes[i] = e
 			i -= 1
 			continue
-		if e.get("kind", "") != "lane":
+		var mote_kind: String = String(e.get("kind", ""))
+		if mote_kind == "still" or mote_kind == "eddy":
+			e["life"] = life
+			var quiet: MeshInstance3D = e.get("node") as MeshInstance3D
+			if life <= 0.0 or quiet == null or not is_instance_valid(quiet):
+				if quiet != null and is_instance_valid(quiet):
+					quiet.queue_free()
+				_flow_lane_motes.remove_at(i)
+			else:
+				if mote_kind == "still":
+					var sink: Vector3 = quiet.global_position
+					sink.y = maxf(sink.y - dt * 0.06, SUBSTRATE_DEPTH + 0.08)
+					quiet.global_position = sink
+				else:
+					var ang: float = float(e.get("ang", 0.0)) + dt * 0.55
+					e["ang"] = ang
+					var center: Vector3 = e.get("center", quiet.global_position)
+					var radius: float = float(e.get("radius", 0.22))
+					quiet.global_position = center + Vector3(cos(ang) * radius, 0.0, sin(ang) * radius)
+				_flow_lane_motes[i] = e
+			i -= 1
+			continue
+		if mote_kind != "lane":
 			i -= 1
 			continue
 		e["life"] = life
@@ -11234,6 +11266,59 @@ func _tick_flow_lane_motes(dt: float) -> void:
 		var flow_v: Vector3 = sample_flow(n.global_position)
 		n.global_position += flow_v * dt * 1.35 + Vector3(0.0, 0.05, 0.0) * dt
 		i -= 1
+
+
+func _spawn_still_mote() -> void:
+	if _flow_field == null or _flow_lane_motes.size() >= FLOW_LANE_MOTE_CAP:
+		return
+	var quietest: Vector3 = Vector3.ZERO
+	var quiet_spd: float = 99.0
+	for _try in 6:
+		var trial := Vector3(
+			randf_range(-TANK_HALF_W * 0.7, TANK_HALF_W * 0.7),
+			randf_range(SUBSTRATE_DEPTH + 0.4, WATER_HEIGHT * 0.7),
+			randf_range(-TANK_HALF_D * 0.7, TANK_HALF_D * 0.7))
+		var spd: float = sample_flow(trial).length()
+		if spd < quiet_spd:
+			quiet_spd = spd
+			quietest = trial
+	if quiet_spd > 0.12:
+		return
+	var mote := MeshInstance3D.new()
+	mote.mesh = VoxelMat.get_box(Vector3(0.05, 0.03, 0.05))
+	mote.material_override = VoxelMat.make(Color(0.72, 0.74, 0.68, 0.45))
+	add_child(mote)
+	mote.global_position = quietest
+	_flow_lane_motes.append({"node": mote, "life": 6.0, "kind": "still"})
+
+
+func _spawn_eddy_motes() -> void:
+	if _flow_field == null or _flow_lane_motes.size() + 3 >= FLOW_LANE_MOTE_CAP:
+		return
+	var busiest: Vector3 = Vector3.ZERO
+	var busy: float = 0.0
+	for _try in 6:
+		var trial := Vector3(
+			randf_range(-TANK_HALF_W * 0.6, TANK_HALF_W * 0.6),
+			randf_range(SUBSTRATE_DEPTH + 0.5, WATER_HEIGHT * 0.6),
+			randf_range(-TANK_HALF_D * 0.6, TANK_HALF_D * 0.6))
+		var turb: float = flow_turbulence_at(trial)
+		if turb > busy:
+			busy = turb
+			busiest = trial
+	if busy < 0.15:
+		return
+	for k in 3:
+		var mote := MeshInstance3D.new()
+		mote.mesh = VoxelMat.get_box(Vector3(0.035, 0.035, 0.035))
+		mote.material_override = VoxelMat.make_bubble(Color(0.78, 0.9, 0.96, 0.4))
+		add_child(mote)
+		var ang: float = float(k) * TAU / 3.0
+		mote.global_position = busiest + Vector3(cos(ang) * 0.22, 0.0, sin(ang) * 0.22)
+		_flow_lane_motes.append({
+			"node": mote, "life": 4.5, "kind": "eddy",
+			"center": busiest, "ang": ang, "radius": 0.22,
+		})
 
 
 func _spawn_flow_lane_mote() -> void:
