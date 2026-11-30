@@ -768,6 +768,9 @@ func _process(dt: float) -> void:
 		if _sun_patch != null and sim != null:
 			var sun_phase: float = fposmod(float(sim.day_phase), 1.0)
 			_sun_patch.position.x = lerpf(-5.5, 5.5, sun_phase)
+			if _glass_material_ref != null:
+				var touch: float = 1.0 - clampf(absf(_sun_patch.position.x) / 4.0, 0.0, 1.0)
+				_glass_material_ref.set_shader_parameter("caustic_band", lerpf(0.08, 0.42, touch))
 		if _heater_glow != null and _cfg_node != null:
 			var hon: bool = not not _cfg_node.heater_enabled
 			if hon:
@@ -793,7 +796,21 @@ func _process(dt: float) -> void:
 			var dusk_orange: Color = Color8(210, 175, 155)
 			var day_blue: Color = Color8(145, 188, 228)
 			var night_dark: Color = Color8(22, 24, 36)
-			if dl > 0.65:
+			if sim != null:
+				var phase: float = fposmod(float(sim.day_phase), 1.0)
+				var dawn_c := Color8(255, 176, 120)
+				var dusk_c := Color8(196, 104, 72)
+				if phase < 0.08 or phase > 0.94:
+					sky_col = night_dark.lerp(dawn_c, 0.42)
+				elif phase < 0.22:
+					sky_col = dawn_c.lerp(day_blue, (phase - 0.08) / 0.14)
+				elif phase < 0.7:
+					sky_col = day_blue
+				elif phase < 0.86:
+					sky_col = day_blue.lerp(dusk_c, (phase - 0.7) / 0.16)
+				else:
+					sky_col = dusk_c.lerp(night_dark, (phase - 0.86) / 0.08)
+			elif dl > 0.65:
 				sky_col = dusk_orange.lerp(day_blue, (dl - 0.65) / 0.35)
 			elif dl > 0.2:
 				sky_col = night_dark.lerp(dusk_orange, (dl - 0.2) / 0.45)
@@ -804,6 +821,9 @@ func _process(dt: float) -> void:
 			if deep_night > 0.45:
 				sky_col = sky_col.lerp(night_dark, smoothstep(0.45, 1.0, deep_night) * 0.62)
 			if not _room_window_state.is_empty():
+				var weather_pick: String = String(_cfg_node.get("window_weather")) if _cfg_node != null else ""
+				if weather_pick != "" and weather_pick != "auto":
+					_room_window_state["weather"] = weather_pick
 				sky_col = WorldRoomBuilder.tick_window(
 					_room_window_state, ln, _room_time_passed, sky_col)
 				_room_sky_mat = _room_window_state.get("sky_mat", _room_sky_mat)

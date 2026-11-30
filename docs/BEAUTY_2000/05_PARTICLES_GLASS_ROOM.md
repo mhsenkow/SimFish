@@ -220,16 +220,16 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 
 ### 10.7 Window and weather
 
-- [ ] **0961 [P1 S] Sky gradient by time.** `_build_sky_plane` colours follow `day_phase` with distinct dawn, noon, dusk and night ramps.
-- [ ] **0962 [P2 S] Clouds drift.** Backdrop cloud layers move slowly at different speeds.
-- [ ] **0963 [P2 S] Rain.** `_build_rain` streaks plus `_maybe_rain_on_glass` beads on the window, with dimmer cooler room light.
-- [ ] **0964 [P2 S] City at night.** `_build_city_lights` windows turn on and off slowly.
-- [ ] **0965 [P2 S] Stars and moon.** `_build_stars` twinkle; `_build_moon` shows phase (ties to 0762).
-- [ ] **0966 [P2 S] Sun patch.** A warm rectangle of light crosses the floor and can touch the tank, raising caustics on that side.
-- [ ] **0967 [P3 S] Snow.** A winter weather option with slow flakes.
-- [ ] **0968 [P3 S] Fog.** A morning option with a pale flat sky and no shadows.
-- [ ] **0969 [P3 S] Lightning.** In `storm`, rare distant flashes that respect the photosensitivity limit of 0799.
-- [ ] **0970 [P3 S] Real-weather toggle.** Off by default: no network use; this item only adds a manual weather picker.
+- [x] **0961 [P1 S] Sky gradient by time.** `_build_sky_plane` colours follow `day_phase` with distinct dawn, noon, dusk and night ramps.
+- [x] **0962 [P2 S] Clouds drift.** Backdrop cloud layers move slowly at different speeds.
+- [x] **0963 [P2 S] Rain.** `_build_rain` streaks plus `_maybe_rain_on_glass` beads on the window, with dimmer cooler room light.
+- [x] **0964 [P2 S] City at night.** `_build_city_lights` windows turn on and off slowly.
+- [x] **0965 [P2 S] Stars and moon.** `_build_stars` twinkle; `_build_moon` shows phase (ties to 0762).
+- [x] **0966 [P2 S] Sun patch.** A warm rectangle of light crosses the floor and can touch the tank, raising caustics on that side.
+- [x] **0967 [P3 S] Snow.** A winter weather option with slow flakes.
+- [x] **0968 [P3 S] Fog.** A morning option with a pale flat sky and no shadows.
+- [x] **0969 [P3 S] Lightning.** In `storm`, rare distant flashes that respect the photosensitivity limit of 0799.
+- [x] **0970 [P3 S] Real-weather toggle.** Off by default: no network use; this item only adds a manual weather picker.
 
 ### 10.8 Props
 

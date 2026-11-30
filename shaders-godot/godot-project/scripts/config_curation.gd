@@ -354,6 +354,7 @@ const MANIFEST: Dictionary = {
 	"spotify_client_secret": [TIER_EXPERT, "music"],
 	"music_sync_last_track_id": [TIER_STATE, "music"],
 	"environment_preset": [TIER_ADVANCED, "render"],
+	"window_weather": [TIER_COMMON, "render"],
 	"auto_respawn_fauna": [TIER_COMMON, "population"],
 	"auto_feed_fauna": [TIER_ESSENTIAL, "population"],
 	"guardian_companion_enabled": [TIER_COMMON, "mind"],

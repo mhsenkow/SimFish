@@ -109,8 +109,25 @@ static func build_window(parent: Node3D, wall_z: float, desk_y: float, preset: D
 	if backdrop == "city":
 		_build_city_lights(parent, wall_z, sky_y, state)
 	_build_moon(parent, wall_z, sky_y, state)
-	if weather == "rain":
-		state["rain"] = _build_rain(parent, wall_z, sky_y)
+	state["rain"] = _build_rain(parent, wall_z, sky_y)
+	state["snow"] = _build_snow(parent, wall_z, sky_y)
+	state["fog"] = _build_fog(parent, wall_z, sky_y)
+	var beads: Array = []
+	for i in 6:
+		var bead := MeshInstance3D.new()
+		bead.name = "RainBead"
+		bead.mesh = VoxelMat.get_box(Vector3(0.05, 0.08, 0.02))
+		var bead_mat := StandardMaterial3D.new()
+		bead_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		bead_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bead_mat.albedo_color = Color(0.75, 0.84, 0.92, 0.45)
+		bead.material_override = bead_mat
+		bead.position = Vector3(lerpf(-2.2, 2.2, float(i) / 5.0), sky_y + 0.4 - float(i % 3) * 0.35, wall_z - 0.02)
+		bead.visible = false
+		parent.add_child(bead)
+		beads.append(bead)
+	state["beads"] = beads
+	state["flash"] = 0.0
 	_build_window_frame(parent, wall_z, sky_y, frame_mat)
 	return state
 
@@ -218,6 +235,9 @@ static func _build_backdrop_layers(parent: Node3D, wall_z: float, sky_y: float,
 				puff.position = Vector3(spec.x, sky_y + spec.y, wall_z - 0.36)
 				layer.add_child(puff)
 			layer.set_meta("drift_scale", 0.018)
+			for puff in layer.get_children():
+				puff.set_meta("base_x", puff.position.x)
+				puff.set_meta("drift_speed", 0.12 + puff.position.y * 0.03)
 			parent.add_child(layer)
 			layers.append(layer)
 		"city":
@@ -301,6 +321,46 @@ static func _build_rain(parent: Node3D, wall_z: float, sky_y: float) -> GPUParti
 	return rain
 
 
+static func _build_snow(parent: Node3D, wall_z: float, sky_y: float) -> GPUParticles3D:
+	var snow := GPUParticles3D.new()
+	snow.name = "WindowSnow"
+	snow.amount = 28
+	snow.lifetime = 3.4
+	snow.local_coords = true
+	snow.position = Vector3(0.0, sky_y + SKY_H * 0.4, wall_z - 0.08)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(SKY_W * 0.42, 0.08, 0.1)
+	pm.direction = Vector3(0.15, -1.0, 0.0)
+	pm.spread = 18.0
+	pm.initial_velocity_min = 0.25
+	pm.initial_velocity_max = 0.55
+	pm.gravity = Vector3(0.0, -0.15, 0.0)
+	snow.process_material = pm
+	var flake := BoxMesh.new()
+	flake.size = Vector3(0.04, 0.04, 0.02)
+	flake.material = VoxelMat.make(Color8(236, 240, 245))
+	snow.draw_pass_1 = flake
+	snow.emitting = false
+	parent.add_child(snow)
+	return snow
+
+
+static func _build_fog(parent: Node3D, wall_z: float, sky_y: float) -> MeshInstance3D:
+	var fog := MeshInstance3D.new()
+	fog.name = "WindowFog"
+	fog.mesh = VoxelMat.get_box(Vector3(SKY_W, SKY_H, 0.04))
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.78, 0.8, 0.78, 0.45)
+	fog.material_override = mat
+	fog.position = Vector3(0.0, sky_y, wall_z - 0.1)
+	fog.visible = false
+	parent.add_child(fog)
+	return fog
+
+
 static func _build_window_frame(parent: Node3D, wall_z: float, sky_y: float,
 		frame_mat: Material) -> void:
 	var frame_thickness := 0.25
@@ -348,11 +408,24 @@ static func tick_window(state: Dictionary, ln: Dictionary, room_time: float,
 	if weather == "overcast":
 		out = out.lerp(Color8(168, 174, 182), 0.28)
 		state["weather_dim"] = 0.82
-	elif weather == "rain":
+	elif weather == "rain" or weather == "storm":
 		out = out.lerp(Color8(140, 148, 162), 0.38)
 		state["weather_dim"] = 0.68
+	elif weather == "snow":
+		out = out.lerp(Color8(186, 196, 208), 0.34)
+		state["weather_dim"] = 0.78
+	elif weather == "fog":
+		out = out.lerp(Color8(176, 180, 176), 0.55)
+		state["weather_dim"] = 0.9
 	else:
 		state["weather_dim"] = 1.0
+	if weather == "storm":
+		var flash: float = float(state.get("flash", 0.0))
+		if flash <= 0.0 and randf() < 0.004:
+			flash = 0.18
+		flash = maxf(0.0, flash - 0.05)
+		state["flash"] = flash
+		out = out.lerp(Color8(210, 216, 230), flash)
 
 	var sky_mat = state.get("sky_mat")
 	if sky_mat != null:
@@ -372,28 +445,50 @@ static func tick_window(state: Dictionary, ln: Dictionary, room_time: float,
 			continue
 		var drift: float = float(layer.get_meta("drift_scale", 0.012))
 		layer.position.x = sin(room_time * 0.18 + drift * 40.0) * drift * 3.5
+		if String(layer.name).begins_with("ParallaxClouds"):
+			for puff in layer.get_children():
+				if not is_instance_valid(puff):
+					continue
+				var base_x: float = float(puff.get_meta("base_x", puff.position.x))
+				var speed: float = float(puff.get_meta("drift_speed", 0.15))
+				puff.position.x = base_x + sin(room_time * speed) * 0.55
 
 	var moon = state.get("moon")
 	if moon != null and is_instance_valid(moon):
 		moon.visible = dl < 0.32
 		if moon.visible:
 			moon.position.x = sin(dp * TAU) * SKY_W * 0.20
+			var moon_phase: float = fposmod(Time.get_unix_time_from_system() / 86400.0 / 29.53, 1.0)
+			var illum: float = 1.0 - absf(moon_phase - 0.5) * 2.0
+			moon.scale = Vector3(lerpf(0.18, 1.0, illum), 1.0, 1.0)
 
 	var show_city: bool = dl < 0.38
 	for dot in state.get("city_lights", []):
 		if not is_instance_valid(dot):
 			continue
-		dot.visible = show_city
-		if show_city:
-			var ph: float = float(dot.get_meta("phase", 0.0))
-			var tw: float = 0.55 + 0.45 * sin(room_time * 2.8 + ph)
+		var ph: float = float(dot.get_meta("phase", 0.0))
+		var tw: float = 0.55 + 0.45 * sin(room_time * 0.35 + ph)
+		dot.visible = show_city and tw > 0.62
+		if dot.visible:
 			dot.scale = Vector3(tw, tw * 1.25, tw)
 
 	var rain = state.get("rain")
 	if rain != null and is_instance_valid(rain):
-		var want_rain: bool = weather == "rain" and dl > 0.08
+		var want_rain: bool = (weather == "rain" or weather == "storm") and dl > 0.08
 		rain.emitting = want_rain
 		rain.visible = want_rain
+	var snow = state.get("snow")
+	if snow != null and is_instance_valid(snow):
+		var want_snow: bool = weather == "snow"
+		snow.emitting = want_snow
+		snow.visible = want_snow
+	var fog = state.get("fog")
+	if fog != null and is_instance_valid(fog):
+		fog.visible = weather == "fog"
+	var want_beads: bool = weather == "rain" or weather == "storm"
+	for bead in state.get("beads", []):
+		if is_instance_valid(bead):
+			bead.visible = want_beads
 
 	return out
 

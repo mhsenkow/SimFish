@@ -836,6 +836,8 @@ var music_sync_last_track_id: String = ""
 # colors are chosen from the palette so the room quantizes cleanly
 # alongside the tank.
 var environment_preset: String = "bedroom_desk"
+# Empty or "auto" follows the room preset. Otherwise clear, rain, snow, fog, or storm.
+var window_weather: String = "auto"
 
 const ENVIRONMENT_PRESETS: Dictionary = {
 	"void": {
@@ -3598,6 +3600,7 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("music_sync", "spotify_client_secret", spotify_client_secret)
 	cfg.set_value("music_sync", "last_track_id", music_sync_last_track_id)
 	cfg.set_value("environment", "preset", environment_preset)
+	cfg.set_value("environment", "window_weather", window_weather)
 	cfg.set_value("substrate", "type", substrate_type)
 	cfg.set_value("substrate", "rebuild_terrain", rebuild_terrain_on_load)
 	cfg.set_value("aeration", "type", aeration_type)
@@ -3981,6 +3984,7 @@ func load_from_disk() -> void:
 	spotify_client_secret = String(cfg.get_value("music_sync", "spotify_client_secret", spotify_client_secret))
 	music_sync_last_track_id = String(cfg.get_value("music_sync", "last_track_id", music_sync_last_track_id))
 	environment_preset = cfg.get_value("environment", "preset", environment_preset)
+	window_weather = String(cfg.get_value("environment", "window_weather", window_weather))
 	substrate_type = cfg.get_value("substrate", "type", substrate_type)
 	rebuild_terrain_on_load = cfg.get_value("substrate", "rebuild_terrain", rebuild_terrain_on_load)
 	aeration_type = cfg.get_value("aeration", "type", aeration_type)

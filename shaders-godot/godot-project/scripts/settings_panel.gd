@@ -44,6 +44,7 @@ var _aeration_desc: Label
 var _aeration_strength: HSlider
 var _aeration_strength_label: Label
 var _environment_option: OptionButton
+var _weather_option: OptionButton
 var _environment_desc: Label
 var _aeration_x: HSlider
 var _aeration_x_label: Label
@@ -500,6 +501,17 @@ func _build_ui() -> void:
 		_environment_option.set_item_metadata(_environment_option.item_count - 1, key)
 	_environment_option.item_selected.connect(func(idx): _on_environment(idx))
 	vbox_env.add_child(_environment_option)
+	_weather_option = OptionButton.new()
+	_weather_option.custom_minimum_size = Vector2(0, 30)
+	var weather_ids: Array[String] = ["auto", "clear", "rain", "snow", "fog", "storm"]
+	var weather_labels: Array[String] = ["Weather: auto", "Clear", "Rain", "Snow", "Fog", "Storm"]
+	for i in weather_ids.size():
+		_weather_option.add_item(weather_labels[i])
+		_weather_option.set_item_metadata(i, weather_ids[i])
+	_weather_option.item_selected.connect(func(idx: int):
+		TankConfig.window_weather = String(_weather_option.get_item_metadata(idx))
+		TankConfig.request_save_to_disk())
+	vbox_env.add_child(_weather_option)
 	_environment_desc = PanelTheme.make_description()
 	vbox_env.add_child(_environment_desc)
 
@@ -1297,6 +1309,10 @@ func _pull_from_config() -> void:
 		for i in _environment_option.item_count:
 			if _environment_option.get_item_metadata(i) == TankConfig.environment_preset:
 				_environment_option.select(i)
+	if _weather_option != null:
+		for i in _weather_option.item_count:
+			if String(_weather_option.get_item_metadata(i)) == TankConfig.window_weather:
+				_weather_option.select(i)
 				break
 		_update_environment_desc()
 	_auto_respawn_check.button_pressed = TankConfig.auto_respawn_fauna
