@@ -172,6 +172,16 @@ func seasonal_palette_shift() -> float:
 	return WorldAtmosphere.palette_hue(season)
 
 
+func set_biolum_mote_lights(pts: Array) -> void:
+	if _snow_mote_mat == null:
+		return
+	var packed: Array[Vector4] = []
+	packed.resize(4)
+	for i in 4:
+		packed[i] = pts[i] if i < pts.size() and pts[i] is Vector4 else Vector4.ZERO
+	_snow_mote_mat.set_shader_parameter("biolum_pts", packed)
+
+
 func sync_snow_density(transmittance: float, mulm: float = 0.0, night: float = 0.0, preset: String = "") -> void:
 	if _snow_particles == null or not is_instance_valid(_snow_particles):
 		return

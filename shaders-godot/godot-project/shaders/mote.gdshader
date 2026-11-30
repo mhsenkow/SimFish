@@ -28,6 +28,7 @@ uniform float water_top = 6.5;
 uniform float water_floor = 1.6;
 uniform float tumble_speed = 1.0;
 uniform float night_glint = 0.0;
+uniform vec4 biolum_pts[4];
 
 varying vec3 v_wp;
 varying float v_seed;
@@ -61,6 +62,15 @@ void fragment() {
 		col += iaq_backlight_tint.rgb * att * glint * (0.35 + tw * 0.65) * lit;
 	}
 	col += vec3(0.72, 0.84, 1.0) * spark * moon;
+	for (int glow_i = 0; glow_i < 4; glow_i++) {
+		vec4 glow_pt = biolum_pts[glow_i];
+		if (glow_pt.w < 0.05) {
+			continue;
+		}
+		float glow_d = length(v_wp - glow_pt.xyz);
+		float glow_near = exp(-glow_d * glow_d * 1.6) * glow_pt.w;
+		col += vec3(0.45, 0.78, 1.0) * glow_near * 0.6;
+	}
 	col = apply_water_column_ws(col, v_wp, CAMERA_POSITION_WORLD);
 	ALBEDO = col;
 }

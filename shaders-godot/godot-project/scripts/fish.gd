@@ -794,6 +794,7 @@ var wood_grazer: bool = false
 # sea lanternfish drifting at night; harmless during the day (no glow).
 var is_bioluminescent: bool = false
 var _biolum_t: float = 0.0
+var _biolum_live: float = 0.0
 
 # Acclimation buffer — new fish (just dropped in via fish store, or
 # newly hatched) get ACCLIMATION_DURATION seconds of stress immunity
@@ -8124,7 +8125,10 @@ func _process(dt: float) -> void:
 			var tc: Node = tank_cfg()
 			if tc != null:
 				strength *= clampf(float(tc.biolum_multiplier), 0.0, 3.0)
+			_biolum_live = strength
 			_apply_bioluminescence_uniform(strength)
+	else:
+		_biolum_live = 0.0
 	# Witnessable dream wisp (#22) — faint night glow over sleeping dreamers.
 	if on_cam and _asleep and _dreaming and _dream_wisp != "" and sim != null and sim.has_method("daylight"):
 		var dl_w: float = float(sim.daylight())

@@ -226,7 +226,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0762 [P2 S] Moon phase.** Moon brightness follows a 29-day phase from the real date or tank age; `moonlight_intensity` is the cap.
 - [x] **0763 [P2 S] Moon pool.** A soft cool pool of light on the substrate that drifts across the tank over the night.
 - [x] **0764 [P2 S] Eye shine.** Add a `nocturnal` genome flag for catfish, loaches and the bichir-like species; those fish get a 1-px eye glint at night when the camera is roughly in line with the light.
-- [ ] **0765 [P2 S] Bioluminescence.** `bioluminescence` / `biolum_color` voxels glow and light motes nearby.
+- [x] **0765 [P2 S] Bioluminescence.** `bioluminescence` / `biolum_color` voxels glow and light motes nearby.
 - [x] **0766 [P2 S] Room at night.** City lights, lamp and clock glow in the room region are the warm counterpoint.
 - [x] **0767 [P3 S] Lights-out fade.** When the fixture goes off, the tank cools over 20 s, with the diffuser afterglow for 2 s.
 - [x] **0768 [P3 S] Night motes.** Marine snow at night catches moonlight as occasional glints.
@@ -242,7 +242,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0775 [P2 S] Bubble glints.** `emissive_boost` on bubbles triggers a 1-px bloom at night under the light.
 - [x] **0776 [P3 S] Glow in fog.** Bloom radius grows with `turbidity_haze`.
 - [x] **0777 [P3 S] No bloom on white sand.** Raise the threshold locally for low-saturation bright substrate so the bed does not smear.
-- [ ] **0778 [P3 S] Lava lamp and clock.** Room emissives bloom softly.
+- [x] **0778 [P3 S] Lava lamp and clock.** Room emissives bloom softly.
 - [x] **0779 [P3 S] Photo-mode bloom.** `PHOTO_MODE_GRADE` raises bloom slightly for the shot.
 - [ ] **0780 [P3 S] Bloom off switch.** Confirm strength 0 fully skips the kernel taps.
 

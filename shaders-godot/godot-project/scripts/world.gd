@@ -1071,6 +1071,7 @@ func _process(dt: float) -> void:
 			_visuals.sync_snow_density(
 				float(_cached_water_column.get("transmittance", 1.0)),
 				snow_mulm, snow_night, snow_preset)
+			_push_biolum_motes()
 		if sim != null and _visuals != null:
 			var dp: float = ln_w["dp"]
 			var trans: float = float(column.get("transmittance", 1.0))
@@ -12928,10 +12929,30 @@ func _build_room_mug(parent: Node3D, base_pos: Vector3, ceramic_color: Color) ->
 	_room_mug_steam = steam
 
 
+func _push_biolum_motes() -> void:
+	if _visuals == null or not _visuals.has_method("set_biolum_mote_lights"):
+		return
+	var pts: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
+	var n: int = 0
+	if sim != null:
+		for f in sim.fish:
+			if n >= 4:
+				break
+			if f == null or not is_instance_valid(f):
+				continue
+			var glow: float = float(f.get("_biolum_live"))
+			if glow < 0.08:
+				continue
+			var at: Vector3 = (f as Node3D).global_position
+			pts[n] = Vector4(at.x, at.y, at.z, clampf(glow, 0.0, 1.5))
+			n += 1
+	_visuals.call("set_biolum_mote_lights", pts)
+
+
 func _build_room_clock(parent: Node3D, base_pos: Vector3, clock_color: Color) -> void:
 	var body_mat := VoxelMat.make(clock_color)
 	var metal_mat := VoxelMat.make(Color8(165, 165, 170))
-	var face_mat := VoxelMat.make(Color8(240, 238, 225))
+	var face_mat := VoxelMat.make_emissive(Color(1.05, 1.02, 0.92))
 	var hand_mat := VoxelMat.make(Color8(30, 30, 32))
 	
 	# Stand Support
@@ -13044,7 +13065,7 @@ func _build_room_record_player(parent: Node3D, base_pos: Vector3) -> void:
 func _build_room_lava_lamp(parent: Node3D, base_pos: Vector3,
 		metal_color: Color, neon_color: Color) -> void:
 	var metal_mat := VoxelMat.make(metal_color)
-	var neon_mat := VoxelMat.make(neon_color)
+	var neon_mat := VoxelMat.make_emissive(neon_color.lightened(0.2))
 	
 	# Base cap
 	var base_cap := MeshInstance3D.new()
