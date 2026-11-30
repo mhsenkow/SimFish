@@ -158,22 +158,22 @@ Rules, format and guards: [README.md](README.md).
 - [x] **0111 [P1 M] Four-sector Kuwahara.** `kuwahara4(uv, radius)` in the wash pass: mean and variance of four quadrants, output the mean of the least varied. `wash_radius` 1–4 internal px, default 2.
 - [x] **0112 [P1 S] Kuwahara on density.** Run the filter on the density values from 0103 so flattened regions keep saturated darks.
 - [ ] **0113 [P2 M] Anisotropic option.** `wash_aniso` 0–1 rotates the four sectors to the local luma gradient from `sobel_luma`, so strokes follow leaf blades and fish flanks. Tier 0 only.
-- [ ] **0114 [P2 S] Radius by region.** Scale the radius: water ×1.5, room ×1.5, plant ×1.0, fauna ×0.6. Water becomes one wash and fish keep their markings.
-- [ ] **0115 [P2 S] Keep single-pixel eyes.** Where the fauna weight is high and a pixel is darker than all four neighbours by more than 0.25 luma, bypass the filter.
+- [x] **0114 [P2 S] Radius by region.** Scale the radius: water ×1.5, room ×1.5, plant ×1.0, fauna ×0.6. Water becomes one wash and fish keep their markings.
+- [x] **0115 [P2 S] Keep single-pixel eyes.** Where the fauna weight is high and a pixel is darker than all four neighbours by more than 0.25 luma, bypass the filter.
 - [ ] **0116 [P2 S] Soft posterize.** After Kuwahara, quantize density into `wash_steps` (3–9, default 6) levels with a `smoothstep` shoulder of width `wash_softness`.
 - [ ] **0117 [P2 S] Wandering thresholds.** Offset the posterize thresholds by `fbm4(uv * 3.0)` ±0.04 so glaze boundaries look brushed and do not read as contour lines.
 - [ ] **0118 [P2 S] Temporal stability.** Blend the wash with the previous frame's wash by `wash_temporal` (0–0.6), using the feedback viewport from 0211, so flat areas do not shimmer when a fish passes.
-- [ ] **0119 [P3 S] Radius by tier.** Multiply `wash_radius` by `internal_resolution.y / 288.0`.
+- [x] **0119 [P3 S] Radius by tier.** Multiply `wash_radius` by `internal_resolution.y / 288.0`.
 - [ ] **0120 [P3 S] Cost switch.** Tier 1 caps the radius at 2. Tier 2 uses `bilateral5`.
 
 ### 2.3 Paper
 
 - [x] **0121 [P1 M] Create `shaders/look_watercolor_finish.gdshader`.** Runs on `Display` at window resolution, samples the upscaled wash and applies paper. Register it as the watercolor `finish_shader`.
 - [x] **0122 [P1 S] Cold-press grain.** `paper_height(FRAGCOORD.xy, paper_scale)` modulates value by ±`paper_strength` (default 0.06). The grain is fixed to the screen like a sheet.
-- [ ] **0123 [P2 S] Paper kinds.** `paper_kind`: 0 hot-press, 1 cold-press, 2 rough, 3 rice paper with long fibres. Each sets `paper_scale`, octave gains and fibre density.
+- [x] **0123 [P2 S] Paper kinds.** `paper_kind`: 0 hot-press, 1 cold-press, 2 rough, 3 rice paper with long fibres. Each sets `paper_scale`, octave gains and fibre density.
 - [ ] **0124 [P2 S] Paper tints.** Warm white, cream, cool grey, tea-stained. Blackwater tanks default to tea-stained.
 - [x] **0125 [P2 S] Deckled border.** `deckle` 0–1 leaves an unpainted margin with a noisy edge; the image fades into bare paper over about 24 px.
-- [ ] **0126 [P2 S] Paper tooth.** Shade 3% from `paper_normal` with light from the top left.
+- [x] **0126 [P2 S] Paper tooth.** Shade 3% from `paper_normal` with light from the top left.
 - [ ] **0127 [P2 S] Tape corners in photos.** In photo mode only, optional washi-tape corners drawn by the finish pass.
 - [ ] **0128 [P3 S] Paper buckle.** A 1.5% value wave at about 0.3 cycles per screen, strongest where pigment is heavy.
 - [ ] **0129 [P3 S] Sizing spots.** Rare resist spots where density drops to ×0.6. Seed from the tank slot id so each tank has its own sheet.
@@ -182,11 +182,11 @@ Rules, format and guards: [README.md](README.md).
 ### 2.4 Wet edges
 
 - [x] **0131 [P1 M] Edge darkening.** Compute the gradient magnitude of smoothed density and add `wet_edge * g` to density within `wet_edge_width` px of a wash boundary. Every shape gets a rim of dried pigment.
-- [ ] **0132 [P1 S] One-sided rims.** Darken only the denser side of the boundary, so light shapes get no halo.
-- [ ] **0133 [P2 S] Rim saturation.** At rims, raise chroma 15% toward the wash's own hue.
-- [ ] **0134 [P2 S] Rim strength by region.** Fauna 1.0, plant 0.8, hardscape 0.7, water 0.25, room 0.2.
+- [x] **0132 [P1 S] One-sided rims.** Darken only the denser side of the boundary, so light shapes get no halo.
+- [x] **0133 [P2 S] Rim saturation.** At rims, raise chroma 15% toward the wash's own hue.
+- [x] **0134 [P2 S] Rim strength by region.** Fauna 1.0, plant 0.8, hardscape 0.7, water 0.25, room 0.2.
 - [ ] **0135 [P2 S] No rims on caustics.** Reuse the `caustic_false` test from the pixel outline (low saturation, small luma variance) to suppress rims on substrate light webs.
-- [ ] **0136 [P2 S] Broken edges.** Multiply the rim by `0.6 + 0.4 * value_noise(uv * 90.0)`.
+- [x] **0136 [P2 S] Broken edges.** Multiply the rim by `0.6 + 0.4 * value_noise(uv * 90.0)`.
 - [ ] **0137 [P2 S] Soft interior.** Where the gradient is low, add a 1-px blur so voxel face boundaries on one flank melt together.
 - [ ] **0138 [P3 S] Wider rims on near subjects.** Reuse the pixel outline's two-band detector: where the near and far bands both fire, widen the rim to 2 px.
 - [ ] **0139 [P3 S] Pooling.** Add `0.2 * max(-grad.y, 0.0)` to rims on the lower side of shapes.

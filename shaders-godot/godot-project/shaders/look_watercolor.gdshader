@@ -49,6 +49,7 @@ void fragment() {
 	region_weights(src, luma, sat, water_like, glass_like, plant_like, fauna_like, room_like);
 
 	float radius = wash_radius;
+	radius *= clamp(internal_resolution.y / 288.0, 0.5, 1.25);
 	radius *= mix(1.0, 1.5, clamp(max(water_like, room_like), 0.0, 1.0));
 	radius *= mix(1.0, 0.6, clamp(fauna_like, 0.0, 1.0));
 	// TEXTURE is only legal inside fragment(), so the Kuwahara stays here.
@@ -110,12 +111,22 @@ void fragment() {
 	blur_rgb += texture(TEXTURE, UV + vec2(0.0, px.y)).rgb * 0.15;
 	blur_rgb += texture(TEXTURE, UV + vec2(0.0, -px.y)).rgb * 0.15;
 	float neigh_l = luma_of(blur_rgb);
+	if (fauna_like > 0.55 && (neigh_l - centre_l) > 0.25) {
+		density = -log(max(src, vec3(0.02)));
+	}
 	float denser_side = smoothstep(0.0, 0.04, neigh_l - centre_l);
-	density += vec3(wet_edge * edge * denser_side);
+	float rim_w = mix(0.25, 1.0, clamp(fauna_like, 0.0, 1.0));
+	rim_w = mix(rim_w, 0.8, clamp(plant_like, 0.0, 1.0));
+	rim_w = mix(rim_w, 0.2, clamp(room_like, 0.0, 1.0));
+	float broken = 0.6 + 0.4 * value_noise(UV * 90.0);
+	density += vec3(wet_edge * edge * denser_side * rim_w * broken);
 
 	vec3 paper = paper_tint;
 	paper = mix(paper, paper * vec3(1.04, 1.0, 0.94), max(seasonal_warmth, 0.0));
 	vec3 col = paper * exp(-density * pigment_load);
+	float rim_amt = clamp(edge * wet_edge, 0.0, 1.0);
+	vec3 chroma = mix(vec3(luma_of(col)), col, 1.15);
+	col = mix(col, chroma, rim_amt * 0.35);
 	float lift = smoothstep(reserve_white - 0.05, reserve_white + 0.02, luma_of(src));
 	col = mix(col, paper, lift);
 	col = mix(col, col * vec3(0.35, 0.28, 0.22), clamp(edge * ink_line, 0.0, 1.0) * (1.0 - water_like));

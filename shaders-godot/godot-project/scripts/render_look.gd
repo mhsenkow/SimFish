@@ -71,6 +71,7 @@ const LOOKS: Dictionary = {
 			{"key": "paper_strength", "label": "Paper", "min": 0.0, "max": 0.2, "default": 0.06, "step": 0.01},
 			{"key": "ink_line", "label": "Pencil line", "min": 0.0, "max": 1.0, "default": 0.0, "step": 0.05},
 			{"key": "deckle", "label": "Deckle", "min": 0.0, "max": 1.0, "default": 0.0, "step": 0.05},
+			{"key": "paper_kind", "label": "Paper kind", "min": 0.0, "max": 3.0, "default": 1.0, "step": 1.0},
 		],
 	},
 	"ink": {

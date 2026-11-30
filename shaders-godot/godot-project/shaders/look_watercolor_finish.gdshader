@@ -12,10 +12,23 @@ uniform float paper_scale : hint_range(0.4, 2.5) = 1.0;
 uniform float granulation : hint_range(0.0, 0.6) = 0.18;
 uniform vec3 paper_tint = vec3(0.965, 0.945, 0.905);
 uniform float deckle : hint_range(0.0, 1.0) = 0.0;
+uniform float paper_kind : hint_range(0.0, 3.0) = 1.0;
 
 void fragment() {
 	vec3 col = texture(TEXTURE, UV).rgb;
-	float h = paper_height(FRAGCOORD.xy, paper_scale);
+	float kind_scale = paper_scale;
+	if (paper_kind < 0.5) {
+		kind_scale *= 0.55;
+	}
+	if (paper_kind > 1.5) {
+		kind_scale *= 1.6;
+	}
+	if (paper_kind > 2.5) {
+		kind_scale *= 0.4;
+	}
+	float h = paper_height(FRAGCOORD.xy, kind_scale);
+	vec2 tooth = paper_normal(FRAGCOORD.xy, kind_scale);
+	col *= 1.0 + (tooth.x + tooth.y) * -0.03;
 	col *= 1.0 + paper_strength * (h - 0.5) * 2.0;
 	float luma = luma_of(col);
 	col *= 1.0 - granulation * (1.0 - h) * (1.0 - luma);

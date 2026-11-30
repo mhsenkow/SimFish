@@ -2248,7 +2248,7 @@ func _apply_render_config() -> void:
 			Vector2(float(cfg.camera_target_x), float(cfg.camera_target_z)))
 		ShaderUniformLedger.write(sm, &"blue_noise_amount", float(cfg.blue_noise_amount))
 		ShaderUniformLedger.write(sm, &"room_dither_scale", float(cfg.room_dither_scale))
-		var cell_scale: float = clampf(float(render_w) / 384.0, 1.0, 3.0)
+		var cell_scale: float = clampf(float(render_w) / 384.0, 1.0, 3.0) * clampf(float(cfg.get("dither_cell_user")), 0.5, 3.0)
 		sm.set_shader_parameter("dither_cell_scale", cell_scale)
 		sm.set_shader_parameter("palette_count_debug",
 			1.0 if bool(cfg.get("palette_count_debug")) else 0.0)

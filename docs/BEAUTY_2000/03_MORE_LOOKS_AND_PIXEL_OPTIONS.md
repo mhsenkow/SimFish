@@ -152,9 +152,9 @@ The pixel look keeps its contract. These items give the player more ways to shap
 - [x] **0504 [P1 S] `tint_water_keep`.** Same treatment (default 0.6): "Keep water colour at dusk".
 - [x] **0505 [P1 S] `outline_subject_bias` and `dither_substrate_coarse`.** `main.gd` hardcodes 0.92 and 0.35. Move both to `TankConfig` fields with those defaults and add sliders.
 - [x] **0506 [P1 M] Make `integer_upscale` do something.** `TankConfig.integer_upscale` is saved and shown but `main.gd` ignores it. In `_apply_display_layout`, when it is on, size `Display` to the largest whole multiple of the internal resolution and centre it with a border.
-- [ ] **0507 [P2 S] `dither_cell_scale`.** Expose as "Dither size" with steps 1, 2, 3.
+- [x] **0507 [P2 S] `dither_cell_scale`.** Expose as "Dither size" with steps 1, 2, 3.
 - [ ] **0508 [P2 S] `highlight_rolloff`.** Expose as "Highlight softness".
-- [ ] **0509 [P2 S] `room_dither_scale`.** Already a config var; add the missing slider if the panel lacks one.
+- [x] **0509 [P2 S] `room_dither_scale`.** Already a config var; add the missing slider if the panel lacks one.
 - [ ] **0510 [P2 S] Ledger coverage.** Add every newly exposed uniform to the `ShaderUniformLedger` checks so a typo fails a smoke.
 
 ### 6.2 Dither patterns
