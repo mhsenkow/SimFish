@@ -13146,6 +13146,9 @@ func _enter_photo_mode() -> void:
 	_photo_framing = true
 	if world != null:
 		world.set_meta("photo_motes", true)
+		world.set_meta("photo_hide_gear", true)
+		if world.has_method("_apply_equipment_in_frame"):
+			world._apply_equipment_in_frame()
 	_set_post_uniform(_quantize_material(), &"photo_marks", 1.0)
 	_photo_chrome_on = true
 	_photo_mode_saved.clear()
@@ -13163,6 +13166,9 @@ func _exit_photo_mode() -> void:
 	_photo_framing = false
 	if world != null:
 		world.set_meta("photo_motes", false)
+		world.set_meta("photo_hide_gear", false)
+		if world.has_method("_apply_equipment_in_frame"):
+			world._apply_equipment_in_frame()
 	_set_post_uniform(_quantize_material(), &"photo_marks", 0.0)
 	for saved in _photo_mode_saved:
 		var control: Control = saved.node.get_ref() as Control

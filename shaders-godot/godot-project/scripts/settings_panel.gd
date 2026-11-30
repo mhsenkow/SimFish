@@ -54,6 +54,7 @@ var _battery_saver_check: CheckBox
 var _reduced_motion_check: CheckBox
 var _quiet_magic_check: CheckBox
 var _crystal_glass_check: CheckBox
+var _lily_pipes_check: CheckBox
 var _keeper_reflection_check: CheckBox
 var _glass_reflection_slider: HSlider
 var _glass_reflection_label: Label
@@ -611,6 +612,13 @@ func _build_ui() -> void:
 		TankConfig.crystal_glass = v
 		TankConfig.request_save_to_disk())
 	vbox_adv.add_child(_crystal_glass_check)
+	_lily_pipes_check = CheckBox.new()
+	_lily_pipes_check.text = tr("Lily pipes (clear glass filter)")
+	_lily_pipes_check.tooltip_text = tr("Replaces the dark filter pipes with pale glass. Shows on the next tank build.")
+	_lily_pipes_check.toggled.connect(func(v):
+		TankConfig.lily_pipes = v
+		TankConfig.request_save_to_disk())
+	vbox_adv.add_child(_lily_pipes_check)
 	_keeper_reflection_check = CheckBox.new()
 	_keeper_reflection_check.text = tr("Keeper on the glass")
 	_keeper_reflection_check.tooltip_text = tr("A faint dark shape on the front pane when the room is lit. Off by default.")
@@ -1301,6 +1309,8 @@ func _pull_from_config() -> void:
 		_quiet_magic_check.button_pressed = bool(TankConfig.quiet_magic)
 	if _crystal_glass_check != null:
 		_crystal_glass_check.button_pressed = bool(TankConfig.crystal_glass)
+	if _lily_pipes_check != null:
+		_lily_pipes_check.button_pressed = bool(TankConfig.lily_pipes)
 	if _keeper_reflection_check != null:
 		_keeper_reflection_check.button_pressed = bool(TankConfig.keeper_reflection)
 	if _glass_reflection_slider != null:

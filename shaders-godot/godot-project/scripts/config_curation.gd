@@ -376,6 +376,7 @@ const MANIFEST: Dictionary = {
 	"custom_mudsifter_count": [TIER_COMMON, "population"],
 	"custom_shrimp_count": [TIER_COMMON, "population"],
 	"aeration_type": [TIER_ESSENTIAL, "water"],
+	"lily_pipes": [TIER_ADVANCED, "water"],
 	"aeration_strength": [TIER_ESSENTIAL, "water"],
 	"aeration_x_frac": [TIER_COMMON, "water"],
 	"smart_air_enabled": [TIER_COMMON, "water"],

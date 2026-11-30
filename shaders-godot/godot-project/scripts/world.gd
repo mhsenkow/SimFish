@@ -106,6 +106,8 @@ var _mineral_progress_t: float = 0.0
 const MINERAL_SPOT_CAP: int = 35
 var _heater_world_pos: Vector3 = Vector3.ZERO
 var _heater_glow: OmniLight3D = null
+var _heater_led: MeshInstance3D = null
+var _thermo_fluid: MeshInstance3D = null
 # Biofilm progress 0..1. Climbs slowly over the first few real-time
 # minutes, peaks around 0.65, then decays back toward a balanced level
 # as the "biofilm gets grazed" — the visible bloom-and-settle that all
@@ -771,6 +773,14 @@ func _process(dt: float) -> void:
 			else:
 				_heater_glow.light_energy = 0.04
 			_heater_glow.visible = hon
+			if _heater_led != null and _heater_led.material_override is ShaderMaterial:
+				var led_mat: ShaderMaterial = _heater_led.material_override as ShaderMaterial
+				var led_col: Color = Color(1.0, 0.42, 0.12) if hon else Color(0.28, 0.28, 0.3)
+				led_mat.set_shader_parameter("albedo", led_col)
+			if _thermo_fluid != null:
+				var heat: float = 0.72 if hon else 0.38
+				_thermo_fluid.scale.y = heat
+				_thermo_fluid.position.y = _thermo_fluid.get_meta("base_y", _thermo_fluid.position.y) + heat * 0.22
 
 		# 1. Update Sky Color
 		if _room_sky_mat != null:
@@ -1512,6 +1522,8 @@ func _apply_equipment_in_frame() -> void:
 	var cfg := _cfg_node if _cfg_node != null else get_node_or_null("/root/TankConfig")
 	if cfg != null:
 		visible_now = bool(cfg.get("equipment_in_frame"))
+	if bool(get_meta("photo_hide_gear", false)):
+		visible_now = false
 	for node_name: String in ["Aeration", "Heater"]:
 		var n: Node = get_node_or_null(node_name)
 		if n is Node3D:
@@ -10370,8 +10382,11 @@ func _build_disk_aerator(parent: Node, anchor_x: float, flow_rate: float) -> voi
 			sz = 0.0
 	var disk_y: float = SUBSTRATE_DEPTH + 0.06
 	# Disk body: cross pattern of dark voxels with a paler centre.
-	var disk_color := Color8(35, 35, 42)
-	var disk_center := Color8(70, 70, 78)
+	var wooden: bool = false
+	if _cfg_node != null and String(_cfg_node.environment_preset) in ["forest_window", "blackwater_den"]:
+		wooden = true
+	var disk_color: Color = Color8(92, 64, 38) if wooden else Color8(46, 48, 52)
+	var disk_center: Color = Color8(120, 86, 52) if wooden else Color8(70, 72, 76)
 	var offs := [Vector3.ZERO, Vector3(0.3, 0, 0), Vector3(-0.3, 0, 0),
 				 Vector3(0, 0, 0.3), Vector3(0, 0, -0.3)]
 	for i in offs.size():
@@ -10389,8 +10404,11 @@ func _build_disk_aerator(parent: Node, anchor_x: float, flow_rate: float) -> voi
 	_add_air_line(parent, Vector3(anchor_x, disk_y + 0.1, sz), line_end)
 	# Bubble emitter: dense column emitting straight up from the disk surface.
 	var rise_dist: float = WATER_HEIGHT - disk_y
+	var bubble_n: int = 28 if wooden else 18
+	var bubble_r: float = 0.032 if wooden else 0.06
 	_emit_rising_bubbles(parent, Vector3(anchor_x, disk_y + 0.08, sz),
-		Vector3(0.22, 0.02, 0.22), rise_dist, 18, 0.06)
+		Vector3(0.22, 0.02, 0.22), rise_dist, bubble_n, bubble_r)
+	_maybe_sponge_filter(parent, Vector3(anchor_x, disk_y + 0.16, sz))
 	# Surface pop ripples at the meniscus directly above the disk.
 	_spawn_surface_pop_emitter(parent, Vector3(anchor_x, WATER_HEIGHT - 0.05, sz),
 		clampf(rise_dist / 1.3, 2.5, 6.0), 18)
@@ -10457,9 +10475,11 @@ func _build_filter_aerator(parent: Node, anchor_x: float, flow_rate: float) -> v
 	var sz: float = -TANK_HALF_D * 0.82       # mount on the back wall
 	if not _is_inside_tank(anchor_x, sz, 0.4):
 		sz = -TANK_HALF_D * 0.3
-	var tube_color := Color8(40, 42, 50)
-	var trim := Color8(95, 95, 105)
-	var spout_color := Color8(60, 62, 70)
+	var gear := Color8(46, 48, 52)
+	var lily: bool = _cfg_node != null and bool(_cfg_node.get("lily_pipes"))
+	var tube_color: Color = Color(0.78, 0.86, 0.82, 0.28) if lily else gear
+	var trim: Color = tube_color
+	var spout_color: Color = tube_color
 	# Vertical tube: stack thin voxels from substrate to just above water.
 	var base_y: float = SUBSTRATE_DEPTH + 0.2
 	var top_y: float = WATER_HEIGHT + 0.3
@@ -10469,14 +10489,11 @@ func _build_filter_aerator(parent: Node, anchor_x: float, flow_rate: float) -> v
 		var y: float = lerpf(base_y, top_y, t)
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		bm.size = Vector3(0.32, 0.42, 0.32)
+		bm.size = Vector3(0.16, 0.42, 0.16) if lily else Vector3(0.32, 0.42, 0.32)
 		mi.mesh = bm
 	# Top + bottom voxels are accent colored.
 		var col: Color = trim if (i == 0 or i == n_seg - 1) else tube_color
-		if i == n_seg - 1:
-			col = Color(1.14, 1.12, 1.06)  # emissive cap — night burnthrough
-		mi.material_override = VoxelMat.make_emissive(col) if i == n_seg - 1 \
-			else VoxelMat.make(col)
+		mi.material_override = _gear_material(col, lily)
 		mi.position = Vector3(anchor_x, y, sz)
 		parent.add_child(mi)
 	# Power LED + emissive status strip on the housing (night burnthrough source).
@@ -10487,14 +10504,6 @@ func _build_filter_aerator(parent: Node, anchor_x: float, flow_rate: float) -> v
 	led.material_override = VoxelMat.make_emissive(Color(1.18, 1.05, 0.72))
 	led.position = Vector3(anchor_x + 0.22, top_y - 0.08, sz + 0.12)
 	parent.add_child(led)
-	for j in 3:
-		var strip := MeshInstance3D.new()
-		var sbm := BoxMesh.new()
-		sbm.size = Vector3(0.06, 0.04, 0.28)
-		strip.mesh = sbm
-		strip.material_override = VoxelMat.make_emissive(Color(1.12, 1.14, 1.08))
-		strip.position = Vector3(anchor_x, base_y + 0.35 + j * 0.55, sz + 0.18)
-		parent.add_child(strip)
 	# Intake strainer at the bottom - a wider voxel with little slots (just one
 	# bigger box for visual chunk; the "slots" come from the palette dither).
 	# REAL_TANK_FIDELITY #157 — intakes furred with algae / biofilm.
@@ -10527,6 +10536,7 @@ func _build_filter_aerator(parent: Node, anchor_x: float, flow_rate: float) -> v
 	# of the tank) on their way up. Sells "the intake is alive" even
 	# without any extra geometry around it.
 	_emit_filter_intake_stream(parent, intake.position)
+	_emit_filter_intake_motes(parent, intake.position)
 	# Horizontal spout near the top, sticking forward (toward +Z, away from
 	# the back wall). 3-4 voxels.
 	var spout_y: float = WATER_HEIGHT - 0.05
@@ -10546,9 +10556,10 @@ func _build_filter_aerator(parent: Node, anchor_x: float, flow_rate: float) -> v
 		"dir": Vector3(0.0, -0.3, 1.0), "intake": intake.position}
 	_emit_filter_outflow(parent, spout_end)
 	# Surface pop ripples downstream of the spout end.
-	_spawn_surface_pop_emitter(parent,
-		Vector3(spout_end.x, WATER_HEIGHT - 0.05, spout_end.z + 0.4),
-		1.6, 16)
+	for fan in [-0.35, 0.0, 0.35]:
+		_spawn_surface_pop_emitter(parent,
+			Vector3(spout_end.x + fan, WATER_HEIGHT - 0.05, spout_end.z + 0.28 + absf(fan)),
+			1.6, 10)
 
 
 # A thin trail of dark voxels representing an air line / silicone tube. Used
@@ -10651,6 +10662,121 @@ func _emit_rising_bubbles(parent: Node, base_pos: Vector3, extents: Vector3,
 # strainer and re-released as micro-bubbles." Distinct from the heavier
 # substrate gas_escape emitter, which originates lower down and uses
 # bigger bubbles.
+func _gear_material(col: Color, glassy: bool) -> Material:
+	if not glassy:
+		return VoxelMat.make(col)
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(col.r, col.g, col.b, 0.22)
+	return m
+
+
+func _emit_filter_intake_motes(parent: Node, intake_pos: Vector3) -> void:
+	var p := GPUParticles3D.new()
+	p.amount = 14
+	p.lifetime = 2.2
+	p.local_coords = false
+	p.position = intake_pos + Vector3(0.0, 0.85, 0.15)
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0.0, -1.0, -0.15)
+	pm.initial_velocity_min = 0.15
+	pm.initial_velocity_max = 0.32
+	pm.gravity = Vector3(0.0, -0.2, 0.0)
+	pm.spread = 18.0
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(0.45, 0.2, 0.28)
+	p.process_material = pm
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.04, 0.04, 0.04)
+	bm.material = VoxelMat.make(Color(0.62, 0.66, 0.6, 0.45))
+	p.draw_pass_1 = bm
+	parent.add_child(p)
+
+
+func _maybe_sponge_filter(parent: Node, at: Vector3) -> void:
+	if _cfg_node == null or not _cfg_node.has_method("current_tank_preset"):
+		return
+	var stock: Dictionary = _cfg_node.current_tank_preset().get("stocking", {})
+	if int(stock.get("shrimp", 0)) <= 0:
+		return
+	var sponge := MeshInstance3D.new()
+	sponge.name = "SpongeFilter"
+	sponge.mesh = VoxelMat.get_box(Vector3(0.42, 0.55, 0.42))
+	sponge.material_override = VoxelMat.make(Color8(78, 96, 62))
+	sponge.position = at
+	parent.add_child(sponge)
+
+
+func _add_thermometer(parent: Node3D, x: float, z: float) -> void:
+	var tube := MeshInstance3D.new()
+	tube.name = "Thermometer"
+	tube.mesh = VoxelMat.get_box(Vector3(0.06, 1.15, 0.06))
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glass.albedo_color = Color(0.75, 0.86, 0.9, 0.35)
+	tube.material_override = glass
+	var base_y: float = SUBSTRATE_DEPTH + 0.85
+	tube.position = Vector3(x, base_y, z)
+	parent.add_child(tube)
+	var fluid := MeshInstance3D.new()
+	fluid.name = "ThermoFluid"
+	fluid.mesh = VoxelMat.get_box(Vector3(0.025, 0.7, 0.025))
+	fluid.material_override = VoxelMat.make(Color8(196, 48, 42))
+	fluid.position = Vector3(x, base_y - 0.12, z)
+	fluid.set_meta("base_y", fluid.position.y)
+	parent.add_child(fluid)
+	_thermo_fluid = fluid
+
+
+func _add_co2_checker(parent: Node3D, x: float, z: float) -> void:
+	if _cfg_node == null or float(_cfg_node.get("co2_level")) < 0.05:
+		return
+	var co2: float = clampf(float(_cfg_node.get("co2_level")), 0.0, 1.0)
+	var body := MeshInstance3D.new()
+	body.name = "Co2Diffuser"
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glass.albedo_color = Color(0.8, 0.9, 0.92, 0.3)
+	body.mesh = VoxelMat.get_box(Vector3(0.16, 0.42, 0.16))
+	body.material_override = glass
+	body.position = Vector3(x, SUBSTRATE_DEPTH + 0.4, z)
+	parent.add_child(body)
+	var drop := MeshInstance3D.new()
+	drop.name = "DropChecker"
+	drop.mesh = VoxelMat.get_box(Vector3(0.12, 0.12, 0.12))
+	var drop_col: Color = Color8(72, 150, 78)
+	if co2 < 0.25:
+		drop_col = Color8(214, 186, 64)
+	elif co2 > 0.7:
+		drop_col = Color8(64, 110, 186)
+	drop.material_override = VoxelMat.make(drop_col)
+	drop.position = body.position + Vector3(0.0, 0.38, 0.0)
+	parent.add_child(drop)
+	var mist := GPUParticles3D.new()
+	mist.amount = 10
+	mist.lifetime = 1.6
+	mist.local_coords = false
+	mist.position = body.position + Vector3(0.0, 0.2, 0.0)
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 1, 0)
+	pm.initial_velocity_min = 0.05
+	pm.initial_velocity_max = 0.14
+	pm.gravity = Vector3.ZERO
+	pm.spread = 8.0
+	mist.process_material = pm
+	var bit := SphereMesh.new()
+	bit.radius = 0.02
+	bit.height = 0.04
+	bit.radial_segments = 4
+	bit.rings = 1
+	bit.material = VoxelMat.make_bubble(Color(0.9, 0.95, 0.9, 0.35))
+	mist.draw_pass_1 = bit
+	parent.add_child(mist)
+
+
 func _emit_filter_intake_stream(parent: Node, intake_pos: Vector3) -> void:
 	var p := GPUParticles3D.new()
 	p.amount = 22
@@ -10840,7 +10966,7 @@ func _build_heater() -> void:
 	# through. We approximate with two stacked voxel boxes (outer dark,
 	# inner red) since transparency in the voxel shader is heavy.
 	var rod_h: float = 1.8
-	var outer_mat: ShaderMaterial = VoxelMat.make(Color8(20, 20, 26))
+	var outer_mat: ShaderMaterial = VoxelMat.make(Color8(46, 48, 52))
 	# #157 — lower half biofilmed / grimy.
 	var grimy_mat: ShaderMaterial = VoxelMat.make(Color8(48, 62, 42))
 	var rod := MeshInstance3D.new()
@@ -10869,9 +10995,12 @@ func _build_heater() -> void:
 	# #155 — indicator LED on the top of the heater.
 	var led := MeshInstance3D.new()
 	led.mesh = VoxelMat.get_box(Vector3(0.08, 0.08, 0.08))
-	led.material_override = VoxelMat.make_emissive(Color(0.35, 1.0, 0.45))
+	led.material_override = VoxelMat.make_emissive(Color(1.0, 0.42, 0.12))
 	led.position = Vector3(heater_x, heater_base_y + rod_h + 0.16, heater_z)
 	c.add_child(led)
+	_heater_led = led
+	_add_thermometer(c, heater_x - 0.55, heater_z)
+	_add_co2_checker(c, heater_x - 1.1, heater_z)
 	# Cable up the back glass and off-frame (#155 / #161).
 	var cable_mat := VoxelMat.make(Color8(28, 28, 32))
 	for i in 8:

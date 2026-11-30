@@ -194,16 +194,16 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 
 ### 10.5 Equipment
 
-- [ ] **0941 [P1 S] Equipment is tidy.** `_build_filter_aerator` and `_build_heater` use a consistent dark-grey palette with one small coloured accent (indicator light).
-- [ ] **0942 [P2 S] Heater light.** A small orange light when heating.
-- [ ] **0943 [P2 S] Filter intake.** `_emit_filter_intake_stream` pulls nearby motes toward it visibly.
-- [ ] **0944 [P2 S] Outflow ripple.** `_emit_filter_outflow` makes a steady surface ripple fan.
-- [ ] **0945 [P2 S] Lily pipes.** A glass inflow/outflow option for planted tanks, nearly invisible.
-- [ ] **0946 [P2 S] Hide equipment in photos.** `_apply_equipment_in_frame` has a photo-mode option to hide gear.
-- [ ] **0947 [P3 S] Airstone.** A small stone with fine bubbles; a wooden diffuser option with finer mist.
-- [ ] **0948 [P3 S] CO2 diffuser.** A small glass diffuser with a mist stream and a drop checker that changes colour.
-- [ ] **0949 [P3 S] Thermometer.** A slim glass thermometer on the side pane with a readable level.
-- [ ] **0950 [P3 S] Sponge filter.** A sponge filter option for shrimp tanks, with shrimp grazing on it.
+- [x] **0941 [P1 S] Equipment is tidy.** `_build_filter_aerator` and `_build_heater` use a consistent dark-grey palette with one small coloured accent (indicator light).
+- [x] **0942 [P2 S] Heater light.** A small orange light when heating.
+- [x] **0943 [P2 S] Filter intake.** `_emit_filter_intake_stream` pulls nearby motes toward it visibly.
+- [x] **0944 [P2 S] Outflow ripple.** `_emit_filter_outflow` makes a steady surface ripple fan.
+- [x] **0945 [P2 S] Lily pipes.** A glass inflow/outflow option for planted tanks, nearly invisible.
+- [x] **0946 [P2 S] Hide equipment in photos.** `_apply_equipment_in_frame` has a photo-mode option to hide gear.
+- [x] **0947 [P3 S] Airstone.** A small stone with fine bubbles; a wooden diffuser option with finer mist.
+- [x] **0948 [P3 S] CO2 diffuser.** A small glass diffuser with a mist stream and a drop checker that changes colour.
+- [x] **0949 [P3 S] Thermometer.** A slim glass thermometer on the side pane with a readable level.
+- [x] **0950 [P3 S] Sponge filter.** A sponge filter option for shrimp tanks, with shrimp grazing on it.
 
 ### 10.6 Rooms
 

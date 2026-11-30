@@ -3120,6 +3120,8 @@ func current_tank_preset() -> Dictionary:
 #                with bubbles trickling up + a horizontal spout that disturbs
 #                the surface. Medium rate but ADDS visible water flow.
 var aeration_type: String = "disk"
+# Pale glass inflow and outflow instead of the dark canister pipes.
+var lily_pipes: bool = false
 var aeration_strength: float = 0.6      # 0..1, scales injection rate
 var aeration_x_frac: float = 0.0        # -1..1, lateral position in tank
 # Smart-air solenoid (#30): optional O2 controller that pulses the air pump
@@ -3577,6 +3579,7 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("substrate", "type", substrate_type)
 	cfg.set_value("substrate", "rebuild_terrain", rebuild_terrain_on_load)
 	cfg.set_value("aeration", "type", aeration_type)
+	cfg.set_value("aeration", "lily_pipes", lily_pipes)
 	cfg.set_value("aeration", "strength", aeration_strength)
 	cfg.set_value("aeration", "x_frac", aeration_x_frac)
 	cfg.set_value("aeration", "smart_air", smart_air_enabled)
@@ -3959,6 +3962,7 @@ func load_from_disk() -> void:
 	substrate_type = cfg.get_value("substrate", "type", substrate_type)
 	rebuild_terrain_on_load = cfg.get_value("substrate", "rebuild_terrain", rebuild_terrain_on_load)
 	aeration_type = cfg.get_value("aeration", "type", aeration_type)
+	lily_pipes = bool(cfg.get_value("aeration", "lily_pipes", lily_pipes))
 	smart_air_enabled = cfg.get_value("aeration", "smart_air", smart_air_enabled)
 	aeration_strength = cfg.get_value("aeration", "strength", aeration_strength)
 	aeration_x_frac = cfg.get_value("aeration", "x_frac", aeration_x_frac)
