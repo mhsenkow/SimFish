@@ -407,6 +407,8 @@ static var _melt_wave_headline_unix: int = 0
 
 # ---- Pearling particles ----
 var _pearling_particles: GPUParticles3D = null
+var _pearl_hold_left: float = 0.0
+var _pearl_sfx_cd: float = 0.0
 var _pearling_active: bool = false
 var _pearling_eligible: bool = false
 var _pearling_opacity: float = 0.18
@@ -1184,13 +1186,28 @@ func _visual_youth_scale() -> float:
 
 
 func _release_brush_bubbles() -> void:
-	if not _pearling_eligible:
-		return
-	if _pearling_particles == null:
-		_setup_pearling()
-	if _pearling_particles != null:
-		_pearling_particles.restart()
-		_pearling_particles.emitting = true
+	var burst := GPUParticles3D.new()
+	burst.amount = 4
+	burst.lifetime = 0.8
+	burst.one_shot = true
+	burst.position = Vector3(0, _get_stem_top(), 0)
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 1, 0)
+	pm.initial_velocity_min = 0.2
+	pm.initial_velocity_max = 0.55
+	pm.gravity = Vector3(0, 0.4, 0)
+	pm.spread = 30.0
+	burst.process_material = pm
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.015
+	mesh.height = 0.03
+	mesh.radial_segments = 4
+	mesh.rings = 1
+	mesh.material = VoxelMat.make_bubble(Color(0.95, 0.98, 1.0, 0.45))
+	burst.draw_pass_1 = mesh
+	add_child(burst)
+	burst.emitting = true
+	get_tree().create_timer(1.0).timeout.connect(burst.queue_free)
 
 
 func _spawn_growth_sparkle() -> void:
@@ -4699,6 +4716,11 @@ func _tick_pearling(dt: float) -> void:
 		return
 	var o2: float = float(sim_driver.get("dissolved_o2"))
 	var daylight: float = _photosynthetic_exposure(sim_driver, 1.0)
+	if daylight < 0.22:
+		if _pearling_particles != null:
+			_pearling_particles.emitting = false
+		_pearling_active = false
+		return
 	# Pearl when: O2 super-saturated + bright light + plant healthy + tall
 	# enough that you'd actually see the bubble stream. CO2-met plants
 	# get a multiplicative boost so a dosed tank reads dramatically — the
@@ -4729,10 +4751,45 @@ func _tick_pearling(dt: float) -> void:
 			return
 		if not _pearling_active:
 			_pearling_active = true
-			_pearling_particles.emitting = true
+			_pearling_particles.emitting = false
+			_pearl_hold_left = randf_range(1.0, 3.0)
+			var dot := MeshInstance3D.new()
+			dot.name = "PearlHold"
+			var pearl_mesh := SphereMesh.new()
+			pearl_mesh.radius = 0.012
+			pearl_mesh.height = 0.024
+			pearl_mesh.radial_segments = 4
+			pearl_mesh.rings = 1
+			pearl_mesh.material = VoxelMat.make_bubble(Color(1.1, 1.15, 1.05, 0.7), 1.3)
+			dot.mesh = pearl_mesh
+			dot.position = Vector3(0, _get_stem_top(), 0)
+			add_child(dot)
+			get_tree().create_timer(_pearl_hold_left).timeout.connect(func() -> void:
+				if is_instance_valid(dot):
+					dot.queue_free()
+				if is_instance_valid(_pearling_particles):
+					_pearling_particles.emitting = true
+			)
+		var form: String = String(leaf_form)
+		var many: bool = form == "ribbon" or form == "needle" or form == "downy"
+		var broad: bool = form == "paddle" or form == "spade"
 		var amount_ratio: float = clampf(
 			(0.12 + pearl_factor * 0.55) * _pearling_strength * global_damp,
 			0.06, 0.62)
+		if many:
+			amount_ratio = minf(0.85, amount_ratio * 1.8)
+		elif broad:
+			amount_ratio = maxf(0.04, amount_ratio * 0.45)
+		if form == "carpet" or form == "downy":
+			if daylight > 0.65:
+				amount_ratio = maxf(amount_ratio, 0.4)
+		var host: Node = sim_driver.get_parent()
+		if host != null and host.get("_visuals") != null and host._visuals.screenshot_boost_active():
+			amount_ratio = minf(0.9, amount_ratio * 1.6)
+		_pearl_sfx_cd = maxf(0.0, _pearl_sfx_cd - 0.1)
+		if _pearl_sfx_cd <= 0.0 and host != null and host.get("_visuals") != null:
+			_pearl_sfx_cd = 1.4
+			host._visuals.play_pearl_tick(global_position)
 		_pearling_particles.set("amount_ratio", amount_ratio)
 		# Bubble size ladder — micro specks at low O₂, larger pass-2 bubbles when
 		# pearling hard (style-guide 1px → 2×2 → 3×3 tiers after quantize).

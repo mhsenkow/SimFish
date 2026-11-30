@@ -39,6 +39,8 @@ var _gas_escape_t: float = 0.0
 var _rain_t: float = 0.0
 var _sparkle_t: float = 0.0
 var _screenshot_boost_t: float = 0.0
+var _pearl_tick_cd: float = 0.0
+var _air_pulse: float = 0.0
 var _seasonal_hue: float = 0.0
 var _active_ripples: int = 0
 const MAX_RIPPLES: int = 24
@@ -115,6 +117,8 @@ func tick(dt: float, ambient_due: bool) -> void:
 	_update_bubble_tints()
 	_maybe_gas_escape(sdt)
 	_maybe_filter_cavitation(sdt)
+	_pulse_airstone(sdt)
+	_pearl_tick_cd = maxf(0.0, _pearl_tick_cd - sdt)
 	_maybe_rain_on_glass(sdt)
 	_maybe_glass_sparkle(sdt)
 	_update_god_ray_occlusion()
@@ -132,6 +136,18 @@ func begin_screenshot_boost(duration: float = 3.0) -> void:
 
 func screenshot_boost_active() -> bool:
 	return _screenshot_boost_t > 0.0
+
+
+func play_pearl_tick(pos: Vector3) -> void:
+	if _pearl_tick_cd > 0.0:
+		return
+	_pearl_tick_cd = 0.35
+	var audio: Node = get_node_or_null("/root/Audio")
+	if audio != null and audio.has_method("play_bubble_sfx"):
+		var pan: float = 0.0
+		if _world != null:
+			pan = clampf(pos.x / maxf(float(_world.TANK_HALF_W), 0.1), -1.0, 1.0)
+		audio.play_bubble_sfx(0.08, pan)
 
 
 func seasonal_palette_shift() -> float:
@@ -767,6 +783,22 @@ func _maybe_gas_escape(sdt: float) -> void:
 	_gas_escape_particles.emitting = true
 	_gas_escape_particles.restart()
 	get_tree().create_timer(0.4).timeout.connect(_stop_gas_escape)
+
+
+func _pulse_airstone(dt: float) -> void:
+	if _world == null:
+		return
+	var gear: Variant = _world.get("_flow_equipment")
+	if not (gear is Dictionary) or String((gear as Dictionary).get("kind", "")) != "disk":
+		return
+	_air_pulse += dt
+	var on: bool = fmod(_air_pulse, 1.15) < 0.38
+	var air := _world.get_node_or_null("Aeration")
+	if air == null:
+		return
+	for child in air.get_children():
+		if child is GPUParticles3D:
+			(child as GPUParticles3D).speed_scale = 1.0 if on else 0.0
 
 
 func _maybe_filter_cavitation(sdt: float) -> void:

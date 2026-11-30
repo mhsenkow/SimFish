@@ -9118,6 +9118,29 @@ func claim_pearling_emitter(plant: Node3D) -> GPUParticles3D:
 			if e.get_parent() != plant:
 				e.reparent(plant)
 			return e
+	var cam := get_viewport().get_camera_3d()
+	var plant_d: float = plant.global_position.distance_squared_to(cam.global_position) if cam != null else 0.0
+	var farthest: GPUParticles3D = null
+	var farthest_d: float = plant_d
+	for e in _pearling_pool:
+		var owner_v: Variant = _pearling_owner_of(e)
+		if not (owner_v is Node3D):
+			continue
+		var pool_owner_node := owner_v as Node3D
+		var d: float = pool_owner_node.global_position.distance_squared_to(cam.global_position) if cam != null else 0.0
+		if d > farthest_d:
+			farthest_d = d
+			farthest = e
+	if farthest != null:
+		var old: Variant = _pearling_owner_of(farthest)
+		if old is Node3D and (old as Node3D).has_method("release_pearling_emitter"):
+			pass
+		farthest.emitting = false
+		farthest.set_meta(&"pearling_owner", plant)
+		farthest.visible = true
+		if farthest.get_parent() != plant:
+			farthest.reparent(plant)
+		return farthest
 	return null
 
 
@@ -9942,9 +9965,9 @@ func _make_bubble_process_material(direction: Vector3, vel_min: float, vel_max: 
 
 func _bubble_turbulence_curve() -> CurveTexture:
 	var infl := Curve.new()
-	infl.add_point(Vector2(0.0, 0.25))
-	infl.add_point(Vector2(0.45, 0.85))
-	infl.add_point(Vector2(1.0, 0.35))
+	infl.add_point(Vector2(0.0, 0.08))
+	infl.add_point(Vector2(0.5, 1.0))
+	infl.add_point(Vector2(1.0, 0.1))
 	var tex := CurveTexture.new()
 	tex.curve = infl
 	return tex
@@ -10585,6 +10608,28 @@ func _spawn_surface_pop_emitter(parent: Node, pos: Vector3, bubble_lifetime: flo
 	rm.material = VoxelMat.make_surface_ripple(Color(0.92, 0.97, 1.0, 0.62))
 	ring.draw_pass_1 = rm
 	parent.add_child(ring)
+	var drops := GPUParticles3D.new()
+	drops.amount = 3
+	drops.lifetime = 0.45
+	drops.one_shot = false
+	drops.explosiveness = 0.85
+	drops.position = pos
+	drops.local_coords = false
+	var drop_pm := ParticleProcessMaterial.new()
+	drop_pm.direction = Vector3(0, 1, 0)
+	drop_pm.spread = 28.0
+	drop_pm.initial_velocity_min = 0.35
+	drop_pm.initial_velocity_max = 0.7
+	drop_pm.gravity = Vector3(0, -1.6, 0)
+	drops.process_material = drop_pm
+	var drop_mesh := SphereMesh.new()
+	drop_mesh.radius = 0.015
+	drop_mesh.height = 0.03
+	drop_mesh.radial_segments = 4
+	drop_mesh.rings = 1
+	drop_mesh.material = VoxelMat.make_bubble(Color(0.94, 0.98, 1.0, 0.5))
+	drops.draw_pass_1 = drop_mesh
+	parent.add_child(drops)
 
 
 # Add a single mineral spot at a random spot near the waterline on a

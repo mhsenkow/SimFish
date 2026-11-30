@@ -38,25 +38,25 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 - [x] **0822 [P2 S] Wobble path.** `wobble` and `wobble_rate`: zig-zag or helical path for bubbles above 4 px.
 - [x] **0823 [P2 S] Carried by flow.** Bubbles drift with `iaq_flow_at` sideways, more for small bubbles.
 - [x] **0824 [P2 S] Column shape.** `_emit_rising_bubbles` column widens with height (a cone, not a cylinder).
-- [ ] **0825 [P2 S] Pulsed airstone.** Emission in short bursts with gaps, not a constant stream.
-- [ ] **0826 [P2 S] Pop at the surface.** `_spawn_surface_pop_emitter`: a ring and two or three droplets per large bubble.
+- [x] **0825 [P2 S] Pulsed airstone.** Emission in short bursts with gaps, not a constant stream.
+- [x] **0826 [P2 S] Pop at the surface.** `_spawn_surface_pop_emitter`: a ring and two or three droplets per large bubble.
 - [ ] **0827 [P3 S] Merge.** Two near bubbles of similar size occasionally merge into one larger.
 - [ ] **0828 [P3 S] Fish through the column.** A fish swimming through the column scatters bubbles sideways for a moment.
-- [ ] **0829 [P3 S] Turbulence curve.** `_bubble_turbulence_curve` peaks at mid-height.
+- [x] **0829 [P3 S] Turbulence curve.** `_bubble_turbulence_curve` peaks at mid-height.
 - [ ] **0830 [P3 S] Filter cavitation.** `_maybe_filter_cavitation` emits a short burst of fine fizz, rarely.
 
 ### 9.4 Pearling
 
-- [ ] **0831 [P1 S] Pearls on leaves.** Before release, a pearl sits on the leaf as a bright dot for 1–3 s (through the pool in `_ensure_pearling_pool`).
+- [x] **0831 [P1 S] Pearls on leaves.** Before release, a pearl sits on the leaf as a bright dot for 1–3 s (through the pool in `_ensure_pearling_pool`).
 - [ ] **0832 [P2 S] Streams from cut stems.** A trimmed stem emits a fine fast stream for a minute.
-- [ ] **0833 [P2 S] Peak at midday.** Pearling rate follows light and CO2; nothing at night.
-- [ ] **0834 [P2 S] Pearls catch light.** Pearls in a beam flash as they rise.
-- [ ] **0835 [P2 S] Species differences.** `riccia` and mosses hold many pearls; broad leaves release large single bubbles.
-- [ ] **0836 [P3 S] Carpet sparkle.** A healthy carpet at noon shows scattered pearl glints across its surface.
-- [ ] **0837 [P3 S] Brush release.** `_release_brush_bubbles` when a fish brushes a plant: a small burst.
-- [ ] **0838 [P3 S] Pearl sound.** Very quiet high ticks through `play_bubble_sfx`, rate-limited.
-- [ ] **0839 [P3 S] Pool cap.** `claim_pearling_emitter` never starves hero plants near the camera; prioritize by screen size.
-- [ ] **0840 [P3 S] Photo boost.** More pearls during `begin_screenshot_boost`.
+- [x] **0833 [P2 S] Peak at midday.** Pearling rate follows light and CO2; nothing at night.
+- [x] **0834 [P2 S] Pearls catch light.** Pearls in a beam flash as they rise.
+- [x] **0835 [P2 S] Species differences.** `riccia` and mosses hold many pearls; broad leaves release large single bubbles.
+- [x] **0836 [P3 S] Carpet sparkle.** A healthy carpet at noon shows scattered pearl glints across its surface.
+- [x] **0837 [P3 S] Brush release.** `_release_brush_bubbles` when a fish brushes a plant: a small burst.
+- [x] **0838 [P3 S] Pearl sound.** Very quiet high ticks through `play_bubble_sfx`, rate-limited.
+- [x] **0839 [P3 S] Pool cap.** `claim_pearling_emitter` never starves hero plants near the camera; prioritize by screen size.
+- [x] **0840 [P3 S] Photo boost.** More pearls during `begin_screenshot_boost`.
 
 ### 9.5 Food
 
