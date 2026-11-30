@@ -67,5 +67,5 @@ void fragment() {
 	float speck = step(0.93, value_noise(FRAGCOORD.xy * 0.7));
 	blue = mix(blue, sheet, speck * night);
 
-	COLOR = vec4(mix(src, blue, strength), 1.0);
+	COLOR = vec4(apply_cvd(mix(src, blue, strength)), 1.0);
 }

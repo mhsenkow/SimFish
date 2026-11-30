@@ -65,7 +65,7 @@ Rules, format and guards: [README.md](README.md).
 - [ ] **0043 [P2 S] Look bundles.** `RenderLook.BUNDLES`, e.g. `watercolor_morning` = watercolor + lighting preset `sunny` + film stock `dawn`. One click applies all three.
 - [ ] **0044 [P2 S] Film stocks stay separate.** `TankConfig.apply_film_stock` writes material grade only. Capture each of the six stocks under `watercolor` and record any that fail in the registry.
 - [ ] **0045 [P2 S] Duotone under looks.** `duotone_mode` applies only when `palette_policy != "free"`. The Color tab says why it is disabled.
-- [ ] **0046 [P2 S] Colour-blind remap under looks.** For `free` looks, pass a `cvd_matrix` uniform built from the same data as `AestheticsRuntime.remap_palette_hexes`, applied to the whole frame.
+- [x] **0046 [P2 S] Colour-blind remap under looks.** For `free` looks, pass a `cvd_matrix` uniform built from the same data as `AestheticsRuntime.remap_palette_hexes`, applied to the whole frame.
 - [ ] **0047 [P3 S] Photo mode has its own look.** Add `photo_look` (default: live look), so a player can frame in pixel and shoot in watercolor.
 - [x] **0048 [P3 S] First launch stays pixel.** `AestheticsRuntime.apply_first_launch_defaults` sets `render_look = "pixel"` explicitly.
 - [ ] **0049 [P3 S] Menu thumbnails record their look.** `tank_menu.gd` stores the look id beside each card thumbnail and regenerates a stale one.

@@ -90,5 +90,5 @@ void fragment() {
 	float far_sat = (far_mx - far_mn) / max(far_mx, 0.001);
 	chalk = mix(chalk, mix(paper, far, 0.45), far_sat * dust * (1.0 - cover) * 0.55);
 
-	COLOR = vec4(mix(src, chalk, strength), 1.0);
+	COLOR = vec4(apply_cvd(mix(src, chalk, strength)), 1.0);
 }

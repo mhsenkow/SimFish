@@ -2161,6 +2161,14 @@ func _bind_look_pass(look_id: String, tier: int) -> void:
 	if _post_display.material != mat:
 		_post_display.material = mat
 		_last_written_palette_tint = Vector3(-999.0, -999.0, -999.0)
+	var cb_cfg := _cfg()
+	var cb_mode: String = "none"
+	if cb_cfg != null:
+		cb_mode = String(cb_cfg.get("colorblind_palette"))
+	var cvd: Array = AestheticsRuntime.cvd_rows(cb_mode)
+	_set_post_uniform(mat, &"cvd_row0", cvd[0])
+	_set_post_uniform(mat, &"cvd_row1", cvd[1])
+	_set_post_uniform(mat, &"cvd_row2", cvd[2])
 
 
 func _apply_look_filter(look_id: String) -> void:

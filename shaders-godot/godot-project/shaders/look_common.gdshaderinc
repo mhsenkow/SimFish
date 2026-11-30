@@ -1,6 +1,15 @@
-// Shared helpers for look passes (BEAUTY_2000 #0023). No uniforms.
+// Shared helpers for look passes (BEAUTY_2000 #0023).
 // Include once per shader. Do not include from palette_quantize — that
 // shader has its own luma_of and must stay byte-stable.
+// cvd rows default to identity, so a look is unchanged until a colour-blind mode is chosen.
+
+uniform vec3 cvd_row0 = vec3(1.0, 0.0, 0.0);
+uniform vec3 cvd_row1 = vec3(0.0, 1.0, 0.0);
+uniform vec3 cvd_row2 = vec3(0.0, 0.0, 1.0);
+
+vec3 apply_cvd(vec3 c) {
+	return vec3(dot(cvd_row0, c), dot(cvd_row1, c), dot(cvd_row2, c));
+}
 
 float luma_of(vec3 c) {
 	return dot(c, vec3(0.299, 0.587, 0.114));

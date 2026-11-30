@@ -67,5 +67,5 @@ void fragment() {
 	vec3 rose = mix(vec3(0.55, 0.12, 0.16), vec3(0.06, 0.05, 0.05), rose_lead);
 	painted = mix(painted, rose, smoothstep(0.4, 0.48, rad) * step(0.5, rose_window));
 
-	COLOR = vec4(mix(src, painted, strength), 1.0);
+	COLOR = vec4(apply_cvd(mix(src, painted, strength)), 1.0);
 }

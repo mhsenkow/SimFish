@@ -92,5 +92,5 @@ void fragment() {
 	float rim = smoothstep(0.12, 0.0, min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y)));
 	plate = mix(plate, plate * vec3(1.08, 0.98, 0.82), rim * paper_age);
 
-	COLOR = vec4(mix(src, plate, strength), 1.0);
+	COLOR = vec4(apply_cvd(mix(src, plate, strength)), 1.0);
 }

@@ -222,7 +222,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 - [x] **1961 [P1 S] Reduced motion audit.** List every new animated effect and confirm each checks `AccessibilityRuntime.reduced_motion_enabled()` or `motion_scale()`. Checked in plant place, the title card, toast motion, panel open, coachmarks, sound cues, adopt swim, and the credits roll.
 - [x] **1962 [P1 S] Photosensitivity audit.** No effect changes mean frame luma by more than a set amount within 100 ms without player action. The shutter flash is the player's own action and peaks at 42% white. Moment rings honour `avoid_flashes`.
-- [ ] **1963 [P2 S] Colour-blind remaps under each look.** From 0046 and 0493.
+- [x] **1963 [P2 S] Colour-blind remaps under each look.** From 0046 and 0493.
 - [ ] **1964 [P2 S] Contrast.** From 1709.
 - [ ] **1965 [P2 S] Font scale.** From 1717.
 - [x] **1966 [P2 S] Sound alternatives.** Every sound cue with meaning has a visual twin.

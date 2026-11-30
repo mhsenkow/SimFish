@@ -264,6 +264,30 @@ static func ambient_breath(t: float, calm: float = 1.0) -> float:
 
 
 # Remap accent slots for color-vision variants while keeping the 48-index layout.
+static func cvd_rows(mode: String) -> Array:
+	match mode:
+		"protan":
+			return [
+				Vector3(0.152, 1.053, -0.205),
+				Vector3(0.115, 0.786, 0.099),
+				Vector3(-0.004, -0.048, 1.052),
+			]
+		"deutan":
+			return [
+				Vector3(0.367, 0.861, -0.228),
+				Vector3(0.280, 0.673, 0.047),
+				Vector3(-0.012, 0.043, 0.969),
+			]
+		"tritan":
+			return [
+				Vector3(1.256, -0.077, -0.179),
+				Vector3(-0.078, 0.931, 0.148),
+				Vector3(0.005, 0.691, 0.304),
+			]
+		_:
+			return [Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)]
+
+
 static func remap_palette_hexes(hexes: Array, mode: String) -> Array:
 	if mode == "none" or mode.is_empty():
 		return hexes

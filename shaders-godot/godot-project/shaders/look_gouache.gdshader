@@ -81,5 +81,5 @@ void fragment() {
 	painted = mix(painted, vec3(0.93, 0.88, 0.78), smoothstep(0.045, 0.0, margin) * deckle);
 
 	painted = mix(raw, painted, strength);
-	COLOR = vec4(painted, 1.0);
+	COLOR = vec4(apply_cvd(painted), 1.0);
 }

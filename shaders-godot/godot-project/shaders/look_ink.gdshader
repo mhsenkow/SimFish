@@ -87,5 +87,5 @@ void fragment() {
 	painted = mix(painted, mix(night_paper, night_ink, ink_amt), night);
 
 	painted = mix(src, painted, strength);
-	COLOR = vec4(painted, 1.0);
+	COLOR = vec4(apply_cvd(painted), 1.0);
 }

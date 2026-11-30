@@ -37,5 +37,5 @@ void fragment() {
 	vec3 col = paper * exp(-density * pigment_load);
 	float lift = smoothstep(reserve_white - 0.05, reserve_white + 0.02, luma_of(src));
 	col = mix(col, paper, lift);
-	COLOR = vec4(max(col, vec3(0.0)), 1.0);
+	COLOR = vec4(apply_cvd(max(col, vec3(0.0))), 1.0);
 }

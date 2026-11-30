@@ -83,5 +83,5 @@ void fragment() {
 	float wide = luma_of(texture(TEXTURE, UV + px * 8.0).rgb);
 	cel += vec3(0.045) * smoothstep(0.55, 0.88, wide) * (1.0 - line);
 
-	COLOR = vec4(mix(src, cel, strength), 1.0);
+	COLOR = vec4(apply_cvd(mix(src, cel, strength)), 1.0);
 }

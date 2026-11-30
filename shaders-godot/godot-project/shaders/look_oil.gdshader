@@ -66,5 +66,5 @@ void fragment() {
 	float gloss = smoothstep(0.32, 0.48, UV.y) * (1.0 - smoothstep(0.55, 0.72, UV.y));
 	blur += vec3(0.04) * gloss * photo_marks;
 
-	COLOR = vec4(mix(src, blur, strength), 1.0);
+	COLOR = vec4(apply_cvd(mix(src, blur, strength)), 1.0);
 }

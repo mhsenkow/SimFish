@@ -281,5 +281,5 @@ void fragment() {
 	if (line_debug > 0.5) {
 		col = vec3(line_a);
 	}
-	COLOR = vec4(max(col, vec3(0.0)), 1.0);
+	COLOR = vec4(apply_cvd(max(col, vec3(0.0))), 1.0);
 }

@@ -72,5 +72,5 @@ void fragment() {
 	float paper = value_noise(FRAGCOORD.xy * 0.08);
 	painted = mix(painted, vec3(0.14, 0.08, 0.04) * (0.65 + paper * 0.35), frame);
 
-	COLOR = vec4(mix(src, painted, strength), 1.0);
+	COLOR = vec4(apply_cvd(mix(src, painted, strength)), 1.0);
 }
