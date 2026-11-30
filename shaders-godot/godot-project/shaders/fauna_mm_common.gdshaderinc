@@ -216,6 +216,7 @@ void fragment() {
 	// opaque (no alpha sorting or extra passes), but avoid treating delicate
 	// membranes as shiny body scales. Body voxels with alpha 1 stay identical.
 	float membrane = 1.0 - smoothstep(0.78, 0.98, v_tissue_density);
+	float sheen_keep = v_inst_custom.b >= 0.8 ? 0.3 : 1.0;
 	float tissue_light = mix(0.76, 0.94, abs(dot(n_ws, v_ws)));
 	vec3 col = v_inst_color * mix(f, tissue_light, membrane);
 	float shadow_k = clamp(1.0 - f, 0.0, 1.0);
@@ -235,7 +236,7 @@ void fragment() {
 	col = apply_category_palette_tint(col, iaq_palette_fauna,
 		palette_hue_shift, palette_saturation, palette_warmth, palette_value);
 	col = apply_vibrancy(col, mix(color_vibrancy, 1.0, membrane)
-		+ v_inst_custom.b * 0.32);
+		+ fract(v_inst_custom.b) * 0.32);
 	// Far fish take on the water, but their light and dark stay apart so a
 	// school still reads as a band. A slow wave and a rare glint cross it.
 	float view_d = length(CAMERA_POSITION_WORLD - v_world_pos);
@@ -316,9 +317,9 @@ void fragment() {
 		vec3 vdir = normalize(VIEW);
 		float spec = fauna_scale_catch(dot(n, normalize(vdir + vec3(0.25, 0.55, 0.18))));
 		float band_m = fres_m;
-		col += mix(col, vec3(1.0, 0.95, 0.84), 0.18) * spec * 0.24 * metallic_strength
+		col += mix(col, vec3(1.0, 0.95, 0.84), 0.18) * spec * 0.24 * metallic_strength * sheen_keep
 			* FAUNA_CATCH_OPACITY;
-		col = mix(col, col * vec3(1.12, 1.10, 1.06), band_m * metallic_strength * 0.35);
+		col = mix(col, col * vec3(1.12, 1.10, 1.06), band_m * metallic_strength * sheen_keep * 0.35);
 	}
 	if (fauna_rim > 0.001) {
 		float view_edge = pow(1.0 - clamp(dot(n, normalize(VIEW)), 0.0, 1.0), 1.75);
@@ -351,7 +352,7 @@ void fragment() {
 		// Iridescent turn flash — metallic / iridophore species only.
 		// Non-metallic schoolers (cardinal tetras under Iwagumi sun) used to
 		// strobe every bank via this path even with belly/silver flash off.
-		float irid_f = max(irid_strength, v_inst_custom.a);
+		float irid_f = max(irid_strength, fract(v_inst_custom.a)) * sheen_keep;
 		float flank = 1.0 - smoothstep(0.55, 0.75, abs(n_ws.y));
 		if (metallic_strength > 0.001 && irid_f > 0.001 && flank > 0.001) {
 			vec3 half_sum = to_lamp + v_ws;
@@ -376,6 +377,12 @@ void fragment() {
 	float soft_peak = min(peak, 0.72) + 0.22 * excess / (excess + 0.22);
 	col *= soft_peak / max(peak, 0.0001);
 	col += biolum_glow;
+	if (iaq_moon_light.w > 0.2) {
+		float star_l = dot(col, vec3(0.299, 0.587, 0.114));
+		if (star_l > 0.88) {
+			col += vec3(0.1, 0.12, 0.16) * iaq_moon_light.w;
+		}
+	}
 	col = mix(col, apply_water_column_ws(col, v_world_pos, CAMERA_POSITION_WORLD),
 		FAUNA_WATER_MIX);
 	if (fluoro_amount > 0.001 && iaq_fluoro_gain > 0.001) {

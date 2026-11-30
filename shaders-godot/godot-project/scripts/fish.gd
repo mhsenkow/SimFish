@@ -628,6 +628,7 @@ var _asleep: bool = false
 var _eye_shine_t: float = 0.0
 var _column_scatter_t: float = 0.0
 var _eye_shine_on: bool = false
+var _sick_sheen: bool = false
 var _dreaming: bool = false
 var _dream_note_logged: bool = false
 var _sleep_nook: Vector3 = Vector3.ZERO
@@ -4552,6 +4553,8 @@ func _push_fauna_inst_custom() -> void:
 	var cr: float = clampf(_fauna_inst_custom.r, 0.0, 0.72)
 	var cg: float = clampf(_fauna_inst_custom.g, 0.0, 0.68)
 	var cb: float = clampf(_fauna_inst_custom.b, 0.0, 0.42)
+	if _sick_sheen:
+		cb += 1.0
 	for child in _cached_meshes:
 		if not (child is VoxelBatch.Handle):
 			continue
@@ -4590,6 +4593,14 @@ func _push_wave_phase() -> void:
 # (voxel_fauna_mm.gdshader, INSTANCE_CUSTOM.a). The ripple used to run on
 # global TIME for every fish, including sleeping and dead ones. Quantised,
 # with hysteresis, so a fish only re-uploads its voxels when the level moves.
+func _tick_sick_sheen() -> void:
+	var sick: bool = energy < 0.35 or stress > 0.75
+	if sick == _sick_sheen:
+		return
+	_sick_sheen = sick
+	_push_fauna_inst_custom()
+
+
 func _tick_eye_shine(dt: float) -> void:
 	_eye_shine_t += dt
 	if _eye_shine_t < 0.45:
@@ -10001,6 +10012,7 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 
 	_update_motion_quiet()
 	_tick_eye_shine(dt)
+	_tick_sick_sheen()
 	_push_wave_phase()
 	_sanitize_posture_pivot(_bank_pivot)
 	_sanitize_posture_pivot(_tail_pivot)
@@ -11218,8 +11230,8 @@ func _paint_lateral_pattern(ptype: int, body: Node3D, v: float, seg_count: int,
 			# rebuilds the exact same scatter.
 			var h: int = _pattern_hash()
 			var dots: int = clampi(4 + int(round(dens * 8.0)), 4, 12)
-			var speck_mat = _make_mat(
-				(marking_color if _marking_color_set else accent_color).lightened(0.34))
+			var speck_col: Color = (marking_color if _marking_color_set else accent_color).lightened(0.34)
+			var speck_mat: Material = VoxelMat.make_emissive(speck_col)
 			for d in dots:
 				h = (h * 1103515245 + 12345) & 0x7FFFFFFF
 				# Span the same z range the other motifs use — segment centres

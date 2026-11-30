@@ -38,7 +38,7 @@ Judge at tank scale too (15–30 px long), not only in the portrait.
 - [x] **1016 [P2 S] Matte species.** Catfish and loaches have `metallic_strength` 0 and a soft velvet look (lower contrast).
 - [x] **1017 [P3 S] Wet sheen on top.** A faint specular line along the dorsal ridge under top light.
 - [x] **1018 [P3 S] Sheen at night.** Under moonlight, metallic fish show a cool edge only.
-- [ ] **1019 [P3 S] Scale loss when sick.** Low health dulls `metallic_strength` and `irid_strength` to 30%.
+- [x] **1019 [P3 S] Scale loss when sick.** Low health dulls `metallic_strength` and `irid_strength` to 30%.
 - [ ] **1020 [P3 S] Probe.** `dev/fish_flash_probe.tscn` after changes to sheen.
 
 ### 11.3 Pattern painting
@@ -51,7 +51,7 @@ Judge at tank scale too (15–30 px long), not only in the portrait.
 - [x] **1026 [P2 S] Ocelli.** Type 9 and `eye_spot` have a dark centre, a light ring and a mid-tone outer ring.
 - [x] **1027 [P2 S] Two patterns.** `pattern_type_b` with `pattern_blend`: the second pattern occupies the rear half or the fins, not a uniform overlay.
 - [x] **1028 [P2 S] Fins carry pattern.** `caudal_stripes` and `color_dot_count` extend onto tail and dorsal voxels.
-- [ ] **1029 [P3 S] Constellation.** Type 14 dots get a slight emissive lift at night.
+- [x] **1029 [P3 S] Constellation.** Type 14 dots get a slight emissive lift at night.
 - [ ] **1030 [P3 S] Pattern sheet.** Capture all 15 `pattern_type` values on one body shape for review.
 
 ### 11.4 Fins
