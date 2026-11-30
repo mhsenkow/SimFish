@@ -12,6 +12,7 @@ uniform float diffusion = 0.35;
 uniform float pigment_life = 14.0;
 uniform float wet_life = 5.0;
 uniform float flow_encode_scale = 2.0;
+uniform float settle = 0.035;
 uniform float clear_buf = 0.0;
 uniform int stamp_count = 0;
 uniform vec4 stamp_a[32];
@@ -37,6 +38,10 @@ void fragment() {
 	float turb = clamp(flow.b, 0.0, 1.0);
 	vec2 stir = pigment_curl(UV * 9.0 + vec2(TIME * 0.12, 0.0));
 	prev_uv = clamp(prev_uv - stir * turb * dt * 0.45, vec2(0.0), vec2(1.0));
+	vec4 here = texture(pigment_prev, UV);
+	float buoy = clamp(here.r - here.b, -1.0, 1.0);
+	prev_uv.y -= settle * dt * (1.0 - 2.0 * buoy);
+	prev_uv = clamp(prev_uv, vec2(0.0), vec2(1.0));
 	vec4 p = texture(pigment_prev, prev_uv);
 	vec2 px = vec2(1.0 / 256.0, 1.0 / 144.0);
 	vec4 blur = texture(pigment_prev, prev_uv) * 0.4;
@@ -52,7 +57,8 @@ void fragment() {
 		if (i >= stamp_count) {
 			continue;
 		}
-		vec2 suv = stamp_a[i].xy;
+		float rise = stamp_b[i].a;
+		vec2 suv = stamp_a[i].xy + vec2(0.0, -rise * settle * 8.0);
 		float rad = max(stamp_a[i].z, 0.001);
 		float strength = stamp_a[i].w;
 		float d = distance(UV, suv);
