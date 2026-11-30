@@ -189,6 +189,7 @@ func sync_snow_density(transmittance: float, mulm: float = 0.0, night: float = 0
 	var mature: float = clampf(mulm * 0.65 + murk * 0.35, 0.0, 1.0)
 	var count: float = lerpf(16.0, 130.0, mature)
 	count *= lerpf(1.0, 0.5, clampf(night, 0.0, 1.0))
+	count *= _snow_lod_scale()
 	_snow_particles.amount = int(count)
 	_snow_particles.emitting = _snow_particles.amount > 0
 	var slow: float = 0.4 if AccessibilityRuntime.reduced_motion_enabled() else 1.0
@@ -199,6 +200,17 @@ func sync_snow_density(transmittance: float, mulm: float = 0.0, night: float = 0
 		_snow_mote_mat.set_shader_parameter("night_glint", clampf(night, 0.0, 1.0))
 		_snow_mote_mat.set_shader_parameter("mote_color", _mote_color_for(preset))
 	_sync_near_motes()
+
+
+func _snow_lod_scale() -> float:
+	if _snow_particles == null or not is_inside_tree():
+		return 1.0
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return 1.0
+	if not cam.is_position_in_frustum(_snow_particles.global_position):
+		return 0.5
+	return 1.0
 
 
 func _mote_color_for(preset: String) -> Color:

@@ -108,7 +108,7 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 - [x] **0877 [P3 S] Snail trail.** `spawn_snail_slime` trails are faintly glossy and fade over minutes.
 - [x] **0878 [P3 S] Gas pockets.** `_maybe_gas_escape` from deep substrate: a single large bubble and a puff.
 - [x] **0879 [P3 S] Dust in light.** Dust clouds brighten in the beam.
-- [ ] **0880 [P3 S] Dust settles on leaves.** A faint dulling of leaves near a big disturbance for 10 s.
+- [x] **0880 [P3 S] Dust settles on leaves.** A faint dulling of leaves near a big disturbance for 10 s.
 
 ### 9.9 Magic
 
@@ -126,7 +126,7 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 ### 9.10 Budgets
 
 - [ ] **0891 [P1 S] Particle budget table.** Add each emitter's max count per tier to `docs/MOTION_BUDGET.md`.
-- [ ] **0892 [P2 S] Emitter LOD.** Emitters outside the camera frustum or behind dense planting halve their amount.
+- [x] **0892 [P2 S] Emitter LOD.** Emitters outside the camera frustum or behind dense planting halve their amount.
 - [x] **0893 [P2 S] Battery saver.** `_apply_battery_saver_visuals` halves ambient emitters.
 - [ ] **0894 [P2 S] Photo boost list.** Document which emitters `begin_screenshot_boost` raises.
 - [ ] **0895 [P2 S] Cost probe.** `dev/subsystem_cost_probe.tscn` before and after the section.

@@ -13887,6 +13887,22 @@ func spawn_surface_wake_ex(pos: Vector3, speed: float, yaw_rate: float, move_hea
 			spawn_burst_ripple(right, intensity * 0.42)
 
 
+func _settle_dust_on_leaves(pos: Vector3) -> void:
+	if sim == null:
+		return
+	var noted: int = 0
+	for plant in sim.plants:
+		if noted >= 3:
+			break
+		if plant == null or not is_instance_valid(plant) or not (plant is Node3D):
+			continue
+		if (plant as Node3D).global_position.distance_squared_to(pos) > 4.0:
+			continue
+		if plant.has_method("note_dust_settle"):
+			plant.call("note_dust_settle")
+			noted += 1
+
+
 func _kick_bristle_worms_near(pos: Vector3) -> void:
 	# Bristle worms live under wriggle_root (_build_bristle_worms), not under
 	# World itself; searching World's own children never found one, so a
@@ -13966,6 +13982,8 @@ func spawn_substrate_dust(pos: Vector3) -> void:
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_callback(mi.queue_free)
 	_kick_bristle_worms_near(pos)
+	if rise_h > 0.3:
+		_settle_dust_on_leaves(pos)
 
 
 func _spawn_plant_dust_ring(pos: Vector3) -> void:

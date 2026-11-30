@@ -5702,6 +5702,7 @@ func _tick_leaf_ecology(dt: float, substrate: SubstrateGrid, sim_v: Node) -> voi
 		_visual_tick_t = 0.25
 		_tick_nyctinasty(sim_v)
 		_tick_trim_scars(0.25)
+		_tick_leaf_dust(0.25)
 		_tick_dynamic_blush(sim_v)
 		_tick_leaf_hair_visuals()
 
@@ -7038,6 +7039,38 @@ func _place_trim_scar(at: Vector3) -> void:
 	var handle: VoxelBatch.Handle = _ensure_stem_batch().add(
 		Transform3D(Basis.from_scale(scar_size), at), Color(0.9, 0.86, 0.68))
 	_trim_scars.append({"handle": handle, "age": 0.0})
+
+
+var _dust_left: float = 0.0
+var _dust_on: bool = false
+
+
+func note_dust_settle() -> void:
+	_dust_left = 10.0
+	if _dust_on:
+		return
+	_dust_on = true
+	_set_leaf_dust(true)
+
+
+func _tick_leaf_dust(dt: float) -> void:
+	if _dust_left <= 0.0:
+		return
+	_dust_left = maxf(0.0, _dust_left - dt)
+	if _dust_left <= 0.0 and _dust_on:
+		_dust_on = false
+		_set_leaf_dust(false)
+
+
+func _set_leaf_dust(on: bool) -> void:
+	var n: int = 0
+	for h in voxels:
+		if n >= 10:
+			break
+		if h == null or not h.alive:
+			continue
+		h.set_color(h.base_color.darkened(0.16) if on else h.base_color)
+		n += 1
 
 
 func _tick_trim_scars(dt: float) -> void:
