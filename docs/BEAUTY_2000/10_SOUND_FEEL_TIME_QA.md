@@ -194,15 +194,15 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 20.5 The tank grows old
 
-- [ ] **1941 [P2 S] Patina over months.** Hardscape ageing (1551–1560), bed age (1523) and glass marks (0926) advance together from one `tank_age_days` value.
-- [ ] **1942 [P2 S] Mature light.** Older tanks gain slightly warmer water and more motes.
-- [ ] **1943 [P2 S] Overgrowth.** Unpruned tanks become jungles that still look good.
-- [ ] **1944 [P2 S] Reset shine.** A big clean visibly refreshes glass and water.
+- [x] **1941 [P2 S] Patina over months.** Hardscape ageing (1551–1560), bed age (1523) and glass marks (0926) advance together from one `tank_age_days` value.
+- [x] **1942 [P2 S] Mature light.** Older tanks gain slightly warmer water and more motes.
+- [x] **1943 [P2 S] Overgrowth.** Unpruned tanks become jungles that still look good.
+- [x] **1944 [P2 S] Reset shine.** A big clean visibly refreshes glass and water.
 - [ ] **1945 [P3 S] Then and now.** The album pairs first-week and current photos.
 - [ ] **1946 [P3 S] Generations.** Lineage colour traits persist (1068).
 - [ ] **1947 [P3 S] Memorial stone.** A small pebble can be placed for a named fish.
-- [ ] **1948 [P3 S] Old-tank badge.** A quiet mark on the shelf card after 100 days.
-- [ ] **1949 [P3 S] Away growth.** After time away, growth and patina have advanced plausibly.
+- [x] **1948 [P3 S] Old-tank badge.** A quiet mark on the shelf card after 100 days.
+- [x] **1949 [P3 S] Away growth.** After time away, growth and patina have advanced plausibly.
 - [ ] **1950 [P3 S] Soak.** `dev/temporal_soak.tscn` over 60 simulated days stays stable.
 
 ### 20.6 Performance guardrails

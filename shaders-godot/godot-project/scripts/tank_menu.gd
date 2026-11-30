@@ -413,6 +413,14 @@ func _make_card(entry: Dictionary) -> Control:
 	PanelTheme.as_serif(name_lbl, PanelTheme.SIZE_ITEM, true)
 	name_lbl.add_theme_color_override("font_color", PanelTheme.TITLE_FG)
 	title_row.add_child(name_lbl)
+	var lived: float = float(entry.get("tank_age_s", 0.0)) / 864.0
+	if lived >= 100.0:
+		var badge := Label.new()
+		badge.text = tr("kept")
+		badge.tooltip_text = tr("This tank has been kept for a hundred days.")
+		PanelTheme.as_serif_italic(badge, PanelTheme.SIZE_CAPTION)
+		badge.add_theme_color_override("font_color", Color(0.72, 0.62, 0.42, 0.9))
+		title_row.add_child(badge)
 
 	var name_edit := LineEdit.new()
 	name_edit.text = tank_name

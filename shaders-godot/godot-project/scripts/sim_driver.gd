@@ -1784,8 +1784,23 @@ func greet_known_fish() -> void:
 			f.set_meta("_greeting_glow", 3.2)
 
 
+func note_time_away(gap_s: int) -> void:
+	if gap_s < 3600:
+		return
+	var away_days: float = float(gap_s) / 86400.0
+	var add_s: float = minf(away_days * 0.5 * WaterChemistry.SIM_DAY_S, WaterChemistry.SIM_DAY_S * 14.0)
+	tank_age_s += add_s
+	var host: Node = get_parent()
+	if host != null and host.has_method("_push_hardscape_age"):
+		host._push_hardscape_age()
+
+
 func on_player_focus_in() -> void:
 	greet_known_fish()
+	var away_cfg := _cfg()
+	var away_last: int = int(away_cfg.last_quit_unix) if away_cfg != null else 0
+	var away_now: int = int(Time.get_unix_time_from_system())
+	note_time_away(away_now - away_last if away_last > 0 else 0)
 	if not _guardian_companion_enabled():
 		return
 	_ensure_guardian_arc()
@@ -2104,6 +2119,8 @@ func do_water_change(fraction: float = 0.35) -> void:
 		var host: Variant = scene.get("world")
 		if host != null and host.has_method("note_water_change"):
 			host.note_water_change()
+		if fraction >= 0.5 and host != null and host.has_method("note_deep_clean"):
+			host.note_deep_clean()
 	for ff in fish:
 		if is_instance_valid(ff):
 			note_keeper_care_for_fish(ff, "water_change")
@@ -2308,8 +2325,12 @@ func mint_id() -> String:
 	return s
 
 
-func sim_day() -> float:
+func tank_age_days() -> float:
 	return tank_age_s / WaterChemistry.SIM_DAY_S
+
+
+func sim_day() -> float:
+	return tank_age_days()
 
 
 func sim_day_label() -> String:

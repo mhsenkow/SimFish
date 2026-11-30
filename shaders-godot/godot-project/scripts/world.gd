@@ -907,6 +907,7 @@ func _process(dt: float) -> void:
 	if _ambient_due:
 		_note_room_tone(sim)
 		_tick_calendar_decor()
+		_settle_overgrowth()
 	if _ambient_due and _room_mug_steam != null and sim != null:
 		var morning: float = fposmod(float(sim.day_phase), 1.0)
 		_room_mug_steam.emitting = morning > 0.05 and morning < 0.28
@@ -993,7 +994,8 @@ func _process(dt: float) -> void:
 	# random wall. Capped so the glass doesn't fully crust over.
 	_mineral_progress_t -= sdt
 	if _mineral_progress_t <= 0.0:
-		_mineral_progress_t = randf_range(20.0, 40.0)
+		var aged: float = clampf(_hardscape_age_days() / 120.0, 0.0, 1.0)
+		_mineral_progress_t = lerpf(36.0, 14.0, aged)
 		_maybe_add_mineral_spot()
 	# Driftwood biofilm: rises over the first ~5 sim-minutes to ~0.65
 	# then very slowly decays as if grazed. We refresh the tints every
@@ -1178,6 +1180,11 @@ func _process(dt: float) -> void:
 			global_energy *= lerpf(0.82, 1.0, float(key["energy"]))
 			var season_now: Dictionary = WorldAtmosphere.seasonal_light_for(cfg2)
 			global_energy *= float(season_now.get("energy", 1.0))
+			var lived_days: float = _hardscape_age_days()
+			if lived_days > 30.0:
+				var mature: float = clampf((lived_days - 30.0) / 220.0, 0.0, 1.0)
+				beam_color = beam_color.lerp(Color(1.0, 0.9, 0.72), mature * 0.22)
+				global_energy *= lerpf(1.0, 0.94, mature)
 			beam_color = beam_color.lerp(Color(1.0, 0.9, 0.75), maxf(0.0, float(season_now.get("hue", 0.0))) * 1.5)
 			if float(season_now.get("hue", 0.0)) < 0.0:
 				beam_color = beam_color.lerp(Color(0.75, 0.84, 0.98), absf(float(season_now.get("hue", 0.0))) * 1.5)
@@ -1482,7 +1489,8 @@ func _process(dt: float) -> void:
 					sunset_w = float(_cached_lighting["sunset_hour"])
 				mat.set_shader_parameter("sunset_warmth", clampf(sunset_w, 0.0, 1.0))
 				var mulm_extra: float = clampf((float(_mulm_voxels.size()) - 40.0) / 80.0, 0.0, 1.0) * 0.16
-				mat.set_shader_parameter("dust_mote_density", clampf(dl * 0.22 + mulm_extra, 0.04, 0.42))
+				var mature_motes: float = clampf((_hardscape_age_days() - 30.0) / 220.0, 0.0, 1.0)
+				mat.set_shader_parameter("dust_mote_density", clampf(dl * 0.22 + mulm_extra + mature_motes * 0.08, 0.04, 0.5))
 				var streak_night := float(_cached_lighting.get("deep_night", 0.0))
 				var streak_lights := bool(_cached_lighting.get("tank_lights_on", true))
 				var streak_wave := WorldAtmosphere.surface_wave_speed(streak_lights, streak_night)
@@ -3713,8 +3721,8 @@ func rebuild_substrate_mesh() -> void:
 func _apply_substrate_fidelity_strata() -> void:
 	# REAL_TANK_FIDELITY §A — stratified soil/cap cross-section at the glass.
 	var age_01: float = 0.35
-	if sim != null and sim.get("tank_age_days") != null:
-		age_01 = clampf(float(sim.get("tank_age_days")) / 365.0, 0.0, 1.0)
+	if sim != null and sim.has_method("tank_age_days"):
+		age_01 = clampf(float(sim.tank_age_days()) / 365.0, 0.0, 1.0)
 	elif biofilm_progress > 0.01:
 		age_01 = clampf(biofilm_progress * 1.1, 0.15, 0.85)
 	var root_d: float = float(_active_substrate_profile.get("root_density", 0.0))
@@ -3729,6 +3737,8 @@ func _apply_substrate_fidelity_strata() -> void:
 			if s != null and String(s.get("shell_shape")) == "tower":
 				mts += 1
 		tunnel = clampf(tunnel + float(mts) * 0.04, 0.0, 1.0)
+	var lived: float = clampf(_hardscape_age_days() / 180.0, 0.0, 1.0)
+	age_01 = maxf(age_01, lived)
 	var params: Dictionary = TankFidelityRuntime.strata_from_profile(
 		_active_substrate_profile, 0.0, SUBSTRATE_DEPTH, WATER_HEIGHT, age_01)
 	params["root_density"] = root_d
@@ -4667,6 +4677,8 @@ func _hardscape_age_days() -> float:
 		return _patina_preview_days
 	if _scrub_hold > 0.0:
 		return 0.4
+	if sim != null and sim.has_method("tank_age_days"):
+		return float(sim.tank_age_days())
 	if sim != null and sim.get("tank_age_s") != null:
 		return float(sim.tank_age_s) / WaterChemistry.SIM_DAY_S
 	return 0.0
@@ -4680,6 +4692,28 @@ func preview_patina_days(days: float) -> void:
 func clear_patina_preview() -> void:
 	_patina_preview_days = -1.0
 	_push_hardscape_age()
+
+
+func _settle_overgrowth() -> void:
+	if has_meta("_overgrowth_settled") or plants_root == null:
+		return
+	var days: float = _hardscape_age_days()
+	if days < 40.0:
+		return
+	set_meta("_overgrowth_settled", true)
+	var extra: float = clampf((days - 40.0) / 200.0, 0.0, 0.12)
+	for p in plants_root.get_children():
+		if not is_instance_valid(p):
+			continue
+		if bool(p.get("trimmed")):
+			continue
+		p.scale = p.scale * (1.0 + extra)
+
+
+func note_deep_clean() -> void:
+	_clear_mineral_spots()
+	_water_fresh_t = maxf(_water_fresh_t, 40.0)
+	scrub_hardscape()
 
 
 func scrub_hardscape() -> void:
