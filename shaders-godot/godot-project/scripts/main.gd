@@ -2989,6 +2989,7 @@ func _process(dt: float) -> void:
 	else:
 		_process_mouse_input(dt)
 	_update_plant_hover_meter()
+	_tick_hover_name(dt)
 
 	# Follow-cam: smoothly track the followed creature. Use the
 	# frame-rate-independent lerp formula `1 - exp(-k*dt)` instead of the
@@ -12039,6 +12040,9 @@ var _plant_inspector: PanelContainer = null
 var _plant_inspector_body: Label = null
 var _plant_health_chips: Array[ColorRect] = []
 var _plant_hover: Plant = null
+var _hover_name: Label = null
+var _hover_name_id: int = 0
+var _hover_name_dwell: float = 0.0
 var _plant_hover_meter: Control = null
 var _plant_hover_bar: ProgressBar = null
 
@@ -12327,6 +12331,66 @@ func _update_plant_hover_meter() -> void:
 	_plant_hover_meter.position = screen + Vector2(-32.0, -18.0)
 	_plant_hover_meter.modulate.a = lerpf(_plant_hover_meter.modulate.a, 1.0, 0.18)
 	_plant_hover_meter.visible = true
+
+
+func _tick_hover_name(dt: float) -> void:
+	if _photo_framing or _aquascape.is_active or _is_touch_active():
+		_clear_hover_name()
+		return
+	var subject: Node = _pick_creature_at_click(get_viewport().get_mouse_position())
+	if subject == null and _plant_hover != null and is_instance_valid(_plant_hover):
+		subject = _plant_hover
+	var sid: int = 0 if subject == null else subject.get_instance_id()
+	if sid != _hover_name_id:
+		_hover_name_id = sid
+		_hover_name_dwell = 0.0
+		if _hover_name != null:
+			_hover_name.visible = false
+		return
+	if subject == null or not is_instance_valid(subject):
+		return
+	_hover_name_dwell += dt
+	if _hover_name_dwell < 0.4:
+		return
+	_ensure_hover_name()
+	_hover_name.text = _hover_caption(subject)
+	var anchor: Vector3 = subject.global_position if subject is Node3D else Vector3.ZERO
+	if subject is Plant:
+		anchor += Vector3(0, (subject as Plant).top_world_y() + 0.35, 0)
+	elif subject is Node3D:
+		anchor += Vector3(0, 0.35, 0)
+	if camera == null:
+		return
+	var screen: Vector2 = _subviewport_to_root_ui(camera.unproject_position(anchor))
+	_hover_name.position = screen + Vector2(10.0, -18.0)
+	_hover_name.visible = true
+
+
+func _clear_hover_name() -> void:
+	_hover_name_id = 0
+	_hover_name_dwell = 0.0
+	if _hover_name != null:
+		_hover_name.visible = false
+
+
+func _ensure_hover_name() -> void:
+	if _hover_name != null and is_instance_valid(_hover_name):
+		return
+	_hover_name = Label.new()
+	_hover_name.name = "HoverName"
+	_hover_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	PanelTheme.as_serif(_hover_name, PanelTheme.SIZE_CAPTION)
+	PanelTheme.paint_fg(_hover_name, "title")
+	_hover_name.add_theme_constant_override("outline_size", 3)
+	_hover_name.add_theme_color_override("font_outline_color", Color(0.62, 0.78, 0.92, 0.55))
+	add_child(_hover_name)
+
+
+func _hover_caption(node: Node) -> String:
+	if node is Plant:
+		var species_name: String = String(node.get("species_id")).replace("_", " ")
+		return species_name if species_name != "" else "Plant"
+	return _creature_display_name(node)
 
 
 var _water_popup: ChipPopup = null
