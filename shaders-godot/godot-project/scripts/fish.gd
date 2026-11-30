@@ -6569,6 +6569,10 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 			candidate._mate_id = String(id)
 			court_timer = 0.0
 			candidate.court_timer = 0.0
+			if sim != null and sim.has_method("_play_ambient_event"):
+				sim._play_ambient_event("courtship", 0.35, species, global_position)
+				if String(species).contains("gourami"):
+					sim._play_ambient_event("croak", 0.3, species, global_position)
 
 	# Tier 3.8: JUVENILE PLAY (fry only). Fry chase each other in short
 	# bursts — purely social motion, not foraging. Real fry do this

@@ -419,6 +419,7 @@ var _voices: Node = null
 var _talk_duck: float = 0.0        # 0 = bed at full, 1 = fully ducked
 var _talk_duck_t: float = 0.0      # seconds of conversation left to duck for
 const TALK_DUCK_DB: float = 3.5
+const VOICE_UNDER_MUSIC_DB: float = 6.0
 var _boot_fade: float = 0.0        # 0..1 over BOOT_FADE_S so launch never jumps in
 const BOOT_FADE_S: float = 4.0
 var _mind_valence: float = 0.0
@@ -1759,6 +1760,12 @@ func play_aquarium_event(event_name: String, intensity: float = -1.0, species: S
 			play_flow_sfx()
 		"story":
 			play_riser_sfx(intensity if intensity >= 0.0 else 0.65)
+		"courtship":
+			play_courtship_sfx(species)
+		"croak":
+			play_croak_sfx()
+		"rasp":
+			play_snail_rasp()
 		_:
 			play_rhodes(_scale_freq(4), 0.04, 0.55)
 
@@ -1784,20 +1791,46 @@ func _species_tone(species: String) -> Array:
 	return [off, oct, jitter]
 
 
+func _mouth_size(species: String) -> float:
+	var s: String = species.to_lower()
+	if s.contains("oscar") or s.contains("pleco") or s.contains("cichlid") or s.contains("gourami"):
+		return 0.85
+	if s.contains("loach") or s.contains("kuhli") or s.contains("tetra") or s.contains("guppy") or s.contains("rasbora"):
+		return 0.22
+	if s.contains("snail") or s.contains("shrimp"):
+		return 0.12
+	return 0.5
+
+
 func play_eat_sfx(intensity: float = 0.5, species: String = "") -> void:
 	var tone: Array = _species_tone(species)
+	var mouth: float = _mouth_size(species)
+	# A wide mouth sits lower and lasts longer. A tiny mouth is a short peck.
 	var freq: float = _scale_freq(4 + int(tone[0]), int(tone[1])) * float(tone[2])
+	freq *= lerpf(1.28, 0.7, mouth)
+	var dur: float = lerpf(0.16, 0.52, mouth)
+	var amp: float = 0.02 + intensity * 0.02
 	if _trance_bed_active():
-		play_bell_pluck(freq, 0.022 + intensity * 0.018, 0.22, _event_pan)
+		play_bell_pluck(freq, amp, dur, _event_pan)
 	else:
-		play_rhodes(freq, 0.038 + intensity * 0.028, 0.38, _event_pan)
+		play_rhodes(freq, amp + 0.01, dur, _event_pan)
+	if species.to_lower().contains("loach") or species.to_lower().contains("kuhli"):
+		play_bubble_sfx(0.82, _event_pan)
 	_event_pan = lerpf(_event_pan, 0.0, 0.35)
 
 
 func play_startle_sfx(intensity: float = 0.5) -> void:
-	var freq: float = _scale_freq(7) * lerpf(1.02, 1.08, intensity)
-	play_bell_pluck(freq, 0.03 + intensity * 0.02, 0.18, _event_pan)
-	play_bell_pluck(freq * 1.5, 0.018 + intensity * 0.012, 0.12, _event_pan)
+	# A soft breath of water, not a bell. The pitch falls through the burst.
+	if _bubble_bursts.size() < BUBBLE_MAX:
+		_bubble_bursts.append({
+			"phase": 0.0,
+			"pitch_hz": lerpf(520.0, 200.0, clampf(intensity, 0.0, 1.0)),
+			"env": 1.0,
+			"life": 0.08,
+			"amp": 0.004 + intensity * 0.003,
+			"pan": _event_pan,
+			"whoosh": true,
+		})
 	_event_pan = lerpf(_event_pan, 0.0, 0.35)
 
 
@@ -1893,28 +1926,40 @@ func play_birth_sfx(species: String = "") -> void:
 	var tone: Array = _species_tone(species)
 	var oct_shift: float = pow(2.0, float(tone[1]))
 	var freq_jit: float = float(tone[2])
-	if _trance_bed_active():
-		play_bell_pluck(_scale_freq(0 + int(tone[0])) * oct_shift * freq_jit, 0.055, 0.42)
-		play_bell_pluck(_scale_freq(4 + int(tone[0])) * oct_shift * freq_jit, 0.042, 0.36)
-		return
 	var scale := _get_current_scale()
 	var base_idx: int = (int(_smooth.get("fish", 0)) % 4) + int(tone[0])
 	for i in 3:
 		var note_idx: int = clampi([base_idx, base_idx + 2, base_idx + 4][i], 0, scale.size() - 1)
 		var f: float = scale[note_idx] * oct_shift * freq_jit
-		play_bell_pluck(f, 0.05, 0.55 + float(i) * 0.06)
+		play_bell_pluck(f, 0.04, 0.42 + float(i) * 0.08)
 
 
 func play_death_sfx(species: String = "") -> void:
 	var scale := _get_current_scale()
 	var tone: Array = _species_tone(species)
-	# Death always feels resolved — drop a deeper octave; bigger species → deeper.
+	# One low soft note. Bigger species sit deeper. Never a chord, never harsh.
 	var oct_shift: float = pow(2.0, float(tone[1])) * 0.5
-	var base_idx: int = (int(_smooth.get("plants", 0)) % 3) + int(tone[0])
-	for i in 3:
-		var note_idx: int = clampi([base_idx + 4, base_idx + 2, base_idx][i], 0, scale.size() - 1)
-		var f: float = scale[note_idx] * oct_shift * float(tone[2])
-		play_rhodes(f, 0.055, 0.75 + float(i) * 0.08)
+	var note_idx: int = clampi(int(tone[0]), 0, scale.size() - 1)
+	var f: float = scale[note_idx] * oct_shift * float(tone[2])
+	play_rhodes(f, 0.032, 1.15, 0.0)
+
+
+func play_courtship_sfx(species: String = "") -> void:
+	var scale := _get_current_scale()
+	var tone: Array = _species_tone(species)
+	var oct_shift: float = pow(2.0, float(tone[1]))
+	var call_i: int = clampi(int(tone[0]), 0, scale.size() - 1)
+	var answer_i: int = clampi(call_i + 2, 0, scale.size() - 1)
+	play_bell_pluck(scale[call_i] * oct_shift, 0.018, 0.42, -0.28)
+	play_bell_pluck(scale[answer_i] * oct_shift, 0.014, 0.5, 0.28)
+
+
+func play_croak_sfx() -> void:
+	play_bell_pluck(168.0, 0.016, 0.11, _event_pan)
+
+
+func play_snail_rasp() -> void:
+	play_bubble_sfx(0.06, _event_pan)
 
 
 func play_spawn_sfx(species: String = "") -> void:
@@ -2014,9 +2059,10 @@ func _trigger_pwm_bass(velocity: float = 1.0) -> void:
 func play_school_stab(intensity: float = 0.55) -> void:
 	if not _events_enabled():
 		return
-	play_supersaw(_scale_freq(0), 0.07 + intensity * 0.04, 0.45, true)
-	play_supersaw(_scale_freq(4), 0.06 + intensity * 0.035, 0.42, true)
-	play_supersaw(_scale_freq(7), 0.05 + intensity * 0.03, 0.38, true)
+	# A faint high shimmer when the school flashes, not a chord hit.
+	var amp: float = 0.01 + intensity * 0.008
+	play_bell_pluck(_scale_freq(7) * 2.0, amp, 0.16, _event_pan)
+	play_bell_pluck(_scale_freq(4) * 2.0, amp * 0.55, 0.12, _event_pan * 0.4)
 
 
 # DX-style bell pluck — high mod ratio + index, long decay. Sits perfectly in
@@ -2449,7 +2495,10 @@ func _mix_bubble_bursts() -> Vector2:
 		airy_lpf += (airy_raw - airy_lpf) * 0.42   # ~2.2 kHz one-pole: fizz, not hiss
 		b["lpf"] = airy_lpf
 		var airy: float = airy_lpf
-		var sample: float = (chirp * 0.16 + airy) * amp
+		var whoosh: bool = bool(b.get("whoosh", false))
+		if whoosh:
+			pitch_hz = maxf(70.0, pitch_hz * 0.99)
+		var sample: float = (airy * 4.0 if whoosh else chirp * 0.16 + airy) * amp
 		var pan_l: float = 1.0 - maxf(pan, 0.0) * 0.42
 		var pan_r: float = 1.0 + minf(pan, 0.0) * 0.42
 		out_l += sample * pan_l
@@ -3447,6 +3496,8 @@ func play_voice(kind: String, seed_v: int, length: int = 24, size01: float = 0.5
 	if _voices == null:
 		return false
 	var gain_db: float = _voice_gain_db()
+	if kind == "fish" and _player_synth != null and _player_synth.volume_db > -70.0:
+		gain_db = minf(gain_db, _player_synth.volume_db - VOICE_UNDER_MUSIC_DB)
 	if gain_db <= -60.0:
 		return false
 	var p: Dictionary = _TankVoiceAudio.voice_params(kind, seed_v, length, size01, bold01, variant, felt)

@@ -113,6 +113,7 @@ var _facing: Vector2 = Vector2.RIGHT        # smoothed direction the body points
 var _crawl_speed_smoothed: float = 0.0      # eased scalar speed (avoids pulse stutter)
 var _spacing_push: Vector3 = Vector3.ZERO   # soft overlap resolve, decayed per frame
 var _t_until_turn: float = 0.0
+var _rasp_cd: float = 1.6
 var _paused: bool = false
 # True when ANY fish is hovering close above us — even a non-predator fish.
 # Snails freeze entirely (no crawl, no breeding) until the fish moves on.
@@ -532,6 +533,15 @@ func _process(dt: float) -> void:
 		dt *= float(sim.time_scale)
 		if dt <= 0.0:
 			return
+		_rasp_cd = maxf(0.0, _rasp_cd - dt)
+		if _rasp_cd <= 0.0 and hunger > 0.25 and sim.has_method("_ambient_audio"):
+			_rasp_cd = 0.8
+			var rasp_audio: Node = sim._ambient_audio()
+			if rasp_audio != null and float(rasp_audio.get("_listen_underwater")) > 0.5 \
+					and rasp_audio.has_method("play_aquarium_event"):
+				_rasp_cd = 2.6
+				rasp_audio.set_event_world_pos(global_position)
+				rasp_audio.play_aquarium_event("rasp", 0.15, "snail")
 	if _lod_skip_frame(dt):
 		return
 	dt += _lod_carry

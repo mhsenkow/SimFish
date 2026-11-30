@@ -34,16 +34,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 19.3 Creature sounds
 
-- [ ] **1821 [P2 S] Eating.** `play_eat_sfx` varies by mouth size.
-- [ ] **1822 [P2 S] Startle.** `play_startle_sfx` is a quick soft whoosh, not an alarm.
-- [ ] **1823 [P2 S] School turn.** `play_school_stab` is a faint shimmer when a school flashes (1081).
-- [ ] **1824 [P2 S] Birth.** `play_birth_sfx`: a rising three-note figure.
-- [ ] **1825 [P2 S] Death.** `play_death_sfx`: a single low soft note; never harsh.
-- [ ] **1826 [P2 S] Courtship.** A quiet two-note call and answer.
-- [ ] **1827 [P3 S] Croaking gourami.** `sparkling_gourami` makes a tiny croak when displaying.
-- [ ] **1828 [P3 S] Loach clicks.** Loaches click when feeding.
-- [ ] **1829 [P3 S] Snail rasp.** Barely audible in macro.
-- [ ] **1830 [P3 S] Voices.** `play_fish_voice` stays under the music by a fixed margin.
+- [x] **1821 [P2 S] Eating.** `play_eat_sfx` varies by mouth size.
+- [x] **1822 [P2 S] Startle.** `play_startle_sfx` is a quick soft whoosh, not an alarm.
+- [x] **1823 [P2 S] School turn.** `play_school_stab` is a faint shimmer when a school flashes (1081).
+- [x] **1824 [P2 S] Birth.** `play_birth_sfx`: a rising three-note figure.
+- [x] **1825 [P2 S] Death.** `play_death_sfx`: a single low soft note; never harsh.
+- [x] **1826 [P2 S] Courtship.** A quiet two-note call and answer.
+- [x] **1827 [P3 S] Croaking gourami.** `sparkling_gourami` makes a tiny croak when displaying.
+- [x] **1828 [P3 S] Loach clicks.** Loaches click when feeding.
+- [x] **1829 [P3 S] Snail rasp.** Barely audible in macro.
+- [x] **1830 [P3 S] Voices.** `play_fish_voice` stays under the music by a fixed margin.
 
 ### 19.4 Room tone
 
