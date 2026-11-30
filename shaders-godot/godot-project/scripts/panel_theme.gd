@@ -1494,6 +1494,44 @@ static func make_spacer(height: int) -> Control:
 
 # ---- Form rows ---------------------------------------------------------------
 
+# Filled track in the primary colour, and a thumb big enough to grab on a phone.
+static func style_slider(s: HSlider) -> void:
+	var touch := is_touch_device()
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(BG.r, BG.g, BG.b, 0.9)
+	track.set_corner_radius_all(4)
+	track.content_margin_top = 8
+	track.content_margin_bottom = 8
+	s.add_theme_stylebox_override("slider", track)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = PRIMARY_BG
+	fill.set_corner_radius_all(4)
+	fill.content_margin_top = 8
+	fill.content_margin_bottom = 8
+	s.add_theme_stylebox_override("grabber_area", fill)
+	var fill_hi := fill.duplicate() as StyleBoxFlat
+	fill_hi.bg_color = PRIMARY_BG_HOVER
+	s.add_theme_stylebox_override("grabber_area_highlight", fill_hi)
+	var grab_px := 28 if touch else 16
+	var row_h := 40 if touch else 24
+	s.add_theme_constant_override("center_grabber", 1)
+	s.add_theme_icon_override("grabber", _slider_grab(grab_px, PRIMARY_BG))
+	s.add_theme_icon_override("grabber_highlight", _slider_grab(grab_px, PRIMARY_BG_HOVER))
+	s.custom_minimum_size = Vector2(0, row_h)
+
+
+static func _slider_grab(px: int, color: Color) -> ImageTexture:
+	var img := Image.create(px, px, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var radius := float(px) * 0.5 - 1.0
+	var mid := Vector2(float(px) * 0.5, float(px) * 0.5)
+	for y in px:
+		for x in px:
+			if mid.distance_to(Vector2(float(x) + 0.5, float(y) + 0.5)) <= radius:
+				img.set_pixel(x, y, color)
+	return ImageTexture.create_from_image(img)
+
+
 # Standard label + slider + value layout. The value_label is built by
 # the caller (so they can hold a reference for live updates) and is
 # right-aligned in a fixed-width column for tidy decimal alignment.
@@ -1517,9 +1555,7 @@ static func add_slider_row(parent: Node, label_text: String, min_val: float,
 	if tick_count > 0:
 		s.tick_count = tick_count
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# Bumped to 24px so a fingertip can actually grab the thumb on touch
-	# without the slider feeling like a hairline on tablets.
-	s.custom_minimum_size = Vector2(0, 24)
+	style_slider(s)
 	row.add_child(s)
 
 	value_label.custom_minimum_size = Vector2(value_label_width, 0)
