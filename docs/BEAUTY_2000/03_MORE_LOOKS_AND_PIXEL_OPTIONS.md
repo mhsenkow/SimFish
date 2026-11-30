@@ -205,8 +205,8 @@ The pixel look keeps its contract. These items give the player more ways to shap
 - [x] **0545 [P2 S] Hardscape outlines.** `hardscape_outline_strength`, default 0; gives stone a drawn look at 0.3.
 - [x] **0546 [P2 S] Outline thickness.** 1 or 2 internal px, chosen by `outline_px`.
 - [x] **0547 [P3 S] Drop shadow outline.** Offset the outline one pixel down-right for a sticker feel.
-- [ ] **0548 [P3 S] Glow outline at night.** Bioluminescent fish get a 1-px outline in their glow colour at night.
-- [ ] **0549 [P3 S] Outline fade with depth cue.** Reduce outline strength by the water weight around the subject (hazier means farther).
+- [x] **0548 [P3 S] Glow outline at night.** Bioluminescent fish get a 1-px outline in their glow colour at night.
+- [x] **0549 [P3 S] Outline fade with depth cue.** Reduce outline strength by the water weight around the subject (hazier means farther).
 - [x] **0550 [P3 S] Outline debug.** A debug toggle that shows only outlines.
 
 ### 6.6 Display emulation
@@ -224,10 +224,10 @@ The pixel look keeps its contract. These items give the player more ways to shap
 
 ### 6.7 Pixel lighting
 
-- [ ] **0561 [P2 S] Banded water depth.** `depth_fog_bands` and `depth_fog_band_count` exist in `water.gdshader`. Add a config field and a slider so the player chooses 0 (smooth, dithered) to 5 bands.
+- [x] **0561 [P2 S] Banded water depth.** `depth_fog_bands` and `depth_fog_band_count` exist in `water.gdshader`. Add a config field and a slider so the player chooses 0 (smooth, dithered) to 5 bands.
 - [ ] **0562 [P2 S] Pixel caustics.** Option to threshold caustics to on/off before quantize so they form crisp 1-px lines.
 - [ ] **0563 [P2 S] Sparkle pixels.** Single-pixel glints on wet surfaces, modelled on `AquariumVisuals._maybe_glass_sparkle`, limited to 1 px and 2 frames.
-- [ ] **0564 [P2 S] God-ray posterize.** `beam_posterize` exists on `god_ray.gdshader`; expose it as "Ray bands".
+- [x] **0564 [P2 S] God-ray posterize.** `beam_posterize` exists on `god_ray.gdshader`; expose it as "Ray bands".
 - [x] **0565 [P2 S] Night palette strength.** A slider scaling `palette_night_blend` so nights can be bluer or closer to day.
 - [ ] **0566 [P3 S] Selective glow amount.** `selective_glow_strength` exists; confirm it has a slider and add one if not.
 - [ ] **0567 [P3 S] Bloom threshold.** Same for `pp_bloom_threshold` and `pp_bloom_strength`.

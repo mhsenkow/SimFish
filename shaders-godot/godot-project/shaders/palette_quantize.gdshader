@@ -61,6 +61,9 @@ uniform float palette_bank_lock : hint_range(0.0, 1.0) = 1.0;
 // 0 = no edge outline. 1 = strong dark line on every silhouette.
 uniform float outline_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float outline_exterior : hint_range(0.0, 1.0) = 0.0;
+uniform float outline_haze : hint_range(0.0, 1.0) = 0.0;
+uniform float glow_outline : hint_range(0.0, 1.0) = 1.0;
+uniform float day_phase = 0.25;
 uniform float outline_color_mode : hint_range(0.0, 2.0) = 0.0;
 uniform float outline_selout : hint_range(0.0, 1.0) = 0.0;
 uniform float plant_outline_strength : hint_range(0.0, 1.0) = 0.0;
@@ -700,8 +703,9 @@ void fragment() {
 		if (outline_exterior > 0.5 && fauna_like > 0.5) {
 			interior = smoothstep(0.45, 0.75, east_sat);
 		}
-		float k_thin = outline_strength * edge_near * (1.0 - edge_far * 0.6) * subject_w * (1.0 - interior);
-		float k_thick = outline_strength * edge_near * edge_far * subject_w * (1.0 - interior);
+		float haze = 1.0 - water_like * outline_haze;
+		float k_thin = outline_strength * edge_near * (1.0 - edge_far * 0.6) * subject_w * (1.0 - interior) * haze;
+		float k_thick = outline_strength * edge_near * edge_far * subject_w * (1.0 - interior) * haze;
 		float caustic_false = smoothstep(0.04, 0.18, lvar) * (1.0 - smoothstep(0.14, 0.42, sat));
 		k_thin *= 1.0 - caustic_false * 0.78;
 		k_thick *= 1.0 - caustic_false * 0.78;
@@ -728,6 +732,17 @@ void fragment() {
 			result = mix(result, vec3(0.16, 0.12, 0.10), ink_amt2);
 		}
 	}
+	float night_k = 0.0;
+	if (day_phase < 0.18) {
+		night_k = (0.18 - day_phase) / 0.18;
+	}
+	if (day_phase > 0.78) {
+		night_k = (day_phase - 0.78) / 0.22;
+	}
+	float side_l = luma_of(texture(TEXTURE, UV + vec2(1.0 / max(internal_resolution.x, 1.0), 0.0)).rgb);
+	float glow_edge = fauna_like * smoothstep(0.55, 0.85, luma) * smoothstep(0.08, 0.22, abs(luma - side_l));
+	glow_edge *= clamp(night_k, 0.0, 1.0) * glow_outline;
+	result += vec3(0.45, 0.92, 0.62) * glow_edge;
 
 	// Creature ink — second outline pass on saturated subjects only. Keeps
 	// fish/plants readable when the glass + blue-noise watercolor is strong.

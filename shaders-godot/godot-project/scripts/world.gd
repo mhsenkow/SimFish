@@ -1041,6 +1041,13 @@ func _process(dt: float) -> void:
 		WorldAtmosphere.apply_water_preset_bias(_water_material_ref, _cfg_node, column)
 		WorldAtmosphere.apply_tank_depth_bias(_water_material_ref, _cfg_node)
 		_water_material_ref.set_shader_parameter("vessel_style", _vessel_style())
+		if _cfg_node != null:
+			var band_n: int = int(_cfg_node.get("depth_fog_band_count"))
+			if band_n <= 0:
+				_water_material_ref.set_shader_parameter("depth_fog_bands", 0.0)
+			else:
+				_water_material_ref.set_shader_parameter("depth_fog_bands", float(_cfg_node.get("depth_fog_bands")))
+				_water_material_ref.set_shader_parameter("depth_fog_band_count", maxi(band_n, 2))
 		_apply_water_clarity()
 		_apply_water_sparkle()
 		_apply_water_fresh()
@@ -1481,6 +1488,8 @@ func _process(dt: float) -> void:
 		for mat in _god_ray_materials:
 			if mat != null:
 				mat.set_shader_parameter("beam_color", ray_color)
+				if _cfg_node != null:
+					mat.set_shader_parameter("beam_posterize", float(_cfg_node.get("beam_posterize")))
 				mat.set_shader_parameter("falloff_exponent", exponent)
 				mat.set_shader_parameter("water_surface_y", WATER_HEIGHT)
 				var clear_ray: float = clampf(float(_cached_water_column.get("transmittance", 1.0)), 0.0, 1.0)

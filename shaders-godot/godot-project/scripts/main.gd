@@ -2498,6 +2498,10 @@ func _apply_render_config() -> void:
 		_set_post_uniform(sm, &"outline_color_mode", float(cfg.get("outline_color_mode")))
 		_set_post_uniform(sm, &"outline_selout", float(cfg.get("outline_selout")))
 		_set_post_uniform(sm, &"outline_exterior", float(cfg.get("outline_exterior")))
+		_set_post_uniform(sm, &"outline_haze", float(cfg.get("outline_haze")))
+		_set_post_uniform(sm, &"glow_outline", float(cfg.get("glow_outline")))
+		if _sim != null and _sim.get("day_phase") != null:
+			_set_post_uniform(sm, &"day_phase", fposmod(float(_sim.day_phase), 1.0))
 		_set_post_uniform(sm, &"plant_outline_strength", float(cfg.get("plant_outline_strength")))
 		_set_post_uniform(sm, &"hardscape_outline_strength", float(cfg.get("hardscape_outline_strength")))
 		_set_post_uniform(sm, &"outline_px", float(cfg.get("outline_px")))

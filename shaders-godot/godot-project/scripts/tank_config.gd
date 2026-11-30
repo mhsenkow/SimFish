@@ -144,6 +144,11 @@ var pixel_aspect: float = 1.0
 var outline_color_mode: float = 0.0
 var outline_selout: float = 0.0
 var outline_exterior: float = 0.0
+var outline_haze: float = 0.0
+var glow_outline: float = 1.0
+var depth_fog_bands: float = 0.75
+var depth_fog_band_count: float = 6.0
+var beam_posterize: float = 0.32
 var palette_limit: int = 0
 var plant_outline_strength: float = 0.0
 var hardscape_outline_strength: float = 0.0
@@ -3754,6 +3759,11 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "outline_color_mode", outline_color_mode)
 	cfg.set_value("render", "outline_selout", outline_selout)
 	cfg.set_value("render", "outline_exterior", outline_exterior)
+	cfg.set_value("render", "outline_haze", outline_haze)
+	cfg.set_value("render", "glow_outline", glow_outline)
+	cfg.set_value("render", "depth_fog_bands", depth_fog_bands)
+	cfg.set_value("render", "depth_fog_band_count", depth_fog_band_count)
+	cfg.set_value("render", "beam_posterize", beam_posterize)
 	cfg.set_value("render", "palette_limit", palette_limit)
 	cfg.set_value("render", "plant_outline_strength", plant_outline_strength)
 	cfg.set_value("render", "hardscape_outline_strength", hardscape_outline_strength)
@@ -4175,6 +4185,11 @@ func load_from_disk() -> void:
 	outline_color_mode = float(cfg.get_value("render", "outline_color_mode", outline_color_mode))
 	outline_selout = float(cfg.get_value("render", "outline_selout", outline_selout))
 	outline_exterior = float(cfg.get_value("render", "outline_exterior", outline_exterior))
+	outline_haze = float(cfg.get_value("render", "outline_haze", outline_haze))
+	glow_outline = float(cfg.get_value("render", "glow_outline", glow_outline))
+	depth_fog_bands = float(cfg.get_value("render", "depth_fog_bands", depth_fog_bands))
+	depth_fog_band_count = float(cfg.get_value("render", "depth_fog_band_count", depth_fog_band_count))
+	beam_posterize = float(cfg.get_value("render", "beam_posterize", beam_posterize))
 	palette_limit = int(cfg.get_value("render", "palette_limit", palette_limit))
 	plant_outline_strength = float(cfg.get_value("render", "plant_outline_strength", plant_outline_strength))
 	hardscape_outline_strength = float(cfg.get_value("render", "hardscape_outline_strength", hardscape_outline_strength))
@@ -4594,6 +4609,11 @@ func reset_to_defaults() -> void:
 	outline_color_mode = 0.0
 	outline_selout = 0.0
 	outline_exterior = 0.0
+	outline_haze = 0.0
+	glow_outline = 1.0
+	depth_fog_bands = 0.75
+	depth_fog_band_count = 6.0
+	beam_posterize = 0.32
 	palette_limit = 0
 	plant_outline_strength = 0.0
 	hardscape_outline_strength = 0.0
