@@ -17,8 +17,8 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0605 [P2 S] `peat`.** Deep amber with strong `tannin_depth_ramp`, for `blackwater_biotope`.
 - [x] **0606 [P2 S] `lagoon`.** Turquoise shallow, cobalt deep, for `reef` and `nano_reef`.
 - [x] **0607 [P2 S] `glacier`.** Pale cyan with raised `aerial_haze`, pairs with `hillstream_creek`.
-- [ ] **0608 [P3 S] Custom water colour.** Two colour pickers (shallow, deep) that write a `custom` preset.
-- [ ] **0609 [P3 S] Scenario defaults.** Each `TANK_PRESETS` entry names a water preset.
+- [x] **0608 [P3 S] Custom water colour.** Two colour pickers (shallow, deep) that write a `custom` preset.
+- [x] **0609 [P3 S] Scenario defaults.** Each `TANK_PRESETS` entry names a water preset.
 - [x] **0610 [P3 S] Preset smoke.** Every preset key resolves and every colour has luma between 0.05 and 0.95.
 
 ### 7.2 Depth and distance

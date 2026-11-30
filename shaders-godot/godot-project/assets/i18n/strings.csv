@@ -419,6 +419,8 @@ Depth bands,Depth bands
 Band count,Band count
 Ray bands,Ray bands
 Outside line only,Outside line only
+Shallow,Shallow
+Deep,Deep
 "Palette-quantized pixel art. The default look.","Palette-quantized pixel art. The default look."
 "Pigment on paper. Colour in the water follows the current.","Pigment on paper. Colour in the water follows the current."
 "Sumi ink on rice paper, with one vermilion accent. Fine type is harder to read.","Sumi ink on rice paper, with one vermilion accent. Fine type is harder to read."

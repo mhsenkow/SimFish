@@ -90,6 +90,8 @@ const MANIFEST: Dictionary = {
 	"phosphor_bloom": [TIER_ADVANCED, "render"],
 	"display_bezel": [TIER_ADVANCED, "render"],
 	"display_mode": [TIER_ADVANCED, "render"],
+	"water_shallow": [TIER_COMMON, "render"],
+	"water_deep": [TIER_COMMON, "render"],
 	"palette_limit": [TIER_ADVANCED, "render"],
 	"water_extinction": [TIER_COMMON, "water"],
 	"dither_region_aware": [TIER_ADVANCED, "render"],

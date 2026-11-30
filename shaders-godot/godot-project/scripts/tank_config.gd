@@ -117,6 +117,8 @@ var integer_upscale: bool = false
 # BEAUTY_2000 #0002–#0003. "pixel" is the shipped look. Unknown ids load as pixel.
 var render_look: String = "pixel"
 var water_preset: String = ""
+var water_shallow: Color = Color(0.55, 0.78, 0.82)
+var water_deep: Color = Color(0.10, 0.32, 0.48)
 var water_clarity_bias: float = 0.0
 var water_wave_scale: float = 1.0
 var water_sparkle_scale: float = 1.0
@@ -3745,6 +3747,8 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "integer_upscale", integer_upscale)
 	cfg.set_value("render", "look", render_look)
 	cfg.set_value("water", "preset", water_preset)
+	cfg.set_value("water", "custom_shallow", water_shallow)
+	cfg.set_value("water", "custom_deep", water_deep)
 	cfg.set_value("water", "clarity_bias", water_clarity_bias)
 	cfg.set_value("water", "wave_scale", water_wave_scale)
 	cfg.set_value("water", "sparkle_scale", water_sparkle_scale)
@@ -4184,6 +4188,8 @@ func load_from_disk() -> void:
 	integer_upscale = cfg.get_value("render", "integer_upscale", integer_upscale)
 	render_look = _RenderLook.resolve_id(String(cfg.get_value("render", "look", render_look)))
 	water_preset = String(cfg.get_value("water", "preset", water_preset))
+	water_shallow = cfg.get_value("water", "custom_shallow", water_shallow)
+	water_deep = cfg.get_value("water", "custom_deep", water_deep)
 	water_clarity_bias = float(cfg.get_value("water", "clarity_bias", water_clarity_bias))
 	water_wave_scale = float(cfg.get_value("water", "wave_scale", water_wave_scale))
 	water_sparkle_scale = float(cfg.get_value("water", "sparkle_scale", water_sparkle_scale))
@@ -4616,6 +4622,8 @@ func reset_to_defaults() -> void:
 	integer_upscale = false
 	render_look = "pixel"
 	water_preset = ""
+	water_shallow = Color(0.55, 0.78, 0.82)
+	water_deep = Color(0.10, 0.32, 0.48)
 	water_clarity_bias = 0.0
 	water_wave_scale = 1.0
 	water_sparkle_scale = 1.0

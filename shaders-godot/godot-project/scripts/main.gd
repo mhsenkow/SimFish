@@ -12656,6 +12656,18 @@ func _ensure_light_panel() -> void:
 		chip_btn.pressed.connect(_on_water_preset.bind(String(preset_id)))
 		chip.add_child(chip_btn)
 		water_row.add_child(chip)
+	var shallow_pick := ColorPickerButton.new()
+	shallow_pick.text = tr("Shallow")
+	shallow_pick.custom_minimum_size = Vector2(88, 28)
+	shallow_pick.color = cfg_water_color("water_shallow")
+	shallow_pick.color_changed.connect(_on_custom_water.bind("water_shallow"))
+	water_row.add_child(shallow_pick)
+	var deep_pick := ColorPickerButton.new()
+	deep_pick.text = tr("Deep")
+	deep_pick.custom_minimum_size = Vector2(72, 28)
+	deep_pick.color = cfg_water_color("water_deep")
+	deep_pick.color_changed.connect(_on_custom_water.bind("water_deep"))
+	water_row.add_child(deep_pick)
 
 	_light_clarity_value = Label.new()
 	_light_clarity_slider = PanelTheme.add_slider_row(
@@ -13859,6 +13871,25 @@ func _on_water_sparkle_changed(v: float) -> void:
 	var cfg := _cfg()
 	if cfg != null:
 		cfg.set("water_sparkle_scale", v)
+
+
+func cfg_water_color(key: String) -> Color:
+	var cfg := _cfg()
+	if cfg == null:
+		return Color(0.55, 0.78, 0.82)
+	var got: Variant = cfg.get(key)
+	if got is Color:
+		return got
+	return Color(0.55, 0.78, 0.82)
+
+
+func _on_custom_water(color: Color, key: String) -> void:
+	var cfg := _cfg()
+	if cfg == null:
+		return
+	cfg.set(key, color)
+	cfg.set("water_preset", "custom")
+	_apply_render_config()
 
 
 func _on_water_preset(id: String) -> void:

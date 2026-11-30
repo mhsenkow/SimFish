@@ -417,10 +417,41 @@ static func surface_wave_speed(lights_on: bool, deep_night: float) -> float:
 	return speed
 
 
+static func water_for_scenario(preset_id: String) -> String:
+	var id: String = preset_id.to_lower()
+	if id.contains("black") or id.contains("peat") or id.contains("tannin"):
+		return "peat"
+	if id.contains("reef") or id.contains("lagoon") or id.contains("salt") or id.contains("marine"):
+		return "lagoon"
+	if id.contains("hill") or id.contains("creek") or id.contains("stream") or id.contains("glacier"):
+		return "glacier"
+	if id.contains("iwagumi") or id.contains("stone"):
+		return "spring"
+	if id.contains("moon"):
+		return "moonpool"
+	if id.contains("tea"):
+		return "tea"
+	return "emerald"
+
+
 static func water_preset(cfg: Node) -> Dictionary:
 	if cfg == null:
 		return {}
 	var id := str(cfg.get("water_preset"))
+	if id == "custom":
+		var shallow: Color = cfg.get("water_shallow")
+		var deep: Color = cfg.get("water_deep")
+		return {
+			"label": "Custom",
+			"swatch": shallow,
+			"shallow_color": shallow,
+			"deep_color": deep,
+			"tint_strength": 0.12,
+			"depth_absorption": 0.28,
+			"aerial_haze": 0.18,
+			"turbidity_haze": 0.06,
+			"tannin_depth_ramp": 0.0,
+		}
 	if id.is_empty() or not WATER_PRESETS.has(id):
 		return {}
 	return WATER_PRESETS[id]

@@ -2328,6 +2328,9 @@ func _update_preset_desc() -> void:
 func _commit_staged_stocking() -> void:
 	TankConfig.tank_preset = _pending_preset
 	TankConfig.substrate_type = _pending_substrate
+	var suggested: String = WorldAtmosphere.water_for_scenario(_pending_preset)
+	if suggested != "" and TankConfig.water_preset != "custom":
+		TankConfig.water_preset = suggested
 
 
 func _revert_staged_stocking() -> void:
