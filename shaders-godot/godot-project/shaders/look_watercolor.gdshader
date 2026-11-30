@@ -1,0 +1,120 @@
+// Watercolor look pass (BEAUTY_2000 #0101–#0171).
+// Runs on PostDisplay at internal resolution. Paper grain is the finish pass.
+// Worst-case taps: Kuwahara radius 4 is 4 * 25 samples. Lite look stays under 12.
+
+shader_type canvas_item;
+render_mode unshaded;
+
+#include "res://shaders/look_common.gdshaderinc"
+#include "res://shaders/region_classify.gdshaderinc"
+#include "res://shaders/health_grade.gdshaderinc"
+
+uniform vec2 internal_resolution = vec2(512.0, 288.0);
+uniform vec3 palette_tint = vec3(1.0);
+uniform float health_grade : hint_range(0.0, 1.0) = 1.0;
+uniform float seasonal_warmth : hint_range(-0.15, 0.15) = 0.0;
+uniform float look_time = 0.0;
+uniform float tint_water_keep : hint_range(0.0, 1.0) = 0.6;
+uniform vec3 paper_tint = vec3(0.965, 0.945, 0.905);
+uniform float pigment_load : hint_range(0.6, 1.4) = 1.0;
+uniform float wash_radius : hint_range(1.0, 4.0) = 2.0;
+uniform float wet_edge : hint_range(0.0, 1.5) = 0.65;
+uniform float granulation : hint_range(0.0, 0.6) = 0.18;
+uniform float reserve_white : hint_range(0.7, 0.98) = 0.86;
+uniform float paper_strength : hint_range(0.0, 0.2) = 0.06;
+uniform sampler2D pigment_tex : filter_linear, repeat_disable;
+uniform float pigment_gain : hint_range(0.0, 2.0) = 0.0;
+
+void fragment() {
+	vec3 src = texture(TEXTURE, UV).rgb;
+	float tw_cool = clamp(((src.g + src.b) * 0.5 - src.r) / 0.08, 0.0, 1.0);
+	vec3 tint_eff = mix(palette_tint, vec3(luma_of(palette_tint)), tw_cool * tint_water_keep);
+	src *= tint_eff;
+	src = mix(src, src * vec3(1.06, 1.0, 0.94), max(seasonal_warmth, 0.0));
+	src = mix(src, src * vec3(0.94, 0.98, 1.06), max(-seasonal_warmth, 0.0));
+	src = apply_health_grade(src, health_grade);
+
+	vec2 px = 1.0 / max(internal_resolution, vec2(1.0));
+	float luma = luma_of(src);
+	float maxc = max(max(src.r, src.g), src.b);
+	float minc = min(min(src.r, src.g), src.b);
+	float sat = (maxc - minc) / max(maxc, 0.001);
+	float water_like;
+	float glass_like;
+	float plant_like;
+	float fauna_like;
+	float room_like;
+	region_weights(src, luma, sat, water_like, glass_like, plant_like, fauna_like, room_like);
+
+	float radius = wash_radius;
+	radius *= mix(1.0, 1.5, clamp(max(water_like, room_like), 0.0, 1.0));
+	radius *= mix(1.0, 0.6, clamp(fauna_like, 0.0, 1.0));
+	// TEXTURE is only legal inside fragment(), so the Kuwahara stays here.
+	int r = int(clamp(radius, 1.0, 4.0));
+	vec3 density = vec3(0.0);
+	float best_var = 1e9;
+	for (int q = 0; q < 4; q++) {
+		int x_sign = q < 2 ? 1 : -1;
+		int y_sign = (q == 0 || q == 2) ? 1 : -1;
+		vec3 sum_c = vec3(0.0);
+		float sum_l = 0.0;
+		float sum_l2 = 0.0;
+		float n = 0.0;
+		for (int y = 0; y <= 4; y++) {
+			if (y > r) {
+				continue;
+			}
+			for (int x = 0; x <= 4; x++) {
+				if (x > r) {
+					continue;
+				}
+				vec2 off = vec2(float(x * x_sign), float(y * y_sign)) * px;
+				vec3 rgb = texture(TEXTURE, UV + off).rgb;
+				vec3 dens = -log(max(rgb, vec3(0.02)));
+				float l = luma_of(dens);
+				sum_c += dens;
+				sum_l += l;
+				sum_l2 += l * l;
+				n += 1.0;
+			}
+		}
+		vec3 mean = sum_c / max(n, 1.0);
+		float mean_l = sum_l / max(n, 1.0);
+		float variance = max(sum_l2 / max(n, 1.0) - mean_l * mean_l, 0.0);
+		if (variance < best_var) {
+			best_var = variance;
+			density = mean;
+		}
+	}
+
+	if (pigment_gain > 0.001) {
+		vec3 pig = texture(pigment_tex, UV).rgb;
+		density += pig * pigment_gain * clamp(water_like, 0.0, 1.0);
+	}
+
+	float tl = luma_of(texture(TEXTURE, UV + vec2(-px.x, -px.y)).rgb);
+	float tc = luma_of(texture(TEXTURE, UV + vec2(0.0, -px.y)).rgb);
+	float tr = luma_of(texture(TEXTURE, UV + vec2(px.x, -px.y)).rgb);
+	float ml = luma_of(texture(TEXTURE, UV + vec2(-px.x, 0.0)).rgb);
+	float mr = luma_of(texture(TEXTURE, UV + vec2(px.x, 0.0)).rgb);
+	float bl = luma_of(texture(TEXTURE, UV + vec2(-px.x, px.y)).rgb);
+	float bc = luma_of(texture(TEXTURE, UV + vec2(0.0, px.y)).rgb);
+	float br = luma_of(texture(TEXTURE, UV + vec2(px.x, px.y)).rgb);
+	float edge = length(vec2(-tl - 2.0 * ml - bl + tr + 2.0 * mr + br, -tl - 2.0 * tc - tr + bl + 2.0 * bc + br));
+	float centre_l = luma_of(texture(TEXTURE, UV).rgb);
+	vec3 blur_rgb = texture(TEXTURE, UV).rgb * 0.4;
+	blur_rgb += texture(TEXTURE, UV + vec2(px.x, 0.0)).rgb * 0.15;
+	blur_rgb += texture(TEXTURE, UV + vec2(-px.x, 0.0)).rgb * 0.15;
+	blur_rgb += texture(TEXTURE, UV + vec2(0.0, px.y)).rgb * 0.15;
+	blur_rgb += texture(TEXTURE, UV + vec2(0.0, -px.y)).rgb * 0.15;
+	float neigh_l = luma_of(blur_rgb);
+	float denser_side = smoothstep(0.0, 0.04, neigh_l - centre_l);
+	density += vec3(wet_edge * edge * denser_side);
+
+	vec3 paper = paper_tint;
+	paper = mix(paper, paper * vec3(1.04, 1.0, 0.94), max(seasonal_warmth, 0.0));
+	vec3 col = paper * exp(-density * pigment_load);
+	float lift = smoothstep(reserve_white - 0.05, reserve_white + 0.02, luma_of(src));
+	col = mix(col, paper, lift);
+	COLOR = vec4(max(col, vec3(0.0)), 1.0);
+}

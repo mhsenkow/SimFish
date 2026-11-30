@@ -2167,6 +2167,7 @@ var _spawn_depth_target_y: float = INF
 var _brake_pose: float = 0.0
 var _station_keep: float = 0.0
 var _surface_wake_t: float = 0.0
+var _pigment_stamp_t: float = 0.0
 var _biolum_wake_t: float = 0.0
 var _silver_flash: float = 0.0
 var _turn_lean: float = 0.0
@@ -8491,6 +8492,11 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 			if is_finite(slip_ok) and slip_ok > 0.0:
 				global_position += right * signf(slip) * slip_ok
 	if full_hydro and speed > 0.1 and w_h != null:
+		if w_h.has_method("stamp_pigment") and speed > max_speed * 0.3:
+			_pigment_stamp_t -= dt
+			if _pigment_stamp_t <= 0.0:
+				_pigment_stamp_t = 0.5
+				w_h.stamp_pigment(global_position, 0.28, base_color, 0.05)
 		if w_h.has_method("deposit_wake"):
 			w_h.deposit_wake(global_position, move_dir * speed, body_m)
 		if w_h.has_method("spawn_surface_wake"):

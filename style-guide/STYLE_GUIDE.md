@@ -3,7 +3,9 @@
 Doc map: [docs/INDEX.md](../docs/INDEX.md). Color/light measurements (archive):
 [docs/archive/passes/COLOR_AND_LIGHT_20261008.md](../docs/archive/passes/COLOR_AND_LIGHT_20261008.md).
 
-The look is **pixel art with sim depth underneath**. Internal sim runs continuous; render pass quantizes to chunky pixels + a small palette. Animation comes from the sim, not from sprite frames.
+The default look is **pixel art with sim depth underneath**. Internal sim runs continuous; the pixel render pass quantizes to chunky pixels + a small palette. Animation comes from the sim, not from sprite frames.
+
+Sections 1–8 are the rules of the **pixel look**. Other looks (watercolor, and the ones that follow it) have their own rule blocks and do not inherit the Don'ts below. The pixel look stays the default.
 
 ## 1. Resolution & camera
 
@@ -122,3 +124,12 @@ Keep animal markings intricate and hue-stable as they turn. Use emerald, sage an
 pale gold to separate leaf planes, and quiet earth/slate around vivid accents.
 See [the color and light pass](../docs/archive/passes/COLOR_AND_LIGHT_20261008.md) for the
 Chevreul reference, implementation, and validation limits.
+
+## 9. Watercolor look
+
+These rules bind the watercolor look only. The pixel look does not follow them.
+
+- Paper is the lightest value. Pigment only darkens.
+- A wash is soft inside and dark at its dried edge.
+- There is no pure black. The darkest note is still tinted.
+- Highlights are unpainted paper, not a white paint.

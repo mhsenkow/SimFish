@@ -1,0 +1,186 @@
+class_name RenderLook
+extends RefCounted
+
+# Look registry (BEAUTY_2000 #0001–#0004).
+#
+# Ids are saved in tank config and share codes. Renaming one needs an entry
+# in MIGRATIONS. Pixel is the default and its pass shader is the quantize
+# shader the game already shipped.
+
+const MIGRATIONS: Dictionary = {}
+
+const SHADER_IDS: Dictionary = {
+	"pixel": 0,
+	"watercolor": 1,
+}
+
+const COMMON_UNIFORMS: PackedStringArray = [
+	"internal_resolution",
+	"palette_tint",
+	"health_grade",
+	"seasonal_warmth",
+	"look_time",
+]
+
+const LOOKS: Dictionary = {
+	"pixel": {
+		"label": "Pixel",
+		"description": "Palette-quantized pixel art. The default look.",
+		"pass_shader": "res://shaders/palette_quantize.gdshader",
+		"pass_shader_potato": "res://shaders/palette_quantize_potato.gdshader",
+		"finish_shader": "",
+		"filter": "nearest",
+		"palette_policy": "locked",
+		"min_internal": Vector2i(256, 144),
+		"uses_pigment_field": false,
+		"uses_finish_pass": false,
+		"supports_potato": true,
+		"flatten": 0.0,
+		"cost": "light",
+		"params": [],
+	},
+	"watercolor": {
+		"label": "Watercolor",
+		"description": "Pigment on paper. Colour in the water follows the current.",
+		"pass_shader": "res://shaders/look_watercolor.gdshader",
+		"pass_shader_lite": "res://shaders/look_watercolor_lite.gdshader",
+		"finish_shader": "res://shaders/look_watercolor_finish.gdshader",
+		"filter": "linear",
+		"palette_policy": "free",
+		"min_internal": Vector2i(512, 288),
+		"uses_pigment_field": true,
+		"uses_finish_pass": true,
+		"supports_potato": true,
+		"flatten": 1.0,
+		"cost": "heavy",
+		"params": [
+			{"key": "wash_radius", "label": "Wash", "min": 1.0, "max": 4.0, "default": 2.0, "step": 0.5},
+			{"key": "pigment_load", "label": "Pigment", "min": 0.6, "max": 1.4, "default": 1.0, "step": 0.05},
+			{"key": "wet_edge", "label": "Wet edge", "min": 0.0, "max": 1.5, "default": 0.65, "step": 0.05},
+			{"key": "granulation", "label": "Granulation", "min": 0.0, "max": 0.6, "default": 0.18, "step": 0.01},
+			{"key": "reserve_white", "label": "Reserved white", "min": 0.7, "max": 0.98, "default": 0.86, "step": 0.01},
+			{"key": "paper_strength", "label": "Paper", "min": 0.0, "max": 0.2, "default": 0.06, "step": 0.01},
+		],
+	},
+}
+
+
+static func resolve_id(id: String) -> String:
+	var key := id
+	if MIGRATIONS.has(key):
+		key = String(MIGRATIONS[key])
+	if LOOKS.has(key):
+		return key
+	return "pixel"
+
+
+static func entry(id: String) -> Dictionary:
+	return LOOKS[resolve_id(id)]
+
+
+static func params_of(id: String) -> Array:
+	var raw: Variant = entry(id).get("params", [])
+	return raw if raw is Array else []
+
+
+static func param_default(id: String, key: String) -> float:
+	for spec_v in params_of(id):
+		if spec_v is Dictionary and String((spec_v as Dictionary).get("key", "")) == key:
+			return float((spec_v as Dictionary).get("default", 0.0))
+	return 0.0
+
+
+static func param_value(cfg: Node, id: String, key: String) -> float:
+	var fallback := param_default(id, key)
+	if cfg == null:
+		return fallback
+	var all: Variant = cfg.get("render_look_params")
+	if not all is Dictionary:
+		return fallback
+	var bag: Variant = (all as Dictionary).get(resolve_id(id), {})
+	if not bag is Dictionary:
+		return fallback
+	return float((bag as Dictionary).get(key, fallback))
+
+
+static func has_param(id: String, key: String) -> bool:
+	if resolve_id(id) == "pixel":
+		return true
+	if key in COMMON_UNIFORMS:
+		return true
+	for spec_v in params_of(id):
+		if spec_v is Dictionary and String((spec_v as Dictionary).get("key", "")) == key:
+			return true
+	return false
+
+
+static func palette_policy(id: String) -> String:
+	return String(entry(id).get("palette_policy", "locked"))
+
+
+static func filter_name(id: String) -> String:
+	var name := String(entry(id).get("filter", "nearest"))
+	return name if name == "linear" else "nearest"
+
+
+static func filter_mode(id: String) -> int:
+	if filter_name(id) == "linear":
+		return CanvasItem.TEXTURE_FILTER_LINEAR
+	return CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+static func min_internal_size(id: String) -> Vector2i:
+	var v: Variant = entry(id).get("min_internal", Vector2i(256, 144))
+	return v if v is Vector2i else Vector2i(256, 144)
+
+
+static func uses_pigment_field(id: String) -> bool:
+	return bool(entry(id).get("uses_pigment_field", false))
+
+
+static func uses_finish_pass(id: String) -> bool:
+	return bool(entry(id).get("uses_finish_pass", false)) and not String(entry(id).get("finish_shader", "")).is_empty()
+
+
+static func pass_shader_path(id: String, tier: int) -> String:
+	var e := entry(id)
+	if tier >= 2 and bool(e.get("supports_potato", false)):
+		var potato := String(e.get("pass_shader_potato", ""))
+		if not potato.is_empty():
+			return potato
+		var lite := String(e.get("pass_shader_lite", ""))
+		if not lite.is_empty():
+			return lite
+	if tier >= 1:
+		var lite_path := String(e.get("pass_shader_lite", ""))
+		if not lite_path.is_empty() and resolve_id(id) != "pixel":
+			return lite_path
+	var path := String(e.get("pass_shader", ""))
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return String(LOOKS["pixel"]["pass_shader"])
+	return path
+
+
+static func pass_shader_for(id: String, tier: int) -> Shader:
+	var path := pass_shader_path(id, tier)
+	var shader := load(path) as Shader
+	if shader == null:
+		shader = load(String(LOOKS["pixel"]["pass_shader"])) as Shader
+	return shader
+
+
+static func finish_shader_for(id: String) -> Shader:
+	if not uses_finish_pass(id):
+		return null
+	return load(String(entry(id).get("finish_shader", ""))) as Shader
+
+
+static func apply(cfg: Node, id: String) -> void:
+	if cfg == null:
+		return
+	var resolved := resolve_id(id)
+	cfg.set("render_look", resolved)
+	if not bool(cfg.get("capture_mode")) and cfg.has_method("save_to_disk"):
+		cfg.save_to_disk()
+	if cfg.has_method("notify_look_changed"):
+		cfg.call("notify_look_changed", resolved)

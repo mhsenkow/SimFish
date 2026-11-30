@@ -50,6 +50,7 @@
 #   VISUAL_CAPTURE_ANIMATE_DAY=1  HOLISTIC #060 — sweep day_phase across the
 #     sequence instead of pinning one clock (dawn→night over SEQUENCE_FRAMES)
 #                             frames (stack them for a long exposure)
+#   VISUAL_CAPTURE_LOOK       look id (default pixel). Applied before main boots.
 #   VISUAL_CAPTURE_CFG        "key=value;key=value" TankConfig overrides applied
 #                             after the scenario (e.g. "tank_glow=0" for the
 #                             legacy look), so a look can be tuned by capture.
@@ -64,6 +65,7 @@ const Metrics = preload("res://scripts/frame_metrics.gd")
 const AestheticsScript = preload("res://scripts/aesthetics_runtime.gd")
 const Composition = preload("res://scripts/scape_composition.gd")
 const Readiness = preload("res://scripts/capture_readiness.gd")
+const RenderLookScript = preload("res://scripts/render_look.gd")
 
 const DEFAULT_OUT_DIR: String = "user://visual_capture"
 const DEFAULT_SCENARIO: String = "beginner_sandbox"
@@ -148,6 +150,9 @@ func _ready() -> void:
 	# player sees rather than what the variable declarations say.
 	cfg.set("beauty_defaults_applied", false)
 	AestheticsScript.apply_first_launch_defaults(cfg)
+	var look_id := RenderLookScript.resolve_id(_env("VISUAL_CAPTURE_LOOK", "pixel"))
+	cfg.set("render_look", look_id)
+	print("[visual_capture] look=", look_id)
 	_apply_scenario(cfg, _env("VISUAL_CAPTURE_SCENARIO", DEFAULT_SCENARIO))
 	_apply_cfg_overrides(cfg, _env("VISUAL_CAPTURE_CFG", ""))
 	_verbose = _env("VISUAL_CAPTURE_VERBOSE", "0") == "1"
@@ -552,6 +557,11 @@ func _scenario_visual_intent() -> String:
 
 
 func _finish() -> void:
+	var cfg := get_node_or_null("/root/TankConfig")
+	var look_line := "look            %s" % (
+		String(cfg.get("render_look")) if cfg != null else "pixel")
+	_lines.insert(0, look_line)
+	print("[visual_capture] ", look_line)
 	for line in _composition_lines():
 		_lines.append(line)
 		print("[visual_capture] ", line)
@@ -586,6 +596,7 @@ func _write_metadata() -> void:
 		"out_dir": ProjectSettings.globalize_path(OUT_DIR),
 		"capture_mode": true,
 		"hud": _env("VISUAL_CAPTURE_HUD", "0") == "1",
+		"look": String(cfg.get("render_look")) if cfg != null else "pixel",
 	}
 	var angle_names: Array = []
 	for a in _angles:

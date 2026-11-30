@@ -10,6 +10,7 @@ uniform float palette_night_blend : hint_range(0.0, 1.0) = 0.0;
 uniform int palette_size : hint_range(1, 64) = 48;
 uniform float dither_strength : hint_range(0.0, 1.0) = 0.85;
 uniform float seasonal_warmth : hint_range(-0.15, 0.15) = 0.0;
+uniform float look_time = 0.0;
 uniform vec2 internal_resolution = vec2(384.0, 216.0);
 uniform float region_aware_dither : hint_range(0.0, 1.0) = 1.0;
 uniform float dither_world_lock : hint_range(0.0, 1.0) = 0.0;

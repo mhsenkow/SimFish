@@ -44,6 +44,8 @@ uniform float vignette_falloff : hint_range(0.5, 4.0) = 1.6;
 uniform int palette_size : hint_range(1, 64) = 48;
 uniform float dither_strength : hint_range(0.0, 1.0) = 0.85;
 uniform float seasonal_warmth : hint_range(-0.15, 0.15) = 0.0;
+// Common look contract (BEAUTY_2000 #0017). Unused by the pixel math.
+uniform float look_time = 0.0;
 uniform vec2 internal_resolution = vec2(384.0, 216.0);
 
 // 0 = single global dither strength (legacy). 1 = saturation-driven region
@@ -299,51 +301,7 @@ vec3 duotone_project(vec3 c) {
 	return mix(palette_color(0), palette_color(palette_size - 1), l);
 }
 
-// Classify a source color into one of three hue banks:
-//   0 = cool (water, sky, blue/green dominant)
-//   1 = neutral / mid (substrate browns, mid greens, grays)
-//   2 = warm (fauna corals, oranges, reds, yellows; indices 35–46)
-// Highlights at 32–34 (white + icy blues) classify via the blue-dominant rule.
-// Each bank covers 16 contiguous palette indices when palette_size == 48,
-// matching the project's planted_48.png layout convention.
-int classify_bank(vec3 c) {
-	float r = c.r;
-	float g = c.g;
-	float b = c.b;
-	float maxc = max(max(r, g), b);
-	float minc = min(min(r, g), b);
-	float sat = (maxc - minc) / max(maxc, 0.001);
-	float luma = dot(c, vec3(0.299, 0.587, 0.114));
-	// Very desaturated → neutral bank (browns / grays).
-	if (sat < 0.22) {
-		return 1;
-	}
-	// Earth-tone browns (substrate, wood, mulch, desk): red leads but green
-	// is still a strong second — not coral pink. Broader than before so
-	// warm-bank magenta speckles on floor tiles die (#16, #159).
-	if (r > b && g > b * 0.92 && g < r * 1.08 && g >= r * 0.42 && sat < 0.82 && luma < 0.78) {
-		return 1;
-	}
-	// Near-brown pinks that would otherwise hit warm bank 2.
-	if (r > g && r > b && (r - g) < 0.18 && (g - b) > 0.02 && sat < 0.55 && luma < 0.70) {
-		return 1;
-	}
-	// Saturated: pick by dominant channel ratio.
-	if (b > r && b >= g * 0.85) {
-		return 0; // cool
-	}
-	if (r > b && r >= g * 0.92 && (r - g) > 0.12) {
-		return 2; // warm — require a clearer red lead so browns stay neutral
-	}
-	// Green-dominant: saturated foliage → cool bank (greens 8–15); olives stay neutral.
-	if (g > b * 1.15) {
-		if (sat >= 0.25 && g >= r * 0.92) {
-			return 0;
-		}
-		return 1;
-	}
-	return 0;
-}
+#include "res://shaders/region_classify.gdshaderinc"
 
 void fragment() {
 	vec3 src = texture(TEXTURE, UV).rgb;
@@ -442,30 +400,17 @@ void fragment() {
 	float flat_factor = 1.0 - smoothstep(0.02, 0.14, lvar);
 	eff_dither *= mix(1.0, 0.38, flat_factor * low_sat_factor);
 	// Substrate gets a coarser stipple than water (#8).
+	// Weights live in region_classify.gdshaderinc (#0021). Same tests.
 	int bank_hint = classify_bank(src);
 	bool is_substrate = (bank_hint == 1 && sat < 0.55 && luma < 0.62);
 	float coarse = is_substrate ? dither_substrate_coarse : 0.0;
-	// Room/background: neutral bank, brighter than underwater substrate —
-	// dial dither down so the room stays calm behind the tank (#15, #141).
-	float room_like = float(bank_hint == 1)
-		* (1.0 - smoothstep(0.12, 0.42, sat))
-		* smoothstep(0.08, 0.26, luma)
-		* (1.0 - float(is_substrate));
+	float room_like = 0.0;
+	float water_like = 0.0;
+	float glass_like = 0.0;
+	float plant_like = 0.0;
+	float fauna_like = 0.0;
+	region_weights(src, luma, sat, water_like, glass_like, plant_like, fauna_like, room_like);
 	eff_dither *= mix(1.0, clamp(room_dither_scale, 0.0, 1.0), room_like);
-	// Material-region budgets: water keeps soft gradient stipple; glass stays
-	// quiet; plants moderate; fauna contours refuse crawling stipple.
-	float water_like = float(bank_hint == 0)
-		* (1.0 - smoothstep(0.10, 0.42, sat))
-		* smoothstep(0.06, 0.58, luma)
-		* (1.0 - room_like);
-	float glass_like = (1.0 - smoothstep(0.04, 0.20, sat))
-		* smoothstep(0.58, 0.94, luma)
-		* (1.0 - room_like)
-		* (1.0 - water_like);
-	float plant_like = float(bank_hint == 0)
-		* smoothstep(0.20, 0.48, sat)
-		* (1.0 - smoothstep(0.62, 0.92, sat));
-	float fauna_like = smoothstep(0.48, 0.82, sat);
 	eff_dither *= mix(1.0, 1.10, water_like);
 	eff_dither *= mix(1.0, 0.20, glass_like);
 	eff_dither *= mix(1.0, 0.58, plant_like);

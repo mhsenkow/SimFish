@@ -35,6 +35,8 @@ OUT_ROOT="${VISUAL_BASELINE_OUT:-$ROOT/output/visual_baselines/$STAMP}"
 SETTLE="${VISUAL_BASELINE_SETTLE:-360}"
 ANGLES="${VISUAL_BASELINE_ANGLES:-fit,close}"
 SCENARIOS_CSV="${VISUAL_BASELINE_SCENARIOS:-beginner_sandbox,valli_jungle,blackwater,reef,hex_jungle}"
+# Comma list. Unset keeps the historical layout (pixel, no look directory).
+LOOKS_CSV="${VISUAL_BASELINE_LOOKS:-}"
 # HOLISTIC #060 — dawn/noon/dusk/night stills (override with VISUAL_BASELINE_PHASES).
 PHASES_CSV="${VISUAL_BASELINE_PHASES:-dawn:0,noon:0.25,dusk:0.5,night:0.75}"
 MOTION="${VISUAL_BASELINE_MOTION:-1}"
@@ -60,7 +62,16 @@ IFS=',' read -r -a PHASE_SPECS <<<"$PHASES_CSV"
 
 echo "[visual_baseline] out=$OUT_ROOT scenarios=${#SCENARIOS[@]} phases=${#PHASE_SPECS[@]}"
 
+if [[ -z "$LOOKS_CSV" ]]; then
+	LOOK_IDS=("pixel")
+else
+	IFS=',' read -r -a LOOK_IDS <<<"$LOOKS_CSV"
+fi
+
 if [[ "$SCENARIOS_CSV" != "none" ]]; then
+for look_id in "${LOOK_IDS[@]}"; do
+	look_id="$(echo "$look_id" | tr -d '[:space:]')"
+	[[ -z "$look_id" ]] && continue
 for scenario in "${SCENARIOS[@]}"; do
 	scenario="$(echo "$scenario" | tr -d '[:space:]')"
 	[[ -z "$scenario" ]] && continue
@@ -69,14 +80,20 @@ for scenario in "${SCENARIOS[@]}"; do
 		name="${spec%%:*}"
 		phase="${spec##*:}"
 		cell="$OUT_ROOT/$scenario/$name"
+		if [[ -n "$LOOKS_CSV" ]]; then
+			cell="$OUT_ROOT/${look_id}/$scenario/$name"
+		fi
 		mkdir -p "$cell"
-		echo "[visual_baseline] $scenario $name (day_phase=$phase) → $cell"
+		echo "[visual_baseline] $scenario $name (day_phase=$phase look=${look_id:-pixel}) → $cell"
 		# Absolute filesystem path: visual_capture accepts user:// or absolute.
 		export VISUAL_CAPTURE_OUT="$cell"
 		export VISUAL_CAPTURE_SCENARIO="$scenario"
 		export VISUAL_CAPTURE_DAY_PHASE="$phase"
 		export VISUAL_CAPTURE_SETTLE="$SETTLE"
 		export VISUAL_CAPTURE_ANGLES="$ANGLES"
+		if [[ -n "$LOOKS_CSV" ]]; then
+			export VISUAL_CAPTURE_LOOK="$look_id"
+		fi
 		export GODOT_SCRATCH_NAME="walstad_loom_baseline_${scenario}_${name}_$$"
 		export GODOT_DEV_OUT_ROOT="$cell/dev_run"
 		set +e
@@ -92,8 +109,13 @@ for scenario in "${SCENARIOS[@]}"; do
 			fails="$(grep -c 'FAIL' "$cell/metrics.txt" || true)"
 			note="$fails FAIL lines"
 		fi
-		echo "| \`$scenario\` | \`$name\` ($phase) | \`$scenario/$name\` | $note |" >>"$SUMMARY"
+		rel="$scenario/$name"
+		if [[ -n "$LOOKS_CSV" ]]; then
+			rel="$look_id/$rel"
+		fi
+		echo "| \`$scenario\` | \`$name\` ($phase) | \`$rel\` | $note |" >>"$SUMMARY"
 	done
+done
 done
 fi
 

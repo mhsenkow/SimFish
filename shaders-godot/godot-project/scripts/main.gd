@@ -31,6 +31,10 @@ const _DayTimeline = preload("res://scripts/day_timeline.gd")
 const OnboardingRuntimeScript = preload("res://scripts/onboarding_runtime.gd")
 const _QuantizeShader = preload("res://shaders/palette_quantize.gdshader")
 const _QuantizePotatoShader = preload("res://shaders/palette_quantize_potato.gdshader")
+const _RenderLook := preload("res://scripts/render_look.gd")
+const _PigmentFieldScript := preload("res://scripts/pigment_field.gd")
+const _FlowScreenShader := preload("res://shaders/flow_screen.gdshader")
+const _FlowScreenCpu := preload("res://scripts/flow_screen_cpu.gd")
 
 const GLOBAL_PREFS_PATH := "user://global_prefs.cfg"
 const VOICE_BODY_FIRST_DELAY_S: float = 0.75
@@ -45,6 +49,18 @@ const TANK_COLONY_STEP_S: float = 1.8
 # Display upscales the post output (cheap nearest blit, no fullscreen shader).
 var _post_viewport: SubViewport = null
 var _post_display: TextureRect = null
+var _look_materials: Dictionary = {}
+var _finish_materials: Dictionary = {}
+var _uniform_name_cache: Dictionary = {}
+var _look_signal_hooked: bool = false
+var _look_time: float = 0.0
+var _pigment_field: Node = null
+var _flow_view: SubViewport = null
+var _flow_mat: ShaderMaterial = null
+var _flow_cpu_img: Image = null
+var _flow_cpu_tex: ImageTexture = null
+var _flow_cpu_frame: int = 0
+var _use_flow_cpu: bool = false
 @onready var camera: Camera3D = $SubViewport/World/Camera3D
 @onready var world: Node3D = $SubViewport/World
 @onready var settings_panel: PanelContainer = $SettingsPanel
@@ -1583,6 +1599,7 @@ func _ready() -> void:
 	# Apply render-config values BEFORE the SubViewport assigns its texture
 	# so the resolution change takes effect.
 	_ensure_post_pipeline()
+	_use_flow_cpu = OS.get_environment("LOOK_FLOW_CPU") == "1"
 	_apply_render_config()
 	VoxelMat.warm_shader_variants(_cfg())
 	VoxelMat.refresh_fauna_rims()
@@ -1826,6 +1843,236 @@ func save_camera_state() -> void:
 	cfg.save_to_disk()
 
 
+func _ensure_look_signal(cfg: Node) -> void:
+	if _look_signal_hooked or cfg == null or not cfg.has_signal("look_changed"):
+		return
+	cfg.look_changed.connect(_on_look_changed)
+	_look_signal_hooked = true
+
+
+func _on_look_changed(_look_id: String) -> void:
+	_apply_render_config()
+
+
+func _mat_has_uniform(mat: ShaderMaterial, param: String) -> bool:
+	if mat == null or mat.shader == null:
+		return false
+	var sid := mat.shader.get_instance_id()
+	var names: Dictionary = _uniform_name_cache.get(sid, {}) as Dictionary
+	if not bool(names.get("__ready", false)):
+		names = {"__ready": true}
+		for u in mat.shader.get_shader_uniform_list():
+			names[String(u.get("name", ""))] = true
+		_uniform_name_cache[sid] = names
+	return bool(names.get(param, false))
+
+
+func _set_post_uniform(mat: ShaderMaterial, param: StringName, value: Variant) -> void:
+	if not _mat_has_uniform(mat, String(param)):
+		return
+	mat.set_shader_parameter(param, value)
+
+
+func _bind_look_pass(look_id: String, tier: int) -> void:
+	if not is_instance_valid(_post_display):
+		return
+	var shader: Shader = _RenderLook.pass_shader_for(look_id, tier)
+	if shader == null:
+		return
+	var mat: ShaderMaterial = _look_materials.get(look_id) as ShaderMaterial
+	if mat == null:
+		if look_id == "pixel" and _post_display.material is ShaderMaterial:
+			mat = _post_display.material as ShaderMaterial
+		else:
+			mat = ShaderMaterial.new()
+		_look_materials[look_id] = mat
+	if mat.shader != shader:
+		mat.shader = shader
+	if _post_display.material != mat:
+		_post_display.material = mat
+		_last_written_palette_tint = Vector3(-999.0, -999.0, -999.0)
+
+
+func _apply_look_filter(look_id: String) -> void:
+	var filt: CanvasItem.TextureFilter = _RenderLook.filter_mode(look_id) as CanvasItem.TextureFilter
+	if is_instance_valid(_post_display):
+		_post_display.texture_filter = filt
+	if display != null:
+		display.texture_filter = filt
+
+
+func _apply_finish_pass(look_id: String) -> void:
+	if display == null:
+		return
+	var shader: Shader = _RenderLook.finish_shader_for(look_id)
+	if shader == null:
+		if display.material != null:
+			display.material = null
+		return
+	var mat: ShaderMaterial = _finish_materials.get(look_id) as ShaderMaterial
+	if mat == null:
+		mat = ShaderMaterial.new()
+		_finish_materials[look_id] = mat
+	if mat.shader != shader:
+		mat.shader = shader
+	display.material = mat
+	var win := get_viewport().get_visible_rect().size
+	_set_post_uniform(mat, &"display_resolution", win)
+
+
+func _advance_look_time() -> void:
+	var pinned := OS.get_environment("VISUAL_CAPTURE_LOOK_TIME")
+	if not pinned.is_empty():
+		_look_time = pinned.to_float()
+		return
+	var scale := 0.25 if AccessibilityRuntime.reduced_motion_enabled() else 1.0
+	if _sim != null and float(_sim.time_scale) <= 0.0:
+		scale = 0.0
+	_look_time += get_process_delta_time() * scale
+
+
+func _push_common_look_uniforms(sm: ShaderMaterial, render_w: int, render_h: int) -> void:
+	_set_post_uniform(sm, &"internal_resolution", Vector2(float(render_w), float(render_h)))
+	_set_post_uniform(sm, &"look_time", _look_time)
+	if world != null:
+		var world_vis := world.get_node_or_null("AquariumVisuals") as AquariumVisuals
+		if world_vis != null:
+			_set_post_uniform(sm, &"seasonal_warmth", world_vis.seasonal_palette_shift())
+
+
+func _push_look_param_uniforms(sm: ShaderMaterial, cfg: Node, look_id: String) -> void:
+	var stored: Dictionary = {}
+	var all: Variant = cfg.get("render_look_params")
+	if all is Dictionary:
+		var bag: Variant = (all as Dictionary).get(look_id, {})
+		if bag is Dictionary:
+			stored = bag
+	var finish: ShaderMaterial = _finish_materials.get(look_id) as ShaderMaterial
+	for spec_v in _RenderLook.params_of(look_id):
+		if not spec_v is Dictionary:
+			continue
+		var spec: Dictionary = spec_v
+		var key := String(spec.get("key", ""))
+		if key.is_empty():
+			continue
+		var value := float(stored.get(key, spec.get("default", 0.0)))
+		_set_post_uniform(sm, StringName(key), value)
+		if finish != null:
+			_set_post_uniform(finish, StringName(key), value)
+
+
+func _ensure_pigment_field(look_id: String) -> void:
+	var want := _RenderLook.uses_pigment_field(look_id)
+	if not want:
+		if _pigment_field != null and is_instance_valid(_pigment_field):
+			if world != null and world.has_method("bind_pigment_field"):
+				world.bind_pigment_field(null)
+			_pigment_field.queue_free()
+		_pigment_field = null
+		if _flow_view != null and is_instance_valid(_flow_view):
+			_flow_view.queue_free()
+		_flow_view = null
+		_flow_mat = null
+		return
+	if _pigment_field == null or not is_instance_valid(_pigment_field):
+		_pigment_field = _PigmentFieldScript.new()
+		_pigment_field.name = "PigmentField"
+		add_child(_pigment_field)
+	if world != null and world.has_method("bind_pigment_field"):
+		world.bind_pigment_field(_pigment_field)
+	if _use_flow_cpu or _flow_view != null:
+		return
+	_flow_view = SubViewport.new()
+	_flow_view.name = "FlowScreen"
+	_flow_view.size = Vector2i(128, 72)
+	_flow_view.transparent_bg = true
+	_flow_view.disable_3d = true
+	_flow_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flow_mat = ShaderMaterial.new()
+	_flow_mat.shader = _FlowScreenShader
+	rect.material = _flow_mat
+	_flow_view.add_child(rect)
+	add_child(_flow_view)
+
+
+func _push_flow_camera() -> void:
+	if _flow_mat == null or camera == null:
+		return
+	var cam_xform := camera.get_camera_transform()
+	var view := Projection(cam_xform.affine_inverse())
+	var proj := camera.get_camera_projection()
+	var view_proj := proj * view
+	_flow_mat.set_shader_parameter("flow_view_proj", view_proj)
+	_flow_mat.set_shader_parameter("flow_inv_view_proj", view_proj.inverse())
+	_flow_mat.set_shader_parameter("flow_cam_pos", camera.global_position)
+	_flow_mat.set_shader_parameter("flow_ortho",
+		camera.projection == Camera3D.PROJECTION_ORTHOGONAL)
+
+
+func _refresh_flow_cpu() -> void:
+	if world == null or not world.has_method("sample_flow"):
+		return
+	_flow_cpu_frame += 1
+	if _flow_cpu_frame % 4 != 0 and _flow_cpu_tex != null:
+		return
+	if _flow_cpu_img == null:
+		_flow_cpu_img = _FlowScreenCpu.neutral_image(32, 18)
+		_flow_cpu_tex = ImageTexture.create_from_image(_flow_cpu_img)
+	var half_w := float(world.get("TANK_HALF_W"))
+	var half_d := float(world.get("TANK_HALF_D"))
+	var height := float(world.get("WATER_HEIGHT"))
+	_FlowScreenCpu.fill_box(_flow_cpu_img, Vector3(-half_w, 0.0, -half_d),
+		Vector3(half_w * 2.0, height, half_d * 2.0), Callable(world, "sample_flow"))
+	_flow_cpu_tex.update(_flow_cpu_img)
+
+
+func _tick_pigment() -> void:
+	if _pigment_field == null or not is_instance_valid(_pigment_field):
+		return
+	var flow_tex: Texture2D = null
+	if _use_flow_cpu:
+		_refresh_flow_cpu()
+		flow_tex = _flow_cpu_tex
+	elif _flow_mat != null and _flow_view != null:
+		_push_flow_camera()
+		flow_tex = _flow_view.get_texture()
+	var dt := get_process_delta_time()
+	if _sim != null and float(_sim.time_scale) <= 0.0:
+		dt = 0.0
+	if AccessibilityRuntime.reduced_motion_enabled():
+		dt *= 0.25
+	_pigment_field.call("step", flow_tex, dt)
+	var sm := _quantize_material()
+	_set_post_uniform(sm, &"pigment_tex", _pigment_field.call("texture"))
+	_set_post_uniform(sm, &"pigment_gain", 0.85)
+
+
+func push_look_uniform(key: String, value: Variant) -> void:
+	var cfg := _cfg()
+	if cfg == null:
+		return
+	var look_id: String = _RenderLook.resolve_id(String(cfg.get("render_look")))
+	var all: Dictionary = {}
+	var existing: Variant = cfg.get("render_look_params")
+	if existing is Dictionary:
+		all = (existing as Dictionary).duplicate(true)
+	var bag: Dictionary = {}
+	var bag_v: Variant = all.get(look_id, {})
+	if bag_v is Dictionary:
+		bag = bag_v
+	bag[key] = value
+	all[look_id] = bag
+	cfg.set("render_look_params", all)
+	var sm := _quantize_material()
+	_set_post_uniform(sm, StringName(key), value)
+	var finish: ShaderMaterial = _finish_materials.get(look_id) as ShaderMaterial
+	if finish != null:
+		_set_post_uniform(finish, StringName(key), value)
+
+
 func _quantize_material() -> ShaderMaterial:
 	if _post_display != null and _post_display.material is ShaderMaterial:
 		return _post_display.material as ShaderMaterial
@@ -1938,22 +2185,40 @@ func _apply_render_config() -> void:
 			msaa_v = 0
 		sub_viewport.msaa_3d = msaa_v as Viewport.MSAA
 	# Palette quantize shader uniforms (runs on the internal-res post pass).
+	# BEAUTY_2000 #0011: the pass shader comes from the look. Pixel keeps the
+	# potato/full choice this block has always made.
+	var look_id: String = _RenderLook.resolve_id(String(cfg.get("render_look")))
+	_ensure_look_signal(cfg)
 	var sm := _quantize_material()
 	if sm != null:
 		var tier: int = int(cfg.shader_perf_tier)
 		# Potato tier strips outline/CRT and caps palette search — on Metal it
 		# also reads as "crushed" blacks. Prefer the full quantize path on macOS.
+		if mac and tier >= 2 and look_id == "pixel":
+			tier = 0
+		_bind_look_pass(look_id, tier)
+		_apply_look_filter(look_id)
+		_apply_finish_pass(look_id)
+		sm = _quantize_material()
+	if sm != null and look_id != "pixel":
+		_push_common_look_uniforms(sm, render_w, render_h)
+		_push_look_param_uniforms(sm, cfg, look_id)
+	elif sm != null:
+		var tier: int = int(cfg.shader_perf_tier)
 		if mac and tier >= 2:
 			tier = 0
-		var want_shader: Shader = _QuantizePotatoShader if tier >= 2 else _QuantizeShader
-		if sm.shader != want_shader:
-			sm.shader = want_shader
 		var dither_v: float = float(cfg.dither_strength)
 		if render_w <= 256:
 			dither_v = maxf(dither_v, 0.90)
 		if bool(cfg.get("pixel_purity")):
 			dither_v = maxf(dither_v, 0.94)
 		sm.set_shader_parameter("dither_strength", dither_v)
+		sm.set_shader_parameter("quantize_vibrance", float(cfg.get("quantize_vibrance")))
+		sm.set_shader_parameter("quantize_chroma_weight", float(cfg.get("quantize_chroma_weight")))
+		sm.set_shader_parameter("bank_soft_penalty", float(cfg.get("bank_soft_penalty")))
+		sm.set_shader_parameter("tint_water_keep", float(cfg.get("tint_water_keep")))
+		sm.set_shader_parameter("outline_subject_bias", float(cfg.get("outline_subject_bias")))
+		sm.set_shader_parameter("dither_substrate_coarse", float(cfg.get("dither_substrate_coarse")))
 		ShaderUniformLedger.write(sm, &"internal_resolution",
 			Vector2(float(render_w), float(render_h)))
 		ShaderUniformLedger.write(sm, &"region_aware_dither",
@@ -2018,9 +2283,11 @@ func _apply_render_config() -> void:
 		# tannin colors, a reef through bright alkaline blues, planted through
 		# the verdant default. Built at runtime so no extra PNGs are needed.
 		_apply_biotope_palette(sm, cfg)
+	_ensure_pigment_field(look_id)
+	if sm != null:
 		_apply_adaptive_shader_cost()
 	VoxelMat.set_shader_perf_tier(int(cfg.shader_perf_tier))
-	if sm != null:
+	if sm != null and look_id == "pixel":
 		var tier: int = int(cfg.shader_perf_tier)
 		if tier >= 2:
 			sm.set_shader_parameter("outline_strength", 0.0)
@@ -8906,6 +9173,8 @@ const _PALETTE_TINT_EPS: float = 1.0 / 512.0
 
 
 func _write_palette_tint_if_changed(mat: ShaderMaterial, tint: Vector3) -> void:
+	if not _mat_has_uniform(mat, "palette_tint"):
+		return
 	if tint.distance_squared_to(_last_written_palette_tint) >= _PALETTE_TINT_EPS * _PALETTE_TINT_EPS:
 		ShaderUniformLedger.write(mat, "palette_tint", tint)
 		_last_written_palette_tint = tint
@@ -8915,6 +9184,9 @@ func _update_palette_tod_tint() -> void:
 	var mat := _quantize_material()
 	if mat == null:
 		return
+	_advance_look_time()
+	_set_post_uniform(mat, &"look_time", _look_time)
+	_tick_pigment()
 	var phase: float = 0.25  # default to midday if no sim yet
 	if _sim != null and _sim.get("day_phase") != null:
 		phase = fposmod(float(_sim.day_phase), 1.0)
@@ -9014,16 +9286,16 @@ func _update_palette_tod_tint() -> void:
 			var a11y: float = _sim.night_a11y_pulse() if _sim != null and _sim.has_method("night_a11y_pulse") else 0.0
 			if a11y > 0.0:
 				bloom_boost *= 1.0 + a11y * 0.08
-			mat.set_shader_parameter("bloom_strength", bloom_boost)
-			mat.set_shader_parameter("bloom_threshold", 0.68 - deep_night * 0.14)
+			_set_post_uniform(mat, &"bloom_strength", bloom_boost)
+			_set_post_uniform(mat, &"bloom_threshold", 0.68 - deep_night * 0.14)
 		else:
-			mat.set_shader_parameter("bloom_strength", 0.85)
-			mat.set_shader_parameter("bloom_threshold", 0.68)
+			_set_post_uniform(mat, &"bloom_strength", 0.85)
+			_set_post_uniform(mat, &"bloom_threshold", 0.68)
 	night_blend = smoothstep(0.0, 1.0, night_blend)
 	_palette_night_blend_smooth = lerpf(
 		_palette_night_blend_smooth, night_blend,
 		minf(1.0, get_process_delta_time() * 0.35))
-	mat.set_shader_parameter("palette_night_blend", _palette_night_blend_smooth)
+	_set_post_uniform(mat, &"palette_night_blend", _palette_night_blend_smooth)
 	# Push user-controlled post-process uniforms every tick. Cheap (constant
 	# count of small uniforms) and lets the sliders react live.
 	if cfg != null:
@@ -9032,56 +9304,60 @@ func _update_palette_tod_tint() -> void:
 			vig = maxf(vig, 0.32 + (1.0 - dl) * 0.22)
 		if _sim != null and _sim.has_method("spark_dawn_active") and _sim.spark_dawn_active():
 			vig *= 0.82
-		mat.set_shader_parameter("vignette_strength", vig)
-		mat.set_shader_parameter("vignette_falloff", float(cfg.pp_vignette_falloff))
+		_set_post_uniform(mat, &"vignette_strength", vig)
+		_set_post_uniform(mat, &"vignette_falloff", float(cfg.pp_vignette_falloff))
 		# Bloom + outline + dither + CRT only override the defaults when the
 		# user has actually moved them off the legacy values (we still set
 		# every frame for simplicity — the shader handles 0 gracefully).
-		mat.set_shader_parameter("outline_strength", float(cfg.outline_strength))
+		_set_post_uniform(mat, &"outline_strength", float(cfg.outline_strength))
 		var creature_outline_live: float = float(cfg.creature_outline_strength)
 		if OS.get_name() == "macOS":
 			creature_outline_live = minf(creature_outline_live, 0.36)
-		mat.set_shader_parameter("creature_outline_strength", creature_outline_live)
+		_set_post_uniform(mat, &"creature_outline_strength", creature_outline_live)
 		# Dusk/night: ease dither so dark palette entries keep midtones instead
 		# of crushing to black stipple.
 		var dither_live: float = float(cfg.dither_strength)
 		if dl < 0.45:
 			var dusk_ease: float = smoothstep(0.45, 0.08, dl)
 			dither_live *= lerpf(1.0, 0.62, dusk_ease)
-		mat.set_shader_parameter("dither_strength", dither_live)
-		mat.set_shader_parameter("room_dither_scale", float(cfg.get("room_dither_scale")))
-		mat.set_shader_parameter("crt_strength", float(cfg.crt_strength))
-		mat.set_shader_parameter("fxaa_strength", float(cfg.get("display_fxaa")))
-		mat.set_shader_parameter("deband_strength", float(cfg.get("display_deband")))
-		mat.set_shader_parameter("region_aware_dither",
+		_set_post_uniform(mat, &"dither_strength", dither_live)
+		_set_post_uniform(mat, &"room_dither_scale", float(cfg.get("room_dither_scale")))
+		_set_post_uniform(mat, &"crt_strength", float(cfg.crt_strength))
+		_set_post_uniform(mat, &"fxaa_strength", float(cfg.get("display_fxaa")))
+		_set_post_uniform(mat, &"deband_strength", float(cfg.get("display_deband")))
+		_set_post_uniform(mat, &"region_aware_dither",
 			1.0 if cfg.dither_region_aware else 0.0)
-		mat.set_shader_parameter("palette_bank_lock",
+		_set_post_uniform(mat, &"palette_bank_lock",
 			1.0 if cfg.palette_bank_lock else 0.0)
-		mat.set_shader_parameter("dither_world_lock",
+		_set_post_uniform(mat, &"dither_world_lock",
 			1.0 if cfg.dither_world_lock else 0.0)
-		mat.set_shader_parameter("dither_world_origin",
+		_set_post_uniform(mat, &"dither_world_origin",
 			Vector2(float(cfg.camera_target_x), float(cfg.camera_target_z)))
 		# Bloom is now a real user control — always push the slider value so
 		# the panel feels responsive. The dynamic night-bloom boost is
 		# preserved by the per-section logic above, which writes BEFORE this
 		# line — so we override it with the user's pick if they touched it.
-		mat.set_shader_parameter("bloom_strength", float(cfg.pp_bloom_strength))
-		mat.set_shader_parameter("bloom_threshold", float(cfg.pp_bloom_threshold))
-		mat.set_shader_parameter("film_grain_strength", float(cfg.film_grain_strength))
-		mat.set_shader_parameter("selective_glow", float(cfg.selective_glow_strength))
-		mat.set_shader_parameter("crt_mode", float(cfg.crt_mode))
-		mat.set_shader_parameter("outline_subject_bias", 0.92)
-		mat.set_shader_parameter("dither_substrate_coarse", 0.35)
+		_set_post_uniform(mat, &"bloom_strength", float(cfg.pp_bloom_strength))
+		_set_post_uniform(mat, &"bloom_threshold", float(cfg.pp_bloom_threshold))
+		_set_post_uniform(mat, &"film_grain_strength", float(cfg.film_grain_strength))
+		_set_post_uniform(mat, &"selective_glow", float(cfg.selective_glow_strength))
+		_set_post_uniform(mat, &"crt_mode", float(cfg.crt_mode))
+		_set_post_uniform(mat, &"outline_subject_bias", float(cfg.get("outline_subject_bias")))
+		_set_post_uniform(mat, &"dither_substrate_coarse", float(cfg.get("dither_substrate_coarse")))
+		_set_post_uniform(mat, &"quantize_vibrance", float(cfg.get("quantize_vibrance")))
+		_set_post_uniform(mat, &"quantize_chroma_weight", float(cfg.get("quantize_chroma_weight")))
+		_set_post_uniform(mat, &"bank_soft_penalty", float(cfg.get("bank_soft_penalty")))
+		_set_post_uniform(mat, &"tint_water_keep", float(cfg.get("tint_water_keep")))
 		var trans: float = 1.0
 		if world != null:
 			var wc: Variant = world.get("_cached_water_column")
 			if wc is Dictionary and not (wc as Dictionary).is_empty():
 				trans = float((wc as Dictionary).get("transmittance", 1.0))
-		mat.set_shader_parameter("health_grade", _tank_health_grade(trans))
+		_set_post_uniform(mat, &"health_grade", _tank_health_grade(trans))
 		if bool(cfg.pixel_purity):
-			mat.set_shader_parameter("dither_strength", maxf(float(cfg.dither_strength), 0.94))
-			mat.set_shader_parameter("palette_bank_lock", 1.0)
-			mat.set_shader_parameter("film_grain_strength",
+			_set_post_uniform(mat, &"dither_strength", maxf(float(cfg.dither_strength), 0.94))
+			_set_post_uniform(mat, &"palette_bank_lock", 1.0)
+			_set_post_uniform(mat, &"film_grain_strength",
 				maxf(float(cfg.film_grain_strength), 0.08))
 
 
@@ -9132,10 +9408,29 @@ func _apply_display_layout() -> void:
 	display.anchor_top = 0.0
 	display.anchor_right = 1.0
 	display.anchor_bottom = 1.0
-	display.offset_left = 0.0
-	display.offset_top = 0.0
-	display.offset_right = 0.0
-	display.offset_bottom = 0.0
+	var cfg := _cfg()
+	var integer := cfg != null and bool(cfg.get("integer_upscale")) \
+		and is_instance_valid(sub_viewport)
+	if not integer:
+		display.offset_left = 0.0
+		display.offset_top = 0.0
+		display.offset_right = 0.0
+		display.offset_bottom = 0.0
+		return
+	# BEAUTY_2000 #0506. Largest whole multiple of the internal frame, centred.
+	var src: Vector2i = sub_viewport.size
+	var win: Vector2 = get_viewport().get_visible_rect().size
+	var scale := 1
+	if src.x > 0 and src.y > 0:
+		scale = maxi(1, mini(int(win.x / float(src.x)), int(win.y / float(src.y))))
+	var w := float(src.x * scale)
+	var h := float(src.y * scale)
+	var margin_x := (win.x - w) * 0.5
+	var margin_y := (win.y - h) * 0.5
+	display.offset_left = margin_x
+	display.offset_top = margin_y
+	display.offset_right = -margin_x
+	display.offset_bottom = -margin_y
 
 
 # Cached display safe-area padding (left, top, right, bottom) in viewport

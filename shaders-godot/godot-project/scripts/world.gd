@@ -9100,6 +9100,10 @@ func spawn_glass_tap_ripples(pos: Vector3) -> void:
 	_spawn_tap_ripple_ring(pos, 0.10, 0.95, 2.4)
 	_spawn_tap_ripple_ring(pos, 0.26, 0.78, 3.8)
 	_spawn_tap_ripple_ring(pos, 0.44, 0.58, 5.2)
+	for i in 8:
+		var ang := TAU * float(i) / 8.0
+		var ring := pos + Vector3(cos(ang), 0.0, sin(ang)) * 0.35
+		stamp_pigment(ring, 0.16, Color(0.9, 0.88, 0.8), -0.12)
 
 
 func _push_surface_dimple(x: float, z: float, strength: float) -> void:
@@ -9157,6 +9161,7 @@ func spawn_feeding_boil(pos: Vector3) -> void:
 		spawn_burst_ripple(center + off, randf_range(1.05, 1.75))
 		_push_surface_dimple(center.x + off.x, center.z + off.z, randf_range(0.35, 0.95))
 	spawn_glass_tap_ripples(center)
+	stamp_pigment(center, 0.85, Color(0.72, 0.46, 0.16), 0.4, -1.0)
 	for f in _floaters:
 		if not is_instance_valid(f) or not (f is FloatingPlant):
 			continue
@@ -11331,6 +11336,22 @@ func spawn_creature_substrate_dust(pos: Vector3, intensity: float = 1.0) -> void
 	spawn_substrate_dust(pos)
 	if intensity > 1.25 and randf() < 0.45:
 		spawn_substrate_dust(pos + Vector3(randf_range(-0.12, 0.12), 0.0, randf_range(-0.12, 0.12)))
+
+
+var _pigment_field: Node = null
+
+
+func bind_pigment_field(field: Node) -> void:
+	_pigment_field = field if is_instance_valid(field) else null
+
+
+func stamp_pigment(pos: Vector3, radius: float, color: Color, strength: float, rise: float = 0.0) -> void:
+	if _pigment_field == null or not is_instance_valid(_pigment_field):
+		return
+	if not _pigment_field.has_method("stamp"):
+		return
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	_pigment_field.call("stamp", pos, radius, color, strength, rise, cam)
 
 
 func spawn_surface_wake(pos: Vector3, speed: float) -> void:

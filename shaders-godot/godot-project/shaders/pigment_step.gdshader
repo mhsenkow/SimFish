@@ -1,0 +1,47 @@
+// One advection step of the watercolor pigment buffer (BEAUTY_2000 #0221–#0223).
+// RGB = pigment density, A = wetness. Flow RG is screen velocity around 0.5.
+
+shader_type canvas_item;
+render_mode unshaded;
+
+uniform sampler2D pigment_prev : filter_linear, repeat_disable;
+uniform sampler2D flow_tex : filter_linear, repeat_disable;
+uniform float dt = 0.033;
+uniform float advect_gain = 1.0;
+uniform float diffusion = 0.35;
+uniform float pigment_life = 14.0;
+uniform float wet_life = 5.0;
+uniform float flow_encode_scale = 2.0;
+uniform int stamp_count = 0;
+uniform vec4 stamp_a[32];
+uniform vec4 stamp_b[32];
+
+void fragment() {
+	vec4 flow = texture(flow_tex, UV);
+	vec2 vel = (flow.rg - vec2(0.5)) / max(flow_encode_scale, 0.001);
+	vec2 prev_uv = clamp(UV - vel * dt * advect_gain, vec2(0.0), vec2(1.0));
+	vec4 p = texture(pigment_prev, prev_uv);
+	vec2 px = vec2(1.0 / 256.0, 1.0 / 144.0);
+	vec4 blur = texture(pigment_prev, prev_uv) * 0.4;
+	blur += texture(pigment_prev, prev_uv + vec2(px.x, 0.0)) * 0.15;
+	blur += texture(pigment_prev, prev_uv + vec2(-px.x, 0.0)) * 0.15;
+	blur += texture(pigment_prev, prev_uv + vec2(0.0, px.y)) * 0.15;
+	blur += texture(pigment_prev, prev_uv + vec2(0.0, -px.y)) * 0.15;
+	p = mix(p, blur, clamp(diffusion * dt, 0.0, 1.0));
+	p.rgb *= exp(-dt / max(pigment_life, 0.05));
+	p.a *= exp(-dt / max(wet_life, 0.05));
+	p *= mix(0.0, 1.0, flow.a);
+	for (int i = 0; i < 32; i++) {
+		if (i >= stamp_count) {
+			continue;
+		}
+		vec2 suv = stamp_a[i].xy;
+		float rad = max(stamp_a[i].z, 0.001);
+		float strength = stamp_a[i].w;
+		float d = distance(UV, suv);
+		float w = (1.0 - smoothstep(rad * 0.35, rad, d)) * strength;
+		p.rgb += stamp_b[i].rgb * w;
+		p.a = max(p.a, w);
+	}
+	COLOR = vec4(max(p.rgb, vec3(0.0)), clamp(p.a, 0.0, 1.0));
+}

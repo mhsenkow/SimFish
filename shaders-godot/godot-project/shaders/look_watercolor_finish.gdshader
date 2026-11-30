@@ -1,0 +1,23 @@
+// Watercolor paper, at window resolution (BEAUTY_2000 #0121, #0122, #0141).
+
+shader_type canvas_item;
+render_mode unshaded;
+
+#include "res://shaders/look_common.gdshaderinc"
+#include "res://shaders/paper.gdshaderinc"
+
+uniform vec2 display_resolution = vec2(1280.0, 720.0);
+uniform float paper_strength : hint_range(0.0, 0.2) = 0.06;
+uniform float paper_scale : hint_range(0.4, 2.5) = 1.0;
+uniform float granulation : hint_range(0.0, 0.6) = 0.18;
+uniform vec3 paper_tint = vec3(0.965, 0.945, 0.905);
+
+void fragment() {
+	vec3 col = texture(TEXTURE, UV).rgb;
+	float h = paper_height(FRAGCOORD.xy, paper_scale);
+	col *= 1.0 + paper_strength * (h - 0.5) * 2.0;
+	float luma = luma_of(col);
+	col *= 1.0 - granulation * (1.0 - h) * (1.0 - luma);
+	col = min(col, paper_tint);
+	COLOR = vec4(max(col, vec3(0.0)), 1.0);
+}

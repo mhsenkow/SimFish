@@ -132,3 +132,19 @@ To fill them:
 
 Until then this page is the ledger, and each motion PR's description states
 its measured cost against it ([../CONTRIBUTING.md](../CONTRIBUTING.md#motion-changes)).
+
+## Looks
+
+First measurement from `dev/look_cost_probe.gd` on 2026-11-29, Apple M2 Ultra,
+Godot 4.6.2, Forward Mobile. Settle was 90 frames and the sample was 10 frames,
+taken while the world was still building, so the absolute times include load.
+The useful figure is the gap between looks.
+
+| Look | Median ms | Notes |
+|---|---|---|
+| pixel | 65.09 | Boot sample, not a steady 60 fps budget |
+| watercolor | 67.66 | About 2.6 ms above pixel in the same window |
+
+Do not treat 65 ms as a ceiling. Re-run with `LOOK_COST_SETTLE=360` on a settled
+tank before setting one. Watercolor's extra cost in this sample is the wash,
+the paper finish, and the flow and pigment viewports.

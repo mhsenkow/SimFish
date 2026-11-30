@@ -7,7 +7,10 @@
 
 extends PanelContainer
 
+const _RenderLook := preload("res://scripts/render_look.gd")
 
+
+var _look_params_box: VBoxContainer
 var _res_option: OptionButton
 var _film_option: OptionButton
 var _dither: HSlider
@@ -277,6 +280,17 @@ func _build_ui() -> void:
 	tabs.custom_minimum_size = Vector2(0, 240)
 	outer.add_child(tabs)
 
+	var look_scroll := ScrollContainer.new()
+	look_scroll.name = "Look"
+	look_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	look_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	look_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(look_scroll)
+	var vbox_look := VBoxContainer.new()
+	vbox_look.add_theme_constant_override("separation", 8)
+	vbox_look.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	look_scroll.add_child(vbox_look)
+
 	var fidelity_scroll := ScrollContainer.new()
 	fidelity_scroll.name = "Fidelity"
 	fidelity_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -313,11 +327,12 @@ func _build_ui() -> void:
 	vbox_color.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	color_scroll.add_child(vbox_color)
 
+	_build_look_tab(vbox_look)
 	_build_quality_hero(vbox_fidelity)
 	_build_rendering_tab(vbox)
 	_build_color_tab(vbox_color)
-	# Fidelity first: opening the panel should still land on the one-tap tiers.
-	tabs.current_tab = 0
+	# Look is the first tab. Opening still lands on Fidelity, the one-tap tiers.
+	tabs.current_tab = 1
 
 	# Footer buttons — attached to `outer` (NOT tab bodies) so Close + Save +
 	# Apply stay pinned at the bottom of the panel below the scroll area.
@@ -342,6 +357,86 @@ func _build_ui() -> void:
 	# Actions only (primary rightmost) — Close is the header ×.
 	outer.add_child(PanelTheme.make_panel_footer(Callable(), apply, [save_btn]))
 	PanelTheme.fit_panel_content(outer)
+
+
+func _build_look_tab(parent: VBoxContainer) -> void:
+	parent.add_child(PanelTheme.make_section("Look"))
+	var look_hint := PanelTheme.make_description()
+	look_hint.text = "Pixel is the default. Watercolor paints the tank as pigment on paper."
+	parent.add_child(look_hint)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+	for id in _RenderLook.LOOKS.keys():
+		var e: Dictionary = _RenderLook.LOOKS[id]
+		var btn := PanelTheme.make_secondary_button(String(e.get("label", id)))
+		btn.pressed.connect(_on_look_selected.bind(String(id)))
+		row.add_child(btn)
+	_look_params_box = VBoxContainer.new()
+	_look_params_box.add_theme_constant_override("separation", 6)
+	parent.add_child(_look_params_box)
+	_rebuild_look_params()
+
+
+func _on_look_selected(id: String) -> void:
+	_RenderLook.apply(TankConfig, id)
+	_rebuild_look_params()
+
+
+func _rebuild_look_params() -> void:
+	if _look_params_box == null:
+		return
+	while _look_params_box.get_child_count() > 0:
+		var child := _look_params_box.get_child(0)
+		_look_params_box.remove_child(child)
+		child.free()
+	var id := _RenderLook.resolve_id(String(TankConfig.render_look))
+	if id == "pixel":
+		_add_pixel_knob("Vibrance", "quantize_vibrance", 0.0, 1.5, 0.05)
+		_add_pixel_knob("Hue keeping", "quantize_chroma_weight", 0.0, 12.0, 0.5)
+		_add_pixel_knob("Bank strictness", "bank_soft_penalty", 0.0, 0.2, 0.005)
+		_add_pixel_knob("Keep water at dusk", "tint_water_keep", 0.0, 1.0, 0.05)
+		_add_pixel_knob("Outline bias", "outline_subject_bias", 0.0, 1.0, 0.02)
+		_add_pixel_knob("Substrate dither", "dither_substrate_coarse", 0.0, 1.0, 0.05)
+	for spec_v in _RenderLook.params_of(id):
+		if not spec_v is Dictionary:
+			continue
+		var spec: Dictionary = spec_v
+		var key := String(spec.get("key", ""))
+		if key.is_empty():
+			continue
+		var value_label := Label.new()
+		var current := _RenderLook.param_value(TankConfig, id, key)
+		value_label.text = "%.2f" % current
+		var slider := PanelTheme.add_slider_row(_look_params_box, String(spec.get("label", key)),
+			float(spec.get("min", 0.0)), float(spec.get("max", 1.0)),
+			float(spec.get("step", 0.01)), value_label)
+		slider.value = current
+		slider.value_changed.connect(_on_look_param.bind(key, value_label))
+
+
+func _add_pixel_knob(label_text: String, key: String, lo: float, hi: float, step: float) -> void:
+	var value_label := Label.new()
+	var current := float(TankConfig.get(key))
+	value_label.text = "%.2f" % current
+	var slider := PanelTheme.add_slider_row(_look_params_box, label_text, lo, hi, step, value_label)
+	slider.value = current
+	slider.value_changed.connect(_on_pixel_knob.bind(key, value_label))
+
+
+func _on_pixel_knob(v: float, key: String, value_label: Label) -> void:
+	value_label.text = "%.2f" % v
+	TankConfig.set(key, v)
+	var main := PanelTheme.main_scene(self)
+	if main != null and main.has_method("_apply_render_config"):
+		main.call("_apply_render_config")
+
+
+func _on_look_param(v: float, key: String, value_label: Label) -> void:
+	value_label.text = "%.2f" % v
+	var main := PanelTheme.main_scene(self)
+	if main != null and main.has_method("push_look_uniform"):
+		main.call("push_look_uniform", key, v)
 
 
 func _build_quality_hero(parent: VBoxContainer) -> void:
