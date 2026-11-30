@@ -58,7 +58,7 @@ The water in the watercolor look is a low-resolution pigment buffer in screen sp
 - [x] **0237 [P2 S] Handheld camera.** Feed `CameraController.handheld_offset` into the reprojection so photo-mode sway does not shear the pigment.
 - [x] **0238 [P3 S] Split views.** Disable the pigment field in any multi-view layout and fall back to the static water wash.
 - [x] **0239 [P3 S] Depth bias.** Reproject using a plane at one third of the tank depth from the front glass instead of the centre and compare; keep the one with less visible slip.
-- [ ] **0240 [P3 S] Slip probe.** `dev/look_clip.gd` with a scripted 30° orbit; measure the centroid drift of one stamp against its projected world position and print it.
+- [x] **0240 [P3 S] Slip probe.** `dev/look_clip.gd` with a scripted 30° orbit; measure the centroid drift of one stamp against its projected world position and print it.
 
 ### 3.5 Painting the water from the buffer
 

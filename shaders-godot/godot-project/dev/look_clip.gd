@@ -30,6 +30,10 @@ func _initialize() -> void:
 	t.approx(float(at_60.get("dt", 0.0)), STEP_S, "60 fps slices use the same shader dt", 0.000001)
 	t.check(travel_delta < 0.000001, "the stamp travels the same distance in 3 s")
 	t.check(float(at_30.get("travel", 0.0)) > 0.05, "the stamp actually moves")
+	var drift := await _orbit_drift(field)
+	print("[look_clip] orbit_30 stamp_drift=%.4f" % drift)
+	t.check(drift >= 0.0, "the orbit probe measured a stamp")
+	t.check(drift < 0.05, "a 30 degree orbit keeps the stamp near its world position")
 	field.free()
 	quit(t.finish())
 
@@ -73,6 +77,38 @@ func _queue_stamp(field: Node) -> bool:
 	field.set("_queue", q)
 	var stored: Array = field.get("_queue")
 	return stored.size() == 1
+
+
+func _orbit_drift(field: Node) -> float:
+	var view := SubViewport.new()
+	view.name = "LookClipOrbit"
+	view.size = Vector2i(256, 144)
+	root.add_child(view)
+	var cam := Camera3D.new()
+	cam.current = true
+	view.add_child(cam)
+	await process_frame
+	var centre := Vector3(0.0, 3.2, 0.0)
+	var stamp_at := centre + Vector3(1.5, 0.0, 0.0)
+	var arm := 10.0
+	cam.global_position = Vector3(0.0, centre.y, arm)
+	cam.look_at(centre)
+	field.call("note_camera", cam, centre)
+	var stamp_uv := cam.unproject_position(stamp_at) / Vector2(view.size)
+	var worst := 0.0
+	for step in 6:
+		var ang := deg_to_rad(5.0 * float(step + 1))
+		cam.global_position = Vector3(sin(ang) * arm, centre.y, cos(ang) * arm)
+		cam.look_at(centre)
+		field.call("note_camera", cam, centre)
+		var projected := cam.unproject_position(stamp_at) / Vector2(view.size)
+		var hist: Vector2 = field.call("reproject_uv", projected)
+		var miss := hist.distance_to(stamp_uv)
+		if miss > worst:
+			worst = miss
+		stamp_uv = projected
+	view.free()
+	return worst
 
 
 func _print_run(fps: int, run: Dictionary) -> void:
