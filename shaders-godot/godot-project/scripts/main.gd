@@ -56,6 +56,7 @@ var _uniform_name_cache: Dictionary = {}
 var _look_signal_hooked: bool = false
 var _look_time: float = 0.0
 var _pigment_field: Node = null
+var _pigment_cut_frame: int = -1
 var _flow_view: SubViewport = null
 var _flow_mat: ShaderMaterial = null
 var _flow_cpu_img: Image = null
@@ -830,6 +831,7 @@ func _aquascape_scroll_build_plane(wheel_up: bool) -> bool:
 # tank from a distinctive angle. Cylinder tanks scale the radius up to keep
 # the full vertical column in frame. Box tanks use their half-width.
 func apply_camera_preset(preset_id: String) -> void:
+	_reset_pigment_on_cut()
 	var cfg := _cfg()
 	var tank_h: float = float(cfg.get("tank_height")) if cfg != null else 7.0
 	var tank_hw: float = float(cfg.get("tank_half_w")) if cfg != null else 8.0
@@ -942,6 +944,7 @@ func recall_camera_view_slot(idx: int) -> void:
 		2: view = cfg.camera_view_slot_c
 	if view.is_empty():
 		return  # never saved
+	_on_photo_angle_jump()
 	target = Vector3(float(view.get("target_x", 0.0)),
 		float(view.get("target_y", 3.0)), float(view.get("target_z", 0.0)))
 	radius = clampf(float(view.get("radius", DEFAULT_RADIUS)), MIN_RADIUS, MAX_RADIUS)
@@ -1136,6 +1139,7 @@ func apply_camera_projection(proj_id: String) -> void:
 			# the switch isn't jarring. Falls back to a sensible default.
 			_ease_camera_size(_ortho_size_from_tank())
 		"isometric":
+			_on_photo_angle_jump()
 			camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 			camera.size = _ortho_size_from_tank()
 			yaw = _ISO_YAW
@@ -1145,6 +1149,7 @@ func apply_camera_projection(proj_id: String) -> void:
 			_apply_camera()
 			_haptic(15)
 		"dimetric":
+			_on_photo_angle_jump()
 			camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 			camera.size = _ortho_size_from_tank()
 			yaw = _ISO_YAW
@@ -1154,6 +1159,7 @@ func apply_camera_projection(proj_id: String) -> void:
 			_apply_camera()
 			_haptic(15)
 		"top_down_ortho":
+			_on_photo_angle_jump()
 			camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 			var top_ortho: Dictionary = _topdown_framing()
 			target = top_ortho["target"]
@@ -2533,6 +2539,28 @@ func _refresh_flow_cpu() -> void:
 	_FlowScreenCpu.fill_box(_flow_cpu_img, Vector3(-half_w, 0.0, -half_d),
 		Vector3(half_w * 2.0, height, half_d * 2.0), Callable(world, "sample_flow"))
 	_flow_cpu_tex.update(_flow_cpu_img)
+
+
+func _reset_pigment_on_cut() -> void:
+	if _pigment_field == null or not is_instance_valid(_pigment_field):
+		return
+	var frame := Engine.get_process_frames()
+	if frame == _pigment_cut_frame:
+		return
+	_pigment_cut_frame = frame
+	_pigment_field.call("clear")
+	var flow_tex: Texture2D = null
+	if _use_flow_cpu and _flow_cpu_tex != null:
+		flow_tex = _flow_cpu_tex
+	elif _flow_view != null and is_instance_valid(_flow_view):
+		flow_tex = _flow_view.get_texture()
+	_pigment_field.call("prewarm", 1.0, flow_tex)
+
+
+func _on_photo_angle_jump() -> void:
+	if not _photo_framing:
+		return
+	_reset_pigment_on_cut()
 
 
 func _tick_pigment() -> void:
@@ -6231,6 +6259,7 @@ func follow_creature(creature: Node, mode: int = FollowMode.PIP) -> void:
 	if _follow_mode != FollowMode.CINEMATIC:
 		_follow_saved_radius = radius
 	if _follow_target != creature:
+		_reset_pigment_on_cut()
 		_clear_follow_thought_ui()
 		_follow_inner_thought_last_line = ""
 		_follow_inner_thought_cd = 0.0
@@ -6271,6 +6300,9 @@ func set_follow_mode(mode: int) -> void:
 
 # Stop following entirely: clears the target and hides the portal + info panel.
 func clear_follow() -> void:
+	var had_follow := _follow_target != null
+	if had_follow:
+		_reset_pigment_on_cut()
 	# Give the player back the shot they had before the push-in (#8).
 	if _follow_mode == FollowMode.CINEMATIC and _follow_saved_radius > 0.0:
 		radius = _follow_saved_radius
