@@ -117,8 +117,13 @@ void fragment() {
 		float depth_ramp = smoothstep(0.42, 0.95, UV.y);
 		vec3 absorb = vec3(1.0 - depth_ramp * 0.72, 1.0 - depth_ramp * 0.32, 1.0);
 		pig *= mix(vec3(1.0), absorb, depth_absorption);
+		float night = clamp(max(palette_night_blend, night_bias), 0.0, 1.0);
+		float emissive = step(0.001, -min(pig.r, min(pig.g, pig.b)));
+		float night_mul = mix(1.0, 0.6, night * (1.0 - emissive));
+		vec3 indigo = vec3(0.20, 0.16, 0.48);
+		pig = mix(pig, indigo, night * 0.35 * (1.0 - emissive));
 		float behind = (1.0 - clamp(fauna_like, 0.0, 1.0)) * (1.0 - clamp(plant_like, 0.0, 1.0));
-		density += pig * pigment_gain * clamp(water_like, 0.0, 1.0) * behind;
+		density += pig * night_mul * pigment_gain * clamp(water_like, 0.0, 1.0) * behind;
 	}
 
 	float tl = luma_of(texture(TEXTURE, UV + vec2(-px.x, -px.y)).rgb);
