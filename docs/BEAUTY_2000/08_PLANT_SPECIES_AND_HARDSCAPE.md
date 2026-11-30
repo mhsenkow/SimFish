@@ -195,16 +195,16 @@ Add each as a new entry in `real_species_library.gd` using existing templates an
 
 ### 16.4 Stone
 
-- [ ] **1531 [P1 M] Stone kinds.** Add `STONE_KINDS` to `world.gd` beside `C_STONE_DARK` / `C_STONE_LIGHT`: each kind is a colour ramp, a vein rule and a shape bias. Start with `grey_ridge`, `dragon`, `river`, `slate`.
-- [ ] **1532 [P2 S] `grey_ridge`.** Blue-grey with white veins and sharp ridges.
-- [ ] **1533 [P2 S] `dragon`.** Ochre-brown with dark pitted holes.
-- [ ] **1534 [P2 S] `river`.** Smooth rounded stones in mixed warm greys.
-- [ ] **1535 [P2 S] `slate`.** Flat dark layers with pale edges.
-- [ ] **1536 [P2 S] `lava`.** Red-black porous boulders.
-- [ ] **1537 [P2 S] `sandstone`.** Warm banded layers.
-- [ ] **1538 [P2 S] Iwagumi roles.** In iwagumi clusters, the main stone is the tallest and most detailed; companion stones echo its lean.
-- [ ] **1539 [P3 S] Strata direction.** All stones in a scape share a strata angle.
-- [ ] **1540 [P3 S] Stone kind picker.** A chip row in the aquascape workbench.
+- [x] **1531 [P1 M] Stone kinds.** Add `STONE_KINDS` to `world.gd` beside `C_STONE_DARK` / `C_STONE_LIGHT`: each kind is a colour ramp, a vein rule and a shape bias. Start with `grey_ridge`, `dragon`, `river`, `slate`.
+- [x] **1532 [P2 S] `grey_ridge`.** Blue-grey with white veins and sharp ridges.
+- [x] **1533 [P2 S] `dragon`.** Ochre-brown with dark pitted holes.
+- [x] **1534 [P2 S] `river`.** Smooth rounded stones in mixed warm greys.
+- [x] **1535 [P2 S] `slate`.** Flat dark layers with pale edges.
+- [x] **1536 [P2 S] `lava`.** Red-black porous boulders.
+- [x] **1537 [P2 S] `sandstone`.** Warm banded layers.
+- [x] **1538 [P2 S] Iwagumi roles.** In iwagumi clusters, the main stone is the tallest and most detailed; companion stones echo its lean.
+- [x] **1539 [P3 S] Strata direction.** All stones in a scape share a strata angle.
+- [x] **1540 [P3 S] Stone kind picker.** A chip row in the aquascape workbench.
 
 ### 16.5 Driftwood (`DriftwoodForm`)
 

@@ -241,8 +241,13 @@ const C_SNAIL_SHELL := Color8(165, 55, 210)
 const C_SNAIL_BODY := Color8(55, 38, 28)
 const C_STONE_DARK := Color8(42, 42, 48)
 const C_STONE_LIGHT := Color8(85, 85, 96)
+# Each kind is a colour ramp, a vein rule, and a shape bias.
+const _StoneKindLib = preload("res://scripts/stone_kinds.gd")
+const STONE_KINDS := _StoneKindLib.KINDS
 
 var _rng := RandomNumberGenerator.new()
+var _stone_kind: String = "grey_ridge"
+var _stone_strata: Vector3 = Vector3.ZERO
 var sim: SimDriver = null
 var substrate_grid: SubstrateGrid = null
 var terrain_grid: TerrainVoxelGrid = null
@@ -4084,25 +4089,21 @@ func _build_hardscape(populate: bool = true) -> void:
 	# Multiplier gates how aggressive the stone work is: boulder_field
 	# scales up, polyp_jar/spartan scales down, predator_corners
 	# rearranges into two opposing piles handled below.
-	var stone_mat := VoxelMat.make_hardscape(C_STONE_LIGHT, 2, SUBSTRATE_DEPTH)
-	var stone_dark := VoxelMat.make_hardscape(C_STONE_DARK, 2, SUBSTRATE_DEPTH)
-	# REAL_TANK_FIDELITY #133–134 — layered ochre / iron-stained stone variants.
-	var stone_ochre := VoxelMat.make_hardscape(Color8(168, 122, 72), 2, SUBSTRATE_DEPTH)
-	var stone_iron := VoxelMat.make_hardscape(Color8(110, 72, 48), 2, SUBSTRATE_DEPTH)
-	var stone_chalk := VoxelMat.make_hardscape(Color8(190, 175, 150), 2, SUBSTRATE_DEPTH)
+	var stone_seed: float = 11.0
+	if sim != null and sim.get("tank_seed") != null:
+		stone_seed = float(sim.tank_seed)
+	_stone_strata = Vector3(sin(stone_seed * 0.13) * 0.28, 0.0, cos(stone_seed * 0.17) * 0.22)
+	var kind_def: Dictionary = stone_kind_def(_stone_kind)
+	var kind_mats: Array[Material] = stone_kind_materials(kind_def)
+	var stone_mat: Material = kind_mats[mini(1, kind_mats.size() - 1)]
+	var stone_dark: Material = kind_mats[0]
 
-	var add_rock_voxel: Callable = func(center: Vector3, offset: Vector3, size: Vector3, is_dark: bool, rot: Vector3) -> MeshInstance3D:
-		# Pick a face material so a single rock shows bedding / staining.
-		var pick: float = absf(offset.y * 3.7 + offset.x * 1.3)
-		var m: Material = stone_dark if is_dark else stone_mat
-		if not is_dark:
-			if pick < 0.35:
-				m = stone_ochre
-			elif pick < 0.7:
-				m = stone_chalk
-			elif pick < 1.1:
-				m = stone_iron
-		var b_rot := Basis.from_euler(rot)
+	var add_rock_voxel: Callable = func(center: Vector3, offset: Vector3, size: Vector3, is_dark: bool, rot: Vector3, detailed: bool = false) -> MeshInstance3D:
+		var m: Material = stone_vein_material(kind_mats, kind_def, offset, is_dark, detailed)
+		var shaped: Vector3 = apply_stone_shape(_stone_kind, size)
+		if detailed:
+			shaped.y *= 1.08
+		var b_rot := Basis.from_euler(rot + _stone_strata)
 		var rotated_offset := b_rot * offset
 		var world_center: Vector3 = center + rotated_offset
 		var fit: Vector2 = _fit_xz_inside_tank(world_center.x, world_center.z, 0.2)
@@ -4112,7 +4113,7 @@ func _build_hardscape(populate: bool = true) -> void:
 		if not is_inside_tank_volume(p.x, p.y, p.z, 0.2):
 			return null
 		# #135 — sharp broken edges vs weathered: randomize size asymmetry.
-		var sz: Vector3 = size * Vector3(
+		var sz: Vector3 = shaped * Vector3(
 			_rng.randf_range(0.92, 1.08),
 			_rng.randf_range(0.85, 1.12),
 			_rng.randf_range(0.92, 1.08))
@@ -4497,6 +4498,64 @@ func _build_glass_cloche(parent: Node3D) -> void:
 		call_deferred("rebuild_hair_mounds")
 
 
+func stone_kind_def(kind_id: String) -> Dictionary:
+	if STONE_KINDS.has(kind_id):
+		return STONE_KINDS[kind_id]
+	return STONE_KINDS["grey_ridge"]
+
+
+func stone_kind_materials(kind: Dictionary) -> Array[Material]:
+	var out: Array[Material] = []
+	var ramp: Array = kind.get("ramp", [])
+	for col in ramp:
+		if col is Color:
+			out.append(VoxelMat.make_hardscape(col, 2, SUBSTRATE_DEPTH))
+	if out.is_empty():
+		out.append(VoxelMat.make_hardscape(C_STONE_LIGHT, 2, SUBSTRATE_DEPTH))
+	return out
+
+
+static func apply_stone_shape(kind_id: String, size: Vector3) -> Vector3:
+	return _StoneKindLib.apply_shape(kind_id, size)
+
+
+func stone_vein_material(mats: Array[Material], kind: Dictionary, offset: Vector3,
+		is_dark: bool, detailed: bool) -> Material:
+	var n: int = mats.size()
+	if n == 0:
+		return VoxelMat.make_hardscape(C_STONE_LIGHT, 2, SUBSTRATE_DEPTH)
+	var idx: int = 0 if is_dark else mini(1, n - 1)
+	var vein: String = String(kind.get("vein", "none"))
+	var h: float = absf(sin(offset.x * 5.1 + offset.y * 3.4 + offset.z * 2.2))
+	match vein:
+		"white", "pit":
+			if detailed or h > 0.78:
+				idx = mini(2, n - 1)
+		"edge":
+			if detailed or absf(offset.x) + absf(offset.z) > 0.28:
+				idx = mini(2, n - 1)
+		"pore":
+			if h > 0.66:
+				idx = mini(2, n - 1)
+		"band":
+			idx = posmod(int(floor((offset.y + 1.2) * 2.0)), n)
+		_:
+			idx = 0 if is_dark else mini(1, n - 1)
+	return mats[idx]
+
+
+func set_stone_kind(kind_id: String) -> void:
+	if STONE_KINDS.has(kind_id):
+		_stone_kind = kind_id
+
+
+func stone_place_color() -> Color:
+	var ramp: Array = stone_kind_def(_stone_kind).get("ramp", [])
+	if ramp.is_empty() or not (ramp[0] is Color):
+		return C_STONE_LIGHT
+	return ramp[_rng.randi() % ramp.size()]
+
+
 func _build_iwagumi_clusters(add_rock_voxel: Callable,
 		add_hardscape_cube: Callable,
 		stone_mat: Material, stone_dark: Material, pebbles_mult: float) -> void:
@@ -4505,15 +4564,15 @@ func _build_iwagumi_clusters(add_rock_voxel: Callable,
 	var right_tilt := Vector3(0.2, -0.3, 0.35)
 	# Oyaishi (Main Stone)
 	add_rock_voxel.call(right_center, Vector3(0.0, -0.1, 0.0), Vector3(1.3, 0.8, 1.3), true, right_tilt)
-	add_rock_voxel.call(right_center, Vector3(-0.15, 0.5, 0.1), Vector3(1.1, 0.8, 1.1), false, right_tilt)
-	add_rock_voxel.call(right_center, Vector3(-0.3, 1.1, -0.05), Vector3(0.85, 0.9, 0.85), true, right_tilt)
-	add_rock_voxel.call(right_center, Vector3(-0.45, 1.7, -0.1), Vector3(0.55, 0.65, 0.55), false, right_tilt)
+	add_rock_voxel.call(right_center, Vector3(-0.15, 0.5, 0.1), Vector3(1.1, 0.8, 1.1), false, right_tilt, true)
+	add_rock_voxel.call(right_center, Vector3(-0.3, 1.1, -0.05), Vector3(0.85, 0.9, 0.85), true, right_tilt, true)
+	add_rock_voxel.call(right_center, Vector3(-0.45, 1.7, -0.1), Vector3(0.55, 0.65, 0.55), false, right_tilt, true)
 	add_rock_voxel.call(right_center, Vector3(0.45, 0.1, -0.35), Vector3(0.7, 0.6, 0.7), false, right_tilt)
 	add_rock_voxel.call(right_center, Vector3(-0.45, 0.25, 0.35), Vector3(0.6, 0.7, 0.6), true, right_tilt)
 
 	# Fukuishi (Secondary Stone)
 	var fuku_center := Vector3(TANK_HALF_W * 0.60, SUBSTRATE_DEPTH, TANK_HALF_D * 0.01)
-	var fuku_tilt := Vector3(0.15, -0.25, 0.3)
+	var fuku_tilt := right_tilt * 0.82
 	add_rock_voxel.call(fuku_center, Vector3(0.0, -0.1, 0.0), Vector3(0.9, 0.7, 0.9), false, fuku_tilt)
 	add_rock_voxel.call(fuku_center, Vector3(-0.1, 0.45, 0.08), Vector3(0.75, 0.75, 0.75), true, fuku_tilt)
 	add_rock_voxel.call(fuku_center, Vector3(-0.2, 0.95, 0.0), Vector3(0.5, 0.6, 0.5), false, fuku_tilt)
@@ -4521,7 +4580,7 @@ func _build_iwagumi_clusters(add_rock_voxel: Callable,
 
 	# Soishi (Tertiary Stone)
 	var soishi_center := Vector3(TANK_HALF_W * 0.31, SUBSTRATE_DEPTH, TANK_HALF_D * 0.19)
-	var soishi_tilt := Vector3(0.25, -0.4, 0.1)
+	var soishi_tilt := right_tilt * 0.64
 	add_rock_voxel.call(soishi_center, Vector3(0.0, -0.08, 0.0), Vector3(0.68, 0.58, 0.68), true, soishi_tilt)
 	add_rock_voxel.call(soishi_center, Vector3(0.08, 0.35, -0.08), Vector3(0.5, 0.5, 0.5), false, soishi_tilt)
 	add_rock_voxel.call(soishi_center, Vector3(-0.18, 0.05, 0.18), Vector3(0.42, 0.42, 0.42), true, soishi_tilt)
@@ -4553,7 +4612,7 @@ func _build_iwagumi_clusters(add_rock_voxel: Callable,
 
 	# Left Soishi
 	var left_soishi := Vector3(-TANK_HALF_W * 0.55, SUBSTRATE_DEPTH, TANK_HALF_D * 0.06)
-	var left_soishi_tilt := Vector3(0.2, 0.25, -0.12)
+	var left_soishi_tilt := left_tilt * 0.75
 	add_rock_voxel.call(left_soishi, Vector3(0.0, -0.08, 0.0), Vector3(0.62, 0.52, 0.62), true, left_soishi_tilt)
 	add_rock_voxel.call(left_soishi, Vector3(0.06, 0.32, 0.06), Vector3(0.45, 0.45, 0.45), false, left_soishi_tilt)
 

@@ -65,6 +65,7 @@ var stamp_mode: bool = false
 var lights_on_build: bool = false
 var show_iwagumi: bool = false
 var show_depth_zones: bool = false
+var _stone_kind_buttons: Array[Button] = []
 var _ab_snapshot: Array = []
 var _multi_select: Array[Node3D] = []
 var _craft_label: Label = null
@@ -1079,17 +1080,27 @@ func _trim_at(hit: Vector3) -> void:
 	_haptic(10)
 
 
+func _on_stone_kind_chip(kind_id: String) -> void:
+	if _world != null and _world.has_method("set_stone_kind"):
+		_world.set_stone_kind(kind_id)
+	for chip in _stone_kind_buttons:
+		PanelTheme.style_compact_tool_button(chip, String(chip.get_meta("kind", "")) == kind_id)
+
+
 func _place_stone(hit: Vector3, top_y: float) -> void:
-	var palette: Array[Color] = [
-		Color8(85, 85, 96), Color8(75, 70, 78),
-		Color8(105, 100, 92), Color8(60, 60, 70),
-	]
-	var color: Color = palette[randi() % palette.size()]
+	var color: Color = Color8(85, 85, 96)
+	if _world != null and _world.has_method("stone_place_color"):
+		color = _world.stone_place_color()
 	var presets: Array[Vector3] = [
 		Vector3(0.9, 0.9, 0.9), Vector3(1.2, 0.5, 0.8),
 		Vector3(0.7, 1.0, 0.7), Vector3(1.4, 0.9, 0.6),
 	]
 	var voxel_size: Vector3 = presets[mini(brush_radius - 1, presets.size() - 1)]
+	if _world != null and _world.has_method("apply_stone_shape"):
+		var kind_id := "grey_ridge"
+		if _world.get("_stone_kind") != null:
+			kind_id = String(_world.get("_stone_kind"))
+		voxel_size = _world.apply_stone_shape(kind_id, voxel_size)
 	hit.y = top_y + voxel_size.y * 0.5
 	var hs := _hardscape_node()
 	if brush_radius >= 3:
@@ -1219,6 +1230,7 @@ func _build_palette() -> void:
 	for c in _palette.get_children():
 		c.queue_free()
 	_tool_buttons.clear()
+	_stone_kind_buttons.clear()
 	_toggle_buttons.clear()
 	_finish_buttons.clear()
 	_color_swatches.clear()
@@ -1350,6 +1362,25 @@ func _build_terrain_tab(parent: VBoxContainer) -> void:
 		{"key": "wood", "label": "Wood", "tip": "Driftwood cluster · pick form in Objects tab"},
 	]:
 		hard.add_child(_make_tool_button(String(def["key"]), String(def["label"]), String(def["tip"])))
+	var kind_row := _add_palette_section(parent, "Stone kind")
+	var kind_ids: Array = ["grey_ridge", "dragon", "river", "slate", "lava", "sandstone"]
+	var kind_labels := {
+		"grey_ridge": "Ridge", "dragon": "Dragon", "river": "River",
+		"slate": "Slate", "lava": "Lava", "sandstone": "Sand",
+	}
+	var active_kind := "grey_ridge"
+	if _world != null and _world.get("_stone_kind") != null:
+		active_kind = String(_world.get("_stone_kind"))
+	for kid in kind_ids:
+		var kind_id := String(kid)
+		var chip := Button.new()
+		chip.text = String(kind_labels.get(kind_id, kind_id))
+		chip.tooltip_text = kind_id
+		chip.set_meta("kind", kind_id)
+		chip.pressed.connect(_on_stone_kind_chip.bind(kind_id))
+		PanelTheme.style_compact_tool_button(chip, kind_id == active_kind)
+		_stone_kind_buttons.append(chip)
+		kind_row.add_child(chip)
 	var sculpt := _add_palette_section(parent, "Sculpt")
 	for def in [
 		{"key": "dig", "label": "Dig", "tip": "Remove substrate · brush widens hole"},
@@ -2589,10 +2620,19 @@ func _place_stone_cluster(center: Vector3, color: Color, hs: Node3D) -> void:
 	for off in offsets:
 		var seg := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		bm.size = Vector3(0.55, 0.45, 0.55) + Vector3.ONE * randf_range(-0.08, 0.08)
+		var seg_size := Vector3(0.55, 0.45, 0.55) + Vector3.ONE * randf_range(-0.08, 0.08)
+		if _world != null and _world.has_method("apply_stone_shape"):
+			var kind_id := "grey_ridge"
+			if _world.get("_stone_kind") != null:
+				kind_id = String(_world.get("_stone_kind"))
+			seg_size = _world.apply_stone_shape(kind_id, seg_size)
+		bm.size = seg_size
 		seg.mesh = bm
+		var seg_color: Color = color
+		if _world != null and _world.has_method("stone_place_color"):
+			seg_color = _world.stone_place_color()
 		if voxel_mat_script != null:
-			seg.material_override = voxel_mat_script.make(color.darkened(randf() * 0.15))
+			seg.material_override = voxel_mat_script.make(seg_color)
 		seg.position = off
 		root.add_child(seg)
 	root.set_meta("aquascape_tool", "stone")
