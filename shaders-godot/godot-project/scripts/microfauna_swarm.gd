@@ -189,6 +189,10 @@ func _step(dt: float) -> void:
 				p.pos.y += 0.042 * dt
 			else:
 				p.pos.y -= 0.026 * dt
+		elif p.morph == 2:
+			p.pos.x += sin(p.bob * 7.0) * 0.04 * dt
+			p.pos.z += cos(p.bob * 5.5) * 0.03 * dt
+			p.pos.y += sin(p.bob * 3.0) * BOB_AMP * dt * 2.0
 		else:
 			p.pos.y += sin(p.bob) * BOB_AMP * dt * 6.0
 		if w != null:

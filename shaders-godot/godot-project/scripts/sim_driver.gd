@@ -4965,6 +4965,9 @@ func _tick(dt: float) -> void:
 				consumed[w] = true
 				if actor is Shrimp:
 					(actor as Shrimp).finish_detritus_meal()
+					var dust_host: Node = get_parent()
+					if dust_host != null and dust_host.has_method("spawn_substrate_dust"):
+						dust_host.spawn_substrate_dust(actor.global_position)
 				_play_ambient_event("eat", -1.0, _node_species(actor), actor.position)
 				var consumed_nv: float = w.nutrient_value
 				var chain_id: int = w.meal_chain_id

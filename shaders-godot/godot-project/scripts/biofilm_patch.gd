@@ -61,8 +61,8 @@ func _ready() -> void:
 	_batch = VoxelBatch.new(self, VoxelMat.make_voxel_mm(),
 		mini(maxi(count, SHEET_COUNT_MAX), 16))
 	for i in count:
-		var ang: float = float(i) / float(count) * TAU + randf_range(-0.18, 0.18)
-		var radius: float = randf_range(VOXEL_SIZE * 0.4, VOXEL_SIZE * 1.1)
+		var ang: float = float(i) / float(count) * TAU + randf_range(-0.7, 0.7)
+		var radius: float = randf_range(VOXEL_SIZE * 0.15, VOXEL_SIZE * 2.4)
 		var origin: Vector3 = Vector3(
 			cos(ang) * radius,
 			VOXEL_SIZE * 0.08,

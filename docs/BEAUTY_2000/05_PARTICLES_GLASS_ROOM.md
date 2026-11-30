@@ -73,20 +73,20 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 
 ### 9.6 Detritus and mulm
 
-- [ ] **0851 [P1 S] Mulm looks soft.** `_spawn_mulm_layer` voxels use low-contrast warm browns in two tones so mulm reads as fluff, not gravel.
-- [ ] **0852 [P2 S] Mulm gathers.** Mulm accumulates in low-flow corners and behind hardscape.
-- [ ] **0853 [P2 S] Disturbance puffs.** A fish digging lifts a small cloud that settles (`spawn_substrate_dust`).
-- [ ] **0854 [P2 S] Waste variety.** `waste_particle_batch.gd` particles vary in length and colour by species diet.
+- [x] **0851 [P1 S] Mulm looks soft.** `_spawn_mulm_layer` voxels use low-contrast warm browns in two tones so mulm reads as fluff, not gravel.
+- [x] **0852 [P2 S] Mulm gathers.** Mulm accumulates in low-flow corners and behind hardscape.
+- [x] **0853 [P2 S] Disturbance puffs.** A fish digging lifts a small cloud that settles (`spawn_substrate_dust`).
+- [x] **0854 [P2 S] Waste variety.** `waste_particle_batch.gd` particles vary in length and colour by species diet.
 - [ ] **0855 [P2 S] Leaf litter.** Fallen leaves on the bed in blackwater tanks curl and darken over days.
-- [ ] **0856 [P3 S] Detritus worms.** Rare thin wriggles in old mulm (ties to `wriggle_worm.gd`).
-- [ ] **0857 [P3 S] Shrimp sorting.** Shrimp feeding on mulm kick up fine specks.
+- [x] **0856 [P3 S] Detritus worms.** Rare thin wriggles in old mulm (ties to `wriggle_worm.gd`).
+- [x] **0857 [P3 S] Shrimp sorting.** Shrimp feeding on mulm kick up fine specks.
 - [ ] **0858 [P3 S] Vacuum effect.** If a gravel-vac action exists, mulm lifts in a column and vanishes.
-- [ ] **0859 [P3 S] Biofilm patches.** `biofilm_patch.gd` sheets have soft irregular edges.
+- [x] **0859 [P3 S] Biofilm patches.** `biofilm_patch.gd` sheets have soft irregular edges.
 - [ ] **0860 [P3 S] Clean vs lived-in.** Capture a day-1 tank and a day-60 tank; the difference should be visible and pleasant.
 
 ### 9.7 Living specks
 
-- [ ] **0861 [P1 S] Microfauna motion.** `microfauna_swarm.gd` morphs move in their own way: copepods hop, daphnia bob, worms wriggle.
+- [x] **0861 [P1 S] Microfauna motion.** `microfauna_swarm.gd` morphs move in their own way: copepods hop, daphnia bob, worms wriggle.
 - [ ] **0862 [P2 S] Swarm near light.** Swarms gather near the glass on the lit side.
 - [ ] **0863 [P2 S] Swarm scatter.** A passing fish parts the swarm.
 - [ ] **0864 [P2 S] Glints.** One in ten specks flashes when turning.

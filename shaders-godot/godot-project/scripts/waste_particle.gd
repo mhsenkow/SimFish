@@ -124,8 +124,16 @@ func init(value: float, top_y: float, particle_kind: int = KIND_FISH,
 			voxel_size = 0.10
 			color = Color8(92, 78, 43)
 		_:
-			voxel_size = 0.12
-			color = Color8(60, 45, 30)  # standard fish brown
+			var diet: int = int(value * 17.0) % 3
+			if diet == 0:
+				voxel_size = 0.16
+				color = Color8(78, 92, 48)
+			elif diet == 1:
+				voxel_size = 0.09
+				color = Color8(42, 28, 22)
+			else:
+				voxel_size = 0.12
+				color = Color8(70, 52, 32)
 	_vis_color = color
 	if kind == KIND_FOOD:
 		_release_batch_slot()

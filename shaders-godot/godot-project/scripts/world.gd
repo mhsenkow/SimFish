@@ -2836,6 +2836,8 @@ func microfauna_carrying_capacity() -> int:
 
 
 func wriggle_carrying_capacity() -> int:
+	if _mulm_voxels.size() < 48:
+		return 0
 	var tiny_scale: float = float(_library_tiny_life_scalars().get("wriggle", 1.0))
 	return int(float(_mulm_voxels.size()) * WRIGGLE_PER_MULM_FRAC * tiny_scale)
 
@@ -11670,11 +11672,12 @@ func _spawn_mulm_layer() -> void:
 	for i in initial_n:
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		bm.size = Vector3(0.20, 0.07, 0.20)
+		bm.size = Vector3(0.22, 0.035, 0.16)
 		mi.mesh = bm
 		var m_xz: Vector2 = _sample_substrate_xz(0.2, 0.44)
-		mi.position = Vector3(m_xz.x, column_surface_y(m_xz.x, m_xz.y) + 0.05, m_xz.y)
-		mi.material_override = VoxelMat.make(Color8(34, 26, 18))
+		mi.position = Vector3(m_xz.x, column_surface_y(m_xz.x, m_xz.y) + 0.03, m_xz.y)
+		var fluff: Color = Color8(72, 54, 34) if i % 2 == 0 else Color8(54, 42, 28)
+		mi.material_override = VoxelMat.make(fluff)
 		container.add_child(mi)
 		_mulm_voxels.append(mi)
 	_film_root = Node3D.new()
@@ -12105,15 +12108,16 @@ func spawn_substrate_dust(pos: Vector3) -> void:
 		)
 		mi.position = clamp_xyz_in_tank(pos + spread, 0.25, 0.06)
 		container.add_child(mi)
-		# Tween: rise 0.25 units further + drift outward + shrink + free.
+		var home_y: float = mi.position.y
 		var rise: Vector3 = mi.position + Vector3(
 			spread.x * 1.5, 0.25, spread.z * 1.5)
-		var tw: Tween = create_tween().set_parallel(true)
-		tw.tween_property(mi, "position", rise, 1.4) \
+		var tw: Tween = create_tween()
+		tw.tween_property(mi, "position", rise, 0.55) \
 			.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-		tw.tween_property(mi, "scale", Vector3(0.2, 0.2, 0.2), 1.4) \
-			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-		tw.chain().tween_callback(mi.queue_free)
+		var settle_at := Vector3(rise.x, home_y, rise.z)
+		tw.tween_property(mi, "position", settle_at, 0.9) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(mi.queue_free)
 	_kick_bristle_worms_near(pos)
 
 
@@ -12128,6 +12132,11 @@ func add_mulm_voxel(pos: Vector3) -> void:
 	# Detritus settling (#12): nudge toward the lower of nearby spots so mulm
 	# pools in dug hollows / leaf-litter beds the way real detritus collects in
 	# the low points of the bed instead of spreading evenly.
+	var corner := Vector3(
+		signf(pos.x if absf(pos.x) > 0.05 else 1.0) * TANK_HALF_W * 0.72,
+		pos.y,
+		signf(pos.z if absf(pos.z) > 0.05 else 1.0) * TANK_HALF_D * 0.72)
+	pos = pos.lerp(corner, 0.28)
 	var best_y: float = column_surface_y(pos.x, pos.z)
 	for off in [Vector3(0.7, 0, 0), Vector3(-0.7, 0, 0), Vector3(0, 0, 0.7), Vector3(0, 0, -0.7)]:
 		var sy: float = column_surface_y(pos.x + off.x, pos.z + off.z)
@@ -12136,7 +12145,7 @@ func add_mulm_voxel(pos: Vector3) -> void:
 			pos = Vector3(pos.x + off.x, pos.y, pos.z + off.z)
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.20, 0.07, 0.20)
+	bm.size = Vector3(0.22, 0.035, 0.16)
 	mi.mesh = bm
 	var clamped: Vector3 = clamp_xyz_in_tank(
 		Vector3(pos.x, column_surface_y(pos.x, pos.z) + 0.05, pos.z), 0.25, 0.08)
@@ -12145,7 +12154,7 @@ func add_mulm_voxel(pos: Vector3) -> void:
 	if not is_inside_tank(clamped.x, clamped.z, 1.2, clamped.y):
 		corner_dark = 0.15
 	var flow_shade: float = clampf(absf(clamped.x) / maxf(TANK_HALF_W, 0.1), 0.0, 1.0) * 0.08
-	var mulm_col := Color8(34, 26, 18).darkened(corner_dark + flow_shade)
+	var mulm_col := (Color8(72, 54, 34) if randi() % 2 == 0 else Color8(54, 42, 28)).darkened(corner_dark + flow_shade)
 	mi.material_override = VoxelMat.make(mulm_col)
 	container.add_child(mi)
 	_mulm_voxels.append(mi)
