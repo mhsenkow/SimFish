@@ -116,6 +116,9 @@ var crt_strength: float = 0.0
 # the final monitor. Eliminates subpixel shimmer on creature motion at
 # the cost of letterboxing.
 var integer_upscale: bool = false
+# BEAUTY_2000 #0532. Empty keeps the current blit. "sharp" is nearest inside
+# each pixel and linear only across pixel borders.
+var upscale_mode: String = ""
 # BEAUTY_2000 #0002–#0003. "pixel" is the shipped look. Unknown ids load as pixel.
 var render_look: String = "pixel"
 var water_preset: String = ""
@@ -3753,6 +3756,7 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "display_fxaa", display_fxaa)
 	cfg.set_value("render", "display_deband", display_deband)
 	cfg.set_value("render", "integer_upscale", integer_upscale)
+	cfg.set_value("render", "upscale_mode", upscale_mode)
 	cfg.set_value("render", "look", render_look)
 	cfg.set_value("water", "preset", water_preset)
 	cfg.set_value("water", "custom_shallow", water_shallow)
@@ -4198,6 +4202,7 @@ func load_from_disk() -> void:
 	photo_mode_enhanced = cfg.get_value("render", "photo_mode_enhanced", photo_mode_enhanced)
 	start_matured = cfg.get_value("render", "start_matured", start_matured)
 	integer_upscale = cfg.get_value("render", "integer_upscale", integer_upscale)
+	upscale_mode = String(cfg.get_value("render", "upscale_mode", upscale_mode))
 	render_look = _RenderLook.resolve_id(String(cfg.get_value("render", "look", render_look)))
 	water_preset = String(cfg.get_value("water", "preset", water_preset))
 	water_shallow = cfg.get_value("water", "custom_shallow", water_shallow)
@@ -4634,6 +4639,7 @@ func reset_to_defaults() -> void:
 	display_mode = 0.0
 	selective_glow_strength = 0.55
 	integer_upscale = false
+	upscale_mode = ""
 	render_look = "pixel"
 	water_preset = ""
 	water_shallow = Color(0.55, 0.78, 0.82)

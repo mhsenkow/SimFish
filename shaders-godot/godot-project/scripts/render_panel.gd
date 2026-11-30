@@ -44,6 +44,7 @@ var _crt_label: Label
 var _crt_mode_option: OptionButton
 var _crt_mode_desc: Label
 var _integer_upscale_check: CheckBox
+var _sharp_upscale_check: CheckBox
 var _pixel_snap_check: CheckBox
 var _follow_dof_check: CheckBox
 var _follow_dof_near_check: CheckBox
@@ -497,7 +498,7 @@ func _reset_look_params() -> void:
 
 func _sync_pixel_only_controls() -> void:
 	var pixel := _RenderLook.resolve_id(String(TankConfig.render_look)) == "pixel"
-	var controls: Array = [_dither, _bank_lock_check, _palette_lock, _integer_upscale_check, _pixel_purity_check, _crt, _crt_mode_option]
+	var controls: Array = [_dither, _bank_lock_check, _palette_lock, _integer_upscale_check, _sharp_upscale_check, _pixel_purity_check, _crt, _crt_mode_option]
 	for node in controls:
 		var item := node as Control
 		if item == null:
@@ -918,6 +919,13 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 		TankConfig.integer_upscale = v
 		_commit_render_to_main())
 	polish_body.add_child(_integer_upscale_check)
+	_sharp_upscale_check = CheckBox.new()
+	_sharp_upscale_check.text = tr("Sharp bilinear upscale")
+	_sharp_upscale_check.tooltip_text = tr("Nearest inside each pixel, blended only at the pixel edge")
+	_sharp_upscale_check.toggled.connect(func(v: bool):
+		TankConfig.upscale_mode = "sharp" if v else ""
+		_commit_render_to_main())
+	polish_body.add_child(_sharp_upscale_check)
 	_pixel_snap_check = CheckBox.new()
 	_pixel_snap_check.text = tr("Pixel-snap camera")
 	_pixel_snap_check.toggled.connect(func(v): TankConfig.pixel_snap_camera = v)
@@ -1364,6 +1372,10 @@ func _pull_from_config() -> void:
 		_integer_upscale_check.set_block_signals(true)
 		_integer_upscale_check.button_pressed = TankConfig.integer_upscale
 		_integer_upscale_check.set_block_signals(false)
+	if _sharp_upscale_check != null:
+		_sharp_upscale_check.set_block_signals(true)
+		_sharp_upscale_check.button_pressed = String(TankConfig.upscale_mode) == "sharp"
+		_sharp_upscale_check.set_block_signals(false)
 	if _pixel_snap_check != null:
 		_pixel_snap_check.set_block_signals(true)
 		_pixel_snap_check.button_pressed = TankConfig.pixel_snap_camera

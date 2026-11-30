@@ -112,6 +112,7 @@ const MANIFEST: Dictionary = {
 	"creature_outline_strength": [TIER_ADVANCED, "render"],
 	"crt_strength": [TIER_ADVANCED, "render"],
 	"integer_upscale": [TIER_ADVANCED, "render"],
+	"upscale_mode": [TIER_ADVANCED, "render"],
 	"spark_expression_enabled": [TIER_COMMON, "mind"],
 	"inner_life_panel": [TIER_COMMON, "mind"],
 	"perf_hud_enabled": [TIER_EXPERT, "misc"],

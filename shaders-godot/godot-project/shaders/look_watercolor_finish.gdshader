@@ -4,6 +4,7 @@ shader_type canvas_item;
 render_mode unshaded;
 
 #include "res://shaders/look_common.gdshaderinc"
+#include "res://shaders/display_sharp.gdshaderinc"
 #include "res://shaders/paper.gdshaderinc"
 #include "res://shaders/look_stamp.gdshaderinc"
 
@@ -16,7 +17,7 @@ uniform float deckle : hint_range(0.0, 1.0) = 0.0;
 uniform float paper_kind : hint_range(0.0, 3.0) = 1.0;
 
 void fragment() {
-	vec3 col = texture(TEXTURE, UV).rgb;
+	vec3 col = texture(TEXTURE, sharp_uv(UV)).rgb;
 	float kind_scale = paper_scale;
 	if (paper_kind < 0.5) {
 		kind_scale *= 0.55;

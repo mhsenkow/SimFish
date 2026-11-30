@@ -64,6 +64,7 @@ var _flow_cpu_frame: int = 0
 var _use_flow_cpu: bool = false
 var _letterbox: ColorRect = null
 var _display_glass: ShaderMaterial = null
+var _display_sharp: ShaderMaterial = null
 var _pixel_hold: float = 0.0
 @onready var camera: Camera3D = $SubViewport/World/Camera3D
 @onready var world: Node3D = $SubViewport/World
@@ -10874,7 +10875,25 @@ func _apply_display_glass() -> void:
 		kind = float(cfg.get("display_mode"))
 	var glass_on: bool = mode >= 3.0 or curve > 0.001 or bloom > 0.001 \
 		or bezel_amt > 0.001 or kind > 0.5
+	var look_id := "pixel"
+	if cfg != null:
+		look_id = _RenderLook.resolve_id(String(cfg.get("render_look")))
+	var sharp: bool = look_id == "pixel" and cfg != null \
+		and String(cfg.get("upscale_mode")) == "sharp"
 	if not glass_on:
+		if sharp and _RenderLook.uses_finish_pass(look_id):
+			_apply_finish_pass(look_id)
+			_push_sharp_uniforms(_finish_materials.get(look_id) as ShaderMaterial, true)
+			display.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			return
+		if sharp:
+			if _display_sharp == null:
+				_display_sharp = ShaderMaterial.new()
+				_display_sharp.shader = load("res://shaders/display_sharp.gdshader")
+			display.material = _display_sharp
+			_push_sharp_uniforms(_display_sharp, true)
+			display.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			return
 		display.material = null
 		return
 	if _display_glass == null:
@@ -10888,6 +10907,20 @@ func _apply_display_glass() -> void:
 	_display_glass.set_shader_parameter("phosphor_bloom", bloom)
 	_display_glass.set_shader_parameter("bezel", bezel_amt)
 	_display_glass.set_shader_parameter("display_mode", kind)
+	_push_sharp_uniforms(_display_glass, sharp)
+	if sharp:
+		display.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+
+func _push_sharp_uniforms(mat: ShaderMaterial, on: bool) -> void:
+	if mat == null:
+		return
+	var src := Vector2.ZERO
+	var dst := get_viewport().get_visible_rect().size
+	if on and is_instance_valid(sub_viewport):
+		src = Vector2(sub_viewport.size)
+	_set_post_uniform(mat, &"sharp_src", src)
+	_set_post_uniform(mat, &"sharp_dst", dst)
 
 
 func _apply_display_layout() -> void:

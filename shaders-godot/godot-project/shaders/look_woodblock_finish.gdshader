@@ -3,12 +3,13 @@ shader_type canvas_item;
 render_mode unshaded;
 
 #include "res://shaders/look_common.gdshaderinc"
+#include "res://shaders/display_sharp.gdshaderinc"
 #include "res://shaders/look_stamp.gdshaderinc"
 
 uniform vec2 display_resolution = vec2(1280.0, 720.0);
 
 void fragment() {
-	vec3 col = texture(TEXTURE, UV).rgb;
+	vec3 col = texture(TEXTURE, sharp_uv(UV)).rgb;
 	vec2 px = 1.0 / max(display_resolution, vec2(1.0));
 	float here = luma_of(col);
 	float beside = luma_of(texture(TEXTURE, UV + vec2(px.x * 3.0, 0.0)).rgb);

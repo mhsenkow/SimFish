@@ -2,6 +2,8 @@
 shader_type canvas_item;
 render_mode unshaded;
 
+#include "res://shaders/display_sharp.gdshaderinc"
+
 uniform float crt_mode = 0.0;
 uniform float crt_curve = 0.0;
 uniform float phosphor_bloom = 0.0;
@@ -18,6 +20,7 @@ void fragment() {
 		inside = 0.0;
 	}
 	uv = clamp(uv, vec2(0.0), vec2(1.0));
+	uv = sharp_uv(uv);
 	vec2 px = 1.0 / max(display_resolution, vec2(1.0));
 	vec3 col = texture(TEXTURE, uv).rgb;
 	vec3 side = texture(TEXTURE, clamp(uv + vec2(px.x * 2.0, 0.0), vec2(0.0), vec2(1.0))).rgb;
