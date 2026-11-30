@@ -305,6 +305,7 @@ const RAIL_WIDTH: float = 56.0
 const RAIL_CLEARANCE: float = 14.0
 const RAIL_BOTTOM_HEIGHT: float = 60.0
 const RAIL_BUTTON: float = 48.0
+const RAIL_GLYPH: int = 18
 # Creature follow card width (side-by-side layout) — keep in sync with main._relayout_portal.
 const PORTAL_CARD_W: float = 312.0
 const PORTAL_CARD_W_ABOVE: float = 208.0
@@ -1941,6 +1942,11 @@ static func _rail_button_stylebox(bg: Color, radius: int = 8) -> StyleBoxFlat:
 	return s
 
 
+static func rail_glyph_px(edge: float) -> int:
+	var rel := clampf(edge / RAIL_BUTTON, 1.0, 1.35)
+	return int(round(float(RAIL_GLYPH) * rel))
+
+
 # Style a rail icon button. `active` tints the background when its panel/mode
 # is open so the dock communicates state at a glance.
 static func style_rail_button(btn: Button, active: bool = false) -> void:
@@ -1951,13 +1957,12 @@ static func style_rail_button(btn: Button, active: bool = false) -> void:
 	if btn.is_inside_tree():
 		edge = rail_button_size(btn.get_viewport())
 	btn.custom_minimum_size = Vector2(edge, edge)
-	# Scale the glyph with the button so a finger-sized target does not read as
-	# a small icon lost in a big empty square.
-	btn.add_theme_font_size_override("font_size",
-		int(round(20.0 * clampf(edge / RAIL_BUTTON, 1.0, 1.6))))
+	# One glyph size for every rail icon, scaled only with the shared button size.
+	var glyph_px := rail_glyph_px(edge)
+	UiIcons.apply_rail_font(btn, glyph_px)
 	if btn.icon != null:
 		btn.expand_icon = true
-		btn.add_theme_constant_override("icon_max_width", int(round(edge * 0.58)))
+		btn.add_theme_constant_override("icon_max_width", glyph_px)
 	btn.add_theme_stylebox_override("normal",
 		_rail_button_stylebox(Color(0, 0, 0, 0)))
 	btn.add_theme_stylebox_override("hover",

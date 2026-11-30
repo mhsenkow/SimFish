@@ -55,11 +55,21 @@ const MARK_TIPS: Dictionary = {
 }
 
 static var _mark_font: Font
+static var _rail_font: Font
+
+const RAIL_EXTRA: Dictionary = {
+	"pause": "||",
+	"play": "▶",
+	"photo": "▣",
+	"camera": "⌖",
+	"residents": "◇",
+	"undo": "↩",
+}
 
 const RAIL: Dictionary = {
 	"portal": {"emoji": "◉", "text": "◉", "tip": "Follow portal (creature PiP)"},
 	"aquascape": {"emoji": "▣", "text": "▣", "tip": "Aquascape — sculpt substrate & hardscape"},
-	"creator": {"emoji": "✦", "text": "✦", "tip": "Creature creator"},
+	"creator": {"emoji": "*", "text": "*", "tip": "Creature creator"},
 	"adopt": {"emoji": "◇", "text": "◇", "tip": "Adopt fish (free)"},
 	"library": {"emoji": "☰", "text": "☰", "tip": "Species library"},
 	"notifications": {"emoji": "◔", "text": "◔", "tip": "Notification center"},
@@ -67,9 +77,9 @@ const RAIL: Dictionary = {
 	"sound": {"emoji": "♪", "text": "♪", "tip": "Sound studio"},
 	"settings": {"emoji": "⚙", "text": "⚙", "tip": "Settings"},
 	"menu": {"emoji": "≡", "text": "≡", "tip": "Save and return to tank menu"},
-	"immersive": {"emoji": "⛶", "text": "⛶", "tip": "Focus mode — hide menus"},
+	"immersive": {"emoji": "□", "text": "□", "tip": "Focus mode — hide menus"},
 	"light": {"emoji": "☼", "text": "☼", "tip": "Light settings — tank lights, intensity, warmth, caustics"},
-	"create": {"emoji": "✦", "text": "✦", "tip": "Create — creature designer, fish adoption, life library"},
+	"create": {"emoji": "+", "text": "+", "tip": "Create — creature designer, fish adoption, life library"},
 	"world": {"emoji": "▣", "text": "▣", "tip": "World — aquascape sculpting and follow portal"},
 	"appearance": {"emoji": "▦", "text": "▦", "tip": "Look & feel — lighting, rendering, sound"},
 	"system": {"emoji": "⚙", "text": "⚙", "tip": "System — tank settings and stocking"},
@@ -249,16 +259,45 @@ static func apply_mark(btn: Button, id: String) -> void:
 		btn.tooltip_text = String(MARK_TIPS[id])
 
 
+static func rail_font() -> Font:
+	if _rail_font != null:
+		return _rail_font
+	var symbols := SystemFont.new()
+	symbols.font_names = PackedStringArray([
+		"Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans",
+	])
+	var chain: Array[Font] = [PanelTheme.FONT_SANS]
+	symbols.fallbacks = chain
+	_rail_font = symbols
+	return _rail_font
+
+
+static func apply_rail_font(btn: Button, px: int) -> void:
+	if btn == null:
+		return
+	PanelTheme.apply_font(btn, rail_font(), px)
+
+
+static func rail_glyph(id: String, force_short: bool = false) -> String:
+	if RAIL.has(id):
+		return rail_label(id, force_short)
+	if RAIL_EXTRA.has(id):
+		return String(RAIL_EXTRA[id])
+	return mark_text(id)
+
+
 static func apply_rail_button(btn: Button, id: String, force_short: bool = false) -> void:
 	if btn == null:
 		return
 	btn.tooltip_text = rail_tooltip(id)
-	if mark_text(id) != "":
-		apply_mark(btn, id)
-	else:
-		btn.icon = null
-		btn.text = rail_label(id, force_short)
-		apply_icon_states(btn)
+	btn.icon = null
+	btn.text = rail_glyph(id, force_short)
+	btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	btn.clip_text = false
+	if btn.custom_minimum_size.x < 36.0:
+		btn.custom_minimum_size = Vector2(44, 44)
+	apply_rail_font(btn, PanelTheme.rail_glyph_px(btn.custom_minimum_size.x))
+	apply_icon_states(btn)
 
 
 static func chip_glyph(key: String) -> String:
