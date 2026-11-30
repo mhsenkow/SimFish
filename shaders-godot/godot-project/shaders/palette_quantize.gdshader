@@ -162,6 +162,9 @@ uniform float shader_perf_tier : hint_range(0.0, 2.0) = 0.0;
 // more at the end so bloom / outline / FXAA / grain cannot smuggle a third
 // hue back in. Partial values give a "tinted" grade rather than a hard duotone.
 uniform float duotone_amount : hint_range(0.0, 1.0) = 0.0;
+// Previous quantized frame, used only for the handheld LCD trail (BEAUTY_2000 #0558).
+uniform sampler2D ghost_tex : filter_linear, repeat_disable;
+uniform float ghost_mix : hint_range(0.0, 1.0) = 0.0;
 // ---- Palette lock (VISUAL_DIRECTIONS #5) ----
 // The quantize above picks a palette colour. Everything after it — outline
 // darkening, creature ink, vignette, CRT, film grain, highlight rolloff,
@@ -945,6 +948,9 @@ void fragment() {
 		float fringe_b = texture(TEXTURE, UV - px).b;
 		result.r = mix(result.r, fringe_r, corner * photo_fringe);
 		result.b = mix(result.b, fringe_b, corner * photo_fringe);
+	}
+	if (ghost_mix > 0.001) {
+		result = mix(result, texture(ghost_tex, UV).rgb, ghost_mix);
 	}
 	COLOR = vec4(result, 1.0);
 }

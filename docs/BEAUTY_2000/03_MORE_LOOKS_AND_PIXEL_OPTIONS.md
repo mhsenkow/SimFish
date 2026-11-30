@@ -218,7 +218,7 @@ The pixel look keeps its contract. These items give the player more ways to shap
 - [x] **0555 [P2 S] Phosphor bloom.** A small horizontal glow on bright pixels in the finish shader.
 - [x] **0556 [P2 S] Bezel.** Optional drawn bezel around the image (flat colour and inner shadow), filling integer-scale borders.
 - [x] **0557 [P3 S] LCD grid.** `display_mode = lcd`: a dark grid between pixels and slight sub-pixel colour separation.
-- [ ] **0558 [P3 S] Handheld ghosting.** With the `handheld` duotone ramp, blend 30% of the previous frame for slow-LCD trails (off under reduced motion).
+- [x] **0558 [P3 S] Handheld ghosting.** With the `handheld` duotone ramp, blend 30% of the previous frame for slow-LCD trails (off under reduced motion).
 - [x] **0559 [P3 S] E-ink.** `display_mode = eink`: 1-bit or 4-grey, paper texture, no motion blur, a brief full-frame flash on big changes disabled by default.
 - [x] **0560 [P3 S] Scanline strength by scale.** Scanlines auto-disable below 3× scale where they alias.
 

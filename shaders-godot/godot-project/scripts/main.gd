@@ -3118,8 +3118,40 @@ func _tick_water_cycle(dt: float) -> void:
 	_push_water_cycle()
 
 
+var _ghost_tex: ImageTexture = null
+var _ghost_tick: float = 0.0
+
+
+func _tick_handheld_ghost(dt: float) -> void:
+	var sm := _quantize_material()
+	if sm == null or not _mat_has_uniform(sm, "ghost_mix"):
+		return
+	var cfg := _cfg()
+	var on := cfg != null and String(cfg.get("duotone_mode")) == "handheld" \
+		and not AccessibilityRuntime.reduced_motion_enabled()
+	if not on or _post_viewport == null:
+		_ghost_tick = 0.0
+		_set_post_uniform(sm, &"ghost_mix", 0.0)
+		return
+	_ghost_tick += dt
+	if _ghost_tex == null or _ghost_tick >= 0.05:
+		_ghost_tick = 0.0
+		var src: ViewportTexture = _post_viewport.get_texture()
+		if src != null:
+			var img: Image = src.get_image()
+			if img != null and not img.is_empty():
+				if _ghost_tex == null:
+					_ghost_tex = ImageTexture.create_from_image(img)
+				else:
+					_ghost_tex.update(img)
+				_set_post_uniform(sm, &"ghost_tex", _ghost_tex)
+	var mix_amt := 0.3 if _ghost_tex != null else 0.0
+	_set_post_uniform(sm, &"ghost_mix", mix_amt)
+
+
 func _process(dt: float) -> void:
 	_tick_water_cycle(dt)
+	_tick_handheld_ghost(dt)
 	if _photo_step_frames > 0 and _sim != null:
 		_photo_step_frames -= 1
 		if _photo_step_frames <= 0 and _photo_paused:
