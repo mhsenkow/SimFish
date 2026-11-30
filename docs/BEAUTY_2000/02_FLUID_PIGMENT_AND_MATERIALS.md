@@ -41,7 +41,7 @@ The water in the watercolor look is a low-resolution pigment buffer in screen sp
 - [x] **0223 [P1 S] Fade.** Multiply density by `exp(-dt / pigment_life)` (default 14 s) and wetness by `exp(-dt / wet_life)` (default 5 s), so the water always clears.
 - [x] **0224 [P2 S] Turbulent stirring.** Offset the advection lookup by a curl-noise vector scaled by `flow_screen_tex.b`, so pigment near the filter outflow feathers and pigment in still corners holds its shape.
 - [x] **0225 [P2 S] Buoyant drift.** Add a small constant downward screen velocity (`settle`) so heavy pigments sink slowly. Per-stamp sign lets warm plumes rise.
-- [ ] **0226 [P2 S] Confine to water.** Multiply by `flow_screen_tex.a` each step so pigment never leaves the tank silhouette.
+- [x] **0226 [P2 S] Confine to water.** Multiply by `flow_screen_tex.a` each step so pigment never leaves the tank silhouette.
 - [ ] **0227 [P2 S] Stop at solids.** In the look pass, write a low-res "solid" mask (substrate + hardscape weights from the classifier) to a uniform texture every 8 frames; the step shader damps velocity into solid texels so pigment pools against rocks.
 - [ ] **0228 [P2 S] MacCormack option.** Tier 0 only: one forward and one backward lookup with a clamp, to keep thin filaments from blurring away.
 - [ ] **0229 [P3 S] Vorticity sharpening.** Add a small unsharp term proportional to local turbulence so eddies show as curls.

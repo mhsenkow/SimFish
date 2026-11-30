@@ -52,7 +52,8 @@ void fragment() {
 	p = mix(p, blur, clamp(diffusion * dt, 0.0, 1.0));
 	p.rgb *= exp(-dt / max(pigment_life, 0.05));
 	p.a *= exp(-dt / max(wet_life, 0.05));
-	p *= mix(0.0, 1.0, flow.a);
+	float water = clamp(flow.a, 0.0, 1.0);
+	p *= water;
 	for (int i = 0; i < 32; i++) {
 		if (i >= stamp_count) {
 			continue;
@@ -62,10 +63,11 @@ void fragment() {
 		float rad = max(stamp_a[i].z, 0.001);
 		float strength = stamp_a[i].w;
 		float d = distance(UV, suv);
-		float w = (1.0 - smoothstep(rad * 0.35, rad, d)) * strength;
+		float w = (1.0 - smoothstep(rad * 0.35, rad, d)) * strength * water;
 		p.rgb += stamp_b[i].rgb * w;
 		p.a = max(p.a, w);
 	}
+	p *= water;
 	if (clear_buf > 0.5) {
 		p = vec4(0.0);
 	}
