@@ -66,6 +66,7 @@ uniform float waterline_refract : hint_range(0.0, 1.0) = 0.45;
 uniform float condensation_lower : hint_range(0.0, 1.0) = 0.0;
 // #61 — scum / biofilm line where floating mat meets the glass.
 uniform float scum_line : hint_range(0.0, 1.0) = 0.0;
+uniform float mineral_line : hint_range(0.0, 1.0) = 0.0;
 // #176 — fixture ghost reflection on front glass.
 uniform vec3 fixture_ghost_pos = vec3(0.0, 8.0, 0.0);
 uniform float fixture_ghost : hint_range(0.0, 1.0) = 0.0;
@@ -231,6 +232,11 @@ void fragment() {
 		float grit = mix(0.55, 1.0, fp_hash(floor(world_pos.xz * 22.0)));
 		col = mix(col, col * vec3(0.55, 0.62, 0.42) + vec3(0.04, 0.06, 0.02),
 			band * scum_line * grit * 0.72);
+	}
+	if (mineral_line > 0.01 && abs(n.y) < 0.45) {
+		float mineral = 1.0 - smoothstep(0.0, 0.035, abs(world_pos.y - water_surface_y - 0.07));
+		float chalk = mix(0.6, 1.0, fp_hash(floor(world_pos.xz * 18.0)));
+		col = mix(col, vec3(0.74, 0.71, 0.62), mineral * mineral_line * chalk);
 	}
 
 	// Biofilm + condensation green/brown creep from corners. The biofilm

@@ -43,9 +43,9 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0625 [P2 S] Calm at night.** Lower `wave_speed` by 30% at night when the fixture is off.
 - [x] **0626 [P2 S] Fixture glint.** `fixture_glint_center` and `fixture_glint_width` draw the light's reflection on the surface; it should move with camera yaw.
 - [x] **0627 [P3 S] Surface specular sparkle.** `surface_spec_gain` flickers single bright pixels at wave crests; limit to about 6 visible at once.
-- [ ] **0628 [P3 S] Evaporation line.** A faint dry mineral line on the glass just above the current waterline when the level has dropped (`scum_line`).
+- [x] **0628 [P3 S] Evaporation line.** A faint dry mineral line on the glass just above the current waterline when the level has dropped (`scum_line`).
 - [x] **0629 [P3 S] Floaters dent the surface.** `floater_pts` already reach the shader; add a small downward dimple and darker ring around each.
-- [ ] **0630 [P3 S] Open-top vs lidded.** With a lid, lower `surface_reflection` of the room sky and add faint condensation above the waterline.
+- [x] **0630 [P3 S] Open-top vs lidded.** With a lid, lower `surface_reflection` of the room sky and add faint condensation above the waterline.
 
 ### 7.4 The surface seen from above
 
@@ -56,7 +56,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [ ] **0635 [P2 S] Lily shadow.** Floating leaves cast a soft shadow on the bed in top-down view, offset by light yaw.
 - [x] **0636 [P2 S] Colour spill.** `pond_color_spill` tints water around bright fish; cap it so a school of neon tetras does not turn the pond blue.
 - [x] **0637 [P3 S] Surface gloss by health.** `pond_health_gloss` ties gloss to tank health; verify a healthy tank visibly gleams.
-- [ ] **0638 [P3 S] Rain rings.** Under `window_weather` rain with an open top, spawn dimple points at random.
+- [x] **0638 [P3 S] Rain rings.** Under `window_weather` rain with an open top, spawn dimple points at random.
 - [ ] **0639 [P3 S] Feeding rings.** Food hitting the surface spawns a ring per pellet in top-down view.
 - [x] **0640 [P3 S] Wake vees.** `spawn_surface_wake_ex` draws a V behind surface swimmers; widen with speed.
 

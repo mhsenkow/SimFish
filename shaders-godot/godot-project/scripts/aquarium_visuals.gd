@@ -750,7 +750,14 @@ func _update_glass_cosmetics(sdt: float) -> void:
 	var cfg_v: Variant = _world.get("_cfg_node")
 	if cfg_v is Node and String((cfg_v as Node).get("lighting_preset")) == "greenhouse":
 		condensation = maxf(condensation, 0.62)
+	var lidded: bool = _world.has_method("_vessel_style") and float(_world.call("_vessel_style")) == 6.0
+	if lidded:
+		condensation = maxf(condensation, 0.42)
 	_glass_mat.set_shader_parameter("condensation", condensation)
+	var evap: float = 0.0
+	if not lidded and _sim != null and _sim.has_method("tank_age_days"):
+		evap = clampf(float(_sim.tank_age_days()) / 28.0, 0.0, 0.6)
+	_glass_mat.set_shader_parameter("mineral_line", evap)
 	# REAL_TANK_FIDELITY #21–24 — green dust film + grazing tracks.
 	var fid: Variant = _world.get("fidelity") if _world != null else null
 	if fid != null and fid is TankFidelityRuntime:

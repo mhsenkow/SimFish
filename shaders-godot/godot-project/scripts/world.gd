@@ -1041,6 +1041,9 @@ func _process(dt: float) -> void:
 		WorldAtmosphere.apply_water_preset_bias(_water_material_ref, _cfg_node, column)
 		WorldAtmosphere.apply_tank_depth_bias(_water_material_ref, _cfg_node)
 		_water_material_ref.set_shader_parameter("vessel_style", _vessel_style())
+		if _vessel_style() == 6.0:
+			var lid_reflect: float = float(_water_material_ref.get_shader_parameter("surface_reflection"))
+			_water_material_ref.set_shader_parameter("surface_reflection", lid_reflect * 0.45)
 		if _cfg_node != null:
 			var band_n: int = int(_cfg_node.get("depth_fog_band_count"))
 			if band_n <= 0:
@@ -1222,6 +1225,14 @@ func _process(dt: float) -> void:
 			var rain_amt: float = 0.0
 			if weather == "rain":
 				rain_amt = 0.65
+			if (weather == "rain" or weather == "storm") and _vessel_style() != 6.0:
+				_rain_ring_wait -= 0.1
+				if _rain_ring_wait <= 0.0:
+					_rain_ring_wait = 0.4
+					_push_surface_dimple(
+						randf_range(-TANK_HALF_W * 0.7, TANK_HALF_W * 0.7),
+						randf_range(-TANK_HALF_D * 0.7, TANK_HALF_D * 0.7),
+						0.45)
 			elif weather == "storm":
 				rain_amt = 1.0
 			rain_audio.set_rain_amount(rain_amt)
@@ -8815,6 +8826,7 @@ var _tap_ripple_pool: Array[MeshInstance3D] = []
 var _tap_ripple_pool_i: int = 0
 var _ripple_pool_i: int = 0
 var _active_ripples: int = 0
+var _rain_ring_wait: float = 0.0
 
 
 func _smooth_god_ray_occluders(target: Array[Vector4]) -> Array[Vector4]:
