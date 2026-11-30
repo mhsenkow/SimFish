@@ -2025,9 +2025,9 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 		"genome": {
 			"species": "hillstream_loach",
 			"locomotion_type": "labriform",  # CREATURE_MOTION #331
-			"base_color": Color8(120, 105, 70),
-			"accent_color": Color8(55, 45, 30),
-			"marking_color": Color8(40, 32, 22),
+			"base_color": Color8(18, 16, 14),
+			"accent_color": Color8(220, 168, 36),
+			"marking_color": Color8(232, 186, 64),
 			"adult_voxel_scale": 0.17,
 			"size_potential": 0.9,
 			"max_age_s": 320.0,
@@ -2042,7 +2042,7 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"body_depth_factor": 0.6,            # very flat
 			"body_width_factor": 1.55,           # very wide (ray-like wings)
 			"head_proportion": 1.05,
-			"pattern_type": 7,                   # mottled / marbled
+			"pattern_type": 6,                   # gold net on black
 			"swim_pattern": "shuffle",
 			"tail_shape": 3,                     # square paddle
 			"eye_size_factor": 0.7,
@@ -2060,8 +2060,11 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 		"genome": {
 			"species": "freshwater_gar",
 			"locomotion_type": "thunniform",  # CREATURE_MOTION #331
-			"base_color": Color8(95, 110, 70),
-			"accent_color": Color8(210, 205, 175),
+			"base_color": Color8(96, 112, 64),
+			"accent_color": Color8(36, 42, 24),
+			"marking_color": Color8(28, 32, 18),
+			"pattern_type_b": 2,
+			"pattern_blend": 0.62,
 			"adult_voxel_scale": 0.2,
 			"size_potential": 1.8,
 			"jaw_claw_size": 0.55,
@@ -2078,7 +2081,7 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"body_width_factor": 0.85,
 			"head_proportion": 1.1,
 			"snout_length_factor": 2.2,          # signature needle beak
-			"pattern_type": 0,
+			"pattern_type": 1,
 			"swim_pattern": "cruise",
 			"tail_shape": 0,                     # forked
 			"eye_size_factor": 1.0,
@@ -2093,9 +2096,11 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 		"genome": {
 			"species": "goby",
 			"locomotion_type": "subcarangiform",  # CREATURE_MOTION #331
-			"base_color": Color8(235, 195, 60),
-			"accent_color": Color8(40, 35, 40),
-			"marking_color": Color8(35, 30, 35),
+			"base_color": Color8(240, 186, 36),
+			"accent_color": Color8(16, 14, 18),
+			"marking_color": Color8(12, 10, 14),
+			"head_proportion": 1.42,
+			"dorsal_height_factor": 1.2,
 			"adult_voxel_scale": 0.13,
 			"size_potential": 0.7,
 			"max_age_s": 280.0,
@@ -2125,9 +2130,10 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 		"genome": {
 			"species": "severum",
 			"locomotion_type": "labriform",  # CREATURE_MOTION #331
-			"base_color": Color8(150, 170, 90),
-			"accent_color": Color8(60, 70, 45),
-			"marking_color": Color8(120, 60, 45),
+			"base_color": Color8(168, 176, 72),
+			"accent_color": Color8(48, 64, 32),
+			"marking_color": Color8(210, 84, 36),
+			"head_color": Color8(214, 78, 32),
 			"adult_voxel_scale": 0.26,
 			"size_potential": 1.9,
 			"jaw_claw_size": 0.2,
@@ -2144,7 +2150,10 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"body_width_factor": 0.85,
 			"head_proportion": 1.15,
 			"nuchal_hump": 0.8,                  # dominant-male forehead boss
-			"pattern_type": 9,                   # ocellated spot rows
+			"pattern_type": 3,
+			"pattern_intensity": 0.32,
+			"pattern_type_b": 2,
+			"pattern_blend": 0.28,
 			"swim_pattern": "hover",
 			"tail_shape": 1,                     # fan
 			"eye_size_factor": 1.0,

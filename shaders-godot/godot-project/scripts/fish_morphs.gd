@@ -15,15 +15,15 @@ class_name FishMorphs
 
 # Each entry is [base, accent]. Accent doubles as marking + tail colour.
 const REEF: Array = [
-	[Color8(245, 110, 30), Color8(255, 255, 255)],  # clownfish orange + white
-	[Color8(255, 215, 40), Color8(45, 35, 25)],     # yellow tang + dark mask
-	[Color8(35, 95, 220), Color8(255, 230, 30)],    # blue tang + yellow tail
-	[Color8(60, 170, 215), Color8(245, 245, 245)],  # chromis blue-cyan + white
-	[Color8(230, 70, 130), Color8(255, 235, 90)],   # anthias pink + amber
-	[Color8(110, 60, 180), Color8(255, 220, 70)],   # royal gramma purple + yellow
-	[Color8(245, 245, 245), Color8(35, 35, 50)],    # damselfish pearl + black
-	[Color8(220, 60, 50), Color8(255, 245, 180)],   # squirrelfish red + cream
-	[Color8(40, 80, 60), Color8(255, 200, 90)],     # moorish idol dark + yellow
+	[Color8(245, 110, 30), Color8(255, 255, 255)],  # clownfish orange + white bars
+	[Color8(255, 196, 24), Color8(150, 36, 18)],    # yellow tang + saturated mask
+	[Color8(28, 86, 230), Color8(255, 214, 20)],    # blue tang + yellow tail
+	[Color8(24, 150, 220), Color8(255, 196, 32)],   # chromis + saturated flash
+	[Color8(230, 48, 120), Color8(255, 210, 40)],   # anthias pink + amber
+	[Color8(120, 40, 200), Color8(255, 200, 32)],   # royal gramma + yellow
+	[Color8(40, 120, 240), Color8(255, 196, 28)],   # damsel blue + yellow
+	[Color8(220, 40, 36), Color8(255, 160, 28)],    # squirrelfish red + amber
+	[Color8(16, 130, 90), Color8(255, 186, 24)],    # moorish teal + yellow
 ]
 
 # Fancy guppies, read off photographs of a real mixed colony. The point of
@@ -70,7 +70,7 @@ const MOLLY: Array = [
 
 
 const PLATY: Array = [
-	[Color8(214, 96, 48), Color8(255, 180, 60)],
+	[Color8(220, 72, 32), Color8(14, 12, 14)],
 	[Color8(240, 200, 40), Color8(200, 60, 40)],
 	[Color8(30, 30, 34), Color8(220, 60, 50)],
 	[Color8(210, 80, 120), Color8(255, 210, 180)],

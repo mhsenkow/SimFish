@@ -2887,9 +2887,9 @@ func _apply_mixed_morph_jitter(genome: Dictionary) -> void:
 	# horizontal stripes, spots, or solid. The clownfish palette (index 0)
 	# is forced to crisp edged white vertical bars - the unmistakable
 	# Amphiprion look - rather than a random pattern.
-	if palette_idx == 0 and palette_name == "reef":
-		genome["pattern_type"] = 3
+	if palette_name == "reef":
 		genome["bar_edged"] = true
+		genome["pattern_type"] = 3 if palette_idx == 0 else g.randi() % 4
 	else:
 		genome["pattern_type"] = g.randi() % 4
 		genome["bar_edged"] = g.randf() < 0.25
@@ -3115,7 +3115,9 @@ func _build_body() -> void:
 	head.add_child(_eye_right_pivot)
 	var iris_col: Color = accent_color.lightened(0.2)
 	var species_eye: String = species.to_lower()
-	if species_eye.contains("ram") or species_eye.contains("krib") or species_eye.contains("firemouth"):
+	if species_eye.contains("black_balloon"):
+		iris_col = Color8(212, 168, 48)
+	elif species_eye.contains("ram") or species_eye.contains("krib") or species_eye.contains("firemouth"):
 		iris_col = Color8(210, 64, 42)
 	elif species_eye.contains("angelfish") or species_eye.contains("discus"):
 		iris_col = Color8(212, 176, 72)

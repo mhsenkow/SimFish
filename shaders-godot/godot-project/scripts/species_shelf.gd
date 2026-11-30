@@ -17,18 +17,21 @@ static func entries() -> Dictionary:
 		}))
 	_add(out, "gold_balloon_molly", "Gold balloon molly",
 		"The same round balloon body in gold.",
-		_livebearer(Color8(232, 176, 48), Color8(160, 90, 30), {
+		_livebearer(Color8(232, 176, 48), Color8(140, 78, 18), {
 			"body_shape": "globiform", "body_depth_factor": 1.42,
 			"body_elongation": 0.8, "fin_length_factor": 0.74,
+			"tail_color": Color8(255, 220, 150),
+			"marking_color": Color8(120, 72, 16),
 			"dorsal_height_factor": 0.66, "pattern_type": 0, "tail_shape": 1,
 			"swim_pattern": "shoal", "adult_voxel_scale": 0.16,
 		}))
 	_add(out, "sailfin_molly", "Sailfin molly",
 		"Silver molly with a tall dorsal sail.",
-		_livebearer(Color8(186, 196, 204), Color8(70, 78, 88), {
+		_livebearer(Color8(186, 196, 204), Color8(255, 132, 36), {
 			"body_depth_factor": 1.08, "body_elongation": 1.05,
-			"dorsal_height_factor": 1.72, "finnage": 1.65,
-			"fin_length_factor": 1.35, "pattern_type": 0, "tail_shape": 1,
+			"dorsal_height_factor": 1.85, "finnage": 1.65,
+			"fin_length_factor": 1.35, "pattern_type": 2, "color_dot_count": 4,
+			"tail_shape": 1,
 			"swim_pattern": "cruise", "adult_voxel_scale": 0.2,
 		}))
 	_add(out, "marble_molly", "Marble molly",
@@ -36,47 +39,52 @@ static func entries() -> Dictionary:
 		_livebearer(Color8(230, 230, 226), Color8(28, 26, 30), {
 			"mixed_morphs": true, "morph_palette": "molly",
 			"body_depth_factor": 1.12, "body_elongation": 1.02,
-			"dorsal_height_factor": 0.95, "pattern_type": 2, "tail_shape": 1,
+			"dorsal_height_factor": 0.95, "pattern_type": 7, "tail_shape": 1,
 			"swim_pattern": "shoal", "adult_voxel_scale": 0.18,
 		}))
 	_add(out, "platy", "Platy",
 		"Stocky livebearer. A mixed colony rolls sunset, wag, and mickey-mouse colours.",
-		_livebearer(Color8(214, 96, 48), Color8(40, 36, 34), {
+		_livebearer(Color8(220, 72, 32), Color8(14, 12, 14), {
 			"mixed_morphs": true, "morph_palette": "platy",
 			"body_depth_factor": 1.24, "body_elongation": 0.9,
-			"dorsal_height_factor": 0.84, "pattern_type": 0, "tail_shape": 1,
+			"dorsal_height_factor": 0.84, "pattern_type": 5, "tail_shape": 1,
 			"swim_pattern": "shoal", "adult_voxel_scale": 0.14,
 		}))
 	_add(out, "sunset_platy", "Sunset platy",
 		"Orange-to-yellow platy with a deeper body than a guppy.",
-		_livebearer(Color8(240, 120, 36), Color8(255, 196, 64), {
+		_livebearer(Color8(255, 214, 48), Color8(196, 36, 28), {
 			"body_depth_factor": 1.2, "body_elongation": 0.92,
-			"dorsal_height_factor": 0.88, "pattern_type": 4, "tail_shape": 1,
+			"marking_color": Color8(188, 28, 24),
+			"dorsal_height_factor": 0.88, "pattern_type": 5, "tail_shape": 1,
 			"swim_pattern": "shoal", "adult_voxel_scale": 0.14,
 		}))
 	_add(out, "swordtail", "Swordtail",
 		"Green swordtail. Males carry a long lower sword.",
-		_livebearer(Color8(92, 168, 86), Color8(210, 48, 42), {
+		_livebearer(Color8(196, 42, 36), Color8(36, 150, 64), {
 			"body_elongation": 1.28, "body_depth_factor": 0.96,
+			"tail_color": Color8(16, 14, 16),
 			"dorsal_height_factor": 0.78, "fin_length_factor": 1.7,
-			"finnage": 1.45, "pattern_type": 4, "tail_shape": 0,
+			"finnage": 1.45, "pattern_type": 10, "tail_shape": 0,
 			"swim_pattern": "cruise", "adult_voxel_scale": 0.18,
 			"snout_pointed": true,
 		}))
 	_add(out, "black_swordtail", "Black swordtail",
 		"Solid black swordtail.",
-		_livebearer(Color8(22, 20, 24), Color8(48, 44, 50), {
+		_livebearer(Color8(16, 18, 20), Color8(36, 150, 72), {
 			"body_elongation": 1.24, "body_depth_factor": 0.98,
+			"tail_color": Color8(240, 204, 48),
+			"metallic_scales": true,
 			"dorsal_height_factor": 0.8, "fin_length_factor": 1.55,
-			"pattern_type": 0, "tail_shape": 0, "swim_pattern": "cruise",
+			"pattern_type": 1, "tail_shape": 0, "swim_pattern": "cruise",
 			"adult_voxel_scale": 0.18, "snout_pointed": true,
 		}))
 	_add(out, "mosquito_fish", "Mosquitofish",
 		"Slim, plain livebearer. Smaller and duller than a guppy.",
-		_livebearer(Color8(150, 148, 130), Color8(90, 88, 70), {
+		_livebearer(Color8(132, 128, 96), Color8(78, 74, 58), {
 			"body_elongation": 1.36, "body_depth_factor": 0.7,
 			"dorsal_height_factor": 0.55, "fin_length_factor": 0.7,
-			"pattern_type": 0, "tail_shape": 0, "swim_pattern": "shoal",
+			"pattern_type": 6, "pattern_type_b": 8, "pattern_blend": 0.4,
+			"tail_shape": 0, "swim_pattern": "shoal",
 			"adult_voxel_scale": 0.09, "dimorphic": false,
 		}))
 	_cichlid(out, "ram", "Ram cichlid", "Small, round, gold ram with a dark flank spot.",

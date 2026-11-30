@@ -167,23 +167,23 @@ Each item: open the species entry (`TankConfig.SPECIES_LIBRARY` for the 21 core 
 - [x] **1114 [P2 S] `otocinclus`.** Olive back, white belly, one dark lateral stripe ending in a tail spot.
 - [x] **1115 [P2 S] `bristlenose_pleco`.** Dark brown with pale dots, flat head, visible bristles as pale voxels.
 - [x] **1116 [P2 S] `dwarf_gourami`.** Alternating diagonal red and electric-blue bars, blue throat.
-- [ ] **1117 [P2 S] `reef_fish`.** Check each `FishMorphs.REEF` entry has two saturated colours with a hard boundary.
-- [ ] **1118 [P2 S] `hillstream_loach`.** Flattened body with a gold-on-black net pattern, spotted fins spread like a ray.
-- [ ] **1119 [P2 S] `freshwater_gar`.** Long olive body, spotted tail half, pale belly, long snout with a dark stripe.
-- [ ] **1120 [P2 S] `goby`.** Big head, two dorsal fins, banded body, eyes high on the head.
-- [ ] **1121 [P2 S] `severum`.** Gold-green body with faint vertical bars and red-orange worm marks on the face.
+- [x] **1117 [P2 S] `reef_fish`.** Check each `FishMorphs.REEF` entry has two saturated colours with a hard boundary.
+- [x] **1118 [P2 S] `hillstream_loach`.** Flattened body with a gold-on-black net pattern, spotted fins spread like a ray.
+- [x] **1119 [P2 S] `freshwater_gar`.** Long olive body, spotted tail half, pale belly, long snout with a dark stripe.
+- [x] **1120 [P2 S] `goby`.** Big head, two dorsal fins, banded body, eyes high on the head.
+- [x] **1121 [P2 S] `severum`.** Gold-green body with faint vertical bars and red-orange worm marks on the face.
 
 ### 12.2 Livebearers
 
-- [ ] **1122 [P2 S] `black_balloon_molly`.** Velvet black, no sheen, round belly; eye barely visible, so add a thin gold iris.
-- [ ] **1123 [P2 S] `gold_balloon_molly`.** Warm gold with paler fins and a darker dorsal edge.
-- [ ] **1124 [P2 S] `sailfin_molly`.** Tall dorsal with rows of dots and an orange edge.
-- [ ] **1125 [P2 S] `marble_molly`.** Black and white blotches (`pattern_type` 7) with no two alike.
-- [ ] **1126 [P2 S] `platy`.** Red-orange body, black tail base marking.
-- [ ] **1127 [P2 S] `sunset_platy`.** Yellow front grading to red rear across the body.
-- [ ] **1128 [P2 S] `swordtail`.** Green lateral line, red body, sword edged in black on the lower tail.
-- [ ] **1129 [P2 S] `black_swordtail`.** Black flank with green sheen, yellow sword.
-- [ ] **1130 [P3 S] `mosquito_fish`.** Plain grey-olive with a net of scale edges and a dark eye bar; deliberately modest.
+- [x] **1122 [P2 S] `black_balloon_molly`.** Velvet black, no sheen, round belly; eye barely visible, so add a thin gold iris.
+- [x] **1123 [P2 S] `gold_balloon_molly`.** Warm gold with paler fins and a darker dorsal edge.
+- [x] **1124 [P2 S] `sailfin_molly`.** Tall dorsal with rows of dots and an orange edge.
+- [x] **1125 [P2 S] `marble_molly`.** Black and white blotches (`pattern_type` 7) with no two alike.
+- [x] **1126 [P2 S] `platy`.** Red-orange body, black tail base marking.
+- [x] **1127 [P2 S] `sunset_platy`.** Yellow front grading to red rear across the body.
+- [x] **1128 [P2 S] `swordtail`.** Green lateral line, red body, sword edged in black on the lower tail.
+- [x] **1129 [P2 S] `black_swordtail`.** Black flank with green sheen, yellow sword.
+- [x] **1130 [P3 S] `mosquito_fish`.** Plain grey-olive with a net of scale edges and a dark eye bar; deliberately modest.
 
 ### 12.3 Cichlids
 
