@@ -1685,6 +1685,7 @@ var _feed_toast: Label = null
 var _feed_toast_tween: Tween = null
 var _feed_hint_shown: bool = false
 var _feed_dock_refresh_t: float = 0.0
+var _feed_dock_was_hungry: bool = false
 var _feed_dock_lbl: Label = null
 
 # PLAYER_WISH #1 — Care dock (water change + filter rinse) beside Feed.
@@ -4206,6 +4207,11 @@ func _sync_feed_dock() -> void:
 		var fed: bool = _feed_dock_lbl.text.begins_with("Fed")
 		_feed_dock_lbl.add_theme_color_override(
 			"font_color", Color(0.78, 0.94, 0.82) if fed else PanelTheme.SECTION_FG)
+	var hungry := _feed_dock_status_text() == "Hungry"
+	if hungry and not _feed_dock_was_hungry and show \
+			and not AccessibilityRuntime.reduced_motion_enabled():
+		_pulse_feed_dock()
+	_feed_dock_was_hungry = hungry
 
 
 # Whether the footer's Feed / Care buttons fall back to two-letter labels.
