@@ -3672,6 +3672,12 @@ func _build_body() -> void:
 				Vector3(v * 0.12, v * 0.10, v * 0.50 * fl), mat_cwhite)
 		_add_voxel_to(_tail_pivot, Vector3(0, 0, v * 0.72 * fl),
 			Vector3(v * 0.14, v * 0.14, v * 0.56 * fl), mat_cbar)
+	if color_dot_count > 0 and _dorsal_pivot != null and _tail_pivot != null:
+		for i in color_dot_count:
+			_add_voxel_to(_dorsal_pivot, Vector3(0, v * 0.15 * float(i + 1), v * 0.1 * float(i)),
+				Vector3(v * 0.08, v * 0.08, v * 0.08), mat_accent)
+			_add_voxel_to(_tail_pivot, Vector3(0, v * 0.08 * float(i - 1), v * 0.45),
+				Vector3(v * 0.08, v * 0.08, v * 0.08), mat_accent)
 	# Finnage elaboration: flowing veil fins (betta / fancy livebearers). When
 	# finnage > 1.0, append long trailing ray voxels to the caudal, dorsal and
 	# anal fins so the silhouette reads as billowing drapery rather than a
@@ -10274,36 +10280,54 @@ func _paint_lateral_pattern(ptype: int, body: Node3D, v: float, seg_count: int,
 	var sizem: float = 0.6 + pattern_scale * 0.8
 	var thickm: float = (0.58 + pattern_intensity * 0.84) * strength
 	var seg: int = clampi(int(ceil(float(seg_count) * pattern_coverage)), 1, seg_count)
+	var i0: int = 0
+	if strength < 0.95:
+		i0 = maxi(1, int(seg / 2.0))
 	var dens: float = pattern_density
 	var mat_edge = _make_mat(base_color.darkened(0.35 + pattern_contrast * 0.45))
 	match ptype:
 		1:
 			# Horizontal stripe; a dense genotype adds a second lower line.
-			for i in seg:
+			# The line dips toward the tail, following the spine.
+			var mat_mid = _make_mat(base_color.lerp(accent_color, 0.45))
+			for i in range(i0, seg):
+				var stripe_y: float = -float(i) * v * 0.055
 				for xs in [-1.0, 1.0]:
-					_add_voxel_to(body, Vector3(xs * v * 0.5, 0, i * v),
+					_add_voxel_to(body, Vector3(xs * v * 0.5, stripe_y, i * v),
 						Vector3(v * 0.15 * sizem, v * 0.35 * thickm, v * 0.9 * sizem), mat_a)
+					if not bar_edged:
+						_add_voxel_to(body, Vector3(xs * v * 0.48, stripe_y + v * 0.16, i * v),
+							Vector3(v * 0.1 * sizem, v * 0.1, v * 0.7 * sizem), mat_mid)
 			if dens > 0.62:
-				for i in seg:
+				for i in range(i0, seg):
 					for xs in [-1.0, 1.0]:
-						_add_voxel_to(body, Vector3(xs * v * 0.5, -v * 0.32, i * v),
+						_add_voxel_to(body, Vector3(xs * v * 0.5, -v * 0.32 - float(i) * v * 0.03, i * v),
 							Vector3(v * 0.12 * sizem, v * 0.22 * thickm, v * 0.85 * sizem), mat_a)
 		2:
-			# Spots: rows scale with density.
+			# Spots: rows scale with density. Size comes from the fish's hash.
 			var rows: int = clampi(1 + int(round(maxf(0.0, dens - 0.34) * 3.0)), 1, 3)
-			for i in seg:
+			var spot_h: int = _pattern_hash()
+			for i in range(maxi(i0, 1), seg):
+				spot_h = (spot_h * 1103515245 + 12345) & 0x7FFFFFFF
+				var spot_s: float = 0.72 + float(spot_h % 100) / 100.0 * 0.55
 				for r in rows:
 					var dy: float = (0.0 if rows <= 1
 						else (float(r) / float(rows - 1) - 0.5) * v * 0.6)
 					for xs in [-1.0, 1.0]:
 						_add_voxel_to(body, Vector3(xs * v * 0.5, dy, i * v),
-							Vector3(v * 0.15 * sizem, v * 0.3 * sizem, v * 0.3 * sizem), mat_a)
+							Vector3(v * 0.15 * sizem * spot_s, v * 0.3 * sizem * spot_s, v * 0.3 * sizem * spot_s), mat_a)
 		3:
-			# Vertical bars; bar_edged adds crisp borders whose darkness tracks contrast.
-			for i in seg:
+			# Vertical bars, widest at the back and narrower toward the belly.
+			var mat_mid_bar = _make_mat(base_color.lerp(accent_color, 0.4))
+			for i in range(i0, seg):
 				for xs in [-1.0, 1.0]:
-					_add_voxel_to(body, Vector3(xs * v * 0.5, 0, i * v),
-						Vector3(v * 0.15 * sizem, v * 1.0 * thickm, v * 0.25 * sizem), mat_a)
+					_add_voxel_to(body, Vector3(xs * v * 0.5, v * 0.28, i * v),
+						Vector3(v * 0.15 * sizem, v * 0.55 * thickm, v * 0.32 * sizem), mat_a)
+					_add_voxel_to(body, Vector3(xs * v * 0.5, -v * 0.22, i * v),
+						Vector3(v * 0.14 * sizem, v * 0.36 * thickm, v * 0.16 * sizem), mat_a)
+					if not bar_edged:
+						_add_voxel_to(body, Vector3(xs * v * 0.46, v * 0.05, i * v),
+							Vector3(v * 0.08, v * 0.2, v * 0.1), mat_mid_bar)
 					if bar_edged:
 						for zoff_edge in [-v * 0.22 * sizem, v * 0.22 * sizem]:
 							_add_voxel_to(body, Vector3(xs * v * 0.5, 0, i * v + zoff_edge),
@@ -10325,8 +10349,9 @@ func _paint_lateral_pattern(ptype: int, body: Node3D, v: float, seg_count: int,
 						Vector3(v * 0.16 * sizem, maxf(wedge_h, v * 0.1), v * 0.7 * sizem), mat_m)
 		6:
 			# Reticulated net: a grid of accent dots; density adds rows.
-			var grid: Array = ([-0.3, 0.0, 0.3] if dens < 0.66
-				else [-0.36, -0.12, 0.12, 0.36])
+			var cell: float = clampf(pattern_scale, 0.45, 1.6)
+			var grid: Array = ([-0.3 * cell, 0.0, 0.3 * cell] if dens < 0.66
+				else [-0.36 * cell, -0.12 * cell, 0.12 * cell, 0.36 * cell])
 			for i in seg:
 				for gy in grid:
 					var zjit: float = 0.0 if int(roundf(float(gy) * 10.0)) % 2 == 0 else v * 0.3
@@ -10352,19 +10377,25 @@ func _paint_lateral_pattern(ptype: int, body: Node3D, v: float, seg_count: int,
 				_add_voxel_to(body, Vector3(xs * v * 0.5, 0, 0),
 					Vector3(v * 0.16 * sizem, v * 1.0 * thickm, v * 0.45 * sizem), mat_m)
 		9:
-			# Ocellated spot-rows: ringed false-eye spots along the flank.
-			for i in seg:
+			# Ocellus: dark centre, pale ring, mid-tone outer ring.
+			var mid_ring = _make_mat(base_color.lerp(accent_color, 0.35))
+			var pale_ring = _make_mat(base_color.lightened(0.28))
+			var dark_core = _make_mat(base_color.darkened(0.55))
+			for i in range(i0, seg):
 				for xs in [-1.0, 1.0]:
-					_add_voxel_to(body, Vector3(xs * v * 0.5, v * 0.05, i * v),
-						Vector3(v * 0.16 * sizem, v * 0.36 * sizem, v * 0.36 * sizem), mat_a)
-					_add_voxel_to(body, Vector3(xs * v * 0.52, v * 0.05, i * v),
-						Vector3(v * 0.14 * sizem, v * 0.18 * sizem, v * 0.18 * sizem), mat_m)
+					_add_voxel_to(body, Vector3(xs * v * 0.48, v * 0.05, i * v),
+						Vector3(v * 0.16 * sizem, v * 0.42 * sizem, v * 0.42 * sizem), mid_ring)
+					_add_voxel_to(body, Vector3(xs * v * 0.51, v * 0.05, i * v),
+						Vector3(v * 0.14 * sizem, v * 0.26 * sizem, v * 0.26 * sizem), pale_ring)
+					_add_voxel_to(body, Vector3(xs * v * 0.54, v * 0.05, i * v),
+						Vector3(v * 0.12 * sizem, v * 0.12 * sizem, v * 0.12 * sizem), dark_core)
 		10:
 			# Lateral line — a pale dotted seam (palettized neuromast read).
 			var step: int = clampi(2 - int(round(dens)), 1, 2)
-			for i in range(0, seg, step):
+			for i in range(i0, seg, step):
+				var line_y: float = -float(i) * v * 0.04
 				for xs in [-1.0, 1.0]:
-					_add_voxel_to(body, Vector3(xs * v * 0.54, v * 0.02, i * v),
+					_add_voxel_to(body, Vector3(xs * v * 0.54, line_y, i * v),
 						Vector3(v * 0.08 * sizem, v * 0.08 * sizem, v * 0.22 * sizem),
 						_make_mat(base_color.lightened(0.28 + pattern_intensity * 0.12)))
 		11:

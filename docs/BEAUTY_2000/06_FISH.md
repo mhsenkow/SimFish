@@ -43,14 +43,14 @@ Judge at tank scale too (15–30 px long), not only in the portrait.
 
 ### 11.3 Pattern painting
 
-- [ ] **1021 [P1 S] Pattern edges.** `_paint_lateral_pattern`: a one-voxel mid-tone between pattern and base where `bar_edged` is off, so patterns are not stair-stepped blocks.
-- [ ] **1022 [P1 S] Pattern follows the body curve.** Lateral stripes (type 1, 10) bend slightly down toward the tail following the spine.
-- [ ] **1023 [P2 S] Bars taper.** Vertical bars (type 3) are widest at the dorsal edge and narrow toward the belly.
-- [ ] **1024 [P2 S] Spots vary.** Spots (type 2) use `_pattern_hash` for size variation and avoid the eye and gill line.
-- [ ] **1025 [P2 S] Reticulation scale.** Type 6 scales its cell size to body length through `pattern_scale`.
-- [ ] **1026 [P2 S] Ocelli.** Type 9 and `eye_spot` have a dark centre, a light ring and a mid-tone outer ring.
-- [ ] **1027 [P2 S] Two patterns.** `pattern_type_b` with `pattern_blend`: the second pattern occupies the rear half or the fins, not a uniform overlay.
-- [ ] **1028 [P2 S] Fins carry pattern.** `caudal_stripes` and `color_dot_count` extend onto tail and dorsal voxels.
+- [x] **1021 [P1 S] Pattern edges.** `_paint_lateral_pattern`: a one-voxel mid-tone between pattern and base where `bar_edged` is off, so patterns are not stair-stepped blocks.
+- [x] **1022 [P1 S] Pattern follows the body curve.** Lateral stripes (type 1, 10) bend slightly down toward the tail following the spine.
+- [x] **1023 [P2 S] Bars taper.** Vertical bars (type 3) are widest at the dorsal edge and narrow toward the belly.
+- [x] **1024 [P2 S] Spots vary.** Spots (type 2) use `_pattern_hash` for size variation and avoid the eye and gill line.
+- [x] **1025 [P2 S] Reticulation scale.** Type 6 scales its cell size to body length through `pattern_scale`.
+- [x] **1026 [P2 S] Ocelli.** Type 9 and `eye_spot` have a dark centre, a light ring and a mid-tone outer ring.
+- [x] **1027 [P2 S] Two patterns.** `pattern_type_b` with `pattern_blend`: the second pattern occupies the rear half or the fins, not a uniform overlay.
+- [x] **1028 [P2 S] Fins carry pattern.** `caudal_stripes` and `color_dot_count` extend onto tail and dorsal voxels.
 - [ ] **1029 [P3 S] Constellation.** Type 14 dots get a slight emissive lift at night.
 - [ ] **1030 [P3 S] Pattern sheet.** Capture all 15 `pattern_type` values on one body shape for review.
 
