@@ -2541,8 +2541,11 @@ func _apply_render_config() -> void:
 		var photo_look: bool = bool(cfg.get("photo_handheld")) \
 			or bool(cfg.get("photo_macro_mode")) \
 			or float(cfg.get("photo_sensor_noise")) > 0.01
+		var rolloff: float = float(cfg.get("highlight_rolloff"))
 		if photo_look:
-			sm.set_shader_parameter("highlight_rolloff", 0.65)
+			rolloff = maxf(rolloff, 0.65)
+		ShaderUniformLedger.write(sm, &"highlight_rolloff", rolloff)
+		if photo_look:
 			var noise_amt: float = maxf(float(cfg.get("photo_sensor_noise")), 0.18)
 			var darkness: float = 0.35
 			if _sim != null and _sim.get("day_phase") != null:
@@ -2553,7 +2556,6 @@ func _apply_render_config() -> void:
 			if look_id == "pixel" and _photo_framing and _PhotoLens.is_wide(_photo_fstop):
 				sm.set_shader_parameter("dither_strength", minf(1.0, dither_v + 0.08))
 		else:
-			sm.set_shader_parameter("highlight_rolloff", 0.0)
 			sm.set_shader_parameter("sensor_noise", 0.0)
 		var fxaa_v: float = float(cfg.get("display_fxaa"))
 		var deband_v: float = float(cfg.get("display_deband"))

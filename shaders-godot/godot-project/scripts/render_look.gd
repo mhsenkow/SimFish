@@ -341,6 +341,28 @@ const LOOKS: Dictionary = {
 }
 
 
+static func look_of_the_day() -> String:
+	var now: Dictionary = Time.get_datetime_dict_from_system()
+	var n: int = int(now.get("year", 0)) * 366 + int(now.get("month", 1)) * 31 + int(now.get("day", 1))
+	var ids: Array = LOOKS.keys()
+	if ids.is_empty():
+		return "pixel"
+	return String(ids[posmod(n, ids.size())])
+
+
+static func random_choice(rng: RandomNumberGenerator) -> Dictionary:
+	var ids: Array = LOOKS.keys()
+	if ids.is_empty():
+		return {"look": "pixel", "preset": ""}
+	var id: String = String(ids[rng.randi_range(0, ids.size() - 1)])
+	var preset: String = ""
+	var presets: Variant = entry(id).get("presets", {})
+	if presets is Dictionary and not (presets as Dictionary).is_empty():
+		var keys: Array = (presets as Dictionary).keys()
+		preset = String(keys[rng.randi_range(0, keys.size() - 1)])
+	return {"look": id, "preset": preset}
+
+
 static func resolve_id(id: String) -> String:
 	var key := id
 	if MIGRATIONS.has(key):

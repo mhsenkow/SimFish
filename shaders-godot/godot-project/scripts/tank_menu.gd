@@ -30,6 +30,7 @@ var _manage_cluster: HBoxContainer = null
 var _overflow_btn: Button = null
 var _empty_card: PanelContainer = null
 var _shelf_caption: Label = null
+var _today_shown: bool = false
 
 var _selected_slots: Dictionary = {}
 var _slot_checkboxes: Dictionary = {}
@@ -293,6 +294,7 @@ func _refresh() -> void:
 	_scroll.visible = has_tanks
 	if not has_tanks:
 		_build_empty_hero()
+	_today_shown = false
 	for entry in tanks:
 		var slot: int = int(entry["slot"])
 		_listed_slots.append(slot)
@@ -356,6 +358,14 @@ func _make_card(entry: Dictionary) -> Control:
 	thumb_style.corner_radius_bottom_right = 6
 	thumb_wrap.add_theme_stylebox_override("panel", thumb_style)
 	vb.add_child(thumb_wrap)
+	if not _today_shown:
+		_today_shown = true
+		var today := Label.new()
+		var today_id: String = RenderLook.look_of_the_day()
+		var today_name: String = String(RenderLook.entry(today_id).get("label", today_id))
+		today.text = tr("Today") + " · " + tr(today_name)
+		PanelTheme.as_mono(today, PanelTheme.SIZE_CAPTION)
+		vb.add_child(today)
 
 	var thumb := TextureRect.new()
 	thumb.set_anchors_preset(Control.PRESET_FULL_RECT)

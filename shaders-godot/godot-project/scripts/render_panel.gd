@@ -378,9 +378,14 @@ func _build_look_tab(parent: VBoxContainer) -> void:
 	parent.add_child(row)
 	for id in _RenderLook.LOOKS.keys():
 		var e: Dictionary = _RenderLook.LOOKS[id]
-		var btn := PanelTheme.make_secondary_button(String(e.get("label", id)))
+		var btn := PanelTheme.make_secondary_button(tr(String(e.get("label", id))))
+		btn.tooltip_text = tr(String(e.get("description", "")))
 		btn.pressed.connect(_on_look_selected.bind(String(id)))
 		row.add_child(btn)
+	var dice := preload("res://scripts/dice_button.gd").new()
+	dice.tooltip_text = tr("Pick a look")
+	dice.pressed.connect(_roll_surprise_look)
+	row.add_child(dice)
 	var reset := PanelTheme.make_ghost_button("Reset look")
 	reset.pressed.connect(_reset_look_params)
 	parent.add_child(reset)
@@ -410,6 +415,20 @@ func _on_crt_mode_selected(idx: int) -> void:
 func _on_look_preset(look_id: String, preset_id: String) -> void:
 	_RenderLook.apply_preset(TankConfig, look_id, preset_id)
 	_rebuild_look_params()
+
+
+func _roll_surprise_look() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var pick: Dictionary = _RenderLook.random_choice(rng)
+	var id: String = String(pick.get("look", "pixel"))
+	_RenderLook.apply(TankConfig, id)
+	var preset: String = String(pick.get("preset", ""))
+	if preset != "":
+		_RenderLook.apply_preset(TankConfig, id, preset)
+	_RenderLook.apply_paired_stock(TankConfig, id)
+	_rebuild_look_params()
+	_sync_pixel_only_controls()
 
 
 func _on_look_selected(id: String) -> void:
@@ -642,6 +661,15 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 	_dither_label = Label.new()
 	_dither = PanelTheme.add_slider_row(palette_body, "Dither strength", 0.0, 1.0, 0.05, _dither_label)
 	_dither.value_changed.connect(func(v): _on_dither(v))
+	var soft_label := Label.new()
+	var soft := PanelTheme.add_slider_row(
+		palette_body, tr("Highlight softness"), 0.0, 1.0, 0.05, soft_label)
+	soft.value = TankConfig.highlight_rolloff
+	soft_label.text = "%.2f" % TankConfig.highlight_rolloff
+	soft.value_changed.connect(func(v: float) -> void:
+		TankConfig.highlight_rolloff = v
+		soft_label.text = "%.2f" % v
+		_push_live_quantize_param("highlight_rolloff", v))
 	var dither_pattern := PanelTheme.add_dropdown_row(palette_body, "Dither pattern")
 	for pattern_name in ["Bayer mix", "Bayer 2x2", "Bayer coarse", "Clustered", "Lines", "Hatch", "Checker", "Halftone", "Stipple"]:
 		dither_pattern.add_item(pattern_name)

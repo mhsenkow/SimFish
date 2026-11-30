@@ -133,9 +133,9 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 - [ ] **0494 [P2 S] Health reads in every look.** Capture each look with `health_grade` at 0.2 and 1.0 and confirm the difference is visible.
 - [ ] **0495 [P2 S] Night reads in every look.** Capture each at `VISUAL_CAPTURE_DAY_PHASE=0.75`.
 - [ ] **0496 [P2 S] UI contrast.** HUD chips and toasts stay legible over each look's brightest frame; adjust `PanelTheme.HUD_BG` alpha per look if needed.
-- [ ] **0497 [P3 S] Look descriptions.** One sentence each in the Look tab, written for a player, localized.
-- [ ] **0498 [P3 S] Random look button.** A dice chip in the Look tab picks a look and preset.
-- [ ] **0499 [P3 S] Look of the day.** Optional: the menu's featured tank card shows a different look each calendar day.
+- [x] **0497 [P3 S] Look descriptions.** One sentence each in the Look tab, written for a player, localized.
+- [x] **0498 [P3 S] Random look button.** A dice chip in the Look tab picks a look and preset.
+- [x] **0499 [P3 S] Look of the day.** Optional: the menu's featured tank card shows a different look each calendar day.
 - [ ] **0500 [P3 S] Contact sheet for the store.** `tools/look_contact_sheet.py` output of all looks on one tank, saved under `marketing/`.
 
 ## 06 · Pixel-look options (0501–0600)
@@ -153,9 +153,9 @@ The pixel look keeps its contract. These items give the player more ways to shap
 - [x] **0505 [P1 S] `outline_subject_bias` and `dither_substrate_coarse`.** `main.gd` hardcodes 0.92 and 0.35. Move both to `TankConfig` fields with those defaults and add sliders.
 - [x] **0506 [P1 M] Make `integer_upscale` do something.** `TankConfig.integer_upscale` is saved and shown but `main.gd` ignores it. In `_apply_display_layout`, when it is on, size `Display` to the largest whole multiple of the internal resolution and centre it with a border.
 - [x] **0507 [P2 S] `dither_cell_scale`.** Expose as "Dither size" with steps 1, 2, 3.
-- [ ] **0508 [P2 S] `highlight_rolloff`.** Expose as "Highlight softness".
+- [x] **0508 [P2 S] `highlight_rolloff`.** Expose as "Highlight softness".
 - [x] **0509 [P2 S] `room_dither_scale`.** Already a config var; add the missing slider if the panel lacks one.
-- [ ] **0510 [P2 S] Ledger coverage.** Add every newly exposed uniform to the `ShaderUniformLedger` checks so a typo fails a smoke.
+- [x] **0510 [P2 S] Ledger coverage.** Add every newly exposed uniform to the `ShaderUniformLedger` checks so a typo fails a smoke.
 
 ### 6.2 Dither patterns
 

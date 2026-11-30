@@ -131,6 +131,7 @@ var tint_water_keep: float = 0.6
 var outline_subject_bias: float = 0.92
 var dither_substrate_coarse: float = 0.35
 var dither_pattern: int = 0
+var highlight_rolloff: float = 0.0
 var dither_fauna: float = 1.0
 var dither_gradient_only: float = 0.0
 var dither_cell_user: float = 1.0
@@ -3733,6 +3734,7 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "outline_subject_bias", outline_subject_bias)
 	cfg.set_value("render", "dither_substrate_coarse", dither_substrate_coarse)
 	cfg.set_value("render", "dither_pattern", dither_pattern)
+	cfg.set_value("render", "highlight_rolloff", highlight_rolloff)
 	cfg.set_value("render", "dither_fauna", dither_fauna)
 	cfg.set_value("render", "dither_gradient_only", dither_gradient_only)
 	cfg.set_value("render", "dither_cell_user", dither_cell_user)
@@ -4146,6 +4148,7 @@ func load_from_disk() -> void:
 	outline_subject_bias = float(cfg.get_value("render", "outline_subject_bias", outline_subject_bias))
 	dither_substrate_coarse = float(cfg.get_value("render", "dither_substrate_coarse", dither_substrate_coarse))
 	dither_pattern = int(cfg.get_value("render", "dither_pattern", dither_pattern))
+	highlight_rolloff = float(cfg.get_value("render", "highlight_rolloff", highlight_rolloff))
 	dither_fauna = float(cfg.get_value("render", "dither_fauna", dither_fauna))
 	dither_gradient_only = float(cfg.get_value("render", "dither_gradient_only", dither_gradient_only))
 	dither_cell_user = float(cfg.get_value("render", "dither_cell_user", dither_cell_user))
@@ -4557,6 +4560,7 @@ func reset_to_defaults() -> void:
 	outline_subject_bias = 0.92
 	dither_substrate_coarse = 0.35
 	dither_pattern = 0
+	highlight_rolloff = 0.0
 	dither_fauna = 1.0
 	dither_gradient_only = 0.0
 	dither_cell_user = 1.0

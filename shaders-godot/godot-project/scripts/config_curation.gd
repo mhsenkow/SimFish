@@ -69,6 +69,7 @@ const MANIFEST: Dictionary = {
 	"render_width": [TIER_EXPERT, "misc"],
 	"render_height": [TIER_EXPERT, "misc"],
 	"dither_strength": [TIER_ADVANCED, "render"],
+	"highlight_rolloff": [TIER_ADVANCED, "render"],
 	"water_extinction": [TIER_COMMON, "water"],
 	"dither_region_aware": [TIER_ADVANCED, "render"],
 	"dither_world_lock": [TIER_ADVANCED, "render"],
