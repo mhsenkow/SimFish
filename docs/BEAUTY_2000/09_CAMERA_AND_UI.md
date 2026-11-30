@@ -15,7 +15,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1605 [P2 S] Panel-aware centring.** `available_center_target` re-centres the tank when a side panel opens, with an eased move.
 - [x] **1606 [P2 S] Portrait windows.** `_apply_portrait_camera_defaults_if_unsaved`: tall tanks fill portrait frames; long tanks frame a section and pan slowly.
 - [x] **1607 [P2 S] Ultrawide.** At 21:9, widen the room view and keep the tank centred.
-- [ ] **1608 [P3 S] Scenario hero orbit.** `scenario_hero_orbit` gives each scenario a best angle used for its thumbnail.
+- [x] **1608 [P3 S] Scenario hero orbit.** `scenario_hero_orbit` gives each scenario a best angle used for its thumbnail.
 - [x] **1609 [P3 S] Remember per tank.** `save_camera_state` / `_restore_camera_state` restore exactly, including FOV.
 - [ ] **1610 [P3 S] Frame sheet.** Default frame for every vessel in one contact sheet.
 
@@ -39,7 +39,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1623 [P2 S] `corner` preset.** Looking along the diagonal through a front corner.
 - [x] **1624 [P2 S] `macro` preset.** At `MACRO_MIN_RADIUS` on the most interesting nearby subject.
 - [x] **1625 [P2 S] `room` preset.** Pulled back to show the tank in its room.
-- [ ] **1626 [P2 S] View slots.** `save_camera_view_slot` a/b/c show thumbnails in `camera_views_panel`.
+- [x] **1626 [P2 S] View slots.** `save_camera_view_slot` a/b/c show thumbnails in `camera_views_panel`.
 - [x] **1627 [P3 S] Orthographic toggle.** `apply_camera_projection` switches with a brief FOV ease so it does not pop.
 - [x] **1628 [P3 S] FOV presets.** `set_camera_fov`: 24 mm, 35 mm, 50 mm, 85 mm equivalents with labels.
 - [ ] **1629 [P3 S] Top-down polish.** In `top`, the rim is evenly lit and the surface reads clearly (ties to 0631).

@@ -45,6 +45,7 @@ var _fov_label: Label = null
 var _fov_row_label: Label = null
 var _follow_check: CheckBox = null
 var _projection_option: OptionButton = null
+var _slot_thumbs: Array[TextureRect] = []
 
 
 func _ready() -> void:
@@ -127,6 +128,13 @@ func _build_ui() -> void:
 		var slot_idx_recall: int = i
 		recall_btn.pressed.connect(func(): _on_recall_slot(slot_idx_recall))
 		slot_row.add_child(recall_btn)
+		var thumb := TextureRect.new()
+		thumb.custom_minimum_size = Vector2(36, 28)
+		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		thumb.stretch_mode = TextureRect.STRETCH_SCALE
+		thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_row.add_child(thumb)
+		_slot_thumbs.append(thumb)
 
 	body.add_child(PanelTheme.make_rule())
 	body.add_child(PanelTheme.make_section("Motion"))
@@ -224,6 +232,7 @@ func sync_from_main() -> void:
 				_projection_option.select(i)
 				break
 		_refresh_fov_slider_for_projection(proj_id)
+	_refresh_slot_thumbs()
 
 
 # --- Button handlers — duck-typed calls into main ---
@@ -248,9 +257,37 @@ func _on_pond_pressed() -> void:
 		main_ref.apply_pond_mode(on)
 
 
+func _slot_view(idx: int) -> Dictionary:
+	if main_ref == null or not main_ref.has_method("_cfg"):
+		return {}
+	var cfg: Node = main_ref.call("_cfg")
+	if cfg == null:
+		return {}
+	match idx:
+		0: return cfg.get("camera_view_slot_a") if cfg.get("camera_view_slot_a") is Dictionary else {}
+		1: return cfg.get("camera_view_slot_b") if cfg.get("camera_view_slot_b") is Dictionary else {}
+		2: return cfg.get("camera_view_slot_c") if cfg.get("camera_view_slot_c") is Dictionary else {}
+	return {}
+
+
+func _refresh_slot_thumbs() -> void:
+	for i in _slot_thumbs.size():
+		var img := Image.create(36, 28, false, Image.FORMAT_RGB8)
+		img.fill(Color(0.07, 0.1, 0.12))
+		img.fill_rect(Rect2i(10, 8, 16, 12), Color(0.18, 0.42, 0.48))
+		var view: Dictionary = _slot_view(i)
+		var aim: float = float(view.get("yaw", 0.0))
+		var px: int = clampi(18 + int(cos(aim) * 8.0), 1, 34)
+		var py: int = clampi(14 + int(sin(aim) * 6.0), 1, 26)
+		img.set_pixel(px, py, Color(0.95, 0.88, 0.62))
+		img.set_pixel(clampi(px + 1, 0, 35), py, Color(0.95, 0.88, 0.62))
+		_slot_thumbs[i].texture = ImageTexture.create_from_image(img)
+
+
 func _on_save_slot(idx: int) -> void:
 	if main_ref != null and main_ref.has_method("save_camera_view_slot"):
 		main_ref.save_camera_view_slot(idx)
+		_refresh_slot_thumbs()
 
 
 func _on_recall_slot(idx: int) -> void:

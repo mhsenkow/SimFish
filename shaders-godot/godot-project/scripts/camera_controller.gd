@@ -409,6 +409,16 @@ static func eye_position(target: Vector3, yaw: float, pitch: float,
 # Scenario-authored hero pose for the opening / fit view (HOLISTIC #021).
 # Keeps TankConfig camera_* as the orbit intent while callers still size
 # radius with TankSizing.fit_radius for the live viewport.
+const SCENARIO_HERO: Dictionary = {
+	"beginner_sandbox": {"yaw": -0.22, "pitch": -0.16},
+	"valli_jungle": {"yaw": -0.62, "pitch": -0.06},
+	"iwagumi": {"yaw": 0.18, "pitch": -0.24},
+	"reef": {"yaw": 0.42, "pitch": -0.1},
+	"dutch": {"yaw": -0.08, "pitch": -0.14},
+	"jungle": {"yaw": -0.48, "pitch": -0.05},
+}
+
+
 static func scenario_hero_orbit(cfg: Object, default_yaw: float,
 		default_pitch: float, default_target_y: float) -> Dictionary:
 	var yaw_v: float = default_yaw
@@ -420,6 +430,12 @@ static func scenario_hero_orbit(cfg: Object, default_yaw: float,
 		yaw_v = float(cfg.get("camera_yaw"))
 	if cfg.get("camera_pitch") != null:
 		pitch_v = float(cfg.get("camera_pitch"))
+	var preset_id: String = String(cfg.get("tank_preset"))
+	if SCENARIO_HERO.has(preset_id) and absf(yaw_v - default_yaw) < 0.03 \
+			and absf(pitch_v - default_pitch) < 0.03:
+		var hero: Dictionary = SCENARIO_HERO[preset_id]
+		yaw_v = float(hero["yaw"])
+		pitch_v = float(hero["pitch"])
 	var tx: float = float(cfg.get("camera_target_x")) if cfg.get("camera_target_x") != null else 0.0
 	var tz: float = float(cfg.get("camera_target_z")) if cfg.get("camera_target_z") != null else 0.0
 	var ty: float = default_target_y
