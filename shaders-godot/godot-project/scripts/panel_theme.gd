@@ -112,7 +112,7 @@ static func sync_biotope_cohesion(hexes: Array) -> void:
 
 
 static func glass_panel_tint() -> Color:
-	return _cohesion_glass_tint if _cohesion_active else Color(0.07, 0.08, 0.11, 0.55)
+	return _cohesion_glass_tint if _cohesion_active else Color(0.07, 0.08, 0.11, 0.72)
 
 
 static func cohesion_active() -> bool:

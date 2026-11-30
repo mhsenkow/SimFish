@@ -8,8 +8,8 @@ shader_type canvas_item;
 // Cosmetic + mouse-ignored: defaults are safe, and a bad uniform can only make
 // the frosting look off, never break the panel content drawn on top.
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
-uniform float blur : hint_range(0.0, 10.0) = 3.5;
-uniform vec4 tint : source_color = vec4(0.07, 0.08, 0.11, 0.55);
+uniform float blur : hint_range(0.0, 10.0) = 2.2;
+uniform vec4 tint : source_color = vec4(0.07, 0.08, 0.11, 0.72);
 uniform vec2 rect_px = vec2(208.0, 330.0);
 uniform float radius_px = 18.0;
 uniform float border_px = 1.0;

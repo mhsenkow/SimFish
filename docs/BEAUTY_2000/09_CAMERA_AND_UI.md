@@ -169,7 +169,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 ### 18.3 Panels
 
 - [ ] **1721 [P1 S] Panel motion.** `transition_panel`: open with a 6-px slide and fade (`PANEL_FADE_IN_S`), close faster (`PANEL_FADE_OUT_S`).
-- [ ] **1722 [P1 S] Frosted glass.** `glass_panel.gdshader` blur and tint tuned so the tank is visible but text stays readable; fall back to solid `BG` on tier 2.
+- [x] **1722 [P1 S] Frosted glass.** `glass_panel.gdshader` blur and tint tuned so the tank is visible but text stays readable; fall back to solid `BG` on tier 2.
 - [ ] **1723 [P2 S] Header.** `make_panel_header`: title, optional subtitle, close button, one rule.
 - [ ] **1724 [P2 S] Sections.** `make_section` with consistent spacing above and below; collapsible for advanced groups.
 - [ ] **1725 [P2 S] Sliders.** `add_slider_row`: label left, value right in mono, filled track in `PRIMARY_BG`, larger grab on touch.

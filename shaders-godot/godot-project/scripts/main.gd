@@ -8713,9 +8713,18 @@ func _relayout_portal() -> void:
 
 	if _portal_glass_bg != null:
 		_portal_glass_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		if _portal_glass_mat != null:
+		var cfg_glass := _cfg()
+		var solid_glass := cfg_glass != null and int(cfg_glass.get("shader_perf_tier")) >= 2
+		if solid_glass:
+			_portal_glass_bg.material = null
+			var solid := PanelTheme.BG
+			_portal_glass_bg.color = Color(solid.r, solid.g, solid.b, 1.0)
+		elif _portal_glass_mat != null:
+			_portal_glass_bg.material = _portal_glass_mat
+			_portal_glass_bg.color = Color(1, 1, 1, 1)
 			_portal_glass_mat.set_shader_parameter("rect_px", Vector2(card_w, card_h))
 			_portal_glass_mat.set_shader_parameter("radius_px", 18.0)
+			_portal_glass_mat.set_shader_parameter("blur", 2.2)
 			_portal_glass_mat.set_shader_parameter("tint", PanelTheme.glass_panel_tint())
 
 	_portal_info_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
