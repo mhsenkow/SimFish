@@ -667,6 +667,21 @@ func _build_ui() -> void:
 		TankConfig.season_pin = season_pin.get_item_text(idx)
 		TankConfig.request_save_to_disk())
 	vbox_adv.add_child(season_pin)
+	var calendar_on := CheckBox.new()
+	calendar_on.text = tr("Calendar")
+	calendar_on.tooltip_text = tr("Moons, solstices, a spring week of flowers, and birthdays. Nothing is taken away when a day passes.")
+	calendar_on.button_pressed = bool(TankConfig.calendar_enabled)
+	calendar_on.toggled.connect(func(v: bool) -> void:
+		TankConfig.calendar_enabled = v
+		TankConfig.request_save_to_disk())
+	vbox_adv.add_child(calendar_on)
+	var winter_on := CheckBox.new()
+	winter_on.text = tr("Winter lights")
+	winter_on.button_pressed = bool(TankConfig.winter_lights)
+	winter_on.toggled.connect(func(v: bool) -> void:
+		TankConfig.winter_lights = v
+		TankConfig.request_save_to_disk())
+	vbox_adv.add_child(winter_on)
 	_quiet_magic_check = CheckBox.new()
 	_quiet_magic_check.text = tr("Quiet magic (glimmer, glitter, petals)")
 	_quiet_magic_check.tooltip_text = tr("Small sparks at golden hour, when a school turns, and when fry are born. Stays off if reduced motion is on.")

@@ -5979,6 +5979,24 @@ func _note_calendar_moments() -> void:
 		if audio != null and audio.has_method("play_bell_pluck"):
 			audio.play_bell_pluck(392.0, 0.03, 1.2)
 		log_story_event("The water cleared. The tank is holding itself.")
+	if bool(cfg.get("calendar_enabled")):
+		var today: Dictionary = Time.get_datetime_dict_from_system()
+		var month_n: int = int(today.get("month", 1))
+		var day_n: int = int(today.get("day", 1))
+		var year_n: int = int(today.get("year", 2026))
+		var solstice: String = WorldAtmosphere.solstice_note(month_n, day_n)
+		if solstice != "" and not _Moments.has_flag(flags, "solstice_%d_%d" % [year_n, month_n]):
+			flags = _Moments.add_flag(flags, "solstice_%d_%d" % [year_n, month_n])
+			changed = true
+			log_story_event(solstice)
+		if WorldAtmosphere.keeper_birthday(month_n, day_n, String(cfg.get("keeper_birthday"))) \
+				and not _Moments.has_flag(flags, "keeper_%d" % year_n):
+			flags = _Moments.add_flag(flags, "keeper_%d" % year_n)
+			changed = true
+			log_story_event("A small light for the keeper's day.")
+			var bday_host: Node = get_parent()
+			if bday_host != null and bday_host.has_method("spawn_moment_ring"):
+				bday_host.spawn_moment_ring(Vector3(0.0, 0.4, 0.0))
 	if changed:
 		cfg.set("moment_flags", flags)
 		if cfg.has_method("request_save_to_disk"):

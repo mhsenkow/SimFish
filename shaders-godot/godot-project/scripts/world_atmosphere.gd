@@ -124,6 +124,50 @@ static func seasonal_light(month: int, hemisphere: int, pin: String) -> Dictiona
 				"tree": Color(0.78, 0.48, 0.22)}
 
 
+static func moon_phase(unix: float = -1.0) -> float:
+	var day: float = Time.get_unix_time_from_system() / 86400.0 if unix < 0.0 else unix / 86400.0
+	return fposmod(day / 29.53, 1.0)
+
+
+static func moon_illumination(phase: float, calendar_on: bool) -> float:
+	var full: float = 1.0 - absf(phase - 0.5) * 2.0
+	var base: float = 0.18 + 0.82 * clampf(full, 0.0, 1.0)
+	if not calendar_on:
+		return 0.55
+	if phase < 0.08 or phase > 0.92:
+		return base * 0.4
+	if absf(phase - 0.5) < 0.08:
+		return minf(1.35, base * 1.35)
+	return base
+
+
+static func is_full_moon(phase: float) -> bool:
+	return absf(phase - 0.5) < 0.08
+
+
+static func is_new_moon(phase: float) -> bool:
+	return phase < 0.08 or phase > 0.92
+
+
+static func solstice_note(month: int, day: int) -> String:
+	if month == 6 and day == 21:
+		return "The longest light of the year."
+	if month == 12 and day == 21:
+		return "The shortest light of the year."
+	return ""
+
+
+static func spring_bloom_week(season: String, day: int) -> bool:
+	return season == "spring" and day >= 1 and day <= 7
+
+
+static func keeper_birthday(month: int, day: int, spec: String) -> bool:
+	var parts: PackedStringArray = spec.split("-", false)
+	if parts.size() != 2:
+		return false
+	return int(parts[0]) == month and int(parts[1]) == day
+
+
 static func seasonal_light_for(cfg: Node) -> Dictionary:
 	var month: int = int(Time.get_datetime_dict_from_system().get("month", 6))
 	var hemisphere: int = 1

@@ -906,6 +906,7 @@ func _process(dt: float) -> void:
 		_room_clock_min_pivot.rotation.z = clk["min_z"]
 	if _ambient_due:
 		_note_room_tone(sim)
+		_tick_calendar_decor()
 	if _ambient_due and _room_mug_steam != null and sim != null:
 		var morning: float = fposmod(float(sim.day_phase), 1.0)
 		_room_mug_steam.emitting = morning > 0.05 and morning < 0.28
@@ -7682,6 +7683,24 @@ func _accent_tint(cfg2: Node, which: int, deep_night: float) -> Color:
 	return tint
 
 
+func _stir_full_moon() -> void:
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms - int(get_meta("_moon_stir_ms", 0)) < 4000:
+		return
+	set_meta("_moon_stir_ms", now_ms)
+	if sim == null:
+		return
+	var stirred: int = 0
+	for f in sim.fish:
+		if stirred >= 3:
+			break
+		if not is_instance_valid(f) or f.get("_dying") == true:
+			continue
+		f._interest_target = Vector3(0.0, WATER_HEIGHT * 0.55, 0.0)
+		f._interest_remaining = 2.2
+		stirred += 1
+
+
 func _moon_phase_01() -> float:
 	var day: float = Time.get_unix_time_from_system() / 86400.0
 	if sim != null and sim.get("tank_age_hours") != null:
@@ -7744,8 +7763,11 @@ func _update_accent_lights(cfg2: Node, deep_night: float, master_on: bool) -> vo
 		_moonlight.rotation = Vector3(deg_to_rad(-52.0), deg_to_rad(-18.0), 0.0)
 		var moon_ramp: float = smoothstep(0.05, 0.85, deep_night)
 		var phase: float = _moon_phase_01()
-		var illum: float = 0.18 + 0.82 * (1.0 - absf(phase - 0.5) * 2.0)
+		var calendar_on: bool = bool(cfg2.get("calendar_enabled"))
+		var illum: float = WorldAtmosphere.moon_illumination(phase, calendar_on)
 		_moonlight.light_energy = float(cfg2.moonlight_intensity) * moon_ramp * illum * 0.92
+		if calendar_on and WorldAtmosphere.is_full_moon(phase) and sim != null:
+			_stir_full_moon()
 		var drift: float = Time.get_unix_time_from_system()
 		VoxelMat.set_moon_pool(
 			Vector2(sin(drift * 0.02) * TANK_HALF_W * 0.55, cos(drift * 0.015) * TANK_HALF_D * 0.45),
@@ -13434,13 +13456,42 @@ func spawn_floating_petal(pos: Vector3) -> void:
 	tw.tween_callback(petal.queue_free)
 
 
+func _tick_calendar_decor() -> void:
+	if _cfg_node == null or not bool(_cfg_node.get("calendar_enabled")):
+		return
+	var season: Dictionary = WorldAtmosphere.seasonal_light_for(_cfg_node)
+	var season_name: String = String(season.get("name", ""))
+	var blackwater: bool = String(_cfg_node.get("environment_preset")) == "blackwater_den"
+	if season_name == "autumn" and blackwater and randf() < 0.2:
+		var leaf := MeshInstance3D.new()
+		leaf.mesh = VoxelMat.get_box(Vector3(0.08, 0.02, 0.05))
+		leaf.material_override = VoxelMat.make(Color(0.72, 0.38, 0.16))
+		leaf.position = Vector3(randf_range(-TANK_HALF_W, TANK_HALF_W), WATER_HEIGHT + 0.4, randf_range(-0.4, 0.4))
+		add_child(leaf)
+		var tw := leaf.create_tween()
+		tw.tween_property(leaf, "position", leaf.position + Vector3(0.2, -0.8, 0.1), 6.0)
+		tw.tween_callback(leaf.queue_free)
+	if season_name == "winter" and bool(_cfg_node.get("winter_lights")) and not has_meta("_winter_lights"):
+		set_meta("_winter_lights", true)
+		for i in 5:
+			var bulb := MeshInstance3D.new()
+			bulb.mesh = VoxelMat.get_box(Vector3(0.05, 0.05, 0.05))
+			bulb.material_override = VoxelMat.make(Color(1.0, 0.78, 0.35))
+			bulb.position = Vector3(lerpf(-1.2, 1.2, float(i) / 4.0), WATER_HEIGHT + 0.9, -TANK_HALF_D * 0.2)
+			add_child(bulb)
+
+
 func _maybe_anniversary() -> void:
+	if _cfg_node != null and not bool(_cfg_node.get("calendar_enabled")):
+		return
 	if not quiet_magic_enabled() or sim == null or has_meta("_anniversary_shown"):
 		return
 	var days: float = float(sim.tank_age_s) / WaterChemistry.SIM_DAY_S
 	if days < 100.0 or days >= 101.0:
 		return
 	set_meta("_anniversary_shown", true)
+	if sim.has_method("log_story_event"):
+		sim.log_story_event("The tank is a hundred days old.")
 	var start := Vector3(-TANK_HALF_W * 0.7, WATER_HEIGHT * 0.45, 0.0)
 	var mote := MeshInstance3D.new()
 	mote.mesh = VoxelMat.get_box(Vector3(0.04, 0.04, 0.04))

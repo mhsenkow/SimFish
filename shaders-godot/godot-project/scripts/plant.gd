@@ -4541,11 +4541,17 @@ func _begin_flowering() -> void:
 	if flower_stage != FlowerStage.NONE:
 		return
 	var sim_gate: Node = _find_sim()
-	if sim_gate != null and sim_gate.get("tank_vitals") != null:
+	var season_cfg: Node = get_node_or_null("/root/TankConfig") if is_inside_tree() else null
+	var bloom_week: bool = false
+	if season_cfg != null and bool(season_cfg.get("calendar_enabled")):
+		var today: Dictionary = Time.get_datetime_dict_from_system()
+		var season_now: Dictionary = WorldAtmosphere.seasonal_light_for(season_cfg)
+		bloom_week = WorldAtmosphere.spring_bloom_week(String(season_now.get("name", "")), int(today.get("day", 1)))
+	if sim_gate != null and sim_gate.get("tank_vitals") != null and not bloom_week:
 		var vitals: Dictionary = sim_gate.tank_vitals
 		if int(vitals.get("cycle_phase", 0)) < WaterChemistry.CyclePhase.CYCLING:
 			return
-	if _health_smooth < 0.6:
+	if _health_smooth < (0.45 if bloom_week else 0.6):
 		return
 	var first_flower: bool = not has_flower
 	_pollen_ready = true

@@ -181,16 +181,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 20.4 Calendar
 
-- [ ] **1931 [P3 S] Full moon nights.** Brighter moonlight and more night activity.
-- [ ] **1932 [P3 S] New moon nights.** Darker, with night plankton (0886).
-- [ ] **1933 [P3 S] Solstices.** Longest and shortest light days noted in the chronicle.
-- [ ] **1934 [P3 S] Spring bloom.** A week of extra flowering.
-- [ ] **1935 [P3 S] Autumn leaves.** Leaf litter drifts down in blackwater tanks.
-- [ ] **1936 [P3 S] Winter lights.** Optional warm string lights in the room.
-- [ ] **1937 [P3 S] Tank birthday.** From 0889.
-- [ ] **1938 [P3 S] Keeper's birthday.** If the player sets a date, one small surprise.
-- [ ] **1939 [P3 S] Holiday toggle.** All calendar decorations behind one setting.
-- [ ] **1940 [P3 S] No pressure.** Calendar events never expire content.
+- [x] **1931 [P3 S] Full moon nights.** Brighter moonlight and more night activity.
+- [x] **1932 [P3 S] New moon nights.** Darker, with night plankton (0886).
+- [x] **1933 [P3 S] Solstices.** Longest and shortest light days noted in the chronicle.
+- [x] **1934 [P3 S] Spring bloom.** A week of extra flowering.
+- [x] **1935 [P3 S] Autumn leaves.** Leaf litter drifts down in blackwater tanks.
+- [x] **1936 [P3 S] Winter lights.** Optional warm string lights in the room.
+- [x] **1937 [P3 S] Tank birthday.** From 0889.
+- [x] **1938 [P3 S] Keeper's birthday.** If the player sets a date, one small surprise.
+- [x] **1939 [P3 S] Holiday toggle.** All calendar decorations behind one setting.
+- [x] **1940 [P3 S] No pressure.** Calendar events never expire content.
 
 ### 20.5 The tank grows old
 
