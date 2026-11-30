@@ -500,13 +500,16 @@ static func make_flower_foliage(color: Color) -> ShaderMaterial:
 	return m
 
 
-static func update_caustic_uniforms(intensity: float, color: Color) -> void:
+static func update_caustic_uniforms(intensity: float, color: Color, speed_scale: float = 1.0, surface_y: float = -1.0) -> void:
 	var scale: float = 1.0 if _shader_perf_tier < 2 else 0.55
 	var eff: float = intensity * scale
 	for mat in _sub_caustic_mat_cache.values():
 		if is_instance_valid(mat):
 			mat.set_shader_parameter("caustic_intensity", eff)
 			mat.set_shader_parameter("light_color", color)
+			mat.set_shader_parameter("caustic_speed", 0.8 * speed_scale)
+			if surface_y > 0.0:
+				mat.set_shader_parameter("water_surface_y", surface_y)
 
 
 static func update_substrate_wave_scale(wave_scale: float) -> void:

@@ -22,6 +22,7 @@ uniform vec4 light_color : source_color = vec4(1.0, 0.9, 0.8, 1.0);
 // water.gdshader formula so caustic peaks track the lit surface.
 uniform float wave_amplitude : hint_range(0.0, 0.30) = 0.028;
 uniform float wave_speed = 0.85;
+uniform float water_surface_y = 6.5;
 uniform float wave_scale = 0.42;
 uniform float wave_coupling : hint_range(0.0, 1.0) = 0.65;
 // Substrate ripple sculpting. A slow-evolving sand-ripple pattern is
@@ -86,6 +87,7 @@ uniform float canopy_shade : hint_range(0.0, 1.0) = 0.0;
 #include "res://shaders/palette_tint.gdshaderinc"
 #include "res://shaders/beam_cone.gdshaderinc"
 #include "res://shaders/backlight.gdshaderinc"
+#include "res://shaders/flow_field.gdshaderinc"
 
 float hash21(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -361,6 +363,7 @@ void fragment() {
     vec2 uv = world_pos.xz * caustic_scale;
     float t = TIME * caustic_speed;
     float caustics = 0.0;
+    vec3 caust_tint = vec3(1.0);
     // Same surface-gradient UV distortion as caustics.gdshader so the
     // pattern slides + warps with the overhead surface motion rather
     // than only modulating in brightness.
@@ -375,8 +378,12 @@ void fragment() {
     if (caustic_baked > 0.5) {
         float ca = texture(baked_caustics_tex, uv * 0.21 + vec2(t * 0.031, -t * 0.019)).r;
         float cb = texture(baked_caustics_tex, uv * 0.26 + vec2(-t * 0.022, -t * 0.027)).g;
-        float cweb = ca * 0.62 + cb * 0.42 + ca * cb * 0.9;
+        float cr = texture(baked_caustics_tex, uv * 0.21 + vec2(t * 0.031 + 0.004, -t * 0.019)).r;
+        float cblue = texture(baked_caustics_tex, uv * 0.26 + vec2(-t * 0.022 - 0.004, -t * 0.027)).g;
+        float tight = min(ca, cb);
+        float cweb = tight * 0.75 + ca * cb * 0.7;
         caustics = smoothstep(0.10, 0.80, cweb) * 0.46;
+        caust_tint = mix(vec3(1.0), vec3(cr, cweb, cblue) / max(cweb, 0.05), 0.35);
     } else {
     float cc1 = worley_caustic(uv * 0.85, t * 0.6);
     float cc2 = worley_caustic(uv * 1.7 + vec2(13.0, 7.0), -t * 0.45 + 2.0);
@@ -403,6 +410,12 @@ void fragment() {
 	// light reads as chunky pixel-art steps (matches water.gdshader).
 	float caust_raw = caustics * caustic_intensity * up_fade * light_fade * wave_mod
 		* (1.0 + caustic_beat_pulse * 0.48);
+	caust_raw *= mix(0.08, 1.0, smoothstep(0.002, 0.02, wave_amplitude));
+	float depth_n = clamp((water_surface_y - world_pos.y) / max(water_surface_y * 0.75, 0.3), 0.0, 1.0);
+	float focus = 1.0 - abs(depth_n - 0.45) * 0.7;
+	caust_raw *= clamp(focus, 0.55, 1.0);
+	float flow_spd = length(iaq_flow_at(world_pos).xz);
+	caust_raw *= mix(0.88, 1.28, clamp(flow_spd * 2.2, 0.0, 1.0));
 	float band_count = 5.0;
 	float caust_quant = floor(caust_raw * band_count + 0.5) / band_count;
 	float final_intensity = mix(caust_raw, caust_quant, 0.55);
@@ -426,5 +439,5 @@ void fragment() {
         caust_shaded *= shade * shade;
     }
     lit_base = iaq_backlight_light(lit_base, v_wpos, world_normal, CAMERA_POSITION_WORLD);
-    ALBEDO = apply_water_column_ws(lit_base + light_color.rgb * caust_shaded, v_wpos, CAMERA_POSITION_WORLD);
+    ALBEDO = apply_water_column_ws(lit_base + light_color.rgb * caust_tint * caust_shaded, v_wpos, CAMERA_POSITION_WORLD);
 }

@@ -20,11 +20,11 @@ extends RefCounted
 # `caustic_baked` = 1 selects it on every tier; 0 keeps the procedural Worley
 # path for anything that has not bound the texture.
 
-const TILE: int = 64
+const TILE: int = 128
 # Cells per tile edge for each channel. Coprime so R and G tile at different
-# periods; 4 cells over 64 px keeps a filament ~2-3 px wide after the gamma.
-const CELLS_R: int = 4
-const CELLS_G: int = 5
+# periods; 8 cells over 128 px keeps a filament a few pixels wide.
+const CELLS_R: int = 8
+const CELLS_G: int = 10
 
 static var _tex: ImageTexture = null
 
@@ -78,7 +78,8 @@ static func texture() -> ImageTexture:
 			data[i + 1] = int(g * 255.0)
 			# B keeps the legacy single-channel read (potato path sampled .r):
 			# the two layers crossed, which is where caustics are brightest.
-			data[i + 2] = int(clampf(r * 0.6 + r * g * 1.4, 0.0, 1.0) * 255.0)
+			var node: float = pow(clampf(r * g, 0.0, 1.0), 0.55)
+			data[i + 2] = int(clampf(r * 0.45 + node * 1.7, 0.0, 1.0) * 255.0)
 			data[i + 3] = 255
 			i += 4
 	var img := Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGBA8, data)

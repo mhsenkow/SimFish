@@ -302,7 +302,8 @@ float water_web(vec2 uv, float tt) {
 	if (caustic_baked > 0.5) {
 		float a = texture(baked_caustics_tex, uv * 0.25 + vec2(tt * 0.031, -tt * 0.019)).r;
 		float b = texture(baked_caustics_tex, uv * 0.31 + vec2(-tt * 0.022, -tt * 0.027)).g;
-		return clamp(a * 0.62 + b * 0.42 + a * b * 0.9, 0.0, 1.0);
+		float tight = min(a, b);
+		return clamp(tight * 0.75 + a * b * 0.8, 0.0, 1.0);
 	}
 	return worley_caustic(uv, tt);
 }

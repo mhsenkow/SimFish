@@ -1194,7 +1194,8 @@ func _process(dt: float) -> void:
 							float(sim.day_phase) if sim != null else 0.0)
 				else:
 					_caustics_mat.set_shader_parameter("caustic_intensity", 0.0)
-				VoxelMat.update_caustic_uniforms(intensity if show_caustics else 0.0, caustic_color)
+				var caustic_speed_scale := 0.4 if AccessibilityRuntime.reduced_motion_enabled() else 1.0
+				VoxelMat.update_caustic_uniforms(intensity if show_caustics else 0.0, caustic_color, caustic_speed_scale, WATER_HEIGHT)
 				if _water_material_ref != null:
 					_water_material_ref.set_shader_parameter(
 						"caustic_intensity", intensity if show_caustics else 0.0)

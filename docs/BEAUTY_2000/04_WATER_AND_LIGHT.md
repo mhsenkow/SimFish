@@ -144,15 +144,15 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 
 ### 8.1 Caustic pattern
 
-- [ ] **0701 [P1 M] Better baked caustics.** `baked_caustics.gd` builds a 64² texture. Raise to 128² on tier 0 and generate it from two crossed wave trains so lines form closed cells with bright nodes.
-- [ ] **0702 [P1 S] Two-layer parallax.** Sample the baked texture twice at different scales and speeds and take the minimum, so the web tightens and loosens.
-- [ ] **0703 [P2 S] Caustics follow the surface.** `wave_coupling` ties caustics to wave amplitude; make a mirror-flat surface produce almost none.
-- [ ] **0704 [P2 S] Chromatic edges.** Offset the red and blue caustic samples by half a texel for a faint rainbow fringe on white sand. Tier 0 only.
-- [ ] **0705 [P2 S] Agitation zones.** Caustics are busier under the filter outflow and calmer in still corners (scale by surface flow speed).
-- [ ] **0706 [P2 S] Focus with depth.** Caustics are sharpest at mid-depth and softer at the surface and deep floor.
+- [x] **0701 [P1 M] Better baked caustics.** `baked_caustics.gd` builds a 64² texture. Raise to 128² on tier 0 and generate it from two crossed wave trains so lines form closed cells with bright nodes.
+- [x] **0702 [P1 S] Two-layer parallax.** Sample the baked texture twice at different scales and speeds and take the minimum, so the web tightens and loosens.
+- [x] **0703 [P2 S] Caustics follow the surface.** `wave_coupling` ties caustics to wave amplitude; make a mirror-flat surface produce almost none.
+- [x] **0704 [P2 S] Chromatic edges.** Offset the red and blue caustic samples by half a texel for a faint rainbow fringe on white sand. Tier 0 only.
+- [x] **0705 [P2 S] Agitation zones.** Caustics are busier under the filter outflow and calmer in still corners (scale by surface flow speed).
+- [x] **0706 [P2 S] Focus with depth.** Caustics are sharpest at mid-depth and softer at the surface and deep floor.
 - [ ] **0707 [P3 S] Caustic beat.** `caustic_beat_pulse` ties to music; make sure it defaults to a subtle value.
 - [ ] **0708 [P3 S] Pattern seed per tank.** Each tank's caustic phase starts from its seed.
-- [ ] **0709 [P3 S] Reduced motion.** Caustic speed × 0.4 under reduced motion.
+- [x] **0709 [P3 S] Reduced motion.** Caustic speed × 0.4 under reduced motion.
 - [ ] **0710 [P3 S] Bake time.** Print bake ms; keep it off the first frame.
 
 ### 8.2 Caustics on things
