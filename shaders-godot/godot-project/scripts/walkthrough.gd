@@ -95,7 +95,7 @@ func _build_ui() -> void:
 	_card.set_anchors_preset(Control.PRESET_CENTER)
 	_card.custom_minimum_size = Vector2(560, 0)
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
-	PanelTheme.apply_panel_chrome(_card)
+	_card.add_theme_stylebox_override("panel", PanelTheme.make_toast_style())
 	add_child(_card)
 	_card.anchor_left = 0.5
 	_card.anchor_right = 0.5
@@ -127,14 +127,21 @@ func _build_ui() -> void:
 	_body_lbl.custom_minimum_size = Vector2(280, 0)
 	v.add_child(_body_lbl)
 
+	var pointer := Label.new()
+	pointer.name = "SoftPointer"
+	pointer.text = "▾"
+	pointer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pointer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	PanelTheme.as_serif(pointer, PanelTheme.SIZE_TITLE)
+	PanelTheme.paint_fg(pointer, "dim")
+	v.add_child(pointer)
+
 	_effect_lbl = Label.new()
-	_effect_lbl.add_theme_font_size_override("font_size", 12)
-	_effect_lbl.add_theme_color_override("font_color", Color8(255, 220, 140))
+	_effect_lbl.visible = false
 	v.add_child(_effect_lbl)
 
 	_count_lbl = Label.new()
-	_count_lbl.add_theme_font_size_override("font_size", 13)
-	_count_lbl.add_theme_color_override("font_color", Color8(140, 235, 160))
+	_count_lbl.visible = false
 	v.add_child(_count_lbl)
 
 	v.add_child(PanelTheme.make_rule())
@@ -201,7 +208,7 @@ func _show_step() -> void:
 	var s: Dictionary = _steps[_step]
 	_step_lbl.text = "Step %d of %d" % [_step + 1, _steps.size()]
 	_title_lbl.text = String(s.get("title", ""))
-	_body_lbl.text = String(s.get("body", ""))
+	_body_lbl.text = _one_sentence(String(s.get("body", "")))
 	_back_btn.disabled = _step == 0
 	var tool: String = String(s.get("tool", ""))
 	_action_btn.visible = tool != ""
@@ -217,6 +224,13 @@ func _show_step() -> void:
 	_apply_live_pause(s)
 	_place_card()
 	_notify_step_changed()
+
+
+func _one_sentence(text: String) -> String:
+	var cut: int = text.find(". ")
+	if cut < 0:
+		return text
+	return text.substr(0, cut + 1)
 
 
 func _place_card() -> void:

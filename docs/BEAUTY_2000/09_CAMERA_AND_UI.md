@@ -247,8 +247,8 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 ### 18.9 First run and empty states
 
 - [x] **1781 [P1 M] Title card.** A title moment before the shelf: the name over slow water, 2 s, skippable. There is no splash scene today.
-- [ ] **1782 [P2 S] Walkthrough style.** `walkthrough.gd` steps use the toast style with a soft pointer, one sentence each.
-- [ ] **1783 [P2 S] Coachmarks.** `Z_COACHMARK` hints fade in near the control they describe and are dismissible forever.
+- [x] **1782 [P2 S] Walkthrough style.** `walkthrough.gd` steps use the toast style with a soft pointer, one sentence each.
+- [x] **1783 [P2 S] Coachmarks.** `Z_COACHMARK` hints fade in near the control they describe and are dismissible forever.
 - [x] **1784 [P2 S] Empty tank.** An empty tank shows a gentle prompt in the substrate area, not a blank screen.
 - [x] **1785 [P2 S] Empty library.** A friendly line and a button.
 - [x] **1786 [P2 S] Loading hint.** During world build, one calm line of text over the thumbnail (1690).

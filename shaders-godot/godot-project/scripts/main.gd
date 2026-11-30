@@ -15767,6 +15767,32 @@ func _show_coachmarks_now() -> void:
 	_show_coachmark_step(0)
 
 
+func _place_coachmark(panel: Control, step: int) -> void:
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 0.0
+	panel.anchor_bottom = 0.0
+	if step == 0:
+		panel.anchor_left = 1.0
+		panel.anchor_right = 1.0
+		panel.offset_left = -420.0
+		panel.offset_right = -76.0
+		panel.offset_top = 72.0
+		panel.offset_bottom = 210.0
+	elif step == 1:
+		panel.offset_left = -260.0
+		panel.offset_right = 260.0
+		panel.offset_top = 56.0
+		panel.offset_bottom = 190.0
+	else:
+		panel.anchor_top = 1.0
+		panel.anchor_bottom = 1.0
+		panel.offset_left = -260.0
+		panel.offset_right = 260.0
+		panel.offset_top = -150.0
+		panel.offset_bottom = -24.0
+
+
 func _show_coachmark_step(step: int) -> void:
 	if _coachmark_overlay != null and is_instance_valid(_coachmark_overlay):
 		_coachmark_overlay.queue_free()
@@ -15790,16 +15816,15 @@ func _show_coachmark_step(step: int) -> void:
 	add_child(_coachmark_overlay)
 	move_child(_coachmark_overlay, get_child_count() - 1)
 	var panel := PanelContainer.new()
-	panel.anchor_left = 0.5
-	panel.anchor_top = 1.0
-	panel.anchor_right = 0.5
-	panel.anchor_bottom = 1.0
-	panel.offset_left = -260
-	panel.offset_top = -120
-	panel.offset_right = 260
-	panel.offset_bottom = -24
+	_place_coachmark(panel, step)
 	PanelTheme.apply_panel_chrome(panel)
 	_coachmark_overlay.add_child(panel)
+	if AccessibilityRuntime.reduced_motion_enabled():
+		panel.modulate.a = 1.0
+	else:
+		panel.modulate.a = 0.0
+		var fade := panel.create_tween()
+		fade.tween_property(panel, "modulate:a", 1.0, 0.22)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	panel.add_child(vb)
