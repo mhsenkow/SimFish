@@ -748,6 +748,7 @@ func _process(dt: float) -> void:
 	if sim != null:
 		sdt = dt * float(sim.time_scale)
 	_stamp_school_ribbons(dt)
+	_tick_bubble_column(dt)
 
 	# Update lofi room environment animations
 	_room_time_passed += sdt
@@ -11948,6 +11949,7 @@ func _emit_rising_bubbles(parent: Node, base_pos: Vector3, extents: Vector3,
 		p.draw_passes = 2
 		p.draw_pass_2 = bm2
 	parent.add_child(p)
+	_arm_bubble_column(base_pos)
 
 
 # Continuous bubble column from the filter intake. Fine micro-bubbles
@@ -11956,6 +11958,27 @@ func _emit_rising_bubbles(parent: Node, base_pos: Vector3, extents: Vector3,
 # strainer and re-released as micro-bubbles." Distinct from the heavier
 # substrate gas_escape emitter, which originates lower down and uses
 # bigger bubbles.
+func _arm_bubble_column(base_pos: Vector3) -> void:
+	_bubble_column_pos = base_pos
+	_bubble_column_on = true
+	_bubble_column_t = 1.0
+	_stamp_bubble_column()
+
+
+func _tick_bubble_column(dt: float) -> void:
+	if not _bubble_column_on:
+		return
+	_bubble_column_t -= dt
+	if _bubble_column_t > 0.0:
+		return
+	_bubble_column_t = 1.0
+	_stamp_bubble_column()
+
+
+func _stamp_bubble_column() -> void:
+	stamp_pigment(_bubble_column_pos, 0.18, Color(0.86, 0.93, 0.98), -0.12, 1.0)
+
+
 func _gear_material(col: Color, glassy: bool) -> Material:
 	if not glassy:
 		return VoxelMat.make(col)
@@ -13895,6 +13918,9 @@ func spawn_creature_substrate_dust(pos: Vector3, intensity: float = 1.0) -> void
 
 var _pigment_field: Node = null
 var _school_ribbon_t: float = 0.0
+var _bubble_column_pos: Vector3 = Vector3(999.0, 999.0, 999.0)
+var _bubble_column_t: float = 0.0
+var _bubble_column_on: bool = false
 
 
 func bind_pigment_field(field: Node) -> void:
