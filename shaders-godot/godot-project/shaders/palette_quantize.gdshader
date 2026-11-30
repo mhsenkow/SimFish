@@ -59,6 +59,13 @@ uniform vec2 dither_world_origin = vec2(0.0, 0.0);
 uniform float palette_bank_lock : hint_range(0.0, 1.0) = 1.0;
 // 0 = no edge outline. 1 = strong dark line on every silhouette.
 uniform float outline_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float outline_color_mode : hint_range(0.0, 2.0) = 0.0;
+uniform float outline_selout : hint_range(0.0, 1.0) = 0.0;
+uniform float plant_outline_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float hardscape_outline_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float outline_px : hint_range(1.0, 2.0) = 1.0;
+uniform float outline_drop : hint_range(0.0, 1.0) = 0.0;
+uniform float outline_debug : hint_range(0.0, 1.0) = 0.0;
 // Extra ink on saturated life (fauna, plants, coral) — reads as a second
 // outline pass on top of the watercolor quantize without outlining water.
 uniform float creature_outline_strength : hint_range(0.0, 1.0) = 0.0;
@@ -603,6 +610,7 @@ void fragment() {
 	// gradients in the water column or distant geometry fire only the
 	// thin band → a 1-px stroke. The result reads as "closer = thicker"
 	// without needing the SubViewport's depth texture wired through.
+	float outline_mask = 0.0;
 	if (shader_perf_tier < 1.95 && outline_strength > 0.001) {
 		vec2 step_uv = 1.0 / internal_resolution;
 		float lc = luma_of(src);
@@ -641,7 +649,27 @@ void fragment() {
 		k_thin *= 1.0 - caustic_false * 0.78;
 		k_thick *= 1.0 - caustic_false * 0.78;
 		float darken = mix(1.0, 0.35, k_thin) * mix(1.0, 0.22, k_thick);
-		result *= darken;
+		if (outline_px > 1.5) {
+			darken = mix(1.0, 0.22, max(k_thin, k_thick));
+		}
+		if (outline_selout > 0.001) {
+			float face = smoothstep(0.0, 0.12, max(ln1 - lc, lw1 - lc));
+			float away = smoothstep(0.0, 0.12, max(lc - ls1, lc - le1));
+			darken = mix(darken, min(darken + 0.22, 1.0), face * outline_selout);
+			darken = mix(darken, darken * 0.72, away * outline_selout);
+		}
+		outline_mask = max(outline_mask, clamp(1.0 - darken, 0.0, 1.0));
+		if (outline_color_mode < 0.5) {
+			result *= darken;
+		}
+		if (outline_color_mode >= 0.5 && outline_color_mode < 1.5) {
+			float ink_amt = clamp(1.0 - darken, 0.0, 1.0);
+			result = mix(result, result * vec3(0.55, 0.48, 0.42), ink_amt);
+		}
+		if (outline_color_mode >= 1.5) {
+			float ink_amt2 = clamp(1.0 - darken, 0.0, 1.0);
+			result = mix(result, vec3(0.16, 0.12, 0.10), ink_amt2);
+		}
 	}
 
 	// Creature ink — second outline pass on saturated subjects only. Keeps
@@ -667,6 +695,29 @@ void fragment() {
 		float k_creature = creature_outline_strength * life_sat * edge_creature;
 		float k_creature_thick = creature_outline_strength * life_sat * edge_creature * edge_creature_thick;
 		result *= mix(1.0, 0.28, k_creature) * mix(1.0, 0.14, k_creature_thick * 0.85);
+		outline_mask = max(outline_mask, clamp(k_creature, 0.0, 1.0));
+	}
+	if (plant_outline_strength > 0.001 || hardscape_outline_strength > 0.001) {
+		vec2 step_p = 1.0 / internal_resolution;
+		float lp = luma_of(src);
+		float lpn = luma_of(texture(TEXTURE, UV + vec2(0.0, -step_p.y)).rgb * palette_tint);
+		float lps = luma_of(texture(TEXTURE, UV + vec2(0.0, step_p.y)).rgb * palette_tint);
+		float lpe = luma_of(texture(TEXTURE, UV + vec2(step_p.x, 0.0)).rgb * palette_tint);
+		float lpw = luma_of(texture(TEXTURE, UV + vec2(-step_p.x, 0.0)).rgb * palette_tint);
+		float dmax_p = max(max(abs(lp - lpn), abs(lp - lps)), max(abs(lp - lpe), abs(lp - lpw)));
+		float edge_p = smoothstep(0.18, 0.38, dmax_p);
+		float hard_w = is_substrate ? 1.0 : 0.0;
+		float amt = plant_outline_strength * plant_like + hardscape_outline_strength * hard_w;
+		result *= mix(1.0, 0.45, clamp(amt, 0.0, 1.0) * edge_p);
+		outline_mask = max(outline_mask, amt * edge_p);
+	}
+	if (outline_drop > 0.001) {
+		vec2 step_d = 1.0 / internal_resolution;
+		float ld = luma_of(src);
+		float up_l = luma_of(texture(TEXTURE, UV + vec2(-step_d.x, -step_d.y)).rgb * palette_tint);
+		float drop_e = smoothstep(0.18, 0.4, abs(ld - up_l));
+		result *= mix(1.0, 0.62, outline_drop * drop_e);
+		outline_mask = max(outline_mask, outline_drop * drop_e);
 	}
 
 	// ---- Standalone vignette ----
@@ -782,5 +833,8 @@ void fragment() {
 		result = mix(result, vec3(0.12, 0.18, 0.10), 0.72);
 	}
 
+	if (outline_debug > 0.5) {
+		result = vec3(clamp(outline_mask, 0.0, 1.0));
+	}
 	COLOR = vec4(result, 1.0);
 }

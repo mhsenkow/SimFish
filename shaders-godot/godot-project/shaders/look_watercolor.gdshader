@@ -42,6 +42,8 @@ uniform float day_phase = 0.25;
 uniform float sunset_warmth : hint_range(0.0, 1.0) = 0.0;
 uniform float moonlight : hint_range(0.0, 1.0) = 0.0;
 uniform float photo_marks : hint_range(0.0, 1.0) = 0.0;
+uniform float night_bias : hint_range(0.0, 1.0) = 0.0;
+uniform float lamp_settle : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
 	vec3 src = texture(TEXTURE, UV).rgb;
@@ -131,7 +133,7 @@ void fragment() {
 		density = -log(max(src, vec3(0.02)));
 	}
 	float denser_side = smoothstep(0.0, 0.04, neigh_l - centre_l);
-	float rim_w = mix(0.25, 1.0, clamp(fauna_like, 0.0, 1.0));
+	float rim_w = mix(0.25, 0.45, clamp(fauna_like, 0.0, 1.0));
 	rim_w = mix(rim_w, 0.8, clamp(plant_like, 0.0, 1.0));
 	rim_w = mix(rim_w, 0.2, clamp(room_like, 0.0, 1.0));
 	float broken = 0.6 + 0.4 * value_noise(UV * 90.0);
@@ -166,6 +168,7 @@ void fragment() {
 	float stone = (1.0 - clamp(water_like + fauna_like + plant_like + room_like + glass_like, 0.0, 1.0));
 	float floater = plant_like * (1.0 - smoothstep(0.18, 0.42, UV.y));
 	density += vec3(0.07, 0.09, 0.15) * (stone * 0.65 + floater * 0.4);
+	density *= 1.0 + 0.08 * sin(lamp_settle * 3.14159265);
 	density = min(density, vec3(-log(0.12)));
 
 	float dawn_d = min(day_phase, 1.0 - day_phase);
@@ -245,7 +248,7 @@ void fragment() {
 	if (fauna_like > 0.55 && luma < 0.12) {
 		col = mix(col, line_color, 0.85);
 	}
-	float night_w = palette_night_blend;
+	float night_w = max(palette_night_blend, night_bias);
 	col = mix(col, col * vec3(1.08, 0.9, 0.88), dawn_w * (1.0 - UV.y) * 0.4);
 	vec3 dusk_grade = mix(vec3(1.06, 0.84, 0.52), vec3(0.7, 0.6, 0.96), UV.y);
 	col = mix(col, col * dusk_grade, sunset_warmth * 0.3);

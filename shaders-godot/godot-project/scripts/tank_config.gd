@@ -121,6 +121,13 @@ var dither_fauna: float = 1.0
 var dither_gradient_only: float = 0.0
 var dither_cell_user: float = 1.0
 var pixel_aspect: float = 1.0
+var outline_color_mode: float = 0.0
+var outline_selout: float = 0.0
+var plant_outline_strength: float = 0.0
+var hardscape_outline_strength: float = 0.0
+var outline_px: float = 1.0
+var outline_drop: float = 0.0
+var outline_debug: float = 0.0
 # SENTIENCE_THE_SPARK — mind→render bridge + follow-mode inner life panel.
 var spark_expression_enabled: bool = true
 var inner_life_panel: bool = OS.is_debug_build()
@@ -3508,6 +3515,13 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "dither_gradient_only", dither_gradient_only)
 	cfg.set_value("render", "dither_cell_user", dither_cell_user)
 	cfg.set_value("render", "pixel_aspect", pixel_aspect)
+	cfg.set_value("render", "outline_color_mode", outline_color_mode)
+	cfg.set_value("render", "outline_selout", outline_selout)
+	cfg.set_value("render", "plant_outline_strength", plant_outline_strength)
+	cfg.set_value("render", "hardscape_outline_strength", hardscape_outline_strength)
+	cfg.set_value("render", "outline_px", outline_px)
+	cfg.set_value("render", "outline_drop", outline_drop)
+	cfg.set_value("render", "outline_debug", outline_debug)
 	_write_look_params(cfg)
 	cfg.set_value("render", "pixel_snap_camera", pixel_snap_camera)
 	cfg.set_value("render", "follow_depth_of_field", follow_depth_of_field)
@@ -3883,6 +3897,13 @@ func load_from_disk() -> void:
 	dither_gradient_only = float(cfg.get_value("render", "dither_gradient_only", dither_gradient_only))
 	dither_cell_user = float(cfg.get_value("render", "dither_cell_user", dither_cell_user))
 	pixel_aspect = float(cfg.get_value("render", "pixel_aspect", pixel_aspect))
+	outline_color_mode = float(cfg.get_value("render", "outline_color_mode", outline_color_mode))
+	outline_selout = float(cfg.get_value("render", "outline_selout", outline_selout))
+	plant_outline_strength = float(cfg.get_value("render", "plant_outline_strength", plant_outline_strength))
+	hardscape_outline_strength = float(cfg.get_value("render", "hardscape_outline_strength", hardscape_outline_strength))
+	outline_px = float(cfg.get_value("render", "outline_px", outline_px))
+	outline_drop = float(cfg.get_value("render", "outline_drop", outline_drop))
+	outline_debug = float(cfg.get_value("render", "outline_debug", outline_debug))
 	_read_look_params(cfg)
 	pixel_snap_camera = cfg.get_value("render", "pixel_snap_camera", pixel_snap_camera)
 	follow_depth_of_field = cfg.get_value("render", "follow_depth_of_field", follow_depth_of_field)
@@ -4263,6 +4284,13 @@ func reset_to_defaults() -> void:
 	dither_gradient_only = 0.0
 	dither_cell_user = 1.0
 	pixel_aspect = 1.0
+	outline_color_mode = 0.0
+	outline_selout = 0.0
+	plant_outline_strength = 0.0
+	hardscape_outline_strength = 0.0
+	outline_px = 1.0
+	outline_drop = 0.0
+	outline_debug = 0.0
 	pixel_snap_camera = false
 	follow_depth_of_field = false
 	follow_dof_blur_strength = 0.06

@@ -387,6 +387,11 @@ func _build_look_tab(parent: VBoxContainer) -> void:
 	_rebuild_look_params()
 
 
+func _on_look_preset(look_id: String, preset_id: String) -> void:
+	_RenderLook.apply_preset(TankConfig, look_id, preset_id)
+	_rebuild_look_params()
+
+
 func _on_look_selected(id: String) -> void:
 	_RenderLook.apply(TankConfig, id)
 	_rebuild_look_params()
@@ -429,6 +434,16 @@ func _rebuild_look_params() -> void:
 		_look_params_box.remove_child(child)
 		child.free()
 	var id := _RenderLook.resolve_id(String(TankConfig.render_look))
+	var presets: Variant = _RenderLook.entry(id).get("presets", {})
+	if presets is Dictionary and not (presets as Dictionary).is_empty():
+		var preset_row := HFlowContainer.new()
+		preset_row.add_theme_constant_override("h_separation", 8)
+		_look_params_box.add_child(preset_row)
+		for preset_id in (presets as Dictionary).keys():
+			var spec: Dictionary = (presets as Dictionary)[preset_id]
+			var preset_btn := PanelTheme.make_secondary_button(String(spec.get("label", preset_id)))
+			preset_btn.pressed.connect(_on_look_preset.bind(id, String(preset_id)))
+			preset_row.add_child(preset_btn)
 	if id == "pixel":
 		_add_pixel_knob("Vibrance", "quantize_vibrance", 0.0, 1.5, 0.05)
 		_add_pixel_knob("Hue keeping", "quantize_chroma_weight", 0.0, 12.0, 0.5)
@@ -439,6 +454,13 @@ func _rebuild_look_params() -> void:
 		_add_pixel_knob("Dither size", "dither_cell_user", 1.0, 3.0, 1.0)
 		_add_pixel_knob("Room dither", "room_dither_scale", 0.0, 1.0, 0.05)
 		_add_pixel_knob("Pixel aspect", "pixel_aspect", 1.0, 1.2, 0.1)
+		_add_pixel_knob("Outline colour", "outline_color_mode", 0.0, 2.0, 1.0)
+		_add_pixel_knob("Light-facing line", "outline_selout", 0.0, 1.0, 0.05)
+		_add_pixel_knob("Plant outline", "plant_outline_strength", 0.0, 1.0, 0.05)
+		_add_pixel_knob("Stone outline", "hardscape_outline_strength", 0.0, 1.0, 0.05)
+		_add_pixel_knob("Outline thickness", "outline_px", 1.0, 2.0, 1.0)
+		_add_pixel_knob("Sticker shadow", "outline_drop", 0.0, 1.0, 0.05)
+		_add_pixel_knob("Outline debug", "outline_debug", 0.0, 1.0, 1.0)
 	for spec_v in _RenderLook.params_of(id):
 		if not spec_v is Dictionary:
 			continue

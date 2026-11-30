@@ -240,7 +240,7 @@ Rules, format and guards: [README.md](README.md).
 - [x] **0175 [P2 S] No black.** Cap density so the darkest value is `paper_tint * 0.12`, tinted indigo or sepia by biotope.
 - [ ] **0176 [P2 S] Value plan.** Every 0.5 s measure median luma from a 32×18 downsample and nudge `pigment_load` to keep it at 0.55–0.65 of paper white.
 - [x] **0177 [P3 S] Lamp at night.** The fixture becomes a pale warm disc with a granulated edge.
-- [ ] **0178 [P3 S] Do not double the fish rim.** `fauna_rim` already darkens fish edges in 3D. Check it against `wet_edge` and lower the fauna rim scale if both stack.
+- [x] **0178 [P3 S] Do not double the fish rim.** `fauna_rim` already darkens fish edges in 3D. Check it against `wet_edge` and lower the fauna rim scale if both stack.
 - [ ] **0179 [P3 S] Backlit silhouettes.** Under lighting preset `backlit_jungle`, subjects are one flat dark glaze with a paper halo.
 - [ ] **0180 [P3 S] Tank light on the room.** The room side of the frame gets a warm gradient glaze from the tank's screen position.
 
@@ -253,13 +253,13 @@ Rules, format and guards: [README.md](README.md).
 - [x] **0185 [P2 S] Moonlight.** A cool lifted streak on the surface and a pale rim on upper fish surfaces, from the `moonlight` level.
 - [ ] **0186 [P3 S] Storm.** Under lighting preset `storm`, heavier granulation and a diagonal dry-brush streak in the window area.
 - [ ] **0187 [P3 S] Smooth day.** All time-of-day params lerp from `day_phase`. Capture a 24-frame day strip and check for steps.
-- [ ] **0188 [P3 S] Lamp-off settle.** When the fixture turns off, density eases up 8% and back over 2 s.
+- [x] **0188 [P3 S] Lamp-off settle.** When the fixture turns off, density eases up 8% and back over 2 s.
 - [x] **0189 [P3 S] Seasonal paper.** Cooler paper in winter, warmer in summer, from `AquariumVisuals.seasonal_palette_shift`.
 - [ ] **0190 [P3 S] Away recap in the look.** The recap card thumbnail is taken after the look's passes.
 
 ### 2.10 Tuning and presets
 
-- [ ] **0191 [P1 S] Three watercolor presets.** `Loose` (radius 3, strong bleed, rough paper), `Botanical` (radius 1.5, line 0.5, hot-press), `Nocturne` (night branch bias). Param bundles in the registry.
+- [x] **0191 [P1 S] Three watercolor presets.** `Loose` (radius 3, strong bleed, rough paper), `Botanical` (radius 1.5, line 0.5, hot-press), `Nocturne` (night branch bias). Param bundles in the registry.
 - [ ] **0192 [P2 S] Biotope defaults.** Each `biotope_palette_key` picks a preset and paper tint on first use.
 - [ ] **0193 [P2 S] Scenario review.** Capture all `TANK_PRESETS` under `Loose`. Fix the three worst frames by changing region scales.
 - [ ] **0194 [P2 S] Vessel review.** Check `fishbowl`, `round_column` and `hex_pan`. The glass rim should read as one confident line.

@@ -198,16 +198,16 @@ The pixel look keeps its contract. These items give the player more ways to shap
 
 ### 6.5 Outlines
 
-- [ ] **0541 [P1 S] Coloured outlines.** `outline_color_mode`: 0 current, 1 darker shade of the neighbouring fill (two palette steps down the same ramp), 2 fixed ink colour.
-- [ ] **0542 [P2 S] Selective outlining.** `outline_selout`: lighten the outline where it faces the light (top-left), darken where it faces away.
+- [x] **0541 [P1 S] Coloured outlines.** `outline_color_mode`: 0 current, 1 darker shade of the neighbouring fill (two palette steps down the same ramp), 2 fixed ink colour.
+- [x] **0542 [P2 S] Selective outlining.** `outline_selout`: lighten the outline where it faces the light (top-left), darken where it faces away.
 - [ ] **0543 [P2 S] Outline only on the outside.** Suppress interior lines inside one fish; keep the silhouette. Use the fauna weight on both sides of the edge.
-- [ ] **0544 [P2 S] Plant outlines.** `plant_outline_strength` separate from `outline_strength`, default 0.
-- [ ] **0545 [P2 S] Hardscape outlines.** `hardscape_outline_strength`, default 0; gives stone a drawn look at 0.3.
-- [ ] **0546 [P2 S] Outline thickness.** 1 or 2 internal px, chosen by `outline_px`.
-- [ ] **0547 [P3 S] Drop shadow outline.** Offset the outline one pixel down-right for a sticker feel.
+- [x] **0544 [P2 S] Plant outlines.** `plant_outline_strength` separate from `outline_strength`, default 0.
+- [x] **0545 [P2 S] Hardscape outlines.** `hardscape_outline_strength`, default 0; gives stone a drawn look at 0.3.
+- [x] **0546 [P2 S] Outline thickness.** 1 or 2 internal px, chosen by `outline_px`.
+- [x] **0547 [P3 S] Drop shadow outline.** Offset the outline one pixel down-right for a sticker feel.
 - [ ] **0548 [P3 S] Glow outline at night.** Bioluminescent fish get a 1-px outline in their glow colour at night.
 - [ ] **0549 [P3 S] Outline fade with depth cue.** Reduce outline strength by the water weight around the subject (hazier means farther).
-- [ ] **0550 [P3 S] Outline debug.** A debug toggle that shows only outlines.
+- [x] **0550 [P3 S] Outline debug.** A debug toggle that shows only outlines.
 
 ### 6.6 Display emulation
 

@@ -76,7 +76,38 @@ const LOOKS: Dictionary = {
 			{"key": "paper_kind", "label": "Paper kind", "min": 0.0, "max": 3.0, "default": 1.0, "step": 1.0},
 			{"key": "temperature_split", "label": "Temperature", "min": 0.0, "max": 1.0, "default": 0.0, "step": 0.05},
 			{"key": "max_chroma", "label": "Chroma cap", "min": 0.4, "max": 1.2, "default": 1.0, "step": 0.05},
+			{"key": "night_bias", "label": "Night bias", "min": 0.0, "max": 1.0, "default": 0.0, "step": 0.05},
 		],
+		"presets": {
+			"loose": {
+				"label": "Loose",
+				"wash_radius": 3.0,
+				"wet_edge": 1.2,
+				"paper_kind": 2.0,
+				"granulation": 0.28,
+				"ink_line": 0.1,
+				"night_bias": 0.0,
+			},
+			"botanical": {
+				"label": "Botanical",
+				"wash_radius": 1.5,
+				"wet_edge": 0.35,
+				"paper_kind": 0.0,
+				"granulation": 0.08,
+				"ink_line": 0.5,
+				"night_bias": 0.0,
+			},
+			"nocturne": {
+				"label": "Nocturne",
+				"wash_radius": 2.0,
+				"wet_edge": 0.5,
+				"paper_kind": 1.0,
+				"pigment_load": 1.15,
+				"ink_line": 0.15,
+				"night_bias": 1.0,
+				"temperature_split": 0.35,
+			},
+		},
 	},
 	"ink": {
 		"label": "Ink",
@@ -353,6 +384,36 @@ static func finish_shader_for(id: String) -> Shader:
 	if not uses_finish_pass(id):
 		return null
 	return load(String(entry(id).get("finish_shader", ""))) as Shader
+
+
+static func apply_preset(cfg: Node, look_id: String, preset_id: String) -> void:
+	if cfg == null:
+		return
+	var resolved := resolve_id(look_id)
+	var presets: Variant = entry(resolved).get("presets", {})
+	if not presets is Dictionary:
+		return
+	var spec: Variant = (presets as Dictionary).get(preset_id, {})
+	if not spec is Dictionary:
+		return
+	var all: Dictionary = {}
+	var existing: Variant = cfg.get("render_look_params")
+	if existing is Dictionary:
+		all = (existing as Dictionary).duplicate(true)
+	var bag: Dictionary = {}
+	var bag_v: Variant = all.get(resolved, {})
+	if bag_v is Dictionary:
+		bag = (bag_v as Dictionary).duplicate(true)
+	for key in (spec as Dictionary).keys():
+		if String(key) == "label":
+			continue
+		bag[String(key)] = float((spec as Dictionary)[key])
+	all[resolved] = bag
+	cfg.set("render_look_params", all)
+	if not bool(cfg.get("capture_mode")) and cfg.has_method("save_to_disk"):
+		cfg.save_to_disk()
+	if cfg.has_method("notify_look_changed"):
+		cfg.call("notify_look_changed", resolved)
 
 
 static func apply(cfg: Node, id: String) -> void:

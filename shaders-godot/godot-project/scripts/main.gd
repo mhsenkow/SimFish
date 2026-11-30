@@ -2240,6 +2240,13 @@ func _apply_render_config() -> void:
 		sm.set_shader_parameter("bank_soft_penalty", float(cfg.get("bank_soft_penalty")))
 		sm.set_shader_parameter("tint_water_keep", float(cfg.get("tint_water_keep")))
 		sm.set_shader_parameter("outline_subject_bias", float(cfg.get("outline_subject_bias")))
+		_set_post_uniform(sm, &"outline_color_mode", float(cfg.get("outline_color_mode")))
+		_set_post_uniform(sm, &"outline_selout", float(cfg.get("outline_selout")))
+		_set_post_uniform(sm, &"plant_outline_strength", float(cfg.get("plant_outline_strength")))
+		_set_post_uniform(sm, &"hardscape_outline_strength", float(cfg.get("hardscape_outline_strength")))
+		_set_post_uniform(sm, &"outline_px", float(cfg.get("outline_px")))
+		_set_post_uniform(sm, &"outline_drop", float(cfg.get("outline_drop")))
+		_set_post_uniform(sm, &"outline_debug", float(cfg.get("outline_debug")))
 		sm.set_shader_parameter("dither_substrate_coarse", float(cfg.get("dither_substrate_coarse")))
 		_set_post_uniform(sm, &"dither_pattern", int(cfg.get("dither_pattern")))
 		_set_post_uniform(sm, &"dither_fauna", float(cfg.get("dither_fauna")))
@@ -9211,6 +9218,9 @@ const _TOD_DUSK: Vector3 = Vector3(1.04, 0.82, 0.70)
 const _TOD_NIGHT: Vector3 = Vector3(0.38, 0.42, 0.52)
 var _palette_tint_smooth: Vector3 = Vector3(1.0, 1.0, 1.0)
 var _palette_night_blend_smooth: float = 0.0
+var _lamp_on_known: bool = false
+var _lamp_was_on: bool = true
+var _lamp_settle: float = 0.0
 var _last_written_palette_tint: Vector3 = Vector3(-999.0, -999.0, -999.0)
 var _last_room_light: float = -1.0
 var _glance_cam_pos: Vector3 = Vector3(INF, INF, INF)
@@ -9353,6 +9363,14 @@ func _update_palette_tod_tint() -> void:
 		moon = float(cfg.get("moonlight_intensity")) * _palette_night_blend_smooth
 	_set_post_uniform(mat, &"moonlight", moon)
 	_set_post_uniform(mat, &"photo_marks", 1.0 if _photo_framing else 0.0)
+	var lights_on := cfg == null or bool(cfg.get("tank_lights_on"))
+	if _lamp_on_known and _lamp_was_on and not lights_on:
+		_lamp_settle = 1.0
+	_lamp_was_on = lights_on
+	_lamp_on_known = true
+	if _lamp_settle > 0.0:
+		_lamp_settle = maxf(0.0, _lamp_settle - get_process_delta_time() / 2.0)
+	_set_post_uniform(mat, &"lamp_settle", _lamp_settle)
 	# Push user-controlled post-process uniforms every tick. Cheap (constant
 	# count of small uniforms) and lets the sliders react live.
 	if cfg != null:
