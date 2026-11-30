@@ -1666,6 +1666,7 @@ var _onboarding: Node = null
 # Tap-to-feed: pick food in the footer dock; click/tap water to drop.
 var _feed_subtype: int = WasteParticle.FOOD_SUB_PELLET
 var _feed_dock: HBoxContainer = null
+var _empty_tank_prompt: Label = null
 var _feed_btns: Array[Button] = []
 var _feed_toast_panel: PanelContainer = null
 var _feed_toast: Label = null
@@ -2925,6 +2926,7 @@ func _process(dt: float) -> void:
 	if _feed_dock_refresh_t >= 2.0:
 		_feed_dock_refresh_t = 0.0
 		_sync_feed_dock()
+		_sync_empty_tank_prompt()
 		_sync_care_dock()
 	if _care_toast_cooldown_t > 0.0:
 		_care_toast_cooldown_t = maxf(0.0, _care_toast_cooldown_t - dt)
@@ -3872,6 +3874,40 @@ func _feed_dock_status_text() -> String:
 		if float(_sim.tank_avg_hunger()) >= 0.62:
 			return "Hungry"
 	return "Feed"
+
+
+func _sync_empty_tank_prompt() -> void:
+	var bare: bool = _tank_looks_empty()
+	if not bare:
+		if _empty_tank_prompt != null:
+			_empty_tank_prompt.visible = false
+		return
+	if _empty_tank_prompt == null or not is_instance_valid(_empty_tank_prompt):
+		_empty_tank_prompt = Label.new()
+		_empty_tank_prompt.name = "EmptyTankPrompt"
+		_empty_tank_prompt.text = tr("The sand is bare. Plant something, or let a fish in.")
+		_empty_tank_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_empty_tank_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_empty_tank_prompt.custom_minimum_size = Vector2(280, 0)
+		_empty_tank_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		PanelTheme.as_serif_italic(_empty_tank_prompt, PanelTheme.SIZE_BODY)
+		PanelTheme.paint_fg(_empty_tank_prompt, "dim")
+		add_child(_empty_tank_prompt)
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	_empty_tank_prompt.position = Vector2((vp.x - 320.0) * 0.5, vp.y * 0.72)
+	_empty_tank_prompt.visible = not _photo_framing and not _aquascape.is_active
+
+
+func _tank_looks_empty() -> bool:
+	if _sim == null or not _sim.has_method("living_creatures"):
+		return false
+	if not _sim.living_creatures().is_empty():
+		return false
+	if world != null and world.get("plants_root") is Node:
+		var planted: Node = world.get("plants_root")
+		if planted.get_child_count() > 0:
+			return false
+	return true
 
 
 func _pulse_feed_dock() -> void:

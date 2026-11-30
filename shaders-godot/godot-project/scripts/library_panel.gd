@@ -1002,6 +1002,14 @@ func _refresh_list() -> void:
 		empty.add_theme_color_override("font_color", PanelTheme.DIM_FG)
 		empty.add_theme_font_size_override("font_size", 11)
 		_list_root.add_child(empty)
+		var next := PanelTheme.make_secondary_button(
+			tr("Close and watch the tank") if _scope == Scope.TANK else tr("Show this tank"))
+		next.pressed.connect(func() -> void:
+			if _scope == Scope.TANK:
+				close()
+			else:
+				_set_scope(Scope.TANK))
+		_list_root.add_child(next)
 		_select_entry({})
 		return
 	# Sort by generation (founders first) then newest discovery — reads as a tree.

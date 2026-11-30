@@ -10,6 +10,8 @@ const MAIN_SCENE := "res://main.tscn"
 const GuardianMindOnboarding = preload("res://scripts/guardian_mind_onboarding.gd")
 
 var _scene_fade: ColorRect = null
+var _title_card: Control = null
+var _title_tween: Tween = null
 var _guardian_consent_layer: Control = null
 
 @onready var _top_shell: VBoxContainer = $TopBarShell
@@ -46,7 +48,7 @@ func _ready() -> void:
 	_apply_responsive_layout()
 	_refresh()
 	call_deferred("_maybe_first_launch_flow")
-	call_deferred("_fade_in_menu")
+	call_deferred("_present_opening")
 	call_deferred("_maybe_review_demo_autostart")
 	var glm := get_node_or_null("/root/GuardianLlm")
 	if glm != null and glm.has_signal("consent_required"):
@@ -608,6 +610,10 @@ func _collect_open_buttons(n: Node, out: Array[Button]) -> void:
 # Godot may navigate with D-pad while ui_accept joy binding is missing —
 # activate the focused control ourselves on Cross / ui_accept / feed.
 func _unhandled_input(event: InputEvent) -> void:
+	if _title_card != null and is_instance_valid(_title_card) and event.is_pressed() and not event.is_echo():
+		_dismiss_title_card()
+		get_viewport().set_input_as_handled()
+		return
 	if not event.is_pressed() or event.is_echo():
 		return
 	var accept: bool = event.is_action_pressed("ui_accept") \
@@ -1060,6 +1066,70 @@ func _stagger_cards() -> void:
 		var tw := card.create_tween()
 		tw.tween_interval(delay)
 		tw.tween_property(card, "modulate:a", 1.0, 0.22)
+
+
+func _present_opening() -> void:
+	if AccessibilityRuntime.reduced_motion_enabled():
+		_fade_in_menu()
+		return
+	if OS.get_environment("WALSTAD_REVIEW_DEMO") == "1":
+		return
+	_show_title_card()
+
+
+func _show_title_card() -> void:
+	var layer := Control.new()
+	layer.name = "TitleCard"
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.z_index = PanelTheme.Z_TUTORIAL + 8
+	var water := ColorRect.new()
+	water.set_anchors_preset(Control.PRESET_FULL_RECT)
+	water.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var shimmer := ShaderMaterial.new()
+	shimmer.shader = load("res://shaders/tank_preview.gdshader")
+	shimmer.set_shader_parameter("shimmer_speed", 0.45)
+	water.material = shimmer
+	layer.add_child(water)
+	var title := Label.new()
+	title.text = "walstad loom"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.set_anchors_preset(Control.PRESET_FULL_RECT)
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	PanelTheme.as_serif(title, PanelTheme.SIZE_DISPLAY)
+	PanelTheme.paint_fg(title, "title")
+	layer.add_child(title)
+	var hint := Label.new()
+	hint.text = tr("Click or press a key")
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	hint.offset_top = -48.0
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	PanelTheme.as_mono(hint, PanelTheme.SIZE_CAPTION)
+	PanelTheme.paint_fg(hint, "dim")
+	layer.add_child(hint)
+	layer.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev.is_pressed():
+			_dismiss_title_card())
+	add_child(layer)
+	_title_card = layer
+	_title_tween = create_tween()
+	_title_tween.tween_interval(2.0)
+	_title_tween.tween_property(layer, "modulate:a", 0.0, 0.35)
+	_title_tween.tween_callback(_dismiss_title_card)
+
+
+func _dismiss_title_card() -> void:
+	if _title_tween != null and _title_tween.is_valid():
+		_title_tween.kill()
+	_title_tween = null
+	if _title_card == null or not is_instance_valid(_title_card):
+		_title_card = null
+		return
+	var card: Control = _title_card
+	_title_card = null
+	card.queue_free()
 
 
 func _fade_in_menu() -> void:
