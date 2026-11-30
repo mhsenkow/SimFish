@@ -1000,6 +1000,9 @@ func _process(dt: float) -> void:
 		if fixture_peak > 0.0001:
 			fixture_color = Color(fixture_rgb.x / fixture_peak,
 				fixture_rgb.y / fixture_peak, fixture_rgb.z / fixture_peak).linear_to_srgb()
+		if fixture_energy > 0.001 and fixture_energy < 0.32:
+			var warm_k: float = (0.32 - fixture_energy) / 0.32
+			fixture_color = fixture_color.lerp(Color(1.0, 0.74, 0.46), warm_k * 0.55)
 		# Sunset drama amplifies dusk warmth + how deep night dips. 0 flattens
 		# the cycle to a steady mid-day, 2 makes sunset golden and midnight
 		# truly dark. Clamped so users can't crash deep_night past 1.0.
@@ -6953,6 +6956,8 @@ func _sync_fixture_housing_glow(active: bool, energy: float, col: Color,
 	var brightness: float = lerpf(day_read, night_read, deep_night)
 	if not active:
 		brightness = 0.05
+	elif active:
+		brightness = maxf(brightness, 1.05)
 	if _light_highlight_on:
 		# Lift rather than recolour, so a highlighted lamp still reads as
 		# that lamp. Floored so hovering an OFF fixture still shows.
@@ -6974,6 +6979,20 @@ func _sync_fixture_housing_glow(active: bool, energy: float, col: Color,
 # Moonlight + 2 accent point lights. All optional; created lazily the first
 # time the user toggles them on. deep_night gates the moonlight ramp so it
 # only adds its tint when the sun is actually below the horizon.
+func _accent_tint(cfg2: Node, which: int, deep_night: float) -> Color:
+	var warm := Color(1.0, 0.72, 0.42)
+	var cool := Color(0.55, 0.78, 1.0)
+	var tint: Color = warm if which == 1 else cool
+	if cfg2 != null:
+		tint = cfg2.accent1_color if which == 1 else cfg2.accent2_color
+	if cfg2 != null and String(cfg2.lighting_preset) == "aurora" and deep_night > 0.3:
+		var drift: float = 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.00015)
+		var green := Color(0.45, 0.95, 0.62)
+		var violet := Color(0.62, 0.38, 0.95)
+		tint = green.lerp(violet, drift if which == 1 else 1.0 - drift)
+	return tint
+
+
 func _update_accent_lights(cfg2: Node, deep_night: float, master_on: bool) -> void:
 	# Moonlight — fades in past deep_night > 0.4 so dusk doesn't get a double-source feel.
 	var moon_on: bool = master_on and cfg2 != null \
@@ -6999,13 +7018,13 @@ func _update_accent_lights(cfg2: Node, deep_night: float, master_on: bool) -> vo
 		Vector3(-TANK_HALF_W * 0.55, SUBSTRATE_DEPTH + (WATER_HEIGHT - SUBSTRATE_DEPTH) * 0.55, TANK_HALF_D * 0.55),
 		cfg2 != null and master_on and bool(cfg2.accent1_enabled),
 		float(cfg2.accent1_intensity) if cfg2 != null else 0.6,
-		cfg2.accent1_color if cfg2 != null else Color.WHITE,
+		_accent_tint(cfg2, 1, deep_night),
 		1)
 	_apply_accent(_accent2_light, "Accent2",
 		Vector3(TANK_HALF_W * 0.55, SUBSTRATE_DEPTH + (WATER_HEIGHT - SUBSTRATE_DEPTH) * 0.55, -TANK_HALF_D * 0.55),
 		cfg2 != null and master_on and bool(cfg2.accent2_enabled),
 		float(cfg2.accent2_intensity) if cfg2 != null else 0.6,
-		cfg2.accent2_color if cfg2 != null else Color.WHITE,
+		_accent_tint(cfg2, 2, deep_night),
 		2)
 	# REAL_TANK_FIDELITY #164/#165 — warm rear backlight for jungle translucency.
 	var bl_on: bool = cfg2 != null and master_on and bool(cfg2.get("backlight_enabled"))
@@ -7151,7 +7170,7 @@ func _cache_plant_light(dl: float, cfg: Node) -> void:
 	_plant_light_origin = segment["origin"]
 	_plant_light_axis = segment["axis"]
 	_plant_light_dir = LightingRig.spot_forward(first)
-	_plant_light_cone = LightingRig.cone_params(first.spot_angle, first.spot_range, 1.0)
+	_plant_light_cone = _shaped_cone(first, 1.0)
 	_plant_light_falloff = _fixture_falloff(first, _plant_light_axis)
 	_plant_fixture_light = LightingRig.fixture_output(cfg, dl) * 2.0
 
@@ -7266,6 +7285,25 @@ func _sync_tank_glow_globals(fixture_color: Color, fixture_energy: float,
 		LightingRig.tank_glow(fixture_color, fixture_energy, glow, hold))
 
 
+func _shaped_cone(spot: SpotLight3D, energy: float) -> Vector4:
+	var angle: float = spot.spot_angle
+	var inner: float = 0.55
+	var height: float = 1.4
+	var kind: String = "bar"
+	if _cfg_node != null:
+		kind = String(_cfg_node.light_fixture)
+		height = float(_cfg_node.light_height)
+	var spread: float = clampf(height / 1.4, 0.65, 1.9)
+	angle *= spread
+	energy *= clampf(1.0 / spread, 0.45, 1.35)
+	if kind == "spotlight":
+		inner = 0.62
+	elif kind == "gooseneck":
+		inner = 0.88
+		angle *= 0.72
+	return LightingRig.cone_params(angle, spot.spot_range, energy, inner)
+
+
 func _sync_beam_cone_globals(fixture_color: Color, fixture_energy: float,
 		darkness: float, active: bool) -> void:
 	_fixture_shader_color = fixture_color
@@ -7307,8 +7345,7 @@ func _sync_beam_cone_globals(fixture_color: Color, fixture_energy: float,
 	RenderingServer.global_shader_parameter_set(
 		"iaq_beam_dir", LightingRig.spot_forward(spot))
 	RenderingServer.global_shader_parameter_set(
-		"iaq_beam_cone", LightingRig.cone_params(
-			spot.spot_angle, spot.spot_range, fixture_energy))
+		"iaq_beam_cone", _shaped_cone(spot, fixture_energy))
 	RenderingServer.global_shader_parameter_set(
 		"iaq_scatter_light", LightingRig.scatter_light(fixture_color, fixture_energy, shaping))
 
@@ -7326,13 +7363,38 @@ func _sync_beam_cone_globals(fixture_color: Color, fixture_energy: float,
 # room; without a visible response to the cursor there is no way to
 # discover that it can be picked up at all.
 var _light_highlight_on: bool = false
+var _light_hover_ring: MeshInstance3D = null
 
 
 # Just a flag: _sync_fixture_housing_glow rewrites the emissive albedo every
 # frame from the daylight curve, so anything written directly here would be
 # clobbered on the next tick. The boost is applied inside that sync instead.
+func camera_pitch_01() -> float:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return 0.35
+	return clampf(absf(cam.global_rotation.x) / 0.9, 0.0, 1.0)
+
+
 func set_light_highlight(on: bool) -> void:
 	_light_highlight_on = on
+	if _light_fixture_root == null or not is_instance_valid(_light_fixture_root):
+		return
+	if _light_hover_ring == null or not is_instance_valid(_light_hover_ring):
+		var mesh := TorusMesh.new()
+		mesh.inner_radius = 0.28
+		mesh.outer_radius = 0.40
+		mesh.rings = 6
+		mesh.ring_segments = 16
+		var ring := MeshInstance3D.new()
+		ring.name = "LightHoverRing"
+		ring.mesh = mesh
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ring.material_override = VoxelMat.make_emissive(Color(1.2, 1.08, 0.72))
+		_light_fixture_root.add_child(ring)
+		_light_hover_ring = ring
+	_light_hover_ring.position = _light_spots_centre_local() + Vector3(0.0, -0.32, 0.0)
+	_light_hover_ring.visible = on
 
 
 const LIGHT_HIGHLIGHT_BOOST: float = 1.85

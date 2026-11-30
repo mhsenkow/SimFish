@@ -244,6 +244,11 @@ void fragment() {
 	// when viewed from below the lip line.
 	float chrome_outside = smoothstep(0.78, 1.0, fresnel) * smoothstep(0.45, 0.92, n.y);
 	float chrome = max(chrome_band, chrome_outside) * rim_chrome;
+	float lamp_near = 0.0;
+	if (fixture_ghost > 0.01) {
+		lamp_near = exp(-length(world_pos.xz - fixture_ghost_pos.xz) * 0.42);
+	}
+	chrome *= 1.0 + lamp_near * 0.9;
 	col += vec3(1.0, 0.97, 0.92) * chrome * 0.45;
 	// VISUAL_DIRECTIONS #3 — let the rim actually blow out.
 	//

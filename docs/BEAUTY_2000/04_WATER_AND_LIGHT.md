@@ -183,28 +183,28 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 
 ### 8.4 Fixture and beam
 
-- [ ] **0731 [P1 S] Fixture kinds look different.** For each `_light_fixture_kind`, the beam footprint on the bed differs (bar: long ellipse; pendant: round pool; clip spot: small hard circle).
-- [ ] **0732 [P2 S] Beam edge.** `iaq_beam_cone` falloff has a soft penumbra; no hard cutoff line on the substrate.
-- [ ] **0733 [P2 S] Housing glow.** `_sync_fixture_housing_glow` makes the fixture's diffuser the brightest thing in frame when on.
-- [ ] **0734 [P2 S] Spill on the rim.** Light from the fixture catches the top glass rim (`rim_brightness`) nearest it.
-- [ ] **0735 [P2 S] Fixture ghost.** `fixture_ghost` in `glass.gdshader` reflects the fixture on the front pane; keep it faint and tie it to camera pitch.
-- [ ] **0736 [P3 S] Dimming curve.** Sunrise and sunset ramps ease (`TRANS_SINE`), with warm colour at low power.
-- [ ] **0737 [P3 S] Two accent lights.** `iaq_accent1` / `iaq_accent2` get distinct default tints (one warm, one cool) in `_update_accent_lights`.
-- [ ] **0738 [P3 S] Light drag handle.** `set_light_highlight` shows a soft ring when hovering the movable light.
-- [ ] **0739 [P3 S] Light height changes spread.** Raising `light_height` widens and dims the pool visibly.
+- [x] **0731 [P1 S] Fixture kinds look different.** For each `_light_fixture_kind`, the beam footprint on the bed differs (bar: long ellipse; pendant: round pool; clip spot: small hard circle).
+- [x] **0732 [P2 S] Beam edge.** `iaq_beam_cone` falloff has a soft penumbra; no hard cutoff line on the substrate.
+- [x] **0733 [P2 S] Housing glow.** `_sync_fixture_housing_glow` makes the fixture's diffuser the brightest thing in frame when on.
+- [x] **0734 [P2 S] Spill on the rim.** Light from the fixture catches the top glass rim (`rim_brightness`) nearest it.
+- [x] **0735 [P2 S] Fixture ghost.** `fixture_ghost` in `glass.gdshader` reflects the fixture on the front pane; keep it faint and tie it to camera pitch.
+- [x] **0736 [P3 S] Dimming curve.** Sunrise and sunset ramps ease (`TRANS_SINE`), with warm colour at low power.
+- [x] **0737 [P3 S] Two accent lights.** `iaq_accent1` / `iaq_accent2` get distinct default tints (one warm, one cool) in `_update_accent_lights`.
+- [x] **0738 [P3 S] Light drag handle.** `set_light_highlight` shows a soft ring when hovering the movable light.
+- [x] **0739 [P3 S] Light height changes spread.** Raising `light_height` widens and dims the pool visibly.
 - [ ] **0740 [P3 S] Fixture reflection in water surface.** Ties to 0626.
 
 ### 8.5 New lighting presets
 
-- [ ] **0741 [P1 S] `dawn_mist`.** Add to `LIGHTING_PRESETS`: low warm key, high haze, long rays.
-- [ ] **0742 [P2 S] `noon_spring`.** Hard top light, strong caustics, clear water.
-- [ ] **0743 [P2 S] `overcast`.** Soft even light, no rays, low contrast.
-- [ ] **0744 [P2 S] `candle`.** One warm accent beside the tank, deep shadows.
-- [ ] **0745 [P2 S] `aurora`.** Slow green-violet colour drift on the accent lights at night.
-- [ ] **0746 [P2 S] `deep_blue`.** Actinic blue key for reef tanks; corals fluoresce (see 1281).
-- [ ] **0747 [P3 S] `gallery`.** Neutral white key, dark room, strong vignette.
-- [ ] **0748 [P3 S] `greenhouse`.** Bright diffuse top light with warm bounce and visible condensation.
-- [ ] **0749 [P3 S] `streetlight`.** Sodium-orange light through the window at night.
+- [x] **0741 [P1 S] `dawn_mist`.** Add to `LIGHTING_PRESETS`: low warm key, high haze, long rays.
+- [x] **0742 [P2 S] `noon_spring`.** Hard top light, strong caustics, clear water.
+- [x] **0743 [P2 S] `overcast`.** Soft even light, no rays, low contrast.
+- [x] **0744 [P2 S] `candle`.** One warm accent beside the tank, deep shadows.
+- [x] **0745 [P2 S] `aurora`.** Slow green-violet colour drift on the accent lights at night.
+- [x] **0746 [P2 S] `deep_blue`.** Actinic blue key for reef tanks; corals fluoresce (see 1281).
+- [x] **0747 [P3 S] `gallery`.** Neutral white key, dark room, strong vignette.
+- [x] **0748 [P3 S] `greenhouse`.** Bright diffuse top light with warm bounce and visible condensation.
+- [x] **0749 [P3 S] `streetlight`.** Sodium-orange light through the window at night.
 - [ ] **0750 [P3 S] Preset thumbnails.** `dev/lighting_controls_capture.tscn` renders one thumbnail per preset for the panel.
 
 ### 8.6 Colour of light and shadow

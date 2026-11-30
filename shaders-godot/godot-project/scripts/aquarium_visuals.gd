@@ -652,7 +652,11 @@ func _update_glass_cosmetics(sdt: float) -> void:
 		bloom = float(_sim.get("bloom_intensity"))
 	_glass_mat.set_shader_parameter("biofilm", clampf(bio * 0.85 + bloom * 0.25, 0.0, 0.7))
 	var humidity: float = clampf(float(_world.get("tannins")) if _world.get("tannins") != null else 0.0, 0.0, 1.0)
-	_glass_mat.set_shader_parameter("condensation", humidity * 0.55)
+	var condensation: float = humidity * 0.55
+	var cfg_v: Variant = _world.get("_cfg_node")
+	if cfg_v is Node and String((cfg_v as Node).get("lighting_preset")) == "greenhouse":
+		condensation = maxf(condensation, 0.62)
+	_glass_mat.set_shader_parameter("condensation", condensation)
 	# REAL_TANK_FIDELITY #21–24 — green dust film + grazing tracks.
 	var fid: Variant = _world.get("fidelity") if _world != null else null
 	if fid != null and fid is TankFidelityRuntime:
@@ -690,7 +694,9 @@ func _update_glass_cosmetics(sdt: float) -> void:
 		if _world.get("_light_fixture_root") != null and is_instance_valid(_world._light_fixture_root):
 			_glass_mat.set_shader_parameter("fixture_ghost_pos",
 				_world._light_fixture_root.global_position)
-			_glass_mat.set_shader_parameter("fixture_ghost", 0.45)
+			var ghost: float = 0.16 + 0.42 * (
+				float(_world.camera_pitch_01()) if _world.has_method("camera_pitch_01") else 0.45)
+			_glass_mat.set_shader_parameter("fixture_ghost", ghost)
 	if randf() < sdt * 0.002 and _glass_walls.size() > 0:
 		_add_mineral_streak()
 

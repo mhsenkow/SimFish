@@ -268,7 +268,9 @@ vec4 iaq_beam_at(vec3 world_pos) {
 	}
 	vec3 L = to_light / dist;
 	float cd = dot(-L, normalize(iaq_beam_dir));
-	float cone = smoothstep(iaq_beam_cone.x, iaq_beam_cone.y, cd);
+	float pen = smoothstep(iaq_beam_cone.x, iaq_beam_cone.y, cd);
+	float fringe = smoothstep(iaq_beam_cone.x - 0.06, iaq_beam_cone.x, cd);
+	float cone = max(pen, fringe * 0.18);
 	cone *= 1.0 - smoothstep(iaq_beam_cone.z * 0.55, iaq_beam_cone.z, dist);
 	if (iaq_beam_falloff.x > 0.0) {
 		float exponent = iaq_beam_falloff.z;

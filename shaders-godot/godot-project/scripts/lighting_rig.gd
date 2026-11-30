@@ -354,12 +354,18 @@ static func beam_segment(positions: Array) -> Dictionary:
 
 # (cos_outer, cos_inner, range, energy) for the shader global.
 static func cone_params(angle_deg: float, reach: float,
-		energy: float) -> Vector4:
+		energy: float, inner_frac: float = -1.0) -> Vector4:
 	var half: float = clampf(angle_deg, ANGLE_MIN, ANGLE_MAX)
+	var frac: float = CONE_INNER_FRAC if inner_frac < 0.0 else clampf(inner_frac, 0.2, 0.95)
 	var cos_outer: float = cos(deg_to_rad(half))
-	var cos_inner: float = cos(deg_to_rad(half * CONE_INNER_FRAC))
+	var cos_inner: float = cos(deg_to_rad(half * frac))
 	return Vector4(cos_outer, cos_inner, maxf(0.1, reach),
 		maxf(0.0, energy))
+
+
+static func day_ease(daylight: float) -> float:
+	var u: float = clampf((daylight - 0.05) / 0.50, 0.0, 1.0)
+	return 0.5 - 0.5 * cos(u * PI)
 
 
 # Independent lamp dimmer, shared by rendering and photosynthesis. The
@@ -367,14 +373,14 @@ static func cone_params(angle_deg: float, reach: float,
 # A manual lamp still works at any hour; a disabled lamp has exactly zero output.
 static func fixture_output(cfg: Node, daylight: float) -> float:
 	if cfg == null:
-		return 0.5 * smoothstep(0.05, 0.55, daylight)
+		return 0.5 * day_ease(daylight)
 	if not bool(cfg.light_master_enabled) or not bool(cfg.tank_lights_on):
 		return 0.0
 	var output: float = clampf(float(cfg.tank_fixture_intensity), 0.0, 1.5)
 	var spectrum: Vector3 = linear_light_rgb(tint_light(cfg.tank_fixture_color, config_light_tint(cfg)))
 	output *= maxf(spectrum.x, maxf(spectrum.y, spectrum.z))
 	if cfg.get("fixture_follow_day_cycle") == true:
-		output *= smoothstep(0.05, 0.55, clampf(daylight, 0.0, 1.0))
+		output *= day_ease(clampf(daylight, 0.0, 1.0))
 	return output
 
 
@@ -391,7 +397,9 @@ static func beam_coverage(pos: Vector3, origin: Vector3, axis: Vector3,
 	if dist < 0.0001:
 		return 0.0
 	var cd: float = (to_pos / dist).dot(direction.normalized())
-	return smoothstep(params.x, params.y, cd) \
+	var edge: float = smoothstep(params.x, params.y, cd)
+	var fringe: float = smoothstep(params.x - 0.06, params.x, cd) * 0.18
+	return clampf(maxf(edge, fringe), 0.0, 1.0) \
 		* (1.0 - smoothstep(params.z * 0.55, params.z, dist)) * distance_falloff(dist, falloff)
 
 
