@@ -147,7 +147,13 @@ void fragment() {
 	float rim = wet_edge * edge * denser_side * rim_w * broken * (1.0 - caustic_false);
 	rim += 0.2 * max(-gy, 0.0) * wet_edge;
 	float soft = 1.0 - smoothstep(0.02, 0.12, edge);
-	density = mix(density, -log(max(blur_rgb, vec3(0.02))), soft * 0.35);
+	vec2 wet_step = px * (1.0 + 2.0 * clamp(texture(pigment_tex, UV).a, 0.0, 1.0));
+	vec3 wet_blur = texture(TEXTURE, UV).rgb * 0.4;
+	wet_blur += texture(TEXTURE, UV + vec2(wet_step.x, 0.0)).rgb * 0.15;
+	wet_blur += texture(TEXTURE, UV + vec2(-wet_step.x, 0.0)).rgb * 0.15;
+	wet_blur += texture(TEXTURE, UV + vec2(0.0, wet_step.y)).rgb * 0.15;
+	wet_blur += texture(TEXTURE, UV + vec2(0.0, -wet_step.y)).rgb * 0.15;
+	density = mix(density, -log(max(wet_blur, vec3(0.02))), soft * 0.35);
 	density += vec3(rim);
 	float hi = smoothstep(0.88, 0.98, luma_of(src));
 	density *= 1.0 - hi * 0.4;
