@@ -263,13 +263,13 @@ The pixel look keeps its contract. These items give the player more ways to shap
 
 ### 6.10 Guardrails
 
-- [ ] **0591 [P1 S] Defaults unchanged.** A smoke asserts every new `TankConfig` field in this section defaults to the value that reproduces today's frame.
-- [ ] **0592 [P1 S] Potato parity.** Options not supported by `palette_quantize_potato.gdshader` are disabled in the panel on tier 2.
+- [x] **0591 [P1 S] Defaults unchanged.** A smoke asserts every new `TankConfig` field in this section defaults to the value that reproduces today's frame.
+- [x] **0592 [P1 S] Potato parity.** Options not supported by `palette_quantize_potato.gdshader` are disabled in the panel on tier 2.
 - [ ] **0593 [P2 S] Palette-count contract.** With `palette_lock` at 1.0, any preset still yields at most `palette_size` colours; assert through `frame_metrics.gd` on a capture.
 - [ ] **0594 [P2 S] Style guide update.** Section 3 (dither) and section 5 (outlines) list the new options and which are on by default.
 - [ ] **0595 [P2 S] Settings search.** New rows carry keywords so the settings search finds "CRT", "dither", "palette".
-- [ ] **0596 [P2 S] Reset to classic.** One button restores the default pixel look.
+- [x] **0596 [P2 S] Reset to classic.** One button restores the default pixel look.
 - [ ] **0597 [P3 S] Share code.** Pixel style id travels in share codes.
-- [ ] **0598 [P3 S] Localize.** Labels for every new option in `strings.csv`.
+- [x] **0598 [P3 S] Localize.** Labels for every new option in `strings.csv`.
 - [ ] **0599 [P3 S] Cost.** Record finish-shader cost for aperture grille and curvature.
 - [ ] **0600 [P3 S] Contact sheet.** All pixel presets on one tank under `output/`.

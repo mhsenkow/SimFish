@@ -589,8 +589,11 @@ func _add_pixel_knob(label_text: String, key: String, lo: float, hi: float, step
 	var value_label := Label.new()
 	var current := float(TankConfig.get(key))
 	value_label.text = "%.2f" % current
-	var slider := PanelTheme.add_slider_row(_look_params_box, label_text, lo, hi, step, value_label)
+	var slider := PanelTheme.add_slider_row(_look_params_box, tr(label_text), lo, hi, step, value_label)
 	slider.value = current
+	if int(TankConfig.shader_perf_tier) == 2:
+		slider.editable = false
+		slider.tooltip_text = tr("The potato tier uses a smaller shader.")
 	slider.value_changed.connect(_on_pixel_knob.bind(key, value_label))
 
 

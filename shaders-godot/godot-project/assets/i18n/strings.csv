@@ -402,6 +402,23 @@ Arcade,Arcade
 Monochrome,Monochrome
 Night market,Night market
 Diorama,Diorama
+Classic,Classic
+"The potato tier uses a smaller shader.","The potato tier uses a smaller shader."
+Screen curve,Screen curve
+Phosphor bloom,Phosphor bloom
+Bezel,Bezel
+Selective glow,Selective glow
+Pixel caustics,Pixel caustics
+Sparkle pixels,Sparkle pixels
+Animate dither,Animate dither
+Pixel frames,Pixel frames
+Stepped caustics,Stepped caustics
+Haze line,Haze line
+Night glow line,Night glow line
+Depth bands,Depth bands
+Band count,Band count
+Ray bands,Ray bands
+Outside line only,Outside line only
 "Palette-quantized pixel art. The default look.","Palette-quantized pixel art. The default look."
 "Pigment on paper. Colour in the water follows the current.","Pigment on paper. Colour in the water follows the current."
 "Sumi ink on rice paper, with one vermilion accent. Fine type is harder to read.","Sumi ink on rice paper, with one vermilion accent. Fine type is harder to read."
