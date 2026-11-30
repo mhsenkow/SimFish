@@ -466,10 +466,23 @@ static func _apply_couch_focus_recursive(n: Node, enabled: bool, force_none: boo
 			# Don't steal focus from LineEdit siblings — buttons only.
 			if enabled:
 				b.focus_mode = Control.FOCUS_ALL
+				if not b.has_theme_stylebox_override("focus"):
+					b.add_theme_stylebox_override("focus", _couch_focus_ring())
 			elif b.get_meta("couch_was_none", false):
 				b.focus_mode = Control.FOCUS_NONE
 	for c in n.get_children():
 		_apply_couch_focus_recursive(c, enabled, force_none)
+
+
+static func _couch_focus_ring() -> StyleBoxFlat:
+	var ring := StyleBoxFlat.new()
+	ring.bg_color = Color(0, 0, 0, 0)
+	ring.border_color = Color(0.85, 0.92, 1.0, 0.95)
+	ring.set_border_width_all(2)
+	ring.set_corner_radius_all(6)
+	return ring
+
+
 const SHELF_TOP_BAR_H: float = 64.0
 const SHELF_CARD_MIN_W: float = 260.0
 const SHELF_CARD_MAX_W: float = 320.0
@@ -1155,6 +1168,8 @@ static func make_panel_shell(title_text: String, on_close: Callable,
 		var last: Button = footer_actions.back() as Button
 		footer = make_panel_footer(Callable(), last, middle)
 		root.add_child(footer)
+	if couch_focus():
+		apply_couch_focus_tree(root, true)
 	return {"root": root, "header": header, "scroll": scroll,
 		"body": body, "footer": footer}
 

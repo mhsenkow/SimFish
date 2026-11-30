@@ -261,7 +261,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 - [ ] **1791 [P1 S] UI capture set.** `dev/ui_capture.tscn` captures every panel at 1152×648 and 1920×1080.
 - [ ] **1792 [P2 S] Over each look.** Panels legible over each look's brightest and darkest frame.
-- [ ] **1793 [P2 S] Couch focus.** `apply_couch_focus_tree`: every panel navigable by gamepad with visible focus.
+- [x] **1793 [P2 S] Couch focus.** `apply_couch_focus_tree`: every panel navigable by gamepad with visible focus.
 - [x] **1794 [P2 S] Touch sizes.** `touch_size` ≥ `MIN_TOUCH_INCHES` on all buttons.
 - [x] **1795 [P2 S] Reduced motion.** Panel and toast motion shorten to fades.
 - [x] **1796 [P2 S] Screen reader labels.** Buttons have accessible names where the engine supports it.
