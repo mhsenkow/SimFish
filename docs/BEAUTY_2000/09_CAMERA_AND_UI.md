@@ -60,16 +60,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 17.5 Cinema and idle
 
-- [ ] **1641 [P1 M] Idle tour.** After a set idle time, `toggle_cinema_mode` starts a tour: slow push-in, hold, cut to a follow shot, hold, wide shot. Shots are chosen from `scenario_hero_orbit`, favourites and recent events.
-- [ ] **1642 [P2 S] Letterbox.** `_set_photo_letterbox` bars ease in for cinema mode.
-- [ ] **1643 [P2 S] Shot length.** 8–14 s per shot with 1 s cross-fades.
-- [ ] **1644 [P2 S] Event cuts.** A birth, feeding or courtship pulls the tour to that subject.
-- [ ] **1645 [P2 S] Rack focus.** Within a shot, focus shifts once from foreground plant to fish.
-- [ ] **1646 [P2 S] HUD hides.** HUD fades out in cinema mode and returns on input.
-- [ ] **1647 [P3 S] Night tour.** Slower, closer, favouring glowing subjects.
+- [x] **1641 [P1 M] Idle tour.** After a set idle time, `toggle_cinema_mode` starts a tour: slow push-in, hold, cut to a follow shot, hold, wide shot. Shots are chosen from `scenario_hero_orbit`, favourites and recent events.
+- [x] **1642 [P2 S] Letterbox.** `_set_photo_letterbox` bars ease in for cinema mode.
+- [x] **1643 [P2 S] Shot length.** 8–14 s per shot with 1 s cross-fades.
+- [x] **1644 [P2 S] Event cuts.** A birth, feeding or courtship pulls the tour to that subject.
+- [x] **1645 [P2 S] Rack focus.** Within a shot, focus shifts once from foreground plant to fish.
+- [x] **1646 [P2 S] HUD hides.** HUD fades out in cinema mode and returns on input.
+- [x] **1647 [P3 S] Night tour.** Slower, closer, favouring glowing subjects.
 - [ ] **1648 [P3 S] Look per shot.** Optional: the tour may switch look between shots (0098).
 - [ ] **1649 [P3 S] Music sync.** Cuts land on bar lines from the music clock.
-- [ ] **1650 [P3 S] Screensaver setting.** Idle time and tour on/off in settings.
+- [x] **1650 [P3 S] Screensaver setting.** Idle time and tour on/off in settings.
 
 ### 17.6 Lens
 

@@ -355,6 +355,10 @@ var _reticle_phase: float = 0.0
 # Cinematic framing + auto-tour "cinema mode".
 var _follow_lock: bool = false            # true = rigidly centered; false = deadzone roam
 var _cinema_active: bool = false
+var _cinema_shot: int = 0
+var _cinema_shot_t: float = 0.0
+var _cinema_letter_t: float = 0.0
+const _CinemaTour = preload("res://scripts/cinema_tour.gd")
 var _cinema_accum: float = 0.0
 var _cinema_auto: bool = false            # true when the idle screensaver started the tour
 const FOLLOW_LEAD_TIME: float = 0.4       # seconds of velocity lookahead
@@ -2896,10 +2900,7 @@ func _process(dt: float) -> void:
 	_tick_perf_hud(dt)
 	_update_follow_dof()
 	if _cinema_active:
-		_cinema_accum += dt
-		if _cinema_accum >= CINEMA_INTERVAL_S:
-			_cinema_accum = 0.0
-			cycle_follow(1)
+		_tick_cinema_tour(dt)
 	elif _follow_mode == FollowMode.OFF and _hud_idle_seconds > SCREENSAVER_IDLE_S \
 			and _sim != null and _sim.has_method("favorite_creatures") \
 			and not _sim.favorite_creatures().is_empty():
@@ -3390,6 +3391,18 @@ func _clear_click_drag_state() -> void:
 
 
 func _play_feed_vfx(hit: Vector3) -> void:
+	if _cinema_active and _sim != null:
+		var nearest: Node = null
+		var nearest_d: float = INF
+		for f in _sim.fish:
+			if not is_instance_valid(f):
+				continue
+			var d: float = f.global_position.distance_squared_to(hit)
+			if d < nearest_d:
+				nearest_d = d
+				nearest = f
+		if nearest != null:
+			cinema_cut_to_event("feed", nearest)
 	if world == null:
 		return
 	if world.has_method("note_surface_feeding"):
@@ -6876,6 +6889,10 @@ func _update_follow_dof() -> void:
 	var dist: float = 6.0
 	if want_follow:
 		dist = maxf(camera.global_position.distance_to(_follow_target.global_position), 0.5)
+		if _cinema_active:
+			var rack: float = _CinemaTour.rack_focus(_cinema_shot_t,
+				_CinemaTour.shot_seconds(_cinema_shot, _cinema_is_night()))
+			dist = lerpf(maxf(dist * 0.42, 0.8), dist, rack)
 	elif want_room or want_photo:
 		dist = maxf(camera.global_position.distance_to(target), 0.5)
 	var blur_strength: float = 0.06
@@ -7099,12 +7116,83 @@ func set_cinema_mode(on: bool, auto: bool = false) -> void:
 	_cinema_active = on
 	_cinema_accum = 0.0
 	_cinema_auto = on and auto
+	_cinema_shot = 0
+	_cinema_shot_t = 0.0
+	_cinema_letter_t = 0.0 if on else 0.0
 	if on:
+		_apply_cinema_shot()
+		_set_photo_letterbox(true)
+	else:
+		_set_photo_letterbox(false)
+		_set_cinema_hud_alpha(1.0)
+
+
+func cinema_cut_to_event(kind: String, creature: Node) -> void:
+	if not _cinema_active:
+		return
+	var shot: int = _CinemaTour.shot_for_event(kind)
+	if shot < 0 or creature == null or not is_instance_valid(creature):
+		return
+	_cinema_shot = shot
+	_cinema_shot_t = 0.0
+	follow_creature(creature, FollowMode.CINEMATIC)
+
+
+func _cinema_is_night() -> bool:
+	if _sim == null or _sim.get("day_phase") == null:
+		return false
+	var phase: float = fposmod(float(_sim.day_phase), 1.0)
+	return phase < 0.18 or phase > 0.78
+
+
+func _tick_cinema_tour(dt: float) -> void:
+	_cinema_shot_t += dt
+	_cinema_letter_t += dt
+	var alpha: float = _CinemaTour.letterbox_alpha(_cinema_letter_t, 1.0)
+	_set_cinema_letterbox_alpha(alpha)
+	_set_cinema_hud_alpha(1.0 - alpha)
+	var length: float = _CinemaTour.shot_seconds(_cinema_shot, _cinema_is_night())
+	if _cinema_shot_t >= length:
+		_cinema_shot += 1
+		_cinema_shot_t = 0.0
+		_apply_cinema_shot()
+
+
+func _apply_cinema_shot() -> void:
+	var shot_id: String = _CinemaTour.shot_name(_cinema_shot)
+	var night: bool = _cinema_is_night()
+	if shot_id == "follow":
 		var pool: Array = _cycle_pool()
 		if pool.is_empty() and _sim != null and _sim.has_method("living_creatures"):
 			pool = _sim.living_creatures()
 		if not pool.is_empty():
 			follow_creature(pool[0], FollowMode.CINEMATIC)
+		return
+	if _follow_mode != FollowMode.OFF:
+		var keep: bool = _cinema_active
+		clear_follow()
+		_cinema_active = keep
+	var hero: Dictionary = _default_camera_for_tank()
+	var goal_r: float = float(hero["radius"])
+	if shot_id == "push":
+		goal_r *= 0.62 if night else 0.74
+	elif shot_id == "wide":
+		goal_r *= 1.35
+	hero["radius"] = goal_r
+	_glide_camera_to(hero, 1.0)
+
+
+func _set_cinema_letterbox_alpha(alpha: float) -> void:
+	for bar in [_photo_letterbox_top, _photo_letterbox_bottom]:
+		if bar != null and is_instance_valid(bar):
+			bar.modulate.a = alpha
+
+
+func _set_cinema_hud_alpha(alpha: float) -> void:
+	var tint := Color(1, 1, 1, alpha)
+	for node in [top_hud, right_rail, footer_bar]:
+		if node != null and is_instance_valid(node):
+			node.modulate = tint
 
 
 func _window_mouse_to_viewport(mouse: Vector2) -> Vector2:

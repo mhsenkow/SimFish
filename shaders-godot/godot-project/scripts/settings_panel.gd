@@ -623,6 +623,15 @@ func _build_ui() -> void:
 		TankConfig.reduced_motion = v
 		TankConfig.request_save_to_disk())
 	vbox_adv.add_child(_reduced_motion_check)
+	var idle_tour := CheckBox.new()
+	idle_tour.name = "IdleCinemaTour"
+	idle_tour.text = tr("Idle cinema tour")
+	idle_tour.tooltip_text = tr("After you leave the tank alone, play a slow tour of push, follow, and wide shots.")
+	idle_tour.toggled.connect(func(v: bool):
+		TankConfig.idle_cinema_tour = v
+		TankConfig.request_save_to_disk())
+	idle_tour.button_pressed = bool(TankConfig.idle_cinema_tour)
+	vbox_adv.add_child(idle_tour)
 	_quiet_magic_check = CheckBox.new()
 	_quiet_magic_check.text = tr("Quiet magic (glimmer, glitter, petals)")
 	_quiet_magic_check.tooltip_text = tr("Small sparks at golden hour, when a school turns, and when fry are born. Stays off if reduced motion is on.")

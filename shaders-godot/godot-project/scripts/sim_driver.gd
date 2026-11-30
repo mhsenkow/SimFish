@@ -5722,6 +5722,9 @@ func _lay_eggs(a: Fish, b: Fish) -> void:
 		b.brooding_remaining = Fish.BROODING_DURATION if b.swim_pattern == "hover" else Fish.BROODING_DURATION_LIGHT
 
 	_play_ambient_event("spawn", -1.0, _node_species(a))
+	var tour_host: Node = get_parent()
+	if tour_host != null and tour_host.has_method("cinema_cut_to_event"):
+		tour_host.cinema_cut_to_event("birth", a)
 
 
 func _hatch(e: FishEgg) -> void:
