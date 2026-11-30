@@ -4,8 +4,14 @@ key,en
 0 = cool / blue (boosts greens) · 0.5 = neutral · 1.0 = warm / red (boosts reds).,0 = cool / blue (boosts greens) · 0.5 = neutral · 1.0 = warm / red (boosts reds).
 0 = off · 0.3 = passive · 0.6 = medium · 1.0 = pressurized. Higher CO2 makes red plants redden and stems pearl visibly.,0 = off · 0.3 = passive · 0.6 = medium · 1.0 = pressurized. Higher CO2 makes red plants redden and stems pearl visibly.
 0 residents,0 residents
+"A blueprint of the tank. One hue, so fine type is harder to read.","A blueprint of the tank. One hue, so fine type is harder to read."
+A faint dark shape on the front pane when the room is lit. Off by default.,A faint dark shape on the front pane when the room is lit. Off by default.
 A fish here can develop a voice,A fish here can develop a voice
+A little handheld drift,A little handheld drift
+A one-pixel colour fringe in the corners,A one-pixel colour fringe in the corners
 "A quiet score for your living world. Shape the sound, bring a track, or watch the fish listen.","A quiet score for your living world. Shape the sound, bring a track, or watch the fish listen."
+A sharp band with a soft top and bottom,A sharp band with a soft top and bottom
+"A small pulse in the caustics and the eye, only while music is playing. Leave it off for a still picture.","A small pulse in the caustics and the eye, only while music is playing. Leave it off for a still picture."
 ADOPT,ADOPT
 ADOPTED,ADOPTED
 AI Director unavailable.,AI Director unavailable.
@@ -17,19 +23,27 @@ Accent 1 color,Accent 1 color
 Accent 1 intensity,Accent 1 intensity
 Accent 2 color,Accent 2 color
 Accent 2 intensity,Accent 2 intensity
+Acrylic tank,Acrylic tank
 Add rock or driftwood before placing this epiphyte.,Add rock or driftwood before placing this epiphyte.
 Adjust how tightly fish school and spread through the tank. Sliders snap to preset steps — changes apply immediately.,Adjust how tightly fish school and spread through the tank. Sliders snap to preset steps — changes apply immediately.
 Adopt Fish,Adopt Fish
+Advance the tank one moment,Advance the tank one moment
+"After you leave the tank alone, play a slow tour of push, follow, and wide shots.","After you leave the tank alone, play a slow tour of push, follow, and wide shots."
+Alerts,Alerts
 Algae bloom bitcrushes the synth; aggression hardens the bass clip; aeration low cuts the kick like the pump is the metronome; key shifts every in-game day.,Algae bloom bitcrushes the synth; aggression hardens the bass clip; aeration low cuts the kick like the pump is the metronome; key shifts every in-game day.
 All set. Your fish will start getting AI-flavored names within a few seconds. You can come back here any time to switch the model or turn AI off.,All set. Your fish will start getting AI-flavored names within a few seconds. You can come back here any time to switch the model or turn AI off.
 Ambient fill,Ambient fill
 Amplify fauna sheen (SSS + iridescence),Amplify fauna sheen (SSS + iridescence)
 An automatic photoperiod gives plants light during the day and animals darkness at night. Turn off to keep the lamp on continuously.,An automatic photoperiod gives plants light during the day and animals darkness at night. Turn off to keep the lamp on continuously.
+Animate dither,Animate dither
+Aperture. Wider is a shallower focus.,Aperture. Wider is a shallower focus.
 "Applies to newly created tanks only — cycled chemistry, biofilm patina, mixed ages.","Applies to newly created tanks only — cycled chemistry, biofilm patina, mixed ages."
 Aquarium lamp dimmed to zero.,Aquarium lamp dimmed to zero.
 Aquarium lamp off. Daylight has separate controls.,Aquarium lamp off. Daylight has separate controls.
 Aquarium lamp on,Aquarium lamp on
 Aquarium lighting switched off at the master control.,Aquarium lighting switched off at the master control.
+Arcade,Arcade
+Aurora,Aurora
 Auto-adjust fidelity to hit target FPS,Auto-adjust fidelity to hit target FPS
 Auto-feed (screensaver mode — simulates ⌘+click feeding),Auto-feed (screensaver mode — simulates ⌘+click feeding)
 Auto-orbit (cinematic spin),Auto-orbit (cinematic spin)
@@ -39,10 +53,14 @@ Auto-tour your creatures — advances every few seconds when idle,Auto-tour your
 Automatic light: gentle sunrise / sunset fade.,Automatic light: gentle sunrise / sunset fade.
 Back-right accent,Back-right accent
 Backlit jungle,Backlit jungle
+Band count,Band count
 Bank lock restricts each pixel to a local palette slice for a truer 8-bit look.,Bank lock restricts each pixel to a local palette slice for a truer 8-bit look.
 Bass · Mid · Treble · Beat,Bass · Mid · Treble · Beat
 "Battery saver (caps at 30fps, lighter visuals)","Battery saver (caps at 30fps, lighter visuals)"
+Bed dither,Bed dither
+Bezel,Bezel
 Bioluminescence ×,Bioluminescence ×
+Black panels and white type.,Black panels and white type.
 Bloom strength,Bloom strength
 Bloom threshold,Bloom threshold
 Blur background while following a creature,Blur background while following a creature
@@ -53,45 +71,69 @@ Bring your tank to life,Bring your tank to life
 Browse all %d templates,Browse all %d templates
 Browse tanks…,Browse tanks…
 CRT scanline,CRT scanline
+Calendar,Calendar
 Calibrate this track (session only — not saved):,Calibrate this track (session only — not saved):
+Calm,Calm
 Camera tracks a random fish; uncheck to release,Camera tracks a random fish; uncheck to release
+Candle,Candle
 Cannot import: world not available.,Cannot import: world not available.
 Cannot spawn: world not available.,Cannot spawn: world not available.
 Capture the procedural performance to a stereo WAV. Saves to user://recordings/ — up to 4 minutes.,Capture the procedural performance to a stereo WAV. Saves to user://recordings/ — up to 4 minutes.
 Caustic strength,Caustic strength
+Chalk on toned paper.,Chalk on toned paper.
 Chapter %d of %d,Chapter %d of %d
 Choose a different aquarium style,Choose a different aquarium style
 Choose a tank,Choose a tank
 Chronicle — the tank's story in chapters (L),Chronicle — the tank's story in chapters (L)
 Cinematic framing: Lead (camera leads + lets it roam) vs Lock (centered),Cinematic framing: Lead (camera leads + lets it roam) vs Lock (centered)
+Clarity,Clarity
+Classic,Classic
 Clear all,Clear all
+Click or press a key,Click or press a key
 Clip spot (dark room),Clip spot (dark room)
+Close and watch the tank,Close and watch the tank
 Conditions suitable; mate and habitat still required,Conditions suitable; mate and habitat still required
 Copied to clipboard.,Copied to clipboard.
-"Copied to clipboard. ","Copied to clipboard. "
+Copied to clipboard. ,Copied to clipboard. 
 Copy command,Copy command
 Copy this chapter,Copy this chapter
 Could not encode this strain.,Could not encode this strain.
 Could not place any (tank may be full).,Could not place any (tank may be full).
 Courting,Courting
+Create,Create
 Create an empty tank and walk through stocking step by step,Create an empty tank and walk through stocking step by step
 Creature Creator,Creature Creator
+Credits,Credits
+Crystal glass (no green edge),Crystal glass (no green edge)
+Current,Current
 Custom,Custom
 Custom time-of-day colors,Custom time-of-day colors
+Cyanotype,Cyanotype
 Cycle:,Cycle:
 Dawn,Dawn
+Dawn mist,Dawn mist
 Day (noon),Day (noon)
 Day / night cycle running,Day / night cycle running
 Day length (seconds),Day length (seconds)
+Days this tank has lived,Days this tank has lived
+Deep,Deep
+Deep blue,Deep blue
 Delete selected,Delete selected
+Depth bands,Depth bands
 "Design a custom organism, then stock the tank with it.","Design a custom organism, then stock the tank with it."
 Design a scape,Design a scape
 Details,Details
 Dim the room,Dim the room
 Dim warm lamp,Dim warm lamp
+Diorama,Diorama
 Dismiss,Dismiss
 Dither,Dither
+Dither angle,Dither angle
+Dither follows the current,Dither follows the current
+Doing well,Doing well
 Done,Done
+Down,Down
+Drag in open water stirs even without holding Ctrl.,Drag in open water stirs even without holding Ctrl.
 Driftwood,Driftwood
 Drop a curated planting from a real aquascape style. Adds plants live — no Apply needed.,Drop a curated planting from a real aquascape style. Adds plants live — no Apply needed.
 Dusk,Dusk
@@ -104,24 +146,34 @@ Enable HTTP embedded fallback,Enable HTTP embedded fallback
 Enable palette quantization,Enable palette quantization
 "Enable sound and mix layers in Sound Studio (Look → Sound, or M).","Enable sound and mix layers in Sound Studio (Look → Sound, or M)."
 Endpoint:,Endpoint:
+Erase,Erase
 Example demos — tap to play a bundled track:,Example demos — tap to play a bundled track:
 "Examples: 'red plant showcase', 'zen carpet only', 'chaotic alien biosphere', 'shrimp paradise'.","Examples: 'red plant showcase', 'zen carpet only', 'chaotic alien biosphere', 'shrimp paradise'."
+"Exposure, in stops","Exposure, in stops"
+F12 saves a clean capture; H hides chrome first. Shift+F12 runs the signature poster preset.,F12 saves a clean capture; H hides chrome first. Shift+F12 runs the signature poster preset.
 F12 saves a clean capture; Shift+F12 runs the signature poster preset.,F12 saves a clean capture; Shift+F12 runs the signature poster preset.
 FOV,FOV
 FXAA/deband soften edges without Metal MSAA. Mac Safe turns both on.,FXAA/deband soften edges without Metal MSAA. Mac Safe turns both on.
+Faint pixel grid when the picture is at least four times the tank,Faint pixel grid when the picture is at least four times the tank
 Favorite,Favorite
 Field guide,Field guide
 Fine-tune between tiers — overrides the fidelity buttons above.,Fine-tune between tiers — overrides the fidelity buttons above.
 Finish ✓,Finish ✓
+Fish,Fish
 Fish thoughts when following or inspecting,Fish thoughts when following or inspecting
 Fixture color,Fixture color
 Fixture intensity,Fixture intensity
+Flat colour and a clean ink line.,Flat colour and a clean ink line.
+Flat colour plates and a dark key line. Fine type is harder to read.,Flat colour plates and a dark key line. Fine type is harder to read.
+Flat opaque paint in a few values.,Flat opaque paint in a few values.
 Follow a random fish,Follow a random fish
 Follow daylight cycle,Follow daylight cycle
+Follow the clock,Follow the clock
 Force a harmonic / arp shift from current tank state.,Force a harmonic / arp shift from current tank state.
 Frame the tank using the default for its shape and orientation,Frame the tank using the default for its shape and orientation
 Free · take home up to 2 of 3,Free · take home up to 2 of 3
 Front-left accent,Front-left accent
+Gallery,Gallery
 Genome,Genome
 Gestating · %d%%,Gestating · %d%%
 Give your Guardian a voice?,Give your Guardian a voice?
@@ -131,66 +183,117 @@ Global material tint overlay — does not change saved fish or plant genomes. Pr
 Global warmth,Global warmth
 Golden hour,Golden hour
 Got it,Got it
+Gouache,Gouache
 Green line = target frame budget; spikes above = hitch frames.,Green line = target frame budget; spikes above = hitch frames.
+Greenhouse,Greenhouse
 Guardian diary lines (built-in model when available),Guardian diary lines (built-in model when available)
 Guardian may turn on auto-feed when starving,Guardian may turn on auto-feed when starving
 Guided setup,Guided setup
 Has a familiar resting place,Has a familiar resting place
+Haze line,Haze line
+Health shows after the next save,Health shows after the next save
 Hide inner workings,Hide inner workings
+Hide the HUD until the pointer is at the screen edge.,Hide the HUD until the pointer is at the screen edge.
+Hide these controls,Hide these controls
+High contrast,High contrast
+Highlight softness,Highlight softness
+"Hold Ctrl and drag through open water to push the current. On a touch screen, one finger in open water stirs and the glass edge still orbits.","Hold Ctrl and drag through open water to push the current. On a touch screen, one finger in open water stirs and the glass edge still orbits."
+Hold \\ to compare with the lighting from before your latest edits.,Hold \\ to compare with the lighting from before your latest edits.
+"Horizon roll, in degrees","Horizon roll, in degrees"
+"How many specks, motes and ribbons. 1 is the usual tank. 0 hides them.","How many specks, motes and ribbons. 1 is the usual tank. 0 hides them."
 "How strongly each live tank metric steers harmony, rhythm, and timbre. Species palette: 0 = all fish sound alike, 1 = max per-species coloring.","How strongly each live tank metric steers harmony, rhythm, and timbre. Species palette: 0 = all fish sound alike, 1 = max per-species coloring."
 How strongly the global tint affects each material family (0 = unchanged).,How strongly the global tint affects each material family (0 = unchanged).
 "How the school moves — auto follows the track genre, or lock a style.","How the school moves — auto follows the track genre, or lock a style."
+Idle cinema tour,Idle cinema tour
 Import failed (incompatible tank?).,Import failed (incompatible tank?).
 Imported strain into your tank.,Imported strain into your tank.
 Info,Info
+Ink,Ink
 Integer upscale (eliminate sub-pixel shimmer),Integer upscale (eliminate sub-pixel shimmer)
+Interface sounds,Interface sounds
+Interface volume,Interface volume
 Jump,Jump
 Keep colors in hue families,Keep colors in hue families
+Keep the tank's own water colour.,Keep the tank's own water colour.
+Keeper on the glass,Keeper on the glass
 "Lamp active continuously, including at night.","Lamp active continuously, including at night."
 Lamp active on its daylight schedule.,Lamp active on its daylight schedule.
 Lamp resting for the night. Automatic light returns at dawn.,Lamp resting for the night. Automatic light returns at dawn.
+Lamp tint. Daylight stays white. The others shift the fixture without replacing its colour.,Lamp tint. Daylight stays white. The others shift the fixture without replacing its colour.
 Language,Language
+Lantern,Lantern
+Leaded cells of saturated colour. Fine type is harder to read.,Leaded cells of saturated colour. Fine type is harder to read.
+Leaf: bright enough to grow,Leaf: bright enough to grow
+"Leaf: low light, slow growth","Leaf: low light, slow growth"
+Leaf: moderate light,Leaf: moderate light
+"Leaf: warm spectrum, reds hold","Leaf: warm spectrum, reds hold"
+Leave photo mode,Leave photo mode
 Less,Less
 Life story & journal,Life story & journal
 Light,Light
+Light yaw,Light yaw
 Lights enabled (master),Lights enabled (master)
+Lily pipes (clear glass filter),Lily pipes (clear glass filter)
+Line,Line
 Lines link offspring → parents,Lines link offspring → parents
 Listening,Listening
 Loading…,Loading…
 "Log growth diagnostics (seconds per voxel, every ~10 s)","Log growth diagnostics (seconds per voxel, every ~10 s)"
+Look,Look
+Low-iron glass. The pane edges lose the green tint of ordinary tank glass.,Low-iron glass. The pane edges lose the green tint of ordinary tank glass.
+Make a palette from this frame,Make a palette from this frame
 Microphone room presence (opt-in),Microphone room presence (opt-in)
+Minimal HUD,Minimal HUD
 Model:,Model:
+Moment camera,Moment camera
+Monochrome,Monochrome
+Mood,Mood
 Moon color,Moon color
 Moon intensity,Moon intensity
 Moonlight at night,Moonlight at night
 Moonlit room,Moonlit room
+"Moons, solstices, a spring week of flowers, and birthdays. Nothing is taken away when a day passes.","Moons, solstices, a spring week of flowers, and birthdays. Nothing is taken away when a day passes."
 More,More
 Mourning behavior after deaths (school tightens + slows),Mourning behavior after deaths (school tightens + slows)
 Mouthbrooding · %d young,Mouthbrooding · %d young
 Naming theme:,Naming theme:
+"Nearest inside each pixel, blended only at the pixel edge","Nearest inside each pixel, blended only at the pixel edge"
+Needs a look,Needs a look
 Needs calmer conditions,Needs calmer conditions
 Needs food,Needs food
 Needs rest,Needs rest
 New empty tank and open build mode — sculpt before you stock fish,New empty tank and open build mode — sculpt before you stock fish
+New tank,New tank
 New tanks start established (skip the cycle),New tanks start established (skip the cycle)
 Next chapter,Next chapter
 Next creature (→),Next creature (→)
 Night,Night
+Night glow line,Night glow line
+Night market,Night market
 No creatures match your filter or search.,No creatures match your filter or search.
 No notifications match this filter.,No notifications match this filter.
 No notifications yet.,No notifications yet.
+No room tone,No room tone
 No suitable installed model found. Try `ollama pull qwen2.5:3b` in a terminal.,No suitable installed model found. Try `ollama pull qwen2.5:3b` in a terminal.
 No valid strain code on the clipboard.,No valid strain code on the clipboard.
+"None yet. In photo mode, Palette saves this frame.","None yet. In photo mode, Palette saves this frame."
 Noon,Noon
+Noon spring,Noon spring
 Not now — template voice only,Not now — template voice only
 Nothing pressing.,Nothing pressing.
 Nothing to report right now.,Nothing to report right now.
 Nothing written yet,Nothing written yet
+Nothing written yet.,Nothing written yet.
 Notifications,Notifications
+Oil,Oil
+"On the cyanotype look, draw the tank's size in litres","On the cyanotype look, draw the tank's size in litres"
+"On the cyanotype look, name the three largest fish","On the cyanotype look, name the three largest fish"
 "One tap sets render resolution + MSAA. Use Apply to rebuild the viewport. On Mac, MSAA stays Off (Metal stability).","One tap sets render resolution + MSAA. Use Apply to rebuild the viewport. On Mac, MSAA stays Off (Metal stability)."
 "One-tap mood presets — set tint, dither, vignette and bloom together. Save to keep.","One-tap mood presets — set tint, dither, vignette and bloom together. Save to keep."
 Only if you run a separate /api/generate server. Normal play uses the built-in model above.,Only if you run a separate /api/generate server. Normal play uses the built-in model above.
+Open Build,Open Build
 "Open Camera Views — presets, saved views, FOV, auto-orbit","Open Camera Views — presets, saved views, FOV, auto-orbit"
+Open Care,Open Care
 Open aquascape tools,Open aquascape tools
 Open fish designer,Open fish designer
 Open ollama.com/download,Open ollama.com/download
@@ -199,97 +302,155 @@ Open shrimp designer,Open shrimp designer
 Open snail designer,Open snail designer
 Optional — structure helps fish feel safe,Optional — structure helps fish feel safe
 "Optional: install Ollama for AI-generated names, moods, and tank narration.","Optional: install Ollama for AI-generated names, moods, and tank narration."
+Outside line only,Outside line only
+Overcast,Overcast
 Overcast day,Overcast day
 Palette bank lock (8-bit feel),Palette bank lock (8-bit feel)
+Palette-quantized pixel art. The default look.,Palette-quantized pixel art. The default look.
+Palettes saved from a photo. Picking one replaces the biotope colours. The tank palette button clears it.,Palettes saved from a photo. Picking one replaces the biotope colours. The tank palette button clears it.
+Panel behind the glass. Custom image backgrounds are deferred.,Panel behind the glass. Custom image backgrounds are deferred.
+Paste,Paste
+Pastel,Pastel
 Pause / resume the simulation (P),Pause / resume the simulation (P)
 Pendant pool (dark room),Pendant pool (dark room)
 Per-phase colors,Per-phase colors
+Phosphor bloom,Phosphor bloom
+Photo,Photo
 Photo mode grade on screenshots,Photo mode grade on screenshots
+Photo mode — Esc leaves · click sets focus · aperture is an f-stop · 2× saves large · Signature is the poster shot,Photo mode — Esc leaves · click sets focus · aperture is an f-stop · 2× saves large · Signature is the poster shot
+Photo mode — hide the menus and frame a shot,Photo mode — hide the menus and frame a shot
+Photos saved from this tank,Photos saved from this tank
 "Pick MP3, OGG, or WAV from your computer.","Pick MP3, OGG, or WAV from your computer."
+Pick a look,Pick a look
 Pick a type and tune the sliders.,Pick a type and tune the sliders.
 Pick a vibe — snaps the whole studio. Sliders below tune from there.,Pick a vibe — snaps the whole studio. Sliders below tune from there.
+Pigment on paper. Colour in the water follows the current.,Pigment on paper. Colour in the water follows the current.
+"Pin a season, or leave it on auto to follow the date. South of the equator flips the year.","Pin a season, or leave it on auto to follow the date. South of the equator flips the year."
+Pixel,Pixel
+Pixel caustics,Pixel caustics
+Pixel frames,Pixel frames
 Pixel-snap camera,Pixel-snap camera
+Place,Place
 Plant limiting-factor tint (light / CO₂ / nutrient),Plant limiting-factor tint (light / CO₂ / nutrient)
 Planted tank,Planted tank
 Player attention (bold fish drift toward camera stare),Player attention (bold fish drift toward camera stare)
+Pocket,Pocket
 Population,Population
 Post-process,Post-process
 Preset,Preset
+"Preview each aquarium style, then open one","Preview each aquarium style, then open one"
+Preview the scape after this many days of patina,Preview the scape after this many days of patina
 Previous chapter,Previous chapter
 Previous creature (←),Previous creature (←)
 Probing Ollama…,Probing Ollama…
 Project website and GitHub issues,Project website and GitHub issues
-"Quantizes the whole tank through one two-color ramp — ","Quantizes the whole tank through one two-color ramp — "
+Quantizes the whole tank through one two-color ramp — ,Quantizes the whole tank through one two-color ramp — 
+"Quiet magic (glimmer, glitter, petals)","Quiet magic (glimmer, glitter, petals)"
 Quiet mode — hide voice text and ambient toasts,Quiet mode — hide voice text and ambient toasts
 Quiet water · no musical score is playing.,Quiet water · no musical score is playing.
 Quit to desktop (controller-friendly),Quit to desktop (controller-friendly)
 Randomize everything including mood and style.,Randomize everything including mood and style.
 Randomize lighting (picks a preset and jitters its values),Randomize lighting (picks a preset and jitters its values)
 "Randomize sliders, style, and seed — still follows the live tank.","Randomize sliders, style, and seed — still follows the live tank."
+Ray bands,Ray bands
 Re-learn auto-gain for bass/mid/treble on this track.,Re-learn auto-gain for bass/mid/treble on this track.
 Ready to respond to a mate,Ready to respond to a mate
 Rear color,Rear color
 Rear foliage light,Rear foliage light
 Rear intensity,Rear intensity
 Rebuilds fauna materials — click Apply after toggling.,Rebuilds fauna materials — click Apply after toggling.
+"Recommended start: planted, stocked, already cycled","Recommended start: planted, stocked, already cycled"
+Record five seconds of numbered frames,Record five seconds of numbered frames
 Recording…,Recording…
 Recovering after breeding,Recovering after breeding
 Reduce light in the room around the tank while retaining the aquarium lamp.,Reduce light in the room around the tank while retaining the aquarium lamp.
 "Reduced motion (less sway, pulse, auto-orbit)","Reduced motion (less sway, pulse, auto-orbit)"
+"Reduced motion, no moment camera, and fewer toasts. One switch.","Reduced motion, no moment camera, and fewer toasts. One switch."
 Reef LEDs,Reef LEDs
 Region-aware dither,Region-aware dither
 Region-aware dither (recommended),Region-aware dither (recommended)
 "Remove vinyl, hats, shaker and claps while keeping the melody and water sounds.","Remove vinyl, hats, shaker and claps while keeping the melody and water sounds."
 Reopen panels after changing font size.,Reopen panels after changing font size.
+Replaces the dark filter pipes with pale glass. Shows on the next tank build.,Replaces the dark filter pipes with pale glass. Shows on the next tank build.
 Reset to default,Reset to default
 Residents — follow & favorite your creatures,Residents — follow & favorite your creatures
+Room dither,Room dither
+Rotate three water colours every 0.4 s. Still when motion is reduced.,Rotate three water colours every 0.4 s. Still when motion is reduced.
 SETTINGS_TITLE,SETTINGS_TITLE
+Same as the picture,Same as the picture
 Save a 2s PNG burst + hero frame while the tank dances.,Save a 2s PNG burst + hero frame while the tank dances.
 Save failed.,Save failed.
+Save this frame,Save this frame
+Save this frame at double resolution,Save this frame at double resolution
 Scale ceilings with tank size,Scale ceilings with tank size
 School breathing pulse (synchronized tighten/loosen),School breathing pulse (synchronized tighten/loosen)
+Screen curve,Screen curve
+Sculpt,Sculpt
+"Search CRT, dither, palette…","Search CRT, dither, palette…"
 See every tank drawn to the same scale,See every tank drawn to the same scale
 Select a species,Select a species
 Select all,Select all
 Select for bulk delete,Select for bulk delete
+Selective glow,Selective glow
 Settings,Settings
 Severity: All,Severity: All
 Severity: Critical,Severity: Critical
 Severity: Important,Severity: Important
 Severity: Info,Severity: Info
 Shaft opacity,Shaft opacity
+Shallow,Shallow
 Shape builds and drops for energetic arrangements. Lo-fi keeps feeding accents gentle.,Shape builds and drops for energetic arrangements. Lo-fi keeps feeding accents gentle.
+Sharp bilinear upscale,Sharp bilinear upscale
+Shift the darkest two steps of each ramp 15° toward blue,Shift the darkest two steps of each ramp 15° toward blue
 Shop display,Shop display
 Show equipment in frame,Show equipment in frame
 Show light beams (god rays),Show light beams (god rays)
+Show photo controls,Show photo controls
 Show recommended templates,Show recommended templates
 Show surface caustics,Show surface caustics
+Show this tank,Show this tank
+"Silence the desk, the window, the clock, and the lamp. The tank's own sounds stay.","Silence the desk, the window, the clock, and the lamp. The tank's own sounds stay."
+Sixteen-bit,Sixteen-bit
 Size,Size
 Size: rolled at random (%s),Size: rolled at random (%s)
 Skip for now,Skip for now
 Skip the walkthrough — lands you in a living preset tank,Skip the walkthrough — lands you in a living preset tank
 Slowly rotate the camera around the tank,Slowly rotate the camera around the tank
 "Small minds, private voice","Small minds, private voice"
+Small palettes made for this tank. Night is derived from the same colours.,Small palettes made for this tank. Night is derived from the same colours.
+"Small sparks at golden hour, when a school turns, and when fry are born. Stays off if reduced motion is on.","Small sparks at golden hour, when a school turns, and when fry are born. Stays off if reduced motion is on."
 "Smart dither: heavier on muted water/fog, lighter on saturated fauna.","Smart dither: heavier on muted water/fog, lighter on saturated fauna."
+"Soft clicks for buttons, panels, and sliders. Stays off when the master bus is muted.","Soft clicks for buttons, panels, and sliders. Stays off when the master bus is muted."
 "Soft shafts show light scattering in the water. This changes their appearance, not the amount of light reaching plants.","Soft shafts show light scattering in the water. This changes their appearance, not the amount of light reaching plants."
 Sort,Sort
 Sort: Newest,Sort: Newest
 Sort: Oldest,Sort: Oldest
 Sort: Severity,Sort: Severity
+Southern hemisphere,Southern hemisphere
+Sparkle,Sparkle
+Sparkle pixels,Sparkle pixels
 Spawn failed for this entry.,Spawn failed for this entry.
 Spawn in Tank,Spawn in Tank
 Spawned into tank.,Spawned into tank.
+Stained glass,Stained glass
 Start / stop recording the master output.,Start / stop recording the master output.
 "Start a planted, stocked, established tank with gentle music and automatic feeding","Start a planted, stocked, established tank with gentle music and automatic feeding"
 "Steam builds include the model. Slim builds download once (~250MB, resumable).","Steam builds include the model. Slim builds download once (~250MB, resumable)."
 Step 1 of 3 — Download Ollama for your OS. It's a small CLI; the installer takes about a minute.,Step 1 of 3 — Download Ollama for your OS. It's a small CLI; the installer takes about a minute.
 "Step 3 of 3 — Make sure Ollama is running (`ollama serve` in another terminal, or it auto-starts on Mac/Windows). Then click below.","Step 3 of 3 — Make sure Ollama is running (`ollama serve` in another terminal, or it auto-starts on Mac/Windows). Then click below."
+Stepped caustics,Stepped caustics
 "Steps resolution down when the GPU can't keep up, back up when there's headroom.","Steps resolution down when the GPU can't keep up, back up when there's headroom."
 Still growing,Still growing
+Stir with drag,Stir with drag
+Stir without Ctrl,Stir without Ctrl
 Stop following,Stop following
 Stop following (Esc),Stop following (Esc)
+Storybook,Storybook
+Streetlight,Streetlight
+Struggling,Struggling
 "Sub-bass adds depth; PWM bass plays \""&\""s between kicks; granular shimmer layers past pad echoes; vocoder turns the bubble env into an 'aah' choir; polyrhythmic shaker tracks creature movement.","Sub-bass adds depth; PWM bass plays \""&\""s between kicks; granular shimmer layers past pad echoes; vocoder turns the bubble env into an 'aah' choir; polyrhythmic shaker tracks creature movement."
 Substrate heater on,Substrate heater on
+"Sumi ink on rice paper, with one vermilion accent. Fine type is harder to read.","Sumi ink on rice paper, with one vermilion accent. Fine type is harder to read."
 Sun direction,Sun direction
 "Sun, warmth, and post-process live in Look → Lighting on the right rail.","Sun, warmth, and post-process live in Look → Lighting on the right rail."
 Sunset drama,Sunset drama
@@ -297,6 +458,7 @@ Sustained gaze as social signal,Sustained gaze as social signal
 Switch how the 3D scene is flattened to 2D,Switch how the 3D scene is flattened to 2D
 Switch the aquarium fixture off at any time. Daylight and moonlight have separate controls.,Switch the aquarium fixture off at any time. Daylight and moonlight have separate controls.
 Sync tank to music,Sync tank to music
+System,System
 Take a screenshot of the tank,Take a screenshot of the tank
 Tank alert,Tank alert
 Tank changed,Tank changed
@@ -310,32 +472,57 @@ Test Connection,Test Connection
 Testing connection...,Testing connection...
 Text channel to followed fish,Text channel to followed fish
 The aquarium lamp and daylight are separate. Drag the lamp or its pool in the tank to aim it; fixture shape is in Settings.,The aquarium lamp and daylight are separate. Drag the lamp or its pool in the tank to aim it; fixture shape is in Settings.
+The day passed quietly.,The day passed quietly.
+"The first dawn, the first fry, and the first flower may ease the camera. The tour still has its own switch.","The first dawn, the first fry, and the first flower may ease the camera. The tour still has its own switch."
+The panes bow a little and the edges go warm instead of green.,The panes bow a little and the edges go warm instead of green.
+The potato tier uses a smaller shader.,The potato tier uses a smaller shader.
+"The sand is bare. Plant something, or let a fish in.","The sand is bare. Plant something, or let a fish in."
 The tank has not lived long enough to have a story. Give it a few days.,The tank has not lived long enough to have a story. Give it a few days.
+"The tank lit from inside. At noon the room stays half as bright. A dark picture, so fine type is harder to read.","The tank lit from inside. At noon the room stays half as bright. A dark picture, so fine type is harder to read."
+The tank's day matches the time on this machine. The cycle slider pauses while this is on.,The tank's day matches the time on this machine. The cycle slider pauses while this is on.
+The water is settling.,The water is settling.
 "These spawn from chemistry, death, age, or stocking — not directly.","These spawn from chemistry, death, age, or stocking — not directly."
+Thick paint and a soft stroke.,Thick paint and a soft stroke.
+This tank has been kept for a hundred days.,This tank has been kept for a hundred days.
 This tank has not been opened yet.,This tank has not been opened yet.
 Time of day,Time of day
+Today,Today
 Top-down orthographic view tuned for surface patterns and dance,Top-down orthographic view tuned for surface patterns and dance
 True 8-bit purity (bank-lock + heavy dither),True 8-bit purity (bank-lock + heavy dither)
+Turn the nearest fish broadside,Turn the nearest fish broadside
 "Turns off school pulse, plant sway, and cinematic auto-orbit.","Turns off school pulse, plant sway, and cinematic auto-orbit."
 "Type a few words first, or hit 'Skip AI'.","Type a few words first, or hit 'Skip AI'."
+Undo,Undo
 Undo the last aquascape change,Undo the last aquascape change
 Unpin from Global,Unpin from Global
+Up,Up
 Use this tank,Use this tank
 Used when you create a new tank. Auto picks a tall cylinder in portrait and a wide box in landscape; desktop defaults are larger.,Used when you create a new tank. Auto picks a tall cylinder in portrait and a wide box in landscape; desktop defaults are larger.
 Vessel preset,Vessel preset
+Views,Views
 Vignette,Vignette
 Vignette falloff,Vignette falloff
 Vinyl & tape wow tip the bed toward background-coffee-shop. Jazziness extends pad chords. Master breathe sweeps the cutoff across a slow LFO.,Vinyl & tape wow tip the bed toward background-coffee-shop. Jazziness extends pad chords. Master breathe sweeps the cutoff across a slow LFO.
 Visible light shafts,Visible light shafts
 Visible shaft opacity. A gentle setting preserves the tank's colors.,Visible shaft opacity. A gentle setting preserves the tank's colors.
+Visual beat,Visual beat
 Voice language:,Voice language:
 Wander and speed use four preset steps each — each notch should look clearly different in the tank.,Wander and speed use four preset steps each — each notch should look clearly different in the tank.
 Warm desk lamp,Warm desk lamp
+Warmth of the room light. The number beside it is an approximate colour temperature.,Warmth of the room light. The number beside it is an approximate colour temperature.
+Water,Water
 Water chemistry,Water chemistry
+Water dither,Water dither
+Watercolor,Watercolor
 Wave speed and flank bias shape how turns travel through schools. Applies live.,Wave speed and flank bias shape how turns travel through schools. Applies live.
+Waves,Waves
+What's new,What's new
 "While the lamp is on, the tank lights its room: a brighter surface, a dimmer room, light spilling onto the desk.","While the lamp is on, the tank lights its room: a brighter surface, a dimmer room, light spilling onto the desk."
 Width / depth / height need Apply (reload) to rebuild the tank.,Width / depth / height need Apply (reload) to rebuild the tank.
 Window daylight,Window daylight
+Winter lights,Winter lights
+Woodblock,Woodblock
+World,World
 World-space dither lock (less shimmer on pan),World-space dither lock (less shimmer on pan)
 Write tank chronicle (ambient sentences),Write tank chronicle (ambient sentences)
 Yes — download & enable,Yes — download & enable
@@ -343,6 +530,7 @@ dawn,dawn
 day,day
 drag preview to rotate,drag preview to rotate
 dusk,dusk
+kept,kept
 night,night
 spotify:track:,spotify:track:
 the tank,the tank
@@ -351,84 +539,3 @@ verse,verse
 ⏺ Record,⏺ Record
 ✓ Saved. Settings will persist across reloads.,✓ Saved. Settings will persist across reloads.
 🔒 Lock,🔒 Lock
-Interface sounds,Interface sounds
-"Soft clicks for buttons, panels, and sliders. Stays off when the master bus is muted.","Soft clicks for buttons, panels, and sliders. Stays off when the master bus is muted."
-Interface volume,Interface volume
-No room tone,No room tone
-Visual beat,Visual beat
-Stir with drag,Stir with drag
-Moment camera,Moment camera
-Follow the clock,Follow the clock
-Southern hemisphere,Southern hemisphere
-Calendar,Calendar
-"Moons, solstices, a spring week of flowers, and birthdays. Nothing is taken away when a day passes.","Moons, solstices, a spring week of flowers, and birthdays. Nothing is taken away when a day passes."
-Winter lights,Winter lights
-kept,kept
-Calm,Calm
-"Reduced motion, no moment camera, and fewer toasts. One switch.","Reduced motion, no moment camera, and fewer toasts. One switch."
-Stir without Ctrl,Stir without Ctrl
-Drag in open water stirs even without holding Ctrl.,Drag in open water stirs even without holding Ctrl.
-This tank has been kept for a hundred days.,This tank has been kept for a hundred days.
-"Pin a season, or leave it on auto to follow the date. South of the equator flips the year.","Pin a season, or leave it on auto to follow the date. South of the equator flips the year."
-"The tank's day matches the time on this machine. The cycle slider pauses while this is on.","The tank's day matches the time on this machine. The cycle slider pauses while this is on."
-"The first dawn, the first fry, and the first flower may ease the camera. The tour still has its own switch.","The first dawn, the first fry, and the first flower may ease the camera. The tour still has its own switch."
-"Hold Ctrl and drag through open water to push the current. On a touch screen, one finger in open water stirs and the glass edge still orbits.","Hold Ctrl and drag through open water to push the current. On a touch screen, one finger in open water stirs and the glass edge still orbits."
-"A small pulse in the caustics and the eye, only while music is playing. Leave it off for a still picture.","A small pulse in the caustics and the eye, only while music is playing. Leave it off for a still picture."
-"Silence the desk, the window, the clock, and the lamp. The tank's own sounds stay.","Silence the desk, the window, the clock, and the lamp. The tank's own sounds stay."
-"Photo mode — Esc leaves · click sets focus · aperture is an f-stop · 2× saves large · Signature is the poster shot","Photo mode — Esc leaves · click sets focus · aperture is an f-stop · 2× saves large · Signature is the poster shot"
-Highlight softness,Highlight softness
-Dither follows the current,Dither follows the current
-Same as the picture,Same as the picture
-Water dither,Water dither
-Bed dither,Bed dither
-Room dither,Room dither
-Dither angle,Dither angle
-Pick a look,Pick a look
-Today,Today
-Pixel,Pixel
-Watercolor,Watercolor
-Ink,Ink
-Gouache,Gouache
-Woodblock,Woodblock
-Stained glass,Stained glass
-Pastel,Pastel
-Storybook,Storybook
-Cyanotype,Cyanotype
-Lantern,Lantern
-Oil,Oil
-Pocket,Pocket
-Sixteen-bit,Sixteen-bit
-Arcade,Arcade
-Monochrome,Monochrome
-Night market,Night market
-Diorama,Diorama
-Classic,Classic
-"The potato tier uses a smaller shader.","The potato tier uses a smaller shader."
-Screen curve,Screen curve
-Phosphor bloom,Phosphor bloom
-Bezel,Bezel
-Selective glow,Selective glow
-Pixel caustics,Pixel caustics
-Sparkle pixels,Sparkle pixels
-Animate dither,Animate dither
-Pixel frames,Pixel frames
-Stepped caustics,Stepped caustics
-Haze line,Haze line
-Night glow line,Night glow line
-Depth bands,Depth bands
-Band count,Band count
-Ray bands,Ray bands
-Outside line only,Outside line only
-Shallow,Shallow
-Deep,Deep
-"Palette-quantized pixel art. The default look.","Palette-quantized pixel art. The default look."
-"Pigment on paper. Colour in the water follows the current.","Pigment on paper. Colour in the water follows the current."
-"Sumi ink on rice paper, with one vermilion accent. Fine type is harder to read.","Sumi ink on rice paper, with one vermilion accent. Fine type is harder to read."
-"Flat opaque paint in a few values.","Flat opaque paint in a few values."
-"Flat colour plates and a dark key line. Fine type is harder to read.","Flat colour plates and a dark key line. Fine type is harder to read."
-"Leaded cells of saturated colour. Fine type is harder to read.","Leaded cells of saturated colour. Fine type is harder to read."
-"Chalk on toned paper.","Chalk on toned paper."
-"Flat colour and a clean ink line.","Flat colour and a clean ink line."
-"A blueprint of the tank. One hue, so fine type is harder to read.","A blueprint of the tank. One hue, so fine type is harder to read."
-"The tank lit from inside. At noon the room stays half as bright. A dark picture, so fine type is harder to read.","The tank lit from inside. At noon the room stays half as bright. A dark picture, so fine type is harder to read."
-"Thick paint and a soft stroke.","Thick paint and a soft stroke."

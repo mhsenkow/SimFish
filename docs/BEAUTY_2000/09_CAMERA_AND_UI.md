@@ -267,5 +267,5 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1796 [P2 S] Screen reader labels.** Buttons have accessible names where the engine supports it.
 - [x] **1797 [P3 S] Z-order.** `z_for_region` audit: no panel under a toast.
 - [x] **1798 [P3 S] Narrow windows.** `MOBILE_NARROW_W` layouts checked.
-- [ ] **1799 [P3 S] Localization.** New strings extracted with `dev/i18n_extract.gd`.
+- [x] **1799 [P3 S] Localization.** New strings extracted with `dev/i18n_extract.gd`.
 - [ ] **1800 [P3 S] Review.** A UI contact sheet under `output/`.
