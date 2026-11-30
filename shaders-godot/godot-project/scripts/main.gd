@@ -248,8 +248,8 @@ var _last_rail_sync_hash: int = -1
 var _mobile_render_orientation: int = -1
 # Idle-dim state for the top HUD (mirrors MobileHUD's behavior).
 var _hud_idle_seconds: float = 0.0
-const HUD_IDLE_DIM_SECONDS: float = 4.0
-const HUD_DIM_MODULATE: Color = Color(1, 1, 1, 0.20)
+const HUD_IDLE_DIM_SECONDS: float = 5.0
+const HUD_DIM_MODULATE: Color = Color(1, 1, 1, 0.35)
 const SCREENSAVER_DIM_MODULATE: Color = Color(1, 1, 1, 0.08)
 const NIGHT_WATCHSCREENSAVER_S: float = 120.0
 var _moonlight_suggested: bool = false
@@ -2883,7 +2883,7 @@ func _process(dt: float) -> void:
 			night_w = 1.0 - absf(phase_n - 0.75) / 0.20
 			night_w = clampf(night_w, 0.0, 1.0)
 		if night_w > 0.05:
-			var night_soft := Color(0.82, 0.86, 0.95, lerpf(1.0, 0.72, night_w))
+			var night_soft := Color(1.0, 0.94, 0.86, lerpf(1.0, 0.85, night_w))
 			hud_dim = Color(hud_dim.r * night_soft.r, hud_dim.g * night_soft.g,
 				hud_dim.b * night_soft.b, hud_dim.a * night_soft.a)
 	if top_hud != null and top_hud.modulate != hud_dim:

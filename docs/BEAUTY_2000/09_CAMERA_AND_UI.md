@@ -143,12 +143,12 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 ### 18.1 Theme tokens
 
 - [ ] **1701 [P1 S] One source of colour.** Audit panels for hardcoded `Color(...)` and replace with `PanelTheme` tokens (`BG`, `BORDER`, `TITLE_FG`, `SECTION_FG`, `LABEL_FG`, `VALUE_FG`, `DIM_FG`, `RULE_FG`, `PRIMARY_BG`).
-- [ ] **1702 [P1 S] Spacing scale.** Add `PanelTheme.SPACE_1..6` (4, 8, 12, 16, 24, 32) and use it for margins and separations in every panel.
+- [x] **1702 [P1 S] Spacing scale.** Add `PanelTheme.SPACE_1..6` (4, 8, 12, 16, 24, 32) and use it for margins and separations in every panel.
 - [ ] **1703 [P2 S] Radius scale.** `CORNER_CHIP` 4, `CORNER_PANEL` 10, `CORNER_MODAL` 12 used everywhere; no stray radii.
 - [ ] **1704 [P2 S] Elevation.** Three shadow levels (HUD, panel, modal) as `PanelTheme` style helpers.
 - [ ] **1705 [P2 S] Biotope cohesion.** `sync_biotope_cohesion` / `glass_panel_tint`: panels pick up a faint tint from the tank's palette.
 - [ ] **1706 [P2 S] Look cohesion.** Under painterly looks, panels use a paper-toned `BG` and ink-toned text through a `PanelTheme.apply_look(id)` hook.
-- [ ] **1707 [P2 S] Night theme.** After dusk, UI dims 15% and warms, following `palette_night_blend`.
+- [x] **1707 [P2 S] Night theme.** After dusk, UI dims 15% and warms, following `palette_night_blend`.
 - [ ] **1708 [P3 S] High contrast.** A high-contrast token set selected by the accessibility setting.
 - [ ] **1709 [P3 S] Token smoke.** A smoke asserts contrast ratio ≥ 4.5 between text and background tokens.
 - [ ] **1710 [P3 S] Token doc.** A table of tokens in `docs/ARCHITECTURE.md`.
@@ -181,7 +181,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 18.4 HUD
 
-- [ ] **1731 [P1 S] Quiet HUD.** After 5 s without input, HUD chips fade to 35% opacity and return on movement.
+- [x] **1731 [P1 S] Quiet HUD.** After 5 s without input, HUD chips fade to 35% opacity and return on movement.
 - [ ] **1732 [P1 S] Chips.** `_build_hud_chips`: each chip is an icon and a short value; colour only when attention is needed.
 - [ ] **1733 [P2 S] Tooltips.** `_chip_tooltip` shows one sentence and a hint of what to do.
 - [ ] **1734 [P2 S] Feed dock.** `_setup_feed_dock` / `_pulse_feed_dock`: a small pulse when fish are hungry, no nagging.

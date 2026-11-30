@@ -15,6 +15,12 @@ const _DiceButton := preload("res://scripts/dice_button.gd")
 # ---- Color tokens ------------------------------------------------------------
 
 const BG: Color = Color(0.06, 0.07, 0.12, 0.75)
+const SPACE_1: int = 4
+const SPACE_2: int = 8
+const SPACE_3: int = 12
+const SPACE_4: int = 16
+const SPACE_5: int = 24
+const SPACE_6: int = 32
 const BORDER: Color = Color(0.35, 0.45, 0.6, 0.55)
 const TITLE_FG: Color = Color(0.95, 0.96, 0.98)
 const SECTION_FG: Color = Color(0.65, 0.80, 1.0, 0.85)
@@ -374,10 +380,10 @@ static func apply_panel_chrome(panel: PanelContainer, modal: bool = false) -> vo
 	style.set_corner_radius_all(CORNER_MODAL if modal else CORNER_PANEL)
 	# Generous inner padding — the old panels were CRAMPED right against the
 	# rounded edge; bumping to 18/14 gives the form room to breathe.
-	style.content_margin_left = 18
-	style.content_margin_right = 18
-	style.content_margin_top = 16
-	style.content_margin_bottom = 14
+	style.content_margin_left = SPACE_5
+	style.content_margin_right = SPACE_5
+	style.content_margin_top = SPACE_4
+	style.content_margin_bottom = SPACE_3
 	style.shadow_color = Color(0, 0, 0, 0.4)
 	style.shadow_size = 8
 	style.shadow_offset = Vector2(0, 4)
