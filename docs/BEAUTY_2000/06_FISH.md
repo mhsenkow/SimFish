@@ -153,20 +153,20 @@ Each item: open the species entry (`TankConfig.SPECIES_LIBRARY` for the 21 core 
 
 - [ ] **1101 [P2 S] `glassdart`.** A clear body with a bright spine line and silver gut; almost invisible until it turns.
 - [ ] **1102 [P2 S] `mudsifter`.** Sandy mottle that matches the bed, with one pale stripe from eye to tail.
-- [ ] **1103 [P1 S] `betta`.** Deep saturated body, fins a shade lighter with a contrasting edge; iridescent scale sheen on the flank.
-- [ ] **1104 [P2 S] `killifish`.** Flame-patterned tail: yellow and red bands on the caudal, blue-green flank dots.
-- [ ] **1105 [P1 S] `guppy`.** Plain olive body, tail carrying all the colour with spots or a snakeskin net.
-- [ ] **1106 [P2 S] `endler`.** Neon patches of orange, green and black in an irregular mosaic on a tiny body.
-- [ ] **1107 [P1 S] `rummy_nose`.** Red head stopping at the gill, silver body, black-and-white striped tail.
-- [ ] **1108 [P2 S] `ember_tetra`.** Uniform glowing orange, slightly translucent, eye with an orange rim.
-- [ ] **1109 [P2 S] `pufferfish`.** Round body, pale belly, dark-ringed spots on the back, large eye.
-- [ ] **1110 [P2 S] `danio`.** Blue and gold horizontal stripes running unbroken into the tail.
-- [ ] **1111 [P1 S] `corydoras`.** Bronze-green sheen on armour plates, pale belly, barbels visible.
-- [ ] **1112 [P1 S] `angelfish`.** Silver with three black vertical bars, one through the eye; tall fins with trailing tips.
-- [ ] **1113 [P2 S] `harlequin_rasbora`.** Copper-pink body with a black wedge on the rear flank (`pattern_type` 5).
-- [ ] **1114 [P2 S] `otocinclus`.** Olive back, white belly, one dark lateral stripe ending in a tail spot.
-- [ ] **1115 [P2 S] `bristlenose_pleco`.** Dark brown with pale dots, flat head, visible bristles as pale voxels.
-- [ ] **1116 [P2 S] `dwarf_gourami`.** Alternating diagonal red and electric-blue bars, blue throat.
+- [x] **1103 [P1 S] `betta`.** Deep saturated body, fins a shade lighter with a contrasting edge; iridescent scale sheen on the flank.
+- [x] **1104 [P2 S] `killifish`.** Flame-patterned tail: yellow and red bands on the caudal, blue-green flank dots.
+- [x] **1105 [P1 S] `guppy`.** Plain olive body, tail carrying all the colour with spots or a snakeskin net.
+- [x] **1106 [P2 S] `endler`.** Neon patches of orange, green and black in an irregular mosaic on a tiny body.
+- [x] **1107 [P1 S] `rummy_nose`.** Red head stopping at the gill, silver body, black-and-white striped tail.
+- [x] **1108 [P2 S] `ember_tetra`.** Uniform glowing orange, slightly translucent, eye with an orange rim.
+- [x] **1109 [P2 S] `pufferfish`.** Round body, pale belly, dark-ringed spots on the back, large eye.
+- [x] **1110 [P2 S] `danio`.** Blue and gold horizontal stripes running unbroken into the tail.
+- [x] **1111 [P1 S] `corydoras`.** Bronze-green sheen on armour plates, pale belly, barbels visible.
+- [x] **1112 [P1 S] `angelfish`.** Silver with three black vertical bars, one through the eye; tall fins with trailing tips.
+- [x] **1113 [P2 S] `harlequin_rasbora`.** Copper-pink body with a black wedge on the rear flank (`pattern_type` 5).
+- [x] **1114 [P2 S] `otocinclus`.** Olive back, white belly, one dark lateral stripe ending in a tail spot.
+- [x] **1115 [P2 S] `bristlenose_pleco`.** Dark brown with pale dots, flat head, visible bristles as pale voxels.
+- [x] **1116 [P2 S] `dwarf_gourami`.** Alternating diagonal red and electric-blue bars, blue throat.
 - [ ] **1117 [P2 S] `reef_fish`.** Check each `FishMorphs.REEF` entry has two saturated colours with a hard boundary.
 - [ ] **1118 [P2 S] `hillstream_loach`.** Flattened body with a gold-on-black net pattern, spotted fins spread like a ray.
 - [ ] **1119 [P2 S] `freshwater_gar`.** Long olive body, spotted tail half, pale belly, long snout with a dark stripe.

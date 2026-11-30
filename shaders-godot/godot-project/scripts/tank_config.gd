@@ -1382,10 +1382,11 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"locomotion_type": "labriform",  # CREATURE_MOTION #331
 			# Vibrant royal blue with hot magenta finnage; iridescent
 			# turquoise marking flash on the flank.
-			"base_color": Color8(40, 90, 235),
+			"base_color": Color8(28, 62, 210),
 			"accent_color": Color8(245, 90, 180),
-			"tail_color": Color8(235, 70, 165),
-			"marking_color": Color8(60, 215, 200),
+			"tail_color": Color8(132, 176, 255),
+			"marking_color": Color8(70, 230, 210),
+			"metallic_scales": true,
 			"adult_voxel_scale": 0.28,
 			"size_potential": 1.35,
 			"jaw_claw_size": 0.38,
@@ -1432,8 +1433,10 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"species": "killifish",
 			"locomotion_type": "subcarangiform",  # CREATURE_MOTION #331
 			# Vivid turquoise body with hot orange accents.
-			"base_color": Color8(20, 200, 215),
-			"accent_color": Color8(255, 110, 35),
+			"base_color": Color8(28, 168, 156),
+			"accent_color": Color8(18, 110, 120),
+			"tail_color": Color8(255, 196, 36),
+			"marking_color": Color8(198, 32, 28),
 			"adult_voxel_scale": 0.14,
 			"size_potential": 1.0,
 			"jaw_claw_size": 0.14,
@@ -1450,7 +1453,7 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"fin_length_factor": 1.25,
 			"dorsal_height_factor": 1.15,
 			"pattern_type": 2,
-			"color_dot_count": 3,
+			"color_dot_count": 4,
 			"swim_pattern": "dart",
 			# Killifish skeleton: upturned mouth for surface feeding, big bug
 			# eyes, slightly arched back, square paddle tail.
@@ -1482,9 +1485,10 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"mixed_morphs": true,
 			"morph_palette": "guppy",
 			# Kept as the fallback for anything that skips the morph roll.
-			"base_color": Color8(72, 68, 54),
-			"accent_color": Color8(255, 240, 90),
-			"tail_color": Color8(255, 140, 40),
+			"base_color": Color8(118, 112, 58),
+			"accent_color": Color8(46, 34, 24),
+			"tail_color": Color8(228, 58, 32),
+			"marking_color": Color8(210, 150, 40),
 			"dimorphic": true,                   # males flashy, females silver
 			"adult_voxel_scale": 0.11,
 			"size_potential": 1.10,
@@ -1502,7 +1506,7 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"body_shape": "fusiform",
 			"fin_length_factor": 1.75,           # fancy fan tail
 			"tail_fork_depth": 0.3,
-			"pattern_type": 2,
+			"pattern_type": 6,
 			"finnage": 1.55,                     # fancy-male flowing fan tail
 			"swim_pattern": "shoal",
 			"tail_shape": 1,                     # fan - signature guppy
@@ -1530,7 +1534,8 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"mixed_morphs": true,
 			"morph_palette": "endler",
 			"base_color": Color8(255, 118, 36),
-			"accent_color": Color8(24, 22, 26),
+			"accent_color": Color8(16, 16, 18),
+			"marking_color": Color8(28, 196, 84),
 			"tail_color": Color8(255, 150, 50),
 			"dimorphic": true,
 			"is_livebearer": true,
@@ -1554,6 +1559,8 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"body_shape": "fusiform",
 			"fin_length_factor": 1.05,           # short tail, unlike a fancy guppy
 			"pattern_type": 7,                   # blotches in the accent colour
+			"pattern_type_b": 2,
+			"pattern_blend": 0.5,
 			"swim_pattern": "shoal",
 			"tail_shape": 2,                     # upper/lower rays: the sword
 			"eye_size_factor": 1.1,
@@ -1567,8 +1574,9 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"locomotion_type": "subcarangiform",  # CREATURE_MOTION #331
 			"base_color": Color8(214, 220, 214),
 			"accent_color": Color8(188, 196, 190),
-			"head_color": Color8(222, 38, 44),
-			"tail_color": Color8(236, 238, 232),
+			"head_color": Color8(210, 28, 36),
+			"tail_color": Color8(244, 246, 240),
+			"marking_color": Color8(12, 12, 16),
 			"caudal_stripes": true,
 			"metallic_scales": true,
 			"adult_voxel_scale": 0.15,
@@ -1602,9 +1610,9 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			# Kept on the orange side of scarlet: at ~0.6 of albedo (a flank
 			# out of the cone) 255,96,38 falls to the palette's red, while
 			# this holds the hot orange entry.
-			"base_color": Color8(255, 112, 34),
-			"accent_color": Color8(255, 132, 64),
-			"tail_color": Color8(255, 110, 50),
+			"base_color": Color8(255, 118, 28),
+			"accent_color": Color8(255, 168, 52),
+			"tail_color": Color8(255, 126, 40),
 			"adult_voxel_scale": 0.09,
 			"size_potential": 0.85,
 			"jaw_claw_size": 0.03,
@@ -1653,7 +1661,7 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"fin_length_factor": 0.55,
 			"dorsal_height_factor": 0.6,
 			"tail_fork_depth": 0.4,
-			"pattern_type": 2,
+			"pattern_type": 9,
 			"color_dot_count": 4,
 			"swim_pattern": "meander",
 			# Puffer signature: HUGE bug eyes, round belly, square stubby tail,
@@ -1680,8 +1688,10 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"species": "danio",
 			"locomotion_type": "subcarangiform",  # CREATURE_MOTION #331
 			# Iridescent silver-cyan with electric blue lateral stripe.
-			"base_color": Color8(220, 235, 250),
-			"accent_color": Color8(20, 80, 220),
+			"base_color": Color8(232, 186, 48),
+			"accent_color": Color8(16, 64, 210),
+			"tail_color": Color8(228, 176, 42),
+			"marking_color": Color8(12, 52, 180),
 			"adult_voxel_scale": 0.15,
 			"size_potential": 0.95,
 			"jaw_claw_size": 0.04,
@@ -1711,8 +1721,8 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"species": "corydoras",
 			"locomotion_type": "subcarangiform",  # CREATURE_MOTION #331
 			# Bronze cory with high-contrast dark peppering.
-			"base_color": Color8(210, 165, 95),
-			"accent_color": Color8(40, 30, 20),
+			"base_color": Color8(122, 136, 74),
+			"accent_color": Color8(214, 206, 176),
 			"adult_voxel_scale": 0.18,
 			"size_potential": 1.05,
 			"jaw_claw_size": 0.36,
@@ -1771,6 +1781,8 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"dorsal_height_factor": 1.7,
 			"tail_fork_depth": 0.9,
 			"pattern_type": 3,
+			"pattern_coverage": 0.42,
+			"pattern_density": 0.35,
 			"bar_edged": true,                  # crisp jet-black vertical bars
 			"swim_pattern": "hover",
 			# Angelfish signature: tall arched body, lyre tail, mid-sized eyes.
@@ -1805,9 +1817,9 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"species": "harlequin_rasbora",
 			"locomotion_type": "subcarangiform",  # CREATURE_MOTION #331
 			# Warm copper-orange body with a deep black rear wedge.
-			"base_color": Color8(225, 130, 70),
-			"accent_color": Color8(235, 150, 95),
-			"marking_color": Color8(22, 20, 28),
+			"base_color": Color8(214, 118, 96),
+			"accent_color": Color8(228, 146, 110),
+			"marking_color": Color8(14, 12, 16),
 			"adult_voxel_scale": 0.13,
 			"size_potential": 0.85,
 			"jaw_claw_size": 0.03,
@@ -1837,9 +1849,10 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"species": "otocinclus",
 			"locomotion_type": "labriform",  # CREATURE_MOTION #331
 			# Pale tan-brown with a dark lateral stripe running snout-to-tail.
-			"base_color": Color8(180, 155, 115),
-			"accent_color": Color8(58, 48, 38),
-			"marking_color": Color8(85, 70, 55),
+			"base_color": Color8(102, 118, 58),
+			"accent_color": Color8(236, 232, 214),
+			"marking_color": Color8(28, 32, 22),
+			"eye_spot": true,
 			"adult_voxel_scale": 0.12,
 			"size_potential": 0.85,
 			"jaw_claw_size": 0.04,
@@ -1879,7 +1892,7 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"locomotion_type": "subcarangiform",  # CREATURE_MOTION #331
 			# Dark mottled brown body with paler belly + bristly snout.
 			"base_color": Color8(78, 62, 48),
-			"accent_color": Color8(135, 110, 82),
+			"accent_color": Color8(206, 186, 148),
 			"marking_color": Color8(45, 35, 28),
 			"adult_voxel_scale": 0.20,
 			"size_potential": 1.30,
@@ -1925,10 +1938,11 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"species": "dwarf_gourami",
 			"locomotion_type": "labriform",  # CREATURE_MOTION #331
 			# Flame red base with a turquoise two-tone wash and red finnage.
-			"base_color": Color8(205, 55, 45),
-			"marking_color": Color8(55, 175, 195),
-			"accent_color": Color8(170, 40, 35),
-			"tail_color": Color8(220, 80, 60),
+			"base_color": Color8(198, 36, 42),
+			"marking_color": Color8(28, 150, 255),
+			"accent_color": Color8(24, 120, 230),
+			"tail_color": Color8(210, 48, 56),
+			"head_color": Color8(36, 132, 220),
 			"adult_voxel_scale": 0.23,
 			"size_potential": 1.25,
 			"jaw_claw_size": 0.10,
@@ -1945,7 +1959,9 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 			"fin_length_factor": 1.15,
 			"dorsal_height_factor": 1.3,
 			"tail_fork_depth": 0.4,
-			"pattern_type": 4,                   # two-tone turquoise-over-red band
+			"pattern_type": 12,                  # diagonal bars
+			"pattern_type_b": 3,
+			"pattern_blend": 0.45,
 			"swim_pattern": "cruise",
 			"tail_shape": 1,                     # fan
 			"eye_size_factor": 1.1,
