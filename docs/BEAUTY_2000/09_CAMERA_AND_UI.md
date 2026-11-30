@@ -99,16 +99,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 17.8 What a photo becomes
 
-- [ ] **1671 [P1 S] High-resolution output.** `_request_photo_readback` can render at 2× or 4× internal resolution for the shot (with `begin_screenshot_boost`), then restore.
-- [ ] **1672 [P2 S] Postcard frames.** `TankShare.add_caption_strip` offers three frames: plain strip, white border print, deckled paper.
-- [ ] **1673 [P2 S] Caption contents.** `TankShare.caption`: tank name, day count, a species or two, and the look.
-- [ ] **1674 [P2 S] Wallpaper sizes.** Export at desktop and phone sizes with safe areas.
-- [ ] **1675 [P2 S] PNG sequence.** `_toggle_timelapse` and a "record 5 s" action write numbered PNGs; `tools/motion_clip_compose.py gif` turns them into a GIF. No in-engine encoder.
+- [x] **1671 [P1 S] High-resolution output.** `_request_photo_readback` can render at 2× or 4× internal resolution for the shot (with `begin_screenshot_boost`), then restore.
+- [x] **1672 [P2 S] Postcard frames.** `TankShare.add_caption_strip` offers three frames: plain strip, white border print, deckled paper.
+- [x] **1673 [P2 S] Caption contents.** `TankShare.caption`: tank name, day count, a species or two, and the look.
+- [x] **1674 [P2 S] Wallpaper sizes.** Export at desktop and phone sizes with safe areas.
+- [x] **1675 [P2 S] PNG sequence.** `_toggle_timelapse` and a "record 5 s" action write numbered PNGs; `tools/motion_clip_compose.py gif` turns them into a GIF. No in-engine encoder.
 - [ ] **1676 [P2 S] Album.** A simple in-game album panel listing photos from `user://` with thumbnails.
 - [ ] **1677 [P3 S] Before/after pairs.** The album can pair a day-1 and current photo of the same view slot.
-- [ ] **1678 [P3 S] Polaroid.** A square frame with a hand-written-style caption in serif italic.
-- [ ] **1679 [P3 S] Contact sheet export.** Twelve recent photos on one sheet.
-- [ ] **1680 [P3 S] Filename.** `TankShare.postcard_filename` includes look id and date.
+- [x] **1678 [P3 S] Polaroid.** A square frame with a hand-written-style caption in serif italic.
+- [x] **1679 [P3 S] Contact sheet export.** Twelve recent photos on one sheet.
+- [x] **1680 [P3 S] Filename.** `TankShare.postcard_filename` includes look id and date.
 
 ### 17.9 Openings and transitions
 

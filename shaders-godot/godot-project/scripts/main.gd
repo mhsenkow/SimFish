@@ -114,6 +114,8 @@ var _photo_saved_scale: float = -1.0
 var _photo_paused: bool = false
 var _photo_step_frames: int = 0
 var _photo_guide_aspect: float = 0.0
+var _photo_view_restore: Vector2i = Vector2i.ZERO
+var _timelapse_until: float = 0.0
 const _PhotoLens = preload("res://scripts/photo_lens.gd")
 var _photo_chrome_on: bool = true
 var _photo_shot_restore_chrome: bool = true
@@ -2964,6 +2966,9 @@ func _process(dt: float) -> void:
 
 	# Timelapse + dance capture (needs dt from _process).
 	if _timelapse_active:
+		if _timelapse_until > 0.0 and Time.get_ticks_msec() / 1000.0 >= _timelapse_until:
+			_timelapse_until = 0.0
+			_toggle_timelapse()
 		_timelapse_accum += dt
 		if _timelapse_accum >= TIMELAPSE_INTERVAL:
 			_timelapse_accum = 0.0
@@ -4771,9 +4776,14 @@ func _take_signature_shot() -> void:
 
 var _photo_hud_state: Array = []
 
-func _request_photo_readback() -> void:
+func _request_photo_readback(scale: int = 1) -> void:
 	if not is_inside_tree():
 		return
+	if scale > 1 and sub_viewport != null:
+		_photo_view_restore = sub_viewport.size
+		sub_viewport.size = _photo_view_restore * clampi(scale, 1, 4)
+		if world != null and world.has_method("begin_screenshot_boost"):
+			world.begin_screenshot_boost(3.0)
 	if not _request_viewport_image(_finish_photo_with_hud_restore, true):
 		_set_hud_visible_for_photo(true)
 		_restore_photo_chrome_after_shot()
@@ -4859,6 +4869,9 @@ func _update_palette_debug_label(on: bool) -> void:
 
 
 func _finish_photo_with_hud_restore(img: Image) -> void:
+	if sub_viewport != null and _photo_view_restore != Vector2i.ZERO:
+		sub_viewport.size = _photo_view_restore
+		_photo_view_restore = Vector2i.ZERO
 	_set_hud_visible_for_photo(true)
 	_restore_photo_chrome_after_shot()
 	if img != null and not img.is_empty():
@@ -4883,8 +4896,12 @@ func _finish_photo(img: Image) -> void:
 	# MUST await: _burn_caption_text yields a frame for the text viewport to
 	# render, so calling it bare would save the PNG before the blit landed.
 	await _burn_caption_text(out, caption)
+	var look_id: String = ""
+	var cfg_fn := _cfg()
+	if cfg_fn != null and cfg_fn.get("render_look") != null:
+		look_id = String(cfg_fn.render_look)
 	var path: String = dir + "/" + TankShare.postcard_filename(
-			tank_seed, int(Time.get_unix_time_from_system()))
+			tank_seed, int(Time.get_unix_time_from_system()), look_id)
 	out.save_png(path)
 	# Sidecar carries the full share code, so a saved postcard can be turned
 	# back into a tank even though the PNG's own metadata will not survive
@@ -4925,6 +4942,21 @@ func _share_info() -> Dictionary:
 			info["fish"] = (_sim.fish as Array).size()
 		if _sim.get("plants") != null:
 			info["plants"] = (_sim.plants as Array).size()
+		var species_names: Array[String] = []
+		for f in _sim.fish:
+			if not is_instance_valid(f) or f.get("species") == null:
+				continue
+			var sp: String = String(f.species)
+			if sp.is_empty() or species_names.has(sp):
+				continue
+			species_names.append(sp)
+			if species_names.size() >= 2:
+				break
+		if not species_names.is_empty():
+			info["species"] = ", ".join(species_names)
+	var cfg_look := _cfg()
+	if cfg_look != null and cfg_look.get("render_look") != null:
+		info["look"] = String(cfg_look.render_look)
 	return info
 
 
@@ -5034,6 +5066,12 @@ var _timelapse_dir: String = ""
 var _timelapse_index: int = 0
 var _timelapse_accum: float = 0.0
 const TIMELAPSE_INTERVAL: float = 0.5
+
+
+func _record_five_seconds() -> void:
+	if not _timelapse_active:
+		_toggle_timelapse()
+	_timelapse_until = Time.get_ticks_msec() / 1000.0 + 5.0
 
 
 func _toggle_timelapse() -> void:
@@ -13653,6 +13691,14 @@ func _ensure_photo_strip() -> void:
 			if world.has_method("_apply_equipment_in_frame"):
 				world._apply_equipment_in_frame())
 	tool_row.add_child(gear_btn)
+	var hi_btn := PanelTheme.make_secondary_button("2×")
+	hi_btn.tooltip_text = tr("Save this frame at double resolution")
+	hi_btn.pressed.connect(func() -> void: _request_photo_readback(2))
+	tool_row.add_child(hi_btn)
+	var rec_btn := PanelTheme.make_secondary_button("5s")
+	rec_btn.tooltip_text = tr("Record five seconds of numbered frames")
+	rec_btn.pressed.connect(_record_five_seconds)
+	tool_row.add_child(rec_btn)
 	var sign_btn := PanelTheme.make_secondary_button("Signature")
 	sign_btn.pressed.connect(_take_signature_shot)
 	tool_row.add_child(sign_btn)

@@ -173,4 +173,23 @@ func _initialize() -> void:
 	t.check(r.position.x + r.size.x <= 320, "caption rect must fit the width")
 	t.check(r.size.y > 0 and r.size.x > 0, "caption rect must be non-empty")
 
+	var facts: String = TankShare.caption({
+		"tank_name": "Desk", "sim_day": "Day 3", "species": "guppy, danio", "look": "pixel",
+	})
+	t.check(facts.contains("Desk") and facts.contains("guppy") and facts.contains("pixel"),
+		"caption carries the name, the fish, and the look")
+	var printed: Image = TankShare.add_caption_strip(img, "hello", "print")
+	t.check(printed.get_width() > img.get_width(), "a print frame adds a white border")
+	var polaroid: Image = TankShare.add_caption_strip(img, "hello", "polaroid")
+	t.check(polaroid.get_height() > polaroid.get_width() * 0.9, "a polaroid keeps a caption foot")
+	var named: String = TankShare.postcard_filename(0xA3F291C7, 1700000000, "pixel")
+	t.check(named.contains("pixel") and named.contains("A3F2-91C7") and named.ends_with(".png"),
+		"filename carries the look, the seed, and a date")
+	var wall: Image = TankShare.wallpaper_canvas(img, "desktop")
+	t.equals(wall.get_width(), 1920, "desktop wallpaper is 1920 wide")
+	var phone: Image = TankShare.wallpaper_canvas(img, "phone")
+	t.equals(phone.get_height(), 2532, "phone wallpaper is a tall canvas")
+	var sheet: Image = TankShare.contact_sheet([img, img, img])
+	t.equals(sheet.get_width(), 640, "a contact sheet is four cells wide")
+
 	quit(t.finish())

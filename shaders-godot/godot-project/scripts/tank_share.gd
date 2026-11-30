@@ -146,6 +146,12 @@ static func caption(info: Dictionary) -> String:
 		counts.append("%d plants" % plants)
 	if not counts.is_empty():
 		parts.append(" · ".join(counts))
+	var species: String = String(info.get("species", "")).strip_edges()
+	if not species.is_empty():
+		parts.append(species)
+	var look: String = String(info.get("look", "")).strip_edges()
+	if not look.is_empty():
+		parts.append(look)
 	if info.has("seed"):
 		parts.append("seed %s" % seed_label(int(info["seed"])))
 	return " · ".join(parts)
@@ -165,9 +171,15 @@ const CAPTION_BG: Color = Color(0.05, 0.04, 0.07, 0.82)
 #
 # Returns the image unchanged when it is too small to caption, rather than
 # producing something illegible.
-static func add_caption_strip(img: Image, text: String) -> Image:
+static func add_caption_strip(img: Image, text: String, frame_style: String = "strip") -> Image:
 	if img == null or text.strip_edges().is_empty():
 		return img
+	if frame_style == "print":
+		img = _bordered(img, 18, Color(0.96, 0.95, 0.93))
+	elif frame_style == "deckle":
+		img = _deckle(img)
+	elif frame_style == "polaroid":
+		img = _polaroid(img)
 	var w: int = img.get_width()
 	var h: int = img.get_height()
 	if w < 64 or h < CAPTION_STRIP_H * 3:
@@ -196,5 +208,87 @@ static func caption_rect(img: Image) -> Rect2i:
 
 # Filename for a postcard, carrying the seed so a saved file is traceable
 # even without opening it.
-static func postcard_filename(tank_seed: int, unix_time: int) -> String:
-	return "walstad-loom_%s_%d.png" % [seed_label(tank_seed), unix_time]
+static func postcard_filename(tank_seed: int, unix_time: int, look_id: String = "") -> String:
+	if look_id.strip_edges().is_empty():
+		return "walstad-loom_%s_%d.png" % [seed_label(tank_seed), unix_time]
+	var when: Dictionary = Time.get_datetime_dict_from_unix_time(unix_time)
+	var date: String = "%04d%02d%02d" % [int(when.get("year", 1970)), int(when.get("month", 1)), int(when.get("day", 1))]
+	var look: String = look_id.strip_edges().replace(" ", "_")
+	return "walstad-loom_%s_%s_%s.png" % [look, seed_label(tank_seed), date]
+
+
+static func _bordered(img: Image, margin: int, paper: Color) -> Image:
+	var w: int = img.get_width() + margin * 2
+	var h: int = img.get_height() + margin * 2
+	var out := Image.create(w, h, false, img.get_format())
+	out.fill(paper)
+	out.blit_rect(img, Rect2i(0, 0, img.get_width(), img.get_height()), Vector2i(margin, margin))
+	return out
+
+
+static func _deckle(img: Image) -> Image:
+	var out: Image = img.duplicate()
+	var w: int = out.get_width()
+	var h: int = out.get_height()
+	for y in h:
+		for x in w:
+			var edge: int = mini(mini(x, w - 1 - x), mini(y, h - 1 - y))
+			var wander: int = int(sin(float(x) * 0.35) * 3.0 + cos(float(y) * 0.22) * 2.0)
+			if edge < 6 + wander:
+				out.set_pixel(x, y, out.get_pixel(x, y).lerp(Color(0.93, 0.91, 0.86), 0.85))
+	return out
+
+
+static func _polaroid(img: Image) -> Image:
+	var side: int = mini(img.get_width(), img.get_height())
+	var crop := Image.create(side, side, false, img.get_format())
+	var ox: int = int(float(img.get_width() - side) / 2.0)
+	var oy: int = int(float(img.get_height() - side) / 2.0)
+	crop.blit_rect(img, Rect2i(ox, oy, side, side), Vector2i.ZERO)
+	var foot: int = maxi(28, int(float(side) * 0.18))
+	var out := Image.create(side + 24, side + foot + 16, false, img.get_format())
+	out.fill(Color(0.96, 0.95, 0.92))
+	out.blit_rect(crop, Rect2i(0, 0, side, side), Vector2i(12, 12))
+	return out
+
+
+static func wallpaper_canvas(img: Image, kind: String) -> Image:
+	var canvas := Vector2i(1920, 1080)
+	var safe: int = 48
+	if kind == "phone":
+		canvas = Vector2i(1170, 2532)
+		safe = 80
+	var out := Image.create(canvas.x, canvas.y, false, img.get_format())
+	out.fill(Color(0.04, 0.05, 0.07))
+	if img == null:
+		return out
+	var max_w: int = canvas.x - safe * 2
+	var max_h: int = canvas.y - safe * 2
+	var scale: float = minf(float(max_w) / float(img.get_width()), float(max_h) / float(img.get_height()))
+	var dw: int = maxi(1, int(float(img.get_width()) * scale))
+	var dh: int = maxi(1, int(float(img.get_height()) * scale))
+	var fitted: Image = img.duplicate()
+	fitted.resize(dw, dh, Image.INTERPOLATE_LANCZOS)
+	out.blit_rect(fitted, Rect2i(0, 0, dw, dh), Vector2i(
+		int(float(canvas.x - dw) / 2.0), int(float(canvas.y - dh) / 2.0)))
+	return out
+
+
+static func contact_sheet(images: Array) -> Image:
+	var cell: int = 160
+	var cols: int = 4
+	var count: int = mini(images.size(), 12)
+	var rows: int = maxi(1, int(ceil(float(count) / float(cols))))
+	var out := Image.create(cols * cell, rows * cell, false, Image.FORMAT_RGBA8)
+	out.fill(Color(0.08, 0.08, 0.09))
+	for i in count:
+		var src: Image = images[i]
+		if src == null:
+			continue
+		var thumb: Image = src.duplicate()
+		thumb.resize(cell - 8, cell - 8, Image.INTERPOLATE_LANCZOS)
+		var col: int = i % cols
+		var row: int = int(float(i) / float(cols))
+		out.blit_rect(thumb, Rect2i(0, 0, thumb.get_width(), thumb.get_height()),
+			Vector2i(col * cell + 4, row * cell + 4))
+	return out
