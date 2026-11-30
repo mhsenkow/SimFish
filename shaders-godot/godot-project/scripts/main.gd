@@ -115,6 +115,11 @@ var _photo_paused: bool = false
 var _photo_step_frames: int = 0
 var _photo_guide_aspect: float = 0.0
 var _photo_view_restore: Vector2i = Vector2i.ZERO
+var _opening_active: bool = false
+var _opening_overlay: ColorRect = null
+var _opening_plate: TextureRect = null
+var _opening_title: Label = null
+var _opening_tween: Tween = null
 var _timelapse_until: float = 0.0
 const _PhotoLens = preload("res://scripts/photo_lens.gd")
 var _photo_chrome_on: bool = true
@@ -3807,39 +3812,158 @@ func _fade_in_from_black() -> void:
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.color = Color.BLACK
+	var thumb: Texture2D = _opening_thumbnail()
+	if thumb != null:
+		var plate := TextureRect.new()
+		plate.set_anchors_preset(Control.PRESET_FULL_RECT)
+		plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		plate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		plate.texture = thumb
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(plate)
+		_opening_plate = plate
 	add_child(overlay)
 	overlay.modulate.a = 1.0
+	_opening_overlay = overlay
 	_maybe_play_opening_camera()
+	var reduced: bool = AccessibilityRuntime.reduced_motion_enabled()
+	var fade_s: float = 0.4 if reduced else 4.0
 	var tw := create_tween()
-	tw.tween_property(overlay, "modulate:a", 0.0, 0.42) \
+	_opening_tween = tw
+	tw.tween_property(overlay, "modulate:a", 0.0, fade_s) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_callback(overlay.queue_free)
+	tw.tween_callback(_finish_opening)
+
+
+func _opening_thumbnail() -> Texture2D:
+	var saves: Node = get_node_or_null("/root/TankSaves")
+	if saves == null or not saves.has_method("get_tank_meta"):
+		return null
+	var meta: Dictionary = saves.get_tank_meta(int(saves.active_slot))
+	var path: String = String(meta.get("thumbnail_path", ""))
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return null
+	var img: Image = Image.load_from_file(path)
+	if img == null:
+		return null
+	return ImageTexture.create_from_image(img)
+
+
+func _finish_opening() -> void:
+	_opening_active = false
+	if _opening_overlay != null and is_instance_valid(_opening_overlay):
+		_opening_overlay.queue_free()
+	if _opening_plate != null and is_instance_valid(_opening_plate):
+		_opening_plate.queue_free()
+	if _opening_title != null and is_instance_valid(_opening_title):
+		_opening_title.queue_free()
+	_opening_overlay = null
+	_opening_plate = null
+	_opening_title = null
+	_opening_tween = null
+
+
+func _skip_opening() -> void:
+	if not _opening_active:
+		return
+	if _opening_tween != null and _opening_tween.is_valid():
+		_opening_tween.kill()
+	var hero: Dictionary = _default_camera_for_tank()
+	target = hero["target"]
+	yaw = float(hero["yaw"])
+	pitch = float(hero["pitch"])
+	radius = float(hero["radius"])
+	_apply_camera()
+	_finish_opening()
 
 
 func _maybe_play_opening_camera() -> void:
 	var cfg := _cfg()
 	if cfg != null and cfg.camera_state_saved:
+		_opening_active = false
 		return
+	var reduced: bool = AccessibilityRuntime.reduced_motion_enabled()
 	var hero: Dictionary = _default_camera_for_tank()
 	var end_r: float = clampf(float(hero["radius"]), MIN_RADIUS, MAX_RADIUS)
-	var start_r: float = clampf(end_r * 1.38, MIN_RADIUS, MAX_RADIUS)
-	# Frame the tank it is: aim at its optical centre (a tall tank's centre
-	# sits well above the old fixed y=2.8) from the hero angle.
-	target = hero["target"]
+	var end_target: Vector3 = hero["target"]
+	var start_target: Vector3 = _opening_plant_target(end_target)
+	var start_r: float = clampf(end_r * 0.34, MIN_RADIUS, end_r)
+	target = end_target if reduced else start_target
 	yaw = float(hero["yaw"])
 	pitch = float(hero["pitch"])
-	radius = start_r
+	radius = end_r if reduced else start_r
 	_apply_camera()
+	_opening_active = not reduced
+	if reduced:
+		return
+	var first: bool = not FileAccess.file_exists("user://opening_seen.cfg")
+	var away: bool = _opening_long_absence()
+	var dur: float = 6.0 if first else 4.0
+	if first:
+		_show_opening_title()
+		var seen := ConfigFile.new()
+		seen.set_value("app", "seen", true)
+		seen.save("user://opening_seen.cfg")
+	if away:
+		_show_opening_title("Welcome back")
+	if _sim != null and _sim.get("day_phase") != null:
+		var phase: float = fposmod(float(_sim.day_phase), 1.0)
+		if phase < 0.16 and world != null and world.has_method("ramp_opening_lights"):
+			world.ramp_opening_lights(dur)
 	var tw := create_tween()
-	tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_method(func(r: float) -> void:
-		radius = r
+	_opening_tween = tw
+	tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(func(w: float) -> void:
+		if not _opening_active:
+			return
+		radius = lerpf(start_r, end_r, w)
+		target = start_target.lerp(end_target, w)
 		_apply_camera()
-	, start_r, end_r, 2.4)
+	, 0.0, 1.0, dur)
 	if bool(hero.get("section_pan", false)):
 		tw.tween_callback(func() -> void:
 			AUTO_ORBIT_SPEED = 0.025
 			_auto_orbit = true)
+
+
+func _opening_plant_target(fallback: Vector3) -> Vector3:
+	if _sim == null or _sim.get("plants") == null:
+		return fallback
+	var plants: Array = _sim.plants
+	if plants.is_empty():
+		return fallback
+	var plant: Node = plants[0]
+	if plant is Node3D and is_instance_valid(plant):
+		return (plant as Node3D).global_position
+	return fallback
+
+
+func _opening_long_absence() -> bool:
+	var saves: Node = get_node_or_null("/root/TankSaves")
+	if saves == null or not saves.has_method("get_tank_meta"):
+		return false
+	var meta: Dictionary = saves.get_tank_meta(int(saves.active_slot))
+	var opened: int = int(meta.get("last_opened_unix", 0))
+	if opened <= 0:
+		return false
+	return int(Time.get_unix_time_from_system()) - opened > 86400 * 3
+
+
+func _show_opening_title(text: String = "walstad loom") -> void:
+	var title := Label.new()
+	title.text = text
+	title.set_anchors_preset(Control.PRESET_CENTER)
+	title.offset_left = -220.0
+	title.offset_right = 220.0
+	title.offset_top = -28.0
+	title.offset_bottom = 28.0
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	PanelTheme.as_serif(title, PanelTheme.SIZE_SECTION, true)
+	title.add_theme_color_override("font_color", Color(0.95, 0.93, 0.86))
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.z_index = 80
+	add_child(title)
+	_opening_title = title
 
 
 # ---- Time controls + photo mode ----
@@ -8160,11 +8284,19 @@ func _input(event: InputEvent) -> void:
 			_key_was_pressed[KEY_F] = true
 			get_viewport().set_input_as_handled()
 			return
+		if _opening_active:
+			_skip_opening()
+			get_viewport().set_input_as_handled()
+			return
 		if fk.keycode == KEY_ESCAPE and _photo_framing:
 			_exit_photo_mode()
 			_key_was_pressed[KEY_ESCAPE] = true
 			get_viewport().set_input_as_handled()
 			return
+	if _opening_active and event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		_skip_opening()
+		get_viewport().set_input_as_handled()
+		return
 	if _photo_framing and event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
@@ -13922,6 +14054,12 @@ func _on_back_to_menu() -> void:
 	if _save_restored:
 		await _save_active_tank_with_thumbnail()
 	_haptic(15)
+	if display != null and not AccessibilityRuntime.reduced_motion_enabled():
+		display.pivot_offset = display.size * 0.5
+		var shrink := create_tween()
+		shrink.tween_property(display, "scale", Vector2(0.16, 0.16), 0.35)
+		shrink.parallel().tween_property(display, "modulate:a", 0.0, 0.35)
+		await shrink.finished
 	get_tree().change_scene_to_file("res://tank_menu.tscn")
 
 

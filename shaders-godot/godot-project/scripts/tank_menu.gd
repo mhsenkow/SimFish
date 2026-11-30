@@ -338,6 +338,7 @@ func _make_card(entry: Dictionary) -> Control:
 	card.custom_minimum_size = Vector2(card_w, 0)
 	PanelTheme.apply_shelf_card_chrome(card)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.set_meta("tank_slot", slot)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
@@ -887,9 +888,25 @@ func _fade_in_menu() -> void:
 	tw.tween_callback(overlay.queue_free)
 
 
-func _transition_to_main() -> void:
+func _card_for_slot(slot: int) -> Control:
+	if slot < 0:
+		return null
+	for node in find_children("*", "PanelContainer", true, false):
+		if int(node.get_meta("tank_slot", -1)) == slot and node is Control:
+			return node as Control
+	return null
+
+
+func _transition_to_main(slot: int = -1) -> void:
 	if _scene_fade != null:
 		return
+	var card: Control = _card_for_slot(slot)
+	if card != null and not AccessibilityRuntime.reduced_motion_enabled():
+		card.pivot_offset = card.size * 0.5
+		var grow := create_tween()
+		grow.tween_property(card, "scale", Vector2(6.0, 6.0), 0.42) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		await grow.finished
 	_scene_fade = ColorRect.new()
 	_scene_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_scene_fade.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -940,7 +957,7 @@ func _open_slot(slot: int) -> void:
 	if cfg == null:
 		return
 	cfg.switch_to_slot(slot)
-	_transition_to_main()
+	_transition_to_main(slot)
 
 
 func _on_duplicate(slot: int) -> void:

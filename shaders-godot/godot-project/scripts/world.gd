@@ -4652,6 +4652,15 @@ func _push_hardscape_age() -> void:
 	VoxelMat.update_hardscape_age(age_01, _scrub_sparkle)
 
 
+func ramp_opening_lights(seconds: float) -> void:
+	if _directional_light == null:
+		return
+	var goal: float = _directional_light.light_energy
+	_directional_light.light_energy = goal * 0.08
+	var tw := create_tween()
+	tw.tween_property(_directional_light, "light_energy", goal, maxf(seconds, 0.2))
+
+
 func set_plants_hidden(on: bool) -> void:
 	if plants_root != null:
 		plants_root.visible = not on

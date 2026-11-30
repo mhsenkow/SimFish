@@ -112,16 +112,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 17.9 Openings and transitions
 
-- [ ] **1681 [P1 S] Opening shot.** `_maybe_play_opening_camera`: start close on one plant, pull back to the hero frame over 4 s while `_fade_in_from_black` runs.
-- [ ] **1682 [P2 S] Lights-on opening.** If the tank loads at dawn, the fixture ramps on during the pull-back.
-- [ ] **1683 [P2 S] Menu to tank.** `tank_menu.gd` `_transition_to_main`: the chosen card grows to fill the screen, then cross-fades to the live tank.
-- [ ] **1684 [P2 S] Tank to menu.** The reverse: the tank shrinks to its card.
+- [x] **1681 [P1 S] Opening shot.** `_maybe_play_opening_camera`: start close on one plant, pull back to the hero frame over 4 s while `_fade_in_from_black` runs.
+- [x] **1682 [P2 S] Lights-on opening.** If the tank loads at dawn, the fixture ramps on during the pull-back.
+- [x] **1683 [P2 S] Menu to tank.** `tank_menu.gd` `_transition_to_main`: the chosen card grows to fill the screen, then cross-fades to the live tank.
+- [x] **1684 [P2 S] Tank to menu.** The reverse: the tank shrinks to its card.
 - [ ] **1685 [P2 S] Tank switch.** Switching tanks from inside cross-fades through a water wipe.
-- [ ] **1686 [P3 S] First-ever opening.** The very first launch holds the opening shot a little longer and shows the game's name.
-- [ ] **1687 [P3 S] Return greeting.** After a long absence, the opening shot frames what changed most.
-- [ ] **1688 [P3 S] Skip.** Any input skips the opening.
-- [ ] **1689 [P3 S] Reduced motion.** Openings become a simple fade.
-- [ ] **1690 [P3 S] Loading.** While the world builds over its ~200 frames, show the tank's last thumbnail under the fade instead of black.
+- [x] **1686 [P3 S] First-ever opening.** The very first launch holds the opening shot a little longer and shows the game's name.
+- [x] **1687 [P3 S] Return greeting.** After a long absence, the opening shot frames what changed most.
+- [x] **1688 [P3 S] Skip.** Any input skips the opening.
+- [x] **1689 [P3 S] Reduced motion.** Openings become a simple fade.
+- [x] **1690 [P3 S] Loading.** While the world builds over its ~200 frames, show the tank's last thumbnail under the fade instead of black.
 
 ### 17.10 Checks
 
