@@ -225,23 +225,23 @@ Each item: open the species entry (`TankConfig.SPECIES_LIBRARY` for the 21 core 
 
 ### 12.6 Centrepiece and oddballs
 
-- [ ] **1160 [P1 S] `halfmoon_betta`.** Tail spread to a half circle; colour grades from body through fin to a pale edge.
-- [ ] **1161 [P2 S] `crowntail_betta`.** Fin rays extend past the webbing: alternate fin-edge voxels transparent for a spiked edge.
-- [ ] **1162 [P2 S] `pearl_gourami`.** Brown-silver body covered in pearl dots, black lateral line, orange throat.
-- [ ] **1163 [P2 S] `honey_gourami`.** Honey-gold body, dark throat and belly in males, yellow dorsal edge.
-- [ ] **1164 [P2 S] `sparkling_gourami`.** Tiny, with rows of blue-green spangles and red-spotted fins.
-- [ ] **1165 [P2 S] `paradise_fish`.** Alternating red and blue vertical bars, long forked red tail.
-- [ ] **1166 [P2 S] `pea_puffer`.** Yellow-green with dark blotches, pale belly, independently moving eyes.
-- [ ] **1167 [P2 S] `figure_eight_puffer`.** Dark back with yellow looping lines, white belly.
-- [ ] **1168 [P2 S] `bumblebee_goby`.** Black and yellow broad bands on a tiny stout body.
-- [ ] **1169 [P2 S] `dragon_goby`.** Long violet-grey body with gold blotches and a continuous fin fringe.
-- [ ] **1170 [P2 S] `reedfish`.** Olive snake-like body, yellow belly, row of small dorsal finlets.
-- [ ] **1171 [P2 S] `glass_cat`.** Transparent body: visible spine and silver gut sac, uses the translucent path.
-- [ ] **1172 [P2 S] `upside_down_cat`.** Reverse countershading: dark belly, pale back, mottled brown.
-- [ ] **1173 [P2 S] `synodontis`.** Dark body with pale spots, large adipose fin, long white-edged fins.
-- [ ] **1174 [P2 S] `ropefish`.** Check it differs from `reedfish`: paler olive, more finlets, darker pectoral spot.
-- [ ] **1175 [P2 S] `snakehead`.** Long body with chevron bands (`pattern_type` 12), ocellus on the tail, long dorsal.
-- [ ] **1176 [P1 S] `flowerhorn`.** Large nuchal hump, red front half, row of black "flower" blotches along the lateral line, pearl spangles.
+- [x] **1160 [P1 S] `halfmoon_betta`.** Tail spread to a half circle; colour grades from body through fin to a pale edge.
+- [x] **1161 [P2 S] `crowntail_betta`.** Fin rays extend past the webbing: alternate fin-edge voxels transparent for a spiked edge.
+- [x] **1162 [P2 S] `pearl_gourami`.** Brown-silver body covered in pearl dots, black lateral line, orange throat.
+- [x] **1163 [P2 S] `honey_gourami`.** Honey-gold body, dark throat and belly in males, yellow dorsal edge.
+- [x] **1164 [P2 S] `sparkling_gourami`.** Tiny, with rows of blue-green spangles and red-spotted fins.
+- [x] **1165 [P2 S] `paradise_fish`.** Alternating red and blue vertical bars, long forked red tail.
+- [x] **1166 [P2 S] `pea_puffer`.** Yellow-green with dark blotches, pale belly, independently moving eyes.
+- [x] **1167 [P2 S] `figure_eight_puffer`.** Dark back with yellow looping lines, white belly.
+- [x] **1168 [P2 S] `bumblebee_goby`.** Black and yellow broad bands on a tiny stout body.
+- [x] **1169 [P2 S] `dragon_goby`.** Long violet-grey body with gold blotches and a continuous fin fringe.
+- [x] **1170 [P2 S] `reedfish`.** Olive snake-like body, yellow belly, row of small dorsal finlets.
+- [x] **1171 [P2 S] `glass_cat`.** Transparent body: visible spine and silver gut sac, uses the translucent path.
+- [x] **1172 [P2 S] `upside_down_cat`.** Reverse countershading: dark belly, pale back, mottled brown.
+- [x] **1173 [P2 S] `synodontis`.** Dark body with pale spots, large adipose fin, long white-edged fins.
+- [x] **1174 [P2 S] `ropefish`.** Check it differs from `reedfish`: paler olive, more finlets, darker pectoral spot.
+- [x] **1175 [P2 S] `snakehead`.** Long body with chevron bands (`pattern_type` 12), ocellus on the tail, long dorsal.
+- [x] **1176 [P1 S] `flowerhorn`.** Large nuchal hump, red front half, row of black "flower" blotches along the lateral line, pearl spangles.
 
 ### 12.7 Morph sets, life stages, checks
 

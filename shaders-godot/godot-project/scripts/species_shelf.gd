@@ -211,116 +211,129 @@ static func entries() -> Dictionary:
 	out["panda_garra"]["genome"]["wood_grazer"] = true
 	out["panda_garra"]["genome"]["mouth_orientation"] = 1
 	_center(out, "halfmoon_betta", "Halfmoon betta", "One show betta with a 180-degree tail.",
-		Color8(40, 90, 180), Color8(20, 30, 60), {
+		Color8(36, 78, 190), Color8(120, 168, 235), {
 			"finnage": 2.05, "fin_length_factor": 1.9, "dorsal_height_factor": 1.4,
+			"tail_color": Color8(214, 228, 245), "tail_fork_depth": 0.2,
 			"body_depth_factor": 1.15, "pattern_type": 0, "tail_shape": 1,
 			"swim_pattern": "cruise", "is_territorial": true, "adult_voxel_scale": 0.16,
 		})
 	_center(out, "crowntail_betta", "Crowntail betta", "Betta with a reduced, spiky fin margin.",
-		Color8(160, 30, 40), Color8(40, 16, 20), {
-			"finnage": 1.55, "fin_length_factor": 1.45, "dorsal_height_factor": 1.22,
-			"body_depth_factor": 1.08, "pattern_type": 3, "tail_shape": 0,
+		Color8(168, 28, 40), Color8(48, 14, 18), {
+			"finnage": 1.55, "fin_length_factor": 1.55, "dorsal_height_factor": 1.22,
+			"body_depth_factor": 1.08, "pattern_type": 0, "tail_shape": 0,
 			"swim_pattern": "cruise", "is_territorial": true, "adult_voxel_scale": 0.15,
 		})
 	_center(out, "pearl_gourami", "Pearl gourami", "Tall, spotted gourami.",
-		Color8(170, 130, 110), Color8(90, 50, 40), {
+		Color8(168, 156, 140), Color8(232, 224, 206), {
 			"body_shape": "compressed", "body_depth_factor": 1.52,
-			"dorsal_height_factor": 1.15, "pattern_type": 2, "tail_shape": 1,
+			"marking_color": Color8(16, 16, 18), "head_color": Color8(210, 96, 36),
+			"dorsal_height_factor": 1.15, "pattern_type": 2, "pattern_type_b": 1,
+			"pattern_blend": 0.55, "tail_shape": 1,
 			"swim_pattern": "hover", "adult_voxel_scale": 0.24, "labyrinth_breather": true,
 		})
 	_center(out, "honey_gourami", "Honey gourami", "Small gold gourami. Peaceful.",
-		Color8(220, 160, 50), Color8(140, 70, 30), {
+		Color8(228, 176, 48), Color8(236, 206, 64), {
 			"body_depth_factor": 1.16, "dorsal_height_factor": 0.92,
+			"marking_color": Color8(242, 214, 72),
 			"pattern_type": 0, "tail_shape": 1, "swim_pattern": "hover",
 			"adult_voxel_scale": 0.13, "labyrinth_breather": true,
 		})
 	_center(out, "sparkling_gourami", "Sparkling gourami", "Tiny transparent gourami.",
-		Color8(180, 190, 170), Color8(80, 90, 70), {
+		Color8(196, 202, 188), Color8(36, 170, 150), {
 			"body_depth_factor": 0.86, "body_elongation": 1.1,
+			"tail_color": Color8(196, 42, 40), "color_dot_count": 3,
 			"dorsal_height_factor": 0.6, "pattern_type": 2, "tail_shape": 0,
 			"swim_pattern": "shoal", "adult_voxel_scale": 0.09, "labyrinth_breather": true,
 		})
 	_center(out, "paradise_fish", "Paradise fish", "Barred, long-finned anabantoid.",
-		Color8(40, 90, 160), Color8(190, 50, 40), {
+		Color8(186, 36, 40), Color8(28, 72, 190), {
 			"body_depth_factor": 1.34, "finnage": 1.55, "dorsal_height_factor": 1.25,
-			"pattern_type": 3, "tail_shape": 1, "swim_pattern": "cruise",
+			"tail_color": Color8(196, 32, 36), "bar_edged": true, "tail_shape": 0,
+			"pattern_type": 3, "swim_pattern": "cruise",
 			"is_territorial": true, "adult_voxel_scale": 0.2, "labyrinth_breather": true,
 		})
 	_center(out, "pea_puffer", "Pea puffer", "Tiny round puffer for a planted tank. Not a community fish.",
-		Color8(150, 140, 70), Color8(30, 40, 28), {
+		Color8(176, 186, 64), Color8(28, 36, 22), {
 			"body_shape": "globiform", "body_depth_factor": 1.2,
-			"dorsal_height_factor": 0.58, "pattern_type": 2, "tail_shape": 1,
+			"dorsal_height_factor": 0.58, "pattern_type": 7, "tail_shape": 1,
 			"swim_pattern": "hover", "adult_voxel_scale": 0.1,
 			"locomotion_type": "ostraciiform", "jaw_claw_size": 0.4,
 			"is_territorial": true, "schooling_strength": 0.05,
 		})
 	_center(out, "figure_eight_puffer", "Figure-eight puffer", "Brackish puffer with a dark figure-eight mark.",
-		Color8(190, 170, 110), Color8(30, 28, 24), {
+		Color8(36, 32, 26), Color8(228, 196, 48), {
 			"body_shape": "globiform", "body_depth_factor": 1.28,
-			"dorsal_height_factor": 0.64, "pattern_type": 3, "tail_shape": 1,
+			"dorsal_height_factor": 0.64, "pattern_type": 6, "tail_shape": 1,
 			"swim_pattern": "hover", "adult_voxel_scale": 0.16,
 			"locomotion_type": "ostraciiform", "is_territorial": true,
 		})
 	_center(out, "bumblebee_goby", "Bumblebee goby", "Tiny banded goby that sits on the sand.",
 		Color8(230, 200, 60), Color8(20, 18, 16), {
 			"body_depth_factor": 0.9, "body_elongation": 1.05,
-			"dorsal_height_factor": 0.7, "pattern_type": 3, "tail_shape": 1,
+			"dorsal_height_factor": 0.85, "pattern_type": 3, "bar_edged": true,
+			"second_dorsal": true, "tail_shape": 1,
 			"swim_pattern": "shuffle", "adult_voxel_scale": 0.08,
 			"ventral_sucker": true, "schooling_strength": 0.2,
 		})
 	_center(out, "dragon_goby", "Dragon goby", "Long, spotted goby. One or two.",
-		Color8(70, 78, 90), Color8(30, 34, 40), {
+		Color8(88, 78, 112), Color8(212, 168, 48), {
 			"body_shape": "depressed", "body_elongation": 1.85,
-			"body_depth_factor": 0.7, "dorsal_height_factor": 0.5,
-			"pattern_type": 2, "tail_shape": 1, "swim_pattern": "shuffle",
+			"body_depth_factor": 0.7, "dorsal_height_factor": 0.45,
+			"dorsal_length_factor": 1.8, "pattern_type": 7, "tail_shape": 1,
+			"swim_pattern": "shuffle",
 			"adult_voxel_scale": 0.26, "ventral_sucker": true,
 		})
 	_center(out, "reedfish", "Reedfish", "Banded rope-eel that noses through plants.",
-		Color8(160, 110, 60), Color8(30, 24, 18), {
+		Color8(96, 108, 58), Color8(228, 196, 64), {
 			"body_shape": "anguilliform", "body_elongation": 2.15,
 			"body_depth_factor": 0.55, "dorsal_height_factor": 0.4,
 			"pattern_type": 3, "tail_shape": 0, "swim_pattern": "meander",
 			"locomotion_type": "anguilliform", "adult_voxel_scale": 0.2,
 		})
 	_center(out, "glass_cat", "Glass catfish", "Clear, long-whiskered midwater catfish.",
-		Color8(200, 210, 214), Color8(160, 170, 176), {
+		Color8(198, 208, 206), Color8(150, 156, 150), {
 			"body_elongation": 1.55, "body_depth_factor": 0.62,
-			"dorsal_height_factor": 0.48, "pattern_type": 0, "tail_shape": 0,
+			"dorsal_height_factor": 0.48, "pattern_type": 1, "tail_shape": 0,
 			"swim_pattern": "shoal", "has_barbels": true, "adipose_fin": true,
 			"adult_voxel_scale": 0.16,
 		})
 	_center(out, "upside_down_cat", "Upside-down catfish", "Spotted catfish that swims belly-up.",
-		Color8(50, 48, 56), Color8(190, 180, 150), {
+		Color8(92, 78, 58), Color8(48, 40, 34), {
 			"body_depth_factor": 1.05, "body_elongation": 1.15,
-			"dorsal_height_factor": 0.85, "pattern_type": 2, "tail_shape": 0,
+			"dorsal_height_factor": 0.85, "pattern_type": 7, "tail_shape": 0,
 			"swim_pattern": "cruise", "has_barbels": true, "mouth_orientation": -1,
 			"adult_voxel_scale": 0.16,
 		})
 	_center(out, "synodontis", "Synodontis", "Spotted squeaker catfish.",
-		Color8(150, 130, 90), Color8(40, 32, 24), {
+		Color8(42, 36, 30), Color8(214, 196, 160), {
 			"body_depth_factor": 1.18, "dorsal_height_factor": 1.05,
-			"pattern_type": 2, "tail_shape": 0, "swim_pattern": "shuffle",
+			"pattern_type": 2, "tail_shape": 0, "tail_color": Color8(230, 226, 214),
+			"adipose_fin": true, "fin_length_factor": 1.35,
+			"swim_pattern": "shuffle",
 			"has_barbels": true, "armor_plates": true, "adult_voxel_scale": 0.2,
 		})
 	_center(out, "ropefish", "Ropefish", "Long, banded eel-like fish.",
-		Color8(140, 90, 50), Color8(30, 22, 16), {
-			"body_shape": "anguilliform", "body_elongation": 2.35,
-			"body_depth_factor": 0.5, "dorsal_height_factor": 0.35,
+		Color8(150, 148, 96), Color8(28, 22, 16), {
+			"body_shape": "anguilliform", "body_elongation": 2.55,
+			"body_depth_factor": 0.48, "dorsal_height_factor": 0.28,
+			"dorsal_length_factor": 1.7,
 			"pattern_type": 3, "tail_shape": 0, "swim_pattern": "meander",
 			"locomotion_type": "anguilliform", "adult_voxel_scale": 0.22,
 		})
 	_center(out, "snakehead", "Snakehead", "Large ambush predator. One, alone.",
 		Color8(70, 80, 55), Color8(30, 36, 24), {
 			"body_elongation": 1.45, "body_depth_factor": 0.95,
-			"dorsal_height_factor": 0.7, "pattern_type": 2, "tail_shape": 1,
+			"dorsal_height_factor": 0.7, "dorsal_length_factor": 1.65,
+			"pattern_type": 12, "eye_spot": true, "tail_shape": 1,
 			"swim_pattern": "cruise", "snout_pointed": true,
 			"is_territorial": true, "adult_voxel_scale": 0.36,
 			"schooling_strength": 0.0, "max_speed": 2.2,
 		})
 	_center(out, "flowerhorn", "Flowerhorn", "Deep cichlid with a large nuchal hump.",
-		Color8(190, 80, 40), Color8(40, 24, 20), {
+		Color8(196, 42, 36), Color8(214, 206, 186), {
 			"body_shape": "compressed", "body_depth_factor": 1.55,
-			"dorsal_height_factor": 1.2, "nuchal_hump": 1.45,
+			"dorsal_height_factor": 1.2, "nuchal_hump": 1.6,
+			"marking_color": Color8(16, 14, 16), "color_dot_count": 4,
 			"pattern_type": 2, "tail_shape": 1, "swim_pattern": "hover",
 			"is_territorial": true, "adult_voxel_scale": 0.28,
 			"locomotion_type": "labriform",

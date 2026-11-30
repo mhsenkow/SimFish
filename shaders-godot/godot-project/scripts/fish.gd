@@ -3000,6 +3000,14 @@ func _build_body() -> void:
 		belly_col = belly_col.lerp(Color8(210, 42, 32), 0.75)
 	elif named_belly == "convict" and sex == 1:
 		belly_col = belly_col.lerp(Color8(228, 118, 36), 0.6)
+	elif named_belly == "honey_gourami" and sex == 0:
+		belly_col = Color8(48, 36, 24)
+	elif named_belly == "figure_eight_puffer":
+		belly_col = Color8(232, 228, 216)
+	elif named_belly == "upside_down_cat":
+		var pale_back: Color = dorsal_col
+		dorsal_col = belly_col.lightened(0.2)
+		belly_col = pale_back.darkened(0.35)
 	if metallic_scales:
 		belly_col = belly_col.lightened(0.18)
 	else:
@@ -3037,7 +3045,7 @@ func _build_body() -> void:
 	var fin_tip_c: Color = effective_tail.lerp(accent_color, 0.4)
 	fin_tip_c.a = 0.34
 	var fin_edge_c: Color = effective_tail.darkened(0.38)
-	fin_edge_c.a = 0.72
+	fin_edge_c.a = 0.12 if species == "crowntail_betta" else 0.72
 	var mat_fin_root := VoxelMat.make_translucent(fin_root_c)
 	var mat_fin_tip := VoxelMat.make_translucent(fin_tip_c)
 	var mat_fin_edge := VoxelMat.make_translucent(fin_edge_c)
@@ -3045,6 +3053,12 @@ func _build_body() -> void:
 		Color(accent_color.r, accent_color.g, accent_color.b, 0.7))
 	var mat_pec := VoxelMat.make_translucent(
 		Color(base_color.r, base_color.g, base_color.b, 0.26))
+	if species == "glass_cat":
+		mat_body = VoxelMat.make_translucent(Color(0.78, 0.84, 0.8, 0.22))
+		mat_top = VoxelMat.make_translucent(Color(0.42, 0.48, 0.46, 0.7))
+		mat_belly = VoxelMat.make_translucent(Color(0.9, 0.91, 0.84, 0.5))
+	elif species == "ropefish":
+		mat_pec = VoxelMat.make_translucent(Color(0.16, 0.12, 0.1, 0.75))
 	# Marking material: the secondary ornament color zone (tetra blue band,
 	# rasbora rear wedge, gourami flank, eye-spot ring). Falls back to accent
 	# when the genome supplies no explicit marking_color.
@@ -3558,6 +3572,12 @@ func _build_body() -> void:
 			_add_dorsal_fin_voxel(Vector3(0, ray_h + v * 0.12 * dh, rz),
 				Vector3(v * 0.05, v * 0.06, v * 0.2), mat_fin_edge)
 	_lod_paint_role = "body"
+	if species == "reedfish" or species == "ropefish":
+		var finlets: int = 6 if species == "ropefish" else 4
+		var finlet_mat := _make_mat(base_color.darkened(0.08))
+		for i in finlets:
+			_add_voxel_to(_body_mid_pivot, Vector3(0, v * 0.7, v * (0.35 + float(i) * 0.42)),
+				Vector3(v * 0.08, v * 0.18, v * 0.1), finlet_mat)
 	# Long-based dorsal: stretch the dorsal's base fore-and-aft along the back
 	# (plecos, bichirs, oscars, knifefish). Scales with dorsal_length_factor.
 	if dorsal_length_factor > 1.05:
