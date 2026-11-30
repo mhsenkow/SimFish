@@ -185,6 +185,10 @@ var _light_pp_bank_lock_check: CheckBox = null
 var _light_ambient_floor_slider: HSlider = null
 var _light_ambient_floor_value: Label = null
 var _light_biolum_slider: HSlider = null
+var _light_clarity_slider: HSlider = null
+var _light_clarity_value: Label = null
+var _light_wave_slider: HSlider = null
+var _light_wave_value: Label = null
 var _light_biolum_value: Label = null
 var _light_caustic_strength_slider: HSlider = null
 var _light_caustic_strength_value: Label = null
@@ -11685,6 +11689,15 @@ func _ensure_light_panel() -> void:
 		chip.add_child(chip_btn)
 		water_row.add_child(chip)
 
+	_light_clarity_value = Label.new()
+	_light_clarity_slider = PanelTheme.add_slider_row(
+		vbox, tr("Clarity"), -1.0, 1.0, 0.05, _light_clarity_value)
+	_light_clarity_slider.value_changed.connect(_on_water_clarity_changed)
+	_light_wave_value = Label.new()
+	_light_wave_slider = PanelTheme.add_slider_row(
+		vbox, tr("Waves"), 0.0, 2.0, 0.05, _light_wave_value)
+	_light_wave_slider.value_changed.connect(_on_water_wave_changed)
+
 	# Sun direction 2D pad. Click/drag inside the box to set yaw (X axis) and
 	# pitch (Y axis). The pad mirrors cfg.light_yaw + cfg.light_pitch and
 	# replaces the two separate sliders that used to live in Settings.
@@ -12260,6 +12273,12 @@ func _pull_light_panel_values() -> void:
 	if is_instance_valid(_light_biolum_slider):
 		_light_biolum_slider.set_value_no_signal(float(cfg.biolum_multiplier))
 		_light_biolum_value.text = "%.2f" % float(cfg.biolum_multiplier)
+	if is_instance_valid(_light_clarity_slider):
+		_light_clarity_slider.set_value_no_signal(float(cfg.get("water_clarity_bias")))
+		_light_clarity_value.text = "%.2f" % float(cfg.get("water_clarity_bias"))
+	if is_instance_valid(_light_wave_slider):
+		_light_wave_slider.set_value_no_signal(float(cfg.get("water_wave_scale")))
+		_light_wave_value.text = "%.2f" % float(cfg.get("water_wave_scale"))
 	if is_instance_valid(_light_caustic_strength_slider):
 		_light_caustic_strength_slider.set_value_no_signal(float(cfg.caustic_intensity_user))
 		_light_caustic_strength_value.text = "%.2f" % float(cfg.caustic_intensity_user)
@@ -12690,6 +12709,22 @@ func _on_ambient_floor_changed(v: float) -> void:
 	if is_instance_valid(_light_ambient_floor_value):
 		_light_ambient_floor_value.text = "%.2f" % v
 	_light_mark_custom()
+
+
+func _on_water_clarity_changed(v: float) -> void:
+	if is_instance_valid(_light_clarity_value):
+		_light_clarity_value.text = "%.2f" % v
+	var cfg := _cfg()
+	if cfg != null:
+		cfg.set("water_clarity_bias", v)
+
+
+func _on_water_wave_changed(v: float) -> void:
+	if is_instance_valid(_light_wave_value):
+		_light_wave_value.text = "%.2f" % v
+	var cfg := _cfg()
+	if cfg != null:
+		cfg.set("water_wave_scale", v)
 
 
 func _on_water_preset(id: String) -> void:

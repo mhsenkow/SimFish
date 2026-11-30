@@ -107,6 +107,10 @@ uniform vec3 floor_bounce_tint = vec3(1.08, 1.03, 0.94);
 // REAL_TANK_FIDELITY water-as-medium leftovers.
 uniform float tannin_depth_ramp : hint_range(0.0, 1.0) = 0.0;
 uniform float protein_film : hint_range(0.0, 1.0) = 0.0;
+uniform vec2 film_break_xz = vec2(999.0, 999.0);
+uniform float film_break : hint_range(0.0, 1.0) = 0.0;
+uniform vec2 botanical_xz = vec2(999.0, 999.0);
+uniform float botanical_tint : hint_range(0.0, 1.0) = 0.0;
 uniform float thermal_seam : hint_range(0.0, 1.0) = 0.0;
 uniform float thermal_seam_y = 4.5;
 uniform vec3 heater_world_pos = vec3(0.0);
@@ -471,6 +475,13 @@ void fragment() {
 		col = mix(col, vec3(luma) * bloom_color * 1.08, milk * 0.42);
 		col = mix(col, col * 0.92 + bloom_color * 0.18, milk * depth_used * 0.35);
 	}
+	if (bloom_haze > 0.02) {
+		vec3 algae = vec3(0.28, 0.52, 0.24);
+		col = mix(col, algae, bloom_haze * (0.16 + horiz_depth * 0.5));
+		float sil = horiz_depth * bloom_haze;
+		float green_l = dot(col, vec3(0.299, 0.587, 0.114));
+		col = mix(col, vec3(green_l) * 0.45, sil * 0.7);
+	}
 	// Depth-dependent contrast falloff (#40) — back glass milkier; near glass
 	// keeps punch so fish and leaf edges separate from the water body.
 	float contrast_loss = clamp(horiz_depth * 0.72 + depth_used * 0.22, 0.0, 1.0)
@@ -801,6 +812,11 @@ void fragment() {
 		col = mix(col, tint_color.rgb * vec3(0.85, 0.55, 0.28),
 			tint_strength * tannin_depth_ramp * depth_used * 0.85);
 	}
+	if (botanical_tint > 0.01) {
+		vec2 from_wood = world_pos.xz - botanical_xz;
+		float near_wood = exp(-dot(from_wood, from_wood) * 0.35);
+		col = mix(col, tint_color.rgb * vec3(0.78, 0.48, 0.22), botanical_tint * near_wood * 0.45);
+	}
 	// #52 — water's own green-gold colour (valli jungle backlight).
 	if (column_own_color > 0.01) {
 		col = mix(col, column_tint_rgb, column_own_color * (0.25 + depth_used * 0.35)
@@ -836,6 +852,9 @@ void fragment() {
 	// #62 — protein film sheen on open surface.
 	if (protein_film > 0.01 && surface > 0.2) {
 		float film = protein_film * surface * (0.4 + 0.6 * fresnel);
+		vec2 from_gulp = world_pos.xz - film_break_xz;
+		float hole = film_break * exp(-dot(from_gulp, from_gulp) * 3.5);
+		film *= 1.0 - hole;
 		float iri = 0.5 + 0.5 * sin(world_pos.x * 3.0 + world_pos.z * 2.2 + TIME * 0.2);
 		col = mix(col, col * vec3(1.05, 1.02, 0.95) + vec3(0.08, 0.06, 0.04) * iri,
 			film * 0.35);

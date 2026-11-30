@@ -102,11 +102,11 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 ### 7.8 Chemistry you can see
 
 - [x] **0671 [P1 S] Clear after a water change.** For 60 s after a water change, lower `turbidity_haze` and raise sparkle so the tank visibly looks fresh, then ease back.
-- [ ] **0672 [P2 S] Tannin gradient.** `tannin_depth_ramp` makes tea colour stronger at depth; near botanicals add a local stronger tint.
-- [ ] **0673 [P2 S] Green water.** An algae bloom tints toward green with rising `bloom_haze`; fish become silhouettes at distance.
+- [x] **0672 [P2 S] Tannin gradient.** `tannin_depth_ramp` makes tea colour stronger at depth; near botanicals add a local stronger tint.
+- [x] **0673 [P2 S] Green water.** An algae bloom tints toward green with rising `bloom_haze`; fish become silhouettes at distance.
 - [ ] **0674 [P2 S] Bacterial bloom.** `bacterial_bloom` gives milky white haze; lights get soft halos.
-- [ ] **0675 [P2 S] Protein film.** `protein_film` shows an oily rainbow sheen on the surface in patches that break when a fish gulps.
-- [ ] **0676 [P2 S] Thermal seam.** `thermal_seam` shows a faint shimmering line at `thermal_seam_y` when the tank is stratified.
+- [x] **0675 [P2 S] Protein film.** `protein_film` shows an oily rainbow sheen on the surface in patches that break when a fish gulps.
+- [x] **0676 [P2 S] Thermal seam.** `thermal_seam` shows a faint shimmering line at `thermal_seam_y` when the tank is stratified.
 - [ ] **0677 [P3 S] Heater shimmer.** `heater_shimmer` rises as a narrow plume from `heater_world_pos`.
 - [ ] **0678 [P3 S] CO2 mist.** Fine bubbles from a diffuser drift with the flow as a pale haze.
 - [ ] **0679 [P3 S] Medication tint.** If a treatment exists in the sim, tint the water faintly blue or yellow while active.
@@ -128,8 +128,8 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 ### 7.10 Controls and QA
 
 - [ ] **0691 [P2 S] Water tab.** Group water preset, clarity, wave height and surface sparkle in one section of the light panel.
-- [ ] **0692 [P2 S] Clarity slider.** One slider scales `turbidity_haze`, `aerial_haze` and `depth_fog` together as a cosmetic bias on top of the sim.
-- [ ] **0693 [P2 S] Wave slider.** One slider for `wave_amplitude`; zero gives a mirror-flat surface.
+- [x] **0692 [P2 S] Clarity slider.** One slider scales `turbidity_haze`, `aerial_haze` and `depth_fog` together as a cosmetic bias on top of the sim.
+- [x] **0693 [P2 S] Wave slider.** One slider for `wave_amplitude`; zero gives a mirror-flat surface.
 - [ ] **0694 [P2 S] Uniform ledger.** New water uniforms are registered with `ShaderUniformLedger`.
 - [ ] **0695 [P2 S] Potato path.** Each new water feature is gated by `shader_perf_tier` so tier 2 cost does not rise.
 - [ ] **0696 [P2 S] Probe after change.** Run `dev/water_lighting_probe.gd` after the section and record numbers in the commit.

@@ -109,6 +109,8 @@ var integer_upscale: bool = false
 # BEAUTY_2000 #0002–#0003. "pixel" is the shipped look. Unknown ids load as pixel.
 var render_look: String = "pixel"
 var water_preset: String = ""
+var water_clarity_bias: float = 0.0
+var water_wave_scale: float = 1.0
 var render_look_params: Dictionary = {}
 # Pixel-look knobs that already existed on palette_quantize and had no setting
 # (BEAUTY_2000 #0501–#0505). Defaults match the shader so an untouched tank
@@ -3512,6 +3514,8 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "integer_upscale", integer_upscale)
 	cfg.set_value("render", "look", render_look)
 	cfg.set_value("water", "preset", water_preset)
+	cfg.set_value("water", "clarity_bias", water_clarity_bias)
+	cfg.set_value("water", "wave_scale", water_wave_scale)
 	cfg.set_value("render", "quantize_vibrance", quantize_vibrance)
 	cfg.set_value("render", "quantize_chroma_weight", quantize_chroma_weight)
 	cfg.set_value("render", "bank_soft_penalty", bank_soft_penalty)
@@ -3899,6 +3903,8 @@ func load_from_disk() -> void:
 	integer_upscale = cfg.get_value("render", "integer_upscale", integer_upscale)
 	render_look = _RenderLook.resolve_id(String(cfg.get_value("render", "look", render_look)))
 	water_preset = String(cfg.get_value("water", "preset", water_preset))
+	water_clarity_bias = float(cfg.get_value("water", "clarity_bias", water_clarity_bias))
+	water_wave_scale = float(cfg.get_value("water", "wave_scale", water_wave_scale))
 	quantize_vibrance = float(cfg.get_value("render", "quantize_vibrance", quantize_vibrance))
 	quantize_chroma_weight = float(cfg.get_value("render", "quantize_chroma_weight", quantize_chroma_weight))
 	bank_soft_penalty = float(cfg.get_value("render", "bank_soft_penalty", bank_soft_penalty))
@@ -4290,6 +4296,8 @@ func reset_to_defaults() -> void:
 	integer_upscale = false
 	render_look = "pixel"
 	water_preset = ""
+	water_clarity_bias = 0.0
+	water_wave_scale = 1.0
 	render_look_params = {}
 	quantize_vibrance = 0.5
 	quantize_chroma_weight = 5.0

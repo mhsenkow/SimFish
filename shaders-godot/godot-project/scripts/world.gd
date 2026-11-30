@@ -268,6 +268,7 @@ func _ready() -> void:
 	# Settings panel writes here and reloads the scene to apply.
 	var cfg := get_node_or_null("/root/TankConfig")
 	_cfg_node = cfg
+	MotionEvents.subscribe(&"gulp", _on_surface_gulp)
 	# Active substrate profile - normally driven by cfg.substrate_type, but
 	# certain presets (e.g. "reef") declare a substrate override that wins
 	# without writing back to the saved config. We resolve once here and
@@ -921,6 +922,8 @@ func _process(dt: float) -> void:
 		WorldAtmosphere.apply_water_shader(_water_material_ref, column, ln_w, ice)
 		WorldAtmosphere.apply_water_preset_bias(_water_material_ref, _cfg_node, column)
 		WorldAtmosphere.apply_tank_depth_bias(_water_material_ref, _cfg_node)
+		_apply_water_clarity()
+		_apply_water_fresh()
 		_tick_topdown_surface(sdt)
 		_apply_surface_dimples_to_water()
 		if _visuals != null and not _cached_water_column.is_empty():
@@ -1252,7 +1255,7 @@ func _process(dt: float) -> void:
 			var wave_amp: float = 0.022 + flow * 0.020
 			if String(sim.aeration_fixture) == "filter":
 				wave_amp += flow * 0.014
-			_water_material_ref.set_shader_parameter("wave_amplitude", wave_amp)
+			_water_material_ref.set_shader_parameter("wave_amplitude", wave_amp * _water_wave_user_scale())
 			var night := float(_cached_lighting.get("deep_night", 0.0))
 			var lights_on := bool(_cached_lighting.get("tank_lights_on", true))
 			_water_material_ref.set_shader_parameter("wave_speed",
@@ -1353,16 +1356,28 @@ func _tick_tank_fidelity(sdt: float) -> void:
 		_water_material_ref.set_shader_parameter("heater_world_pos", _heater_world_pos)
 		_water_material_ref.set_shader_parameter("heater_shimmer",
 			0.55 if _heater_glow != null else 0.0)
-		_water_material_ref.set_shader_parameter("thermal_seam", 0.35)
+		_water_material_ref.set_shader_parameter("thermal_seam",
+			0.42 if _heater_glow != null else 0.0)
 		_water_material_ref.set_shader_parameter("thermal_seam_y",
 			lerpf(SUBSTRATE_DEPTH, WATER_HEIGHT, 0.62))
 		_water_material_ref.set_shader_parameter("tannin_depth_ramp",
 			clampf(tannins * 1.2, 0.0, 1.0))
+		var botanical := Vector2(999.0, 999.0)
+		var botanical_amt := 0.0
+		if not _driftwood_voxels.is_empty() and is_instance_valid(_driftwood_voxels[0]):
+			var wood_pos: Vector3 = _driftwood_voxels[0].global_position
+			botanical = Vector2(wood_pos.x, wood_pos.z)
+			botanical_amt = clampf(tannins, 0.0, 1.0)
+		_water_material_ref.set_shader_parameter("botanical_xz", botanical)
+		_water_material_ref.set_shader_parameter("botanical_tint", botanical_amt)
+		if _film_break_t > 0.0:
+			_film_break_t = maxf(0.0, _film_break_t - 0.35)
+		_water_material_ref.set_shader_parameter("film_break", _film_break_t)
+		_water_material_ref.set_shader_parameter("film_break_xz", _film_break_xz)
 		_water_material_ref.set_shader_parameter("bed_attenuation", 0.42)
 		_water_material_ref.set_shader_parameter("protein_film",
 			clampf(0.25 - floater_coverage() * 0.2, 0.0, 0.4))
 		_water_material_ref.set_shader_parameter("turbidity_cone", 0.55)
-		_apply_water_fresh()
 		_water_material_ref.set_shader_parameter("underside_mirror", 0.32)
 		var preset_id: String = String(cfg.get("tank_preset")) if cfg != null else ""
 		if preset_id == "valli_jungle" or preset_id == "hex_jungle":
@@ -8871,6 +8886,8 @@ func flush_chemistry_visuals() -> void:
 		WorldAtmosphere.apply_water_shader(_water_material_ref, column, ln_w, ice)
 		WorldAtmosphere.apply_water_preset_bias(_water_material_ref, _cfg_node, column)
 		WorldAtmosphere.apply_tank_depth_bias(_water_material_ref, _cfg_node)
+		_apply_water_clarity()
+		_apply_water_fresh()
 
 
 func restore_ambient(d: Variant) -> void:
@@ -9200,6 +9217,34 @@ func _push_floor_bounce_tint() -> void:
 
 
 var _water_fresh_t: float = 0.0
+var _film_break_t: float = 0.0
+var _film_break_xz: Vector2 = Vector2(999.0, 999.0)
+
+
+func _on_surface_gulp(ev: Dictionary) -> void:
+	var p: Variant = ev.get("position", null)
+	if p is Vector3:
+		var at: Vector3 = p
+		_film_break_xz = Vector2(at.x, at.z)
+		_film_break_t = 1.0
+
+
+func _water_wave_user_scale() -> float:
+	if _cfg_node == null:
+		return 1.0
+	return clampf(float(_cfg_node.get("water_wave_scale")), 0.0, 2.0)
+
+
+func _apply_water_clarity() -> void:
+	if _water_material_ref == null or _cfg_node == null:
+		return
+	var bias := clampf(float(_cfg_node.get("water_clarity_bias")), -1.0, 1.0)
+	if absf(bias) < 0.001:
+		return
+	var haze_scale := clampf(1.0 + bias * 0.55, 0.15, 1.8)
+	for key in ["turbidity_haze", "aerial_haze", "depth_fog"]:
+		var cur: float = float(_water_material_ref.get_shader_parameter(key))
+		_water_material_ref.set_shader_parameter(key, clampf(cur * haze_scale, 0.0, 1.0))
 
 
 func note_water_change() -> void:
