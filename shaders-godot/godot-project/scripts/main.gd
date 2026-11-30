@@ -109,6 +109,8 @@ var _immersive_exit_btn: Button = null
 # Photo framing: the tank fills the screen. A small strip holds the clock,
 # the shutter, and a way out. That strip can hide too.
 var _photo_framing: bool = false
+var _photo_measure: bool = false
+var _photo_labels: bool = false
 var _photo_fstop: float = 5.6
 var _photo_focus_dist: float = -1.0
 var _photo_exposure: float = 0.0
@@ -2205,6 +2207,8 @@ func _photo_glyph_index(ch: String) -> float:
 	var code := ch.unicode_at(0)
 	if code >= 65 and code <= 90:
 		return float(code - 65)
+	if code >= 48 and code <= 57:
+		return float(26 + code - 48)
 	return -1.0
 
 
@@ -2282,6 +2286,126 @@ func _sync_photo_stamps() -> void:
 	_set_post_uniform(mat, &"title_len", float(count))
 	_set_post_uniform(mat, &"title_a", Vector4(glyphs[0], glyphs[1], glyphs[2], glyphs[3]))
 	_set_post_uniform(mat, &"title_b", Vector4(glyphs[4], glyphs[5], glyphs[6], glyphs[7]))
+	_sync_cyanotype_notes(look_id)
+
+
+func _pack_stamp_glyphs(text: String) -> PackedFloat32Array:
+	var glyphs := PackedFloat32Array()
+	glyphs.resize(8)
+	var count := 0
+	var upper := text.to_upper()
+	for i in upper.length():
+		if count >= 8:
+			break
+		var glyph := _photo_glyph_index(upper.substr(i, 1))
+		if glyph < 0.0:
+			continue
+		glyphs[count] = glyph
+		count += 1
+	for i in range(count, 8):
+		glyphs[i] = -1.0
+	glyphs.resize(9)
+	glyphs[8] = float(count)
+	return glyphs
+
+
+func _tank_litre_text() -> String:
+	var cfg := _cfg()
+	if cfg == null:
+		return "0L"
+	var preset := String(cfg.get("vessel_preset"))
+	if preset != "" and preset != "custom":
+		var printed := TankSpec.volume_label(preset)
+		var last := ""
+		var run := ""
+		for i in printed.length():
+			var ch := printed.substr(i, 1)
+			if ch >= "0" and ch <= "9":
+				run += ch
+			elif not run.is_empty():
+				last = run
+				run = ""
+		if not run.is_empty():
+			last = run
+		if not last.is_empty():
+			return last + "L"
+	var litres := TankSpec.volume_litres(
+		String(cfg.get("tank_shape")),
+		float(cfg.get("tank_half_w")),
+		float(cfg.get("tank_half_d")),
+		float(cfg.get("tank_height")),
+		float(cfg.get("water_surface_fraction")))
+	return "%dL" % int(round(litres))
+
+
+func _photo_specimens() -> Array:
+	var found: Array = []
+	if _sim == null or camera == null or sub_viewport == null:
+		return found
+	var fish_arr: Variant = _sim.get("fish")
+	if not (fish_arr is Array):
+		return found
+	var ranked: Array = []
+	for fish in (fish_arr as Array):
+		if not is_instance_valid(fish) or not (fish is Node3D):
+			continue
+		ranked.append({
+			"node": fish,
+			"size": float(fish.get("adult_voxel_scale")),
+		})
+	ranked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["size"]) > float(b["size"]))
+	var vp := Vector2(sub_viewport.size)
+	if vp.x < 1.0 or vp.y < 1.0:
+		return found
+	for row in ranked:
+		if found.size() >= 3:
+			break
+		var fish: Node3D = row["node"]
+		var px: Vector2 = camera.unproject_position(fish.global_position)
+		var uv := px / vp
+		if uv.x < -0.05 or uv.y < -0.05 or uv.x > 1.05 or uv.y > 1.05:
+			continue
+		var species := String(fish.get("species")).to_upper()
+		var letters := ""
+		for i in species.length():
+			var ch := species.substr(i, 1)
+			if _photo_glyph_index(ch) >= 0.0 and _photo_glyph_index(ch) < 26.0:
+				letters += ch
+			if letters.length() >= 8:
+				break
+		if letters.is_empty():
+			continue
+		found.append({"uv": uv, "text": letters})
+	return found
+
+
+func _sync_cyanotype_notes(look_id: String) -> void:
+	var look_mat: ShaderMaterial = _look_materials.get(look_id) as ShaderMaterial
+	if look_mat == null:
+		return
+	var show := _photo_framing and look_id == "cyanotype"
+	var stamp_res := Vector2(1280.0, 720.0)
+	if is_instance_valid(_post_viewport):
+		stamp_res = Vector2(_post_viewport.size)
+	_set_post_uniform(look_mat, &"stamp_resolution", stamp_res)
+	var litres := _pack_stamp_glyphs(_tank_litre_text() if show and _photo_measure else "")
+	_set_post_uniform(look_mat, &"stamp_measure", 1.0 if show and _photo_measure else 0.0)
+	_set_post_uniform(look_mat, &"measure_len", litres[8])
+	_set_post_uniform(look_mat, &"measure_a", Vector4(litres[0], litres[1], litres[2], litres[3]))
+	_set_post_uniform(look_mat, &"measure_b", Vector4(litres[4], litres[5], litres[6], litres[7]))
+	var specimens: Array = _photo_specimens() if show and _photo_labels else []
+	_set_post_uniform(look_mat, &"stamp_labels", 1.0 if show and _photo_labels else 0.0)
+	for n in 3:
+		var uv := Vector2(-1.0, -1.0)
+		var packed := _pack_stamp_glyphs("")
+		if n < specimens.size():
+			uv = specimens[n]["uv"]
+			packed = _pack_stamp_glyphs(String(specimens[n]["text"]))
+		_set_post_uniform(look_mat, StringName("spec_pos%d" % n), uv)
+		_set_post_uniform(look_mat, StringName("spec_len%d" % n), packed[8])
+		_set_post_uniform(look_mat, StringName("spec%d_a" % n), Vector4(packed[0], packed[1], packed[2], packed[3]))
+		_set_post_uniform(look_mat, StringName("spec%d_b" % n), Vector4(packed[4], packed[5], packed[6], packed[7]))
 
 
 func _advance_look_time() -> void:
@@ -2959,6 +3083,12 @@ func _process(dt: float) -> void:
 		_photo_step_frames -= 1
 		if _photo_step_frames <= 0 and _photo_paused:
 			_sim.time_scale = 0.0
+	if _photo_framing and _photo_labels:
+		var cfg_notes := _cfg()
+		var look_now := "pixel"
+		if cfg_notes != null:
+			look_now = _RenderLook.resolve_id(String(cfg_notes.get("render_look")))
+		_sync_cyanotype_notes(look_now)
 	_tick_shelf_thumbnail(dt)
 	ShaderUniformLedger.tick(dt)
 	_aquascape.tick_paint_cooldown(dt)
@@ -14859,6 +14989,20 @@ func _ensure_photo_strip() -> void:
 	pause_btn.text = "Pause"
 	pause_btn.toggled.connect(_photo_set_paused)
 	tool_row.add_child(pause_btn)
+	var measure_btn := CheckBox.new()
+	measure_btn.text = "Measure"
+	measure_btn.tooltip_text = tr("On the cyanotype look, draw the tank's size in litres")
+	measure_btn.toggled.connect(func(on: bool) -> void:
+		_photo_measure = on
+		_sync_photo_stamps())
+	tool_row.add_child(measure_btn)
+	var label_btn := CheckBox.new()
+	label_btn.text = "Labels"
+	label_btn.tooltip_text = tr("On the cyanotype look, name the three largest fish")
+	label_btn.toggled.connect(func(on: bool) -> void:
+		_photo_labels = on
+		_sync_photo_stamps())
+	tool_row.add_child(label_btn)
 	var step_btn := PanelTheme.make_secondary_button("Step")
 	step_btn.tooltip_text = tr("Advance the tank one moment")
 	step_btn.pressed.connect(_photo_step_frame)

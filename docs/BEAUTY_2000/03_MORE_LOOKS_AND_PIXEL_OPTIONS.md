@@ -93,9 +93,9 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 - [x] **0463 [P2 S] Fish as negatives.** Fauna pixels invert against the blue so fish are pale with dark eyes.
 - [x] **0464 [P2 S] Uneven coating.** Brush-stroke edges and darker pooling at the sheet border in the finish pass.
 - [x] **0465 [P2 S] Water stains.** The pigment field shows as pale tide marks.
-- [ ] **0466 [P3 S] Measurement overlay.** Photo mode option: thin white dimension lines with the tank's size in litres from the vessel preset.
+- [x] **0466 [P3 S] Measurement overlay.** Photo mode option: thin white dimension lines with the tank's size in litres from the vessel preset.
 - [x] **0467 [P3 S] Toning.** `tone` param: classic blue, tea-toned brown, or green.
-- [ ] **0468 [P3 S] Specimen labels.** Photo mode option: species names in small serif capitals beside the three largest fish.
+- [x] **0468 [P3 S] Specimen labels.** Photo mode option: species names in small serif capitals beside the three largest fish.
 - [x] **0469 [P3 S] Night.** Darker coating, stars of unexposed specks.
 - [ ] **0470 [P3 S] Style rule and baseline.**
 

@@ -5,6 +5,7 @@ render_mode unshaded;
 
 #include "res://shaders/look_common.gdshaderinc"
 #include "res://shaders/region_classify.gdshaderinc"
+#include "res://shaders/look_stamp.gdshaderinc"
 
 uniform vec2 internal_resolution = vec2(512.0, 288.0);
 uniform vec3 palette_tint = vec3(1.0);
@@ -67,5 +68,7 @@ void fragment() {
 	float speck = step(0.93, value_noise(FRAGCOORD.xy * 0.7));
 	blue = mix(blue, sheet, speck * night);
 
-	COLOR = vec4(apply_cvd(mix(src, blue, strength)), 1.0);
+	vec3 painted = apply_cvd(mix(src, blue, strength));
+	painted = measure_marks(painted, UV, stamp_resolution);
+	COLOR = vec4(painted, 1.0);
 }
