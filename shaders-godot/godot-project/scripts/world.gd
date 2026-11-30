@@ -1257,6 +1257,10 @@ func _process(dt: float) -> void:
 			var lights_on := bool(_cached_lighting.get("tank_lights_on", true))
 			_water_material_ref.set_shader_parameter("wave_speed",
 				WorldAtmosphere.surface_wave_speed(lights_on, night))
+			var view_radius := 15.5
+			if _cfg_node != null:
+				view_radius = float(_cfg_node.get("camera_radius"))
+			_water_material_ref.set_shader_parameter("camera_radius", view_radius)
 			var glint_w: float = maxf(TANK_HALF_W * 1.35, 4.0)
 			var glint_x := 0.0
 			var cam := _find_tank_camera()

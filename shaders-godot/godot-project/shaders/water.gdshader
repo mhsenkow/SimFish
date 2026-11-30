@@ -81,6 +81,7 @@ uniform float palette_value : hint_range(0.7, 1.3) = 1.0;
 uniform float depth_absorption : hint_range(0.0, 1.0) = 0.4;
 // Shader depth haze for Metal/macOS where volumetric fog is off (#11, #20).
 uniform float aerial_haze : hint_range(0.0, 1.0) = 0.0;
+uniform float camera_radius = 15.5;
 uniform float surface_reflection : hint_range(0.0, 1.0) = 0.24;
 uniform float underside_mirror : hint_range(0.0, 1.0) = 0.24;
 uniform vec3 room_sky_color : source_color = vec3(0.55, 0.48, 0.42);
@@ -339,7 +340,8 @@ void vertex() {
 		float wake_amp = 1.0 + pond_wake_activity * 0.55;
 		surface_lift = (wave_amplitude * (w1 * 0.52 + w2 * 0.33)
 			+ wave2_amplitude * w3
-			+ pond_wind * wave_amplitude * 0.35 * wind_w) * calm_waves * wake_amp;
+			+ pond_wind * wave_amplitude * 0.35 * wind_w
+				* clamp(0.35 + 0.65 * sin(wp.x * 0.16 + TIME * 0.07) * cos(wp.z * 0.13 - TIME * 0.05), 0.0, 1.0)) * calm_waves * wake_amp;
 		vec2 fdir = su.xz;
 		float flen = length(fdir);
 		vec2 faxis = vec2(0.83, 0.56);
@@ -373,6 +375,8 @@ void vertex() {
 			vec2 d = wp.xz - pt.xz;
 			float r2 = dot(d, d);
 			surface_lift -= pt.w * exp(-r2 * 7.5) * pt.z * 0.14;
+			float ring = sin(length(d) * 8.0 - TIME * wave_speed * 2.2) * exp(-r2 * 1.6);
+			surface_lift += pt.w * ring * pt.z * 0.045;
 		}
 		surface_lift *= 1.0 + agitation;
 		VERTEX.y += surface_lift;
@@ -597,7 +601,8 @@ void fragment() {
 		col = mix(col, shallow_color.rgb * 1.08,
 			surface * pond_calm * 0.22 * pond_health_gloss);
 		col = mix(col, pond_color_spill,
-			surface * pond_color_spill_gain * 0.32 * pond_health_gloss);
+			surface * min(pond_color_spill_gain, 0.35) * 0.22 * pond_health_gloss);
+		col = mix(col, shallow_color.rgb, surface * (1.0 - fresnel) * 0.2);
 	}
 	// Underside: total internal reflection (#17), from the camera's real
 	// position rather than a view-space guess.
@@ -619,6 +624,8 @@ void fragment() {
 		vec3 body = mix(shallow_color.rgb, vec3(0.92, 0.92, 0.94), 0.62);
 		vec3 sheet = body * mix(vec3(1.0), lamp, 0.72) * under_glow * 1.12;
 		sheet *= 1.0 + dot(rgrad, vec2(0.55, 0.84)) * 0.55 + ceil_web * 0.10;
+		float ripple_line = smoothstep(0.015, 0.11, length(rgrad));
+		sheet += vec3(0.88, 0.94, 1.0) * ripple_line * 0.18;
 		// A lamp glowing behind the plants lights its own patch of ceiling.
 		if (iaq_backlight.w > 0.001) {
 			vec3 bd = world_pos - iaq_backlight.xyz;
@@ -643,7 +650,7 @@ void fragment() {
 				// its silhouettes but sits inside the sheet's glow.
 				vec3 copy_c = scene * mix(vec3(0.92, 0.98, 1.0), lamp, 0.25) * 1.05
 					+ sheet * 0.06;
-				refl = mix(sheet, copy_c, under_reflect * inb * tir);
+				refl = mix(sheet, copy_c, min(under_reflect, 0.25) * inb * tir);
 			}
 		}
 		// Film and trapped bubbles, clustered where the surface is still.
@@ -666,6 +673,7 @@ void fragment() {
 		// Inside Snell's window: the lamp itself, luminous but not a white sheet.
 		// HOLISTIC #047 — keep surface light while revealing leaf gaps/overlap.
 		vec3 window_c = mix(room_sky_color, lamp, 0.50) * 1.16;
+		window_c *= 1.0 + (1.0 - tir) * 0.22;
 		vec3 under_col = mix(window_c, refl, tir);
 		// A floater's canopy sits just ABOVE the cap, so from below the cap
 		// is the nearer surface and an opaque mirror would paint over every
@@ -678,7 +686,8 @@ void fragment() {
 
 	float meniscus = surface * (0.65 + 0.35 * sin(world_pos.x * 2.4 + world_pos.z * 2.1 + TIME * 0.35));
 	// 1px-class meniscus band — style guide §1; was a soft 0.25wu gradient (#45).
-	float near_surface = 1.0 - smoothstep(0.0, 0.07, abs(world_pos.y - water_surface_y));
+	float band = 0.07 * clamp(camera_radius / 15.5, 0.65, 2.2);
+	float near_surface = 1.0 - smoothstep(0.0, band, abs(world_pos.y - water_surface_y));
 	float vertical = 1.0 - abs(n.y);
 
 	// Meniscus bright ring — day side brighter than the water below (#46).

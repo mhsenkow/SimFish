@@ -55,4 +55,6 @@ func _init() -> void:
 	suite.approx(WorldAtmosphere.surface_wave_speed(false, 0.8), 0.595, "lights-off night slows the waves by 30 percent")
 	suite.check(water_src.contains("outflow_gain") and water_src.contains("w_flow"),
 		"the surface has a flow train and a local outflow")
+	suite.check(water_src.contains("min(under_reflect, 0.25)") and water_src.contains("camera_radius"),
+		"the underside reflection is capped and the surface band follows the camera")
 	quit(suite.finish())

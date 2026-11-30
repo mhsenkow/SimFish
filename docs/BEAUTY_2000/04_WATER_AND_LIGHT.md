@@ -37,7 +37,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 ### 7.3 The surface seen from the side
 
 - [x] **0621 [P1 S] Meniscus line.** A bright 1-px line where the water meets the front glass, with a darker line just below. Check it survives the pixel quantize at 512×288.
-- [ ] **0622 [P2 S] Surface band thickness.** The visible underside band of the surface is at least 2 internal px at the default camera; scale with `camera_radius`.
+- [x] **0622 [P2 S] Surface band thickness.** The visible underside band of the surface is at least 2 internal px at the default camera; scale with `camera_radius`.
 - [x] **0623 [P2 S] Wave trains.** `wave_amplitude` and `wave2_amplitude` run at different directions; add a third low-amplitude train driven by flow speed at the surface (`iaq_flow_at`).
 - [x] **0624 [P2 S] Outflow agitation.** The surface lifts and roughens locally above the filter outflow position, not uniformly.
 - [x] **0625 [P2 S] Calm at night.** Lower `wave_speed` by 30% at night when the fixture is off.
@@ -49,12 +49,12 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 
 ### 7.4 The surface seen from above
 
-- [ ] **0631 [P1 S] Pond palette.** In the top-down and pond views, the surface takes `room_sky_color` at grazing angles and the water colour looking straight down.
-- [ ] **0632 [P2 S] Ripple interference.** `pond_dimple_points[12]` produce rings; make overlapping rings add and cancel so crossing ripples form moiré.
-- [ ] **0633 [P2 S] Wind ruffles.** `pond_wind` adds patches of fine ripple that drift across the surface.
+- [x] **0631 [P1 S] Pond palette.** In the top-down and pond views, the surface takes `room_sky_color` at grazing angles and the water colour looking straight down.
+- [x] **0632 [P2 S] Ripple interference.** `pond_dimple_points[12]` produce rings; make overlapping rings add and cancel so crossing ripples form moiré.
+- [x] **0633 [P2 S] Wind ruffles.** `pond_wind` adds patches of fine ripple that drift across the surface.
 - [ ] **0634 [P2 S] Fish under the surface.** Fish near the surface in top-down view get a soft dark halo and a slight colour shift toward the water colour.
 - [ ] **0635 [P2 S] Lily shadow.** Floating leaves cast a soft shadow on the bed in top-down view, offset by light yaw.
-- [ ] **0636 [P2 S] Colour spill.** `pond_color_spill` tints water around bright fish; cap it so a school of neon tetras does not turn the pond blue.
+- [x] **0636 [P2 S] Colour spill.** `pond_color_spill` tints water around bright fish; cap it so a school of neon tetras does not turn the pond blue.
 - [ ] **0637 [P3 S] Surface gloss by health.** `pond_health_gloss` ties gloss to tank health; verify a healthy tank visibly gleams.
 - [ ] **0638 [P3 S] Rain rings.** Under `window_weather` rain with an open top, spawn dimple points at random.
 - [ ] **0639 [P3 S] Feeding rings.** Food hitting the surface spawns a ring per pellet in top-down view.
@@ -62,10 +62,10 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 
 ### 7.5 The surface seen from below
 
-- [ ] **0641 [P1 S] Bright window overhead.** Looking up, a bright circle of sky (`tir_strength` controls the edge) with the mirrored tank outside it.
-- [ ] **0642 [P2 S] Mirror of the scape.** `underside_mirror` and `under_reflect` show a faint reflection of plants at low camera pitch; cap it at 25% so it never confuses the scene.
+- [x] **0641 [P1 S] Bright window overhead.** Looking up, a bright circle of sky (`tir_strength` controls the edge) with the mirrored tank outside it.
+- [x] **0642 [P2 S] Mirror of the scape.** `underside_mirror` and `under_reflect` show a faint reflection of plants at low camera pitch; cap it at 25% so it never confuses the scene.
 - [ ] **0643 [P2 S] Under-glow.** `under_glow` brightens the underside near the fixture; shape it as an ellipse aligned with the fixture.
-- [ ] **0644 [P2 S] Ripple underside.** Surface ripples appear as moving bright lines on the underside.
+- [x] **0644 [P2 S] Ripple underside.** Surface ripples appear as moving bright lines on the underside.
 - [ ] **0645 [P2 S] Floaters from below.** Floating plants show as dark discs with bright rims; `floater_roots.gdshader` roots catch backlight.
 - [ ] **0646 [P3 S] Bubble arrival.** Bubbles reaching the surface from below flatten into a lens for 0.2 s before popping.
 - [ ] **0647 [P3 S] Food from below.** Floating food is a set of dark dots with a bright meniscus ring.
