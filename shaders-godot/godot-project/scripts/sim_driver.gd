@@ -5954,8 +5954,11 @@ func _note_first_birth(fry: Node) -> void:
 	if host != null and host.has_method("spawn_moment_ring"):
 		host.spawn_moment_ring(fry.global_position)
 	var main: Node = host.get_parent() if host != null else null
-	if main != null and bool(cfg.get("moments_camera")) and main.has_method("follow_creature"):
-		main.follow_creature(fry)
+	if main != null and bool(cfg.get("moments_camera")):
+		if AccessibilityRuntime.reduced_motion_enabled() and main.has_method("fade_moment"):
+			main.fade_moment()
+		elif main.has_method("follow_creature"):
+			main.follow_creature(fry)
 
 
 func note_first_flower(plant: Node) -> void:
@@ -5970,8 +5973,11 @@ func note_first_flower(plant: Node) -> void:
 	if host != null and host.has_method("spawn_moment_ring"):
 		host.spawn_moment_ring(plant.global_position)
 	var main: Node = host.get_parent() if host != null else null
-	if main != null and bool(cfg.get("moments_camera")) and main.has_method("follow_creature"):
-		main.follow_creature(plant)
+	if main != null and bool(cfg.get("moments_camera")):
+		if AccessibilityRuntime.reduced_motion_enabled() and main.has_method("fade_moment"):
+			main.fade_moment()
+		elif main.has_method("follow_creature"):
+			main.follow_creature(plant)
 
 
 func _note_calendar_moments() -> void:

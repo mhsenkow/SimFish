@@ -1854,8 +1854,23 @@ func play_event_plink(intensity: float = 0.5, is_event: bool = false) -> void:
 		play_bell_pluck(freq, 0.028 + intensity * 0.022, 0.62)
 
 
+var _sfx_window_ms: int = 0
+var _sfx_count: int = 0
+
+
+func _event_budget() -> bool:
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms - _sfx_window_ms >= 1000:
+		_sfx_window_ms = now_ms
+		_sfx_count = 0
+	if _sfx_count >= 8:
+		return false
+	_sfx_count += 1
+	return true
+
+
 func play_aquarium_event(event_name: String, intensity: float = -1.0, species: String = "") -> void:
-	if not _events_enabled():
+	if not _events_enabled() or not _event_budget():
 		return
 	_react_to_event(event_name, species)
 	match event_name:
@@ -3697,7 +3712,7 @@ func play_feeding_event() -> void:
 # `cause` ∈ "starvation" | "hypoxia" | "age" | "predation" | ""
 func play_aquarium_event_extended(event_name: String, species: String = "",
 		intensity: float = -1.0, age01: float = -1.0, cause: String = "") -> void:
-	if not _events_enabled():
+	if not _events_enabled() or not _event_budget():
 		return
 	if event_name == "death":
 		# Age-coded death — young = higher minor7; old = tonic resolved.

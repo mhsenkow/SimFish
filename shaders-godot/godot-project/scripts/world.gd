@@ -6966,6 +6966,13 @@ func _spawn_plant(spec: Dictionary, pos: Vector3, initial_height: int) -> void:
 	var p := Plant.new()
 	plants_root.add_child(p)
 	p.global_position = pos
+	if bool(spec.get("player_placed")) and not AccessibilityRuntime.reduced_motion_enabled():
+		var rest_y: float = p.position.y
+		p.position.y = rest_y + 0.18
+		var sink := p.create_tween()
+		sink.tween_property(p, "position:y", rest_y, 0.28)
+		sink.parallel().tween_property(p, "rotation:z", 0.0, 0.28)
+		p.rotation.z = 0.08
 	p.ramp_override = spec["ramp"]
 	p.water_surface_y = WATER_HEIGHT
 	p.generation = 0

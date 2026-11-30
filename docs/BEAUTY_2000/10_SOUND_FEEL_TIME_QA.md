@@ -77,11 +77,11 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1852 [P1 S] Feeding gesture.** `_drop_food_at_cursor`: hold to sprinkle; food follows the cursor path.
 - [x] **1853 [P2 S] Care feedback.** `_play_care_feedback`: each care action has a small visual and sound confirmation.
 - [x] **1854 [P2 S] Haptics.** `_haptic` patterns: light tick for tap, soft double for feeding, none for hover.
-- [ ] **1855 [P2 S] Drag weight.** Dragged hardscape lags slightly and settles with a small dust puff.
+- [x] **1855 [P2 S] Drag weight.** Dragged hardscape lags slightly and settles with a small dust puff.
 - [ ] **1856 [P2 S] Plant placing.** A planted stem sinks in with a tiny wobble.
 - [x] **1857 [P2 S] Wipe.** Wiping glass follows the cursor with a squeak at low volume.
 - [ ] **1858 [P3 S] Light dragging.** Moving the light shows the beam update live with no lag.
-- [ ] **1859 [P3 S] Undo feel.** Undo reverses with the same animation backwards.
+- [x] **1859 [P3 S] Undo feel.** Undo reverses with the same animation backwards.
 - [x] **1860 [P3 S] Gamepad rumble.** Mirrors haptics.
 
 ### 19.7 Stirring the water
@@ -127,11 +127,11 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 - [ ] **1891 [P2 S] Level probe.** `dev/audio_probe.tscn` per bus after the section; UI bus peaks under music.
 - [ ] **1892 [P2 S] No clipping.** Master never exceeds −1 dBFS in `-- fullbed`.
-- [ ] **1893 [P2 S] Rate limits.** No event sound more than 8 times a second.
+- [x] **1893 [P2 S] Rate limits.** No event sound more than 8 times a second.
 - [ ] **1894 [P2 S] Thread safety.** New sounds follow the snapshot pattern (`_refresh_thread_cfg_snapshot`).
 - [ ] **1895 [P2 S] Settings.** All new audio toggles in `sound_panel` and saved.
 - [ ] **1896 [P3 S] Web export.** Sounds degrade gracefully where audio threads differ.
-- [ ] **1897 [P3 S] Reduced motion.** Moment camera moves become fades.
+- [x] **1897 [P3 S] Reduced motion.** Moment camera moves become fades.
 - [ ] **1898 [P3 S] Photosensitivity.** No moment flashes.
 - [ ] **1899 [P3 S] Localization.** New strings.
 - [ ] **1900 [P3 S] Play session.** A 20-minute play session checklist noted in the commit.

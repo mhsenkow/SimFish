@@ -102,6 +102,7 @@ var _paused_sim_for_aquascape: bool = false
 var _wood_drag: Node3D
 var _wood_drag_y_offset: float = 0.0
 var _wood_drag_last_hit: Vector3 = INVALID_HIT
+var _drag_lag: Vector3 = Vector3.ZERO
 var _drag_cluster: Array[Node3D] = []
 var _paint_cooldown: float = 0.0
 var _mesh_rebuild_cooldown: float = 0.0
@@ -378,6 +379,16 @@ func begin_drag(pos: Vector2) -> bool:
 
 
 func end_drag() -> void:
+	var dragged: Node3D = _wood_drag
+	var lag: Vector3 = _drag_lag
+	_drag_lag = Vector3.ZERO
+	if dragged != null and is_instance_valid(dragged) and lag.length_squared() > 0.0004:
+		var dest: Vector3 = dragged.global_position + lag
+		var tw := dragged.create_tween()
+		tw.tween_property(dragged, "global_position", dest, 0.16)
+		tw.tween_callback(func() -> void:
+			if _world != null and _world.has_method("spawn_substrate_dust") and is_instance_valid(dragged):
+				_world.spawn_substrate_dust(dragged.global_position))
 	_wood_drag = null
 	_drag_cluster.clear()
 	_wood_drag_last_hit = INVALID_HIT
@@ -654,14 +665,17 @@ func drag_hardscape(mouse_pos: Vector2) -> void:
 			dxz.z = 0.0
 		else:
 			dxz.x = 0.0
+	_drag_lag += dxz
+	var step: Vector3 = _drag_lag * 0.55
+	_drag_lag -= step
 	if has_single:
-		var np: Vector3 = _wood_drag.global_position + dxz
+		var np: Vector3 = _wood_drag.global_position + step
 		np.y = column_top_y(np.x, np.z, _wood_drag) + _wood_drag_y_offset
 		_wood_drag.global_position = np
 	else:
 		for v in _drag_cluster:
 			if is_instance_valid(v):
-				v.global_position += dxz
+				v.global_position += step
 
 
 func place(mouse_pos: Vector2) -> void:
@@ -755,7 +769,13 @@ func _apply_undo_record(rec: Dictionary, _is_undo: bool) -> void:
 			var node: Node = rec.get("node") as Node
 			if is_instance_valid(node):
 				_placed.erase(node)
-				node.queue_free()
+				if node is Node3D and not AccessibilityRuntime.reduced_motion_enabled():
+					var piece: Node3D = node as Node3D
+					var tw := piece.create_tween()
+					tw.tween_property(piece, "scale", piece.scale * 0.15, 0.2)
+					tw.tween_callback(piece.queue_free)
+				else:
+					node.queue_free()
 		"plant_trim":
 			var plant: Plant = rec.get("plant") as Plant
 			var snap: Dictionary = rec.get("snapshot", {})

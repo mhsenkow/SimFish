@@ -2064,6 +2064,14 @@ func _mark_keeper_moment() -> void:
 		_day_clock.add_keeper_mark(float(_sim.day_phase))
 
 
+func fade_moment() -> void:
+	if display == null:
+		return
+	display.modulate.a = 0.86
+	var tw := create_tween()
+	tw.tween_property(display, "modulate:a", 1.0, 0.4)
+
+
 func _remember_moment_before() -> void:
 	var cfg := _cfg()
 	if cfg == null or _sim == null:
