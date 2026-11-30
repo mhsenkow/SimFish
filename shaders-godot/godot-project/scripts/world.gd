@@ -1044,6 +1044,7 @@ func _process(dt: float) -> void:
 		if _vessel_style() == 6.0:
 			var lid_reflect: float = float(_water_material_ref.get_shader_parameter("surface_reflection"))
 			_water_material_ref.set_shader_parameter("surface_reflection", lid_reflect * 0.45)
+		_note_surface_food()
 		_note_surface_flow()
 		if _cfg_node != null:
 			var band_n: int = int(_cfg_node.get("depth_fog_band_count"))
@@ -10438,6 +10439,33 @@ func spawn_tail_wake(pos: Vector3, back: Vector3) -> void:
 			"life": 0.28 + 0.1 * float(i),
 			"kind": "wake",
 		})
+
+
+func outflow_point() -> Vector3:
+	var outlet_v: Variant = _flow_equipment.get("outlet", null)
+	if outlet_v is Vector3:
+		return outlet_v
+	return Vector3(999.0, 999.0, 999.0)
+
+
+func _note_surface_food() -> void:
+	if _water_material_ref == null or sim == null:
+		return
+	var crumbs: Array[Vector4] = []
+	crumbs.resize(6)
+	for i in 6:
+		crumbs[i] = Vector4.ZERO
+	var n: int = 0
+	for bit in sim.waste:
+		if n >= 6 or bit == null:
+			break
+		if int(bit.get("kind")) != 3:
+			continue
+		if absf(bit.position.y - WATER_HEIGHT) > 0.45:
+			continue
+		crumbs[n] = Vector4(bit.position.x, bit.position.z, 0.12, 1.0)
+		n += 1
+	_water_material_ref.set_shader_parameter("surface_food", crumbs)
 
 
 func _note_surface_flow() -> void:

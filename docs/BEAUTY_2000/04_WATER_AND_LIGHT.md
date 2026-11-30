@@ -68,7 +68,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0644 [P2 S] Ripple underside.** Surface ripples appear as moving bright lines on the underside.
 - [x] **0645 [P2 S] Floaters from below.** Floating plants show as dark discs with bright rims; `floater_roots.gdshader` roots catch backlight.
 - [x] **0646 [P3 S] Bubble arrival.** Bubbles reaching the surface from below flatten into a lens for 0.2 s before popping.
-- [ ] **0647 [P3 S] Food from below.** Floating food is a set of dark dots with a bright meniscus ring.
+- [x] **0647 [P3 S] Food from below.** Floating food is a set of dark dots with a bright meniscus ring.
 - [x] **0648 [P3 S] Low-angle camera preset.** Add a `low` camera preset that looks up from near the substrate.
 - [x] **0649 [P3 S] Surface film from below.** `surface_film` shows as a dull patchy layer blocking part of the bright window.
 - [x] **0650 [P3 S] Night underside.** At night the underside reflects the tank's own glow only.
@@ -83,7 +83,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [ ] **0656 [P2 S] Eddy behind hardscape.** Add a slow-rotating mote cluster in the lee of large stones using `turbulence_at`.
 - [ ] **0657 [P3 S] Flow overlay.** A toggle in the workspace inspector draws arrows from `TankFlowField.sample()` for aquascapers.
 - [x] **0658 [P3 S] Current ribbons tuning.** `CurrentRibbons` length and alpha scale with flow speed; hide below a threshold.
-- [ ] **0659 [P3 S] Fish in the jet.** Fish holding station in the outflow flutter their fins faster (visual only).
+- [x] **0659 [P3 S] Fish in the jet.** Fish holding station in the outflow flutter their fins faster (visual only).
 - [x] **0660 [P3 S] Sound of flow.** `play_flow_sfx` level follows mean surface agitation.
 
 ### 7.7 Wakes, ripples, splashes

@@ -8616,8 +8616,24 @@ func _advance_motor_phase(dt: float, target_spd: float = -1.0, flow: Vector3 = V
 	_last_motor_rate = rate
 
 
+func _jet_flutter() -> float:
+	var host: Node = _world_node()
+	if host == null or not host.has_method("outflow_point"):
+		return 1.0
+	var outlet: Vector3 = host.call("outflow_point")
+	if outlet.x > 100.0:
+		return 1.0
+	var dx: float = global_position.x - outlet.x
+	var dz: float = global_position.z - outlet.z
+	if dx * dx + dz * dz > 1.6:
+		return 1.0
+	if speed > max_speed * 0.55:
+		return 1.0
+	return 1.7
+
+
 func _beat_rate_mult(target_spd: float, flow: Vector3) -> float:
-	var mult: float = _beat_mood_mult
+	var mult: float = _beat_mood_mult * _jet_flutter()
 	if _courtship_flare:
 		mult *= 1.0 + _courtship_intensity * 0.5
 	if target_spd >= 0.0:

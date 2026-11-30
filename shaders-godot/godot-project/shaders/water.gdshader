@@ -98,6 +98,7 @@ uniform vec3 pond_color_spill : source_color = vec3(0.0);
 uniform float pond_color_spill_gain : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 pond_dimple_points[12];
 uniform vec4 surface_fish[8];
+uniform vec4 surface_food[6];
 // Specular glint band — tracks fixture position along tank width (#52).
 uniform float fixture_glint_center : hint_range(-24.0, 24.0) = 0.0;
 uniform float fixture_glint_width : hint_range(0.5, 16.0) = 7.0;
@@ -741,6 +742,17 @@ void fragment() {
 				under_col = mix(under_col, under_col * vec3(0.22, 0.28, 0.2), disc);
 				under_col += vec3(0.75, 0.9, 0.62) * rim;
 			}
+		}
+		for (int food_i = 0; food_i < 6; food_i++) {
+			vec4 crumb = surface_food[food_i];
+			if (crumb.w < 0.5) {
+				continue;
+			}
+			float crumb_d = length(world_pos.xz - crumb.xy);
+			float crumb_dot = 1.0 - smoothstep(0.02, 0.055, crumb_d);
+			float crumb_ring = smoothstep(0.045, 0.07, crumb_d) * (1.0 - smoothstep(0.07, 0.11, crumb_d));
+			under_col = mix(under_col, under_col * vec3(0.18, 0.2, 0.16), crumb_dot);
+			under_col += vec3(0.92, 0.96, 0.88) * crumb_ring;
 		}
 		// A floater's canopy sits just ABOVE the cap, so from below the cap
 		// is the nearer surface and an opaque mirror would paint over every
