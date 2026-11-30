@@ -360,11 +360,11 @@ func _grow_marimo() -> void:
 	var px: float = cos(theta) * r_ring * R
 	var pz: float = sin(theta) * r_ring * R
 	var py: float = y * R + R * 0.95  # lift the ball so it sits on the substrate
-	var ramp: Array = ramp_override if ramp_override.size() == 6 else PLANT_RAMP
-	# Tight band of greens — marimo are a single uniform mossy green
-	# without the brighter tip color. Pick from the middle of the ramp.
-	var col: Color = ramp[clampi(2 + (idx % 3), 0, ramp.size() - 1)]
-	var vsize := Vector3(VOXEL_SIZE * 0.34, VOXEL_SIZE * 0.34, VOXEL_SIZE * 0.34)
+	var col := Color(0.08, 0.2, 0.1)
+	if y > 0.25:
+		col = col.lightened(0.22)
+	var fuzz: float = lerpf(0.26, 0.46, r_ring)
+	var vsize := Vector3(VOXEL_SIZE * fuzz, VOXEL_SIZE * fuzz, VOXEL_SIZE * fuzz)
 	var vpos := Vector3(px, py, pz)
 	var h: VoxelBatch.Handle = _add_body_voxel(vpos, vsize, col)
 	# Every voxel reads as a polyp surface — pulse the whole sphere
@@ -394,13 +394,11 @@ func _grow_riccia() -> void:
 	var r: float = minf(VOXEL_SIZE * 0.26 * sqrt(float(idx) + 1.0), VOXEL_SIZE * 1.4)
 	# Mostly flat — y only varies by a tiny amount.
 	var y: float = VOXEL_SIZE * (0.18 + sin(float(idx) * 0.7) * 0.04)
-	var ramp: Array = ramp_override if ramp_override.size() == 6 else PLANT_RAMP
-	# Vivid lime — riccia is one of the brightest greens in a planted
-	# tank. Pick from the top of the ramp.
-	var col: Color = ramp[clampi(3 + (idx % 3), 0, ramp.size() - 1)]
-	var vsize := Vector3(VOXEL_SIZE * 0.30, VOXEL_SIZE * 0.18, VOXEL_SIZE * 0.30)
+	var col := Color(0.55, 0.95, 0.28)
+	var vsize := Vector3(VOXEL_SIZE * 0.22, VOXEL_SIZE * 0.12, VOXEL_SIZE * 0.22)
 	var vpos := Vector3(cos(theta) * r, y, sin(theta) * r)
 	var h: VoxelBatch.Handle = _add_body_voxel(vpos, vsize, col)
+	_add_body_voxel(vpos + Vector3(0.05, 0.02, 0.02), vsize * 0.7, col.lightened(0.12))
 	# Every voxel is a live pearling site — riccia is famous for
 	# producing dramatic O2 bubble columns.
 	_register_polyp_tip(h, 1.0, Transform3D(Basis().scaled(vsize), vpos))

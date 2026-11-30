@@ -45,19 +45,41 @@ func algae_kind() -> int:
 	return _kind
 
 
+func _kind_color(kind: int, fallback: Color) -> Color:
+	match kind:
+		AlgaeKind.CLUSTER:
+			return Color8(96, 168, 72)
+		AlgaeKind.SURFACE:
+			return Color8(70, 150, 58)
+		AlgaeKind.HAIR:
+			return Color8(54, 130, 48)
+		AlgaeKind.GSA:
+			return Color8(18, 52, 22)
+		AlgaeKind.GDA:
+			return Color8(150, 176, 96)
+		AlgaeKind.BBA:
+			return Color8(28, 28, 30)
+		AlgaeKind.DIATOM:
+			return Color8(150, 112, 68)
+		AlgaeKind.CYANO:
+			return Color8(36, 150, 140)
+		_:
+			return fallback
+
+
 func init(color: Color = Color8(120, 165, 60), kind: int = AlgaeKind.CLUSTER) -> void:
-	_color = color
 	_kind = kind
+	_color = _kind_color(kind, color)
 	_phase = randf() * TAU
 	# Surface scum is born as a wide thin sheet, hair as a thin vertical
 	# strand, GSA as a single tiny dot; the cluster grows the normal way.
 	match _kind:
 		AlgaeKind.SURFACE:
-			_add_voxel(Vector3.ZERO, 1.6, Vector3(2.4, 0.18, 2.4))
+			_add_voxel(Vector3.ZERO, 1.6, Vector3(2.8, 0.08, 2.8))
 		AlgaeKind.HAIR:
-			_add_voxel(Vector3.ZERO, 1.0, Vector3(0.22, 1.4, 0.22))
+			_add_voxel(Vector3.ZERO, 1.0, Vector3(0.12, 2.4, 0.12))
 		AlgaeKind.GSA:
-			_add_voxel(Vector3.ZERO, 0.7)
+			_add_voxel(Vector3.ZERO, 0.35)
 		AlgaeKind.GDA:
 			# Green dust algae: tiny micro-flecks spread across a wider patch.
 			# Initial size: a thin disc of fuzz, ~3-4 specks.
@@ -67,18 +89,20 @@ func init(color: Color = Color8(120, 165, 60), kind: int = AlgaeKind.CLUSTER) ->
 				var r: float = randf_range(0.10, 0.20)
 				_add_voxel(Vector3(cos(a) * r, 0.0, sin(a) * r), 0.42)
 		AlgaeKind.BBA:
-			# Black beard algae: a thin dark filamentous strand. Spawn as a
-			# single tall strand; growth phase adds adjacent filaments.
-			_add_voxel(Vector3.ZERO, 0.85, Vector3(0.18, 0.95, 0.18))
+			_add_voxel(Vector3.ZERO, 0.7, Vector3(0.14, 0.55, 0.14))
+			_add_voxel(Vector3(0.04, 0.02, 0.0), 0.55, Vector3(0.1, 0.4, 0.1))
 		AlgaeKind.DIATOM:
 			# Brown diatoms: a soft tan mat patch. Wider + flatter than GSA.
 			_add_voxel(Vector3.ZERO, 1.2, Vector3(1.8, 0.10, 1.8))
 		AlgaeKind.CYANO:
-			# Blue-green sheet: distinctively teal cyanobacterial mat. The
-			# "smelly water" indicator algae.
-			_add_voxel(Vector3.ZERO, 1.4, Vector3(2.0, 0.16, 2.0))
+			_add_voxel(Vector3.ZERO, 1.4, Vector3(2.2, 0.12, 2.2))
+			_add_voxel(Vector3(0.08, 0.04, 0.05), 0.4, Vector3(0.2, 0.2, 0.2))
 		_:
 			_add_voxel(Vector3.ZERO, 1.0)
+	if _kind == AlgaeKind.CYANO and _voxels.size() > 1:
+		var bubble: VoxelBatch.Handle = _voxels[_voxels.size() - 1]
+		if bubble != null:
+			bubble.set_color(Color(0.86, 0.93, 0.9))
 
 
 # ---- Save / load ----

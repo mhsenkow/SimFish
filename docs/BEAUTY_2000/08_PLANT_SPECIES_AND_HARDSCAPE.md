@@ -78,19 +78,19 @@ Each species item: open the entry in `real_species_library.gd`, render it with t
 
 ### 15.9 Balls and mats
 
-- [ ] **1447 [P2 S] `marimo`.** `_grow_marimo`: a velvet dark-green sphere with a soft fuzzy edge, slightly lighter on top.
-- [ ] **1448 [P2 S] `riccia`.** `_grow_riccia`: bright lime forked strands in a cushion covered in pearls.
+- [x] **1447 [P2 S] `marimo`.** `_grow_marimo`: a velvet dark-green sphere with a soft fuzzy edge, slightly lighter on top.
+- [x] **1448 [P2 S] `riccia`.** `_grow_riccia`: bright lime forked strands in a cushion covered in pearls.
 
 ### 15.10 Algae kinds (`Algae.AlgaeKind`)
 
-- [ ] **1449 [P2 S] `CLUSTER`.** Soft green tufts.
-- [ ] **1450 [P2 S] `SURFACE`.** A thin floating green film that breaks with surface motion.
-- [ ] **1451 [P2 S] `HAIR`.** Long fine green threads waving in the flow.
-- [ ] **1452 [P2 S] `GSA`.** Hard dark green dots.
-- [ ] **1453 [P2 S] `GDA`.** A dusty green haze that wipes clean.
-- [ ] **1454 [P2 S] `BBA`.** Short black-grey tufts on leaf edges and wood.
-- [ ] **1455 [P2 S] `DIATOM`.** A brown dusting on new tanks.
-- [ ] **1456 [P2 S] `CYANO`.** A slick blue-green sheet with trapped bubbles.
+- [x] **1449 [P2 S] `CLUSTER`.** Soft green tufts.
+- [x] **1450 [P2 S] `SURFACE`.** A thin floating green film that breaks with surface motion.
+- [x] **1451 [P2 S] `HAIR`.** Long fine green threads waving in the flow.
+- [x] **1452 [P2 S] `GSA`.** Hard dark green dots.
+- [x] **1453 [P2 S] `GDA`.** A dusty green haze that wipes clean.
+- [x] **1454 [P2 S] `BBA`.** Short black-grey tufts on leaf edges and wood.
+- [x] **1455 [P2 S] `DIATOM`.** A brown dusting on new tanks.
+- [x] **1456 [P2 S] `CYANO`.** A slick blue-green sheet with trapped bubbles.
 
 ### 15.11 Films
 
