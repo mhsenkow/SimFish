@@ -19,6 +19,7 @@ uniform float scale_max = 1.25;
 // Zig-zag amplitude (units/s) and rate (Hz).
 uniform float wobble = 0.22;
 uniform float wobble_rate = 2.4;
+uniform float rise_grow = 0.0;
 
 float hash(uint n) {
 	n = (n << 13u) ^ n;
@@ -66,6 +67,12 @@ void process() {
 	// Bubbles have almost no mass: they take the local water velocity within
 	// a fraction of a second.
 	VELOCITY = mix(VELOCITY, want, clamp(DELTA * 8.0, 0.0, 1.0));
+	if (rise_grow > 0.5) {
+		float grown = s * mix(1.0, 1.28, climbed);
+		TRANSFORM[0].xyz = vec3(grown, 0.0, 0.0);
+		TRANSFORM[1].xyz = vec3(0.0, grown, 0.0);
+		TRANSFORM[2].xyz = vec3(0.0, 0.0, grown);
+	}
 	if (p.y + VELOCITY.y * DELTA >= surface_y) {
 		ACTIVE = false;  // popped; respawns at the stone on its next cycle
 	}

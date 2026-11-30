@@ -81,7 +81,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0654 [P2 S] Plant lean agrees.** Compare `foliage.gdshader` `flow_dir` lean with mote direction on `valli_jungle`; they must agree at the outflow.
 - [x] **0655 [P2 S] Dead spots.** Where speed is near zero for a long time, let marine snow settle and gather; the eye then reads still water.
 - [x] **0656 [P2 S] Eddy behind hardscape.** Add a slow-rotating mote cluster in the lee of large stones using `turbulence_at`.
-- [ ] **0657 [P3 S] Flow overlay.** A toggle in the workspace inspector draws arrows from `TankFlowField.sample()` for aquascapers.
+- [x] **0657 [P3 S] Flow overlay.** A toggle in the workspace inspector draws arrows from `TankFlowField.sample()` for aquascapers.
 - [x] **0658 [P3 S] Current ribbons tuning.** `CurrentRibbons` length and alpha scale with flow speed; hide below a threshold.
 - [x] **0659 [P3 S] Fish in the jet.** Fish holding station in the outflow flutter their fins faster (visual only).
 - [x] **0660 [P3 S] Sound of flow.** `play_flow_sfx` level follows mean surface agitation.
@@ -104,7 +104,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0671 [P1 S] Clear after a water change.** For 60 s after a water change, lower `turbidity_haze` and raise sparkle so the tank visibly looks fresh, then ease back.
 - [x] **0672 [P2 S] Tannin gradient.** `tannin_depth_ramp` makes tea colour stronger at depth; near botanicals add a local stronger tint.
 - [x] **0673 [P2 S] Green water.** An algae bloom tints toward green with rising `bloom_haze`; fish become silhouettes at distance.
-- [ ] **0674 [P2 S] Bacterial bloom.** `bacterial_bloom` gives milky white haze; lights get soft halos.
+- [x] **0674 [P2 S] Bacterial bloom.** `bacterial_bloom` gives milky white haze; lights get soft halos.
 - [x] **0675 [P2 S] Protein film.** `protein_film` shows an oily rainbow sheen on the surface in patches that break when a fish gulps.
 - [x] **0676 [P2 S] Thermal seam.** `thermal_seam` shows a faint shimmering line at `thermal_seam_y` when the tank is stratified.
 - [ ] **0677 [P3 S] Heater shimmer.** `heater_shimmer` rises as a narrow plume from `heater_world_pos`.
@@ -119,7 +119,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0683 [P2 S] Hex facets.** In `hex_pan`, each face has a slightly different water brightness by view angle.
 - [x] **0684 [P2 S] Rimless edge.** `rimless_60p`: the water edge at the top of the glass is a clean bright line with no frame.
 - [x] **0685 [P3 S] Bowl surface ellipse.** The surface ellipse in the fishbowl has a bright near edge and a dark far edge.
-- [ ] **0686 [P3 S] Tall-column bubbles.** Bubbles in tall tanks grow slightly as they rise.
+- [x] **0686 [P3 S] Tall-column bubbles.** Bubbles in tall tanks grow slightly as they rise.
 - [x] **0687 [P3 S] Nano tanks.** `nano_5g`: larger relative meniscus and surface curvature.
 - [x] **0688 [P3 S] Long tanks.** `long_20g`, `standard_120g`: water colour varies slightly along the length with distance from the fixture.
 - [x] **0689 [P3 S] `edge_radius`.** Rounded-corner tanks show a brighter vertical line at each corner.

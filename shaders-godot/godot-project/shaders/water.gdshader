@@ -932,6 +932,11 @@ void fragment() {
 	// (warm-white). Adds opacity too so the haze visibly obscures the
 	// far side of the tank during heavy blooms.
 	col = mix(col, bloom_color, bacterial_bloom * 0.55);
+	if (bacterial_bloom > 0.04) {
+		float lamp_d = length(world_pos - fixture_world_pos);
+		float lamp_halo = exp(-lamp_d * lamp_d * 0.06) * bacterial_bloom;
+		col += vec3(0.94, 0.95, 0.92) * lamp_halo * 0.42;
+	}
 
 	// Ice lens — frosted rim at waterline in cold presets.
 	float ice_rim = near_surface * (0.4 + vertical * 0.6) * ice_lens;

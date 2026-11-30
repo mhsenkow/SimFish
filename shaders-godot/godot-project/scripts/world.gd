@@ -784,6 +784,7 @@ func _process(dt: float) -> void:
 		_refresh_flow_scene()
 
 	_tick_flow_lane_motes(sdt)
+	_tick_flow_overlay(sdt)
 	_tick_seed_drifts(sdt)
 
 	if _ambient_due and sim != null:
@@ -8833,6 +8834,9 @@ var _active_ripples: int = 0
 var _rain_ring_wait: float = 0.0
 var _still_mote_t: float = 0.0
 var _eddy_mote_t: float = 0.8
+var _flow_overlay_on: bool = false
+var _flow_overlay_t: float = 0.0
+var _flow_overlay: MeshInstance3D
 
 
 func _smooth_god_ray_occluders(target: Array[Vector4]) -> Array[Vector4]:
@@ -11319,6 +11323,62 @@ func _valid_shoreline_seed_cell(pos: Vector3) -> bool:
 		and not plants_at_capacity()
 
 
+func set_flow_overlay(on: bool) -> void:
+	_flow_overlay_on = on
+	if not on:
+		if _flow_overlay != null:
+			_flow_overlay.visible = false
+		return
+	_rebuild_flow_overlay()
+
+
+func _tick_flow_overlay(dt: float) -> void:
+	if not _flow_overlay_on:
+		return
+	_flow_overlay_t += dt
+	if _flow_overlay_t < 0.45:
+		return
+	_flow_overlay_t = 0.0
+	_rebuild_flow_overlay()
+
+
+func _rebuild_flow_overlay() -> void:
+	if _flow_field == null:
+		return
+	if _flow_overlay == null:
+		_flow_overlay = MeshInstance3D.new()
+		_flow_overlay.name = "FlowOverlay"
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(0.55, 0.92, 1.0, 0.85)
+		_flow_overlay.material_override = mat
+		add_child(_flow_overlay)
+	var arrows := ImmediateMesh.new()
+	arrows.surface_begin(Mesh.PRIMITIVE_LINES)
+	var y: float = lerpf(SUBSTRATE_DEPTH, WATER_HEIGHT, 0.45)
+	var drawn: int = 0
+	var x: float = -TANK_HALF_W + 0.8
+	while x < TANK_HALF_W - 0.4:
+		var z: float = -TANK_HALF_D + 0.5
+		while z < TANK_HALF_D - 0.3:
+			var sample_at := Vector3(x, y, z)
+			var vel: Vector3 = sample_flow(sample_at)
+			if vel.length() > 0.05:
+				var tip: Vector3 = sample_at + vel.normalized() * minf(vel.length() * 1.5, 0.75)
+				arrows.surface_add_vertex(sample_at)
+				arrows.surface_add_vertex(tip)
+				drawn += 1
+			z += 1.6
+		x += 1.6
+	if drawn == 0:
+		arrows.surface_add_vertex(Vector3.ZERO)
+		arrows.surface_add_vertex(Vector3(0.0, 0.01, 0.0))
+	arrows.surface_end()
+	_flow_overlay.mesh = arrows
+	_flow_overlay.visible = true
+
+
 func _tick_flow_lane_motes(dt: float) -> void:
 	# LIVING_MOTION #72 — micro-tracers ride the filter jet so current is visible.
 	if _filter_jet_pos != Vector3.ZERO:
@@ -11749,6 +11809,8 @@ func _emit_rising_bubbles(parent: Node, base_pos: Vector3, extents: Vector3,
 		(bm.material as ShaderMaterial).set_shader_parameter("bubble_radius", bubble_radius)
 	p.draw_pass_1 = bm
 	# Medium/large bubble tier (#134) — second pass reads 2×2–3×3 after quantize.
+	if rise_distance > 4.2:
+		pm.set_shader_parameter("rise_grow", 1.0)
 	if bubble_radius >= 0.035:
 		var bm2 := SphereMesh.new()
 		bm2.radius = bubble_radius * 1.85

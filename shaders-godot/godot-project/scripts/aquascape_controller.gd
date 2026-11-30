@@ -165,6 +165,8 @@ func toggle() -> void:
 			_palette.visible = false
 		set_hide_fauna_layers(false)
 		_set_build_lights(false)
+		if _world != null and _world.has_method("set_flow_overlay"):
+			_world.call("set_flow_overlay", false)
 		refresh_build_appearance()
 	var mobile: Node = _host.get("_mobile_hud") if _host != null else null
 	if mobile != null and mobile.has_method("set_aquascape_mode"):
@@ -172,6 +174,15 @@ func toggle() -> void:
 	if _host != null and _host.has_method("_sync_aquascape_chrome"):
 		_host.call("_sync_aquascape_chrome", is_active)
 	mode_changed.emit(is_active)
+
+
+func _set_flow_overlay(on: bool) -> void:
+	if _world != null and _world.has_method("set_flow_overlay"):
+		_world.call("set_flow_overlay", on)
+
+
+func _flow_overlay_on() -> bool:
+	return _world != null and bool(_world.get("_flow_overlay_on"))
 
 
 func set_tool(key: String) -> void:
@@ -1658,6 +1669,8 @@ func _build_tools_tab(parent: VBoxContainer) -> void:
 	var view := _add_palette_section(parent, "View")
 	view.add_child(_make_toggle_button("hide_life", "Hide life", func(on):
 		set_hide_fauna_layers(on), func(): return hide_fauna_layers))
+	view.add_child(_make_toggle_button("flow", "Flow", func(on):
+		_set_flow_overlay(on), func() -> bool: return _flow_overlay_on()))
 
 
 func _make_tool_button(key: String, label: String, tip: String = "") -> Button:
