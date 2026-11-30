@@ -1709,6 +1709,25 @@ func _tick_foliage_gust(adt: float) -> void:
 		_gust_wave_age += adt
 		VoxelMat.update_foliage_gust(_gust_wave_origin, _gust_wave_radius,
 			_gust_wave_age, _gust_wave_dir, _gust_wave_strength)
+	if sim != null and not sim.fish.is_empty() \
+			and not AccessibilityRuntime.reduced_motion_enabled():
+		var fish_i: int = int(_gust_timer * 8.0) % sim.fish.size()
+		var swimmer: Node = sim.fish[fish_i]
+		if is_instance_valid(swimmer) and swimmer.get("speed") != null \
+				and float(swimmer.speed) > 1.05 and swimmer.has_method("effective_size") \
+				and float(swimmer.effective_size()) > 1.05:
+			var swim_pos: Vector3 = (swimmer as Node3D).global_position
+			var heading: Vector3 = Vector3.FORWARD
+			if swimmer.get("heading") != null:
+				heading = swimmer.heading
+			var looked: int = mini(10, sim.plants.size())
+			for step in looked:
+				var plant: Node = sim.plants[(fish_i + step) % sim.plants.size()]
+				if not is_instance_valid(plant) or not plant.has_method("apply_gust_tilt"):
+					continue
+				if plant.global_position.distance_squared_to(swim_pos) > 2.89:
+					continue
+				plant.apply_gust_tilt(Vector2(heading.x, heading.z), 0.55)
 	if _gust_timer < _gust_next_s:
 		return
 	_gust_timer = 0.0

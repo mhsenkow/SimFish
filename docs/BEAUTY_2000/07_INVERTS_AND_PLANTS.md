@@ -246,15 +246,15 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 
 ### 14.9 Canopy
 
-- [ ] **1381 [P1 S] Surface break.** `_spawn_meniscus_break`: a small dimple and ring where a leaf touches the surface.
-- [ ] **1382 [P2 S] Layover.** `_apply_canopy_layover`: long leaves bend and trail along the surface with the flow.
-- [ ] **1383 [P2 S] Emersed leaves.** Leaves above water are thicker, darker and glossier.
-- [ ] **1384 [P2 S] Canopy shade.** The shade under a canopy is soft-edged and green-tinted.
-- [ ] **1385 [P2 S] Depth layers.** Foreground, midground and background plants differ in value: lightest at the front or back by lighting preset.
-- [ ] **1386 [P2 S] LOD.** `PLANT_LOD_BASE_RANGE` transitions are invisible at the default camera.
-- [ ] **1387 [P3 S] Bob.** `_stop_canopy_bob` settles without a snap.
-- [ ] **1388 [P3 S] Gust.** `apply_gust_tilt` when a big fish passes.
-- [ ] **1389 [P3 S] Light through canopy.** Dappled light on the bed under leaves.
+- [x] **1381 [P1 S] Surface break.** `_spawn_meniscus_break`: a small dimple and ring where a leaf touches the surface.
+- [x] **1382 [P2 S] Layover.** `_apply_canopy_layover`: long leaves bend and trail along the surface with the flow.
+- [x] **1383 [P2 S] Emersed leaves.** Leaves above water are thicker, darker and glossier.
+- [x] **1384 [P2 S] Canopy shade.** The shade under a canopy is soft-edged and green-tinted.
+- [x] **1385 [P2 S] Depth layers.** Foreground, midground and background plants differ in value: lightest at the front or back by lighting preset.
+- [x] **1386 [P2 S] LOD.** `PLANT_LOD_BASE_RANGE` transitions are invisible at the default camera.
+- [x] **1387 [P3 S] Bob.** `_stop_canopy_bob` settles without a snap.
+- [x] **1388 [P3 S] Gust.** `apply_gust_tilt` when a big fish passes.
+- [x] **1389 [P3 S] Light through canopy.** Dappled light on the bed under leaves.
 - [ ] **1390 [P3 S] Jungle check.** `valli_jungle` and `hex_jungle` captures.
 
 ### 14.10 Tools

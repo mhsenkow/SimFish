@@ -293,6 +293,7 @@ var _canopy_timer: float = 0.0
 ## Infinite meniscus bob — must be killed before stem voxels are freed, or Godot
 ## reports "Infinite loop detected" when the PropertyTweener target vanishes.
 var _canopy_bob_tween: Tween = null
+var _canopy_bob_amp: float = 0.0
 var _seeds_cast_this_cycle: int = 0
 const MAX_SEEDS_PER_CYCLE: int = 3
 const SEED_SITE_NUTRIENT_MIN: float = 0.08  # above SubstrateGrid baseline
@@ -439,7 +440,7 @@ var _senescence_batch: VoxelBatch = null
 var _senescence_mat: ShaderMaterial = null
 var _blush_last_sss: float = -1.0
 var _blush_last_vibrancy: float = -1.0
-const PLANT_LOD_BASE_RANGE: float = 38.0
+const PLANT_LOD_BASE_RANGE: float = 52.0
 const PLANT_LOD_HEIGHT_BONUS_MAX: float = 12.0
 const PLANT_LOD_FADE_MARGIN: float = 4.0
 var _leaf_groups: Array = []        # Array[Array[VoxelBatch.Handle]]
@@ -1779,8 +1780,12 @@ func _enter_canopy() -> void:
 	if not _heterophylly_applied and emersed_leaf_form != "" \
 			and emersed_leaf_form != _submersed_leaf_form:
 		leaf_form = emersed_leaf_form
-		leaf_thickness = minf(leaf_thickness + 0.15, 1.0)
+		leaf_thickness = minf(leaf_thickness + 0.22, 1.0)
 		_heterophylly_applied = true
+		if _foliage_mat != null:
+			_foliage_mat.set_shader_parameter("wet_sheen_strength", 0.72)
+			_foliage_mat.set_shader_parameter("palette_value", 0.78)
+	_canopy_bob_amp = 0.045
 	_spawn_meniscus_break()
 	if uses_flowering and flower_stage == FlowerStage.NONE:
 		_begin_flowering()
@@ -1790,10 +1795,14 @@ func _enter_canopy() -> void:
 
 
 func _stop_canopy_bob() -> void:
-	if _canopy_bob_tween != null:
-		if is_instance_valid(_canopy_bob_tween):
-			_canopy_bob_tween.kill()
-		_canopy_bob_tween = null
+	if _canopy_bob_amp < 0.001:
+		return
+	if _canopy_bob_tween != null and is_instance_valid(_canopy_bob_tween):
+		_canopy_bob_tween.kill()
+	var from_amp: float = _canopy_bob_amp
+	_canopy_bob_tween = create_tween()
+	_canopy_bob_tween.tween_method(func(v: float) -> void:
+		_canopy_bob_amp = v, from_amp, 0.0, 0.7)
 
 
 # How many voxels get pinned to the water plane when a plant reaches the
@@ -1845,6 +1854,18 @@ func _apply_canopy_layover() -> void:
 			xform.origin.x += along * lie_dir
 			xform.basis = Basis(Vector3.FORWARD, lerpf(0.0, 0.35, t) * lie_dir) * xform.basis
 		v.set_transform(xform)
+	if not _leaf_groups.is_empty():
+		var trail: Array = _leaf_groups[_leaf_groups.size() - 1]
+		for li in trail.size():
+			var leaf_h: VoxelBatch.Handle = trail[li]
+			if leaf_h == null or not leaf_h.alive:
+				continue
+			var lt: float = float(li) / float(maxi(1, trail.size() - 1))
+			var leaf_xform: Transform3D = leaf_h.transform
+			leaf_xform.origin.y = surface_local_y + VOXEL_SIZE * 0.04
+			leaf_xform.origin.x += lie_dir * VOXEL_SIZE * lt * (1.6 if ribbon else 0.45)
+			leaf_xform.basis = Basis(Vector3.RIGHT, -0.9 * lie_dir) * leaf_xform.basis
+			leaf_h.set_transform(leaf_xform)
 	if _stem_batch != null:
 		_stem_batch.flush()
 
@@ -1886,6 +1907,11 @@ func _spawn_meniscus_break() -> void:
 		)
 		_register_stem_voxel(mi)
 		current_height += 1
+	var ring := MeshInstance3D.new()
+	ring.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.7, 0.01, VOXEL_SIZE * 0.7))
+	ring.material_override = VoxelMat.make_translucent(Color(0.86, 0.92, 0.94, 0.32))
+	ring.position = Vector3(0.0, surface_local_y, 0.0)
+	add_child(ring)
 
 
 func _enter_senescence() -> void:
@@ -3947,7 +3973,7 @@ func tick(dt: float, substrate: SubstrateGrid) -> void:
 	rotation.z = (flow_bias * 0.025 + _brush_bend.x * brush_rigid + _gust_tilt.x * 0.65
 			+ sin(_circumnutation_phase) * nutation) * lean_scale
 	rotation.x = (_brush_bend.y * brush_rigid + _gust_tilt.y * 0.65
-			+ cos(_circumnutation_phase) * nutation * 0.7) * lean_scale
+			+ cos(_circumnutation_phase) * nutation * 0.7) * lean_scale + _canopy_bob_amp
 	_push_chain_bend()
 	_stabilize_flower_against_lean(dt)
 	_height_ghost_timer += dt
@@ -4881,7 +4907,13 @@ func _cast_root_shadow() -> void:
 	var w: Node = sim_driver.get_parent()
 	if w != null and w.has_method("tint_substrate_cell"):
 		w.tint_substrate_cell(global_position.x, global_position.z,
-			Color(0.16, 0.20, 0.12), 0.22)
+			Color(0.14, 0.24, 0.12), 0.26)
+		for k in 4:
+			var ang: float = float(k) * TAU / 4.0
+			if (asymmetry_seed + k) % 2 == 0:
+				continue
+			w.tint_substrate_cell(global_position.x + cos(ang) * 0.42,
+				global_position.z + sin(ang) * 0.42, Color(0.18, 0.28, 0.14), 0.1)
 
 
 func _tick_pearling(dt: float) -> void:
@@ -6023,8 +6055,12 @@ func _tick_nyctinasty(sim_v: Node) -> void:
 	var dl: float = SimGate.daylight(sim_v, 0.5)
 	var fold: float = lerpf(0.0, -0.42, 1.0 - dl)
 	rotation.x = _brush_bend.y + fold * 0.15
-	if _foliage_mat != null and (whorled_leaves or leaf_form == "lance" or leaf_form == "needle"):
-		_foliage_mat.set_shader_parameter("palette_value", lerpf(1.0, 0.74, 1.0 - dl))
+	if _foliage_mat != null:
+		var depth_k: float = clampf((global_position.z + 5.0) / 10.0, 0.0, 1.0)
+		var layer: float = lerpf(1.08, 0.82, depth_k)
+		if whorled_leaves or leaf_form == "lance" or leaf_form == "needle":
+			layer *= lerpf(1.0, 0.74, 1.0 - dl)
+		_foliage_mat.set_shader_parameter("palette_value", layer)
 
 
 func _apply_limiting_factor_tint() -> void:

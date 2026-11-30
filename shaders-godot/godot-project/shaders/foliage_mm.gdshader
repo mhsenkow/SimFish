@@ -213,7 +213,8 @@ void fragment() {
 			v_world_pos.y);
 		float under = step(n_ws.y, -0.15);
 		float shade_k = canopy_shade * (0.38 + under * 0.28) * (1.0 - daylight * 0.28);
-		col *= 1.0 - shade_k * near_cap;
+		vec3 green_shade = col * vec3(0.5, 0.7, 0.48);
+		col = mix(col, green_shade, shade_k * near_cap);
 		// Stronger midrib/margin so overlapping tips split into highlight +
 		// shadow instead of one midtone sheet (HOLISTIC #047).
 		col *= mix(1.0, iaq_blade_margin(v_local, 1.0), near_cap * 0.42);
