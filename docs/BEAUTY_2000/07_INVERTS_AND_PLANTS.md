@@ -207,15 +207,15 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 
 ### 14.6 Health you can read
 
-- [ ] **1351 [P1 S] Deficiency colours.** `stress_color` / `STRESS_RAMP`: nitrogen (old leaves yellow), iron (new leaves pale), potassium (pinholes), each distinct.
-- [ ] **1352 [P2 S] Melting.** Transition melt shows translucent patches spreading from the leaf edge.
-- [ ] **1353 [P2 S] Algae on leaves.** Slow-growing leaves gather green spot or black tufts at the edges.
-- [ ] **1354 [P2 S] Burn.** Too much light bleaches upper leaves.
-- [ ] **1355 [P2 S] Recovery flush.** After a fix, new growth is visibly healthy above the damaged leaves.
-- [ ] **1356 [P2 S] Mood.** `_tick_plant_mood` maps to a small overall vibrancy shift.
-- [ ] **1357 [P3 S] Nibble marks.** Grazed leaves have notches.
-- [ ] **1358 [P3 S] Root tabs.** A faint darker green halo of healthy growth around a root tab.
-- [ ] **1359 [P3 S] CO2 response.** Plants with good CO2 pearl and stand more upright.
+- [x] **1351 [P1 S] Deficiency colours.** `stress_color` / `STRESS_RAMP`: nitrogen (old leaves yellow), iron (new leaves pale), potassium (pinholes), each distinct.
+- [x] **1352 [P2 S] Melting.** Transition melt shows translucent patches spreading from the leaf edge.
+- [x] **1353 [P2 S] Algae on leaves.** Slow-growing leaves gather green spot or black tufts at the edges.
+- [x] **1354 [P2 S] Burn.** Too much light bleaches upper leaves.
+- [x] **1355 [P2 S] Recovery flush.** After a fix, new growth is visibly healthy above the damaged leaves.
+- [x] **1356 [P2 S] Mood.** `_tick_plant_mood` maps to a small overall vibrancy shift.
+- [x] **1357 [P3 S] Nibble marks.** Grazed leaves have notches.
+- [x] **1358 [P3 S] Root tabs.** A faint darker green halo of healthy growth around a root tab.
+- [x] **1359 [P3 S] CO2 response.** Plants with good CO2 pearl and stand more upright.
 - [ ] **1360 [P3 S] Health legend.** The plant inspector shows a small colour key.
 
 ### 14.7 Stems, roots, runners

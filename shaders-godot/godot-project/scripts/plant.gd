@@ -369,7 +369,11 @@ const SHADE_PENALTY: float = 0.55  # multiplier on nutrient_mult when shaded
 # ---- Deficiency tinting ----
 # Refreshed every 2.5-4 s. Grounded in the root cell's pore-water channels.
 var _deficiency_check_t: float = 0.0
-var _deficiency_active: String = ""  # "", "co2", "iron"
+var _deficiency_active: String = ""  # "", "co2", "iron", "nitrogen", "potassium"
+var _pinhole_handles: Array = []
+var _recovery_flush: bool = false
+var _co2_upright: float = 0.0
+var _tab_halo_done: bool = false
 var _root_iron_available: float = SubstrateGrid.IRON_LEGACY_DEFAULT
 var _root_co2_available: float = SubstrateGrid.CO2_LEGACY_DEFAULT
 var _has_pinholes: bool = false
@@ -1247,6 +1251,9 @@ func _tick_plant_mood(dt: float) -> void:
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	elif health < 0.35:
 		rotation.x = lerpf(rotation.x, 0.08, dt * 0.6)
+	if _foliage_mat != null:
+		var mood: float = clampf((health - 0.35) / 0.5, 0.0, 1.0)
+		_foliage_mat.set_shader_parameter("palette_saturation", lerpf(0.72, 1.12, mood))
 
 
 func apply_gust_tilt(vec: Vector2, strength: float) -> void:
@@ -1884,6 +1891,16 @@ func _grow_one() -> bool:
 	# Super Red staying solid red, Alternanthera reineckii blushing pink.
 	if red_potential > 0.0:
 		effective_ramp = _red_boosted_ramp(effective_ramp)
+	if _recovery_flush:
+		_recovery_flush = false
+		var flushed: Array = []
+		for ri in effective_ramp.size():
+			var rc: Color = effective_ramp[ri]
+			if ri >= effective_ramp.size() - 2:
+				rc = rc.lightened(0.22)
+				rc.s = minf(rc.s * 1.12, 1.0)
+			flushed.append(rc)
+		effective_ramp = flushed
 
 	# Tropism vector field (#1): light + up + flow → lateral placement lean.
 	var photo_offset: Vector2 = _tropism_lateral_offset()
@@ -3276,21 +3293,33 @@ func _apply_deficiency_tints(nutrient_mult: float) -> void:
 		elif phase >= WaterChemistry.CyclePhase.ESTABLISHED \
 				and nutrient_mult > 0.25 and nutrient_mult < 0.55:
 			iron_stressed = true
+	var nitrogen_stressed: bool = nutrient_mult < 0.42 and not iron_stressed \
+		and _health_smooth > 0.3
+	var potassium_stressed: bool = not nitrogen_stressed and not iron_stressed \
+		and nutrient_mult > 0.28 and nutrient_mult < 0.62
 	var new_state: String = ""
-	if co2_stressed:
-		new_state = "co2"
+	if nitrogen_stressed:
+		new_state = "nitrogen"
 	elif iron_stressed:
 		new_state = "iron"
-	# Idempotent: skip re-applying if nothing changed since last check.
+	elif potassium_stressed:
+		new_state = "potassium"
+	elif co2_stressed:
+		new_state = "co2"
 	if new_state == _deficiency_active:
 		return
+	if _deficiency_active != "" and new_state == "":
+		_recovery_flush = true
 	_deficiency_active = new_state
+	_clear_pinholes()
 
 	var tint: Color = Color(1, 1, 1, 1)
-	if new_state == "co2":
-		tint = Color(0.88, 0.95, 0.84)   # pale, slightly chlorotic
+	if new_state == "nitrogen":
+		tint = Color(0.95, 0.78, 0.28)
 	elif new_state == "iron":
-		tint = Color(1.05, 1.0, 0.55)    # yellow new-growth chlorosis
+		tint = Color(0.9, 0.91, 0.78)
+	elif new_state == "co2":
+		tint = Color(0.88, 0.95, 0.84)
 	# Apply to the top quartile of voxels (newest growth). We can't use
 	# `instance uniform` for this — Godot 4 allocates a buffer slot for
 	# every instance using that shader, and the tank has thousands of
@@ -3301,15 +3330,22 @@ func _apply_deficiency_tints(nutrient_mult: float) -> void:
 	# VoxelMat callers), or by leaving the duplicated material in place
 	# on the lucky few that already had a unique mat.
 	var n: int = voxels.size()
-	var cutoff: int = maxi(1, n - int(ceil(float(n) * 0.25)))
+	var newest: int = maxi(1, n - int(ceil(float(n) * 0.25)))
+	var oldest: int = maxi(1, int(ceil(float(n) * 0.25)))
 	for i in n:
 		var vx: VoxelBatch.Handle = voxels[i]
 		if vx == null or not vx.alive:
 			continue
-		if i >= cutoff and new_state != "":
+		if new_state == "nitrogen" and i < oldest:
+			vx.set_color(vx.base_color.lerp(tint, 0.72))
+		elif new_state == "iron" and i >= newest:
+			vx.set_color(vx.base_color.lerp(tint, 0.7))
+		elif new_state == "co2" and i >= newest:
 			_apply_voxel_tint(vx, tint)
 		else:
 			_clear_voxel_tint(vx)
+	if new_state == "potassium":
+		_punch_potassium_holes()
 
 
 # Per-tick leaf wilt + recovery. Walks _leaf_groups and recolors only
@@ -3356,6 +3392,27 @@ func _apply_leaf_wilt() -> void:
 # ShaderMaterial and rewriting albedo on the copy. Stores the original
 # albedo in a meta so _clear_voxel_tint can restore it. Idempotent — if
 # the voxel already has a tinted-copy material, just update the albedo.
+func _punch_potassium_holes() -> void:
+	for grp in _leaf_groups:
+		var arr: Array = grp
+		for i in arr.size():
+			if i % 4 != 2:
+				continue
+			var h: VoxelBatch.Handle = arr[i]
+			if h == null or not h.alive:
+				continue
+			h.set_visible(false)
+			_pinhole_handles.append(h)
+
+
+func _clear_pinholes() -> void:
+	for hv in _pinhole_handles:
+		var h: VoxelBatch.Handle = hv
+		if h != null and h.alive:
+			h.set_visible(true)
+	_pinhole_handles.clear()
+
+
 func _apply_voxel_tint(vx: VoxelBatch.Handle, tint: Color) -> void:
 	if vx != null and vx.alive:
 		vx.set_color(vx.base_color * tint)
@@ -3816,7 +3873,7 @@ func tick(dt: float, substrate: SubstrateGrid) -> void:
 	if has_flower and flower_stage >= FlowerStage.OPENING:
 		nutation *= 0.2
 	# Epiphytes barely lean at the root; carpets even less.
-	var lean_scale: float = 0.55
+	var lean_scale: float = lerpf(0.55, 0.28, _co2_upright)
 	if is_epiphyte:
 		lean_scale = 0.22
 	elif is_carpet:
@@ -4013,6 +4070,7 @@ func tick(dt: float, substrate: SubstrateGrid) -> void:
 	if _deficiency_check_t <= 0.0:
 		_deficiency_check_t = randf_range(2.5, 4.0)
 		_apply_deficiency_tints(nutrient_mult)
+		_maybe_root_tab_halo(substrate)
 
 	# Per-leaf wilt + recovery on the tip voxel. Reads _health_smooth
 	# (low-pass-filtered health) so the visible droop tracks several
@@ -4728,6 +4786,22 @@ func _try_consume_growth_budget() -> bool:
 	return true
 
 
+func _maybe_root_tab_halo(substrate: SubstrateGrid) -> void:
+	if _tab_halo_done or substrate == null or not substrate.has_method("get_at"):
+		return
+	if substrate.get_at(global_position) < 1.15:
+		return
+	_tab_halo_done = true
+	var rich := Color(0.12, 0.34, 0.16)
+	for k in 6:
+		var ang: float = float(k) / 6.0 * TAU
+		var mi := MeshInstance3D.new()
+		mi.mesh = VoxelMat.get_box(Vector3(0.06, 0.02, 0.06))
+		mi.material_override = VoxelMat.make_foliage(rich)
+		mi.position = Vector3(cos(ang) * 0.18, 0.02, sin(ang) * 0.18)
+		add_child(mi)
+
+
 func _cast_root_shadow() -> void:
 	var sim_driver: Node = _find_sim()
 	if sim_driver == null:
@@ -4749,6 +4823,7 @@ func _tick_pearling(dt: float) -> void:
 	if sim_driver.has_method("co2_level"):
 		co2_now = sim_driver.co2_level()
 	var co2_met: float = clampf((co2_now - co2_demand * 0.3) / maxf(co2_demand, 0.001), 0.0, 1.0)
+	_co2_upright = co2_met
 	if not _pearling_eligible and co2_met > 0.6 and randf() < 0.04:
 		# Promote this plant into the pearling pool when CO2 is dosed. The
 		# random gate spreads the promotion across ticks so a sudden CO2
@@ -5061,6 +5136,13 @@ func trigger_crypt_melt() -> void:
 			top_y + randf_range(-VOXEL_SIZE * 0.35, VOXEL_SIZE * 0.65),
 			randf_range(-VOXEL_SIZE * 0.55, VOXEL_SIZE * 0.55),
 		), ramp[clampi(int(randf() * 5.0), 0, 5)] as Color)
+	for grp in _leaf_groups:
+		var arr: Array = grp
+		if arr.is_empty():
+			continue
+		var edge: VoxelBatch.Handle = arr[arr.size() - 1]
+		if edge != null and edge.alive:
+			_spawn_melt_ghost(edge.local_pos, edge.base_color)
 	# Burst: remove all stem voxels rapidly + clear the foliage MultiMesh.
 	_stop_canopy_bob()
 	for v in voxels:
@@ -5092,16 +5174,19 @@ func _spawn_melt_ghost(local_pos: Vector3, col: Color) -> void:
 		VOXEL_SIZE * randf_range(0.35, 0.75),
 		VOXEL_SIZE * randf_range(0.25, 0.55),
 	))
-	var mat: ShaderMaterial = VoxelMat.make_foliage(col).duplicate()
-	ghost.material_override = mat
-	ghost.position = local_pos
+	var sheer: ShaderMaterial = VoxelMat.make_translucent(Color(col.r, col.g, col.b, 0.42)).duplicate() as ShaderMaterial
+	ghost.material_override = sheer
+	var outward: Vector3 = local_pos
+	if absf(outward.x) + absf(outward.z) > 0.01:
+		outward += Vector3(signf(outward.x), 0.0, signf(outward.z)) * VOXEL_SIZE * 0.22
+	ghost.position = outward
 	add_child(ghost)
 	var end_col: Color = Color(col.r, col.g, col.b, 0.0)
 	var tw := create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(ghost, "position", local_pos + Vector3(
 		randf_range(-0.08, 0.08), -VOXEL_SIZE * 0.45, randf_range(-0.08, 0.08)), 1.35)
-	tw.tween_property(mat, "shader_parameter/albedo", end_col, 1.35)
+	tw.tween_property(sheer, "shader_parameter/albedo", end_col, 1.35)
 	tw.chain().tween_callback(ghost.queue_free)
 
 
@@ -5337,6 +5422,13 @@ func _rasp_leaf_scar() -> bool:
 		return false
 	var st: Dictionary = _leaf_states[_leaf_states.size() - 1]
 	st.damage = clampf(float(st.get("damage", 0.0)) + 0.22, 0.0, 1.0)
+	if st.damage > 0.28 and not bool(st.get("notched", false)) and not _leaf_groups.is_empty():
+		st.notched = true
+		var notch_grp: Array = _leaf_groups[_leaf_groups.size() - 1]
+		if notch_grp.size() > 2:
+			var notch: VoxelBatch.Handle = notch_grp[notch_grp.size() - 2]
+			if notch != null and notch.alive:
+				notch.set_visible(false)
 	if st.damage < 0.85:
 		return true
 	return _take_youngest_leaf_voxel()
@@ -5442,6 +5534,24 @@ func _tick_leaf_ecology(dt: float, substrate: SubstrateGrid, sim_v: Node) -> voi
 			if age_s > 45.0:
 				st.hair = clampf(float(st.get("hair", 0.0)) + dt * hair_rate, 0.0, 1.0)
 		# New growth opens light lime and darkens as it matures.
+		if i == _leaf_states.size() - 1 and not bool(st.get("burned", false)):
+			var burn_light: float = _photosynthetic_exposure(_find_sim(), 0.5)
+			if burn_light > 0.9 and not _leaf_groups.is_empty():
+				st.burned = true
+				for hv in _leaf_groups[_leaf_groups.size() - 1]:
+					var bh: VoxelBatch.Handle = hv
+					if bh != null and bh.alive:
+						bh.set_color(bh.base_color.lightened(0.3))
+		if (float(st.get("gsa", 0.0)) > 0.4 or (growth_rate < 0.09 and float(st.age_s) > 40.0)) \
+				and not bool(st.get("algae_painted", false)) and i < _leaf_groups.size():
+			st.algae_painted = true
+			var algae_grp: Array = _leaf_groups[i]
+			var spot: Color = Color(0.12, 0.16, 0.1) if int(asymmetry_seed) % 2 == 0 \
+				else Color(0.32, 0.48, 0.18)
+			for ai in range(maxi(0, algae_grp.size() - 2), algae_grp.size()):
+				var ah: VoxelBatch.Handle = algae_grp[ai]
+				if ah != null and ah.alive:
+					ah.set_color(ah.base_color.lerp(spot, 0.65))
 		if float(st.age_s) < YOUTH_TINT_S + 2.0:
 			_tint_leaf_youth(i, st)
 		elif i == 0 and not bool(st.get("old_speckled", false)) \
