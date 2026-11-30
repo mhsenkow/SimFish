@@ -8,22 +8,22 @@ Each species item: open the entry in `real_species_library.gd`, render it with t
 
 ### 15.1 Anubias and bucephalandra
 
-- [ ] **1401 [P2 S] `anubias_barteri`.** Large dark green oval leaves, thick, glossy, pale midrib, on a visible rhizome.
-- [ ] **1402 [P1 S] `anubias_nana`.** Compact version; leaves overlap in a tidy rosette.
-- [ ] **1403 [P2 S] `anubias_petite`.** Thumbnail-size leaves in a dense cluster; reads as texture at distance.
-- [ ] **1404 [P2 S] `anubias_coffeefolia`.** Deeply quilted leaves with red-brown new growth.
-- [ ] **1405 [P2 S] `anubias_stardust`.** Pale speckles scattered over dark leaves (1335).
-- [ ] **1406 [P2 S] `buce_kedagang`.** Narrow dark leaves with a wavy edge and blue-purple sheen.
-- [ ] **1407 [P2 S] `buce_brownie_ghost`.** Bronze to pale-pink leaves, new growth nearly white.
-- [ ] **1408 [P2 S] `buce_wavy_green`.** Bright green ruffled leaves.
-- [ ] **1409 [P2 S] `buce_theia`.** Small rounded leaves with glitter spots and a dark stem.
+- [x] **1401 [P2 S] `anubias_barteri`.** Large dark green oval leaves, thick, glossy, pale midrib, on a visible rhizome.
+- [x] **1402 [P1 S] `anubias_nana`.** Compact version; leaves overlap in a tidy rosette.
+- [x] **1403 [P2 S] `anubias_petite`.** Thumbnail-size leaves in a dense cluster; reads as texture at distance.
+- [x] **1404 [P2 S] `anubias_coffeefolia`.** Deeply quilted leaves with red-brown new growth.
+- [x] **1405 [P2 S] `anubias_stardust`.** Pale speckles scattered over dark leaves (1335).
+- [x] **1406 [P2 S] `buce_kedagang`.** Narrow dark leaves with a wavy edge and blue-purple sheen.
+- [x] **1407 [P2 S] `buce_brownie_ghost`.** Bronze to pale-pink leaves, new growth nearly white.
+- [x] **1408 [P2 S] `buce_wavy_green`.** Bright green ruffled leaves.
+- [x] **1409 [P2 S] `buce_theia`.** Small rounded leaves with glitter spots and a dark stem.
 
 ### 15.2 Cryptocoryne
 
-- [ ] **1410 [P1 S] `crypt_wendtii_green`.** Lance leaves with ruffled edges in mid-green, spreading low.
-- [ ] **1411 [P2 S] `crypt_wendtii_brown`.** Olive-brown hammered leaves with red-brown undersides.
-- [ ] **1412 [P2 S] `crypt_parva`.** Tiny upright green blades in small tufts.
-- [ ] **1413 [P2 S] `crypt_spiralis`.** Long narrow ruffled ribbons reaching the surface.
+- [x] **1410 [P1 S] `crypt_wendtii_green`.** Lance leaves with ruffled edges in mid-green, spreading low.
+- [x] **1411 [P2 S] `crypt_wendtii_brown`.** Olive-brown hammered leaves with red-brown undersides.
+- [x] **1412 [P2 S] `crypt_parva`.** Tiny upright green blades in small tufts.
+- [x] **1413 [P2 S] `crypt_spiralis`.** Long narrow ruffled ribbons reaching the surface.
 
 ### 15.3 Stems
 

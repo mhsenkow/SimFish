@@ -68,8 +68,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Classic broad-spade anubias. Thick waxy dark green leaves on a horizontal rhizome attached to wood or rock. The most forgiving aquarium plant — survives anything except buried rhizomes.",
 			"genome": {
-				"leaf_form": "spade", "max_height": 8, "leaf_length": 5,
-				"leaf_size_mult": 1.2, "growth_rate": 0.06,
+				"leaf_form": "oval", "max_height": 8, "leaf_length": 5,
+				"leaf_size_mult": 1.45, "leaf_thickness": 0.95, "growth_rate": 0.06,
 				"is_epiphyte": true, "sway_amplitude": 0.18,
 				"quilted": true,
 				"red_potential": 0.0, "co2_demand": 0.1,
@@ -89,8 +89,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Smaller-leafed sibling of barteri. The workhorse epiphyte for mid-to-foreground attachment — small enough to fit on driftwood crooks and rock crevices.",
 			"genome": {
-				"leaf_form": "spade", "max_height": 5, "leaf_length": 3,
-				"leaf_size_mult": 0.85, "growth_rate": 0.06,
+				"leaf_form": "oval", "max_height": 4, "leaf_length": 3,
+				"leaf_size_mult": 0.95, "growth_rate": 0.06,
 				"is_epiphyte": true, "sway_amplitude": 0.16,
 				"ramp_override": [
 					_c(20, 46, 24), _c(30, 64, 34), _c(46, 92, 50),
@@ -108,8 +108,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Miniature anubias with thumbnail-sized leaves. Foreground epiphyte — small enough to dot across hardscape like sculpture.",
 			"genome": {
-				"leaf_form": "spade", "max_height": 3, "leaf_length": 2,
-				"leaf_size_mult": 0.6, "growth_rate": 0.05,
+				"leaf_form": "oval", "max_height": 3, "leaf_length": 2,
+				"leaf_size_mult": 0.38, "growth_rate": 0.05,
 				"is_epiphyte": true, "sway_amplitude": 0.14,
 				"ramp_override": [
 					_c(22, 50, 26), _c(32, 68, 36), _c(48, 96, 52),
@@ -130,10 +130,10 @@ static func entries() -> Array:
 				"leaf_form": "spade", "max_height": 7, "leaf_length": 4,
 				"leaf_size_mult": 1.0, "growth_rate": 0.05,
 				"is_epiphyte": true, "sway_amplitude": 0.16,
-				"quilted": true, "red_potential": 0.18,
+				"quilted": true, "red_potential": 0.62,
 				"ramp_override": [
-					_c(34, 28, 14), _c(58, 46, 22), _c(72, 76, 38),
-					_c(76, 118, 58), _c(96, 146, 78), _c(120, 168, 96),
+					_c(28, 48, 26), _c(40, 62, 32), _c(62, 72, 36),
+					_c(96, 64, 32), _c(128, 72, 36), _c(150, 78, 40),
 				],
 			},
 		},
@@ -149,10 +149,10 @@ static func entries() -> Array:
 			"genome": {
 				"leaf_form": "spade", "max_height": 4, "leaf_length": 3,
 				"leaf_size_mult": 0.7, "growth_rate": 0.04,
-				"is_epiphyte": true, "variegation": 0.18, "sway_amplitude": 0.14,
+				"is_epiphyte": true, "variegation": 0.7, "sway_amplitude": 0.14,
 				"ramp_override": [
-					_c(20, 44, 24), _c(30, 60, 32), _c(46, 88, 50),
-					_c(64, 116, 66), _c(86, 140, 82), _c(112, 162, 100),
+					_c(12, 28, 16), _c(18, 36, 20), _c(28, 48, 28),
+					_c(36, 58, 34), _c(48, 70, 42), _c(62, 84, 50),
 				],
 			},
 		},
@@ -168,9 +168,9 @@ static func entries() -> Array:
 			"light": "low", "co2": "opt", "substrate": "epi", "difficulty": "easy",
 			"description": "Long, slightly wavy dark-green leaves with subtle iridescent sheen. Iconic buce — the one most hobbyists meet first. White root hairs visible on rhizome.",
 			"genome": {
-				"leaf_form": "lance", "max_height": 5, "leaf_length": 4,
-				"leaf_size_mult": 0.95, "growth_rate": 0.05,
-				"is_epiphyte": true, "wavy_edges": true, "iridescence": 0.35,
+				"leaf_form": "lance", "max_height": 5, "leaf_length": 5,
+				"leaf_size_mult": 0.7, "growth_rate": 0.05,
+				"is_epiphyte": true, "wavy_edges": true, "iridescence": 0.85,
 				"red_potential": 0.15, "sway_amplitude": 0.18,
 				"ramp_override": [
 					_c(16, 32, 22), _c(26, 50, 32), _c(40, 76, 44),
@@ -190,11 +190,11 @@ static func entries() -> Array:
 			"genome": {
 				"leaf_form": "lance", "max_height": 4, "leaf_length": 3,
 				"leaf_size_mult": 0.75, "growth_rate": 0.04,
-				"is_epiphyte": true, "iridescence": 0.55,
-				"red_potential": 0.35, "sway_amplitude": 0.14,
+				"is_epiphyte": true, "iridescence": 0.45,
+				"red_potential": 0.8, "sway_amplitude": 0.14,
 				"ramp_override": [
-					_c(28, 22, 18), _c(48, 36, 26), _c(60, 56, 38),
-					_c(72, 84, 56), _c(90, 116, 78), _c(120, 144, 100),
+					_c(92, 58, 48), _c(140, 96, 88), _c(176, 140, 132),
+					_c(210, 180, 176), _c(232, 214, 210), _c(246, 240, 236),
 				],
 			},
 		},
@@ -210,11 +210,11 @@ static func entries() -> Array:
 			"genome": {
 				"leaf_form": "lance", "max_height": 5, "leaf_length": 4,
 				"leaf_size_mult": 1.0, "growth_rate": 0.05,
-				"is_epiphyte": true, "wavy_edges": true, "iridescence": 0.25,
+				"is_epiphyte": true, "wavy_edges": true, "iridescence": 0.12,
 				"sway_amplitude": 0.20,
 				"ramp_override": [
-					_c(22, 50, 30), _c(34, 72, 40), _c(50, 104, 56),
-					_c(72, 138, 76), _c(98, 168, 96), _c(126, 192, 118),
+					_c(40, 120, 48), _c(56, 150, 58), _c(72, 176, 70),
+					_c(96, 198, 86), _c(140, 220, 110), _c(176, 236, 140),
 				],
 			},
 		},
@@ -228,9 +228,9 @@ static func entries() -> Array:
 			"light": "low", "co2": "opt", "substrate": "epi", "difficulty": "med",
 			"description": "Deep purple-iridescent flat oval leaves. The most dramatic color shift under high light — looks black at angles, electric purple head-on.",
 			"genome": {
-				"leaf_form": "oval", "max_height": 4, "leaf_length": 3,
-				"leaf_size_mult": 0.85, "growth_rate": 0.04,
-				"is_epiphyte": true, "iridescence": 0.75,
+				"leaf_form": "oval", "max_height": 3, "leaf_length": 2,
+				"leaf_size_mult": 0.5, "growth_rate": 0.04,
+				"is_epiphyte": true, "variegation": 0.45, "iridescence": 0.55,
 				"red_potential": 0.55, "sway_amplitude": 0.14,
 				"ramp_override": [
 					_c(36, 18, 38), _c(52, 28, 56), _c(64, 46, 76),
@@ -250,8 +250,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "easy",
 			"description": "Ruffled lance leaves emerging from a basal crown. Spreads slowly via runners. Famous for 'melt' — drops all leaves when relocated, regrows from roots over days.",
 			"genome": {
-				"leaf_form": "paddle", "max_height": 8, "leaf_length": 5,
-				"leaf_size_mult": 1.0, "growth_rate": 0.10,
+				"leaf_form": "lance", "max_height": 6, "leaf_length": 5,
+				"leaf_size_mult": 1.15, "growth_rate": 0.10,
 				"wavy_edges": true, "melt_susceptibility": 0.7,
 				"sway_amplitude": 0.22,
 				"ramp_override": [
@@ -270,10 +270,11 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "easy",
 			"description": "Bronze-brown wavy lance leaves. The most popular wendtii variant — new growth comes in distinctly red-brown before maturing.",
 			"genome": {
-				"leaf_form": "paddle", "max_height": 8, "leaf_length": 5,
+				"leaf_form": "lance", "max_height": 8, "leaf_length": 5,
 				"leaf_size_mult": 1.0, "growth_rate": 0.10,
-				"wavy_edges": true, "melt_susceptibility": 0.7,
+				"wavy_edges": true, "quilted": true, "melt_susceptibility": 0.7,
 				"red_potential": 0.4, "sway_amplitude": 0.22,
+				"underside_tone": [0.55, 0.16, 0.12],
 				"ramp_override": [
 					_c(38, 24, 18), _c(60, 42, 28), _c(82, 66, 40),
 					_c(96, 96, 58), _c(118, 130, 84), _c(150, 162, 110),
@@ -290,8 +291,8 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "med",
 			"description": "True dwarf crypt — 2 inches max. Tiny grass-like rosettes that spread slowly into a foreground mat. The only crypt small enough for true foreground use.",
 			"genome": {
-				"leaf_form": "ribbon", "max_height": 3, "leaf_length": 3,
-				"leaf_size_mult": 0.7, "growth_rate": 0.08,
+				"leaf_form": "lance", "max_height": 3, "leaf_length": 2,
+				"leaf_size_mult": 0.42, "growth_rate": 0.08,
 				"melt_susceptibility": 0.5, "sway_amplitude": 0.16,
 				"ramp_override": [
 					_c(24, 56, 28), _c(38, 80, 40), _c(58, 110, 56),
@@ -309,8 +310,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "easy",
 			"description": "Long twisted ribbon leaves spiral upward from a single crown. Background statement plant; reads as 'spiral grass' from any angle.",
 			"genome": {
-				"leaf_form": "ribbon", "max_height": 16, "leaf_length": 12,
-				"leaf_size_mult": 1.1, "growth_rate": 0.13,
+				"leaf_form": "ribbon", "max_height": 20, "leaf_length": 14,
+				"leaf_size_mult": 0.85, "growth_rate": 0.13,
 				"melt_susceptibility": 0.6, "sway_amplitude": 0.36,
 				"wavy_edges": true,
 				"ramp_override": [
