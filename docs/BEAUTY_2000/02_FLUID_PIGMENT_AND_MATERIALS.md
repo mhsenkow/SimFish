@@ -146,11 +146,11 @@ Spatial shaders can help the look by simplifying themselves when a painterly loo
 
 ### 4.1 Look-aware globals
 
-- [ ] **0301 [P1 S] Add `iaq_look_flat`.** A float in `project.godot [shader_globals]` (no comment), default 0. `main.gd` sets it from `RenderLook.LOOKS[id].flatten` on look change with `RenderingServer.global_shader_parameter_set`.
-- [ ] **0302 [P1 S] Add `iaq_look_id`.** An int global for the rare case a material needs a branch per look. Keep the list of ids in `RenderLook.SHADER_IDS`.
-- [ ] **0303 [P1 S] Declare both once.** `shaders/look_globals.gdshaderinc` declares the two globals; spatial shaders include it. Follow the "declared in one place" rule that `flow_field.gdshaderinc` uses.
-- [ ] **0304 [P1 S] Smoke.** `smoke_look_globals.gd`: both globals exist in project settings, and `iaq_look_flat` is 0 under `pixel`. Extend `smoke_autoload_contract.gd`-style parsing to assert `[shader_globals]` has no comment lines.
-- [ ] **0305 [P2 S] Grain off under paint.** `substrate_grain.gdshaderinc` and `grain_variation` in `voxel.gdshader` scale by `1.0 - iaq_look_flat`. Paper supplies the grain.
+- [x] **0301 [P1 S] Add `iaq_look_flat`.** A float in `project.godot [shader_globals]` (no comment), default 0. `main.gd` sets it from `RenderLook.LOOKS[id].flatten` on look change with `RenderingServer.global_shader_parameter_set`.
+- [x] **0302 [P1 S] Add `iaq_look_id`.** An int global for the rare case a material needs a branch per look. Keep the list of ids in `RenderLook.SHADER_IDS`.
+- [x] **0303 [P1 S] Declare both once.** `shaders/look_globals.gdshaderinc` declares the two globals; spatial shaders include it. Follow the "declared in one place" rule that `flow_field.gdshaderinc` uses.
+- [x] **0304 [P1 S] Smoke.** `smoke_look_globals.gd`: both globals exist in project settings, and `iaq_look_flat` is 0 under `pixel`. Extend `smoke_autoload_contract.gd`-style parsing to assert `[shader_globals]` has no comment lines.
+- [x] **0305 [P2 S] Grain off under paint.** `substrate_grain.gdshaderinc` and `grain_variation` in `voxel.gdshader` scale by `1.0 - iaq_look_flat`. Paper supplies the grain.
 - [ ] **0306 [P2 S] Fewer light steps.** Where shaders posterize light (`beam_posterize`, face-lighting constants), widen the steps under `iaq_look_flat` so each surface is two or three flat tones.
 - [ ] **0307 [P2 S] Caustic contrast.** `caustic_intensity` in `caustics.gdshader`, `substrate_caustic.gdshader` and the fauna path is multiplied by `mix(1.0, 1.4, iaq_look_flat)` so reserved whites (0171) have something to catch.
 - [ ] **0308 [P2 S] Room haze.** `room_haze_strength` rises by 30% under `iaq_look_flat` so the room falls back into a pale wash.
@@ -159,7 +159,7 @@ Spatial shaders can help the look by simplifying themselves when a painterly loo
 
 ### 4.2 Fish bodies
 
-- [ ] **0311 [P1 S] Flatten face lighting.** In `fauna_mm_common.gdshaderinc`, lerp the FLANK 1.22 / TOP 1.00 / BELLY 0.60 face terms toward 1.10 / 1.00 / 0.78 by `iaq_look_flat`. The fish becomes two washes: body and belly shadow.
+- [x] **0311 [P1 S] Flatten face lighting.** In `fauna_mm_common.gdshaderinc`, lerp the FLANK 1.22 / TOP 1.00 / BELLY 0.60 face terms toward 1.10 / 1.00 / 0.78 by `iaq_look_flat`. The fish becomes two washes: body and belly shadow.
 - [ ] **0312 [P1 S] Keep the belly shadow hue.** Under paint, tint the belly term toward the complement of the body hue by 10% so the shadow is coloured, not grey.
 - [ ] **0313 [P2 S] Metallic catch as reserved paper.** `metallic_strength` highlights push output above the `reserve_white` threshold under `iaq_look_flat`, so scales glint as bare paper.
 - [ ] **0314 [P2 S] Iridescence as a second pigment.** `irid_strength` bands shift hue by a fixed ±25° step under paint, so they read as a deliberate second colour dropped into the wash.
@@ -185,7 +185,7 @@ Spatial shaders can help the look by simplifying themselves when a painterly loo
 
 ### 4.4 Plants
 
-- [ ] **0331 [P1 S] Two-tone leaves.** In `foliage.gdshader`, reduce per-voxel value variation by `iaq_look_flat` and keep only the light/shadow side split from `foliage_light_dir`.
+- [x] **0331 [P1 S] Two-tone leaves.** In `foliage.gdshader`, reduce per-voxel value variation by `iaq_look_flat` and keep only the light/shadow side split from `foliage_light_dir`.
 - [ ] **0332 [P1 S] SSS as yellow glaze.** `sss_strength` output is shifted toward a warm yellow-green under paint so backlit leaves are a different pigment from shaded ones.
 - [ ] **0333 [P2 S] Leaf edge rim.** In the wash pass the plant weight gets rim scale 0.8 (0134); confirm on `anubias_barteri` and `vallisneria_spiralis` and adjust.
 - [ ] **0334 [P2 S] Canopy masses.** Raise the plant Kuwahara radius with distance from camera so a far stem bush is one mass and a near leaf is a shape.
@@ -224,7 +224,7 @@ Spatial shaders can help the look by simplifying themselves when a painterly loo
 
 ### 4.7 Glass and vessel
 
-- [ ] **0361 [P1 S] Glass as line.** Under `iaq_look_flat`, `glass.gdshader` lowers `face_veil` to near zero and raises `rim_brightness`, so the tank is drawn by its edges.
+- [x] **0361 [P1 S] Glass as line.** Under `iaq_look_flat`, `glass.gdshader` lowers `face_veil` to near zero and raises `rim_brightness`, so the tank is drawn by its edges.
 - [ ] **0362 [P2 S] Rim as reserved white.** The top rim highlight exceeds `reserve_white`.
 - [ ] **0363 [P2 S] Reflections off.** `reflection_strength`, `room_reflection_flip` and `corner_ghost` scale by `1.0 - iaq_look_flat`; reflections confuse a wash.
 - [ ] **0364 [P2 S] Silicone seams.** `_add_glass_silicone_seams` render as thin graphite lines.

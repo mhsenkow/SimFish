@@ -1888,6 +1888,10 @@ func _bind_look_pass(look_id: String, tier: int) -> void:
 		_look_materials[look_id] = mat
 	if mat.shader != shader:
 		mat.shader = shader
+	var flat := float(_RenderLook.entry(look_id).get("flatten", 0.0))
+	RenderingServer.global_shader_parameter_set("iaq_look_flat", flat)
+	RenderingServer.global_shader_parameter_set("iaq_look_id",
+		float(_RenderLook.SHADER_IDS.get(look_id, 0)))
 	if _post_display.material != mat:
 		_post_display.material = mat
 		_last_written_palette_tint = Vector3(-999.0, -999.0, -999.0)
@@ -2231,6 +2235,9 @@ func _apply_render_config() -> void:
 		sm.set_shader_parameter("tint_water_keep", float(cfg.get("tint_water_keep")))
 		sm.set_shader_parameter("outline_subject_bias", float(cfg.get("outline_subject_bias")))
 		sm.set_shader_parameter("dither_substrate_coarse", float(cfg.get("dither_substrate_coarse")))
+		_set_post_uniform(sm, &"dither_pattern", int(cfg.get("dither_pattern")))
+		_set_post_uniform(sm, &"dither_fauna", float(cfg.get("dither_fauna")))
+		_set_post_uniform(sm, &"dither_gradient_only", float(cfg.get("dither_gradient_only")))
 		ShaderUniformLedger.write(sm, &"internal_resolution",
 			Vector2(float(render_w), float(render_h)))
 		ShaderUniformLedger.write(sm, &"region_aware_dither",

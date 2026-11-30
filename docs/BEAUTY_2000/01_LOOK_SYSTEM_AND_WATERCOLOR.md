@@ -146,7 +146,7 @@ Rules, format and guards: [README.md](README.md).
 - [x] **0102 [P1 S] Linear filter for the wash.** Set the watercolor `filter` to `linear`. At 512×288 no stair-stepped upscale remains.
 - [x] **0103 [P1 S] Work in pigment density.** Convert to density `d = -log(max(rgb, 0.02))`, smooth and darken `d`, convert back with `exp(-d)`. Overlapping darks then deepen like glazes.
 - [x] **0104 [P1 S] Paper is the white point.** Output `paper_tint * exp(-d * pigment_load)`. `pigment_load = 0` gives blank paper. Default `paper_tint = vec3(0.965, 0.945, 0.905)`.
-- [ ] **0105 [P1 S] Use the region weights.** Include `region_classify.gdshaderinc`. Add a `region_debug` uniform that paints water, plant and fauna weights into R, G, B for tuning.
+- [x] **0105 [P1 S] Use the region weights.** Include `region_classify.gdshaderinc`. Add a `region_debug` uniform that paints water, plant and fauna weights into R, G, B for tuning.
 - [x] **0106 [P2 S] Keep the health grade.** Include `health_grade.gdshaderinc` before the density conversion, so a sick tank goes grey-green and overworked.
 - [x] **0107 [P2 S] Seasonal warmth as paper.** Apply `seasonal_warmth` as a shift of `paper_tint`.
 - [x] **0108 [P2 S] Lite variant.** `look_watercolor_lite.gdshader`: 5-tap blur, paper tint, no bleed, no pigment field.
@@ -172,7 +172,7 @@ Rules, format and guards: [README.md](README.md).
 - [x] **0122 [P1 S] Cold-press grain.** `paper_height(FRAGCOORD.xy, paper_scale)` modulates value by ±`paper_strength` (default 0.06). The grain is fixed to the screen like a sheet.
 - [ ] **0123 [P2 S] Paper kinds.** `paper_kind`: 0 hot-press, 1 cold-press, 2 rough, 3 rice paper with long fibres. Each sets `paper_scale`, octave gains and fibre density.
 - [ ] **0124 [P2 S] Paper tints.** Warm white, cream, cool grey, tea-stained. Blackwater tanks default to tea-stained.
-- [ ] **0125 [P2 S] Deckled border.** `deckle` 0–1 leaves an unpainted margin with a noisy edge; the image fades into bare paper over about 24 px.
+- [x] **0125 [P2 S] Deckled border.** `deckle` 0–1 leaves an unpainted margin with a noisy edge; the image fades into bare paper over about 24 px.
 - [ ] **0126 [P2 S] Paper tooth.** Shade 3% from `paper_normal` with light from the top left.
 - [ ] **0127 [P2 S] Tape corners in photos.** In photo mode only, optional washi-tape corners drawn by the finish pass.
 - [ ] **0128 [P3 S] Paper buckle.** A 1.5% value wave at about 0.3 cycles per screen, strongest where pigment is heavy.

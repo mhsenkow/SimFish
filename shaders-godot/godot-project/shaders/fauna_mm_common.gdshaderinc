@@ -6,6 +6,8 @@
 //                                  instances are STATIC in bone-local space and
 //                                  the vertex stage composes the bone matrix
 //                                  fetched from fauna_bone_tex.
+#include "res://shaders/look_globals.gdshaderinc"
+
 // Both share every uniform, the INSTANCE_CUSTOM contract, the vertex wave
 // displacement, and the whole fragment stage, so a fish looks identical
 // whichever batch path admitted it.
@@ -198,8 +200,10 @@ void fragment() {
 	// to the camera - the flank - always took the dim "other" bucket).
 	// Banked faces change light smoothly; hard normal buckets popped between
 	// flank and belly brightness when a fish crossed the old 0.7 threshold.
-	float f = mix(FAUNA_FLANK, FAUNA_TOP, smoothstep(0.45, 0.85, n_ws.y));
-	f = mix(f, FAUNA_BELLY + belly_local * 0.35, smoothstep(0.45, 0.85, -n_ws.y));
+	float flank = mix(FAUNA_FLANK, 1.10, iaq_look_flat);
+	float belly = mix(FAUNA_BELLY, 0.78, iaq_look_flat);
+	float f = mix(flank, FAUNA_TOP, smoothstep(0.45, 0.85, n_ws.y));
+	f = mix(f, belly + belly_local * 0.35, smoothstep(0.45, 0.85, -n_ws.y));
 	vec3 biolum_glow = vec3(0.0);
 	float fin_w = smoothstep(0.60, 0.72, v_bend);
 	// COLOR.a retains the source fin material's density. Keep the batch

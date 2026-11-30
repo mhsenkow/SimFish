@@ -3,6 +3,8 @@
 shader_type spatial;
 render_mode unshaded, cull_back;
 
+#include "res://shaders/look_globals.gdshaderinc"
+
 uniform vec4 albedo : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform float color_vibrancy : hint_range(0.5, 2.0) = 1.0;
 uniform float aquatic_caustic_intensity : hint_range(0.0, 1.0) = 0.0;
@@ -156,7 +158,7 @@ void fragment() {
 		vec3 gp = v_world_pos * 4.7;
 		float g = fract(sin(dot(floor(gp), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
 		float g2 = fract(sin(dot(floor(gp * 2.3), vec3(39.346, 11.135, 83.155))) * 24634.857);
-		float peel = (g * 0.65 + g2 * 0.35 - 0.5) * grain_variation;
+		float peel = (g * 0.65 + g2 * 0.35 - 0.5) * grain_variation * (1.0 - iaq_look_flat);
 		float rake = pow(1.0 - abs(dot(n, normalize(VIEW))), 1.6);
 		col *= 1.0 + peel * (0.10 + rake * 0.14);
 	}

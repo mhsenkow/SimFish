@@ -2,6 +2,8 @@
 shader_type spatial;
 render_mode blend_mix, cull_disabled, unshaded;
 
+#include "res://shaders/look_globals.gdshaderinc"
+
 uniform vec4 glass_color : source_color = vec4(0.7, 0.85, 0.9, 0.045);
 uniform float rim_brightness : hint_range(0.0, 1.0) = 0.35;
 // Share of the glass's alpha kept where a pane is seen FACE-ON (REAL_TANK
@@ -331,7 +333,8 @@ void fragment() {
 	float glass_keep = clamp(max(max(fresnel_rim * 0.7, edge_section * 0.8),
 		max(max(chrome, edge_ink), max(top_rim, dust_keep)))
 		+ meniscus + ring_above, 0.0, 1.0);
-	alpha *= mix(face_veil, 1.0, glass_keep);
+	float veil = mix(face_veil, face_veil * 0.15, iaq_look_flat);
+	alpha *= mix(veil, 1.0, glass_keep);
 	ALBEDO = col;
 	// The rim specular is the one thing allowed past the translucency cap —
 	// a mirrored lip hides what is behind it. Everything else about the glass

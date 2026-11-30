@@ -5,6 +5,8 @@
 shader_type spatial;
 render_mode unshaded, cull_back;
 
+#include "res://shaders/look_globals.gdshaderinc"
+
 uniform vec4 albedo : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform float color_vibrancy : hint_range(0.5, 2.0) = 1.0;
 uniform float sway_speed = 1.6;
@@ -153,5 +155,6 @@ void fragment() {
     col = iaq_beam_light_n(v_world_pos, n_ws, col);
     // Transmission, reflected key and rear light share the same water path.
     col = apply_water_column_ws(col, v_world_pos, CAMERA_POSITION_WORLD);
+    col = mix(col, col * (0.92 + 0.08 * col.g), iaq_look_flat);
     ALBEDO = col;
 }

@@ -11,6 +11,7 @@ uniform float paper_strength : hint_range(0.0, 0.2) = 0.06;
 uniform float paper_scale : hint_range(0.4, 2.5) = 1.0;
 uniform float granulation : hint_range(0.0, 0.6) = 0.18;
 uniform vec3 paper_tint = vec3(0.965, 0.945, 0.905);
+uniform float deckle : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
 	vec3 col = texture(TEXTURE, UV).rgb;
@@ -19,5 +20,8 @@ void fragment() {
 	float luma = luma_of(col);
 	col *= 1.0 - granulation * (1.0 - h) * (1.0 - luma);
 	col = min(col, paper_tint);
+	float margin = min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y));
+	float torn = smoothstep(0.0, 0.045, margin + (h - 0.5) * 0.02);
+	col = mix(col, paper_tint, (1.0 - torn) * deckle);
 	COLOR = vec4(max(col, vec3(0.0)), 1.0);
 }

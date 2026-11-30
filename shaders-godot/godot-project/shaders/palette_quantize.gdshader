@@ -122,6 +122,10 @@ float ign(vec2 p) {
 
 // 0 = pure Bayer (legacy). 1 = full blue-noise on low-saturation regions.
 uniform float blue_noise_amount : hint_range(0.0, 1.0) = 0.6;
+// 0 keeps the Bayer/IGN mix. 1..8 are the extra pixel patterns (BEAUTY_2000 #0511).
+uniform int dither_pattern = 0;
+uniform float dither_fauna : hint_range(0.0, 1.0) = 1.0;
+uniform float dither_gradient_only : hint_range(0.0, 1.0) = 0.0;
 // 0=full palette search, 1=32-cap, 2=24-cap (#19–20).
 uniform float shader_perf_tier : hint_range(0.0, 2.0) = 0.0;
 // ---- Duotone mode ----
@@ -511,7 +515,39 @@ void fragment() {
 	// keep Bayer on saturated fauna/plants so their silhouettes stay crisp.
 	float bn_region = low_sat_factor * blue_noise_amount;
 	float dpat = mix(bayer_at(px), ign(px), bn_region);
+	if (dither_pattern == 1) {
+		vec2 q2 = mod(floor(px), vec2(2.0));
+		dpat = (q2.x + q2.y * 2.0) / 4.0 - 0.5;
+	}
+	if (dither_pattern == 2) {
+		dpat = bayer_at(px * 0.5);
+	}
+	if (dither_pattern == 3) {
+		vec2 cell = fract(px / 4.0) - vec2(0.5);
+		dpat = length(cell) - 0.35;
+	}
+	if (dither_pattern == 4) {
+		dpat = fract(px.y * 0.25) - 0.5;
+	}
+	if (dither_pattern == 5) {
+		dpat = fract((px.x + px.y) * 0.2) - 0.5;
+	}
+	if (dither_pattern == 6) {
+		dpat = mod(floor(px.x) + floor(px.y), 2.0) * 0.5 - 0.25;
+	}
+	if (dither_pattern == 7) {
+		vec2 rot = vec2(px.x + px.y, px.y - px.x) * 0.15;
+		vec2 cell7 = fract(rot) - vec2(0.5);
+		dpat = length(cell7) - 0.32;
+	}
+	if (dither_pattern == 8) {
+		dpat = ign(px * 0.35);
+	}
 	dpat = mix(dpat, dpat_coarse, coarse);
+	eff_dither *= mix(1.0, dither_fauna, fauna_like);
+	if (dither_gradient_only > 0.5) {
+		eff_dither *= smoothstep(0.02, 0.14, lvar);
+	}
 	float threshold = 0.5 + dpat * eff_dither;
 	int chosen = (t > threshold) ? bi : ai;
 	vec3 result = palette_color(chosen);

@@ -24,6 +24,8 @@ uniform float reserve_white : hint_range(0.7, 0.98) = 0.86;
 uniform float paper_strength : hint_range(0.0, 0.2) = 0.06;
 uniform sampler2D pigment_tex : filter_linear, repeat_disable;
 uniform float pigment_gain : hint_range(0.0, 2.0) = 0.0;
+uniform float ink_line : hint_range(0.0, 1.0) = 0.0;
+uniform float region_debug : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
 	vec3 src = texture(TEXTURE, UV).rgb;
@@ -116,5 +118,9 @@ void fragment() {
 	vec3 col = paper * exp(-density * pigment_load);
 	float lift = smoothstep(reserve_white - 0.05, reserve_white + 0.02, luma_of(src));
 	col = mix(col, paper, lift);
+	col = mix(col, col * vec3(0.35, 0.28, 0.22), clamp(edge * ink_line, 0.0, 1.0) * (1.0 - water_like));
+	if (region_debug > 0.5) {
+		col = vec3(water_like, plant_like, fauna_like);
+	}
 	COLOR = vec4(max(col, vec3(0.0)), 1.0);
 }

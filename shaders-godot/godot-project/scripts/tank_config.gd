@@ -116,6 +116,9 @@ var bank_soft_penalty: float = 0.01
 var tint_water_keep: float = 0.6
 var outline_subject_bias: float = 0.92
 var dither_substrate_coarse: float = 0.35
+var dither_pattern: int = 0
+var dither_fauna: float = 1.0
+var dither_gradient_only: float = 0.0
 # SENTIENCE_THE_SPARK — mind→render bridge + follow-mode inner life panel.
 var spark_expression_enabled: bool = true
 var inner_life_panel: bool = OS.is_debug_build()
@@ -3498,6 +3501,9 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "tint_water_keep", tint_water_keep)
 	cfg.set_value("render", "outline_subject_bias", outline_subject_bias)
 	cfg.set_value("render", "dither_substrate_coarse", dither_substrate_coarse)
+	cfg.set_value("render", "dither_pattern", dither_pattern)
+	cfg.set_value("render", "dither_fauna", dither_fauna)
+	cfg.set_value("render", "dither_gradient_only", dither_gradient_only)
 	_write_look_params(cfg)
 	cfg.set_value("render", "pixel_snap_camera", pixel_snap_camera)
 	cfg.set_value("render", "follow_depth_of_field", follow_depth_of_field)
@@ -3868,6 +3874,9 @@ func load_from_disk() -> void:
 	tint_water_keep = float(cfg.get_value("render", "tint_water_keep", tint_water_keep))
 	outline_subject_bias = float(cfg.get_value("render", "outline_subject_bias", outline_subject_bias))
 	dither_substrate_coarse = float(cfg.get_value("render", "dither_substrate_coarse", dither_substrate_coarse))
+	dither_pattern = int(cfg.get_value("render", "dither_pattern", dither_pattern))
+	dither_fauna = float(cfg.get_value("render", "dither_fauna", dither_fauna))
+	dither_gradient_only = float(cfg.get_value("render", "dither_gradient_only", dither_gradient_only))
 	_read_look_params(cfg)
 	pixel_snap_camera = cfg.get_value("render", "pixel_snap_camera", pixel_snap_camera)
 	follow_depth_of_field = cfg.get_value("render", "follow_depth_of_field", follow_depth_of_field)
@@ -4243,6 +4252,9 @@ func reset_to_defaults() -> void:
 	tint_water_keep = 0.6
 	outline_subject_bias = 0.92
 	dither_substrate_coarse = 0.35
+	dither_pattern = 0
+	dither_fauna = 1.0
+	dither_gradient_only = 0.0
 	pixel_snap_camera = false
 	follow_depth_of_field = false
 	follow_dof_blur_strength = 0.06

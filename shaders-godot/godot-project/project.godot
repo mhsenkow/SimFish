@@ -192,6 +192,14 @@ iaq_flow_dims={
 "type": "vec4",
 "value": Vector4(1, 1, 1, 0)
 }
+iaq_look_flat={
+"type": "float",
+"value": 0.0
+}
+iaq_look_id={
+"type": "float",
+"value": 0.0
+}
 
 [steam]
 

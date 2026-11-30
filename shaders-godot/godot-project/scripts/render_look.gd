@@ -12,6 +12,15 @@ const MIGRATIONS: Dictionary = {}
 const SHADER_IDS: Dictionary = {
 	"pixel": 0,
 	"watercolor": 1,
+	"ink": 2,
+	"gouache": 3,
+	"woodblock": 4,
+	"stained_glass": 5,
+	"pastel": 6,
+	"storybook": 7,
+	"cyanotype": 8,
+	"lantern": 9,
+	"oil": 10,
 }
 
 const COMMON_UNIFORMS: PackedStringArray = [
@@ -60,6 +69,8 @@ const LOOKS: Dictionary = {
 			{"key": "granulation", "label": "Granulation", "min": 0.0, "max": 0.6, "default": 0.18, "step": 0.01},
 			{"key": "reserve_white", "label": "Reserved white", "min": 0.7, "max": 0.98, "default": 0.86, "step": 0.01},
 			{"key": "paper_strength", "label": "Paper", "min": 0.0, "max": 0.2, "default": 0.06, "step": 0.01},
+			{"key": "ink_line", "label": "Pencil line", "min": 0.0, "max": 1.0, "default": 0.0, "step": 0.05},
+			{"key": "deckle", "label": "Deckle", "min": 0.0, "max": 1.0, "default": 0.0, "step": 0.05},
 		],
 	},
 	"ink": {

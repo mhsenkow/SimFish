@@ -587,6 +587,13 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 	_dither_label = Label.new()
 	_dither = PanelTheme.add_slider_row(palette_body, "Dither strength", 0.0, 1.0, 0.05, _dither_label)
 	_dither.value_changed.connect(func(v): _on_dither(v))
+	var dither_pattern := PanelTheme.add_dropdown_row(palette_body, "Dither pattern")
+	for pattern_name in ["Bayer mix", "Bayer 2x2", "Bayer coarse", "Clustered", "Lines", "Hatch", "Checker", "Halftone", "Stipple"]:
+		dither_pattern.add_item(pattern_name)
+	dither_pattern.selected = int(TankConfig.dither_pattern)
+	dither_pattern.item_selected.connect(func(idx: int):
+		TankConfig.dither_pattern = idx
+		_commit_render_to_main())
 	# VISUAL_DIRECTIONS #5 — the final nearest-palette snap. At 1.0 every pixel
 	# the game emits is a palette entry; below that the post chain's outline,
 	# grain and FXAA are allowed to drift off it, which is what a reproducible
