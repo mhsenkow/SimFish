@@ -78,24 +78,24 @@ Judge at tank scale too (15–30 px long), not only in the portrait.
 - [x] **1047 [P3 S] Eye stripe.** A dark bar through the eye for species that have one (angelfish, ram).
 - [x] **1048 [P3 S] Sleepy eyes.** Sleeping fish dim the catchlight.
 - [x] **1049 [P3 S] Alert eyes.** On startle, the catchlight brightens for a moment (`_music_eye_flash` pattern).
-- [ ] **1050 [P3 S] Juvenile eyes.** Juveniles have proportionally larger eyes through `_maturity_scale`.
+- [x] **1050 [P3 S] Juvenile eyes.** Juveniles have proportionally larger eyes through `_maturity_scale`.
 
 ### 11.6 Colour by state
 
-- [ ] **1051 [P1 S] Breeding colour.** `_tick_fauna_body_color`: fish in breeding condition raise saturation 15% and deepen accent colours.
-- [ ] **1052 [P1 S] Stress paling.** Stressed fish lose saturation and patterns fade; recovery is gradual.
-- [ ] **1053 [P2 S] Night colours.** Tetras and pencilfish pale at night and regain colour over the first minutes of light.
-- [ ] **1054 [P2 S] Dominance.** Dominant males are brighter; subordinate males are duller within the same species.
-- [ ] **1055 [P2 S] Juvenile to adult.** `_apply_maturity_color` moves from grey-silver juvenile to full adult colour along the growth curve.
-- [ ] **1056 [P2 S] Old age.** Very old fish fade slightly and gain a darker dorsal line.
-- [ ] **1057 [P2 S] Fed glow.** For a short time after eating, `_color_vibrancy` lifts slightly.
-- [ ] **1058 [P3 S] Gravid spot.** `gravid_spot` darkens as a livebearer nears birth.
-- [ ] **1059 [P3 S] Mouthbrooder bulge.** `_update_mouthbrood_bulge` pairs with a darker throat.
-- [ ] **1060 [P3 S] Display flush.** During flare or courtship, fins flush with accent colour for the duration.
+- [x] **1051 [P1 S] Breeding colour.** `_tick_fauna_body_color`: fish in breeding condition raise saturation 15% and deepen accent colours.
+- [x] **1052 [P1 S] Stress paling.** Stressed fish lose saturation and patterns fade; recovery is gradual.
+- [x] **1053 [P2 S] Night colours.** Tetras and pencilfish pale at night and regain colour over the first minutes of light.
+- [x] **1054 [P2 S] Dominance.** Dominant males are brighter; subordinate males are duller within the same species.
+- [x] **1055 [P2 S] Juvenile to adult.** `_apply_maturity_color` moves from grey-silver juvenile to full adult colour along the growth curve.
+- [x] **1056 [P2 S] Old age.** Very old fish fade slightly and gain a darker dorsal line.
+- [x] **1057 [P2 S] Fed glow.** For a short time after eating, `_color_vibrancy` lifts slightly.
+- [x] **1058 [P3 S] Gravid spot.** `gravid_spot` darkens as a livebearer nears birth.
+- [x] **1059 [P3 S] Mouthbrooder bulge.** `_update_mouthbrood_bulge` pairs with a darker throat.
+- [x] **1060 [P3 S] Display flush.** During flare or courtship, fins flush with accent colour for the duration.
 
 ### 11.7 Individuals
 
-- [ ] **1061 [P1 S] No two alike.** `_apply_mixed_morph_jitter`: each fish varies hue ±4°, value ±5% and pattern phase, seeded by its id.
+- [x] **1061 [P1 S] No two alike.** `_apply_mixed_morph_jitter`: each fish varies hue ±4°, value ±5% and pattern phase, seeded by its id.
 - [ ] **1062 [P2 S] Pattern counts vary.** Bar count and spot count vary by one or two within a species.
 - [ ] **1063 [P2 S] Asymmetry.** Left and right flanks differ slightly in spot placement.
 - [ ] **1064 [P2 S] Birthmarks.** One fish in twenty has a small off-colour patch that the residents panel mentions.

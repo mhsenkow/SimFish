@@ -12,12 +12,18 @@ static func compose(original: Color, state: Vector4, flush: float,
 	var pallor: float = clampf(state.w, 0.0, 0.75)
 	# Young/stressed fish retain their markings. Adding a silver grey here
 	# erased blue/red bands and promoted the whole fish to the white palette.
-	color.s *= (1.0 - juvenile * 0.24) * (1.0 - aged * 0.22) * (1.0 - pallor * 0.28)
-	color.v *= (1.0 - juvenile * 0.04) * (1.0 - aged * 0.18) * (1.0 - pallor * 0.06)
+	if juvenile > 0.35:
+		color = color.lerp(Color(0.72, 0.74, 0.76, color.a), juvenile * 0.22)
+	color.s *= (1.0 - juvenile * 0.24) * (1.0 - aged * 0.22) * (1.0 - pallor * 0.34)
+	color.v *= (1.0 - juvenile * 0.04) * (1.0 - aged * 0.18) * (1.0 - pallor * 0.08)
+	if aged > 0.45 and original.v < base.v:
+		color.v *= 1.0 - aged * 0.14
 	# The display deepens pigment, with a small relative lift. Dark eyes and
 	# ink markings stay dark; no additive white term is applied to every voxel.
 	color.s = minf(1.0, color.s * (1.0 + flare * 0.18))
 	color.v = minf(1.0, color.v * (1.0 + flare * 0.06))
+	if flare > 0.25 and original.a < 0.95:
+		color = color.lerp(accent, flare * 0.35)
 	if flush > 0.001:
 		var base_luma: float = base.get_luminance()
 		var soft_tissue: bool = original.get_luminance() < base_luma - 0.06 \

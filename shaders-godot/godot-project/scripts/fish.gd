@@ -609,6 +609,7 @@ var _sleep_nook: Vector3 = Vector3.ZERO
 var _sleep_have_nook: bool = false
 # Eye highlight target (local yaw the eye-dot looks toward).
 var _eye_look: float = 0.0
+var _fed_glow: float = 0.0
 var _catch_left: MeshInstance3D = null
 var _catch_right: MeshInstance3D = null
 # Cached content shimmer + breathing load for the animation layer.
@@ -2481,6 +2482,12 @@ func init_genome(genome: Dictionary) -> void:
 		clampf(base_color.h + _individual_color_variation.x, 0.0, 1.0),
 		clampf(base_color.s * _individual_color_variation.y, 0.0, 1.0),
 		clampf(base_color.v * _individual_color_variation.z, 0.0, 1.0))
+	var ident: String = id if id != "" else String(genome.get("id", str(get_instance_id())))
+	var ident_h: int = ident.hash() & 0x7FFFFFFF
+	var hue_j: float = (float(ident_h % 1000) / 1000.0 - 0.5) * (8.0 / 360.0)
+	var val_j: float = (float((ident_h * 13) % 1000) / 1000.0 - 0.5) * 0.10
+	base_color = Color.from_hsv(fposmod(base_color.h + hue_j, 1.0), base_color.s,
+		clampf(base_color.v * (1.0 + val_j), 0.0, 1.0))
 	accent_color = _coerce_color(genome.get("accent_color", accent_color), accent_color)
 	if genome.has("tail_color"):
 		tail_color = _coerce_color(genome["tail_color"], tail_color)
@@ -3059,6 +3066,10 @@ func _build_body() -> void:
 	# Each eye lives on its own pivot under the head (#297) so gaze can turn
 	# the pupil without yawing the skull.
 	var es: float = eye_size_factor
+	if maturity == MATURITY_FRY:
+		es *= 1.28
+	elif maturity == MATURITY_JUVENILE:
+		es *= 1.12
 	var eye_core: float = maxf(v * 0.18 * hp * es, v * 0.13 * hp)
 	var mat_eye_hi := VoxelMat.make(Color8(210, 228, 235))
 	var eye_hi: float = clampf(maxf(v * 0.05 * hp * es, v * 0.03 * hp), v * 0.028, eye_core * 0.36)
@@ -4208,7 +4219,7 @@ func _update_mouthbrood_bulge() -> void:
 		_mouthbrood_bulge.mesh = VoxelMat.get_box(
 			Vector3(v * 1.9, v * 1.1, v * 2.4))
 		_mouthbrood_bulge.material_override = VoxelMat.make_mouthbrood_bulge(
-			accent_color.lerp(Color(0.92, 0.88, 0.78), 0.55))
+			accent_color.lerp(Color(0.32, 0.16, 0.14), 0.7))
 		anchor.add_child(_mouthbrood_bulge)
 		# Below + slightly forward of the head: real cichlid throat
 		# pouches sit under the lower jaw.
@@ -5755,6 +5766,8 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 				_record_meal_at(position, 1.5 if is_food else 0.7,
 					best_w.food_subtype if is_food else -1)
 				hunger = maxf(0.0, hunger - (FOOD_HUNGER_DELTA if is_food else WASTE_HUNGER_DELTA))
+				if is_food:
+					_fed_glow = 6.0
 				energy = minf(1.0, energy + (FOOD_ENERGY_DELTA if is_food else WASTE_ENERGY_DELTA))
 				# All meals rewind the age clock a little.
 				age = maxf(0.0, age - max_age_s * MEAL_AGE_REDUCTION_FRAC)
@@ -9522,6 +9535,7 @@ func _tick_fauna_body_color(dt: float) -> void:
 	var blend: float = 1.0 - exp(-minf(maxf(dt, 0.0), 0.10) * 1.6)
 	_pigment_state = _pigment_state.lerp(target, blend)
 	_pigment_flush = lerpf(_pigment_flush, flush, blend)
+	_fed_glow = maxf(0.0, _fed_glow - dt)
 	_fauna_color_t -= dt
 	if _fauna_color_t > 0.0:
 		return
@@ -9535,9 +9549,9 @@ func _pigment_target() -> Vector4:
 		flare = 0.58 if _courtship_sync else _courtship_intensity * 0.42
 	flare = maxf(flare, _lb_sigmoid * 0.35) + _relief_pulse * 0.14
 	# #312: colour moves with pose — display brightens, alert darkens, sleep pales.
-	if current_mode == Mode.COURT or _lb_sigmoid > 0.1 or _courtship_flare:
-		flare = maxf(flare, 0.35)
-	var pallor: float = clampf((stress - 0.62) / 0.38, 0.0, 1.0) * 0.45
+	if current_mode == Mode.COURT or _lb_sigmoid > 0.1 or _courtship_flare or partner != null:
+		flare = maxf(flare, 0.8)
+	var pallor: float = clampf((stress - 0.4) / 0.5, 0.0, 1.0) * 0.5
 	pallor = clampf(pallor + spooked * 0.28 + clampf(-mood, 0.0, 1.0) * 0.18, 0.0, 0.75)
 	if _asleep:
 		pallor = clampf(pallor + 0.22, 0.0, 0.85)
@@ -9545,6 +9559,18 @@ func _pigment_target() -> Vector4:
 	elif stress > 0.35 or _startle_remaining > 0.0 or spooked > 0.2:
 		# Alert darken (pigment maturity channel rises → darker wash).
 		pallor = maxf(0.0, pallor - 0.12)
+	if sex == 0:
+		if rank_within_species > 0.65:
+			flare = maxf(flare, 0.45)
+		elif rank_within_species < 0.35:
+			pallor = clampf(pallor + 0.18, 0.0, 0.75)
+	var species_l: String = species.to_lower()
+	if species_l.contains("tetra") or species_l.contains("pencil"):
+		var day: float = SimGate.daylight(sim, 1.0)
+		if day < 0.28:
+			pallor = maxf(pallor, lerpf(0.42, 0.1, day / 0.28))
+	if _fed_glow > 0.0:
+		flare = maxf(flare, 0.28)
 	var aged: float = smoothstep(0.80, 1.05, age / maxf(max_age_s, 0.001))
 	var maturity_wash: float = 1.0 - _color_maturity
 	if stress > 0.35 and not _asleep:
@@ -9565,8 +9591,11 @@ func _write_fauna_pigment(force: bool = false) -> void:
 			if not handle.alive:
 				continue
 			var original: Color = FaunaVoxelBuilder.handle_orig_color(handle)
-			FaunaVoxelBuilder.set_handle_color(handle, FishPigment.compose(original,
-				_pigment_state, _pigment_flush, accent_color, base_color))
+			var painted: Color = FishPigment.compose(original,
+				_pigment_state, _pigment_flush, accent_color, base_color)
+			if gravid_spot and _lb_sigmoid > 0.45 and original.v < base_color.v * 0.72:
+				painted = painted.darkened(0.2 * _lb_sigmoid)
+			FaunaVoxelBuilder.set_handle_color(handle, painted)
 
 
 func _update_maturity() -> void:
