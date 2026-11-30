@@ -5903,6 +5903,8 @@ func share_code() -> String:
 	var subset: Dictionary = {}
 	for key in TankShare.SHARED_KEYS:
 		var v: Variant = cfg.get(key)
+		if key == "palette_name" and (v == null or String(v).is_empty()):
+			v = AestheticsRuntime.biotope_palette_key(cfg)
 		if v != null:
 			subset[key] = v
 	return TankShare.make_code(_tank_seed(), subset)

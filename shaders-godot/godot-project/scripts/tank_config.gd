@@ -127,6 +127,8 @@ var pixel_style: String = ""
 var water_palette_cycle: bool = false
 # BEAUTY_2000 #0527. Off leaves every ramp step as authored.
 var cool_shadows: bool = false
+# Empty follows the tank preset. A shared name overrides it when it is known.
+var palette_name: String = ""
 # BEAUTY_2000 #0002–#0003. "pixel" is the shipped look. Unknown ids load as pixel.
 var render_look: String = "pixel"
 var water_preset: String = ""
@@ -3769,6 +3771,7 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "pixel_style", pixel_style)
 	cfg.set_value("render", "water_palette_cycle", water_palette_cycle)
 	cfg.set_value("render", "cool_shadows", cool_shadows)
+	cfg.set_value("render", "palette_name", palette_name)
 	cfg.set_value("render", "look", render_look)
 	cfg.set_value("water", "preset", water_preset)
 	cfg.set_value("water", "custom_shallow", water_shallow)
@@ -4219,6 +4222,7 @@ func load_from_disk() -> void:
 	pixel_style = String(cfg.get_value("render", "pixel_style", pixel_style))
 	water_palette_cycle = bool(cfg.get_value("render", "water_palette_cycle", water_palette_cycle))
 	cool_shadows = bool(cfg.get_value("render", "cool_shadows", cool_shadows))
+	palette_name = String(cfg.get_value("render", "palette_name", palette_name))
 	render_look = _RenderLook.resolve_id(String(cfg.get_value("render", "look", render_look)))
 	water_preset = String(cfg.get_value("water", "preset", water_preset))
 	water_shallow = cfg.get_value("water", "custom_shallow", water_shallow)
@@ -4660,6 +4664,7 @@ func reset_to_defaults() -> void:
 	pixel_style = ""
 	water_palette_cycle = false
 	cool_shadows = false
+	palette_name = ""
 	render_look = "pixel"
 	water_preset = ""
 	water_shallow = Color(0.55, 0.78, 0.82)

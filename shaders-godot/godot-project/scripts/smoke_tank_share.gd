@@ -45,6 +45,18 @@ func _initialize() -> void:
 	bogus["pixel_style"] = "not-a-style"
 	var dropped: Dictionary = TankShare.parse_code(TankShare.make_code(9, bogus)).get("cfg", {})
 	t.check(not dropped.has("pixel_style"), "an unknown style id is dropped")
+	var palette_cfg: Dictionary = cfg.duplicate()
+	palette_cfg["palette_name"] = "reef"
+	var named_back: Dictionary = TankShare.parse_code(TankShare.make_code(11, palette_cfg)).get("cfg", {})
+	t.equals(String(named_back.get("palette_name", "")), "reef", "a palette name travels")
+	var unknown_palette: Dictionary = cfg.duplicate()
+	unknown_palette["palette_name"] = "not-a-palette"
+	var fell: Dictionary = TankShare.parse_code(TankShare.make_code(11, unknown_palette)).get("cfg", {})
+	t.check(not fell.has("palette_name"), "an unknown palette name is dropped")
+	t.equals(AestheticsRuntime.biotope_palette_key({"palette_name": "reef", "tank_preset": "community"}),
+		"reef", "a known palette name overrides the preset")
+	t.equals(AestheticsRuntime.biotope_palette_key({"palette_name": "nope", "tank_preset": "community"}),
+		"planted", "an unknown palette name falls back to the biotope")
 
 	# Leading/trailing whitespace is what a paste looks like.
 	t.check(not TankShare.parse_code("  " + code + "  \n").is_empty(),

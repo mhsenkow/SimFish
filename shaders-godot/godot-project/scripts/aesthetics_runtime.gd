@@ -2,6 +2,11 @@
 class_name AestheticsRuntime
 extends RefCounted
 
+const PALETTE_NAMES: Array[String] = [
+	"planted", "blackwater", "hard_alkaline", "amazon_clearwater",
+	"tanganyika_rock", "asian_peat", "temperate", "brackish", "reef",
+]
+
 const PLANTED_PALETTE: Array[String] = [
 	"0b1a22","163040","23475a","356379","4b8095","69a1b3","92c3d0","c5e2e7",
 	"10261d","1b3d2e","2c5f47","3f7c50","5a975c","7ab372","a4cf8c","d5e5ad",
@@ -50,6 +55,15 @@ static func apply_first_launch_defaults(cfg: Node) -> void:
 static func biotope_palette_key(cfg: Variant) -> String:
 	if cfg == null:
 		return "planted"
+	var named := ""
+	if cfg is Dictionary:
+		named = String((cfg as Dictionary).get("palette_name", ""))
+	elif cfg.has_method("get"):
+		var nv: Variant = cfg.get("palette_name")
+		if nv != null:
+			named = String(nv)
+	if PALETTE_NAMES.has(named):
+		return named
 	var preset_l := ""
 	if cfg is Dictionary:
 		preset_l = String((cfg as Dictionary).get("tank_preset", "")).to_lower()

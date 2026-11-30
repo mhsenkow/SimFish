@@ -117,6 +117,7 @@ const MANIFEST: Dictionary = {
 	"pixel_style": [TIER_COMMON, "render"],
 	"water_palette_cycle": [TIER_ADVANCED, "render"],
 	"cool_shadows": [TIER_ADVANCED, "render"],
+	"palette_name": [TIER_COMMON, "render"],
 	"spark_expression_enabled": [TIER_COMMON, "mind"],
 	"inner_life_panel": [TIER_COMMON, "mind"],
 	"perf_hud_enabled": [TIER_EXPERT, "misc"],
