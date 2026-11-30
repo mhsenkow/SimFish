@@ -37,14 +37,14 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 ### 5.3 `woodblock` — ukiyo-e print
 
 - [x] **0421 [P1 M] Create `shaders/look_woodblock.gdshader`.** Flat colour areas from posterized Kuwahara, plus a key-block line: dark indigo outlines from `sobel_luma` at 1.5 px with slight misregistration (colour plates offset 1 px from the line).
-- [ ] **0422 [P1 S] Bokashi gradient.** A printed gradation from deep Prussian blue at the top of the water to pale at mid-depth, applied in the water region only.
-- [ ] **0423 [P2 S] Wood grain.** In the finish pass, faint long horizontal grain modulates flat areas by ±2%.
-- [ ] **0424 [P2 S] Eight inks.** Limit to eight inks from `RenderLook.WOODBLOCK_INKS` (indigo, Prussian blue, vermilion, ochre, sap green, grey, pink, black).
-- [ ] **0425 [P2 S] Water lines.** Draw the current as thin parallel curved lines following `flow_screen_tex` direction, spaced 10 px, in the water region.
-- [ ] **0426 [P2 S] Wave claws at the surface.** Where surface ripple slope is high, add small white hooked shapes along the waterline.
-- [ ] **0427 [P2 S] Fish with scale pattern.** In the fauna region, overlay a small repeating scallop pattern at low contrast aligned to the screen.
+- [x] **0422 [P1 S] Bokashi gradient.** A printed gradation from deep Prussian blue at the top of the water to pale at mid-depth, applied in the water region only.
+- [x] **0423 [P2 S] Wood grain.** In the finish pass, faint long horizontal grain modulates flat areas by ±2%.
+- [x] **0424 [P2 S] Eight inks.** Limit to eight inks from `RenderLook.WOODBLOCK_INKS` (indigo, Prussian blue, vermilion, ochre, sap green, grey, pink, black).
+- [x] **0425 [P2 S] Water lines.** Draw the current as thin parallel curved lines following `flow_screen_tex` direction, spaced 10 px, in the water region.
+- [x] **0426 [P2 S] Wave claws at the surface.** Where surface ripple slope is high, add small white hooked shapes along the waterline.
+- [x] **0427 [P2 S] Fish with scale pattern.** In the fauna region, overlay a small repeating scallop pattern at low contrast aligned to the screen.
 - [ ] **0428 [P3 S] Title cartouche.** Photo mode: a vertical cartouche with the tank name in the upper right.
-- [ ] **0429 [P3 S] Aged paper.** Optional foxing spots and a slight yellowing toward the edges.
+- [x] **0429 [P3 S] Aged paper.** Optional foxing spots and a slight yellowing toward the edges.
 - [ ] **0430 [P3 S] Style rule and baseline.**
 
 ### 5.4 `stained_glass` — leaded cells

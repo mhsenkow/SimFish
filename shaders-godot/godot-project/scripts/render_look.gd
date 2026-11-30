@@ -31,6 +31,17 @@ const COMMON_UNIFORMS: PackedStringArray = [
 	"look_time",
 ]
 
+const WOODBLOCK_INKS: Array[Color] = [
+	Color(0.08, 0.10, 0.28),
+	Color(0.05, 0.16, 0.38),
+	Color(0.72, 0.16, 0.12),
+	Color(0.72, 0.48, 0.18),
+	Color(0.22, 0.42, 0.18),
+	Color(0.45, 0.44, 0.42),
+	Color(0.78, 0.45, 0.48),
+	Color(0.08, 0.07, 0.06),
+]
+
 const LOOKS: Dictionary = {
 	"pixel": {
 		"label": "Pixel",
@@ -175,17 +186,18 @@ const LOOKS: Dictionary = {
 		"description": "Flat colour plates and a dark key line. Fine type is harder to read.",
 		"pass_shader": "res://shaders/look_woodblock.gdshader",
 		"pass_shader_lite": "res://shaders/look_woodblock.gdshader",
-		"finish_shader": "",
+		"finish_shader": "res://shaders/look_woodblock_finish.gdshader",
 		"filter": "linear",
 		"palette_policy": "free",
 		"min_internal": Vector2i(512, 288),
 		"uses_pigment_field": false,
-		"uses_finish_pass": false,
+		"uses_finish_pass": true,
 		"supports_potato": true,
 		"flatten": 0.6,
 		"cost": "medium",
 		"params": [
 			{"key": "strength", "label": "Strength", "min": 0.0, "max": 1.0, "default": 0.85, "step": 0.05},
+			{"key": "paper_age", "label": "Aged paper", "min": 0.0, "max": 1.0, "default": 0.0, "step": 0.05},
 		],
 	},
 	"stained_glass": {
