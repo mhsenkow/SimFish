@@ -5333,6 +5333,68 @@ func _finish_photo(img: Image) -> void:
 	_show_photo_toast(shown if shown != "" else path)
 
 
+var _photo_album: PanelContainer = null
+
+
+func _open_photo_album() -> void:
+	if _photo_album != null and is_instance_valid(_photo_album):
+		_photo_album.queue_free()
+		_photo_album = null
+		return
+	_photo_album = PanelContainer.new()
+	_photo_album.set_anchors_preset(Control.PRESET_CENTER)
+	_photo_album.custom_minimum_size = Vector2(520, 360)
+	_photo_album.position = get_viewport().get_visible_rect().size * 0.5 - Vector2(260, 180)
+	var box := VBoxContainer.new()
+	_photo_album.add_child(box)
+	var title := Label.new()
+	title.text = "Album"
+	box.add_child(title)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	box.add_child(grid)
+	var names: PackedStringArray = []
+	var dir := DirAccess.open("user://captures")
+	if dir != null:
+		dir.list_dir_begin()
+		var fname: String = dir.get_next()
+		while fname != "":
+			if fname.ends_with(".png"):
+				names.append(fname)
+			fname = dir.get_next()
+		dir.list_dir_end()
+	names.sort()
+	var start: int = maxi(0, names.size() - 8)
+	for i in range(start, names.size()):
+		var img := Image.load_from_file(ProjectSettings.globalize_path("user://captures/" + names[i]))
+		if img == null or img.is_empty():
+			continue
+		img.resize(112, 63, Image.INTERPOLATE_BILINEAR)
+		var thumb := TextureRect.new()
+		thumb.custom_minimum_size = Vector2(112, 63)
+		thumb.texture = ImageTexture.create_from_image(img)
+		grid.add_child(thumb)
+	var cfg_album := _cfg()
+	var first_path: String = "" if cfg_album == null else String(cfg_album.get("album_first"))
+	if first_path != "" and FileAccess.file_exists(first_path) and names.size() > 0:
+		var pair_row := HBoxContainer.new()
+		box.add_child(pair_row)
+		var then_img := Image.load_from_file(first_path)
+		var now_img := Image.load_from_file(ProjectSettings.globalize_path("user://captures/" + names[names.size() - 1]))
+		if then_img != null and now_img != null and not then_img.is_empty() and not now_img.is_empty():
+			then_img.resize(160, 90, Image.INTERPOLATE_BILINEAR)
+			now_img.resize(160, 90, Image.INTERPOLATE_BILINEAR)
+			var then_rect := TextureRect.new()
+			then_rect.texture = ImageTexture.create_from_image(then_img)
+			then_rect.tooltip_text = "Then"
+			var now_rect := TextureRect.new()
+			now_rect.texture = ImageTexture.create_from_image(now_img)
+			now_rect.tooltip_text = "Now"
+			pair_row.add_child(then_rect)
+			pair_row.add_child(now_rect)
+	add_child(_photo_album)
+
+
 func _note_album_pair(path: String) -> String:
 	var cfg: Node = _cfg()
 	if cfg == null:
@@ -14402,6 +14464,10 @@ func _ensure_photo_strip() -> void:
 	var sign_btn := PanelTheme.make_secondary_button("Signature")
 	sign_btn.pressed.connect(_take_signature_shot)
 	tool_row.add_child(sign_btn)
+	var album_btn := PanelTheme.make_secondary_button("Album")
+	album_btn.tooltip_text = tr("Photos saved from this tank")
+	album_btn.pressed.connect(_open_photo_album)
+	tool_row.add_child(album_btn)
 	var time_row := HBoxContainer.new()
 	time_row.add_theme_constant_override("separation", 6)
 	box.add_child(time_row)
@@ -14629,6 +14695,15 @@ func _on_back_to_menu() -> void:
 		shrink.tween_property(display, "scale", Vector2(0.16, 0.16), 0.35)
 		shrink.parallel().tween_property(display, "modulate:a", 0.0, 0.35)
 		await shrink.finished
+	var wipe := ColorRect.new()
+	wipe.color = Color(0.12, 0.42, 0.5, 0.0)
+	wipe.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wipe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(wipe)
+	var wash := create_tween()
+	var wash_s: float = 0.15 if AccessibilityRuntime.reduced_motion_enabled() else 0.4
+	wash.tween_property(wipe, "color:a", 1.0, wash_s)
+	await wash.finished
 	get_tree().change_scene_to_file("res://tank_menu.tscn")
 
 

@@ -104,8 +104,8 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1673 [P2 S] Caption contents.** `TankShare.caption`: tank name, day count, a species or two, and the look.
 - [x] **1674 [P2 S] Wallpaper sizes.** Export at desktop and phone sizes with safe areas.
 - [x] **1675 [P2 S] PNG sequence.** `_toggle_timelapse` and a "record 5 s" action write numbered PNGs; `tools/motion_clip_compose.py gif` turns them into a GIF. No in-engine encoder.
-- [ ] **1676 [P2 S] Album.** A simple in-game album panel listing photos from `user://` with thumbnails.
-- [ ] **1677 [P3 S] Before/after pairs.** The album can pair a day-1 and current photo of the same view slot.
+- [x] **1676 [P2 S] Album.** A simple in-game album panel listing photos from `user://` with thumbnails.
+- [x] **1677 [P3 S] Before/after pairs.** The album can pair a day-1 and current photo of the same view slot.
 - [x] **1678 [P3 S] Polaroid.** A square frame with a hand-written-style caption in serif italic.
 - [x] **1679 [P3 S] Contact sheet export.** Twelve recent photos on one sheet.
 - [x] **1680 [P3 S] Filename.** `TankShare.postcard_filename` includes look id and date.
@@ -116,7 +116,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1682 [P2 S] Lights-on opening.** If the tank loads at dawn, the fixture ramps on during the pull-back.
 - [x] **1683 [P2 S] Menu to tank.** `tank_menu.gd` `_transition_to_main`: the chosen card grows to fill the screen, then cross-fades to the live tank.
 - [x] **1684 [P2 S] Tank to menu.** The reverse: the tank shrinks to its card.
-- [ ] **1685 [P2 S] Tank switch.** Switching tanks from inside cross-fades through a water wipe.
+- [x] **1685 [P2 S] Tank switch.** Switching tanks from inside cross-fades through a water wipe.
 - [x] **1686 [P3 S] First-ever opening.** The very first launch holds the opening shot a little longer and shows the game's name.
 - [x] **1687 [P3 S] Return greeting.** After a long absence, the opening shot frames what changed most.
 - [x] **1688 [P3 S] Skip.** Any input skips the opening.
