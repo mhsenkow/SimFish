@@ -288,6 +288,8 @@ func _grid_metrics() -> Dictionary:
 	var pad: Vector4 = SafeArea.insets(get_viewport())
 	var avail: float = minf(1280.0, vp.x - 32.0 - pad.x - pad.z) - 16.0
 	var cols: int = clampi(int(floor((avail + _GRID_H_SEP) / (_CARD_TARGET_W + _GRID_H_SEP))), 1, 4)
+	if vp.x < PanelTheme.MOBILE_NARROW_W:
+		cols = 1
 	var card_w: float = maxf(0.0, (avail - _GRID_H_SEP * float(cols - 1)) / float(cols))
 	return {"cols": cols, "card_w": card_w}
 

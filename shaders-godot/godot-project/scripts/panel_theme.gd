@@ -236,7 +236,7 @@ const Z_STACK: int = 96
 const Z_COLUMN: int = 110
 const Z_FLYOUT: int = 130
 const Z_POPOVER: int = 220
-const Z_CENTRE_TOAST: int = 270
+const Z_CENTRE_TOAST: int = 100
 const Z_MODAL_SCRIM: int = 399  # Z_MENU_MODAL - 1
 const Z_WALKTHROUGH: int = 280
 const Z_HELP: int = 290
@@ -777,6 +777,13 @@ static func z_for_region(region: String) -> int:
 		"RAIL":
 			return Z_FLYOUT
 	return Z_HUD
+
+
+static func stacking_sane() -> bool:
+	return Z_FLYOUT > Z_CENTRE_TOAST \
+		and Z_COLUMN > Z_CENTRE_TOAST \
+		and Z_MENU_MODAL > Z_FLYOUT \
+		and Z_CENTRE_TOAST > Z_STACK
 
 
 # Standard top-bar row for menu pages.
