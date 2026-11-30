@@ -671,6 +671,25 @@ static func get_bubble_material() -> ShaderMaterial:
 	return make_bubble()
 
 
+static var _plant_bounce: float = 0.0
+static var _spectrum_bias: float = 0.5
+
+
+static func set_light_response(plant_bounce: float, spectrum: float) -> void:
+	_plant_bounce = clampf(plant_bounce, 0.0, 1.0)
+	_spectrum_bias = clampf(spectrum, 0.0, 1.0)
+	for mat in _live_fauna_mm_mats():
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("plant_bounce", _plant_bounce)
+			mat.set_shader_parameter("spectrum_bias", _spectrum_bias)
+	for mat in _foliage_mat_cache.values():
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("spectrum_bias", _spectrum_bias)
+	for mat in _live_foliage_mm_mats():
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("spectrum_bias", _spectrum_bias)
+
+
 static func update_aquatic_uniforms(intensity: float, light_color: Color, water_y: float,
 		day_offset: float, shimmer: float) -> void:
 	var foliage_intensity: float = 0.0 if _shader_perf_tier >= 2 else intensity
@@ -929,7 +948,7 @@ static func update_substrate_canopy(tex: Texture2D, bounds: Vector4,
 # material so the floor darkens beneath swimming fish. Same packing convention
 # as contact AO: Array of Vector4 (xyz = world position, w = radius). Only the
 # top-face caustic material reads these. Pass an empty array to clear.
-static func update_substrate_blob_shadows(points: Array) -> void:
+static func update_substrate_blob_shadows(points: Array, dusk: float = 0.0) -> void:
 	var packed: Array[Vector4] = []
 	for i in 32:
 		if i < points.size() and points[i] is Vector4:
@@ -940,6 +959,7 @@ static func update_substrate_blob_shadows(points: Array) -> void:
 	for mat in _sub_caustic_mat_cache.values():
 		if is_instance_valid(mat):
 			mat.set_shader_parameter("blob_shadow_points", packed)
+			mat.set_shader_parameter("shadow_dusk", clampf(dusk, 0.0, 1.0))
 			if blob_tex != null:
 				mat.set_shader_parameter("blob_shadow_tex", blob_tex)
 				mat.set_shader_parameter("blob_shadow_tex_count", mini(points.size(), 16))

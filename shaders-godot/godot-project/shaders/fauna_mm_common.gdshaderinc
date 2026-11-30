@@ -18,6 +18,8 @@ uniform float water_surface_y = 99.0;
 uniform vec3 aquatic_light_color : source_color = vec3(0.55, 0.75, 0.95);
 uniform float aquatic_shimmer : hint_range(0.0, 1.0) = 0.0;
 uniform float day_phase_offset = 0.0;
+uniform float plant_bounce : hint_range(0.0, 1.0) = 0.0;
+uniform float spectrum_bias : hint_range(0.0, 1.0) = 0.5;
 uniform float tank_fixture_glow : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 tank_fixture_color : source_color = vec3(1.0, 0.94, 0.82);
 uniform float fixture_water_floor = 0.0;
@@ -212,6 +214,16 @@ void fragment() {
 	float membrane = 1.0 - smoothstep(0.78, 0.98, v_tissue_density);
 	float tissue_light = mix(0.76, 0.94, abs(dot(n_ws, v_ws)));
 	vec3 col = v_inst_color * mix(f, tissue_light, membrane);
+	float shadow_k = clamp(1.0 - f, 0.0, 1.0);
+	if (dot(iaq_water_body.rgb, vec3(1.0)) > 0.04) {
+		col = mix(col, iaq_water_body.rgb * v_inst_color, shadow_k * 0.42);
+	}
+	float under = smoothstep(0.22, 0.78, -n_ws.y);
+	col += iaq_scatter_light.rgb * under * iaq_scatter_light.a * 0.07;
+	col += vec3(0.28, 0.58, 0.24) * under * plant_bounce * 0.2;
+	float spec = spectrum_bias - 0.5;
+	col.r *= 1.0 + spec * 0.32;
+	col.b *= 1.0 - spec * 0.14;
 	col = apply_category_palette_tint(col, iaq_palette_fauna,
 		palette_hue_shift, palette_saturation, palette_warmth, palette_value);
 	col = apply_vibrancy(col, mix(color_vibrancy, 1.0, membrane)

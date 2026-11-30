@@ -574,6 +574,7 @@ var _room_desk_rim: SpotLight3D = null
 var _room_window_glow: OmniLight3D = null
 var _room_floor_caustic: MeshInstance3D = null
 var _room_floor_caustic_mat: ShaderMaterial = null
+var _room_fill_color: Color = Color(0, 0, 0)
 var _caustic_bake_done: bool = false
 var _surface_dimples: Array[Dictionary] = []
 var _room_haze_base: Color = Color(0.20, 0.18, 0.17)
@@ -1155,14 +1156,26 @@ func _process(dt: float) -> void:
 				# Tank must stay the brightest thing — clamp room ambient (#27).
 				env.ambient_light_energy = LightingRig.darkened_ambient(
 					maxf(base_amb, floor_v), _ROOM_AMBIENT_CAP, darkness)
-				var amb_day := Color(0.48, 0.50, 0.55)
+				var amb_day := Color(0.44, 0.50, 0.60)
 				var amb_night := Color(0.04, 0.05, 0.10)
 				env.ambient_light_color = amb_day.lerp(amb_night, smoothstep(0.0, 1.0, deep_night))
+				if floor_v > 0.001:
+					env.ambient_light_color = env.ambient_light_color.lerp(
+						Color(0.62, 0.74, 0.88), clampf(floor_v * 1.4, 0.0, 0.45))
+				if _room_fill_color.r + _room_fill_color.g + _room_fill_color.b > 0.08:
+					env.ambient_light_color = env.ambient_light_color.lerp(_room_fill_color, 0.10)
 			else:
 				env.ambient_light_energy = 0.0
 		# Fixture wash uses the user-picked fixture color at night so a blue
 		# reef fixture lights the water blue from the top down.
 		var glow_color: Color = fixture_color
+		var plant_n: float = 0.0
+		if sim != null and sim.get("plants") != null:
+			plant_n = float(sim.plants.size())
+		var spectrum: float = 0.5
+		if cfg2 != null:
+			spectrum = clampf(float(cfg2.light_spectrum), 0.0, 1.0)
+		VoxelMat.set_light_response(clampf(plant_n / 18.0, 0.0, 1.0), spectrum)
 		VoxelMat.update_fixture_glow(fixture_glow, glow_color, WATER_HEIGHT, SUBSTRATE_DEPTH)
 
 		# Sync caustics material — global_energy drives the daytime caustic
@@ -7346,8 +7359,14 @@ func _sync_beam_cone_globals(fixture_color: Color, fixture_energy: float,
 		"iaq_beam_dir", LightingRig.spot_forward(spot))
 	RenderingServer.global_shader_parameter_set(
 		"iaq_beam_cone", _shaped_cone(spot, fixture_energy))
+	var scatter: Vector4 = LightingRig.scatter_light(fixture_color, fixture_energy, shaping)
+	var bed := Color(0.62, 0.48, 0.30)
+	var cap_v: Variant = _active_substrate_profile.get("cap_color", null)
+	if cap_v is Array and (cap_v as Array).size() >= 3:
+		bed = Color8(int(cap_v[0]), int(cap_v[1]), int(cap_v[2]))
+	var bounced := Color(scatter.x, scatter.y, scatter.z).lerp(bed, 0.22)
 	RenderingServer.global_shader_parameter_set(
-		"iaq_scatter_light", LightingRig.scatter_light(fixture_color, fixture_energy, shaping))
+		"iaq_scatter_light", Vector4(bounced.r, bounced.g, bounced.b, scatter.w))
 
 
 # --- Live light manipulation (see scripts/light_handle.gd) --------------
@@ -8134,6 +8153,14 @@ func _update_fish_lighting_contributors() -> void:
 			var cp: Vector4 = MotionStaging.contact_shadow_point(cn, bed_y, cr)
 			if cp.w > 0.001:
 				blob_packed.append(cp)
+		var sunset_k: float = 0.0
+		if not _cached_lighting.is_empty():
+			sunset_k = clampf(float(_cached_lighting.get("sunset_hour", 0.0)), 0.0, 1.0)
+		var yaw_k: float = 0.5
+		var pitch_k: float = 0.3
+		if _cfg_node != null:
+			yaw_k = float(_cfg_node.light_yaw)
+			pitch_k = float(_cfg_node.light_pitch)
 		for i in _blob_buf.size():
 			if blob_packed.size() >= _BLOB_SHADOW_SLOTS - _PLANT_BLOB_SHADOW_SLOTS:
 				break
@@ -8150,10 +8177,12 @@ func _update_fish_lighting_contributors() -> void:
 			var advoxv2: Variant = fish_node.get("adult_voxel_scale")
 			if advoxv2 != null:
 				radius = clampf(float(advoxv2) * 3.4, 0.3, 1.1)
+			var reach: float = lerpf(0.12, 0.95, sunset_k)
+			radius *= lerpf(1.2, 0.82, sunset_k)
 			blob_packed.append(Vector4(
-				fish_node.global_position.x,
+				fish_node.global_position.x + (yaw_k - 0.5) * reach,
 				fish_node.global_position.y,
-				fish_node.global_position.z,
+				fish_node.global_position.z + (pitch_k - 0.3) * reach * 0.65,
 				radius))
 		for i in _plant_blob_buf.size():
 			if blob_packed.size() >= _BLOB_SHADOW_SLOTS:
@@ -8162,7 +8191,7 @@ func _update_fish_lighting_contributors() -> void:
 			blob_packed.append(plant_node.canopy_shadow_sphere())
 		while blob_packed.size() < _BLOB_SHADOW_SLOTS:
 			blob_packed.append(Vector4.ZERO)
-		VoxelMat.update_substrate_blob_shadows(blob_packed)
+		VoxelMat.update_substrate_blob_shadows(blob_packed, sunset_k)
 		_publish_occluder_field(blob_packed)
 
 
@@ -10493,6 +10522,7 @@ func _room_calm_color(c: Color, darken: float, desat: float) -> Color:
 
 
 func _build_room_environment() -> void:
+	_room_fill_color = Color(0, 0, 0)
 	var cfg := get_node_or_null("/root/TankConfig")
 	if cfg == null:
 		return
@@ -10517,6 +10547,7 @@ func _build_room_environment() -> void:
 	var wall_color: Color = Color8(wall_rgb[0], wall_rgb[1], wall_rgb[2])
 	var accent_color: Color = Color8(accent_rgb[0], accent_rgb[1], accent_rgb[2])
 	var light_color: Color = Color8(light_rgb[0], light_rgb[1], light_rgb[2])
+	_room_fill_color = light_color
 	# Desaturate + darken the room so the tank stays the light source (#17, #18).
 	# ROOM VALUE LADDER.
 	#

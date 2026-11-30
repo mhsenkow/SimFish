@@ -11765,6 +11765,7 @@ func _ensure_light_panel() -> void:
 	_light_fixture_color_picker = _make_color_row(vbox, tr("Fixture color"),
 		_on_fixture_color_changed)
 	_attach_reset(_light_fixture_color_picker, "tank_fixture_color")
+	_add_light_tint_swatches(vbox)
 
 	_light_beams_check = CheckBox.new()
 	_light_beams_check.text = tr("Visible light shafts")
@@ -12147,6 +12148,33 @@ func _make_color_row(parent: Node, label_text: String, on_changed: Callable) -> 
 	btn.color_changed.connect(on_changed)
 	row.add_child(btn)
 	return btn
+
+
+func _add_light_tint_swatches(parent: Node) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	parent.add_child(row)
+	var swatches: Array = [
+		["Day", Color(1.0, 0.98, 0.94)],
+		["Warm", Color(1.0, 0.92, 0.78)],
+		["Pink", Color(1.0, 0.74, 0.90)],
+		["Actinic", Color(0.55, 0.72, 1.0)],
+		["Moon", Color(0.70, 0.80, 1.0)],
+		["Amber", Color(1.0, 0.72, 0.40)],
+	]
+	for entry in swatches:
+		var button := Button.new()
+		button.text = str(entry[0])
+		button.tooltip_text = tr("Lamp tint. Daylight stays white. The others shift the fixture without replacing its colour.")
+		button.pressed.connect(_on_light_tint_swatch.bind(entry[1]))
+		row.add_child(button)
+
+
+func _on_light_tint_swatch(tint: Color) -> void:
+	var cfg := _cfg()
+	if cfg == null:
+		return
+	cfg.light_tint_rgb = tint
 
 
 func _add_light_section(parent: Node, label_text: String) -> void:

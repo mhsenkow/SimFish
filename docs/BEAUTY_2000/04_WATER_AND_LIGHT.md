@@ -209,15 +209,15 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 
 ### 8.6 Colour of light and shadow
 
-- [ ] **0751 [P1 S] Coloured shadows.** In `fauna_mm_common.gdshaderinc` and `foliage.gdshader`, shade toward `iaq_water_body` colour instead of toward black.
-- [ ] **0752 [P2 S] Warm key, cool fill.** Default daytime: key slightly warm, ambient slightly cool. Check `ambient_floor` tint.
-- [ ] **0753 [P2 S] Bounce from substrate.** `iaq_scatter_light` tints undersides with the substrate colour.
-- [ ] **0754 [P2 S] Plant bounce.** Dense green planting adds a faint green fill to nearby fish undersides.
-- [ ] **0755 [P2 S] `light_spectrum`.** The spectrum setting shifts plant greens and fish reds differently (a spectrum-weighted tint), not one global tint.
-- [ ] **0756 [P3 S] Tint picker presets.** `light_tint_rgb` gains six named swatches (daylight, warm white, plant pink, actinic, moon, amber).
-- [ ] **0757 [P3 S] Shadow depth at noon vs dusk.** Shadows are short and soft at noon, long and warm-edged at dusk.
+- [x] **0751 [P1 S] Coloured shadows.** In `fauna_mm_common.gdshaderinc` and `foliage.gdshader`, shade toward `iaq_water_body` colour instead of toward black.
+- [x] **0752 [P2 S] Warm key, cool fill.** Default daytime: key slightly warm, ambient slightly cool. Check `ambient_floor` tint.
+- [x] **0753 [P2 S] Bounce from substrate.** `iaq_scatter_light` tints undersides with the substrate colour.
+- [x] **0754 [P2 S] Plant bounce.** Dense green planting adds a faint green fill to nearby fish undersides.
+- [x] **0755 [P2 S] `light_spectrum`.** The spectrum setting shifts plant greens and fish reds differently (a spectrum-weighted tint), not one global tint.
+- [x] **0756 [P3 S] Tint picker presets.** `light_tint_rgb` gains six named swatches (daylight, warm white, plant pink, actinic, moon, amber).
+- [x] **0757 [P3 S] Shadow depth at noon vs dusk.** Shadows are short and soft at noon, long and warm-edged at dusk.
 - [ ] **0758 [P3 S] Rim from backlight.** `iaq_backlight` rims fish and leaves under `backlit_jungle`; cap the rim at 1 px in the pixel look.
-- [ ] **0759 [P3 S] Room light spill.** `iaq_room_light` from `ENVIRONMENT_PRESETS` adds a faint side fill matching the room's lamp colour.
+- [x] **0759 [P3 S] Room light spill.** `iaq_room_light` from `ENVIRONMENT_PRESETS` adds a faint side fill matching the room's lamp colour.
 - [ ] **0760 [P3 S] Probe.** `dev/lighting_response_probe.gd` prints mean hue of lit and shadow sides.
 
 ### 8.7 Night and moon

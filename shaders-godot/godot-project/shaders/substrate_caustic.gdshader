@@ -62,6 +62,7 @@ uniform vec4 contact_ao_points[8];
 uniform vec4 blob_shadow_points[32];
 uniform float blob_shadow_gain : hint_range(0.0, 1.5) = 1.0;
 uniform float blob_shadow_flash : hint_range(0.0, 1.0) = 0.0;
+uniform float shadow_dusk : hint_range(0.0, 1.0) = 0.0;
 uniform int blob_shadow_max : hint_range(8, 32) = 32;
 uniform sampler2D blob_shadow_tex : filter_nearest;
 uniform int blob_shadow_tex_count = 0;
@@ -315,7 +316,9 @@ void fragment() {
     // footprints on the top face only — matches substrate_opaque.
     if (n.y > 0.7) {
         base_color *= compute_contact_ao(world_pos);
-        base_color *= compute_blob_shadow(world_pos);
+        float blob = compute_blob_shadow(world_pos);
+        base_color *= blob;
+        base_color = mix(base_color, base_color * vec3(1.15, 0.86, 0.62), (1.0 - blob) * shadow_dusk);
     }
     // Slope-edge Bayer dither on vertical substrate faces (angle of repose).
     if (abs(n.y) < 0.72) {
