@@ -66,6 +66,7 @@ var lights_on_build: bool = false
 var show_iwagumi: bool = false
 var show_depth_zones: bool = false
 var _stone_kind_buttons: Array[Button] = []
+var _wood_kind_buttons: Array[Button] = []
 var _ab_snapshot: Array = []
 var _multi_select: Array[Node3D] = []
 var _craft_label: Label = null
@@ -1080,6 +1081,13 @@ func _trim_at(hit: Vector3) -> void:
 	_haptic(10)
 
 
+func _on_wood_kind_chip(kind_id: String) -> void:
+	if _world != null and _world.has_method("set_wood_kind"):
+		_world.set_wood_kind(kind_id)
+	for chip in _wood_kind_buttons:
+		PanelTheme.style_compact_tool_button(chip, String(chip.get_meta("kind", "")) == kind_id)
+
+
 func _on_stone_kind_chip(kind_id: String) -> void:
 	if _world != null and _world.has_method("set_stone_kind"):
 		_world.set_stone_kind(kind_id)
@@ -1154,6 +1162,14 @@ func _place_log(base: Vector3) -> void:
 	var dark := Color8(58, 38, 22)
 	var mid := Color8(78, 52, 32)
 	var light := Color8(98, 70, 46)
+	if _world != null and _world.has_method("wood_palette"):
+		var cols: Dictionary = _world.wood_palette()
+		if cols.has("dark"):
+			dark = cols["dark"]
+		if cols.has("bark"):
+			mid = cols["bark"]
+		if cols.has("light"):
+			light = cols["light"]
 	var palette: Array[Color] = [dark, mid, light, mid, dark]
 	for i in n_segments:
 		var t: float = float(i) / float(maxi(1, n_segments - 1))
@@ -1231,6 +1247,7 @@ func _build_palette() -> void:
 		c.queue_free()
 	_tool_buttons.clear()
 	_stone_kind_buttons.clear()
+	_wood_kind_buttons.clear()
 	_toggle_buttons.clear()
 	_finish_buttons.clear()
 	_color_swatches.clear()
@@ -1381,6 +1398,21 @@ func _build_terrain_tab(parent: VBoxContainer) -> void:
 		PanelTheme.style_compact_tool_button(chip, kind_id == active_kind)
 		_stone_kind_buttons.append(chip)
 		kind_row.add_child(chip)
+	var wood_row := _add_palette_section(parent, "Wood tone")
+	var wood_ids: Array = ["pale", "red_brown", "black"]
+	var wood_labels := {"pale": "Pale", "red_brown": "Red", "black": "Black"}
+	var active_wood := "red_brown"
+	if _world != null and _world.get("_wood_kind") != null:
+		active_wood = String(_world.get("_wood_kind"))
+	for wid in wood_ids:
+		var wood_id := String(wid)
+		var wood_chip := Button.new()
+		wood_chip.text = String(wood_labels.get(wood_id, wood_id))
+		wood_chip.set_meta("kind", wood_id)
+		wood_chip.pressed.connect(_on_wood_kind_chip.bind(wood_id))
+		PanelTheme.style_compact_tool_button(wood_chip, wood_id == active_wood)
+		_wood_kind_buttons.append(wood_chip)
+		wood_row.add_child(wood_chip)
 	var sculpt := _add_palette_section(parent, "Sculpt")
 	for def in [
 		{"key": "dig", "label": "Dig", "tip": "Remove substrate · brush widens hole"},

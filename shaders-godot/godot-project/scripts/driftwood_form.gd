@@ -134,7 +134,7 @@ static func _fork(out: Array[Dictionary], rng: RandomNumberGenerator,
 		out.append(_limb(from,
 			from.lerp(to, 0.35) + Vector3(0.0, span * 0.04, 0.0),
 			from.lerp(to, 0.7),
-			to, t0, t0 * 0.55, depth))
+			to, t0, t0 * 0.32, depth))
 		if depth == 1 and rng.randf() < 0.7:
 			_fork(out, rng, from, to, hw, hd, span, depth + 1)
 
@@ -145,13 +145,15 @@ static func _spider(rng: RandomNumberGenerator, hw: float, hd: float,
 	var out: Array[Dictionary] = []
 	var hub := Vector3(rng.randf_range(-0.3, 0.3) * hw, sub + span * 0.06,
 		rng.randf_range(-0.3, 0.3) * hd)
-	var n: int = rng.randi_range(4, 6)
+	var n: int = rng.randi_range(6, 8)
 	for i in n:
 		var ang: float = TAU * (float(i) + rng.randf_range(-0.2, 0.2)) / float(n)
 		var reach: float = rng.randf_range(0.45, 0.85)
 		var to: Vector3 = hub + Vector3(cos(ang) * hw * reach,
 			span * SPIDER_REACH * rng.randf_range(0.3, 1.0),
 			sin(ang) * hd * reach)
+		to.x = clampf(to.x, -hw * 0.92, hw * 0.92)
+		to.z = clampf(to.z, -hd * 0.92, hd * 0.92)
 		out.append(_limb(hub,
 			hub.lerp(to, 0.3) + Vector3(0.0, span * 0.05, 0.0),
 			hub.lerp(to, 0.72) + Vector3(0.0, span * 0.02, 0.0),
@@ -165,10 +167,19 @@ static func _stump(rng: RandomNumberGenerator, hw: float, hd: float,
 	var out: Array[Dictionary] = []
 	var c := Vector3(rng.randf_range(-0.4, 0.4) * hw, sub - 0.15,
 		rng.randf_range(-0.4, 0.4) * hd)
+	var top := c + Vector3(
+		rng.randf_range(-0.05, 0.05) * hw,
+		span * STUMP_REACH * 0.6,
+		rng.randf_range(-0.05, 0.05) * hd)
 	out.append(_limb(c,
 		c + Vector3(0.0, span * 0.08, 0.0),
 		c + Vector3(0.0, span * 0.14, 0.0),
-		c + Vector3(0.0, span * STUMP_REACH * 0.6, 0.0), 0.85, 0.45, 0))
+		top, 1.15, 0.42, 0))
+	# A short jagged cap so the cut face is not a flat disc.
+	var jag: Vector3 = top + Vector3(
+		rng.randf_range(-0.08, 0.08) * hw, span * 0.05,
+		rng.randf_range(-0.08, 0.08) * hd)
+	out.append(_limb(top, top.lerp(jag, 0.4), top.lerp(jag, 0.7), jag, 0.36, 0.14, 1))
 	var n: int = rng.randi_range(3, 5)
 	for i in n:
 		var ang: float = TAU * float(i) / float(n) + rng.randf_range(-0.3, 0.3)
@@ -177,6 +188,11 @@ static func _stump(rng: RandomNumberGenerator, hw: float, hd: float,
 			sin(ang) * hd * 0.30)
 		out.append(_limb(c + Vector3(0.0, span * 0.05, 0.0),
 			c.lerp(to, 0.4), c.lerp(to, 0.75), to, 0.40, 0.18, 1))
+	for i in 4:
+		var ang: float = TAU * (float(i) + 0.5) / 4.0
+		var flare: Vector3 = c + Vector3(cos(ang) * hw * 0.24, span * 0.03, sin(ang) * hd * 0.24)
+		out.append(_limb(c,
+			c.lerp(flare, 0.35), c.lerp(flare, 0.7), flare, 0.62, 0.16, 1))
 	return out
 
 

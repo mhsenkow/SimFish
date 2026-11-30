@@ -244,9 +244,12 @@ const C_STONE_LIGHT := Color8(85, 85, 96)
 # Each kind is a colour ramp, a vein rule, and a shape bias.
 const _StoneKindLib = preload("res://scripts/stone_kinds.gd")
 const STONE_KINDS := _StoneKindLib.KINDS
+const _WoodKindLib = preload("res://scripts/wood_kinds.gd")
+const WOOD_KINDS := _WoodKindLib.KINDS
 
 var _rng := RandomNumberGenerator.new()
 var _stone_kind: String = "grey_ridge"
+var _wood_kind: String = "red_brown"
 var _stone_strata: Vector3 = Vector3.ZERO
 var sim: SimDriver = null
 var substrate_grid: SubstrateGrid = null
@@ -3957,8 +3960,16 @@ func _build_hardscape(populate: bool = true) -> void:
 	var p2 := Vector3(TANK_HALF_W * 0.1, SUBSTRATE_DEPTH + 1.55, TANK_HALF_D * 0.3)
 	var p3 := Vector3(TANK_HALF_W * 0.65, SUBSTRATE_DEPTH + 0.05, -TANK_HALF_D * 0.2)
 
-	var mat_dark := VoxelMat.make_hardscape(C_DRIFTWOOD_DARK.darkened(0.10), 1, SUBSTRATE_DEPTH)
-	var mat_light := VoxelMat.make_hardscape(C_DRIFTWOOD_LIGHT.lightened(0.08), 1, SUBSTRATE_DEPTH)
+	var wood_cols: Dictionary = wood_palette()
+	var wood_weeks: float = 0.0
+	if sim != null and sim.get("tank_age_s") != null:
+		wood_weeks = float(sim.tank_age_s) / (WaterChemistry.SIM_DAY_S * 7.0)
+	var wood_age: float = clampf(wood_weeks / 3.0, 0.0, 1.0)
+	var mat_dark := VoxelMat.make_hardscape((wood_cols["dark"] as Color).darkened(0.10 + wood_age * 0.38), 1, SUBSTRATE_DEPTH)
+	var mat_light := VoxelMat.make_hardscape((wood_cols["light"] as Color).darkened(wood_age * 0.32), 1, SUBSTRATE_DEPTH)
+	var mat_pale := VoxelMat.make_hardscape(wood_cols["pale"] as Color, 1, SUBSTRATE_DEPTH)
+	var mat_bark := VoxelMat.make_hardscape((wood_cols["bark"] as Color).darkened(wood_age * 0.2), 1, SUBSTRATE_DEPTH)
+	var mat_knot := VoxelMat.make_hardscape(wood_cols["knot"] as Color, 1, SUBSTRATE_DEPTH)
 	var mat_moss := VoxelMat.make_substrate_caustic(Color8(52, 78, 42))
 	
 	_driftwood_voxels.clear()
@@ -4011,31 +4022,53 @@ func _build_hardscape(populate: bool = true) -> void:
 			var t := float(s) / float(steps)
 			var p: Vector3 = bezier.call(l0, l1, l2, l3, t)
 			var size := lerpf(thick0, thick1, t)
-			
-			# Spawn dark wood core voxel
-			var mi_d: MeshInstance3D = add_driftwood_cube.call(p, Vector3(size, size, size), mat_dark)
+			var limb_depth: int = int(limb.get("depth", 0))
+			var next_t := minf(t + 0.01, 1.0)
+			var prev_t := maxf(t - 0.01, 0.0)
+			var tangent: Vector3 = bezier.call(l0, l1, l2, l3, next_t) - bezier.call(l0, l1, l2, l3, prev_t)
+			if tangent.length_squared() < 0.0001:
+				tangent = Vector3.RIGHT
+			tangent = tangent.normalized()
+			var normal: Vector3 = tangent.cross(Vector3.UP)
+			if normal.length_squared() < 0.01:
+				normal = Vector3.BACK
+			else:
+				normal = normal.normalized()
+			var band: float = 0.5 + 0.5 * sin(t * TAU * 3.0)
+			var core: Material = mat_dark if band < 0.62 else mat_light
+			var shell: Material = mat_bark if band > 0.78 else mat_light
+			var hollow_end: bool = wood_form == DriftwoodForm.LOG and limb_depth == 0 and t > 0.9
+			var pale_tip: bool = wood_form == DriftwoodForm.BRANCH and limb_depth > 0 and t > 0.86
+			if pale_tip:
+				size *= 0.72
+				shell = mat_pale
+				core = mat_pale
+			if s % 13 == 4:
+				core = mat_knot
+			var mi_d: MeshInstance3D = add_driftwood_cube.call(p, Vector3(size, size, size), core)
 			if mi_d != null:
 				_driftwood_voxels.append(mi_d)
+			if hollow_end:
+				var hole: MeshInstance3D = add_driftwood_cube.call(
+					p + tangent * size * 0.2,
+					Vector3(size * 0.34, size * 0.34, size * 0.34), mat_knot)
+				if hole != null:
+					_driftwood_voxels.append(hole)
+			elif wood_form == DriftwoodForm.SPIDER and t < 0.08:
+				var knot: MeshInstance3D = add_driftwood_cube.call(
+					p, Vector3(size * 1.35, size * 1.15, size * 1.35), mat_knot)
+				if knot != null:
+					_driftwood_voxels.append(knot)
 			if s % 19 == 7:
 				add_driftwood_cube.call(
 					p + Vector3(0.0, size * 0.32, 0.0),
 					Vector3(size * 0.34, size * 0.22, size * 0.34), mat_moss)
-		
-			# Calculate curve tangent for bark accent alignment
-			var next_t := minf(t + 0.01, 1.0)
-			var prev_t := maxf(t - 0.01, 0.0)
-			var tangent: Vector3 = (bezier.call(p0, p1, p2, p3, next_t) - bezier.call(p0, p1, p2, p3, prev_t)).normalized()
-		
-			# Find orthogonal normal vector in XZ plane
-			var normal: Vector3 = Vector3(-tangent.z, 0.0, tangent.x).normalized()
-			if normal.length_squared() < 0.1:
-				normal = Vector3.BACK
-		
-			# Spawn light wood bark accent voxels on side walls perpendicular to growth
+			if hollow_end:
+				continue
 			for dx in [-1, 1]:
-				var offset: Vector3 = Vector3(0.0, size * 0.4, 0.0) + normal * dx * size * 0.38
+				var offset: Vector3 = normal * float(dx) * size * 0.38 + tangent * (band - 0.5) * size * 0.2
 				var mi_l: MeshInstance3D = add_driftwood_cube.call(
-					p + offset, Vector3(size * 0.58, size * 0.58, size * 0.58), mat_light)
+					p + offset, Vector3(size * 0.42, size * 0.28, size * 0.58), shell)
 				if mi_l != null:
 					_driftwood_voxels.append(mi_l)
 
@@ -4391,7 +4424,7 @@ func _publish_substrate_contact_ao() -> void:
 		var size: float = 0.5
 		if bm != null:
 			size = (bm.size.x + bm.size.z) * 0.5
-		pool.append({"y": p.y, "x": p.x, "z": p.z, "r": maxf(size * 1.4, 0.45)})
+		pool.append({"y": p.y, "x": p.x, "z": p.z, "r": clampf(size * 1.05, 0.08, 0.85)})
 	for mi in _rock_voxels:
 		if not is_instance_valid(mi):
 			continue
@@ -4547,6 +4580,15 @@ func stone_vein_material(mats: Array[Material], kind: Dictionary, offset: Vector
 func set_stone_kind(kind_id: String) -> void:
 	if STONE_KINDS.has(kind_id):
 		_stone_kind = kind_id
+
+
+func set_wood_kind(kind_id: String) -> void:
+	if WOOD_KINDS.has(kind_id):
+		_wood_kind = kind_id
+
+
+func wood_palette() -> Dictionary:
+	return _WoodKindLib.palette(_wood_kind)
 
 
 func stone_place_color() -> Color:

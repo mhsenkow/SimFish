@@ -79,7 +79,7 @@ func _init() -> void:
 	for limb in spider:
 		widest = maxf(widest, absf(float(limb["p3"].x)))
 		s_top = maxf(s_top, float(limb["p3"].y))
-	t.check(spider.size() >= 4, "spiderwood has several limbs")
+	t.check(spider.size() >= 6, "spiderwood has many thin legs")
 	t.check(widest > hw * 0.3, "and reaches outward (%.2f)" % widest)
 	t.check(s_top - sub < span * 0.55, "while staying low")
 
@@ -142,6 +142,18 @@ func _init() -> void:
 	t.check(w.contains("wood_rng"),
 		"wood uses its own RNG rather than consuming the world stream, "
 		+ "which would shift every placement made after it")
+
+	var rng_st := RandomNumberGenerator.new()
+	rng_st.seed = 11
+	var stump: Array = D.limbs(D.STUMP, rng_st, hw, hd, sub, water)
+	t.check(stump.size() >= 8, "a stump has a cap, prongs, and root flares")
+	t.check(float(stump[0]["thick0"]) > 1.0, "the stump base is broad")
+	var wood_lib: GDScript = load("res://scripts/wood_kinds.gd") as GDScript
+	t.check(wood_lib != null and wood_lib.KINDS.has("pale") and wood_lib.KINDS.has("red_brown") \
+		and wood_lib.KINDS.has("black"), "three wood colour sets")
+	t.check(w.contains("WOOD_KINDS"), "world publishes the wood colours")
+	t.check(w.contains("mat_knot"), "knots and the hollow end use a dark wood")
+	t.check(w.contains("clampf(size * 1.05"), "thin wood casts a thin shadow")
 
 	quit(t.finish())
 

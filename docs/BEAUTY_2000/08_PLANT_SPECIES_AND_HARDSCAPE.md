@@ -208,16 +208,16 @@ Add each as a new entry in `real_species_library.gd` using existing templates an
 
 ### 16.5 Driftwood (`DriftwoodForm`)
 
-- [ ] **1541 [P1 S] Grain along the curve.** Value bands follow each Bezier's direction (ties to 0353).
-- [ ] **1542 [P2 S] `log`.** A hollow end with a darker interior.
-- [ ] **1543 [P2 S] `branch`.** Tapering twigs with pale broken tips.
-- [ ] **1544 [P2 S] `spider`.** Many thin reaching legs with knots at the joints.
-- [ ] **1545 [P2 S] `stump`.** A broad base with root flares and a ragged top.
-- [ ] **1546 [P2 S] Wood kinds.** Three colour sets: pale grey-tan, red-brown, near-black.
-- [ ] **1547 [P2 S] Knots and scars.** Occasional darker knot voxels.
-- [ ] **1548 [P3 S] Bark remnants.** Patches of darker bark on new wood.
-- [ ] **1549 [P3 S] Underwater patina.** Wood darkens over the first weeks.
-- [ ] **1550 [P3 S] Wood shadow.** Thin branches cast thin shadows.
+- [x] **1541 [P1 S] Grain along the curve.** Value bands follow each Bezier's direction (ties to 0353).
+- [x] **1542 [P2 S] `log`.** A hollow end with a darker interior.
+- [x] **1543 [P2 S] `branch`.** Tapering twigs with pale broken tips.
+- [x] **1544 [P2 S] `spider`.** Many thin reaching legs with knots at the joints.
+- [x] **1545 [P2 S] `stump`.** A broad base with root flares and a ragged top.
+- [x] **1546 [P2 S] Wood kinds.** Three colour sets: pale grey-tan, red-brown, near-black.
+- [x] **1547 [P2 S] Knots and scars.** Occasional darker knot voxels.
+- [x] **1548 [P3 S] Bark remnants.** Patches of darker bark on new wood.
+- [x] **1549 [P3 S] Underwater patina.** Wood darkens over the first weeks.
+- [x] **1550 [P3 S] Wood shadow.** Thin branches cast thin shadows.
 
 ### 16.6 Ageing
 
