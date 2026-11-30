@@ -24,14 +24,14 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 ### 5.2 `gouache` — flat opaque paint
 
 - [x] **0411 [P1 M] Create `shaders/look_gouache.gdshader`.** Kuwahara radius 3, hard posterize to `gouache_steps` (default 5) per channel in HSV value, no paper white: paint covers the sheet.
-- [ ] **0412 [P1 S] Matte colour.** Compress the top 15% of value so nothing glints, and lift blacks to 0.10.
-- [ ] **0413 [P2 S] Brush texture.** In the finish pass add directional streaks (stretched noise at a per-region angle) at ±3% value.
-- [ ] **0414 [P2 S] Overlapping shapes.** Add a 1-px lighter line on the upper-left of strong edges and a darker one on the lower-right, as thick paint catches light.
-- [ ] **0415 [P2 S] Limited palette.** Snap hue to 12 hue families with `snap_to_palette`-style distance; keep value steps separate.
-- [ ] **0416 [P2 S] Water as stacked bands.** Water becomes three or four horizontal flat bands by depth, edges wobbling with `flow_screen_tex`.
-- [ ] **0417 [P2 S] Caustics as shapes.** Bright caustic patches become flat pale blobs with hard edges.
-- [ ] **0418 [P3 S] Poster preset.** `Travel poster` param bundle: 4 steps, strong edge highlight, large vignette to a border colour.
-- [ ] **0419 [P3 S] Children's book preset.** 6 steps, soft edges, warm paper showing at a deckled margin.
+- [x] **0412 [P1 S] Matte colour.** Compress the top 15% of value so nothing glints, and lift blacks to 0.10.
+- [x] **0413 [P2 S] Brush texture.** In the finish pass add directional streaks (stretched noise at a per-region angle) at ±3% value.
+- [x] **0414 [P2 S] Overlapping shapes.** Add a 1-px lighter line on the upper-left of strong edges and a darker one on the lower-right, as thick paint catches light.
+- [x] **0415 [P2 S] Limited palette.** Snap hue to 12 hue families with `snap_to_palette`-style distance; keep value steps separate.
+- [x] **0416 [P2 S] Water as stacked bands.** Water becomes three or four horizontal flat bands by depth, edges wobbling with `flow_screen_tex`.
+- [x] **0417 [P2 S] Caustics as shapes.** Bright caustic patches become flat pale blobs with hard edges.
+- [x] **0418 [P3 S] Poster preset.** `Travel poster` param bundle: 4 steps, strong edge highlight, large vignette to a border colour.
+- [x] **0419 [P3 S] Children's book preset.** 6 steps, soft edges, warm paper showing at a deckled margin.
 - [ ] **0420 [P3 S] Style rule and baseline.**
 
 ### 5.3 `woodblock` — ukiyo-e print
