@@ -113,7 +113,8 @@ void fragment() {
 	density *= mix(1.0, water_wash_thin, clamp(water_like, 0.0, 1.0));
 	if (pigment_gain > 0.001) {
 		vec3 pig = texture(pigment_tex, UV).rgb;
-		density += pig * pigment_gain * clamp(water_like, 0.0, 1.0);
+		float behind = (1.0 - clamp(fauna_like, 0.0, 1.0)) * (1.0 - clamp(plant_like, 0.0, 1.0));
+		density += pig * pigment_gain * clamp(water_like, 0.0, 1.0) * behind;
 	}
 
 	float tl = luma_of(texture(TEXTURE, UV + vec2(-px.x, -px.y)).rgb);
