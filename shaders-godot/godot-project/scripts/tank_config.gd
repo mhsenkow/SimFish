@@ -120,6 +120,7 @@ var dither_pattern: int = 0
 var dither_fauna: float = 1.0
 var dither_gradient_only: float = 0.0
 var dither_cell_user: float = 1.0
+var pixel_aspect: float = 1.0
 # SENTIENCE_THE_SPARK — mind→render bridge + follow-mode inner life panel.
 var spark_expression_enabled: bool = true
 var inner_life_panel: bool = OS.is_debug_build()
@@ -3506,6 +3507,7 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "dither_fauna", dither_fauna)
 	cfg.set_value("render", "dither_gradient_only", dither_gradient_only)
 	cfg.set_value("render", "dither_cell_user", dither_cell_user)
+	cfg.set_value("render", "pixel_aspect", pixel_aspect)
 	_write_look_params(cfg)
 	cfg.set_value("render", "pixel_snap_camera", pixel_snap_camera)
 	cfg.set_value("render", "follow_depth_of_field", follow_depth_of_field)
@@ -3880,6 +3882,7 @@ func load_from_disk() -> void:
 	dither_fauna = float(cfg.get_value("render", "dither_fauna", dither_fauna))
 	dither_gradient_only = float(cfg.get_value("render", "dither_gradient_only", dither_gradient_only))
 	dither_cell_user = float(cfg.get_value("render", "dither_cell_user", dither_cell_user))
+	pixel_aspect = float(cfg.get_value("render", "pixel_aspect", pixel_aspect))
 	_read_look_params(cfg)
 	pixel_snap_camera = cfg.get_value("render", "pixel_snap_camera", pixel_snap_camera)
 	follow_depth_of_field = cfg.get_value("render", "follow_depth_of_field", follow_depth_of_field)
@@ -4259,6 +4262,7 @@ func reset_to_defaults() -> void:
 	dither_fauna = 1.0
 	dither_gradient_only = 0.0
 	dither_cell_user = 1.0
+	pixel_aspect = 1.0
 	pixel_snap_camera = false
 	follow_depth_of_field = false
 	follow_dof_blur_strength = 0.06

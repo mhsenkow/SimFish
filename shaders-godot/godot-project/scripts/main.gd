@@ -61,6 +61,7 @@ var _flow_cpu_img: Image = null
 var _flow_cpu_tex: ImageTexture = null
 var _flow_cpu_frame: int = 0
 var _use_flow_cpu: bool = false
+var _letterbox: ColorRect = null
 @onready var camera: Camera3D = $SubViewport/World/Camera3D
 @onready var world: Node3D = $SubViewport/World
 @onready var settings_panel: PanelContainer = $SettingsPanel
@@ -9457,15 +9458,18 @@ func _apply_display_layout() -> void:
 		display.offset_top = 0.0
 		display.offset_right = 0.0
 		display.offset_bottom = 0.0
+		if _letterbox != null and is_instance_valid(_letterbox):
+			_letterbox.visible = false
 		_push_finish_resolution(get_viewport().get_visible_rect().size)
 		return
 	# BEAUTY_2000 #0506. Largest whole multiple of the internal frame, centred.
 	var src: Vector2i = sub_viewport.size
 	var win: Vector2 = get_viewport().get_visible_rect().size
+	var aspect := 1.0 if cfg == null else clampf(float(cfg.get("pixel_aspect")), 1.0, 1.2)
 	var scale := 1
 	if src.x > 0 and src.y > 0:
-		scale = maxi(1, mini(int(win.x / float(src.x)), int(win.y / float(src.y))))
-	var w := float(src.x * scale)
+		scale = maxi(1, mini(int(win.x / (float(src.x) * aspect)), int(win.y / float(src.y))))
+	var w := float(src.x * scale) * aspect
 	var h := float(src.y * scale)
 	var margin_x := (win.x - w) * 0.5
 	var margin_y := (win.y - h) * 0.5
@@ -9473,7 +9477,25 @@ func _apply_display_layout() -> void:
 	display.offset_top = margin_y
 	display.offset_right = -margin_x
 	display.offset_bottom = -margin_y
+	_ensure_letterbox().visible = true
 	_push_finish_resolution(win)
+
+
+func _ensure_letterbox() -> ColorRect:
+	if _letterbox != null and is_instance_valid(_letterbox):
+		return _letterbox
+	_letterbox = ColorRect.new()
+	_letterbox.name = "IntegerLetterbox"
+	_letterbox.color = Color(0.04, 0.05, 0.06)
+	_letterbox.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_letterbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_letterbox.visible = false
+	if display != null:
+		display.add_sibling(_letterbox)
+		display.move_to_front()
+	else:
+		add_child(_letterbox)
+	return _letterbox
 
 
 func _push_finish_resolution(win: Vector2) -> void:

@@ -197,11 +197,11 @@ Rules, format and guards: [README.md](README.md).
 - [x] **0141 [P1 S] Granulation.** In the finish pass, pigment settles in paper valleys: `col *= 1.0 - granulation * (1.0 - height) * (1.0 - luma)`. Default 0.18.
 - [x] **0142 [P2 S] Granulating and staining hues.** Scale granulation by hue: earths and deep blues ×1.4, greens ×0.8, reds and yellows ×0.4.
 - [x] **0143 [P2 S] Substrate granulates most.** ×1.6 where the classifier says substrate, so sand and soil read as gritty pigment.
-- [ ] **0144 [P2 S] Dry brush.** Where `height > dry_brush_threshold` and density is low, leave the paper bare. Apply to stone and wood highlights.
+- [x] **0144 [P2 S] Dry brush.** Where `height > dry_brush_threshold` and density is low, leave the paper bare. Apply to stone and wood highlights.
 - [ ] **0145 [P2 S] Flocculation in water.** Mottle the water wash ±5% with `fbm4` sampled at `uv + flow_screen.rg * look_time * 0.02`.
 - [ ] **0146 [P2 S] Pigment separation.** Split the water colour into a warm and a cool part offset 1.5 px along the screen-space flow.
 - [ ] **0147 [P3 S] Glaze count.** `glaze_layers` 1–3 re-applies the wash at lower strength with shifted thresholds.
-- [ ] **0148 [P3 S] Lifted highlights.** Where tinted luma exceeds 0.92, subtract density in a soft 2-px blot.
+- [x] **0148 [P3 S] Lifted highlights.** Where tinted luma exceeds 0.92, subtract density in a soft 2-px blot.
 - [ ] **0149 [P3 S] Spatter.** Sparse dark flecks seeded per tank in the lower third. Default 0; a photo-mode flourish.
 - [x] **0150 [P3 S] Pigment load slider.** `pigment_load` 0.6–1.4 as the player's "how strong is the paint" control.
 
@@ -210,9 +210,9 @@ Rules, format and guards: [README.md](README.md).
 - [ ] **0151 [P1 S] Limited pigment option.** `pigment_limit` on: project each wash colour onto the nearest blend of two pigments from a six-pigment set.
 - [ ] **0152 [P1 S] Pigment sets per biotope.** `RenderLook.PIGMENT_SETS` keyed by the nine `biotope_palette_key` values, six pigments each. Planted: sap green, ultramarine, burnt sienna, raw umber, cadmium orange, quinacridone rose. Blackwater: sepia, indigo, gold ochre. Reef: cerulean, cobalt violet, coral.
 - [ ] **0153 [P2 S] Pigments as a texture.** Build a 6×1 texture the way `_biotope_palette_textures` builds palettes. Uniform `pigment_set_tex`; switch with the biotope.
-- [ ] **0154 [P2 S] Temperature split.** Shift dense areas 4° toward blue-violet and thin areas toward yellow. `temperature_split` 0–1.
+- [x] **0154 [P2 S] Temperature split.** Shift dense areas 4° toward blue-violet and thin areas toward yellow. `temperature_split` 0–1.
 - [ ] **0155 [P2 S] Greys from complements.** Where chroma is low, tint toward a mix of the frame's two dominant hues, computed on the CPU from a 32×18 downsample and passed as uniforms.
-- [ ] **0156 [P2 S] Saturation ceiling.** Clamp chroma at `max_chroma` 0.78, except fauna, where `fauna_chroma_boost` allows 1.0.
+- [x] **0156 [P2 S] Saturation ceiling.** Clamp chroma at `max_chroma` 0.78, except fauna, where `fauna_chroma_boost` allows 1.0.
 - [ ] **0157 [P2 S] Keep species identity.** In the pigment-limit path, a neon stripe may not land on the same pigment pair as the water. Follow the rule in `AestheticsRuntime.protect_color_identity`.
 - [ ] **0158 [P3 S] Night pigments.** Blend toward indigo and Payne's grey by `palette_night_blend`, keeping one warm pigment for lamps.
 - [ ] **0159 [P3 S] Player pigment sets.** Read optional `user://pigments/*.hex` files of six colours and list them in the Look tab.

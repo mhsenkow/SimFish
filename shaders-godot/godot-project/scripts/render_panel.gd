@@ -438,6 +438,7 @@ func _rebuild_look_params() -> void:
 		_add_pixel_knob("Substrate dither", "dither_substrate_coarse", 0.0, 1.0, 0.05)
 		_add_pixel_knob("Dither size", "dither_cell_user", 1.0, 3.0, 1.0)
 		_add_pixel_knob("Room dither", "room_dither_scale", 0.0, 1.0, 0.05)
+		_add_pixel_knob("Pixel aspect", "pixel_aspect", 1.0, 1.2, 0.1)
 	for spec_v in _RenderLook.params_of(id):
 		if not spec_v is Dictionary:
 			continue

@@ -46,6 +46,9 @@ void fragment() {
 	float earth = (1.0 - smoothstep(0.05, 0.35, maxc - minc)) * smoothstep(0.12, 0.5, luma);
 	gscale = mix(gscale, 1.6, earth);
 	col *= 1.0 - granulation * gscale * (1.0 - h) * (1.0 - luma);
+	if (h > 0.72 && luma > 0.62) {
+		col = mix(col, paper_tint, smoothstep(0.72, 0.92, h) * 0.65);
+	}
 	col = min(col, paper_tint);
 	float margin = min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y));
 	float torn = smoothstep(0.0, 0.045, margin + (h - 0.5) * 0.02);

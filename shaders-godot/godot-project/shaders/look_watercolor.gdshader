@@ -27,6 +27,8 @@ uniform float pigment_gain : hint_range(0.0, 2.0) = 0.0;
 uniform float ink_line : hint_range(0.0, 1.0) = 0.0;
 uniform float region_debug : hint_range(0.0, 1.0) = 0.0;
 uniform float edge_debug : hint_range(0.0, 1.0) = 0.0;
+uniform float temperature_split : hint_range(0.0, 1.0) = 0.0;
+uniform float max_chroma : hint_range(0.4, 1.2) = 1.0;
 
 void fragment() {
 	vec3 src = texture(TEXTURE, UV).rgb;
@@ -128,6 +130,8 @@ void fragment() {
 	float soft = 1.0 - smoothstep(0.02, 0.12, edge);
 	density = mix(density, -log(max(blur_rgb, vec3(0.02))), soft * 0.35);
 	density += vec3(rim);
+	float hi = smoothstep(0.88, 0.98, luma_of(src));
+	density *= 1.0 - hi * 0.4;
 
 	vec3 paper = paper_tint;
 	paper = mix(paper, paper * vec3(1.04, 1.0, 0.94), max(seasonal_warmth, 0.0));
@@ -135,8 +139,20 @@ void fragment() {
 	float rim_amt = clamp(edge * wet_edge, 0.0, 1.0);
 	vec3 chroma = mix(vec3(luma_of(col)), col, 1.15);
 	col = mix(col, chroma, rim_amt * 0.35);
+	if (max_chroma < 0.99) {
+		float cap = mix(max_chroma, 1.0, clamp(fauna_like, 0.0, 1.0));
+		float cl = luma_of(col);
+		float cmax = max(max(col.r, col.g), col.b);
+		float cmin = min(min(col.r, col.g), col.b);
+		float csat = (cmax - cmin) / max(cmax, 0.001);
+		col = mix(vec3(cl), col, min(cap / max(csat, 0.001), 1.0));
+	}
 	float lift = smoothstep(reserve_white - 0.05, reserve_white + 0.02, luma_of(src));
 	col = mix(col, paper, lift);
+	float dense = clamp(luma_of(density), 0.0, 1.0);
+	vec3 cool = col * vec3(0.92, 0.96, 1.08);
+	vec3 warm = col * vec3(1.06, 1.0, 0.9);
+	col = mix(col, mix(warm, cool, dense), temperature_split);
 	col = mix(col, col * vec3(0.35, 0.28, 0.22), clamp(edge * ink_line, 0.0, 1.0) * (1.0 - water_like));
 	if (region_debug > 0.5) {
 		col = vec3(water_like, plant_like, fauna_like);
