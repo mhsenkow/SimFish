@@ -86,16 +86,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 17.7 Photo mode controls
 
-- [ ] **1661 [P1 S] One-key photo mode.** Entering photo mode pauses the sim (optional), hides the HUD and shows a slim control strip.
-- [ ] **1662 [P1 S] Grade presets.** `PHOTO_MODE_GRADE` gains named grades (Natural, Vivid, Soft, Mono, Warm print).
-- [ ] **1663 [P2 S] Exposure.** A ±1 stop exposure control.
-- [ ] **1664 [P2 S] Time scrub.** Scrub `day_phase` for the shot, restoring after.
-- [ ] **1665 [P2 S] Frame step.** Step the sim one frame at a time to catch a pose.
+- [x] **1661 [P1 S] One-key photo mode.** Entering photo mode pauses the sim (optional), hides the HUD and shows a slim control strip.
+- [x] **1662 [P1 S] Grade presets.** `PHOTO_MODE_GRADE` gains named grades (Natural, Vivid, Soft, Mono, Warm print).
+- [x] **1663 [P2 S] Exposure.** A ±1 stop exposure control.
+- [x] **1664 [P2 S] Time scrub.** Scrub `day_phase` for the shot, restoring after.
+- [x] **1665 [P2 S] Frame step.** Step the sim one frame at a time to catch a pose.
 - [ ] **1666 [P2 S] Hide options.** Toggles for equipment, room, HUD, particles.
-- [ ] **1667 [P2 S] Aspect guides.** 16:9, 3:2, 1:1, 9:16 crop guides.
-- [ ] **1668 [P3 S] Fish pose nudge.** Nearest fish turn broadside for a moment on a key press.
-- [ ] **1669 [P3 S] Light nudge.** Rotate light yaw from photo mode.
-- [ ] **1670 [P3 S] Signature shot.** `_take_signature_shot` gets an on-screen button.
+- [x] **1667 [P2 S] Aspect guides.** 16:9, 3:2, 1:1, 9:16 crop guides.
+- [x] **1668 [P3 S] Fish pose nudge.** Nearest fish turn broadside for a moment on a key press.
+- [x] **1669 [P3 S] Light nudge.** Rotate light yaw from photo mode.
+- [x] **1670 [P3 S] Signature shot.** `_take_signature_shot` gets an on-screen button.
 
 ### 17.8 What a photo becomes
 

@@ -21,4 +21,8 @@ func _initialize() -> void:
 	t.check(src.contains("_photo_pick_focus"), "a click sets the focus distance")
 	t.check(src.contains("photo_horizon_roll_deg"), "the horizon can roll")
 	t.check(src.contains("blur_strength = 0.0"), "the pixel look keeps the photo sharp")
+	t.check(lib.grade("vivid")["palette_lock"] == 1.0, "grades keep the palette lock")
+	t.check(lib.grade("soft")["outline_strength"] < lib.grade("vivid")["outline_strength"],
+		"soft is gentler than vivid")
+	t.approx(lib.exposure_sensitivity(1.0), 200.0, "one stop doubles the exposure")
 	quit(t.finish())

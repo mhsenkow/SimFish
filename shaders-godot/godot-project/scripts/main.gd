@@ -108,6 +108,12 @@ var _immersive_exit_btn: Button = null
 var _photo_framing: bool = false
 var _photo_fstop: float = 5.6
 var _photo_focus_dist: float = -1.0
+var _photo_exposure: float = 0.0
+var _photo_saved_phase: float = -1.0
+var _photo_saved_scale: float = -1.0
+var _photo_paused: bool = false
+var _photo_step_frames: int = 0
+var _photo_guide_aspect: float = 0.0
 const _PhotoLens = preload("res://scripts/photo_lens.gd")
 var _photo_chrome_on: bool = true
 var _photo_shot_restore_chrome: bool = true
@@ -2692,6 +2698,10 @@ func apply_material_palette() -> void:
 
 
 func _process(dt: float) -> void:
+	if _photo_step_frames > 0 and _sim != null:
+		_photo_step_frames -= 1
+		if _photo_step_frames <= 0 and _photo_paused:
+			_sim.time_scale = 0.0
 	_tick_shelf_thumbnail(dt)
 	ShaderUniformLedger.tick(dt)
 	_aquascape.tick_paint_cooldown(dt)
@@ -4801,7 +4811,7 @@ func _set_photo_letterbox(on: bool) -> void:
 	var vp: Vector2 = display.get_rect().size
 	if vp.y < 1.0:
 		return
-	var target_aspect: float = 16.0 / 9.0
+	var target_aspect: float = _photo_guide_aspect if _photo_guide_aspect > 0.05 else 16.0 / 9.0
 	var bar_h: float = maxf(0.0, (vp.y - vp.x / target_aspect) * 0.5)
 	if bar_h < 2.0:
 		if _photo_letterbox_top != null:
@@ -13442,6 +13452,10 @@ func _enter_photo_mode() -> void:
 	if _onboarding != null and _onboarding.has_method("dismiss_nudge"):
 		_onboarding.dismiss_nudge()
 	_photo_framing = true
+	if _sim != null and _sim.get("day_phase") != null:
+		_photo_saved_phase = float(_sim.day_phase)
+	if _sim != null:
+		_photo_saved_scale = float(_sim.time_scale)
 	if world != null:
 		world.set_meta("photo_motes", true)
 		world.set_meta("photo_hide_gear", true)
@@ -13462,6 +13476,7 @@ func _enter_photo_mode() -> void:
 
 func _exit_photo_mode() -> void:
 	_photo_framing = false
+	_photo_restore_after_shot()
 	if world != null and world.has_method("clear_patina_preview"):
 		world.clear_patina_preview()
 	if world != null:
@@ -13604,6 +13619,83 @@ func _ensure_photo_strip() -> void:
 		if cfg_r != null:
 			cfg_r.set("photo_horizon_roll_deg", v))
 	lens_row.add_child(roll)
+	var grade_row := HBoxContainer.new()
+	grade_row.add_theme_constant_override("separation", 4)
+	box.add_child(grade_row)
+	for grade_name in ["Natural", "Vivid", "Soft", "Mono", "Warm"]:
+		var grade_id: String = String(grade_name).to_lower()
+		if grade_id == "warm":
+			grade_id = "warm"
+		var grade_btn := PanelTheme.make_secondary_button(grade_name)
+		grade_btn.pressed.connect(_apply_photo_grade.bind(grade_id))
+		grade_row.add_child(grade_btn)
+	var tool_row := HBoxContainer.new()
+	tool_row.add_theme_constant_override("separation", 4)
+	box.add_child(tool_row)
+	var pause_btn := CheckBox.new()
+	pause_btn.text = "Pause"
+	pause_btn.toggled.connect(_photo_set_paused)
+	tool_row.add_child(pause_btn)
+	var step_btn := PanelTheme.make_secondary_button("Step")
+	step_btn.tooltip_text = tr("Advance the tank one moment")
+	step_btn.pressed.connect(_photo_step_frame)
+	tool_row.add_child(step_btn)
+	var pose_btn := PanelTheme.make_secondary_button("Pose")
+	pose_btn.tooltip_text = tr("Turn the nearest fish broadside")
+	pose_btn.pressed.connect(_photo_pose_nudge)
+	tool_row.add_child(pose_btn)
+	var gear_btn := CheckBox.new()
+	gear_btn.text = "Gear"
+	gear_btn.button_pressed = true
+	gear_btn.toggled.connect(func(on: bool) -> void:
+		if world != null:
+			world.set_meta("photo_hide_gear", on)
+			if world.has_method("_apply_equipment_in_frame"):
+				world._apply_equipment_in_frame())
+	tool_row.add_child(gear_btn)
+	var sign_btn := PanelTheme.make_secondary_button("Signature")
+	sign_btn.pressed.connect(_take_signature_shot)
+	tool_row.add_child(sign_btn)
+	var time_row := HBoxContainer.new()
+	time_row.add_theme_constant_override("separation", 6)
+	box.add_child(time_row)
+	var time_label := Label.new()
+	time_label.text = "Time"
+	PanelTheme.as_mono(time_label, PanelTheme.SIZE_CAPTION)
+	time_row.add_child(time_label)
+	var time_slider := HSlider.new()
+	time_slider.min_value = 0.0
+	time_slider.max_value = 1.0
+	time_slider.step = 0.01
+	time_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	time_slider.value_changed.connect(_photo_scrub_phase)
+	time_row.add_child(time_slider)
+	var exp_slider := HSlider.new()
+	exp_slider.min_value = -1.0
+	exp_slider.max_value = 1.0
+	exp_slider.step = 0.1
+	exp_slider.tooltip_text = tr("Exposure, in stops")
+	exp_slider.value_changed.connect(_photo_set_exposure)
+	time_row.add_child(exp_slider)
+	var light_slider := HSlider.new()
+	light_slider.min_value = 0.0
+	light_slider.max_value = 1.0
+	light_slider.step = 0.01
+	light_slider.tooltip_text = tr("Light yaw")
+	light_slider.value_changed.connect(func(v: float) -> void:
+		var cfg_l := _cfg()
+		if cfg_l != null and cfg_l.get("light_yaw") != null:
+			cfg_l.light_yaw = v)
+	time_row.add_child(light_slider)
+	var aspect_row := HBoxContainer.new()
+	aspect_row.add_theme_constant_override("separation", 4)
+	box.add_child(aspect_row)
+	for aspect_def in [["16:9", 16.0 / 9.0], ["3:2", 1.5], ["1:1", 1.0], ["9:16", 9.0 / 16.0]]:
+		var aspect_label: String = String(aspect_def[0])
+		var aspect_value: float = float(aspect_def[1])
+		var aspect_btn := PanelTheme.make_secondary_button(aspect_label)
+		aspect_btn.pressed.connect(_photo_set_aspect.bind(aspect_value))
+		aspect_row.add_child(aspect_btn)
 	var done := PanelTheme.make_secondary_button("Done")
 	done.tooltip_text = tr("Leave photo mode")
 	done.pressed.connect(_exit_photo_mode)
@@ -13618,6 +13710,88 @@ func _ensure_photo_strip() -> void:
 	UiIcons.apply_rail_button(_photo_reveal, "photo", true)
 	_photo_reveal.pressed.connect(func() -> void: _set_photo_chrome(true))
 	add_child(_photo_reveal)
+
+
+func _photo_restore_after_shot() -> void:
+	if _sim != null and _photo_saved_phase >= 0.0 and _sim.get("day_phase") != null:
+		_sim.day_phase = _photo_saved_phase
+	_photo_saved_phase = -1.0
+	if _sim != null and _photo_saved_scale >= 0.0:
+		_sim.time_scale = _photo_saved_scale
+	_photo_saved_scale = -1.0
+	_photo_paused = false
+	_photo_exposure = 0.0
+	_photo_guide_aspect = 0.0
+	_set_photo_letterbox(false)
+	if _follow_cam_attr != null:
+		_follow_cam_attr.exposure_sensitivity = 100.0
+
+
+func _apply_photo_grade(id: String) -> void:
+	var cfg := _cfg()
+	if cfg == null:
+		return
+	var values: Dictionary = _PhotoLens.grade(id)
+	for key in values.keys():
+		cfg.set(String(key), values[key])
+
+
+func _photo_set_exposure(stops: float) -> void:
+	_photo_exposure = clampf(stops, -1.0, 1.0)
+	if _follow_cam_attr == null:
+		_follow_cam_attr = CameraAttributesPractical.new()
+	if camera != null:
+		camera.attributes = _follow_cam_attr
+	_follow_cam_attr.exposure_sensitivity = _PhotoLens.exposure_sensitivity(_photo_exposure)
+
+
+func _photo_scrub_phase(phase: float) -> void:
+	if _sim != null and _sim.get("day_phase") != null:
+		_sim.day_phase = clampf(phase, 0.0, 1.0)
+
+
+func _photo_set_paused(on: bool) -> void:
+	if _sim == null:
+		return
+	_photo_paused = on
+	_sim.time_scale = 0.0 if on else maxf(_photo_saved_scale, 1.0)
+
+
+func _photo_step_frame() -> void:
+	if _sim == null:
+		return
+	_photo_paused = true
+	_sim.time_scale = 1.0
+	_photo_step_frames = 1
+
+
+func _photo_pose_nudge() -> void:
+	if camera == null or _sim == null:
+		return
+	var best: Node3D = null
+	var best_d: float = INF
+	for f in _sim.fish:
+		if not is_instance_valid(f):
+			continue
+		var d: float = camera.global_position.distance_squared_to(f.global_position)
+		if d < best_d:
+			best_d = d
+			best = f
+	if best == null:
+		return
+	var side: Vector3 = camera.global_basis.x
+	side.y = 0.0
+	if side.length_squared() < 0.0001:
+		return
+	best.set("heading", side.normalized())
+
+
+func _photo_set_aspect(aspect: float) -> void:
+	_photo_guide_aspect = aspect
+	if aspect <= 0.01:
+		_set_photo_letterbox(false)
+		return
+	_set_photo_letterbox(true)
 
 
 func _photo_pick_focus(screen_pos: Vector2) -> void:
