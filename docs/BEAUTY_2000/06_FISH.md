@@ -121,15 +121,15 @@ Judge at tank scale too (15–30 px long), not only in the portrait.
 
 ### 11.9 Groups
 
-- [ ] **1081 [P1 S] School flash.** `_apply_belly_flash_uniform` fires across a school with a 50–100 ms stagger when it turns, so a wave of light crosses the group.
-- [ ] **1082 [P2 S] Shared colour.** Fish in a school converge slightly in brightness; a lone fish of a schooling species is duller.
-- [ ] **1083 [P2 S] Mixed schools.** Similar species schooling together keep their own colours.
-- [ ] **1084 [P2 S] Pair glow.** A bonded pair of cichlids brighten together.
-- [ ] **1085 [P2 S] Fry colours.** Fry are near-transparent with a dark eye, gaining colour with growth.
-- [ ] **1086 [P3 S] Feeding frenzy.** During feeding, the whole tank's fish saturation lifts 5%.
-- [ ] **1087 [P3 S] Territory edges.** Territorial fish darken at the border of their territory.
-- [ ] **1088 [P3 S] Cleaner interaction.** `_find_nearest_cleaner` moments: the client fish pales and holds still.
-- [ ] **1089 [P3 S] Predator presence.** Prey species dull slightly when a predator is near.
+- [x] **1081 [P1 S] School flash.** `_apply_belly_flash_uniform` fires across a school with a 50–100 ms stagger when it turns, so a wave of light crosses the group.
+- [x] **1082 [P2 S] Shared colour.** Fish in a school converge slightly in brightness; a lone fish of a schooling species is duller.
+- [x] **1083 [P2 S] Mixed schools.** Similar species schooling together keep their own colours.
+- [x] **1084 [P2 S] Pair glow.** A bonded pair of cichlids brighten together.
+- [x] **1085 [P2 S] Fry colours.** Fry are near-transparent with a dark eye, gaining colour with growth.
+- [x] **1086 [P3 S] Feeding frenzy.** During feeding, the whole tank's fish saturation lifts 5%.
+- [x] **1087 [P3 S] Territory edges.** Territorial fish darken at the border of their territory.
+- [x] **1088 [P3 S] Cleaner interaction.** `_find_nearest_cleaner` moments: the client fish pales and holds still.
+- [x] **1089 [P3 S] Predator presence.** Prey species dull slightly when a predator is near.
 - [ ] **1090 [P3 S] Group sheet.** A school of 30 in one capture for review.
 
 ### 11.10 Tools

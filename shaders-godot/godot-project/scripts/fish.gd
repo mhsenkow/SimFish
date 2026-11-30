@@ -123,6 +123,17 @@ var saltation: String = ""
 var _lod_paint_role: String = "body"
 var _distance_bucket: int = -1
 var _school_flash_owned: bool = false
+var _school_flash_wait: float = -1.0
+var _school_turn_cd: float = 0.0
+var _cleaner_hold: float = 0.0
+var _group_school: float = 0.0
+var _group_pair: bool = false
+var _group_feed: bool = false
+var _group_edge: float = 0.0
+var _group_clean: bool = false
+var _group_fear: bool = false
+var _group_grow: float = 1.0
+var _group_stamp: int = -1
 # Marking tint - a SECONDARY marking color zone, distinct from base/accent.
 # Used by the two-tone lateral band (cardinal tetra blue-over-red), the
 # rear-flank wedge (harlequin rasbora), the caudal eye-spot ring, and the
@@ -4085,6 +4096,8 @@ func _refresh_distance_read() -> void:
 func _pulse_school_band(far: bool) -> void:
 	var schooling: bool = far and _boids_neighbor_count >= 4 \
 		and (swim_pattern == "school" or swim_pattern == "shoal")
+	if _school_flash_wait >= 0.0 or _belly_flash > 0.05:
+		return
 	if not schooling:
 		if _school_flash_owned:
 			_apply_belly_flash_uniform(0.0)
@@ -7939,6 +7952,26 @@ func _process(dt: float) -> void:
 	# Belly/silver flash: courtship + spawn only — music sync used to drive this
 	# every frame via instance custom data and read as the whole fish strobing.
 	_belly_flash_cd = maxf(0.0, _belly_flash_cd - dt)
+	_school_turn_cd = maxf(0.0, _school_turn_cd - dt)
+	if _cleaner_hold > 0.0:
+		_cleaner_hold = maxf(0.0, _cleaner_hold - dt)
+		speed = minf(speed, 0.05)
+	if _school_flash_wait >= 0.0:
+		_school_flash_wait -= dt
+		if _school_flash_wait <= 0.0:
+			_belly_flash = maxf(_belly_flash, 0.5)
+			_school_flash_wait = -1.0
+	elif _school_turn_cd <= 0.0 and _boids_neighbor_count >= 3 \
+			and schooling_strength > 0.4 and absf(_last_yaw_rate) > 1.15:
+		var axis: Vector3 = heading.cross(Vector3.UP)
+		if axis.length_squared() < 1e-6:
+			axis = Vector3.RIGHT
+		else:
+			axis = axis.normalized()
+		var along: float = global_position.dot(axis)
+		# About 70 ms per body-length along the turn, so the flash walks the school.
+		_school_flash_wait = clampf(fposmod(along, 6.0) * 0.14, 0.0, 0.84)
+		_school_turn_cd = 1.6
 	if _belly_flash > 0.0:
 		_belly_flash = maxf(0.0, _belly_flash - dt * 2.5)
 	# Iridescent flank flash when a metallic fish turns broadside to the
@@ -9721,6 +9754,10 @@ func _tick_fauna_body_color(dt: float) -> void:
 		return
 	_fauna_color_t = 0.10
 	_refresh_distance_read()
+	_prepare_group_wash()
+	if _group_stamp_now() != _group_stamp:
+		_group_stamp = _group_stamp_now()
+		_pigment_written = Vector4(-1, -1, -1, -1)
 	_write_fauna_pigment()
 
 
@@ -9759,6 +9796,116 @@ func _pigment_target() -> Vector4:
 	return Vector4(maturity_wash, aged, clampf(flare, 0.0, 0.8), pallor)
 
 
+func _reads_as_cichlid() -> bool:
+	var species_name: String = species.to_lower()
+	return species_name.contains("cichlid") or species_name.contains("angel") or species_name.contains("discus") \
+		or species_name.contains("krib") or species_name.contains("oscar") or species_name.contains("apisto") \
+		or species_name.contains("firemouth") or species_name.contains("flowerhorn") or species_name.contains("convict") \
+		or species_name.contains("ram")
+
+
+func _bonded_pair() -> bool:
+	if partner == null or not is_instance_valid(partner):
+		return false
+	if partner.partner != self or not _reads_as_cichlid():
+		return false
+	return true
+
+
+func _predator_nearby() -> bool:
+	if sim == null or snail_predator or shrimp_predator:
+		return false
+	var seen: int = 0
+	for other in sim.fish:
+		if seen >= 36:
+			break
+		seen += 1
+		if other == self or not is_instance_valid(other):
+			continue
+		var foe: Fish = other as Fish
+		if foe == null or not (foe.snail_predator or foe.shrimp_predator):
+			continue
+		if global_position.distance_squared_to(foe.global_position) < 12.25:
+			return true
+	return false
+
+
+func _prepare_group_wash() -> void:
+	_group_grow = 1.0
+	if maturity == MATURITY_FRY or maturity == MATURITY_JUVENILE:
+		_group_grow = clampf(_color_maturity, 0.0, 1.0)
+	_group_school = 0.0
+	if schooling_strength > 0.4 and maturity != MATURITY_FRY:
+		if _boids_neighbor_count >= 3:
+			_group_school = 1.0
+		elif _boids_neighbor_count <= 0:
+			_group_school = -1.0
+	_group_pair = _bonded_pair()
+	_group_feed = false
+	if sim != null:
+		var fed: int = int(sim.get("_last_feed_unix"))
+		if fed > 0 and int(Time.get_unix_time_from_system()) - fed < 25:
+			_group_feed = true
+	_group_edge = 0.0
+	if is_territorial and home_radius > 0.3 and not is_inf(home_x):
+		var dx: float = global_position.x - home_x
+		var dz: float = global_position.z - home_z
+		var edge: float = sqrt(dx * dx + dz * dz) / home_radius
+		if edge > 0.72:
+			_group_edge = clampf((edge - 0.72) / 0.28, 0.0, 1.0)
+	_group_clean = false
+	if maturity != MATURITY_FRY and _find_nearest_cleaner(1.15) != null:
+		_group_clean = true
+		_cleaner_hold = 0.45
+	_group_fear = _predator_nearby()
+
+
+func _group_stamp_now() -> int:
+	var stamp: int = int(_group_school * 3.0) + int(_group_edge * 4.0)
+	if _group_pair:
+		stamp += 16
+	if _group_feed:
+		stamp += 32
+	if _group_clean:
+		stamp += 64
+	if _group_fear:
+		stamp += 128
+	stamp += int(_group_grow * 5.0) * 256
+	return stamp
+
+
+func _apply_group_wash(painted: Color, original: Color, role: String) -> Color:
+	var kept_hue: float = painted.h
+	if _group_grow < 0.98:
+		if role == "eye":
+			painted = painted.darkened((1.0 - _group_grow) * 0.5)
+		else:
+			painted.s *= lerpf(0.2, 1.0, _group_grow)
+			painted.v = lerpf(minf(original.v + 0.22, 0.92), painted.v, _group_grow)
+			if maturity == MATURITY_FRY:
+				painted.a = lerpf(0.36, original.a, _group_grow)
+	if role != "eye":
+		if _group_school > 0.0:
+			painted.v = lerpf(painted.v, 0.55, 0.16)
+		elif _group_school < 0.0:
+			painted.v *= 0.88
+		if _group_pair:
+			painted.v = minf(painted.v * 1.08, 1.0)
+			painted.s = minf(painted.s * 1.06, 1.0)
+		if _group_feed:
+			painted.s = minf(painted.s * 1.05, 1.0)
+		if _group_edge > 0.0:
+			painted.v *= 1.0 - _group_edge * 0.14
+		if _group_clean:
+			painted.s *= 0.7
+			painted.v = minf(painted.v * 1.1, 1.0)
+		if _group_fear:
+			painted.s *= 0.88
+			painted.v *= 0.94
+	painted.h = kept_hue
+	return painted
+
+
 func _write_fauna_pigment(force: bool = false) -> void:
 	var delta: Vector4 = (_pigment_state - _pigment_written).abs()
 	if not force and maxf(maxf(delta.x, delta.y), maxf(delta.z, delta.w)) < 0.008 \
@@ -9766,6 +9913,7 @@ func _write_fauna_pigment(force: bool = false) -> void:
 		return
 	_pigment_written = _pigment_state
 	_pigment_flush_written = _pigment_flush
+	_prepare_group_wash()
 	for child in _cached_meshes:
 		if child is VoxelBatch.Handle:
 			var handle: VoxelBatch.Handle = child
@@ -9777,7 +9925,12 @@ func _write_fauna_pigment(force: bool = false) -> void:
 			if gravid_spot and _lb_sigmoid > 0.45 and original.v < base_color.v * 0.72:
 				painted = painted.darkened(0.2 * _lb_sigmoid)
 			painted = _distance_color(handle, painted)
-			FaunaVoxelBuilder.set_handle_color(handle, painted)
+			var role: String = str(handle.get_meta("lod_role", "body")) if handle.has_meta("lod_role") else "body"
+			painted = _apply_group_wash(painted, original, role)
+			if maturity == MATURITY_FRY and role != "eye" and painted.a < original.a - 0.04:
+				handle.set_color(painted)
+			else:
+				FaunaVoxelBuilder.set_handle_color(handle, painted)
 
 
 func _update_maturity() -> void:
@@ -11537,6 +11690,9 @@ func _try_claim_build_cave_territory() -> void:
 
 
 func _apply_target_from_desired(desired: Vector3, max_spd: float) -> Vector3:
+	if _cleaner_hold > 0.0:
+		_steer_carry = _steer_carry.lerp(Vector3.ZERO, 0.35)
+		return _constrain_velocity_to_tank(Vector3.ZERO)
 	var raw: Vector3 = desired.limit_length(max_spd)
 	if raw.length_squared() < 1e-6:
 		_steer_carry = _steer_carry.lerp(Vector3.ZERO, 0.35)
