@@ -60,6 +60,7 @@ uniform vec2 dither_world_origin = vec2(0.0, 0.0);
 uniform float palette_bank_lock : hint_range(0.0, 1.0) = 1.0;
 // 0 = no edge outline. 1 = strong dark line on every silhouette.
 uniform float outline_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float outline_exterior : hint_range(0.0, 1.0) = 0.0;
 uniform float outline_color_mode : hint_range(0.0, 2.0) = 0.0;
 uniform float outline_selout : hint_range(0.0, 1.0) = 0.0;
 uniform float plant_outline_strength : hint_range(0.0, 1.0) = 0.0;
@@ -664,7 +665,8 @@ void fragment() {
 		float lc = luma_of(src);
 		float ln1 = luma_of(texture(TEXTURE, UV + vec2(0.0, -step_uv.y)).rgb * palette_tint);
 		float ls1 = luma_of(texture(TEXTURE, UV + vec2(0.0,  step_uv.y)).rgb * palette_tint);
-		float le1 = luma_of(texture(TEXTURE, UV + vec2( step_uv.x, 0.0)).rgb * palette_tint);
+		vec3 ce1 = texture(TEXTURE, UV + vec2(step_uv.x, 0.0)).rgb * palette_tint;
+		float le1 = luma_of(ce1);
 		float lw1 = luma_of(texture(TEXTURE, UV + vec2(-step_uv.x, 0.0)).rgb * palette_tint);
 		float dmax_near = max(max(abs(lc - ln1), abs(lc - ls1)),
 		                     max(abs(lc - le1), abs(lc - lw1)));
@@ -691,8 +693,15 @@ void fragment() {
 		// the transition is graded rather than stepwise.
 		// Selective outline — fauna/hardscape bold, water/substrate whisper (#72).
 		float subject_w = mix(1.0, smoothstep(0.12, 0.50, sat), outline_subject_bias);
-		float k_thin = outline_strength * edge_near * (1.0 - edge_far * 0.6) * subject_w;
-		float k_thick = outline_strength * edge_near * edge_far * subject_w;
+		float east_max = max(max(ce1.r, ce1.g), ce1.b);
+		float east_min = min(min(ce1.r, ce1.g), ce1.b);
+		float east_sat = (east_max - east_min) / max(east_max, 0.001);
+		float interior = 0.0;
+		if (outline_exterior > 0.5 && fauna_like > 0.5) {
+			interior = smoothstep(0.45, 0.75, east_sat);
+		}
+		float k_thin = outline_strength * edge_near * (1.0 - edge_far * 0.6) * subject_w * (1.0 - interior);
+		float k_thick = outline_strength * edge_near * edge_far * subject_w * (1.0 - interior);
 		float caustic_false = smoothstep(0.04, 0.18, lvar) * (1.0 - smoothstep(0.14, 0.42, sat));
 		k_thin *= 1.0 - caustic_false * 0.78;
 		k_thick *= 1.0 - caustic_false * 0.78;

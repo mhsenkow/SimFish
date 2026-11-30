@@ -149,6 +149,10 @@ const FIDELITY_PRESETS: Array = [
 	{"key": "handheld", "label": "Handheld", "w": 240, "h": 160, "msaa": 0, "shader_tier": 2, "tip": "240×160"},
 	{"key": "qvga", "label": "320×180", "w": 320, "h": 180, "msaa": 0, "tip": "320×180"},
 	{"key": "wide_sd", "label": "480×270", "w": 480, "h": 270, "msaa": 0, "tip": "480×270"},
+	{"key": "chunky_16", "label": "Chunky 16", "w": 192, "h": 108, "msaa": 0, "shader_tier": 1,
+		"tip": "192×108, outline 0.5, dither 0.4, 16 colours"},
+	{"key": "hibit", "label": "Hi-bit", "w": 640, "h": 360, "msaa": 0, "shader_tier": 0,
+		"tip": "640×360, outline 0.2, dither 0.8, 48 colours"},
 ]
 const RESOLUTIONS: Array = [
 	{"label": "256×144", "w": 256, "h": 144},
@@ -531,6 +535,7 @@ func _rebuild_look_params() -> void:
 		_add_pixel_knob("Pixel aspect", "pixel_aspect", 1.0, 1.2, 0.1)
 		_add_pixel_knob("Outline colour", "outline_color_mode", 0.0, 2.0, 1.0)
 		_add_pixel_knob("Light-facing line", "outline_selout", 0.0, 1.0, 0.05)
+		_add_pixel_knob("Outside line only", "outline_exterior", 0.0, 1.0, 1.0)
 		_add_pixel_knob("Plant outline", "plant_outline_strength", 0.0, 1.0, 0.05)
 		_add_pixel_knob("Stone outline", "hardscape_outline_strength", 0.0, 1.0, 0.05)
 		_add_pixel_knob("Outline thickness", "outline_px", 1.0, 2.0, 1.0)
@@ -992,6 +997,16 @@ func _apply_fidelity_preset(preset: Dictionary) -> void:
 		TankConfig.dither_strength = maxf(TankConfig.dither_strength, 0.92)
 		TankConfig.integer_upscale = true
 		TankConfig.shader_perf_tier = maxi(TankConfig.shader_perf_tier, 1)
+	elif key == "chunky_16":
+		TankConfig.dither_strength = 0.4
+		TankConfig.outline_strength = 0.5
+		TankConfig.palette_limit = 16
+		TankConfig.integer_upscale = true
+	elif key == "hibit":
+		TankConfig.dither_strength = 0.8
+		TankConfig.outline_strength = 0.2
+		TankConfig.palette_limit = 48
+		TankConfig.shader_perf_tier = 0
 	elif key in ["sharp", "high"]:
 		TankConfig.shader_perf_tier = 0
 	elif key == "mac_safe":

@@ -75,6 +75,8 @@ const MANIFEST: Dictionary = {
 	"dither_pattern_room": [TIER_ADVANCED, "render"],
 	"dither_angle": [TIER_ADVANCED, "render"],
 	"dither_flow": [TIER_ADVANCED, "render"],
+	"outline_exterior": [TIER_ADVANCED, "render"],
+	"palette_limit": [TIER_ADVANCED, "render"],
 	"water_extinction": [TIER_COMMON, "water"],
 	"dither_region_aware": [TIER_ADVANCED, "render"],
 	"dither_world_lock": [TIER_ADVANCED, "render"],

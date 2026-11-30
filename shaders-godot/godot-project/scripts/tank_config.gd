@@ -143,6 +143,8 @@ var dither_cell_user: float = 1.0
 var pixel_aspect: float = 1.0
 var outline_color_mode: float = 0.0
 var outline_selout: float = 0.0
+var outline_exterior: float = 0.0
+var palette_limit: int = 0
 var plant_outline_strength: float = 0.0
 var hardscape_outline_strength: float = 0.0
 var outline_px: float = 1.0
@@ -3751,6 +3753,8 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "pixel_aspect", pixel_aspect)
 	cfg.set_value("render", "outline_color_mode", outline_color_mode)
 	cfg.set_value("render", "outline_selout", outline_selout)
+	cfg.set_value("render", "outline_exterior", outline_exterior)
+	cfg.set_value("render", "palette_limit", palette_limit)
 	cfg.set_value("render", "plant_outline_strength", plant_outline_strength)
 	cfg.set_value("render", "hardscape_outline_strength", hardscape_outline_strength)
 	cfg.set_value("render", "outline_px", outline_px)
@@ -4170,6 +4174,8 @@ func load_from_disk() -> void:
 	pixel_aspect = float(cfg.get_value("render", "pixel_aspect", pixel_aspect))
 	outline_color_mode = float(cfg.get_value("render", "outline_color_mode", outline_color_mode))
 	outline_selout = float(cfg.get_value("render", "outline_selout", outline_selout))
+	outline_exterior = float(cfg.get_value("render", "outline_exterior", outline_exterior))
+	palette_limit = int(cfg.get_value("render", "palette_limit", palette_limit))
 	plant_outline_strength = float(cfg.get_value("render", "plant_outline_strength", plant_outline_strength))
 	hardscape_outline_strength = float(cfg.get_value("render", "hardscape_outline_strength", hardscape_outline_strength))
 	outline_px = float(cfg.get_value("render", "outline_px", outline_px))
@@ -4587,6 +4593,8 @@ func reset_to_defaults() -> void:
 	pixel_aspect = 1.0
 	outline_color_mode = 0.0
 	outline_selout = 0.0
+	outline_exterior = 0.0
+	palette_limit = 0
 	plant_outline_strength = 0.0
 	hardscape_outline_strength = 0.0
 	outline_px = 1.0

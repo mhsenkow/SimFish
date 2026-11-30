@@ -2497,6 +2497,7 @@ func _apply_render_config() -> void:
 		sm.set_shader_parameter("outline_subject_bias", float(cfg.get("outline_subject_bias")))
 		_set_post_uniform(sm, &"outline_color_mode", float(cfg.get("outline_color_mode")))
 		_set_post_uniform(sm, &"outline_selout", float(cfg.get("outline_selout")))
+		_set_post_uniform(sm, &"outline_exterior", float(cfg.get("outline_exterior")))
 		_set_post_uniform(sm, &"plant_outline_strength", float(cfg.get("plant_outline_strength")))
 		_set_post_uniform(sm, &"hardscape_outline_strength", float(cfg.get("hardscape_outline_strength")))
 		_set_post_uniform(sm, &"outline_px", float(cfg.get("outline_px")))
@@ -2797,7 +2798,11 @@ func _apply_biotope_palette(sm: ShaderMaterial, cfg: Node) -> void:
 		sm.set_shader_parameter("palette_tex", texs[0])
 		sm.set_shader_parameter("palette_tex_night", texs[1])
 		var tex: Texture2D = texs[0]
-		ShaderUniformLedger.write(sm, &"palette_size", tex.get_width())
+		var palette_n: int = tex.get_width()
+		var palette_cap: int = int(cfg.get("palette_limit")) if cfg != null else 0
+		if palette_cap > 0:
+			palette_n = mini(palette_n, palette_cap)
+		ShaderUniformLedger.write(sm, &"palette_size", palette_n)
 		var duo: bool = false
 		if cfg != null:
 			duo = AestheticsRuntime.duotone_active(String(cfg.get("duotone_mode")))

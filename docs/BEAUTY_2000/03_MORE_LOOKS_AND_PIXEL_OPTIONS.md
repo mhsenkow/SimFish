@@ -193,14 +193,14 @@ The pixel look keeps its contract. These items give the player more ways to shap
 - [ ] **0536 [P2 S] Sub-pixel fish.** Fish under 6 px tall get a 1-px minimum eye and a guaranteed 2-colour body via a small boost to `creature_outline_strength` at distance.
 - [ ] **0537 [P3 S] Dynamic resolution steps.** When adaptive quality lowers resolution, step only between sizes that divide the window evenly.
 - [ ] **0538 [P3 S] Pixel grid overlay.** Photo-mode toggle drawing faint grid lines at 4× and above.
-- [ ] **0539 [P3 S] Chunky mode.** A one-click "Chunky" preset: 192×108, outline 0.5, dither 0.4, 16 colours.
-- [ ] **0540 [P3 S] Hi-bit mode.** A one-click "Hi-bit" preset: 640×360, outline 0.2, dither 0.8, 48 colours.
+- [x] **0539 [P3 S] Chunky mode.** A one-click "Chunky" preset: 192×108, outline 0.5, dither 0.4, 16 colours.
+- [x] **0540 [P3 S] Hi-bit mode.** A one-click "Hi-bit" preset: 640×360, outline 0.2, dither 0.8, 48 colours.
 
 ### 6.5 Outlines
 
 - [x] **0541 [P1 S] Coloured outlines.** `outline_color_mode`: 0 current, 1 darker shade of the neighbouring fill (two palette steps down the same ramp), 2 fixed ink colour.
 - [x] **0542 [P2 S] Selective outlining.** `outline_selout`: lighten the outline where it faces the light (top-left), darken where it faces away.
-- [ ] **0543 [P2 S] Outline only on the outside.** Suppress interior lines inside one fish; keep the silhouette. Use the fauna weight on both sides of the edge.
+- [x] **0543 [P2 S] Outline only on the outside.** Suppress interior lines inside one fish; keep the silhouette. Use the fauna weight on both sides of the edge.
 - [x] **0544 [P2 S] Plant outlines.** `plant_outline_strength` separate from `outline_strength`, default 0.
 - [x] **0545 [P2 S] Hardscape outlines.** `hardscape_outline_strength`, default 0; gives stone a drawn look at 0.3.
 - [x] **0546 [P2 S] Outline thickness.** 1 or 2 internal px, chosen by `outline_px`.
