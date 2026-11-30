@@ -3170,6 +3170,33 @@ func _tick_handheld_ghost(dt: float) -> void:
 	_set_post_uniform(sm, &"ghost_mix", mix_amt)
 
 
+func _save_frame_palette() -> void:
+	if _post_viewport == null:
+		_show_photo_toast("No frame yet")
+		return
+	var frame_tex: ViewportTexture = _post_viewport.get_texture()
+	if frame_tex == null:
+		_show_photo_toast("No frame yet")
+		return
+	var img: Image = frame_tex.get_image()
+	var hexes: Array = AestheticsRuntime.median_cut_hexes(img, 16)
+	if hexes.is_empty():
+		_show_photo_toast("No frame yet")
+		return
+	var folder := DirAccess.open("user://")
+	if folder != null:
+		folder.make_dir_recursive("palettes")
+	var path := "user://palettes/frame_%d.hex" % int(Time.get_unix_time_from_system())
+	var out := FileAccess.open(path, FileAccess.WRITE)
+	if out == null:
+		_show_photo_toast("Could not save the palette")
+		return
+	for hex in hexes:
+		out.store_line(String(hex))
+	out.close()
+	_show_photo_toast("Palette saved")
+
+
 func _process(dt: float) -> void:
 	_tick_water_cycle(dt)
 	_tick_handheld_ghost(dt)
@@ -15220,6 +15247,10 @@ func _ensure_photo_strip() -> void:
 		_photo_grid = on
 		_sync_photo_grid())
 	tool_row.add_child(grid_btn)
+	var palette_btn := PanelTheme.make_secondary_button("Palette")
+	palette_btn.tooltip_text = tr("Make a palette from this frame")
+	palette_btn.pressed.connect(_save_frame_palette)
+	tool_row.add_child(palette_btn)
 	var step_btn := PanelTheme.make_secondary_button("Step")
 	step_btn.tooltip_text = tr("Advance the tank one moment")
 	step_btn.pressed.connect(_photo_step_frame)

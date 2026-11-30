@@ -357,6 +357,94 @@ static func cool_shadow_hexes(hexes: Array) -> Array:
 	return out
 
 
+static func _color_channel(c: Color, axis: int) -> float:
+	if axis == 0:
+		return c.r
+	if axis == 1:
+		return c.g
+	return c.b
+
+
+# Median-cut a frame down to a short hex list (BEAUTY_2000 #0529).
+static func median_cut_hexes(img: Image, want: int = 16) -> Array:
+	var hexes: Array = []
+	if img == null or img.is_empty():
+		return hexes
+	var limit := clampi(want, 2, 16)
+	var samples: Array[Color] = []
+	var step_x := maxi(1, int(float(img.get_width()) / 40.0))
+	var step_y := maxi(1, int(float(img.get_height()) / 30.0))
+	var y := 0
+	while y < img.get_height():
+		var x := 0
+		while x < img.get_width():
+			samples.append(img.get_pixel(x, y))
+			x += step_x
+		y += step_y
+	if samples.is_empty():
+		return hexes
+	var buckets: Array = [samples]
+	while buckets.size() < limit:
+		var split_at := -1
+		var axis := 0
+		var widest := 0.0
+		for bi in buckets.size():
+			var colors: Array = buckets[bi]
+			if colors.size() < 2:
+				continue
+			var lo := Color(1, 1, 1)
+			var hi := Color(0, 0, 0)
+			for sample in colors:
+				var col: Color = sample
+				lo.r = minf(lo.r, col.r)
+				lo.g = minf(lo.g, col.g)
+				lo.b = minf(lo.b, col.b)
+				hi.r = maxf(hi.r, col.r)
+				hi.g = maxf(hi.g, col.g)
+				hi.b = maxf(hi.b, col.b)
+			var span := hi.r - lo.r
+			var channel := 0
+			if hi.g - lo.g > span:
+				span = hi.g - lo.g
+				channel = 1
+			if hi.b - lo.b > span:
+				span = hi.b - lo.b
+				channel = 2
+			if span > widest:
+				widest = span
+				split_at = bi
+				axis = channel
+		if split_at < 0 or widest <= 0.0001:
+			break
+		var split_colors: Array = buckets[split_at]
+		var cut_axis := axis
+		split_colors.sort_custom(func(a: Color, b: Color) -> bool:
+			return _color_channel(a, cut_axis) < _color_channel(b, cut_axis))
+		var mid := split_colors.size() >> 1
+		if mid < 1:
+			mid = 1
+		if mid >= split_colors.size():
+			mid = split_colors.size() - 1
+		buckets[split_at] = split_colors.slice(0, mid)
+		buckets.append(split_colors.slice(mid, split_colors.size()))
+	for group in buckets:
+		var rs := 0.0
+		var gs := 0.0
+		var bs := 0.0
+		var n := 0
+		for sample in group:
+			var col: Color = sample
+			rs += col.r
+			gs += col.g
+			bs += col.b
+			n += 1
+		if n < 1:
+			continue
+		var mean := Color(rs / float(n), gs / float(n), bs / float(n))
+		hexes.append(mean.to_html(false))
+	return hexes
+
+
 # --- Pure duotone mode ---------------------------------------------------
 # Two colors, one ramp, nothing else. The whole tank render is quantized
 # through this instead of the 48-slot biotope palette; palette_quantize's

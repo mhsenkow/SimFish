@@ -180,7 +180,7 @@ The pixel look keeps its contract. These items give the player more ways to shap
 - [ ] **0526 [P2 S] Ramp-aware snapping.** Add a ramp-id row to palette PNGs so `snap_to_palette` prefers staying on one ramp across a gradient.
 - [x] **0527 [P3 S] Hue-shifted shadows.** Option to remap the darkest two steps of each ramp 15° toward blue in the built palettes.
 - [x] **0528 [P3 S] Seasonal palettes.** Four small hue rotations of the planted palette selected by `seasonal_palette_shift`.
-- [ ] **0529 [P3 S] Palette from a photo.** Photo mode: "Make palette from this frame" runs median cut on the capture and saves a `.hex`.
+- [x] **0529 [P3 S] Palette from a photo.** Photo mode: "Make palette from this frame" runs median cut on the capture and saves a `.hex`.
 - [x] **0530 [P3 S] Palette share.** Palette name included in `TankShare` codes; unknown names fall back to the biotope palette.
 
 ### 6.4 Grid and scaling
