@@ -30,6 +30,7 @@ uniform vec3 aquatic_light_color : source_color = vec3(0.55, 0.75, 0.95);
 uniform float aquatic_shimmer : hint_range(0.0, 1.0) = 0.0;
 uniform float day_phase_offset = 0.0;
 uniform float spectrum_bias : hint_range(0.0, 1.0) = 0.5;
+uniform float dawn_top : hint_range(0.0, 1.0) = 0.0;
 uniform float wet_sheen_strength : hint_range(0.0, 1.0) = 0.32;
 uniform vec4 gust_wave = vec4(0.0); // xyz origin, w radius
 uniform vec3 gust_direction = vec3(1.0, 0.0, 0.0);
@@ -190,6 +191,10 @@ void fragment() {
 	float spec = spectrum_bias - 0.5;
 	col.g *= 1.0 - spec * 0.22;
 	col.r *= 1.0 + spec * 0.16;
+	if (dawn_top > 0.001) {
+		float low = smoothstep(water_surface_y * 0.70, water_surface_y * 0.28, v_world_pos.y);
+		col *= 1.0 - dawn_top * low * 0.7;
+	}
 	col = apply_category_palette_tint(col, iaq_palette_foliage,
 		palette_hue_shift, palette_saturation, palette_warmth, palette_value);
 	vec3 anthocyanin = vec3(col.r * 1.18 + 0.10, col.g * 0.52, col.b * 0.62 + 0.04);

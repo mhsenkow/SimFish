@@ -675,6 +675,30 @@ static var _plant_bounce: float = 0.0
 static var _spectrum_bias: float = 0.5
 
 
+static func set_moon_pool(xz: Vector2, amount: float) -> void:
+	var pool: float = clampf(amount, 0.0, 1.0)
+	for mat in _sub_caustic_mat_cache.values():
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("moon_pool_xz", xz)
+			mat.set_shader_parameter("moon_pool", pool)
+
+
+static func set_dawn_band(amount: float) -> void:
+	var band: float = clampf(amount, 0.0, 1.0)
+	for mat in _sub_caustic_mat_cache.values():
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("dawn_top", band)
+	for mat in _live_fauna_mm_mats():
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("dawn_top", band)
+	for mat in _foliage_mat_cache.values():
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("dawn_top", band)
+	for mat in _live_foliage_mm_mats():
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("dawn_top", band)
+
+
 static func set_light_response(plant_bounce: float, spectrum: float) -> void:
 	_plant_bounce = clampf(plant_bounce, 0.0, 1.0)
 	_spectrum_bias = clampf(spectrum, 0.0, 1.0)

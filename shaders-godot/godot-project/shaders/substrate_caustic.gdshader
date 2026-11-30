@@ -63,6 +63,9 @@ uniform vec4 blob_shadow_points[32];
 uniform float blob_shadow_gain : hint_range(0.0, 1.5) = 1.0;
 uniform float blob_shadow_flash : hint_range(0.0, 1.0) = 0.0;
 uniform float shadow_dusk : hint_range(0.0, 1.0) = 0.0;
+uniform vec2 moon_pool_xz = vec2(0.0);
+uniform float moon_pool : hint_range(0.0, 1.0) = 0.0;
+uniform float dawn_top : hint_range(0.0, 1.0) = 0.0;
 uniform int blob_shadow_max : hint_range(8, 32) = 32;
 uniform sampler2D blob_shadow_tex : filter_nearest;
 uniform int blob_shadow_tex_count = 0;
@@ -319,6 +322,15 @@ void fragment() {
         float blob = compute_blob_shadow(world_pos);
         base_color *= blob;
         base_color = mix(base_color, base_color * vec3(1.15, 0.86, 0.62), (1.0 - blob) * shadow_dusk);
+        if (moon_pool > 0.001) {
+            float md = length(world_pos.xz - moon_pool_xz);
+            float pool = exp(-md * md * 0.08) * moon_pool;
+            base_color += vec3(0.45, 0.62, 0.95) * pool * 0.28;
+        }
+        if (dawn_top > 0.001) {
+            float low = smoothstep(water_surface_y * 0.70, water_surface_y * 0.28, world_pos.y);
+            base_color *= 1.0 - dawn_top * low * 0.75;
+        }
     }
     // Slope-edge Bayer dither on vertical substrate faces (angle of repose).
     if (abs(n.y) < 0.72) {

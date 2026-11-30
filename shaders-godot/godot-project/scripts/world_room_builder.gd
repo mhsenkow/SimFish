@@ -448,6 +448,12 @@ static func tick_room_lights(spill: OmniLight3D, wall_bounce: OmniLight3D,
 		window_glow.light_energy = LightingRig.tank_spill(
 			fixture_energy * 0.55 * night_on, darkness) \
 			+ LightingRig.room_fill(moon_rim * 0.48, darkness)
+		if deep_night > 0.45 and not tank_lights_on:
+			window_glow.light_color = Color(1.0, 0.64, 0.30)
+			window_glow.light_energy = maxf(window_glow.light_energy, 0.22)
+	if side_light != null and is_instance_valid(side_light) and deep_night > 0.45 and not tank_lights_on:
+		side_light.light_color = Color(1.0, 0.78, 0.48)
+		side_light.light_energy = maxf(side_light.light_energy, 0.14)
 
 	# Subtle haze tint toward fixture — keep it gentle so walls don't flood green.
 	var haze_day: Color = haze_base

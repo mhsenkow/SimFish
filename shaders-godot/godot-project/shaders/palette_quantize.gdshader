@@ -602,11 +602,24 @@ void fragment() {
 		result = mix(result, hot_white, hdr_lift);
 	}
 	// Selective glow on emissives — pearling, biolum, fixtures (#73).
-	if (selective_glow > 0.001 && src_luma > bloom_threshold) {
+	if (selective_glow > 0.001 && bloom_strength > 0.001 && src_luma > bloom_threshold) {
 		float glow = smoothstep(bloom_threshold, 1.05, src_luma) * selective_glow;
-		vec3 glow_c = palette_color_day(chosen);
-		result = mix(result, glow_c, glow * 0.55);
-		result = mix(result, vec3(1.0, 0.98, 0.92), glow * 0.22);
+		result = mix(result, src, glow * 0.4);
+		result = mix(result, palette_color_day(chosen), glow * 0.22);
+	}
+	if (bloom_strength > 0.001) {
+		vec2 px = 1.0 / internal_resolution;
+		float ring = 0.0;
+		ring += luma_of(texture(TEXTURE, UV + vec2(px.x, px.y) * 1.7).rgb);
+		ring += luma_of(texture(TEXTURE, UV + vec2(-px.x, px.y) * 1.7).rgb);
+		ring += luma_of(texture(TEXTURE, UV + vec2(px.x, -px.y) * 1.7).rgb);
+		ring += luma_of(texture(TEXTURE, UV + vec2(-px.x, -px.y) * 1.7).rgb);
+		ring += luma_of(texture(TEXTURE, UV + vec2(px.x, 0.0) * 3.3).rgb);
+		ring += luma_of(texture(TEXTURE, UV + vec2(-px.x, 0.0) * 3.3).rgb);
+		ring += luma_of(texture(TEXTURE, UV + vec2(0.0, px.y) * 3.3).rgb);
+		ring += luma_of(texture(TEXTURE, UV + vec2(0.0, -px.y) * 3.3).rgb);
+		float halo = max(ring * 0.125 - bloom_threshold, 0.0) * bloom_strength * 0.28;
+		result += src * halo;
 	}
 
 	// ---- Edge outline with depth-aware thickness ----

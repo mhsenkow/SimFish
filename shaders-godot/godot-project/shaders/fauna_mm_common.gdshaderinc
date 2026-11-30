@@ -20,6 +20,7 @@ uniform float aquatic_shimmer : hint_range(0.0, 1.0) = 0.0;
 uniform float day_phase_offset = 0.0;
 uniform float plant_bounce : hint_range(0.0, 1.0) = 0.0;
 uniform float spectrum_bias : hint_range(0.0, 1.0) = 0.5;
+uniform float dawn_top : hint_range(0.0, 1.0) = 0.0;
 uniform float tank_fixture_glow : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 tank_fixture_color : source_color = vec3(1.0, 0.94, 0.82);
 uniform float fixture_water_floor = 0.0;
@@ -224,6 +225,10 @@ void fragment() {
 	float spec = spectrum_bias - 0.5;
 	col.r *= 1.0 + spec * 0.32;
 	col.b *= 1.0 - spec * 0.14;
+	if (dawn_top > 0.001) {
+		float low = smoothstep(water_surface_y * 0.70, water_surface_y * 0.28, v_world_pos.y);
+		col *= 1.0 - dawn_top * low * 0.7;
+	}
 	col = apply_category_palette_tint(col, iaq_palette_fauna,
 		palette_hue_shift, palette_saturation, palette_warmth, palette_value);
 	col = apply_vibrancy(col, mix(color_vibrancy, 1.0, membrane)

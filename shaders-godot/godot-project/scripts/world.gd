@@ -559,7 +559,7 @@ var _backlight: OmniLight3D = null
 var _accent1_light: OmniLight3D = null
 var _accent2_light: OmniLight3D = null
 const _ENV_AMBIENT_DAY: float = 0.28
-const _ENV_AMBIENT_NIGHT: float = 0.008
+const _ENV_AMBIENT_NIGHT: float = 0.04
 # Hard cap — room ambient never exceeds ~mid-water value (#27).
 const _ROOM_AMBIENT_CAP: float = 0.32
 
@@ -863,7 +863,9 @@ func _process(dt: float) -> void:
 			blob2.scale = Vector3(stretch_xz, stretch_y, stretch_xz)
 			
 		if is_instance_valid(_room_lava_lamp_light):
-			_room_lava_lamp_light.light_energy = 0.12 + 0.08 * sin(_room_time_passed * 2.2)
+			var lava_night: float = float(_cached_lighting.get("deep_night", 0.0))
+			_room_lava_lamp_light.light_energy = (0.12 + 0.08 * sin(_room_time_passed * 2.2)) * lerpf(1.0, 1.85, lava_night)
+			_room_lava_lamp_light.light_color = Color(1.0, 0.55, 0.85).lerp(Color(1.0, 0.72, 0.42), lava_night)
 
 	# Keep the microfauna swarm + detrital worms topped up. Cheap (one
 	# child_count + a handful of conditional spawns per ~1 s window).
@@ -1116,6 +1118,18 @@ func _process(dt: float) -> void:
 			AccessibilityRuntime.reduced_motion_enabled())
 		_update_accent_lights(cfg2, deep_night, master_on)
 		var fixture_active: bool = tank_lights_on and master_on and fixture_energy > 0.0
+		_tick_lamp_fade(sdt, fixture_active)
+		if not fixture_active:
+			var cool_k: float = clampf(_lamp_cool_t / 20.0, 0.0, 1.0)
+			fixture_color = fixture_color.lerp(Color(0.55, 0.68, 0.92), cool_k * 0.7)
+		var dawn_top: float = 0.0
+		if sim != null:
+			var dawn_dp: float = fposmod(float(sim.day_phase), 1.0)
+			if dawn_dp < 0.02:
+				dawn_top = 1.0 - dawn_dp / 0.02
+			elif dawn_dp > 0.985:
+				dawn_top = (dawn_dp - 0.985) / 0.015
+		VoxelMat.set_dawn_band(dawn_top)
 		var sun_energy: float = room_dl * global_energy * 2.0 if master_on else 0.0
 		var sun_dir := Vector3.UP
 		if is_instance_valid(_directional_light):
@@ -1157,7 +1171,7 @@ func _process(dt: float) -> void:
 				env.ambient_light_energy = LightingRig.darkened_ambient(
 					maxf(base_amb, floor_v), _ROOM_AMBIENT_CAP, darkness)
 				var amb_day := Color(0.44, 0.50, 0.60)
-				var amb_night := Color(0.04, 0.05, 0.10)
+				var amb_night := Color(0.10, 0.14, 0.24)
 				env.ambient_light_color = amb_day.lerp(amb_night, smoothstep(0.0, 1.0, deep_night))
 				if floor_v > 0.001:
 					env.ambient_light_color = env.ambient_light_color.lerp(
@@ -6969,6 +6983,8 @@ func _sync_fixture_housing_glow(active: bool, energy: float, col: Color,
 	var brightness: float = lerpf(day_read, night_read, deep_night)
 	if not active:
 		brightness = 0.05
+		if _lamp_afterglow > 0.01:
+			brightness = maxf(brightness, 0.62 * _lamp_afterglow / 2.0)
 	elif active:
 		brightness = maxf(brightness, 1.05)
 	if _light_highlight_on:
@@ -7006,6 +7022,26 @@ func _accent_tint(cfg2: Node, which: int, deep_night: float) -> Color:
 	return tint
 
 
+func _moon_phase_01() -> float:
+	var day: float = Time.get_unix_time_from_system() / 86400.0
+	if sim != null and sim.get("tank_age_hours") != null:
+		day = float(sim.tank_age_hours) / 24.0
+	return fposmod(day / 29.53, 1.0)
+
+
+func _tick_lamp_fade(dt: float, on: bool) -> void:
+	if on:
+		_lamp_cool_t = 0.0
+		_lamp_afterglow = 0.0
+		_lamp_was_on = true
+		return
+	if _lamp_was_on:
+		_lamp_afterglow = 2.0
+		_lamp_was_on = false
+	_lamp_cool_t = minf(_lamp_cool_t + dt, 20.0)
+	_lamp_afterglow = maxf(_lamp_afterglow - dt, 0.0)
+
+
 func _update_accent_lights(cfg2: Node, deep_night: float, master_on: bool) -> void:
 	# Moonlight — fades in past deep_night > 0.4 so dusk doesn't get a double-source feel.
 	var moon_on: bool = master_on and cfg2 != null \
@@ -7021,9 +7057,16 @@ func _update_accent_lights(cfg2: Node, deep_night: float, master_on: bool) -> vo
 		# Cool rim from the back-wall window toward the tank (#73).
 		_moonlight.rotation = Vector3(deg_to_rad(-52.0), deg_to_rad(-18.0), 0.0)
 		var moon_ramp: float = smoothstep(0.05, 0.85, deep_night)
-		_moonlight.light_energy = float(cfg2.moonlight_intensity) * moon_ramp * 0.92
+		var phase: float = _moon_phase_01()
+		var illum: float = 0.18 + 0.82 * (1.0 - absf(phase - 0.5) * 2.0)
+		_moonlight.light_energy = float(cfg2.moonlight_intensity) * moon_ramp * illum * 0.92
+		var drift: float = Time.get_unix_time_from_system()
+		VoxelMat.set_moon_pool(
+			Vector2(sin(drift * 0.02) * TANK_HALF_W * 0.55, cos(drift * 0.015) * TANK_HALF_D * 0.45),
+			clampf(_moonlight.light_energy * 1.4, 0.0, 0.85))
 	elif _moonlight != null:
 		_moonlight.visible = false
+		VoxelMat.set_moon_pool(Vector2.ZERO, 0.0)
 
 	# Accent point lights — independent, always on (no day/night gate) so the
 	# user can use them as plant-tank stage lighting that runs 24/7.
@@ -7383,6 +7426,9 @@ func _sync_beam_cone_globals(fixture_color: Color, fixture_energy: float,
 # discover that it can be picked up at all.
 var _light_highlight_on: bool = false
 var _light_hover_ring: MeshInstance3D = null
+var _lamp_cool_t: float = 20.0
+var _lamp_afterglow: float = 0.0
+var _lamp_was_on: bool = false
 
 
 # Just a flag: _sync_fixture_housing_glow rewrites the emissive albedo every
