@@ -100,7 +100,8 @@ func get_zoom_axis() -> float:
 
 
 func look_pixel_delta(dt: float) -> Vector2:
-	return get_look_vector() * LOOK_PX_PER_SEC * dt
+	var curved: Vector2 = CameraController.gamepad_look_curve(get_look_vector())
+	return curved * LOOK_PX_PER_SEC * dt
 
 
 func pan_pixel_delta(dt: float) -> Vector2:

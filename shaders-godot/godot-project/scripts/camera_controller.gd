@@ -235,6 +235,46 @@ static func auto_orbit_yaw(yaw: float, speed: float, dt: float) -> float:
 	return yaw + speed * dt
 
 
+# A slow swing that eases to a stop at each end of the arc, then comes back.
+static func auto_orbit_arc(yaw: float, speed: float, dt: float, phase: float) -> Dictionary:
+	var next: float = phase + dt * (TAU / 16.0)
+	var eased: float = sin(next) * speed
+	return {"yaw": yaw + eased * dt, "phase": next}
+
+
+static func breathing_yaw(t: float, reduced: bool) -> float:
+	if reduced:
+		return 0.0
+	return sin(t * TAU / 12.0) * deg_to_rad(0.3)
+
+
+static func motion_seconds(full_s: float, reduced: bool) -> float:
+	return 0.15 if reduced else full_s
+
+
+static func orbit_coast_decay(settle_s: float = 0.6) -> float:
+	return 12.6 / maxf(settle_s, 0.12)
+
+
+static func keyboard_orbit_gain(gain: float, held: bool, dt: float) -> float:
+	var aim: float = 1.0 if held else 0.0
+	var tau: float = 0.28 if held else 0.16
+	var k: float = clampf(dt / tau, 0.0, 1.0)
+	return lerpf(gain, aim, k)
+
+
+static func elastic_target(target: Vector3) -> Vector3:
+	var hard: Vector3 = clamp_target(target)
+	return target.lerp(hard, 0.35)
+
+
+static func gamepad_look_curve(stick: Vector2) -> Vector2:
+	var mag: float = stick.length()
+	if mag < 0.001:
+		return Vector2.ZERO
+	return stick.normalized() * mag * mag
+
+
 # Target clamp: the single convergence box so no pan/WASD/follow delta can push
 # the target through the camera (breaking look_at) or to ±∞.
 static func clamp_target(target: Vector3) -> Vector3:
@@ -502,7 +542,8 @@ const REF_FOOTPRINT: float = 8.0
 static func vessel_speed_scale(fit_radius: float, footprint_r: float) -> float:
 	var d: float = clampf(fit_radius / REF_FIT_RADIUS, 0.55, 1.7)
 	var f: float = clampf(footprint_r / REF_FOOTPRINT, 0.55, 1.7)
-	return clampf(sqrt(d * f), 0.65, 1.5)
+	var raw: float = sqrt(d * f)
+	return clampf(lerpf(1.0, raw, 0.4), 0.85, 1.25)
 
 
 static func orbit_sensitivity(scale: float) -> float:

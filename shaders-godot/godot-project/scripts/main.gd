@@ -513,21 +513,39 @@ func _reset_camera_to_default() -> void:
 	# snaps straight back and looks like F did nothing.
 	clear_follow()
 	var d: Dictionary = _default_camera_for_tank()
-	target = d["target"]
-	radius = d["radius"]
-	yaw = d["yaw"]
-	pitch = d["pitch"]
 	_abandon_panel_framing()
 	_auto_orbit = false
 	_cam_zoom_vel = 0.0
 	_zoom_budget = 0.0
-	_apply_camera()
+	var reduced: bool = AccessibilityRuntime.reduced_motion_enabled()
+	_glide_camera_to(d, CameraController.motion_seconds(0.8, reduced))
 
 
 # Manual orbit/pan while a side panel is stealing centre: drop the stash so
 # closing the panel keeps the player's edit instead of replaying the pre-open
 # shot (HOLISTIC #022).
 var _panel_frame_tween: Tween = null
+
+
+func _glide_camera_to(d: Dictionary, dur: float) -> void:
+	if _panel_frame_tween != null and _panel_frame_tween.is_valid():
+		_panel_frame_tween.kill()
+	var start_target: Vector3 = target
+	var start_yaw: float = yaw
+	var start_pitch: float = pitch
+	var start_radius: float = radius
+	var goal_target: Vector3 = d["target"]
+	var goal_yaw: float = float(d["yaw"])
+	var goal_pitch: float = float(d["pitch"])
+	var goal_radius: float = float(d["radius"])
+	_panel_frame_tween = create_tween()
+	_panel_frame_tween.tween_method(func(w: float) -> void:
+		target = start_target.lerp(goal_target, w)
+		yaw = lerp_angle(start_yaw, goal_yaw, w)
+		pitch = lerpf(start_pitch, goal_pitch, w)
+		radius = lerpf(start_radius, goal_radius, w)
+		_apply_camera()
+	, 0.0, 1.0, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 
 func _ease_camera_target(goal: Vector3) -> void:
@@ -1400,6 +1418,8 @@ const _CAM_SPIN_DECAY: float = 9.5
 const _CAM_SPIN_GAIN: float = 1.0
 # macOS trackpad sprays many wheel events — count bursts to soften steps.
 var _auto_orbit: bool = false
+var _auto_orbit_phase: float = 0.0
+var _key_orbit_gain: float = 0.0
 var _auto_orbit_was_pressed: bool = false
 const PAN_MOUSE_SENSITIVITY: float = CameraController.PAN_MOUSE_SENSITIVITY
 const DOLLY_MOUSE_SENSITIVITY: float = CameraController.DOLLY_MOUSE_SENSITIVITY
@@ -3016,7 +3036,8 @@ func _process_mouse_input(dt: float) -> void:
 	# Short ease-out after orbit/zoom release (#196). HOLISTIC #027 — damp
 	# through CameraController so sub-rest velocities hard-zero (no chatter).
 	if not _orbiting and not _auto_orbit:
-		var spin_decay: float = exp(-_CAM_SPIN_DECAY * dt)
+		var coast_s: float = CameraController.motion_seconds(0.6, AccessibilityRuntime.reduced_motion_enabled())
+		var spin_decay: float = exp(-CameraController.orbit_coast_decay(coast_s) * dt)
 		var cam_coasted: bool = false
 		if absf(_cam_spin_yaw) > 0.0005 or absf(_cam_spin_pitch) > 0.0005:
 			yaw += _cam_spin_yaw * dt
@@ -3040,7 +3061,9 @@ func _process_mouse_input(dt: float) -> void:
 			_auto_orbit = AccessibilityRuntime.allow_auto_orbit(not _auto_orbit)
 		_auto_orbit_was_pressed = g_now
 	if _auto_orbit and AccessibilityRuntime.motion_scale() > 0.0:
-		yaw = CameraController.auto_orbit_yaw(yaw, AUTO_ORBIT_SPEED, dt)
+		var arc: Dictionary = CameraController.auto_orbit_arc(yaw, AUTO_ORBIT_SPEED, dt, _auto_orbit_phase)
+		yaw = float(arc["yaw"])
+		_auto_orbit_phase = float(arc["phase"])
 		_apply_camera()
 	elif TopdownMotion.overhead_yaw_spin and _current_projection_id == "top_down_ortho":
 		yaw += 0.035 * dt
@@ -3777,12 +3800,15 @@ func _process_keyboard_orbit(dt: float) -> void:
 		return
 	if _aquascape.is_active and _aquascape.has_selection():
 		return
+	var key_left: bool = Input.is_key_pressed(KEY_LEFT)
+	var key_right: bool = Input.is_key_pressed(KEY_RIGHT)
+	var key_up: bool = Input.is_key_pressed(KEY_UP)
+	var key_down: bool = Input.is_key_pressed(KEY_DOWN)
+	var held: bool = key_left or key_right or key_up or key_down
+	_key_orbit_gain = CameraController.keyboard_orbit_gain(_key_orbit_gain, held, dt)
 	var kbd: Vector2 = CameraController.keyboard_orbit_pixels(
-			Input.is_key_pressed(KEY_LEFT),
-			Input.is_key_pressed(KEY_RIGHT),
-			Input.is_key_pressed(KEY_UP),
-			Input.is_key_pressed(KEY_DOWN),
-			dt, _vessel_speed_scale)
+			key_left, key_right, key_up, key_down,
+			dt, _vessel_speed_scale) * _key_orbit_gain
 	if kbd.length_squared() < 0.000001:
 		return
 	var ob: Vector2 = CameraController.orbit(yaw, pitch, kbd, _orbit_sens())
@@ -8392,7 +8418,8 @@ func _apply_camera(cinematic_follow: bool = false) -> void:
 			radius = clampf(radius, floor_cf, MAX_RADIUS)
 		else:
 			radius = _clamp_radius_to_frame(radius)
-	var hero_yaw: float = yaw
+	var hero_yaw: float = yaw + CameraController.breathing_yaw(
+		Time.get_ticks_msec() * 0.001, AccessibilityRuntime.reduced_motion_enabled())
 	var hero_pitch: float = pitch
 	var mc := get_node_or_null("/root/MusicContext")
 	if mc != null and mc.has_method("hero_camera_bias"):
@@ -8405,7 +8432,7 @@ func _apply_camera(cinematic_follow: bool = false) -> void:
 	# the single convergence point for pan / WASD / follow-cam — clamping
 	# here means a stray big delta from any of those paths can't push the
 	# target through the camera (breaking `look_at`) or to ±∞.
-	target = CameraController.clamp_target(target)
+	target = CameraController.elastic_target(target)
 	var pos: Vector3 = CameraController.eye_position(target, hero_yaw, hero_pitch, radius)
 	# Pixel-snap camera: round the eye position to multiples of the
 	# world-space size of a single render pixel. Eliminates the sub-pixel

@@ -21,16 +21,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 17.2 How the camera moves
 
-- [ ] **1611 [P1 S] Orbit inertia.** `damp_orbit_velocity`: a released drag coasts and settles in about 0.6 s with no overshoot.
+- [x] **1611 [P1 S] Orbit inertia.** `damp_orbit_velocity`: a released drag coasts and settles in about 0.6 s with no overshoot.
 - [ ] **1612 [P1 S] Zoom easing.** `_queue_zoom` / `_drain_zoom`: zoom eases toward the target under the cursor (`_zoom_anchor_world`).
-- [ ] **1613 [P2 S] Soft limits.** `soften_log_zoom_at_limit` and `clamp_target`: limits feel elastic, not hard.
-- [ ] **1614 [P2 S] Keyboard orbit.** `keyboard_orbit_pixels` accelerates smoothly and stops with a short ease.
-- [ ] **1615 [P2 S] Gamepad camera.** `_process_gamepad_camera` uses a response curve with a small dead zone.
-- [ ] **1616 [P2 S] Reset glide.** `_reset_camera_to_default` glides back over 0.8 s.
-- [ ] **1617 [P2 S] Auto-orbit.** `auto_orbit_yaw` drifts slowly with a gentle ease in and out at the ends of its arc, not a constant spin.
-- [ ] **1618 [P3 S] Vessel speed scale.** `vessel_speed_scale` makes small tanks feel as easy to orbit as large ones.
-- [ ] **1619 [P3 S] Breathing camera.** Optional idle drift of ±0.3° over 12 s (off under reduced motion).
-- [ ] **1620 [P3 S] Reduced motion.** All camera eases shorten to cuts or 0.15 s fades.
+- [x] **1613 [P2 S] Soft limits.** `soften_log_zoom_at_limit` and `clamp_target`: limits feel elastic, not hard.
+- [x] **1614 [P2 S] Keyboard orbit.** `keyboard_orbit_pixels` accelerates smoothly and stops with a short ease.
+- [x] **1615 [P2 S] Gamepad camera.** `_process_gamepad_camera` uses a response curve with a small dead zone.
+- [x] **1616 [P2 S] Reset glide.** `_reset_camera_to_default` glides back over 0.8 s.
+- [x] **1617 [P2 S] Auto-orbit.** `auto_orbit_yaw` drifts slowly with a gentle ease in and out at the ends of its arc, not a constant spin.
+- [x] **1618 [P3 S] Vessel speed scale.** `vessel_speed_scale` makes small tanks feel as easy to orbit as large ones.
+- [x] **1619 [P3 S] Breathing camera.** Optional idle drift of ±0.3° over 12 s (off under reduced motion).
+- [x] **1620 [P3 S] Reduced motion.** All camera eases shorten to cuts or 0.15 s fades.
 
 ### 17.3 Views and presets
 
