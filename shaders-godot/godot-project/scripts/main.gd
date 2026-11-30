@@ -2712,6 +2712,9 @@ func _apply_render_config() -> void:
 		# also reads as "crushed" blacks. Prefer the full quantize path on macOS.
 		if mac and tier >= 2 and look_id == "pixel":
 			tier = 0
+		if (OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")) \
+				and look_id != "pixel":
+			tier = maxi(tier, 1)
 		_bind_look_pass(look_id, tier)
 		_apply_look_filter(look_id)
 		_apply_finish_pass(look_id)

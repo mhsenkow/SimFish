@@ -215,7 +215,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1956 [P2 S] Shader warm-up.** `VoxelMat.warm_shader_variants` and a look warm-up avoid first-use hitches.
 - [ ] **1957 [P2 S] Load time.** Tank load time unchanged within 5%.
 - [x] **1958 [P3 S] Battery.** Battery saver keeps the frame rate cap and disables finish passes.
-- [ ] **1959 [P3 S] Thermal.** Mobile stays on lite looks.
+- [x] **1959 [P3 S] Thermal.** Mobile stays on lite looks.
 - [ ] **1960 [P3 S] Build size.** New assets total under 5 MB; base app under 500 MB.
 
 ### 20.7 Accessibility
