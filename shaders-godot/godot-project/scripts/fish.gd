@@ -2993,6 +2993,13 @@ func _build_body() -> void:
 		elif bed.get_luminance() > 0.55:
 			dorsal_col = dorsal_col.darkened(0.10)
 	var belly_col: Color = base_color.lightened(0.10) if counter else base_color
+	var named_belly: String = species.to_lower()
+	if named_belly == "ram" or named_belly == "krib":
+		belly_col = Color8(196, 36, 42)
+	elif named_belly == "firemouth":
+		belly_col = belly_col.lerp(Color8(210, 42, 32), 0.75)
+	elif named_belly == "convict" and sex == 1:
+		belly_col = belly_col.lerp(Color8(228, 118, 36), 0.6)
 	if metallic_scales:
 		belly_col = belly_col.lightened(0.18)
 	else:
@@ -3119,7 +3126,9 @@ func _build_body() -> void:
 		iris_col = Color8(212, 168, 48)
 	elif species_eye.contains("ram") or species_eye.contains("krib") or species_eye.contains("firemouth"):
 		iris_col = Color8(210, 64, 42)
-	elif species_eye.contains("angelfish") or species_eye.contains("discus"):
+	elif species_eye.contains("discus"):
+		iris_col = Color8(176, 28, 32)
+	elif species_eye.contains("angelfish"):
 		iris_col = Color8(212, 176, 72)
 	elif saltation == "albino":
 		iris_col = Color8(196, 48, 48)
@@ -3536,6 +3545,8 @@ func _build_body() -> void:
 		var spike_k: float = 0.35 if spike and r != ray_n - 2 else 1.0
 		var ray_h: float = v * (0.12 + 0.10 * float(r)) * dh * sail * spike_k
 		var ray_mat: Material = mat_fin_root if r < ray_n - 1 else mat_fin_tip
+		if species == "ram" and r == 0:
+			ray_mat = _make_mat(Color8(16, 14, 18))
 		_add_dorsal_fin_voxel(Vector3(0, ray_h, rz),
 			Vector3(v * 0.07, v * (0.18 + 0.06 * float(r)) * dh * sail * spike_k, v * 0.32), ray_mat)
 		if r == ray_n - 1:

@@ -88,38 +88,69 @@ static func entries() -> Dictionary:
 			"adult_voxel_scale": 0.09, "dimorphic": false,
 		}))
 	_cichlid(out, "ram", "Ram cichlid", "Small, round, gold ram with a dark flank spot.",
-		Color8(214, 170, 64), Color8(40, 48, 70), 0.15, 1.36, 0.91, 9, 1.05)
+		Color8(228, 176, 42), Color8(36, 128, 230), 0.15, 1.36, 0.91, 2, 1.15)
 	_cichlid(out, "apisto", "Apistogramma", "Dwarf cichlid. A pair guards a cave.",
-		Color8(186, 140, 70), Color8(40, 36, 32), 0.14, 1.28, 0.94, 3, 0.98)
+		Color8(168, 120, 48), Color8(24, 22, 26), 0.14, 1.28, 0.94, 1, 1.45)
 	_cichlid(out, "krib", "Kribensis", "Red-bellied krib. Compact and territorial.",
-		Color8(120, 90, 60), Color8(190, 40, 48), 0.16, 1.32, 0.96, 2, 1.12)
+		Color8(140, 100, 58), Color8(22, 20, 24), 0.16, 1.32, 0.96, 1, 1.2)
 	_cichlid(out, "convict", "Convict cichlid", "Black bars on a pale body. Fierce parents.",
-		Color8(214, 206, 190), Color8(24, 22, 26), 0.18, 1.22, 1.0, 3, 0.9)
+		Color8(224, 220, 210), Color8(14, 14, 18), 0.18, 1.22, 1.0, 3, 0.9)
 	_cichlid(out, "firemouth", "Firemouth cichlid", "Grey body, red throat and belly.",
-		Color8(150, 140, 128), Color8(200, 40, 36), 0.2, 1.26, 1.02, 0, 1.18)
+		Color8(124, 136, 150), Color8(196, 36, 32), 0.2, 1.26, 1.02, 0, 1.18)
 	_cichlid(out, "jewel", "Jewel cichlid", "Spangled flanks and a red belly.",
-		Color8(70, 110, 90), Color8(190, 48, 42), 0.2, 1.4, 0.98, 9, 1.22)
+		Color8(188, 32, 36), Color8(36, 186, 176), 0.2, 1.4, 0.98, 2, 1.22)
 	_cichlid(out, "oscar", "Oscar", "Large, slow, spotted centerpiece. One to a tank.",
-		Color8(120, 78, 48), Color8(40, 32, 28), 0.42, 1.62, 0.9, 2, 1.35)
+		Color8(42, 40, 28), Color8(220, 112, 28), 0.42, 1.62, 0.9, 7, 1.35)
 	_cichlid(out, "discus", "Discus", "Round, tall, slow. A planted discus group.",
-		Color8(196, 150, 110), Color8(70, 90, 140), 0.3, 1.92, 0.82, 3, 1.48)
+		Color8(150, 72, 52), Color8(42, 168, 168), 0.3, 1.92, 0.82, 3, 1.48)
 	_cichlid(out, "frontosa", "Frontosa", "Deep-water cichlid with a heavy forehead.",
-		Color8(70, 110, 160), Color8(20, 24, 36), 0.28, 1.5, 0.95, 3, 1.28)
+		Color8(186, 206, 222), Color8(14, 16, 22), 0.28, 1.5, 0.95, 3, 1.28)
 	out["frontosa"]["genome"]["nuchal_hump"] = 1.15
 	_cichlid(out, "yellow_lab", "Yellow lab", "Solid yellow mbuna.",
-		Color8(240, 196, 40), Color8(180, 130, 30), 0.16, 1.16, 1.05, 0, 0.86)
+		Color8(246, 210, 36), Color8(14, 14, 16), 0.16, 1.16, 1.05, 1, 0.86)
 	out["yellow_lab"]["genome"]["body_shape"] = "fusiform"
 	out["yellow_lab"]["genome"]["swim_pattern"] = "cruise"
 	_cichlid(out, "demasoni", "Demasoni", "Blue-black barred mbuna.",
-		Color8(30, 70, 150), Color8(12, 16, 28), 0.13, 1.12, 1.08, 3, 0.82)
+		Color8(64, 138, 220), Color8(8, 14, 32), 0.13, 1.12, 1.08, 3, 0.82)
 	out["demasoni"]["genome"]["body_shape"] = "fusiform"
 	_cichlid(out, "acei", "Acei", "Slender blue mbuna that schools more than it fights.",
-		Color8(48, 110, 180), Color8(20, 40, 70), 0.16, 0.94, 1.22, 0, 0.74)
+		Color8(72, 78, 196), Color8(240, 198, 40), 0.16, 0.94, 1.22, 0, 0.74)
 	out["acei"]["genome"]["body_shape"] = "fusiform"
 	out["acei"]["genome"]["schooling_strength"] = 0.8
 	_cichlid(out, "peacock", "Peacock cichlid", "Colourful hap with a mild forehead hump.",
-		Color8(40, 120, 170), Color8(220, 80, 40), 0.22, 1.44, 1.0, 9, 1.3)
+		Color8(232, 148, 36), Color8(18, 28, 48), 0.22, 1.44, 1.0, 3, 1.3)
 	out["peacock"]["genome"]["nuchal_hump"] = 0.45
+	out["peacock"]["genome"]["head_color"] = Color8(28, 86, 200)
+	out["peacock"]["genome"]["metallic_scales"] = true
+	out["peacock"]["genome"]["pattern_type_b"] = 2
+	out["peacock"]["genome"]["pattern_blend"] = 0.4
+	out["ram"]["genome"]["metallic_scales"] = true
+	out["ram"]["genome"]["marking_color"] = Color8(16, 16, 20)
+	out["apisto"]["genome"]["head_color"] = Color8(242, 198, 48)
+	out["apisto"]["genome"]["tail_color"] = Color8(186, 32, 28)
+	out["apisto"]["genome"]["fin_length_factor"] = 1.35
+	out["krib"]["genome"]["head_color"] = Color8(236, 190, 42)
+	out["krib"]["genome"]["marking_color"] = Color8(196, 28, 40)
+	out["krib"]["genome"]["pattern_type_b"] = 9
+	out["krib"]["genome"]["pattern_blend"] = 0.45
+	out["krib"]["genome"]["color_dot_count"] = 3
+	out["convict"]["genome"]["bar_edged"] = true
+	out["firemouth"]["genome"]["head_color"] = Color8(200, 32, 28)
+	out["firemouth"]["genome"]["marking_color"] = Color8(14, 14, 18)
+	out["jewel"]["genome"]["metallic_scales"] = true
+	out["jewel"]["genome"]["color_dot_count"] = 4
+	out["oscar"]["genome"]["eye_spot"] = true
+	out["oscar"]["genome"]["marking_color"] = Color8(220, 120, 36)
+	out["discus"]["genome"]["pattern_intensity"] = 0.28
+	out["discus"]["genome"]["pattern_type_b"] = 6
+	out["discus"]["genome"]["pattern_blend"] = 0.35
+	out["discus"]["genome"]["metallic_scales"] = true
+	out["frontosa"]["genome"]["bar_edged"] = true
+	out["frontosa"]["genome"]["head_color"] = Color8(150, 176, 220)
+	out["yellow_lab"]["genome"]["marking_color"] = Color8(12, 12, 14)
+	out["demasoni"]["genome"]["bar_edged"] = true
+	out["demasoni"]["genome"]["pattern_density"] = 0.85
+	out["acei"]["genome"]["tail_color"] = Color8(242, 200, 42)
 	_schooler(out, "neon_tetra", "Neon tetra", "Slim blue-and-red tetra. Smaller than the cardinal.",
 		Color8(180, 30, 40), Color8(40, 160, 220), 0.16, 0.76, 1.18, 4, "school")
 	_schooler(out, "black_neon", "Black neon tetra", "A white-gold stripe on a dark body.",

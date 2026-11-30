@@ -187,19 +187,19 @@ Each item: open the species entry (`TankConfig.SPECIES_LIBRARY` for the 21 core 
 
 ### 12.3 Cichlids
 
-- [ ] **1131 [P1 S] `ram`.** Gold body, blue spangles, black bar through the eye, black dorsal front rays, red belly.
-- [ ] **1132 [P2 S] `apisto`.** Dark lateral stripe, yellow face, extended red-edged dorsal and tail.
-- [ ] **1133 [P2 S] `krib`.** Dark stripe, yellow cheek, cherry-red belly patch, ocelli in dorsal and tail.
-- [ ] **1134 [P2 S] `convict`.** Clean black bars on grey-white; females with orange belly scales.
-- [ ] **1135 [P2 S] `firemouth`.** Grey-blue body with a red throat and belly, black spot on the gill cover.
-- [ ] **1136 [P2 S] `jewel`.** Red body covered in rows of turquoise spangles.
-- [ ] **1137 [P1 S] `oscar`.** Dark olive-black with irregular orange marbling and an orange-ringed ocellus at the tail base.
-- [ ] **1138 [P1 S] `discus`.** Round disc, nine faint vertical bars, turquoise wavy lines on a brown-red base, red eye.
-- [ ] **1139 [P2 S] `frontosa`.** White-blue body with six broad black bars and a blue-tinted nuchal hump.
-- [ ] **1140 [P2 S] `yellow_lab`.** Pure yellow with a black dorsal stripe and black fin edges.
-- [ ] **1141 [P2 S] `demasoni`.** Alternating dark and light blue vertical bars, very crisp.
-- [ ] **1142 [P2 S] `acei`.** Blue-violet body with yellow tail and fins.
-- [ ] **1143 [P2 S] `peacock`.** Metallic blue head, yellow-orange shoulder, barred flank, spotted fins.
+- [x] **1131 [P1 S] `ram`.** Gold body, blue spangles, black bar through the eye, black dorsal front rays, red belly.
+- [x] **1132 [P2 S] `apisto`.** Dark lateral stripe, yellow face, extended red-edged dorsal and tail.
+- [x] **1133 [P2 S] `krib`.** Dark stripe, yellow cheek, cherry-red belly patch, ocelli in dorsal and tail.
+- [x] **1134 [P2 S] `convict`.** Clean black bars on grey-white; females with orange belly scales.
+- [x] **1135 [P2 S] `firemouth`.** Grey-blue body with a red throat and belly, black spot on the gill cover.
+- [x] **1136 [P2 S] `jewel`.** Red body covered in rows of turquoise spangles.
+- [x] **1137 [P1 S] `oscar`.** Dark olive-black with irregular orange marbling and an orange-ringed ocellus at the tail base.
+- [x] **1138 [P1 S] `discus`.** Round disc, nine faint vertical bars, turquoise wavy lines on a brown-red base, red eye.
+- [x] **1139 [P2 S] `frontosa`.** White-blue body with six broad black bars and a blue-tinted nuchal hump.
+- [x] **1140 [P2 S] `yellow_lab`.** Pure yellow with a black dorsal stripe and black fin edges.
+- [x] **1141 [P2 S] `demasoni`.** Alternating dark and light blue vertical bars, very crisp.
+- [x] **1142 [P2 S] `acei`.** Blue-violet body with yellow tail and fins.
+- [x] **1143 [P2 S] `peacock`.** Metallic blue head, yellow-orange shoulder, barred flank, spotted fins.
 
 ### 12.4 Tetras and rasboras
 
