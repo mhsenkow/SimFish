@@ -251,8 +251,8 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1783 [P2 S] Coachmarks.** `Z_COACHMARK` hints fade in near the control they describe and are dismissible forever.
 - [x] **1784 [P2 S] Empty tank.** An empty tank shows a gentle prompt in the substrate area, not a blank screen.
 - [x] **1785 [P2 S] Empty library.** A friendly line and a button.
-- [ ] **1786 [P2 S] Loading hint.** During world build, one calm line of text over the thumbnail (1690).
-- [ ] **1787 [P3 S] First fish.** The first stocking has its own brief camera move and toast.
+- [x] **1786 [P2 S] Loading hint.** During world build, one calm line of text over the thumbnail (1690).
+- [x] **1787 [P3 S] First fish.** The first stocking has its own brief camera move and toast.
 - [ ] **1788 [P3 S] Help panel.** Keys and gestures on one page with icons.
 - [ ] **1789 [P3 S] What's new.** A small card after an update listing three changes.
 - [ ] **1790 [P3 S] Credits.** A scrolling credits page over the tank.

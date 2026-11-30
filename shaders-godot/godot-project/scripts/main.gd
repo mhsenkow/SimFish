@@ -122,6 +122,10 @@ var _opening_active: bool = false
 var _opening_overlay: ColorRect = null
 var _opening_plate: TextureRect = null
 var _opening_title: Label = null
+var _opening_hint: Label = null
+var _opening_settled: bool = false
+var _boot_had_fish: bool = false
+var _first_fish_marked: bool = false
 var _opening_tween: Tween = null
 var _timelapse_until: float = 0.0
 const _PhotoLens = preload("res://scripts/photo_lens.gd")
@@ -1756,6 +1760,8 @@ func _ready() -> void:
 		_sim.connect("eco_event", _on_eco_event)
 	if _sim != null and _sim.has_signal("creature_removed"):
 		_sim.connect("creature_removed", _on_creature_removed)
+		if not _sim.is_connected("creature_added", _on_creature_added):
+			_sim.connect("creature_added", _on_creature_added)
 	# Achievements follow the same 1 Hz stats signal (BROAD_DIRECTIONS #2),
 	# and surface as in-game milestones on every platform (#3).
 	var steam_svc: Node = get_node_or_null("/root/SteamService")
@@ -4154,6 +4160,16 @@ func _fade_in_from_black() -> void:
 	add_child(overlay)
 	overlay.modulate.a = 1.0
 	_opening_overlay = overlay
+	var settling := Label.new()
+	settling.text = tr("The water is settling.")
+	settling.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	settling.offset_top = -64.0
+	settling.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	settling.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	PanelTheme.as_serif_italic(settling, PanelTheme.SIZE_BODY)
+	settling.add_theme_color_override("font_color", Color(0.95, 0.93, 0.86))
+	add_child(settling)
+	_opening_hint = settling
 	_maybe_play_opening_camera()
 	var reduced: bool = AccessibilityRuntime.reduced_motion_enabled()
 	var fade_s: float = 0.4 if reduced else 4.0
@@ -4189,7 +4205,13 @@ func _finish_opening() -> void:
 	_opening_overlay = null
 	_opening_plate = null
 	_opening_title = null
+	if _opening_hint != null and is_instance_valid(_opening_hint):
+		_opening_hint.queue_free()
+	_opening_hint = null
 	_opening_tween = null
+	_opening_settled = true
+	if _sim != null and _sim.get("fish") is Array and not (_sim.fish as Array).is_empty():
+		_boot_had_fish = true
 
 
 func _skip_opening() -> void:
@@ -5941,6 +5963,28 @@ func cycle_follow(dir: int) -> void:
 	_follow_handoff_s = 0.7
 	follow_creature(pool[next_idx], _follow_mode)
 	_haptic(8)
+
+
+func _on_creature_added(c: Node) -> void:
+	if not c is Fish:
+		return
+	if not _opening_settled:
+		_boot_had_fish = true
+		return
+	if _boot_had_fish or _first_fish_marked:
+		return
+	if _sim == null or _sim.get("fish") == null or (_sim.fish as Array).size() != 1:
+		return
+	_first_fish_marked = true
+	var who: String = _creature_display_name(c)
+	_push_notification("story", "info", "The first fish",
+		"%s is in the water." % who, true, {"subject_id": String(c.get("id"))})
+	follow_creature(c, FollowMode.CINEMATIC)
+	var tw := create_tween()
+	tw.tween_interval(2.4)
+	tw.tween_callback(func() -> void:
+		if _follow_target == c:
+			clear_follow())
 
 
 # A followed creature left the tank — hand off to the next one in scope (or stop)
