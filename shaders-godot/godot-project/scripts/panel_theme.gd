@@ -16,6 +16,24 @@ const _DiceButton := preload("res://scripts/dice_button.gd")
 
 const BG: Color = Color(0.06, 0.07, 0.12, 0.75)
 const LIST_EDGE_FADE := preload("res://shaders/list_edge_fade.gdshader")
+const MODAL_SCRIM_SHADER := preload("res://shaders/modal_scrim.gdshader")
+
+
+static func apply_modal_scrim(scrim: ColorRect) -> void:
+	var cfg: Node = null
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		cfg = tree.root.get_node_or_null("TankConfig")
+	var solid := cfg == null or int(cfg.get("shader_perf_tier")) >= 2
+	if solid:
+		scrim.material = null
+		scrim.color = MODAL_SCRIM
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = MODAL_SCRIM_SHADER
+	mat.set_shader_parameter("dim", MODAL_SCRIM.a)
+	scrim.material = mat
+	scrim.color = Color(1, 1, 1, 1)
 
 
 static func attach_list_fades(host: Control) -> void:
@@ -662,9 +680,9 @@ static func make_modal_root(parent: Node, z_index: int = Z_MENU_MODAL,
 	parent.add_child(overlay)
 
 	var scrim := ColorRect.new()
-	scrim.color = MODAL_SCRIM
 	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	apply_modal_scrim(scrim)
 	if on_dismiss.is_valid():
 		scrim.gui_input.connect(func(ev: InputEvent) -> void:
 			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
