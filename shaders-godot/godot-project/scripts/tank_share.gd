@@ -118,7 +118,9 @@ static func parse_code(code: String) -> Dictionary:
 		var pname := String(clean["palette_name"])
 		var known := AestheticsRuntime.PALETTE_NAMES.has(pname)
 		var user_ok := pname.begins_with("user:") and AestheticsRuntime.palette_file_ok(pname.substr(5))
-		if not known and not user_ok:
+		var built_ok := pname.begins_with("built:") and AestheticsRuntime.palette_file_ok(pname.substr(6)) \
+				and AestheticsRuntime.BUILTIN_PALETTES.has(pname.substr(6))
+		if not known and not user_ok and not built_ok:
 			clean.erase("palette_name")
 	return {"v": int(d.get("v", 1)), "seed": int(seed_v), "cfg": clean}
 

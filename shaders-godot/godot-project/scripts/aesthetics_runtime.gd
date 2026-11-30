@@ -67,6 +67,9 @@ static func biotope_palette_key(cfg: Variant) -> String:
 	if named.begins_with("user:") and palette_file_ok(named.substr(5)) \
 			and not read_hex_palette(named.substr(5)).is_empty():
 		return named
+	if named.begins_with("built:") and palette_file_ok(named.substr(6)) \
+			and not read_builtin_palette(named.substr(6)).is_empty():
+		return named
 	var preset_l := ""
 	if cfg is Dictionary:
 		preset_l = String((cfg as Dictionary).get("tank_preset", "")).to_lower()
@@ -368,11 +371,28 @@ static func palette_file_ok(file_name: String) -> bool:
 	return true
 
 
+const BUILTIN_PALETTES: PackedStringArray = [
+	"pond.hex", "sepia.hex", "sunset.hex", "deep_sea.hex",
+	"dawn.hex", "tea.hex", "moon.hex", "coral.hex",
+	"slate.hex", "bowl.hex", "lantern.hex", "moss.hex",
+]
+
+
+static func read_builtin_palette(file_name: String) -> Array:
+	if not palette_file_ok(file_name) or not BUILTIN_PALETTES.has(file_name):
+		return []
+	return _read_hex_lines("res://assets/palettes/" + file_name)
+
+
 static func read_hex_palette(file_name: String) -> Array:
-	var out: Array = []
 	if not palette_file_ok(file_name):
-		return out
-	var handle := FileAccess.open("user://palettes/" + file_name, FileAccess.READ)
+		return []
+	return _read_hex_lines("user://palettes/" + file_name)
+
+
+static func _read_hex_lines(path: String) -> Array:
+	var out: Array = []
+	var handle := FileAccess.open(path, FileAccess.READ)
 	if handle == null:
 		return out
 	while not handle.eof_reached() and out.size() < 64:

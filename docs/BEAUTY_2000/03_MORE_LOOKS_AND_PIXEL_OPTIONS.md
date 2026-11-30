@@ -174,7 +174,7 @@ The pixel look keeps its contract. These items give the player more ways to shap
 
 - [x] **0521 [P1 S] Palette size option.** `palette_size` already exists as a uniform. Offer 8, 16, 32 and 48 by building reduced palettes from the 48 with `shaders-godot/make_palette.py` (keep ramps, drop steps), saved as PNGs beside the biotope palettes.
 - [x] **0522 [P1 M] Player palettes.** Load `user://palettes/*.hex` (one hex per line, up to 64) into palette textures the way `_biotope_palette_textures` are built; list them in the Color tab. Night variant is derived with `AestheticsRuntime.night_palette_color`.
-- [ ] **0523 [P2 S] Twelve built-in classic palettes.** Ship twelve small palettes authored for this game (4 to 16 colours) under `assets/palettes/`: e.g. pond-green 4-tone, sepia 8, sunset 12, deep-sea 16. Author them in-house; do not copy third-party palettes without a licence check.
+- [x] **0523 [P2 S] Twelve built-in classic palettes.** Ship twelve small palettes authored for this game (4 to 16 colours) under `assets/palettes/`: e.g. pond-green 4-tone, sepia 8, sunset 12, deep-sea 16. Author them in-house; do not copy third-party palettes without a licence check.
 - [x] **0524 [P2 S] Palette cross-fade.** When the palette changes, blend `palette_tex` lookups for 0.5 s using the existing `palette_tex_night` / `palette_night_blend` mechanism.
 - [x] **0525 [P2 S] Palette inspector upgrade.** `palette_inspector.gd` shows which palette entries the current frame uses and how often.
 - [ ] **0526 [P2 S] Ramp-aware snapping.** Add a ramp-id row to palette PNGs so `snap_to_palette` prefers staying on one ramp across a gradient.

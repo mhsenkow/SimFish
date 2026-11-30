@@ -1306,6 +1306,18 @@ func _build_color_tab(vbox: VBoxContainer) -> void:
 	hint.text = tr("Global material tint overlay — does not change saved fish or plant genomes. Preview is live.")
 	vbox.add_child(hint)
 
+	_add_section(vbox, "Classic palettes")
+	var classic_hint := PanelTheme.make_description()
+	classic_hint.text = tr("Small palettes made for this tank. Night is derived from the same colours.")
+	vbox.add_child(classic_hint)
+	for classic_name in AestheticsRuntime.BUILTIN_PALETTES:
+		var classic_file: String = String(classic_name)
+		var classic_btn := PanelTheme.make_secondary_button(classic_file.get_basename().replace("_", " "))
+		classic_btn.pressed.connect(func() -> void:
+			TankConfig.palette_name = "built:" + classic_file
+			_commit_render_to_main())
+		vbox.add_child(classic_btn)
+
 	_add_section(vbox, "Your palettes")
 	var saved_hint := PanelTheme.make_description()
 	saved_hint.text = tr("Palettes saved from a photo. Picking one replaces the biotope colours. The tank palette button clears it.")

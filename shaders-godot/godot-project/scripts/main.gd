@@ -2992,6 +2992,8 @@ func _biotope_palette_textures(key: String) -> Array:
 	var hexes: Array = []
 	if key.begins_with("user:"):
 		hexes = AestheticsRuntime.read_hex_palette(key.substr(5))
+	elif key.begins_with("built:"):
+		hexes = AestheticsRuntime.read_builtin_palette(key.substr(6))
 	if hexes.is_empty():
 		hexes = BIOTOPE_PALETTES.get(key, BIOTOPE_PALETTES["planted"])
 	var cb_mode := "none"
