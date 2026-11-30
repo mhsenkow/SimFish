@@ -46,16 +46,17 @@ func _ready() -> void:
 	# slim nematode vs chunkier detritivore with side bristles.
 	var v: float = randf_range(0.040, 0.054)
 	var chunky: bool = randf() < 0.38
-	var body_col: Color = Color8(115, 85, 60) if not chunky else Color8(126, 95, 66)
+	var body_col: Color = Color8(150, 72, 42) if not chunky else Color8(132, 64, 38)
+	var tip_col: Color = Color8(196, 150, 110)
 	_head = _make_seg(Vector3(v * 0.9, v * (0.7 if not chunky else 0.85), v * 0.45),
-		Color8(95, 70, 50))
+		tip_col)
 	_head.position = Vector3(0, v * 0.35, 0)
 	add_child(_head)
 	_body = _make_seg(Vector3(v * 0.7, v * (0.6 if not chunky else 0.75), v * 0.85), body_col)
 	_body.position = Vector3(0, v * 0.2, v * 0.5)
 	add_child(_body)
 	_tail = _make_seg(Vector3(v * 0.55, v * (0.48 if not chunky else 0.58), v * 0.75),
-		body_col.darkened(0.10))
+		tip_col)
 	_tail.position = Vector3(0, v * 0.12, v * 1.0)
 	add_child(_tail)
 	_bristles.clear()

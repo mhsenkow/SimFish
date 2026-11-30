@@ -60,24 +60,24 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 
 ### 13.5 Clams, cucumbers, worms
 
-- [ ] **1241 [P2 S] Clam mantle.** `clam.gd` `_build_body`: mantle in electric blue, green or gold with a spotted pattern; shell pale and ridged.
-- [ ] **1242 [P2 S] Clam opens to light.** Mantle spreads wider under the fixture and withdraws in shadow.
-- [ ] **1243 [P2 S] Freshwater mussel.** A dark oval shell half-buried with a pale siphon edge.
-- [ ] **1244 [P2 S] Sea cucumber.** `sea_cucumber.gd`: soft body with rows of pale bumps and a feathery mouth.
-- [ ] **1245 [P2 S] Bristle worm.** `bristle_worm.gd`: pink segments with white bristle tufts.
-- [ ] **1246 [P3 S] Wriggle worm.** `wriggle_worm.gd`: thin red-brown, paler at the tips.
+- [x] **1241 [P2 S] Clam mantle.** `clam.gd` `_build_body`: mantle in electric blue, green or gold with a spotted pattern; shell pale and ridged.
+- [x] **1242 [P2 S] Clam opens to light.** Mantle spreads wider under the fixture and withdraws in shadow.
+- [x] **1243 [P2 S] Freshwater mussel.** A dark oval shell half-buried with a pale siphon edge.
+- [x] **1244 [P2 S] Sea cucumber.** `sea_cucumber.gd`: soft body with rows of pale bumps and a feathery mouth.
+- [x] **1245 [P2 S] Bristle worm.** `bristle_worm.gd`: pink segments with white bristle tufts.
+- [x] **1246 [P3 S] Wriggle worm.** `wriggle_worm.gd`: thin red-brown, paler at the tips.
 - [ ] **1247 [P3 S] Feather duster.** A fan of banded feathers on a tube that snaps shut (if present; else skip).
 - [ ] **1248 [P3 S] Planaria.** Tiny flat pale shape on the glass with two eye dots (pest indicator).
-- [ ] **1249 [P3 S] Limpets.** Tiny domes on glass and stone.
+- [x] **1249 [P3 S] Limpets.** Tiny domes on glass and stone.
 - [ ] **1250 [P3 S] Scuds.** Curved specks that dart among mosses.
 
 ### 13.6 Coral forms
 
-- [ ] **1251 [P1 S] Branching.** `_grow_branching` / `_grow_staghorn_fern`: tips paler than the base, with a growth-tip colour.
-- [ ] **1252 [P1 S] Plate.** `_grow_plate`: concentric growth rings and a pale rim.
-- [ ] **1253 [P2 S] Brain.** `_grow_brain`: ridges in one colour, valleys in a contrasting colour.
-- [ ] **1254 [P2 S] Feathery.** `_grow_feathery`: soft fronds lighter toward the tips.
-- [ ] **1255 [P2 S] Dome.** `_grow_dome`: polyp dots in a regular pattern on a darker base.
+- [x] **1251 [P1 S] Branching.** `_grow_branching` / `_grow_staghorn_fern`: tips paler than the base, with a growth-tip colour.
+- [x] **1252 [P1 S] Plate.** `_grow_plate`: concentric growth rings and a pale rim.
+- [x] **1253 [P2 S] Brain.** `_grow_brain`: ridges in one colour, valleys in a contrasting colour.
+- [x] **1254 [P2 S] Feathery.** `_grow_feathery`: soft fronds lighter toward the tips.
+- [x] **1255 [P2 S] Dome.** `_grow_dome`: polyp dots in a regular pattern on a darker base.
 - [ ] **1256 [P2 S] Sponge.** `_grow_sponge`: matte with dark pore dots.
 - [ ] **1257 [P2 S] Anemone.** `_grow_anemone`: tentacles with coloured tips and a paler column.
 - [ ] **1258 [P3 S] Architecture accent.** `_add_architecture_accent` uses a consistent second colour per colony.

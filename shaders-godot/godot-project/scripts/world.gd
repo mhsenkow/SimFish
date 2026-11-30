@@ -2704,6 +2704,12 @@ func _dress_snail_kind(snail: Node3D, shape: String) -> void:
 			snail.set("shell_color", Color8(120, 78, 42))
 			snail.set("shell_accent_color", Color8(48, 28, 16))
 			snail.set("shell_pattern", 3)
+		"limpet":
+			snail.set("shell_color", Color8(150, 146, 136))
+			snail.set("shell_accent_color", Color8(96, 92, 84))
+			snail.set("shell_size", 0.42)
+			snail.set("spire_height", 0.55)
+			snail.set("shell_pattern", 0)
 		"nassarius":
 			snail.set("shell_color", Color8(214, 206, 186))
 			snail.set("shell_accent_color", Color8(212, 170, 48))
@@ -5517,6 +5523,7 @@ func _build_clams() -> void:
 			_rng.randf_range(0.95, 1.05) * 0.04 + 0.95,
 			_rng.randf_range(0.22, 0.45),
 			_rng.randf_range(0.74, 0.92))
+		cl.set("mussel", i % 2 == 0)
 		cl.init_genome({
 			"shell_color": sc,
 			"body_color": bc,

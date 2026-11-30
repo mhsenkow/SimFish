@@ -38,6 +38,7 @@ enum Mode { REST, OPENING, FEEDING, CLOSING }
 var shell_color: Color = Color8(160, 142, 110)
 var body_color: Color = Color8(220, 180, 165)
 var siphon_color: Color = Color8(180, 130, 130)
+var mussel: bool = false
 var max_age_s: float = 240.0
 var filter_radius: float = 1.6
 var shell_size: float = 1.0  # 0.7..1.4 morphological variation
@@ -123,6 +124,14 @@ func _build_body() -> void:
 	# the substrate; we offset its origin down by half its height so the
 	# pivot at y=0 is the substrate contact plane.
 	const VOX: float = 0.32
+	var mantles: Array[Color] = [Color8(36, 140, 220), Color8(40, 176, 92), Color8(220, 168, 42)]
+	if not mussel:
+		body_color = mantles[int(get_instance_id() % mantles.size())]
+	else:
+		shell_color = Color8(48, 52, 56)
+		body_color = Color8(210, 206, 190)
+		siphon_color = Color8(230, 226, 210)
+		position.y -= 0.04
 	var lower_size := Vector3(VOX * 0.85 * shell_size,
 		VOX * 0.22 * shell_size, VOX * 0.62 * shell_size)
 	_shell_lower = MeshInstance3D.new()
@@ -151,6 +160,18 @@ func _build_body() -> void:
 	_foot.material_override = VoxelMat.make_fauna(body_color)
 	_foot.position = Vector3(0.0, lower_size.y + 0.005, 0.0)
 	add_child(_foot)
+	for spot in 4:
+		var dot := MeshInstance3D.new()
+		dot.mesh = VoxelMat.get_box(Vector3(0.02, 0.012, 0.02) * shell_size)
+		dot.material_override = VoxelMat.make_fauna(body_color.darkened(0.35))
+		dot.position = Vector3((float(spot) - 1.5) * 0.04 * shell_size, 0.02, 0.0)
+		_foot.add_child(dot)
+	for ridge in 3:
+		var line := MeshInstance3D.new()
+		line.mesh = VoxelMat.get_box(Vector3(upper_size.x * 0.9, 0.008 * shell_size, 0.012 * shell_size))
+		line.material_override = VoxelMat.make_fauna(shell_color.darkened(0.28))
+		line.position = Vector3(0.0, upper_size.y * 0.35, (float(ridge) - 1.0) * 0.06 * shell_size)
+		_shell_upper.add_child(line)
 	# Siphon — small tube that extends upward when feeding. Its base
 	# position is fixed; we drive its Y in _process based on _open_amount.
 	_siphon = MeshInstance3D.new()
@@ -227,7 +248,11 @@ func _process(dt: float) -> void:
 		dt *= float(sim.time_scale)
 	if dt <= 0.0:
 		return
-	_open_amount = lerpf(_open_amount, _open_target, 1.0 - exp(-dt * 4.0))
+	var lit: float = 1.0
+	if sim != null and sim.has_method("daylight"):
+		lit = clampf(float(sim.daylight()), 0.0, 1.0)
+	var goal: float = _open_target * lerpf(0.18, 1.0, lit)
+	_open_amount = lerpf(_open_amount, goal, 1.0 - exp(-dt * 4.0))
 	if _shell_upper != null and is_instance_valid(_shell_upper):
 		var pivot: Node3D = _shell_upper.get_parent() as Node3D
 		if pivot != null:

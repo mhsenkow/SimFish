@@ -247,6 +247,7 @@ func _grow_dome() -> void:
 	var ramp: Array = ramp_override if ramp_override.size() == 6 else PLANT_RAMP
 	# Newer voxels (high idx) read as the lighter polyp color, older are darker.
 	var c: Color = ramp[clampi(int(rel * (ramp.size() - 1)), 0, ramp.size() - 1)]
+	c = c.darkened(0.22) if rel < 0.55 else c.lightened(0.18)
 	var vsize := Vector3(
 		VOXEL_SIZE * 0.42,
 		VOXEL_SIZE * 0.32,
@@ -399,6 +400,7 @@ func _grow_brain() -> void:
 	
 	var ramp: Array = ramp_override if ramp_override.size() == 6 else PLANT_RAMP
 	var c: Color = ramp[clampi(int(rel * (ramp.size() - 1)), 0, ramp.size() - 1)]
+	c = c.lightened(0.22) if pos.y > 0.02 else c.darkened(0.28)
 	var vsize := Vector3(VOXEL_SIZE * 0.42, VOXEL_SIZE * 0.32, VOXEL_SIZE * 0.42)
 	var h: VoxelBatch.Handle = _add_body_voxel(pos, vsize, c)
 	# Outer Gyroid ridges = live polyp surface — pulse the outer shell.
@@ -508,7 +510,7 @@ func _grow_branching() -> void:
 	if idx == max_height - 1:
 		var tip_size := Vector3(VOXEL_SIZE * 0.32, VOXEL_SIZE * 0.32, VOXEL_SIZE * 0.32)
 		var tip_pos := Vector3(0.0, idx * VOXEL_SIZE * 0.85 + VOXEL_SIZE * 0.4, 0.0)
-		var tip_h: VoxelBatch.Handle = _add_body_voxel(tip_pos, tip_size, tip_color)
+		var tip_h: VoxelBatch.Handle = _add_body_voxel(tip_pos, tip_size, stem_color.lightened(0.4))
 		_register_polyp_tip(tip_h, 1.0, Transform3D(Basis().scaled(tip_size), tip_pos))
 
 
@@ -544,7 +546,7 @@ func _grow_feathery() -> void:
 	var ramp: Array = ramp_override if ramp_override.size() == 6 else PLANT_RAMP
 	var rel: float = float(idx) / float(maxi(1, max_height - 1))
 	var stalk_color: Color = ramp[clampi(2, 0, ramp.size() - 1)]
-	var feather_color: Color = ramp[clampi(int(3.0 + rel * 2.0), 0, ramp.size() - 1)]
+	var feather_color: Color = ramp[clampi(int(3.0 + rel * 2.0), 0, ramp.size() - 1)].lightened(rel * 0.35)
 	# Stalk voxel.
 	var stalk_size := Vector3(VOXEL_SIZE * 0.22, VOXEL_SIZE * 0.85, VOXEL_SIZE * 0.22)
 	var stalk_pos := Vector3(0.0, idx * VOXEL_SIZE * 0.85, 0.0)
@@ -589,7 +591,10 @@ func _grow_plate() -> void:
 	var theta: float = float(disc_idx) * GOLDEN_ANGLE
 	var r: float = VOXEL_SIZE * 0.32 * sqrt(float(disc_idx) + 1.0)
 	var disc_y: float = PLATE_STEM_HEIGHT * VOXEL_SIZE * 0.85
-	var c: Color = ramp[clampi(3 + (disc_idx % 3), 0, ramp.size() - 1)]
+	var ring: int = int(r / maxf(VOXEL_SIZE * 0.5, 0.001))
+	var c: Color = ramp[clampi(ring % ramp.size(), 0, ramp.size() - 1)]
+	if r > VOXEL_SIZE * 1.15:
+		c = c.lightened(0.32)
 	var p_size := Vector3(VOXEL_SIZE * 0.38, VOXEL_SIZE * 0.18, VOXEL_SIZE * 0.38)
 	var p_pos := Vector3(cos(theta) * r, disc_y, sin(theta) * r)
 	var p_h: VoxelBatch.Handle = _add_body_voxel(p_pos, p_size, c)

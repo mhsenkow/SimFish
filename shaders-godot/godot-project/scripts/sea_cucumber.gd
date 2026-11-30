@@ -47,7 +47,7 @@ func _ready() -> void:
 	var body_dark := Color8(112, 84, 56)
 	var body_mid  := Color8(150, 116, 80)
 	var body_light := Color8(180, 148, 110)
-	var tube_col := Color8(80, 58, 40)
+	var tube_col := Color8(214, 196, 168)
 	for i in SEGMENT_COUNT:
 		var t: float = float(i) / float(maxi(1, SEGMENT_COUNT - 1))
 		# Slight taper at each end so the silhouette isn't a uniform tube.
@@ -89,8 +89,8 @@ func _ready() -> void:
 		var ang: float = (float(i) / 5.0) * TAU
 		var tent := MeshInstance3D.new()
 		tent.mesh = VoxelMat.get_box(Vector3(
-			VOXEL_SIZE * 0.18, VOXEL_SIZE * 0.30, VOXEL_SIZE * 0.18))
-		tent.material_override = VoxelMat.make_fauna(Color8(195, 165, 125))
+			VOXEL_SIZE * 0.08, VOXEL_SIZE * 0.42, VOXEL_SIZE * 0.08))
+		tent.material_override = VoxelMat.make_fauna(Color8(220, 200, 168))
 		tent.position = Vector3(
 			cos(ang) * VOXEL_SIZE * 0.35,
 			VOXEL_SIZE * 0.55,

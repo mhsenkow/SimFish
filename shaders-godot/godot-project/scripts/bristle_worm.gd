@@ -44,8 +44,8 @@ var _emerged_t: float = 0.0
 func _ready() -> void:
 	# Long thin body — 5 stacked thin voxels with slight Z separation
 	# so the wriggle wave reads visibly along the length.
-	var body_col := Color8(220, 200, 170)
-	var bristle_col := Color8(245, 235, 210)
+	var body_col := Color8(214, 132, 146)
+	var bristle_col := Color8(248, 248, 244)
 	for i in BODY_SEGMENTS:
 		var t: float = float(i) / float(maxi(1, BODY_SEGMENTS - 1))
 		# Taper from head to tail.
@@ -61,7 +61,7 @@ func _ready() -> void:
 			for side in [-1.0, 1.0]:
 				var br := MeshInstance3D.new()
 				br.mesh = VoxelMat.get_box(Vector3(
-					VOXEL_SIZE * 0.15, VOXEL_SIZE * 0.15, VOXEL_SIZE * 0.3))
+					VOXEL_SIZE * 0.22, VOXEL_SIZE * 0.12, VOXEL_SIZE * 0.16))
 				br.material_override = VoxelMat.make_fauna(bristle_col)
 				# Parented to the segment so the bristles ride its wriggle.
 				br.position = Vector3(side * thickness * 0.6, 0.0, 0.0)
