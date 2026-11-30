@@ -12,6 +12,7 @@ const STEP_S := 1.0 / 30.0
 const MAX_STEPS_PER_FRAME := 4
 const SOLID_SIZE := Vector2i(64, 36)
 const SOLID_EVERY := 8
+const VOXEL_M := 0.32
 
 var _view_a: SubViewport
 var _view_b: SubViewport
@@ -101,8 +102,9 @@ func stamp(world_pos: Vector3, radius: float, color: Color, strength: float,
 	var uv := Vector2(screen.x / vp.x, screen.y / vp.y)
 	if uv.x < -0.05 or uv.y < -0.05 or uv.x > 1.05 or uv.y > 1.05:
 		return
-	var edge := camera.unproject_position(world_pos + camera.global_transform.basis.x * radius)
-	var rad_uv := screen.distance_to(edge) / maxf(vp.x, 1.0)
+	var voxel_edge := camera.unproject_position(world_pos + camera.global_transform.basis.x * VOXEL_M)
+	var voxel_uv := screen.distance_to(voxel_edge) / maxf(vp.x, 1.0)
+	var rad_uv := voxel_uv * (radius / VOXEL_M)
 	_queue.append({
 		"uv": uv,
 		"radius": clampf(rad_uv, 0.004, 0.25),
