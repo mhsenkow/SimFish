@@ -63,6 +63,8 @@ uniform float fauna_rim : hint_range(0.0, 1.0) = 0.0;
 // 1 = this surface emits its own light and must not be shaped by the fixture
 // cone. Set by VoxelMat.make_emissive (VISUAL_DIRECTIONS #1/#3).
 uniform float light_exempt : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 fluoro_color : source_color = vec3(0.0);
+uniform float fluoro_amount : hint_range(0.0, 2.0) = 0.0;
 
 #include "res://shaders/palette_tint.gdshaderinc"
 #include "res://shaders/beam_cone.gdshaderinc"
@@ -235,5 +237,9 @@ void fragment() {
 			catch_opacity);
 	}
 	col = apply_water_column_ws(col, v_world_pos, CAMERA_POSITION_WORLD);
+	if (fluoro_amount > 0.001 && iaq_fluoro_gain > 0.001) {
+		float night_lift = 1.0 + smoothstep(0.5, 1.05, iaq_fluoro_gain) * 0.28;
+		col += fluoro_color * fluoro_amount * iaq_fluoro_gain * night_lift;
+	}
 	ALBEDO = col;
 }

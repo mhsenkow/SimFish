@@ -138,6 +138,7 @@ var _group_breed: bool = false
 var _group_family: String = "other"
 var _group_grow: float = 1.0
 var _group_stamp: int = -1
+var _host_tint: Color = Color(0, 0, 0, 0)
 # Marking tint - a SECONDARY marking color zone, distinct from base/accent.
 # Used by the two-tone lateral band (cardinal tetra blue-over-red), the
 # rear-flank wedge (harlequin rasbora), the caudal eye-spot ring, and the
@@ -3885,11 +3886,59 @@ func _build_body() -> void:
 		_wave_instances = _voxel_builder.pivot_instances()
 	_apply_lod_ranges()
 	_rebuild_glow_mesh_cache()
+	_stamp_reef_fluoro()
 
 
 # Connect each caudal ray to the peduncle with a stepped membrane. Scaling
 # fin_length_factor used to move the rays away from the body without adding
 # their base, leaving large-finned guppies with visibly floating tail blocks.
+func _stamp_reef_fluoro() -> void:
+	if species != "reef_fish" or _voxel_builder == null:
+		return
+	var hue: float = base_color.h
+	var glow := Color(0.2, 0.9, 1.0)
+	var hot: bool = false
+	if hue > 0.52 and hue < 0.72:
+		hot = true
+		glow = Color(0.22, 0.82, 1.0)
+	elif hue > 0.88 or (hue < 0.04 and base_color.b > 0.25):
+		hot = true
+		glow = Color(1.0, 0.24, 0.42)
+	if not hot:
+		return
+	var rgb := Vector3(glow.r, glow.g, glow.b)
+	for batch in _voxel_builder.get_batches():
+		if not (batch is VoxelBatch):
+			continue
+		var sm: ShaderMaterial = (batch as VoxelBatch).mmi.material_override as ShaderMaterial
+		if sm == null:
+			continue
+		sm.set_shader_parameter("fluoro_color", rgb)
+		sm.set_shader_parameter("fluoro_amount", 0.34)
+
+
+func _refresh_host_tint() -> void:
+	_host_tint = Color(0, 0, 0, 0)
+	if species != "reef_fish" or sim == null or not sim.has_method("query_plants_in_radius"):
+		return
+	var best: float = 2.0
+	for plant in sim.query_plants_in_radius(global_position, 1.4):
+		if not is_instance_valid(plant):
+			continue
+		if String(plant.get("coral_form")) != "anemone":
+			continue
+		var host_pos: Vector3 = plant.global_position
+		var stored_pos: Variant = plant.get("_world_pos")
+		if stored_pos is Vector3:
+			host_pos = stored_pos
+		var d2: float = global_position.distance_squared_to(host_pos)
+		if d2 < best:
+			best = d2
+			var tip_v: Variant = plant.get("tip_color")
+			if tip_v is Color:
+				_host_tint = tip_v
+
+
 func _add_tail_fin_voxel(pos: Vector3, size_v: Vector3, mat: Material) -> void:
 	_add_connected_fin_voxel(_tail_pivot, pos, size_v, mat,
 		Vector3(0, 0, adult_voxel_scale * 0.4))
@@ -5470,6 +5519,33 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 			else:
 				# At the log — damp velocity, nibble waste/algae locally.
 				desired *= 0.25
+	if species == "reef_fish" and maturity != MATURITY_FRY and sim != null \
+			and sim.has_method("query_plants_in_radius"):
+		var host: Node = null
+		var host_d2: float = 9.0
+		for plant in sim.query_plants_in_radius(position, 3.0):
+			if not is_instance_valid(plant):
+				continue
+			if String(plant.get("coral_form")) != "anemone":
+				continue
+			var host_pos: Vector3 = plant.global_position
+			var stored_pos: Variant = plant.get("_world_pos")
+			if stored_pos is Vector3:
+				host_pos = stored_pos
+			var d2: float = position.distance_squared_to(host_pos)
+			if d2 < host_d2:
+				host_d2 = d2
+				host = plant
+		if host != null:
+			var host_at: Vector3 = host.global_position
+			var held_pos: Variant = host.get("_world_pos")
+			if held_pos is Vector3:
+				host_at = held_pos
+			var to_host: Vector3 = host_at - position
+			if host_d2 > 0.36 and to_host.length_squared() > 0.0001:
+				desired += to_host.normalized() * effective_max * 0.42
+			else:
+				desired *= 0.18
 				# Reading the wood as a meal: low-rate hunger relief
 				# proportional to existing biofilm on this driftwood.
 				if hunger > 0.2:
@@ -9938,6 +10014,7 @@ func _prepare_group_wash() -> void:
 	_group_breed = (_group_family == "cichlid" and (_courtship_flare or _lb_sigmoid > 0.3) \
 		and (species == "ram" or species == "krib" or species == "convict" or species == "firemouth")) \
 		or (guards_clutch and partner != null)
+	_refresh_host_tint()
 
 
 func _group_stamp_now() -> int:
@@ -9951,6 +10028,8 @@ func _group_stamp_now() -> int:
 	if _group_fear:
 		stamp += 128
 	stamp += int(_group_grow * 5.0) * 256
+	if _host_tint.v > 0.05:
+		stamp += 512
 	return stamp
 
 
@@ -9982,6 +10061,8 @@ func _apply_group_wash(painted: Color, original: Color, role: String) -> Color:
 		if _group_fear:
 			painted.s *= 0.88
 			painted.v *= 0.94
+		if _host_tint.v > 0.05:
+			painted = painted.lerp(_host_tint, 0.2)
 		if maturity == MATURITY_FRY and role != "eye":
 			var stage: float = clampf(_color_maturity, 0.0, 1.0)
 			if stage < 0.3:

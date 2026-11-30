@@ -8,6 +8,8 @@ render_mode unshaded, cull_back;
 #include "res://shaders/look_globals.gdshaderinc"
 
 uniform vec4 albedo : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+uniform vec3 fluoro_color : source_color = vec3(0.0);
+uniform float fluoro_amount : hint_range(0.0, 2.0) = 0.0;
 uniform float color_vibrancy : hint_range(0.5, 2.0) = 1.0;
 uniform float sway_speed = 1.6;
 uniform float sway_amplitude = 0.08;
@@ -171,5 +173,9 @@ void fragment() {
     // Transmission, reflected key and rear light share the same water path.
     col = apply_water_column_ws(col, v_world_pos, CAMERA_POSITION_WORLD);
     col = mix(col, col * (0.92 + 0.08 * col.g), iaq_look_flat);
+    if (fluoro_amount > 0.001 && iaq_fluoro_gain > 0.001) {
+        float night_lift = 1.0 + smoothstep(0.5, 1.05, iaq_fluoro_gain) * 0.28;
+        col += fluoro_color * fluoro_amount * iaq_fluoro_gain * night_lift;
+    }
     ALBEDO = col;
 }

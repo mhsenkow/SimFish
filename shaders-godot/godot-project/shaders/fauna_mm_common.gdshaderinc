@@ -27,6 +27,8 @@ uniform float fixture_water_floor = 0.0;
 uniform float belly_flash : hint_range(0.0, 1.0) = 0.0;
 uniform float bioluminescence : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 biolum_color : source_color = vec3(0.65, 0.85, 1.0);
+uniform vec3 fluoro_color : source_color = vec3(0.0);
+uniform float fluoro_amount : hint_range(0.0, 2.0) = 0.0;
 uniform float room_haze_strength : hint_range(0.0, 1.0) = 0.0;
 // Aerial-perspective target for room geometry. Dark on purpose: distance
 // pushes a surface toward the ambient it sits in, and in a room whose
@@ -371,5 +373,9 @@ void fragment() {
 	col += biolum_glow;
 	col = mix(col, apply_water_column_ws(col, v_world_pos, CAMERA_POSITION_WORLD),
 		FAUNA_WATER_MIX);
+	if (fluoro_amount > 0.001 && iaq_fluoro_gain > 0.001) {
+		float night_lift = 1.0 + smoothstep(0.5, 1.05, iaq_fluoro_gain) * 0.28;
+		col += fluoro_color * fluoro_amount * iaq_fluoro_gain * night_lift;
+	}
 	ALBEDO = col;
 }

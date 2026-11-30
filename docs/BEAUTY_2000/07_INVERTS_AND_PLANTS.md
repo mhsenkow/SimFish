@@ -94,7 +94,7 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 - [x] **1266 [P3 S] Growth margin.** New growth at edges is pale.
 - [x] **1267 [P3 S] Variation.** Colonies of one morph differ slightly in hue.
 - [x] **1268 [P3 S] Shaded sides.** The underside of a colony is darker and cooler.
-- [ ] **1269 [P3 S] Clownfish host.** A reef fish nestling in an anemone tints slightly with the tentacle colour.
+- [x] **1269 [P3 S] Clownfish host.** A reef fish nestling in an anemone tints slightly with the tentacle colour.
 - [ ] **1270 [P3 S] Coral sheet.** All forms × morphs in one capture.
 
 ### 13.8 Eggs and fry
@@ -112,16 +112,16 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 
 ### 13.9 Fluorescence and bleaching
 
-- [ ] **1281 [P1 M] Coral fluorescence.** Under blue-heavy light (`light_spectrum` or the `deep_blue` preset), coral voxels with a `fluoro_color` emit that colour: add an emissive term to the coral material scaled by the blue share of the light.
-- [ ] **1282 [P2 S] Fluoro colours.** Green, orange, red and cyan fluorescence assigned per morph.
-- [ ] **1283 [P2 S] Glow feeds bloom.** Fluorescing corals exceed the bloom threshold slightly at night.
-- [ ] **1284 [P2 S] Fluorescent fish and inverts.** A few reef fish and the clam mantle pick up a weaker version.
-- [ ] **1285 [P2 S] Bleaching.** `_apply_bleach_tint`: colour drains to white from the tips inward; `bleach_glow_dim` lowers fluorescence.
+- [x] **1281 [P1 M] Coral fluorescence.** Under blue-heavy light (`light_spectrum` or the `deep_blue` preset), coral voxels with a `fluoro_color` emit that colour: add an emissive term to the coral material scaled by the blue share of the light.
+- [x] **1282 [P2 S] Fluoro colours.** Green, orange, red and cyan fluorescence assigned per morph.
+- [x] **1283 [P2 S] Glow feeds bloom.** Fluorescing corals exceed the bloom threshold slightly at night.
+- [x] **1284 [P2 S] Fluorescent fish and inverts.** A few reef fish and the clam mantle pick up a weaker version.
+- [x] **1285 [P2 S] Bleaching.** `_apply_bleach_tint`: colour drains to white from the tips inward; `bleach_glow_dim` lowers fluorescence.
 - [ ] **1286 [P2 S] Recovery.** Colour returns from the base outward.
-- [ ] **1287 [P3 S] Dawn and dusk blues.** Reef tanks get a 10-minute blue-only period at each end of the day.
-- [ ] **1288 [P3 S] Moonlight glow.** A faint glow under moonlight.
-- [ ] **1289 [P3 S] Looks.** Under `lantern`, fluorescence is the main light source.
-- [ ] **1290 [P3 S] Photosensitivity.** No pulsing; fluorescence changes only with the light.
+- [x] **1287 [P3 S] Dawn and dusk blues.** Reef tanks get a 10-minute blue-only period at each end of the day.
+- [x] **1288 [P3 S] Moonlight glow.** A faint glow under moonlight.
+- [x] **1289 [P3 S] Looks.** Under `lantern`, fluorescence is the main light source.
+- [x] **1290 [P3 S] Photosensitivity.** No pulsing; fluorescence changes only with the light.
 
 ### 13.10 Checks
 

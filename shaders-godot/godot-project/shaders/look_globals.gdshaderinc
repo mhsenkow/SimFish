@@ -3,3 +3,4 @@
 
 global uniform float iaq_look_flat;
 global uniform float iaq_look_id;
+global uniform float iaq_fluoro_gain;

@@ -157,7 +157,13 @@ func _build_body() -> void:
 	_foot = MeshInstance3D.new()
 	_foot.mesh = VoxelMat.get_box(Vector3(
 		VOX * 0.55 * shell_size, VOX * 0.10 * shell_size, VOX * 0.40 * shell_size))
-	_foot.material_override = VoxelMat.make_fauna(body_color)
+	var mantle: ShaderMaterial = VoxelMat.make_fauna(body_color).duplicate() as ShaderMaterial
+	var fluoro: Color = body_color.lightened(0.35)
+	fluoro.s = minf(fluoro.s + 0.25, 1.0)
+	fluoro.v = minf(fluoro.v + 0.2, 1.0)
+	mantle.set_shader_parameter("fluoro_color", Vector3(fluoro.r, fluoro.g, fluoro.b))
+	mantle.set_shader_parameter("fluoro_amount", 0.38)
+	_foot.material_override = mantle
 	_foot.position = Vector3(0.0, lower_size.y + 0.005, 0.0)
 	add_child(_foot)
 	for spot in 4:

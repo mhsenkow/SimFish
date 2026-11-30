@@ -1087,6 +1087,14 @@ func _process(dt: float) -> void:
 		if fixture_energy > 0.001 and fixture_energy < 0.32:
 			var warm_k: float = (0.32 - fixture_energy) / 0.32
 			fixture_color = fixture_color.lerp(Color(1.0, 0.74, 0.46), warm_k * 0.55)
+		if cfg2 != null and sim != null \
+				and AestheticsRuntime.biotope_palette_key(cfg2) == "reef":
+			var actinic_phase: float = fposmod(float(sim.day_phase), 1.0)
+			var actinic_window: float = 10.0 / 1440.0
+			var dawn_span: float = minf(actinic_phase, 1.0 - actinic_phase)
+			var dusk_span: float = absf(actinic_phase - 0.5)
+			if dawn_span < actinic_window or dusk_span < actinic_window:
+				fixture_color = Color(0.28, 0.48, 1.0)
 		# Sunset drama amplifies dusk warmth + how deep night dips. 0 flattens
 		# the cycle to a steady mid-day, 2 makes sunset golden and midnight
 		# truly dark. Clamped so users can't crash deep_night past 1.0.
@@ -1211,6 +1219,7 @@ func _process(dt: float) -> void:
 			elif dawn_dp > 0.985:
 				dawn_top = (dawn_dp - 0.985) / 0.015
 		VoxelMat.set_dawn_band(dawn_top)
+		_sync_fluoro_gain(cfg2, fixture_color, deep_night)
 		var sun_energy: float = room_dl * global_energy * 2.0 if master_on else 0.0
 		var sun_dir := Vector3.UP
 		if is_instance_valid(_directional_light):
@@ -7373,6 +7382,32 @@ func _moon_phase_01() -> float:
 	if sim != null and sim.get("tank_age_hours") != null:
 		day = float(sim.tank_age_hours) / 24.0
 	return fposmod(day / 29.53, 1.0)
+
+
+func _sync_fluoro_gain(cfg2: Node, fixture_color: Color, deep_night: float) -> void:
+	var blue_share: float = clampf(
+		fixture_color.b - maxf(fixture_color.r, fixture_color.g), 0.0, 1.0)
+	var spectrum: float = 0.5
+	var preset: String = ""
+	var look_name: String = "pixel"
+	if cfg2 != null:
+		spectrum = clampf(float(cfg2.light_spectrum), 0.0, 1.0)
+		preset = String(cfg2.lighting_preset)
+		look_name = String(cfg2.render_look)
+	var cool: float = clampf((0.36 - spectrum) / 0.36, 0.0, 1.0)
+	var gain: float = maxf(blue_share * 1.7, cool * 0.9)
+	if preset == "deep_blue":
+		gain = maxf(gain, 1.0)
+	if look_name == "lantern":
+		gain = maxf(gain, 1.55)
+	var moon_energy: float = 0.0
+	if is_instance_valid(_moonlight):
+		moon_energy = _moonlight.light_energy
+	if deep_night > 0.4 and moon_energy > 0.02:
+		gain = maxf(gain, 0.28 + moon_energy * 0.35)
+	if gain > 0.55:
+		gain = minf(gain * 1.15, 1.7)
+	RenderingServer.global_shader_parameter_set("iaq_fluoro_gain", gain)
 
 
 func _tick_lamp_fade(dt: float, on: bool) -> void:

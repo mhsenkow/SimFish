@@ -200,6 +200,10 @@ iaq_look_id={
 "type": "float",
 "value": 0.0
 }
+iaq_fluoro_gain={
+"type": "float",
+"value": 0.0
+}
 
 [steam]
 

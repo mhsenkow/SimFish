@@ -81,6 +81,8 @@ var _body_handles: Array[VoxelBatch.Handle] = []
 # expelled and the coral pales toward bone white. Recovers if conditions
 # return to safe within a few minutes. Cosmetic + growth penalty; doesn't
 # kill the coral outright (plant decay handles real death).
+var _fluoro_color: Color = Color(0.18, 1.0, 0.36)
+var _fluoro_mats: Array[ShaderMaterial] = []
 var _bleach_level: float = 0.0
 var _last_bleach_applied: float = 0.0
 var _bleach_event_band: int = -1
@@ -146,11 +148,43 @@ func _ready() -> void:
 
 func _ensure_body_batch() -> VoxelBatch:
 	if _body_batch == null:
-		_body_batch = VoxelBatch.new(self, VoxelMat.make_voxel_mm(), 96)
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/voxel_mm.gdshader") as Shader
+		_bind_fluoro(mat)
+		_body_batch = VoxelBatch.new(self, mat, 96)
 	return _body_batch
 
 
+func _fluoro_swatch() -> Color:
+	var swatches: Array[Color] = [
+		Color(0.18, 1.0, 0.36),
+		Color(1.0, 0.46, 0.08),
+		Color(1.0, 0.22, 0.26),
+		Color(0.16, 0.86, 1.0),
+	]
+	return swatches[int(get_instance_id()) % swatches.size()]
+
+
+func _bind_fluoro(mat: ShaderMaterial) -> void:
+	if mat == null:
+		return
+	mat.set_shader_parameter("fluoro_color", Vector3(_fluoro_color.r, _fluoro_color.g, _fluoro_color.b))
+	mat.set_shader_parameter("fluoro_amount", (1.0 - bleach_glow_dim()) * 1.08)
+	if not _fluoro_mats.has(mat):
+		_fluoro_mats.append(mat)
+
+
+func _refresh_fluoro() -> void:
+	var amount: float = (1.0 - bleach_glow_dim()) * 1.08
+	var rgb := Vector3(_fluoro_color.r, _fluoro_color.g, _fluoro_color.b)
+	for mat in _fluoro_mats:
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("fluoro_color", rgb)
+			mat.set_shader_parameter("fluoro_amount", amount)
+
+
 func _apply_colour_morph() -> void:
+	_fluoro_color = _fluoro_swatch()
 	if ramp_override.size() == 6:
 		return
 	var morphs: Array = [
@@ -171,6 +205,7 @@ func _apply_colour_morph() -> void:
 		c.h = fposmod(c.h + hue_j, 1.0)
 		chosen[i] = c
 	ramp_override = chosen
+	_fluoro_color = _fluoro_swatch()
 	tip_color = chosen[0]
 	tip_color.h = fposmod(tip_color.h + 0.5, 1.0)
 	tip_color.s = minf(tip_color.s + 0.15, 1.0)
@@ -202,7 +237,9 @@ func _add_body_voxel(pos: Vector3, size: Vector3, col: Color,
 func _mesh_coral_voxel(pos: Vector3, size: Vector3, col: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = VoxelMat.get_box(size)
-	mi.material_override = VoxelMat.make_foliage(col)
+	var owned: ShaderMaterial = VoxelMat.make_foliage(col).duplicate() as ShaderMaterial
+	_bind_fluoro(owned)
+	mi.material_override = owned
 	mi.position = pos
 	add_child(mi)
 	_legacy_body_nodes.append(mi)
@@ -1119,6 +1156,7 @@ func nibble(amount: int) -> int:
 # turnover is fastest and bleaching shows first. Restored from cached
 # base_albedo when bleach drops back to safe.
 func _apply_bleach_tint() -> void:
+	_refresh_fluoro()
 	if _body_handles.is_empty() and _legacy_body_nodes.is_empty():
 		return
 	var b: float = clampf(_bleach_level, 0.0, 1.0)
@@ -1162,6 +1200,7 @@ func _apply_bleach_tint() -> void:
 			vx.material_override = dup
 			vx.set_meta("bleach_mat", true)
 		(vx.material_override as ShaderMaterial).set_shader_parameter("albedo", target)
+	_refresh_fluoro()
 
 
 # Mirror the substrate-flow lean Plant computes in its tick, so polyp /
