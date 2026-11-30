@@ -42,6 +42,22 @@ static func make_stream(kind: String) -> AudioStreamWAV:
 			freq = 180.0
 			dur = 0.05
 			amp = 0.22
+		"look":
+			freq = 640.0
+			dur = 0.08
+			amp = 0.1
+		"chime_info":
+			freq = 700.0
+			dur = 0.09
+			amp = 0.1
+		"chime_good":
+			freq = 880.0
+			dur = 0.1
+			amp = 0.1
+		"chime_care":
+			freq = 360.0
+			dur = 0.12
+			amp = 0.1
 		_:
 			freq = 520.0
 	var step: int = int(absf(freq)) % SCALE.size()

@@ -10,7 +10,7 @@ func _initialize() -> void:
 	if sfx == null:
 		quit(t.finish())
 		return
-	for kind in ["press", "hover", "toggle_on", "toggle_off", "open", "close", "error", "tick", "shutter"]:
+	for kind in ["press", "hover", "toggle_on", "toggle_off", "open", "close", "error", "tick", "shutter", "look", "chime_info", "chime_good", "chime_care"]:
 		var wav: AudioStreamWAV = sfx.make_stream(kind)
 		t.check(wav != null and wav.data.size() > 32, "%s has a short sample" % kind)
 	var press: AudioStreamWAV = sfx.make_stream("press")

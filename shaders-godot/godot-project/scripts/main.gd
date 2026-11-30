@@ -1983,8 +1983,20 @@ func _ensure_look_signal(cfg: Node) -> void:
 	_look_signal_hooked = true
 
 
+func _sync_listen_mix() -> void:
+	var audio := get_node_or_null("AmbientAudio")
+	if audio == null or not audio.has_method("set_listen_underwater"):
+		return
+	var macro: bool = false
+	var cfg := _cfg()
+	if cfg != null:
+		macro = bool(cfg.get("photo_macro_mode"))
+	audio.set_listen_underwater(_follow_target != null or macro)
+
+
 func _on_look_changed(_look_id: String) -> void:
 	_apply_render_config()
+	preload("res://scripts/ui_sfx.gd").play("look")
 
 
 func _mat_has_uniform(mat: ShaderMaterial, param: String) -> bool:
@@ -2939,6 +2951,7 @@ func _process(dt: float) -> void:
 			set_cinema_mode(true, true)
 		elif AccessibilityRuntime.allow_auto_orbit(true):
 			_auto_orbit = true
+	_sync_listen_mix()
 
 	_sync_rail_toggles()
 
@@ -3342,6 +3355,9 @@ func _startle_fish_near_tap(mouse_pos: Vector2) -> void:
 			tap_away = (tap_away / float(tap_n)).normalized()
 		_sim.pulse_startle_bolt(hit, maxf(nearest_prox, 0.15), tap_away)
 	_haptic(14)
+	var tap_audio := get_node_or_null("AmbientAudio")
+	if tap_audio != null and tap_audio.has_method("play_glass_tap_sfx"):
+		tap_audio.play_glass_tap_sfx(hit)
 	for f in _sim.fish:
 		if not is_instance_valid(f) or f.get("_dying") == true:
 			continue
@@ -3437,6 +3453,9 @@ func _play_feed_vfx(hit: Vector3) -> void:
 		return
 	if world.has_method("note_surface_feeding"):
 		world.note_surface_feeding()
+	var feed_audio := get_node_or_null("AmbientAudio")
+	if feed_audio != null and feed_audio.has_method("play_feed_sprinkle"):
+		feed_audio.play_feed_sprinkle(hit)
 	if world.has_method("spawn_feeding_boil"):
 		world.spawn_feeding_boil(hit)
 	elif world.has_method("spawn_burst_ripple"):

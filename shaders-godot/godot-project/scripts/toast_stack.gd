@@ -79,6 +79,12 @@ static func present(layer: Control, cfg: Dictionary) -> Toast:
 	if not is_instance_valid(layer) or not layer.is_inside_tree() or layer.is_queued_for_deletion():
 		return null
 	var t: Toast = Toast.create(cfg)
+	var chime: String = "chime_info"
+	if t.level == Toast.Level.GOOD:
+		chime = "chime_good"
+	elif t.level == Toast.Level.WARN or t.level == Toast.Level.CRITICAL:
+		chime = "chime_care"
+	preload("res://scripts/ui_sfx.gd").play(chime)
 	layer.add_child(t)
 	t.dismissed.connect(func(_x): relayout(layer))
 	trim(layer)

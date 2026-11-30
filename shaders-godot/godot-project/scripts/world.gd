@@ -1172,6 +1172,14 @@ func _process(dt: float) -> void:
 		# overcast/rainy day cools and dims the room fill so the whole vivarium
 		# shares the gloom; clear/sunset days stay warm. Cheap dict read.
 		var weather: String = String(_room_window_state.get("weather", "clear"))
+		var rain_audio := _tank_audio()
+		if rain_audio != null and rain_audio.has_method("set_rain_amount"):
+			var rain_amt: float = 0.0
+			if weather == "rain":
+				rain_amt = 0.65
+			elif weather == "storm":
+				rain_amt = 1.0
+			rain_audio.set_rain_amount(rain_amt)
 		if weather == "rain" or weather == "overcast" or weather == "storm":
 			var gloom: float = 0.5 if weather == "storm" else 0.32
 			room_color = room_color.lerp(Color(0.62, 0.70, 0.85), gloom)
@@ -10147,6 +10155,9 @@ func restore_floaters(arr: Variant) -> void:
 
 func spawn_jump_splash(pos: Vector3) -> void:
 	var surf := Vector3(pos.x, WATER_HEIGHT - 0.02, pos.z)
+	var splash_audio := _tank_audio()
+	if splash_audio != null and splash_audio.has_method("play_splash_sfx"):
+		splash_audio.play_splash_sfx(surf)
 	if _visuals != null and _visuals.has_method("spawn_splash_column"):
 		_visuals.spawn_splash_column(surf)
 	if _visuals != null and _visuals.has_method("spawn_splash_crown"):
@@ -10324,6 +10335,9 @@ func _on_surface_gulp(ev: Dictionary) -> void:
 		var at: Vector3 = p
 		_film_break_xz = Vector2(at.x, at.z)
 		_film_break_t = 1.0
+		var gulp_audio := _tank_audio()
+		if gulp_audio != null and gulp_audio.has_method("play_surface_plip"):
+			gulp_audio.play_surface_plip(at)
 
 
 func _water_wave_user_scale() -> float:
@@ -10390,6 +10404,16 @@ func spawn_food_crumbs(at: Vector3) -> void:
 func note_water_change() -> void:
 	_water_fresh_t = 60.0
 	_spawn_change_bubbles()
+	var pour_audio := _tank_audio()
+	if pour_audio != null and pour_audio.has_method("play_pour_sfx"):
+		pour_audio.play_pour_sfx()
+
+
+func _tank_audio() -> Node:
+	var parent := get_parent()
+	if parent == null:
+		return null
+	return parent.get_node_or_null("AmbientAudio")
 
 
 func _spawn_change_bubbles() -> void:

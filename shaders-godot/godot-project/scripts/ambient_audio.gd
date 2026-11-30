@@ -384,6 +384,14 @@ var _vinyl_pop_lpf2: float = 0.0
 var _water_lpf_l: float = 0.0
 var _water_lpf_r: float = 0.0
 var _water_fizz_lfo: float = 0.0
+var _flow_lpf: float = 0.0
+var _flow_burst: float = 0.0
+var _rain_amount: float = 0.0
+var _rain_phase: float = 0.0
+var _rain_env: float = 0.0
+var _listen_underwater: float = 0.0
+var _under_lpf_l: float = 0.0
+var _under_lpf_r: float = 0.0
 var _swim_activity: float = 0.0
 # Per-fish presence pan in [-1, 1]: the follow camera biases the ambience
 # toward where the watched creature sits, so the Portal cam feels intimate.
@@ -1817,7 +1825,9 @@ func play_bubble_sfx(intensity: float = 0.35, pan: float = 99.0) -> void:
 	var amp: float = lerpf(0.0014, 0.0042, intensity)
 	if _trance_bed_active():
 		amp *= 0.38
-	var bubble_pan: float = pan if pan < 90.0 else lerpf(-0.55, 0.55, _seed_mix(int(_bubble_bursts.size() + 11)))
+	# A passed pan wins. Otherwise the pop sits where set_event_world_pos left it.
+	# intensity is the bubble's size: bigger pops start higher and last longer.
+	var bubble_pan: float = pan if pan < 90.0 else _event_pan
 	_bubble_bursts.append({
 		"phase": _seed_mix(int(_bubble_bursts.size() + 7)),
 		"pitch_hz": start_hz,
@@ -1829,7 +1839,44 @@ func play_bubble_sfx(intensity: float = 0.35, pan: float = 99.0) -> void:
 
 
 func play_flow_sfx() -> void:
-	play_note(_scale_freq(0, -1), 0.08, 0.32, 1.0, 0.35, 1.5, 0.03, false)
+	# Brightness of the flow bed follows this burst plus the live surface flow.
+	_flow_burst = 1.0
+
+
+func play_surface_plip(pos: Vector3 = Vector3.ZERO) -> void:
+	set_event_world_pos(pos)
+	play_bubble_sfx(0.1, _event_pan)
+
+
+func play_splash_sfx(pos: Vector3 = Vector3.ZERO) -> void:
+	set_event_world_pos(pos)
+	play_bell_pluck(110.0, 0.04, 0.08, _event_pan)
+	play_bubble_sfx(0.7, _event_pan)
+
+
+func play_glass_tap_sfx(pos: Vector3 = Vector3.ZERO) -> void:
+	set_event_world_pos(pos)
+	play_bell_pluck(150.0, 0.045, 0.07, _event_pan)
+	play_bell_pluck(460.0, 0.012, 0.26, _event_pan)
+
+
+func play_feed_sprinkle(pos: Vector3 = Vector3.ZERO) -> void:
+	set_event_world_pos(pos)
+	for i in 3:
+		play_bubble_sfx(0.08 + float(i) * 0.05, _event_pan + float(i - 1) * 0.1)
+
+
+func play_pour_sfx() -> void:
+	for i in 4:
+		play_bubble_sfx(0.16 + float(i) * 0.16, 0.12)
+
+
+func set_rain_amount(amount: float) -> void:
+	_rain_amount = clampf(amount, 0.0, 1.0)
+
+
+func set_listen_underwater(on: bool) -> void:
+	_listen_underwater = 1.0 if on else 0.0
 
 
 func play_riser_sfx(intensity: float = 0.65) -> void:
@@ -2825,6 +2872,9 @@ func _fill_playback_buffers(batch: int) -> void:
 		_plink_lpf = _one_pole_cached(plinks, _plink_lpf, _lpf_alpha(3200.0))
 		plinks = _plink_lpf
 		var bubbles: Vector2 = _mix_bubble_bursts()
+		var phase_now: float = float(_smooth.get("day_phase", 0.25))
+		var night_hush: float = 0.708 if (phase_now < 0.18 or phase_now > 0.78) else 1.0
+		bubbles *= night_hush
 		var event_vol: float = _cached_vol
 		var pan_use: float = _event_pan
 		var pan_l: float = 1.0 - maxf(pan_use, 0.0) * 0.55
@@ -2870,6 +2920,31 @@ func _fill_playback_buffers(batch: int) -> void:
 			_f_air_l += (_water_lpf_l * 0.72 + _water_lpf_r * 0.08) * amb_level
 			_f_air_r += (_water_lpf_r * 0.72 + _water_lpf_l * 0.08) * amb_level
 
+		var flow_amt: float = maxf(float(_smooth.get("flow", 0.0)), _flow_burst)
+		_flow_burst = maxf(0.0, _flow_burst - 0.00002)
+		if flow_amt > 0.02:
+			if not noise_ready:
+				shared_noise = _noise_sample()
+				noise_ready = true
+			var flow_cut: float = lerpf(280.0, 1800.0, clampf(flow_amt, 0.0, 1.0))
+			_flow_lpf = _one_pole_cached(shared_noise, _flow_lpf, _lpf_alpha(flow_cut))
+			var flow_s: float = _flow_lpf * flow_amt * 0.0014 * night_hush
+			_f_air_l += flow_s
+			_f_air_r += flow_s * 0.9
+
+		if _rain_amount > 0.02:
+			_rain_phase += _rain_amount * 14.0 * INV_SAMPLE_RATE
+			if _rain_phase >= 1.0:
+				_rain_phase -= 1.0
+				_rain_env = _rain_amount * 0.0035
+			if not noise_ready:
+				shared_noise = _noise_sample()
+				noise_ready = true
+			var drop: float = shared_noise * _rain_env
+			_rain_env *= 0.9
+			_f_air_l += drop
+			_f_air_r += drop * 0.85
+
 		# SENTIENCE_THE_SPARK E71 — low O₂ stress tone at dawn (tank gasping for air).
 		var o2_stress: float = clampf((0.48 - o2_amb) / 0.38, 0.0, 1.0)
 		var dl_amb: float = clampf(float(_smooth.get("daylight", 1.0)), 0.0, 1.0)
@@ -2888,6 +2963,13 @@ func _fill_playback_buffers(batch: int) -> void:
 			var presence_pan_r: float = 1.0 + minf(_presence_pan, 0.0) * 0.5
 			_f_air_l *= presence_pan_l
 			_f_air_r *= presence_pan_r
+
+		if _listen_underwater > 0.01:
+			_under_lpf_l = _one_pole_cached(_f_air_l, _under_lpf_l, _lpf_alpha(900.0))
+			_under_lpf_r = _one_pole_cached(_f_air_r, _under_lpf_r, _lpf_alpha(900.0))
+			var wet: float = clampf(_listen_underwater, 0.0, 1.0) * 0.65
+			_f_air_l = lerpf(_f_air_l, _under_lpf_l, wet)
+			_f_air_r = lerpf(_f_air_r, _under_lpf_r, wet)
 
 		# Tape wow — applied to the synth bus only so drums stay rhythmically tight.
 		if wow_active:

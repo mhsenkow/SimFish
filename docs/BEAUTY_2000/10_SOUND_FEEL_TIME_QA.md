@@ -14,23 +14,23 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1804 [P2 S] Wire buttons.** `PanelTheme.make_primary_button`, `make_secondary_button`, `make_chip_button` and `make_icon_button` connect to `UiSfx` once, centrally.
 - [x] **1805 [P2 S] Sliders.** A faint tick per step, rate-limited.
 - [x] **1806 [P2 S] Panels.** `transition_panel` plays open and close.
-- [ ] **1807 [P2 S] Toasts.** One soft chime per kind (1754).
-- [ ] **1808 [P3 S] Look change.** From 0100.
+- [x] **1807 [P2 S] Toasts.** One soft chime per kind (1754).
+- [x] **1808 [P3 S] Look change.** From 0100.
 - [x] **1809 [P3 S] Photo shutter.** A soft shutter, with a paper slide for postcards.
 - [x] **1810 [P3 S] Mute rule.** UI sounds obey master mute and a separate "interface sounds" toggle.
 
 ### 19.2 Water sounds
 
-- [ ] **1811 [P1 S] Bubble voice.** `play_bubble_sfx`: pitch by bubble size, panned by screen position (`set_event_world_pos`).
-- [ ] **1812 [P2 S] Flow bed.** `play_flow_sfx`: a filtered noise bed whose brightness follows surface agitation.
-- [ ] **1813 [P2 S] Surface plips.** Fish gulping at the surface make a tiny plip.
-- [ ] **1814 [P2 S] Splash.** A jump makes a two-part splash.
-- [ ] **1815 [P2 S] Tap on glass.** A dull glass knock with a short underwater ring.
-- [ ] **1816 [P2 S] Feeding.** A sprinkle sound as food lands.
-- [ ] **1817 [P3 S] Water change.** Pouring and trickle with rising pitch as the tank fills.
-- [ ] **1818 [P3 S] Rain.** Soft rain on the window when it rains.
-- [ ] **1819 [P3 S] Underwater filter.** In follow or macro, the mix is low-passed slightly, as if underwater.
-- [ ] **1820 [P3 S] Night hush.** Flow and bubble levels drop 3 dB at night.
+- [x] **1811 [P1 S] Bubble voice.** `play_bubble_sfx`: pitch by bubble size, panned by screen position (`set_event_world_pos`).
+- [x] **1812 [P2 S] Flow bed.** `play_flow_sfx`: a filtered noise bed whose brightness follows surface agitation.
+- [x] **1813 [P2 S] Surface plips.** Fish gulping at the surface make a tiny plip.
+- [x] **1814 [P2 S] Splash.** A jump makes a two-part splash.
+- [x] **1815 [P2 S] Tap on glass.** A dull glass knock with a short underwater ring.
+- [x] **1816 [P2 S] Feeding.** A sprinkle sound as food lands.
+- [x] **1817 [P3 S] Water change.** Pouring and trickle with rising pitch as the tank fills.
+- [x] **1818 [P3 S] Rain.** Soft rain on the window when it rains.
+- [x] **1819 [P3 S] Underwater filter.** In follow or macro, the mix is low-passed slightly, as if underwater.
+- [x] **1820 [P3 S] Night hush.** Flow and bubble levels drop 3 dB at night.
 
 ### 19.3 Creature sounds
 
