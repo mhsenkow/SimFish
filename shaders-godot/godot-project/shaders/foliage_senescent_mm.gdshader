@@ -29,11 +29,15 @@ void vertex() {
 void fragment() {
 	vec3 n = normalize(NORMAL);
 	float face = n.y > 0.7 ? 1.0 : (n.y < -0.7 ? 0.50 : 0.70);
-	vec3 amber = v_color * vec3(1.08, 0.88, 0.55) * face;
+	float die = clamp(COLOR.a, 0.0, 1.0);
+	vec3 yellow = vec3(0.78, 0.64, 0.22);
+	vec3 brown = vec3(0.4, 0.26, 0.12);
+	vec3 dying = mix(yellow, brown, smoothstep(0.4, 0.9, die));
+	vec3 amber = mix(v_color, dying, 0.8) * face;
 	amber = apply_category_palette_tint(amber, iaq_palette_foliage, 0.0, 0.92, 0.08, 1.0);
 	// Analytic fixture cone (VISUAL_DIRECTIONS #1) — dying leaves live in the
 	// same light as living ones.
 	amber = iaq_beam_light_n(v_world_pos, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz, amber);
 	ALBEDO = apply_water_column_ws(amber, v_world_pos, CAMERA_POSITION_WORLD);
-	ALPHA = alpha_scale;
+	ALPHA = mix(0.9, 0.28, die) * alpha_scale;
 }

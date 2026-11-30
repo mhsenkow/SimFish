@@ -194,15 +194,15 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 
 ### 14.5 Growth and age
 
-- [ ] **1341 [P1 S] Unfurl.** `_animate_leaf_unfurl`: a new leaf starts rolled and pale, opens over its growth time.
-- [ ] **1342 [P2 S] Youth scale.** `_visual_youth_scale`: young plants are a fresher green overall.
-- [ ] **1343 [P2 S] Old leaves.** Oldest leaves at the base are darker with a few algae specks.
-- [ ] **1344 [P2 S] Senescence.** `_enter_senescence` and `foliage_senescent_mm.gdshader`: yellowing from the tip, then translucent brown, then gone.
-- [ ] **1345 [P2 S] Trim scars.** A cut stem shows a pale cut face that heals.
-- [ ] **1346 [P2 S] Side shoots.** `_grow_side_shoot_at`: new shoots are lighter than the parent.
-- [ ] **1347 [P3 S] Internode stretch.** `_current_etiolation`: leggy growth under low light is paler.
+- [x] **1341 [P1 S] Unfurl.** `_animate_leaf_unfurl`: a new leaf starts rolled and pale, opens over its growth time.
+- [x] **1342 [P2 S] Youth scale.** `_visual_youth_scale`: young plants are a fresher green overall.
+- [x] **1343 [P2 S] Old leaves.** Oldest leaves at the base are darker with a few algae specks.
+- [x] **1344 [P2 S] Senescence.** `_enter_senescence` and `foliage_senescent_mm.gdshader`: yellowing from the tip, then translucent brown, then gone.
+- [x] **1345 [P2 S] Trim scars.** A cut stem shows a pale cut face that heals.
+- [x] **1346 [P2 S] Side shoots.** `_grow_side_shoot_at`: new shoots are lighter than the parent.
+- [x] **1347 [P3 S] Internode stretch.** `_current_etiolation`: leggy growth under low light is paler.
 - [ ] **1348 [P3 S] Growth sparkle.** Covered by 0882.
-- [ ] **1349 [P3 S] Height marker.** `_update_height_ghost_marker` is subtle and themed.
+- [x] **1349 [P3 S] Height marker.** `_update_height_ghost_marker` is subtle and themed.
 - [ ] **1350 [P3 S] Time-lapse check.** A timelapse of one stem over five in-game days.
 
 ### 14.6 Health you can read

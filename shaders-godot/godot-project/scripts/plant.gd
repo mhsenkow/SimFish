@@ -314,6 +314,7 @@ const LIMIT_FACTOR_NAMES: Array[String] = [
 var _gust_tilt: Vector2 = Vector2.ZERO
 var _mood_pulse_t: float = 0.0
 var _height_ghost_y: float = -1.0
+var _trim_scars: Array = []
 var _height_ghost_timer: float = 0.0
 var _height_ghost_marker: MeshInstance3D = null
 var _root_bubble_t: float = 0.0
@@ -1182,7 +1183,7 @@ func _visual_youth_scale() -> float:
 	if cfg != null and String(cfg.get("cycle_start_mode")) == "fresh":
 		youth = clampf(float(cfg.get("plant_youth_scale")), 0.25, 1.0)
 	var maturity: float = clampf(float(current_height) / float(maxi(1, max_height)), 0.0, 1.0)
-	return lerpf(youth, 1.0, pow(maturity, 0.55))
+	return lerpf(youth * 0.72, 1.0, pow(maturity, 0.55))
 
 
 func _release_brush_bubbles() -> void:
@@ -1262,9 +1263,12 @@ func _update_height_ghost_marker() -> void:
 		return
 	if _height_ghost_marker == null:
 		_height_ghost_marker = MeshInstance3D.new()
-		_height_ghost_marker.mesh = VoxelMat.get_box(Vector3(0.22, 0.04, 0.22))
-		var ghost_mat: ShaderMaterial = VoxelMat.make_foliage(Color(0.5, 0.8, 0.5, 0.22))
-		_height_ghost_marker.material_override = ghost_mat
+		_height_ghost_marker.mesh = VoxelMat.get_box(Vector3(0.1, 0.018, 0.1))
+		var ghost_col: Color = Color(0.42, 0.58, 0.36, 0.16)
+		if ramp_override.size() > 3 and ramp_override[3] is Color:
+			ghost_col = ramp_override[3]
+			ghost_col.a = 0.14
+		_height_ghost_marker.material_override = VoxelMat.make_translucent(ghost_col)
 		add_child(_height_ghost_marker)
 	_height_ghost_marker.position = Vector3(0, _height_ghost_y - global_position.y, 0)
 
@@ -2008,6 +2012,10 @@ func _grow_column_voxel(ramp: Array, rel: float, photo_offset: Vector2) -> void:
 	# and lean the way this individual leans.
 	var ramp_idx: int = clampi(int(rel * 5.0), 0, 5)
 	var color: Color = _micro_vary_color(ramp[ramp_idx] as Color, current_height)
+	var etio: float = _current_etiolation()
+	if etio > 0.05:
+		color = color.lightened(0.32 * etio)
+		color.s *= lerpf(1.0, 0.5, etio)
 	var mi := MeshInstance3D.new()
 	# Quantised to 4 steps so VoxelMat's box cache stays small — a continuous
 	# taper would mint a new mesh per node.
@@ -2076,7 +2084,7 @@ func _grow_side_shoot_at(ramp: Array, cut_y: int, photo_offset: Vector2,
 	var dx: float = cos(theta)
 	var dz: float = sin(theta)
 	var ramp_idx: int = clampi(maxi(2, int(cut_y / 3.0)), 0, ramp.size() - 1)
-	var stem_color: Color = ramp[ramp_idx]
+	var stem_color: Color = ramp[ramp_idx].lightened(0.24)
 	var shoot_len: int = 2 + (1 if randf() < 0.5 else 0)
 	var base_y: float = float(cut_y) * VOXEL_SIZE
 	for j in shoot_len:
@@ -2102,7 +2110,7 @@ func _grow_side_shoot_at(ramp: Array, cut_y: int, photo_offset: Vector2,
 		base_y + VOXEL_SIZE * 0.3 * float(shoot_len + 1),
 		photo_offset.y + dz * VOXEL_SIZE * 0.5 * float(shoot_len + 1)))
 	tip_node.rotation.y = theta
-	var leaf_color: Color = ramp[clampi(ramp.size() - 2, 0, ramp.size() - 1)]
+	var leaf_color: Color = ramp[clampi(ramp.size() - 2, 0, ramp.size() - 1)].lightened(0.3)
 	var tip_voxels: Array = []
 	for k in 3:
 		var lv := MeshInstance3D.new()
@@ -5242,6 +5250,10 @@ func nibble(amount: int) -> int:
 		else:
 			break
 		growth_progress = 0.0
+	if any_stem_lost and not voxels.is_empty():
+		var cut_top: VoxelBatch.Handle = voxels[voxels.size() - 1]
+		if cut_top != null:
+			_place_trim_scar(cut_top.local_pos + Vector3(0.0, VOXEL_SIZE * 0.42, 0.0))
 	if _stem_batch != null:
 		_stem_batch.flush()
 	# Fragment-to-plant (#13)
@@ -5432,6 +5444,9 @@ func _tick_leaf_ecology(dt: float, substrate: SubstrateGrid, sim_v: Node) -> voi
 		# New growth opens light lime and darkens as it matures.
 		if float(st.age_s) < YOUTH_TINT_S + 2.0:
 			_tint_leaf_youth(i, st)
+		elif i == 0 and not bool(st.get("old_speckled", false)) \
+				and float(st.age_s) > LEAF_MATURE_S:
+			_speckle_oldest_leaf(i, st)
 		# Naturalism #41 — advance leaf lifecycle phase.
 		_advance_leaf_phase(st, i)
 		if int(st.get("phase", LeafPhase.MATURE)) == LeafPhase.SHED:
@@ -5453,6 +5468,7 @@ func _tick_leaf_ecology(dt: float, substrate: SubstrateGrid, sim_v: Node) -> voi
 	if _visual_tick_t <= 0.0:
 		_visual_tick_t = 0.25
 		_tick_nyctinasty(sim_v)
+		_tick_trim_scars(0.25)
 		_tick_dynamic_blush(sim_v)
 		_tick_leaf_hair_visuals()
 
@@ -5539,10 +5555,20 @@ func _paint_leaf_senescence(idx: int, st: Dictionary) -> void:
 	var tip: VoxelBatch.Handle = grp[grp.size() - 1] as VoxelBatch.Handle
 	if tip != null and tip.alive:
 		tip.set_color(tip.base_color.lerp(_SENESCE_TIP_COLOR, t * 0.85))
-	if t > 0.45 and grp.size() > 2:
-		var mid: VoxelBatch.Handle = grp[int(float(grp.size()) * 0.55)] as VoxelBatch.Handle
-		if mid != null and mid.alive:
-			mid.set_color(mid.base_color.lerp(_SENESCE_TIP_COLOR, (t - 0.45) * 1.2))
+	var brown := Color(0.4, 0.26, 0.12)
+	for vi in grp.size():
+		var along: float = float(vi) / float(maxi(1, grp.size() - 1))
+		var local: float = clampf((t - (1.0 - along) * 0.4) / 0.6, 0.0, 1.0)
+		if local <= 0.0:
+			continue
+		var hv: VoxelBatch.Handle = grp[vi] as VoxelBatch.Handle
+		if hv == null or not hv.alive:
+			continue
+		var dying: Color = hv.base_color.lerp(_SENESCE_TIP_COLOR, local * 0.85)
+		if local > 0.55:
+			dying = dying.lerp(brown, (local - 0.55) / 0.45)
+		dying.a = local
+		hv.set_color(dying)
 
 
 func _ensure_senescence_batch() -> VoxelBatch:
@@ -5860,6 +5886,9 @@ func _tick_dynamic_blush(sim_v: Node) -> void:
 		warmth += gsa_avg * 0.18
 	_foliage_mat.set_shader_parameter("palette_saturation", sat)
 	_foliage_mat.set_shader_parameter("palette_warmth", warmth)
+	var fresh_green: float = 1.0 - clampf(float(current_height) / float(maxi(1, max_height)), 0.0, 1.0)
+	sat = lerpf(sat, minf(sat + 0.16, 1.2), fresh_green)
+	warmth -= fresh_green * 0.08
 	var health_vib: float = lerpf(0.78, 1.26, clampf(health, 0.0, 1.0))
 	if absf(health_vib - _blush_last_vibrancy) > 0.04:
 		_foliage_mat.set_shader_parameter("color_vibrancy", health_vib)
@@ -6719,6 +6748,74 @@ func _lower_leaf_shade_life(idx: int) -> float:
 	return lerpf(1.0, 0.4, low * shade)
 
 
+func _pose_unfurling_leaf(idx: int, youth: float) -> void:
+	if idx < 0 or idx >= _leaf_groups.size() or idx >= _leaf_states.size():
+		return
+	var st: Dictionary = _leaf_states[idx]
+	var grp: Array = _leaf_groups[idx]
+	if not st.has("open_xforms"):
+		var saved: Array = []
+		for hv in grp:
+			var open_h: VoxelBatch.Handle = hv
+			saved.append(open_h.transform if open_h != null else Transform3D.IDENTITY)
+		st.open_xforms = saved
+	var saved_x: Array = st.open_xforms
+	var roll: float = clampf(youth, 0.0, 1.0)
+	for i in mini(grp.size(), saved_x.size()):
+		var h: VoxelBatch.Handle = grp[i]
+		if h == null or not h.alive:
+			continue
+		var open: Transform3D = saved_x[i]
+		if roll < 0.02:
+			h.set_transform(open)
+			continue
+		var posed := open
+		posed.basis = open.basis.scaled(Vector3(lerpf(1.0, 0.28, roll), lerpf(1.0, 0.42, roll), 1.0))
+		var axis: Vector3 = posed.basis.x
+		if axis.length_squared() > 0.0001:
+			posed.basis = posed.basis.rotated(axis.normalized(), deg_to_rad(-40.0) * roll)
+		h.set_transform(posed)
+
+
+func _speckle_oldest_leaf(idx: int, st: Dictionary) -> void:
+	if idx < 0 or idx >= _leaf_groups.size():
+		return
+	st.old_speckled = true
+	var n: int = 0
+	for hv in _leaf_groups[idx]:
+		var h: VoxelBatch.Handle = hv
+		if h == null or not h.alive:
+			continue
+		var aged: Color = h.base_color.darkened(0.2)
+		if n % 5 == 0:
+			aged = aged.lerp(Color(0.28, 0.38, 0.16), 0.6)
+		h.set_color(aged)
+		n += 1
+
+
+func _place_trim_scar(at: Vector3) -> void:
+	var scar_size := Vector3(VOXEL_SIZE * 0.36, VOXEL_SIZE * 0.07, VOXEL_SIZE * 0.36)
+	var handle: VoxelBatch.Handle = _ensure_stem_batch().add(
+		Transform3D(Basis.from_scale(scar_size), at), Color(0.9, 0.86, 0.68))
+	_trim_scars.append({"handle": handle, "age": 0.0})
+
+
+func _tick_trim_scars(dt: float) -> void:
+	var pale := Color(0.9, 0.86, 0.68)
+	var healed := Color(0.26, 0.38, 0.2)
+	for i in range(_trim_scars.size() - 1, -1, -1):
+		var scar: Dictionary = _trim_scars[i]
+		scar.age = float(scar.get("age", 0.0)) + dt
+		var k: float = clampf(float(scar.age) / 8.0, 0.0, 1.0)
+		var handle: VoxelBatch.Handle = scar.get("handle")
+		if handle != null and handle.alive:
+			handle.set_color(pale.lerp(healed, k))
+		if k >= 1.0:
+			if handle != null and handle.alive:
+				handle.hide()
+			_trim_scars.remove_at(i)
+
+
 func _stem_tone(stem_color: Color) -> Color:
 	if stem_color.r > stem_color.g * 1.15:
 		return stem_color.lerp(Color(0.55, 0.24, 0.16), 0.35)
@@ -6752,10 +6849,13 @@ func _tint_leaf_youth(idx: int, st: Dictionary) -> void:
 	if is_equal_approx(paint, float(st.get("youth_paint", -1.0))):
 		return
 	st.youth_paint = paint
+	_pose_unfurling_leaf(idx, paint)
 	for hv in _leaf_groups[idx]:
 		var h: VoxelBatch.Handle = hv
 		if h != null and h.alive:
-			h.set_color(h.base_color.lerp(_young_leaf_color(h.base_color), paint * 0.6))
+			var fresh: Color = h.base_color.lerp(_young_leaf_color(h.base_color), paint * 0.6)
+			fresh = fresh.lightened(0.16 * paint)
+			h.set_color(fresh)
 
 
 # ---- Utility ----
