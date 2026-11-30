@@ -37,6 +37,7 @@ var _current_view_proj: Projection = Projection.IDENTITY
 var _plane_point: Vector3 = Vector3.ZERO
 var _plane_normal: Vector3 = Vector3(0, 0, 1)
 var _cam_pos: Vector3 = Vector3.ZERO
+var _pigment_life: float = 14.0
 var _have_orbit: bool = false
 var _orbit_yaw: float = 0.0
 var _orbit_pitch: float = 0.0
@@ -160,6 +161,14 @@ func orbit_rate() -> float:
 	return _orbit_rate
 
 
+func set_pigment_life(seconds: float) -> void:
+	_pigment_life = maxf(seconds, 0.05)
+	if _mat_a != null:
+		_mat_a.set_shader_parameter("pigment_life", _pigment_life)
+	if _mat_b != null:
+		_mat_b.set_shader_parameter("pigment_life", _pigment_life)
+
+
 func _note_orbit(cam: Camera3D) -> void:
 	var forward := -cam.global_transform.basis.z
 	var yaw := atan2(forward.x, forward.z)
@@ -237,6 +246,7 @@ func _advance(flow_tex: Texture2D, step_dt: float) -> void:
 		solids = _solid_view.get_texture()
 	write_mat.set_shader_parameter("solid_tex", solids)
 	write_mat.set_shader_parameter("dt", step_dt)
+	write_mat.set_shader_parameter("pigment_life", _pigment_life)
 	_set_maccormack()
 	_set_reproject(write_mat)
 	var wiping := _pending_clear > 0

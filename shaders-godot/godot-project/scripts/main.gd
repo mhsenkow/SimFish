@@ -962,6 +962,12 @@ func set_auto_orbit_speed(v: float) -> void:
 	AUTO_ORBIT_SPEED = clampf(v, 0.0, 1.0)
 
 
+func _pigment_life_for_orbit() -> float:
+	if _auto_orbit and AUTO_ORBIT_SPEED > 0.0:
+		return 6.0
+	return 14.0
+
+
 func set_camera_fov(v: float) -> void:
 	if camera != null:
 		camera.fov = clampf(v, 20.0, 110.0)
@@ -2583,6 +2589,7 @@ func _tick_pigment() -> void:
 	if camera != null and is_instance_valid(camera) and world != null:
 		var centre := Vector3(0.0, float(world.get("WATER_HEIGHT")) * 0.5, 0.0)
 		_pigment_field.call("note_camera", camera, centre)
+	_pigment_field.call("set_pigment_life", _pigment_life_for_orbit())
 	_pigment_field.call("step", flow_tex, dt)
 	var sm := _quantize_material()
 	_set_post_uniform(sm, &"pigment_tex", _pigment_field.call("texture"))

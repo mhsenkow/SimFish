@@ -52,7 +52,7 @@ The water in the watercolor look is a low-resolution pigment buffer in screen sp
 - [x] **0231 [P1 M] Reproject on camera move.** Each step, map `UV` through `prev_view_proj * inverse(view_proj)` for a point on the plane through the tank centre facing the camera, and sample the previous buffer there. Pan and dolly then carry the pigment with the tank.
 - [x] **0232 [P1 S] Fade on orbit.** Screen-space pigment cannot survive a large orbit. Multiply density by `1.0 - clamp(orbit_rate * orbit_fade, 0.0, 0.5)` per step, with `orbit_rate` from the change in camera yaw and pitch.
 - [x] **0233 [P2 S] Reset on cuts.** Call `PigmentField.clear()` then `prewarm(1.0)` on `apply_camera_preset`, follow-target change and photo-mode angle jumps.
-- [ ] **0234 [P2 S] Auto-orbit.** With `set_auto_orbit_speed` active, lower `pigment_life` to 6 s so slow rotation does not smear old pigment across the frame.
+- [x] **0234 [P2 S] Auto-orbit.** With `set_auto_orbit_speed` active, lower `pigment_life` to 6 s so slow rotation does not smear old pigment across the frame.
 - [ ] **0235 [P2 S] Zoom.** Scale stamp radius by projected size (`camera.unproject_position` of two points one voxel apart), so a wake is the same width in tank terms at any zoom.
 - [ ] **0236 [P2 S] Window resize.** Rebuild both buffers on `_apply_display_layout` when the aspect ratio changes.
 - [ ] **0237 [P2 S] Handheld camera.** Feed `CameraController.handheld_offset` into the reprojection so photo-mode sway does not shear the pigment.
