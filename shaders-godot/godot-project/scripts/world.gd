@@ -747,6 +747,7 @@ func _process(dt: float) -> void:
 	var sdt: float = dt
 	if sim != null:
 		sdt = dt * float(sim.time_scale)
+	_stamp_school_ribbons(dt)
 
 	# Update lofi room environment animations
 	_room_time_passed += sdt
@@ -13893,6 +13894,7 @@ func spawn_creature_substrate_dust(pos: Vector3, intensity: float = 1.0) -> void
 
 
 var _pigment_field: Node = null
+var _school_ribbon_t: float = 0.0
 
 
 func bind_pigment_field(field: Node) -> void:
@@ -13906,6 +13908,52 @@ func stamp_pigment(pos: Vector3, radius: float, color: Color, strength: float, r
 		return
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	_pigment_field.call("stamp", pos, radius, color, strength, rise, cam)
+
+
+# One ribbon per shoal each second, at the group's centre, in the average body colour.
+func _stamp_school_ribbons(dt: float) -> void:
+	if _pigment_field == null or not is_instance_valid(_pigment_field) or sim == null:
+		return
+	_school_ribbon_t -= dt
+	if _school_ribbon_t > 0.0:
+		return
+	_school_ribbon_t = 1.0
+	var groups: Dictionary = {}
+	for f in sim.fish:
+		if f == null or not is_instance_valid(f):
+			continue
+		var pattern := String(f.get("swim_pattern"))
+		if pattern != "school" and pattern != "shoal":
+			continue
+		if int(f.get("_boids_neighbor_count")) < 1:
+			continue
+		var species := String(f.get("species"))
+		if not groups.has(species):
+			groups[species] = []
+		(groups[species] as Array).append(f)
+	for species in groups:
+		var members: Array = groups[species]
+		if members.size() < 2:
+			continue
+		var sum := Vector3.ZERO
+		var red := 0.0
+		var green := 0.0
+		var blue := 0.0
+		var n := 0
+		for m in members:
+			var fish := m as Node3D
+			if fish == null:
+				continue
+			sum += fish.global_position
+			var body: Color = fish.get("base_color")
+			red += body.r
+			green += body.g
+			blue += body.b
+			n += 1
+		if n < 2:
+			continue
+		var avg := Color(red / float(n), green / float(n), blue / float(n))
+		stamp_pigment(sum / float(n), 0.5, avg, 0.12)
 
 
 func spawn_surface_wake(pos: Vector3, speed: float) -> void:

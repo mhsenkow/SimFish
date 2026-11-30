@@ -9250,7 +9250,12 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 			_pigment_stamp_t -= dt
 			if _pigment_stamp_t <= 0.0:
 				var darting := burst_remaining > 0.0 or _startle_remaining > 0.0
-				_pigment_stamp_t = 0.2 if darting else 0.5
+				if darting:
+					_pigment_stamp_t = 0.2
+				elif swim_pattern == "school" or swim_pattern == "shoal":
+					_pigment_stamp_t = 1.2
+				else:
+					_pigment_stamp_t = 0.5
 				var ink := base_color
 				if fin_length_factor > 1.3 and _tail_color_set:
 					ink = tail_color
