@@ -131,6 +131,20 @@ const PIXEL_STYLES: Dictionary = {
 		"display_mode": 0.0,
 		"crt_mode": 0.0,
 	},
+	"soft": {
+		"label": "Soft pixel",
+		"w": 480, "h": 270,
+		"palette_limit": 48,
+		"dither_strength": 0.3,
+		"outline_strength": 0.0,
+		"creature_outline_strength": 0.0,
+		"upscale_mode": "sharp",
+		"crt_mode": 0.0,
+		"crt_curve": 0.0,
+		"phosphor_bloom": 0.0,
+		"display_mode": 0.0,
+		"duotone_mode": "none",
+	},
 }
 
 const BUNDLES: Dictionary = {

@@ -255,7 +255,7 @@ The pixel look keeps its contract. These items give the player more ways to shap
 - [x] **0583 [P2 S] "Sixteen-bit".** 320×180, 32 colours, Bayer 4×4, coloured outlines.
 - [x] **0584 [P2 S] "Arcade".** 384×216, 48 colours, aperture grille, curvature 0.15, phosphor bloom.
 - [x] **0585 [P2 S] "Monochrome".** 512×342 feel at the nearest 16:9 size, 1-bit, clustered dot, e-ink finish.
-- [ ] **0586 [P2 S] "Soft pixel".** 480×270, 48 colours, dither 0.3, no outline, sharp-bilinear.
+- [x] **0586 [P2 S] "Soft pixel".** 480×270, 48 colours, dither 0.3, no outline, sharp-bilinear.
 - [ ] **0587 [P2 S] "Print".** Halftone dots, 8 colours, paper finish from `paper.gdshaderinc`.
 - [x] **0588 [P3 S] "Night market".** 320×180, night-biased palette, selective glow high, scanlines.
 - [x] **0589 [P3 S] "Diorama".** 640×360, hardscape outline 0.3, vignette strong, no dither on fauna.

@@ -13,6 +13,12 @@ func _initialize() -> void:
 	t.check(float(styles["arcade"].get("crt_curve", 0.0)) == 0.15, "arcade curves a little")
 	t.check(float(styles["mono"].get("display_mode", 0.0)) == 2.0, "monochrome uses e-ink")
 	t.check(styles.has("night_market") and styles.has("diorama"), "night market and diorama are styles")
+	var soft: Dictionary = styles["soft"]
+	t.check(String(soft.get("label", "")) == "Soft pixel", "soft pixel is a style")
+	t.check(int(soft.get("w", 0)) == 480 and int(soft.get("h", 0)) == 270, "soft pixel is 480x270")
+	t.check(float(soft.get("dither_strength", 1.0)) == 0.3, "soft pixel dithers lightly")
+	t.check(float(soft.get("outline_strength", 1.0)) == 0.0, "soft pixel has no outline")
+	t.check(String(soft.get("upscale_mode", "")) == "sharp", "soft pixel uses sharp bilinear")
 	var panel: String = FileAccess.get_file_as_string("res://scripts/render_panel.gd")
 	t.check(panel.contains("_on_pixel_style"), "the pixel look shows the style cards")
 	quit(t.finish())
