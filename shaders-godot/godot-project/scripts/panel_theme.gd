@@ -509,9 +509,9 @@ static func font_scale() -> float:
 	if ml == null:
 		return 1.0
 	var st: SceneTree = ml as SceneTree
-	if st == null or st.root == null:
+	if st == null or st.root == null or not st.root.is_inside_tree():
 		return 1.0
-	var cfg := st.root.get_node_or_null("/root/TankConfig")
+	var cfg := st.root.get_node_or_null("TankConfig")
 	if cfg == null:
 		return 1.0
 	return clampf(float(cfg.ui_font_scale), 0.8, 1.5)
@@ -1584,9 +1584,48 @@ static func add_dropdown_row(parent: Node, label_text: String) -> OptionButton:
 
 	var ob := OptionButton.new()
 	ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ob.custom_minimum_size = Vector2(0, 30)
+	style_dropdown(ob)
 	row.add_child(ob)
 	return ob
+
+
+# Closed control and its popup share the panel border, background, and type.
+static func style_dropdown(ob: OptionButton) -> void:
+	var face := _outlined_stylebox()
+	face.bg_color = Color(BG.r, BG.g, BG.b, 0.92)
+	ob.add_theme_stylebox_override("normal", face)
+	var face_hi := face.duplicate() as StyleBoxFlat
+	face_hi.border_color = PRIMARY_BG
+	ob.add_theme_stylebox_override("hover", face_hi)
+	ob.add_theme_stylebox_override("pressed", face_hi)
+	ob.add_theme_stylebox_override("focus", face_hi)
+	ob.add_theme_color_override("font_color", LABEL_FG)
+	ob.add_theme_color_override("font_hover_color", TITLE_FG)
+	apply_font(ob, FONT_SANS, SIZE_BODY)
+	ob.custom_minimum_size = Vector2(0, _button_min_height())
+	var popup := ob.get_popup()
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color(BG.r, BG.g, BG.b, 0.96)
+	panel.border_color = BORDER
+	panel.set_border_width_all(1)
+	panel.set_corner_radius_all(CORNER_PANEL)
+	panel.content_margin_left = 6.0
+	panel.content_margin_right = 6.0
+	panel.content_margin_top = 4.0
+	panel.content_margin_bottom = 4.0
+	popup.add_theme_stylebox_override("panel", panel)
+	var hover := StyleBoxFlat.new()
+	hover.bg_color = Color(PRIMARY_BG.r, PRIMARY_BG.g, PRIMARY_BG.b, 0.45)
+	hover.set_corner_radius_all(CORNER_CHIP)
+	hover.content_margin_left = 8.0
+	hover.content_margin_right = 8.0
+	hover.content_margin_top = 4.0
+	hover.content_margin_bottom = 4.0
+	popup.add_theme_stylebox_override("hover", hover)
+	popup.add_theme_color_override("font_color", LABEL_FG)
+	popup.add_theme_color_override("font_hover_color", TITLE_FG)
+	popup.add_theme_font_override("font", FONT_SANS)
+	popup.add_theme_font_size_override("font_size", scaled_size(SIZE_BODY))
 
 
 # ---- Footer buttons ----------------------------------------------------------

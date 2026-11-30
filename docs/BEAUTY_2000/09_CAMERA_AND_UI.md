@@ -173,7 +173,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1723 [P2 S] Header.** `make_panel_header`: title, optional subtitle, close button, one rule.
 - [ ] **1724 [P2 S] Sections.** `make_section` with consistent spacing above and below; collapsible for advanced groups.
 - [x] **1725 [P2 S] Sliders.** `add_slider_row`: label left, value right in mono, filled track in `PRIMARY_BG`, larger grab on touch.
-- [ ] **1726 [P2 S] Dropdowns.** `add_dropdown_row` popups match panel chrome.
+- [x] **1726 [P2 S] Dropdowns.** `add_dropdown_row` popups match panel chrome.
 - [ ] **1727 [P2 S] Footer.** `make_panel_footer` with primary action right-aligned.
 - [x] **1728 [P3 S] Scroll edges.** `list_edge_fade.gdshader` fades list tops and bottoms.
 - [ ] **1729 [P3 S] Living preview.** `make_living_preview` used in the Look, Light and Water sections so changes preview in the panel.
