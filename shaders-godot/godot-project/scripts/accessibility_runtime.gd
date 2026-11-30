@@ -15,6 +15,13 @@ static func motion_scale() -> float:
 	return 0.0 if reduced_motion_enabled() else 1.0
 
 
+static func avoid_flashes() -> bool:
+	if reduced_motion_enabled():
+		return true
+	var cfg := _cfg()
+	return cfg != null and bool(cfg.get("calm_mode"))
+
+
 static func plant_sway_mult(base: float = 1.0) -> float:
 	return base * motion_scale()
 

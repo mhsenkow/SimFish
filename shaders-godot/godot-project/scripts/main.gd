@@ -5131,6 +5131,8 @@ func _clear_stuck_photo_look() -> void:
 
 
 func _play_photo_flash() -> void:
+	if AccessibilityRuntime.avoid_flashes():
+		return
 	if _photo_flash == null or not is_instance_valid(_photo_flash):
 		_photo_flash = ColorRect.new()
 		_photo_flash.name = "PhotoFlash"

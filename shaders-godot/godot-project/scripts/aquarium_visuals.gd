@@ -165,7 +165,11 @@ func play_pearl_tick(pos: Vector3) -> void:
 
 
 func seasonal_palette_shift() -> float:
-	return _seasonal_hue
+	var cfg: Node = null
+	if _world != null and _world.is_inside_tree():
+		cfg = _world.get_node_or_null("/root/TankConfig")
+	var season: String = String(WorldAtmosphere.seasonal_light_for(cfg).get("name", "autumn"))
+	return WorldAtmosphere.palette_hue(season)
 
 
 func sync_snow_density(transmittance: float, mulm: float = 0.0, night: float = 0.0, preset: String = "") -> void:

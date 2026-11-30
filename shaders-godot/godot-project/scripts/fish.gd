@@ -148,6 +148,7 @@ var marking_color: Color = Color8(0, 0, 0)
 var _marking_color_set: bool = false
 var adult_voxel_scale: float = 0.18
 var max_age_s: float = 240.0            # pre-scale default; see LIFESPAN_SCALE
+var _known_s: float = 0.0
 # Species tables, saves and the creators author lifespans of 150-540 s - under
 # one 360 s light cycle. A whole generation was born in a burst and died of
 # old age within minutes, so a Walstad tank boom-busted from 45 fish to 3 by
@@ -4956,6 +4957,7 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 		return events
 
 	age += dt
+	_known_s += dt
 	# #262: mood tempo eases over ≥0.5 s so a stance shift doesn't snap the beat.
 	_beat_mood_mult = FishEaseArcs.damp_mood_tempo(self, _compute_beat_mood_mult(), dt)
 	# Memory decay throttle. Bulk-decay grudges / habituation / heatmap once
@@ -5280,6 +5282,15 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 	# Tier 0: wall avoidance always runs (additive). Lateral glass only — floor
 	# repulsion is handled by vertical band + home_y so fish don't climb the column.
 	desired += _wall_avoid(world_bounds) * 4.0
+	var shy_k: float = _shy_k()
+	if shy_k > 0.08:
+		var shy_host: Node = _world_node()
+		var half_d: float = 4.0
+		if shy_host != null and shy_host.get("TANK_HALF_D") != null:
+			half_d = float(shy_host.get("TANK_HALF_D"))
+		var shy_pull: Vector3 = Vector3(0.0, 0.0, half_d * 0.62 - global_position.z)
+		if shy_pull.length_squared() > 0.04:
+			desired += shy_pull.normalized() * effective_max * shy_k * 0.5
 	# FISH_ALIVE #841 — lateral-line flinch from neighbor bursts (even behind).
 	desired += FishAlive.lateral_line_flinch(self, neighbors)
 	# FISH_ALIVE #521 — fear arc steering (peek/recover).
@@ -8314,6 +8325,10 @@ func start_dying() -> void:
 	# _process is getting starved or dt is being suppressed somehow).
 	_dying_wall_start_unix = int(Time.get_unix_time_from_system())
 	_prepare_farewell_color()
+	if fish_name != "":
+		var memorial_host: Node = _world_node()
+		if memorial_host != null and memorial_host.has_method("place_memorial"):
+			memorial_host.place_memorial(fish_name, global_position)
 	# Stop all forward motion + steering targets so the brain's last
 	# commanded velocity doesn't keep the corpse swimming.
 	target_velocity = Vector3.ZERO
@@ -9941,6 +9956,10 @@ func _tick_fauna_body_color(dt: float) -> void:
 	_write_fauna_pigment()
 
 
+func _shy_k() -> float:
+	return clampf(1.0 - _known_s / (3.0 * 864.0), 0.0, 1.0)
+
+
 func _pigment_target() -> Vector4:
 	var flare: float = 0.0
 	if _courtship_flare and sex == 0 and _courtship_intensity > 0.05:
@@ -9963,6 +9982,9 @@ func _pigment_target() -> Vector4:
 		elif rank_within_species < 0.35:
 			pallor = clampf(pallor + 0.18, 0.0, 0.75)
 	var species_l: String = species.to_lower()
+	var shy: float = _shy_k()
+	if shy > 0.02:
+		pallor = maxf(pallor, shy * 0.48)
 	if species_l.contains("tetra") or species_l.contains("pencil"):
 		var day: float = SimGate.daylight(sim, 1.0)
 		if day < 0.28:
@@ -11506,6 +11528,7 @@ func to_save_dict() -> Dictionary:
 		# the locomotion code, so we save both for fidelity; speed is the
 		# magnitude. partner_id is resolved post-load by SimDriver._resolve_refs.
 		"age": age,
+		"known_s": _known_s,
 		"hunger": hunger,
 		"energy": energy,
 		"stress": stress,
@@ -11621,6 +11644,7 @@ func apply_save_dict(d: Dictionary) -> void:
 	init_genome(g)
 	# Patch dynamic state AFTER init so init_genome doesn't clobber it.
 	age = float(d.get("age", 0.0))
+	_known_s = float(d.get("known_s", age))
 	hunger = float(d.get("hunger", 0.3))
 	energy = float(d.get("energy", 1.0))
 	stress = float(d.get("stress", 0.0))

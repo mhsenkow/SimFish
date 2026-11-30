@@ -108,6 +108,23 @@ static func season_name(month: int, hemisphere: int, pin: String) -> String:
 	return "autumn"
 
 
+const SEASON_PALETTE_HUE: Dictionary = {
+	"winter": -0.06,
+	"spring": 0.045,
+	"summer": 0.07,
+	"autumn": 0.03,
+}
+
+
+static func palette_hue(season: String) -> float:
+	return float(SEASON_PALETTE_HUE.get(season, 0.03))
+
+
+static func shadow_stretch(phase: float) -> float:
+	var from_noon: float = absf(fposmod(phase, 1.0) - 0.25)
+	return clampf(from_noon / 0.28, 0.0, 1.0)
+
+
 static func seasonal_light(month: int, hemisphere: int, pin: String) -> Dictionary:
 	match season_name(month, hemisphere, pin):
 		"winter":

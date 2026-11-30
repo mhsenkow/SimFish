@@ -907,6 +907,7 @@ func _process(dt: float) -> void:
 	if _ambient_due:
 		_note_room_tone(sim)
 		_tick_calendar_decor()
+		_restore_memorials()
 		_settle_overgrowth()
 	if _ambient_due and _room_mug_steam != null and sim != null:
 		var morning: float = fposmod(float(sim.day_phase), 1.0)
@@ -9082,6 +9083,8 @@ func _update_fish_lighting_contributors() -> void:
 		var sunset_k: float = 0.0
 		if not _cached_lighting.is_empty():
 			sunset_k = clampf(float(_cached_lighting.get("sunset_hour", 0.0)), 0.0, 1.0)
+		if sim != null:
+			sunset_k = maxf(sunset_k, WorldAtmosphere.shadow_stretch(float(sim.day_phase)))
 		var yaw_k: float = 0.5
 		var pitch_k: float = 0.3
 		if _cfg_node != null:
@@ -10256,16 +10259,68 @@ func restore_floaters(arr: Variant) -> void:
 
 
 func spawn_moment_ring(pos: Vector3) -> void:
+	var soft: bool = AccessibilityRuntime.avoid_flashes()
+	var mote_color: Color = Color(0.62, 0.58, 0.5) if soft else Color(0.95, 0.92, 0.78)
+	var rise: float = 0.04 if soft else 0.2
+	var life: float = 2.2 if soft else 1.1
 	for i in 8:
 		var mote := MeshInstance3D.new()
 		mote.mesh = VoxelMat.get_box(Vector3(0.04, 0.04, 0.04))
-		mote.material_override = VoxelMat.make(Color(0.95, 0.92, 0.78))
+		mote.material_override = VoxelMat.make(mote_color)
 		add_child(mote)
 		var ang: float = float(i) / 8.0 * TAU
 		mote.global_position = pos + Vector3(cos(ang) * 0.18, 0.05, sin(ang) * 0.18)
 		var tw := mote.create_tween()
-		tw.tween_property(mote, "position", mote.position + Vector3(cos(ang) * 0.35, 0.2, sin(ang) * 0.35), 1.1)
+		tw.tween_property(mote, "position", mote.position + Vector3(cos(ang) * 0.35, rise, sin(ang) * 0.35), life)
 		tw.tween_callback(mote.queue_free)
+
+
+var _memorials_restored: bool = false
+
+
+func place_memorial(for_fish: String, pos: Vector3) -> void:
+	if for_fish == "":
+		return
+	var floor_y: float = column_surface_y(pos.x, pos.z)
+	var pebble := MeshInstance3D.new()
+	pebble.name = "Memorial"
+	pebble.mesh = VoxelMat.get_box(Vector3(0.16, 0.09, 0.13))
+	pebble.material_override = VoxelMat.make(Color(0.46, 0.43, 0.38))
+	pebble.position = Vector3(pos.x, floor_y + 0.05, pos.z)
+	pebble.set_meta("for_fish", for_fish)
+	add_child(pebble)
+	_store_memorial(for_fish, pebble.position)
+
+
+func _store_memorial(for_fish: String, at: Vector3) -> void:
+	if _cfg_node == null:
+		return
+	var raw: String = String(_cfg_node.get("memorial_stones"))
+	var piece: String = "%s@%.2f,%.2f,%.2f" % [for_fish, at.x, at.y, at.z]
+	_cfg_node.set("memorial_stones", piece if raw == "" else raw + ";" + piece)
+
+
+func _restore_memorials() -> void:
+	if _memorials_restored or _cfg_node == null:
+		return
+	_memorials_restored = true
+	var raw: String = String(_cfg_node.get("memorial_stones"))
+	if raw == "":
+		return
+	for piece in raw.split(";", false):
+		var bits: PackedStringArray = String(piece).split("@", false)
+		if bits.size() < 2:
+			continue
+		var nums: PackedStringArray = bits[1].split(",", false)
+		if nums.size() < 3:
+			continue
+		var pebble := MeshInstance3D.new()
+		pebble.name = "Memorial"
+		pebble.mesh = VoxelMat.get_box(Vector3(0.16, 0.09, 0.13))
+		pebble.material_override = VoxelMat.make(Color(0.46, 0.43, 0.38))
+		pebble.position = Vector3(float(nums[0]), float(nums[1]), float(nums[2]))
+		pebble.set_meta("for_fish", bits[0])
+		add_child(pebble)
 
 
 func spawn_night_visitor() -> void:

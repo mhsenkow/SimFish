@@ -118,7 +118,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1884 [P2 S] Favourite glow.** From 1067.
 - [x] **1885 [P3 S] Name tag style.** Name tags in serif italic with a thin underline in the fish's colour.
 - [ ] **1886 [P3 S] Thought strip.** `_show_follow_thought_typewriter` text fades in softly with a small symbol.
-- [ ] **1887 [P3 S] Shy fish.** New fish hide and come out over days; visible in their colour (1052).
+- [x] **1887 [P3 S] Shy fish.** New fish hide and come out over days; visible in their colour (1052).
 - [x] **1888 [P3 S] Good night.** At lights-out, fish settle and the last toast of the day is a quiet one.
 - [x] **1889 [P3 S] Keeper marks.** Glass taps and feedings appear on the day timeline.
 - [x] **1890 [P3 S] Bond doc.** Cross-link these to `PLAYER_BOND_IDEAS.md` items when ticking.
@@ -132,7 +132,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1895 [P2 S] Settings.** All new audio toggles in `sound_panel` and saved.
 - [ ] **1896 [P3 S] Web export.** Sounds degrade gracefully where audio threads differ.
 - [x] **1897 [P3 S] Reduced motion.** Moment camera moves become fades.
-- [ ] **1898 [P3 S] Photosensitivity.** No moment flashes.
+- [x] **1898 [P3 S] Photosensitivity.** No moment flashes.
 - [ ] **1899 [P3 S] Localization.** New strings.
 - [ ] **1900 [P3 S] Play session.** A 20-minute play session checklist noted in the commit.
 
@@ -149,7 +149,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1905 [P2 S] Real-time option.** Day cycle follows the system clock.
 - [x] **1906 [P2 S] Timeline marks.** `day_timeline.gd` shows the four periods as soft colour bands.
 - [x] **1907 [P3 S] Sun angle.** Light yaw drifts east to west through the day.
-- [ ] **1908 [P3 S] Shadow length.** From 0757.
+- [x] **1908 [P3 S] Shadow length.** From 0757.
 - [ ] **1909 [P3 S] Behaviour colour.** Fish colours follow 1053.
 - [ ] **1910 [P3 S] Day strip.** A 24-frame strip of one view across the day.
 
@@ -162,7 +162,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1915 [P2 S] Plant response.** From 1486–1488.
 - [x] **1916 [P3 S] Season from date.** Follows the system date with a hemisphere setting.
 - [x] **1917 [P3 S] Manual season.** A setting to pin a season.
-- [ ] **1918 [P3 S] Seasonal palette.** From 0528.
+- [x] **1918 [P3 S] Seasonal palette.** From 0528.
 - [ ] **1919 [P3 S] Seasonal room prop.** From 0980.
 - [ ] **1920 [P3 S] Season strip.** Four captures of one view.
 
@@ -200,7 +200,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1944 [P2 S] Reset shine.** A big clean visibly refreshes glass and water.
 - [ ] **1945 [P3 S] Then and now.** The album pairs first-week and current photos.
 - [ ] **1946 [P3 S] Generations.** Lineage colour traits persist (1068).
-- [ ] **1947 [P3 S] Memorial stone.** A small pebble can be placed for a named fish.
+- [x] **1947 [P3 S] Memorial stone.** A small pebble can be placed for a named fish.
 - [x] **1948 [P3 S] Old-tank badge.** A quiet mark on the shelf card after 100 days.
 - [x] **1949 [P3 S] Away growth.** After time away, growth and patina have advanced plausibly.
 - [ ] **1950 [P3 S] Soak.** `dev/temporal_soak.tscn` over 60 simulated days stays stable.
