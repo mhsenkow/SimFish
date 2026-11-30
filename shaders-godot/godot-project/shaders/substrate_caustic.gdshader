@@ -15,6 +15,7 @@ uniform int patina_kind = 0;  // 1 = wood, 2 = stone, 3 = reef live rock
 uniform float patina_floor_y = 1.6;
 uniform float caustic_intensity : hint_range(0.0, 1.0) = 1.0;
 uniform float caustic_speed = 0.8;
+uniform float caustic_phase = 0.0;
 uniform float caustic_scale = 1.2;
 uniform vec4 light_color : source_color = vec4(1.0, 0.9, 0.8, 1.0);
 // Wave-surface coupling — caustic intensity modulates with overhead wave
@@ -361,14 +362,14 @@ void fragment() {
     // directions) on every tier that bound it; the live Worley search only
     // remains as the fallback for a material nothing has baked for.
     vec2 uv = world_pos.xz * caustic_scale;
-    float t = TIME * caustic_speed;
+    float t = TIME * caustic_speed + caustic_phase;
     float caustics = 0.0;
     vec3 caust_tint = vec3(1.0);
     // Same surface-gradient UV distortion as caustics.gdshader so the
     // pattern slides + warps with the overhead surface motion rather
     // than only modulating in brightness.
     vec2 surf_uv = world_pos.xz * wave_scale;
-    float ts = TIME * wave_speed;
+    float ts = TIME * wave_speed + caustic_phase;
     vec2 surf_grad = vec2(
         cos(surf_uv.x + ts) * cos(surf_uv.y * 0.91 - ts * 0.74)
         + cos(surf_uv.x * 1.55 - ts * 1.05) * sin(surf_uv.y * 1.35 + ts * 0.88) * 1.55,
@@ -409,7 +410,7 @@ void fragment() {
 	// Posterize caustic brightness into discrete bands so substrate
 	// light reads as chunky pixel-art steps (matches water.gdshader).
 	float caust_raw = caustics * caustic_intensity * up_fade * light_fade * wave_mod
-		* (1.0 + caustic_beat_pulse * 0.48);
+		* (1.0 + caustic_beat_pulse * 0.16);
 	caust_raw *= mix(0.08, 1.0, smoothstep(0.002, 0.02, wave_amplitude));
 	float depth_n = clamp((water_surface_y - world_pos.y) / max(water_surface_y * 0.75, 0.3), 0.0, 1.0);
 	float focus = 1.0 - abs(depth_n - 0.45) * 0.7;
@@ -432,12 +433,14 @@ void fragment() {
         vec2 canopy_uv = (v_wpos.xz - canopy_bounds.xy) / max(canopy_bounds.zw, vec2(0.01));
         float canopy = texture(canopy_density_tex,
             clamp(canopy_uv, vec2(0.0), vec2(1.0))).r;
+        canopy = smoothstep(0.08, 0.62, canopy);
         float shade = 1.0 - canopy * canopy_shade;
         lit_base *= shade;
         // Caustics are the light arriving through the surface, so leaves
         // overhead cut them harder than they cut the diffuse floor.
         caust_shaded *= shade * shade;
     }
+    caust_shaded *= compute_blob_shadow(world_pos);
     lit_base = iaq_backlight_light(lit_base, v_wpos, world_normal, CAMERA_POSITION_WORLD);
     ALBEDO = apply_water_column_ws(lit_base + light_color.rgb * caust_tint * caust_shaded, v_wpos, CAMERA_POSITION_WORLD);
 }

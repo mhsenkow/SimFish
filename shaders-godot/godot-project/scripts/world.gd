@@ -1162,6 +1162,11 @@ func _process(dt: float) -> void:
 		# stay on.
 		var caustic_color: Color = beam_color.lerp(fixture_color,
 			fixture_energy / maxf(0.0001, fixture_energy + dl * global_energy))
+		var caustic_phase := _caustic_pattern_phase()
+		var caustic_speed_scale := 0.4 if AccessibilityRuntime.reduced_motion_enabled() else 1.0
+		var night_k := 0.0
+		if not tank_lights_on:
+			night_k = clampf(deep_night, 0.0, 1.0)
 		if _caustics_mat != null:
 			var show_caustics: bool = true
 			if cfg2 != null:
@@ -1180,6 +1185,10 @@ func _process(dt: float) -> void:
 			if mv != null and mv.has_method("caustic_mul"):
 				intensity *= float(mv.caustic_mul())
 			intensity *= lerpf(0.90, 1.10, _tank_phi_coherence)
+			if night_k > 0.01:
+				caustic_color = caustic_color.lerp(Color(0.55, 0.74, 1.0), night_k)
+				intensity *= lerpf(1.0, 0.32, night_k)
+				caustic_speed_scale *= lerpf(1.0, 0.55, night_k)
 			var caustics_changed: bool = absf(intensity - _last_caustic_intensity) > 0.02 \
 				or absf(caustic_color.r - _last_caustic_color.r) > 0.04 \
 				or absf(caustic_color.g - _last_caustic_color.g) > 0.04 \
@@ -1194,14 +1203,15 @@ func _process(dt: float) -> void:
 							float(sim.day_phase) if sim != null else 0.0)
 				else:
 					_caustics_mat.set_shader_parameter("caustic_intensity", 0.0)
-				var caustic_speed_scale := 0.4 if AccessibilityRuntime.reduced_motion_enabled() else 1.0
-				VoxelMat.update_caustic_uniforms(intensity if show_caustics else 0.0, caustic_color, caustic_speed_scale, WATER_HEIGHT)
 				if _water_material_ref != null:
 					_water_material_ref.set_shader_parameter(
 						"caustic_intensity", intensity if show_caustics else 0.0)
 					_water_material_ref.set_shader_parameter("light_color", caustic_color)
 					_water_material_ref.set_shader_parameter("day_phase_offset",
 						float(sim.day_phase) if sim != null else 0.0)
+			_caustics_mat.set_shader_parameter("caustic_phase", caustic_phase)
+			_caustics_mat.set_shader_parameter("caustic_speed", 0.8 * caustic_speed_scale)
+			VoxelMat.update_caustic_uniforms(intensity if show_caustics else 0.0, caustic_color, caustic_speed_scale, WATER_HEIGHT, caustic_phase)
 
 		_sync_glass_lighting(dl, fixture_energy, deep_night, master_on)
 
@@ -1253,6 +1263,12 @@ func _process(dt: float) -> void:
 					sunset_w = float(_cached_lighting["sunset_hour"])
 				mat.set_shader_parameter("sunset_warmth", clampf(sunset_w, 0.0, 1.0))
 				mat.set_shader_parameter("dust_mote_density", clampf(dl * 0.22, 0.04, 0.28))
+				var streak_night := float(_cached_lighting.get("deep_night", 0.0))
+				var streak_lights := bool(_cached_lighting.get("tank_lights_on", true))
+				var streak_wave := WorldAtmosphere.surface_wave_speed(streak_lights, streak_night)
+				if AccessibilityRuntime.reduced_motion_enabled():
+					streak_wave *= 0.35
+				mat.set_shader_parameter("streak_speed", streak_wave * 0.0294)
 		if _water_material_ref != null and sim != null:
 			var flow: float = clampf(float(sim.aeration_flow_rate), 0.0, 1.0)
 			var wave_amp: float = 0.022 + flow * 0.020
@@ -1265,6 +1281,9 @@ func _process(dt: float) -> void:
 			if AccessibilityRuntime.reduced_motion_enabled():
 				speed *= 0.35
 			_water_material_ref.set_shader_parameter("wave_speed", speed)
+			if _room_floor_caustic_mat != null:
+				_room_floor_caustic_mat.set_shader_parameter("wave_speed", speed)
+			VoxelMat.update_substrate_wave_speed(speed)
 			var view_radius := 15.5
 			if _cfg_node != null:
 				view_radius = float(_cfg_node.get("camera_radius"))
@@ -1292,6 +1311,8 @@ func _process(dt: float) -> void:
 			floor_i *= lerpf(0.35, 1.0, deep_night if tank_lights_on else dl * 0.5)
 			_room_floor_caustic_mat.set_shader_parameter("caustic_intensity", clampf(floor_i * 0.55, 0.0, 0.85))
 			_room_floor_caustic_mat.set_shader_parameter("light_color", beam_color)
+			_room_floor_caustic_mat.set_shader_parameter("caustic_phase", caustic_phase)
+			_room_floor_caustic_mat.set_shader_parameter("caustic_speed", 0.8 * caustic_speed_scale)
 			if _room_floor_caustic != null:
 				_room_floor_caustic.visible = floor_i > 0.02 and fixture_active
 		if _water_material_ref != null and _flow_field != null \
@@ -6870,6 +6891,7 @@ func _build_light_fixture() -> void:
 		var n_spots: int = 4
 		for i in n_spots:
 			var t: float = float(i + 0.5) / float(n_spots)
+			t = clampf(t + (_ray_unit(i + 3) - 0.5) * 0.18, 0.08, 0.92)
 			var sx: float = -bar_length * 0.45 + t * bar_length * 0.9
 			var spot := SpotLight3D.new()
 			spot.position = Vector3(sx, -0.2, 0)
@@ -7544,6 +7566,17 @@ func _beam_geometry(parent: Node3D, spot: SpotLight3D) -> Dictionary:
 		"radius": LightingRig.beam_end_radius(dist, spot.spot_angle)}
 
 
+func _caustic_pattern_phase() -> float:
+	if sim != null and sim.get("tank_seed") != null:
+		return float(absi(int(sim.tank_seed)) % 997) / 997.0 * TAU
+	return 0.0
+
+
+func _ray_unit(i: int) -> float:
+	var v: float = sin(float(i) * 12.9898 + 78.233) * 43758.5453
+	return v - floor(v)
+
+
 # Move the existing shafts IN PLACE. Rebuilding them per mouse event leaked:
 # the old shaft was only queue_free'd, so the new one's name collided, came
 # back as "@BeamShaft@N", and the next pass's name match missed it - every
@@ -7617,7 +7650,10 @@ func _add_god_ray_beam(parent: Node3D, spot: SpotLight3D, _spot_angle: float) ->
 	var line_axis: Vector3 = geometry["line_axis"]
 	# Create a CylinderMesh.
 	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.18
+	var ray_w := 1.0
+	if line_axis.length() > 0.2:
+		ray_w = lerpf(0.6, 1.4, _ray_unit(3))
+	mesh.top_radius = 0.18 * ray_w
 	# Widen bottom radius to match spotlight visual angle.
 	mesh.bottom_radius = geometry["radius"]
 	mesh.height = dist

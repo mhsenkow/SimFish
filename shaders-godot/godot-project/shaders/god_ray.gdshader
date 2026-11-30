@@ -43,6 +43,7 @@ uniform float water_surface_y = 6.5;
 uniform sampler2D baked_caustics_tex : filter_linear, repeat_enable;
 uniform float caustic_baked = 0.0;
 uniform float shaft_streaks : hint_range(0.0, 1.0) = 0.7;
+uniform float streak_speed = 0.025;
 uniform sampler2D canopy_density_tex : filter_linear, repeat_disable;
 uniform vec4 canopy_bounds = vec4(-7.5, -3.5, 15.0, 7.0); // min xz, size xz
 uniform float canopy_attenuation : hint_range(0.0, 1.0) = 0.0;
@@ -123,6 +124,19 @@ void fragment() {
 	float scatter_boost = clamp(phase, 0.35, 2.0);
 
 	float alpha = beam_color.a * pow(fresnel, falloff_exponent) * vertical_curve * shimmer * scatter_boost;
+	float axis_len = length(line_half_axis.xz);
+	if (axis_len > 0.08) {
+		float along = dot(world_vertex.xz, line_half_axis.xz) / (axis_len * axis_len);
+		float u = clamp(along * 0.5 + 0.5, 0.0, 0.999);
+		float cell = floor(u * 5.0);
+		float f = fract(u * 5.0);
+		float h = fract(sin(cell * 12.9898) * 43758.5453);
+		float h2 = fract(sin(cell * 78.233) * 43758.5453);
+		float half_w = mix(0.18, 0.42, h);
+		float center = mix(0.32, 0.68, h2);
+		float band = 1.0 - smoothstep(half_w * 0.72, half_w, abs(f - center));
+		alpha *= mix(0.28, 1.0, band);
+	}
 	// Dust scatters the same incident beam as the continuous water column.
 	// Add it before geometric/canopy masks so motes cannot escape the tank,
 	// glow through a fish, or reappear beneath an opaque floating canopy.
@@ -165,13 +179,14 @@ void fragment() {
 	if (canopy_attenuation > 0.001) {
 		vec2 canopy_uv = (world_vertex.xz - canopy_bounds.xy) / max(canopy_bounds.zw, vec2(0.01));
 		float canopy = texture(canopy_density_tex, clamp(canopy_uv, vec2(0.0), vec2(1.0))).r;
+		canopy = smoothstep(0.08, 0.62, canopy);
 		alpha *= 1.0 - canopy * canopy_attenuation;
 	}
 
 	if (caustic_baked > 0.5 && shaft_streaks > 0.001) {
 		float under_w = 1.0 - smoothstep(water_surface_y - 0.10, water_surface_y + 0.05, world_vertex.y);
 		float s_web = texture(baked_caustics_tex,
-			world_vertex.xz * 0.30 + vec2(TIME * 0.025, -TIME * 0.018)).b;
+			world_vertex.xz * 0.30 + vec2(TIME * streak_speed, -TIME * streak_speed * 0.72)).b;
 		// Mean ~1: dark gaps between shafts, bright cores inside them.
 		float streak = mix(0.45, 2.1, s_web);
 		alpha *= mix(1.0, streak, shaft_streaks * under_w);

@@ -3415,6 +3415,7 @@ func _ensure_stem_batch() -> VoxelBatch:
 			_stem_mat = ShaderMaterial.new()
 			_stem_mat.shader = load("res://shaders/foliage_mm.gdshader") as Shader
 			_stem_mat.set_shader_parameter("sway_phase_offset", _phase)
+			_stem_mat.set_shader_parameter("caustic_leaf", 0.0)
 			VoxelMat.register_foliage_mm(_stem_mat)
 			_apply_sway_personality()
 		_stem_batch = VoxelBatch.new(self, _stem_mat, 64)

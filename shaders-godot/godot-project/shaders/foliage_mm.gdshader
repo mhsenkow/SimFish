@@ -25,6 +25,7 @@ uniform float tank_fixture_glow : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 tank_fixture_color : source_color = vec3(1.0, 0.94, 0.82);
 uniform float fixture_water_floor = 0.0;
 uniform float aquatic_caustic_intensity : hint_range(0.0, 1.0) = 0.0;
+uniform float caustic_leaf : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 aquatic_light_color : source_color = vec3(0.55, 0.75, 0.95);
 uniform float aquatic_shimmer : hint_range(0.0, 1.0) = 0.0;
 uniform float day_phase_offset = 0.0;
@@ -209,8 +210,10 @@ void fragment() {
 		float cwave = sin(cuv.x * 2.0 + t) * sin(cuv.y * 1.65 - t * 0.9)
 			+ sin((cuv.x + cuv.y) * 1.3 + t);
 		float caustics = smoothstep(0.08, 0.75, cwave) * aquatic_caustic_intensity;
+		float leaf_up = smoothstep(0.08, 0.55, n_ws.y);
+		caustics *= caustic_leaf * leaf_up;
 		col += aquatic_light_color * caustics * 0.22;
-		float shim = sin(v_world_pos.x * 4.2 + t * 2.1) * aquatic_shimmer * 0.035;
+		float shim = sin(v_world_pos.x * 4.2 + t * 2.1) * aquatic_shimmer * 0.035 * caustic_leaf * leaf_up;
 		col += vec3(shim, shim * 0.6, -shim * 0.4);
 	}
 	// Subsurface rim — thin grazing-angle warm halo. Day-tracked so the

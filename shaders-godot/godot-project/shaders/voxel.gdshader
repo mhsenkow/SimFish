@@ -113,15 +113,19 @@ void fragment() {
 	col = apply_vibrancy(col, color_vibrancy);
 
 	if (aquatic_caustic_intensity > 0.001 && v_world_pos.y < water_surface_y - 0.08) {
-		vec2 cuv = v_world_pos.xz * 1.12;
+		float up_face = smoothstep(0.25, 0.75, n_ws.y);
+		float side_face = 1.0 - smoothstep(0.2, 0.65, abs(n_ws.y));
+		vec2 cuv = mix(vec2(v_world_pos.x * 0.38, v_world_pos.y * 2.6), v_world_pos.xz * 1.12, up_face);
 		float t = TIME * 0.76 + day_phase_offset * 6.28318;
 		float cwave = sin(cuv.x * 2.0 + t) * sin(cuv.y * 1.65 - t * 0.9)
 			+ sin((cuv.x + cuv.y) * 1.3 + t);
 		float caustics = smoothstep(0.08, 0.75, cwave) * aquatic_caustic_intensity;
+		float catch = fauna_weight > 0.5 ? up_face : mix(side_face * 0.55, 1.0, up_face);
+		caustics *= catch;
 		col += mix(aquatic_light_color, col * aquatic_light_color, fauna_weight)
 			* caustics * mix(0.22, 0.10, fauna_weight);
 		float shim = sin(v_world_pos.x * 4.2 + t * 2.1) * aquatic_shimmer
-			* mix(0.035, 0.012, fauna_weight);
+			* mix(0.035, 0.012, fauna_weight) * catch;
 		col += vec3(shim, shim * 0.6, -shim * 0.4);
 	}
 

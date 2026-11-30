@@ -109,11 +109,15 @@ void fragment() {
 	room_ref *= 0.35 + 0.65 * fresnel;
 	col = mix(col, vec3(0.55, 0.48, 0.42), room_ref * reflection_strength);
 
-	// Travelling caustic shimmer on vertical glass (water light leak).
-	if (caustic_band > 0.001 && abs(n.y) < 0.42) {
+	// Travelling caustic shimmer on the back pane, just under the surface.
+	vec3 n_ws = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	float back_pane = smoothstep(0.45, 0.82, n_ws.z);
+	float near_surface = (1.0 - smoothstep(0.0, 1.15, water_surface_y - world_pos.y))
+		* step(world_pos.y, water_surface_y + 0.02);
+	if (caustic_band > 0.001 && abs(n.y) < 0.42 && back_pane * near_surface > 0.02) {
 		float band_y = fract(world_pos.y * 0.22 - TIME * 0.14 + world_pos.x * 0.05);
 		float band = smoothstep(0.42, 0.5, band_y) * (1.0 - smoothstep(0.54, 0.62, band_y));
-		col += vec3(0.55, 0.82, 0.95) * band * caustic_band * fresnel * 0.35;
+		col += vec3(0.55, 0.82, 0.95) * band * caustic_band * fresnel * 0.35 * back_pane * near_surface;
 	}
 	// Waterline caustic concentration (#64).
 	if (abs(n.y) < 0.38) {

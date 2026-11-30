@@ -6,6 +6,7 @@ uniform float caustic_intensity : hint_range(0.0, 1.0) = 1.0;
 // water-volume shader so adaptive quality degrades coherently.
 uniform int aquatic_detail : hint_range(0, 3) = 0;
 uniform float caustic_speed = 0.8;
+uniform float caustic_phase = 0.0;
 uniform float caustic_scale = 1.2;
 uniform vec4 light_color : source_color = vec4(1.0, 0.9, 0.8, 1.0);
 // Surface-ripple coupling. Caustic intensity modulates with the wave
@@ -62,7 +63,7 @@ void fragment() {
 
     // Project caustics onto XZ plane
     vec2 uv = world_pos.xz * caustic_scale;
-    float t = TIME * caustic_speed + day_phase_offset * 6.28318;
+    float t = TIME * caustic_speed + caustic_phase;
 
     // Surface-wave displacement of the caustic UVs. The position the
     // photon converges to on the substrate is offset laterally by the
@@ -71,7 +72,7 @@ void fragment() {
     // pattern visibly slides + warps with the surface motion instead
     // of holding its shape and only flickering brighter/dimmer.
     vec2 surf_uv = world_pos.xz * wave_scale;
-    float ts = TIME * wave_speed + day_phase_offset * 4.0;
+    float ts = TIME * wave_speed + caustic_phase;
     vec2 surf_grad = vec2(
         cos(surf_uv.x + ts) * cos(surf_uv.y * 0.91 - ts * 0.74)
         + cos(surf_uv.x * 1.55 - ts * 1.05) * sin(surf_uv.y * 1.35 + ts * 0.88) * 1.55,

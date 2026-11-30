@@ -223,8 +223,10 @@ void fragment() {
 		float cwave = sin(cuv.x * 2.0 + t) * sin(cuv.y * 1.65 - t * 0.9)
 			+ sin((cuv.x + cuv.y) * 1.3 + t);
 		float caustics = smoothstep(0.08, 0.75, cwave) * aquatic_caustic_intensity;
+		float back = smoothstep(0.12, 0.62, n_ws.y);
+		caustics *= back;
 		col += col * aquatic_light_color * caustics * 0.10;
-		float shim = sin(v_world_pos.x * 4.2 + t * 2.1) * aquatic_shimmer * 0.012;
+		float shim = sin(v_world_pos.x * 4.2 + t * 2.1) * aquatic_shimmer * 0.012 * back;
 		col += vec3(shim, shim * 0.6, -shim * 0.4);
 	}
 

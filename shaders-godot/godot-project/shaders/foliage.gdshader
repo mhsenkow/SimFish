@@ -120,8 +120,10 @@ void fragment() {
         float cwave = sin(cuv.x * 2.0 + t) * sin(cuv.y * 1.65 - t * 0.9)
             + sin((cuv.x + cuv.y) * 1.3 + t);
         float caustics = smoothstep(0.08, 0.75, cwave) * aquatic_caustic_intensity;
+        float leaf_up = smoothstep(0.08, 0.55, n_ws.y);
+        caustics *= leaf_up;
         col += aquatic_light_color * caustics * 0.22;
-        float shim = sin(v_world_pos.x * 4.2 + t * 2.1) * aquatic_shimmer * 0.035;
+        float shim = sin(v_world_pos.x * 4.2 + t * 2.1) * aquatic_shimmer * 0.035 * leaf_up;
         col += vec3(shim, shim * 0.6, -shim * 0.4);
     }
     // Subsurface rim — at grazing view angles the leaf reads as
