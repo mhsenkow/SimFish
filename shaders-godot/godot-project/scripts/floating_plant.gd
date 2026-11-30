@@ -474,7 +474,9 @@ func tick_light_response(daylight: float, world: Node = null) -> void:
 		if c is MeshInstance3D and String(c.name).begins_with("leaf"):
 			var mi: MeshInstance3D = c
 			var col: Color = leaf_tint
-			if redroot_response > 0.0 and String(c.name).begins_with("root"):
+			if morph == "azolla":
+				col = Color8(78, 150, 62).lerp(Color8(186, 48, 42), clampf(daylight, 0.0, 1.0))
+			elif redroot_response > 0.0 and String(c.name).begins_with("root"):
 				var redness: float = clampf(redroot_response * daylight, 0.0, 1.0)
 				col = base_color.darkened(0.35).lerp(Color(0.78, 0.28, 0.30), redness * 0.85)
 			else:
@@ -835,12 +837,12 @@ func _root_curtain(count: int, length: float, spread: float) -> void:
 
 
 func _build_duckweed() -> void:
-	var n: int = clampi(leaf_count, 1, 3)
-	var s: float = leaf_size * 0.6
+	var n: int = clampi(maxi(leaf_count, 4), 4, 7)
+	var s: float = leaf_size * 0.32
 	for i in n:
 		var ang: float = float(i) / float(n) * TAU
-		var r: float = 0.0 if n == 1 else s * 0.55
-		_leaf(Vector3(cos(ang) * r, 0.0, sin(ang) * r), Vector3(s, 0.06, s), _ring_color(i, n))
+		var r: float = s * 0.7
+		_leaf(Vector3(cos(ang) * r, 0.0, sin(ang) * r), Vector3(s, 0.04, s), Color8(120, 210, 70))
 	_root_strands(1, root_length_current * 0.5, 0.4)
 	if bud_stage == BudStage.SWELL:
 		_leaf(Vector3(leaf_size * 0.3, 0.04, 0.0), Vector3(s * 0.5, 0.05, s * 0.5), tip_color)
@@ -848,14 +850,14 @@ func _build_duckweed() -> void:
 
 func _build_frogbit() -> void:
 	var n: int = clampi(leaf_count, 5, 8)
-	_leaf(Vector3.ZERO, Vector3(leaf_size * 0.55, 0.07, leaf_size * 0.55), tip_color)
+	_leaf(Vector3.ZERO, Vector3(leaf_size * 0.5, 0.08, leaf_size * 0.5), Color8(214, 230, 186))
 	for i in n:
 		var ang: float = float(i) / float(n) * TAU
 		var r: float = leaf_size * 0.7
 		_leaf(Vector3(cos(ang) * r, 0.02, sin(ang) * r),
 			Vector3(leaf_size, 0.08, leaf_size * 0.85), _ring_color(i, n),
 			Vector3(0, ang, 0), true)
-	_root_strands(4, root_length_current, 1.0)
+	_root_strands(6, root_length_current * 1.35, 1.15)
 
 
 func _build_salvinia() -> void:
@@ -869,7 +871,7 @@ func _build_salvinia() -> void:
 			# Water-bead hairs (#43)
 			var bump := MeshInstance3D.new()
 			bump.mesh = VoxelMat.get_box(Vector3(leaf_size * 0.3, 0.05, leaf_size * 0.3))
-			var bmat: ShaderMaterial = VoxelMat.make_foliage(tip_color.lightened(0.25))
+			var bmat: ShaderMaterial = VoxelMat.make_foliage(Color(0.9, 0.9, 0.82))
 			bump.material_override = bmat
 			_configure_mesh_instance(bump)
 			bump.position = Vector3(side * leaf_size * 0.5, 0.08, z)
@@ -884,9 +886,12 @@ func _build_water_lettuce() -> void:
 		var ang: float = float(i) / float(n) * TAU
 		var r: float = leaf_size * 0.45
 		var leaf := _leaf(Vector3(cos(ang) * r, leaf_size * 0.35, sin(ang) * r),
-			Vector3(leaf_size * 0.5, 0.09, leaf_size), _ring_color(i, n), Vector3.ZERO, true)
+			Vector3(leaf_size * 0.5, 0.09, leaf_size), Color8(186, 214, 150), Vector3.ZERO, true)
 		leaf.rotation = Vector3(0.0, -ang, 0.55)
-	_root_strands(5, root_length_current, 1.3)
+		var rib := _leaf(Vector3(cos(ang) * r, leaf_size * 0.4, sin(ang) * r),
+			Vector3(leaf_size * 0.08, 0.03, leaf_size * 0.85), Color8(120, 150, 90))
+		rib.rotation = Vector3(0.0, -ang, 0.55)
+	_root_strands(8, root_length_current * 1.2, 1.5)
 
 
 func _build_red_root() -> void:
@@ -895,14 +900,15 @@ func _build_red_root() -> void:
 		var ang: float = float(i) / float(n) * TAU + randf_range(-0.2, 0.2)
 		var r: float = leaf_size * 0.6
 		_leaf(Vector3(cos(ang) * r, 0.0, sin(ang) * r),
-			Vector3(leaf_size * 0.9, 0.06, leaf_size * 0.9), _ring_color(i, n))
+			Vector3(leaf_size * 0.98, 0.04, leaf_size * 0.98), Color8(168, 42, 48))
+		_leaf(Vector3(cos(ang) * r, 0.02, sin(ang) * r),
+			Vector3(leaf_size * 0.72, 0.05, leaf_size * 0.72), Color8(70, 140, 58))
 	var rn: int = 3 + (1 if redroot_response > 0.5 else 0)
-	var root_color: Color = base_color.darkened(0.35)
 	for i in rn:
 		var seg_y: float = -root_length_current * 0.5 - float(i) * root_length_current * 0.18
 		var rmi := MeshInstance3D.new()
 		rmi.mesh = VoxelMat.get_box(Vector3(0.06, root_length_current * 0.22, 0.06))
-		var rmat: ShaderMaterial = VoxelMat.make_foliage(root_color)
+		var rmat: ShaderMaterial = VoxelMat.make_foliage(Color(0.86, 0.16, 0.14))
 		rmat.set_shader_parameter("sss_strength", 0.38)
 		rmi.material_override = rmat
 		_configure_mesh_instance(rmi)
@@ -920,8 +926,9 @@ func _build_azolla() -> void:
 	var s: float = leaf_size * 0.55
 	for i in n:
 		var ang: float = float(i) / float(n) * TAU
-		_leaf(Vector3(cos(ang) * s * 0.4, 0.0, sin(ang) * s * 0.4),
-			Vector3(s, 0.05, s * 0.8), Color8(90, 140, 70).lerp(Color8(180, 60, 55), 0.35))
+		_leaf(Vector3(cos(ang) * s * 0.35, 0.0, sin(ang) * s * 0.35),
+			Vector3(s * 0.45, 0.04, s * 0.7), Color8(78, 150, 62),
+			Vector3(0.0, ang, 0.4))
 	_root_strands(1, root_length_current * 0.35, 0.3)
 
 
@@ -935,7 +942,8 @@ func _build_water_hyacinth() -> void:
 		leaf.rotation = Vector3(0.15, -ang, 0.4)
 	_root_strands(6, root_length_current * 1.1, 1.2)
 	# Bulbous base
-	_leaf(Vector3.ZERO, Vector3(leaf_size * 0.35, leaf_size * 0.25, leaf_size * 0.35), base_color.darkened(0.1))
+	_leaf(Vector3.ZERO, Vector3(leaf_size * 0.55, leaf_size * 0.4, leaf_size * 0.55), Color8(70, 130, 60))
+	_leaf(Vector3(0.0, leaf_size * 0.35, 0.0), Vector3(leaf_size * 0.22, leaf_size * 0.45, leaf_size * 0.22), Color8(90, 150, 70))
 
 
 func _build_water_spangle() -> void:
@@ -944,7 +952,10 @@ func _build_water_spangle() -> void:
 		var z: float = (float(i) - float(pairs) * 0.5) * leaf_size * 0.8
 		for side in [-1.0, 1.0]:
 			_leaf(Vector3(side * leaf_size * 0.45, 0.01, z),
-				Vector3(leaf_size * 0.85, 0.06, leaf_size * 0.55), _ring_color(i, pairs))
+				Vector3(leaf_size * 0.85, 0.05, leaf_size * 0.55), Color8(96, 160, 78))
+			var crease := _leaf(Vector3(side * leaf_size * 0.45, 0.03, z),
+				Vector3(leaf_size * 0.08, 0.02, leaf_size * 0.5), Color8(48, 90, 40))
+			crease.rotation.y = 0.0
 	_root_strands(2, root_length_current * 0.45, 0.45)
 
 

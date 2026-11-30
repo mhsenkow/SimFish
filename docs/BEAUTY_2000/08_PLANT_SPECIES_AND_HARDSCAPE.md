@@ -67,14 +67,14 @@ Each species item: open the entry in `real_species_library.gd`, render it with t
 
 ### 15.8 Floaters (`floating_plant.gd` MORPHS)
 
-- [ ] **1439 [P1 S] `duckweed`.** `_build_duckweed`: tiny bright green dots in drifting rafts.
-- [ ] **1440 [P2 S] `frogbit`.** `_build_frogbit`: round glossy pads with a spongy paler centre and long roots.
-- [ ] **1441 [P2 S] `salvinia`.** `_build_salvinia`: paired oval leaves with a fuzzy pale surface.
-- [ ] **1442 [P2 S] `water_lettuce`.** `_build_water_lettuce`: ribbed pale green rosettes with feathery roots.
-- [ ] **1443 [P2 S] `red_root`.** `_build_red_root`: green pads with red edges and bright red roots.
-- [ ] **1444 [P2 S] `azolla`.** `_build_azolla`: tiny fern-like fronds, green turning red in strong light.
-- [ ] **1445 [P2 S] `water_hyacinth`.** `_build_water_hyacinth`: bulbous stalks, glossy leaves, lilac flower spike.
-- [ ] **1446 [P2 S] `water_spangle`.** `_build_water_spangle`: flat ovals with a central crease.
+- [x] **1439 [P1 S] `duckweed`.** `_build_duckweed`: tiny bright green dots in drifting rafts.
+- [x] **1440 [P2 S] `frogbit`.** `_build_frogbit`: round glossy pads with a spongy paler centre and long roots.
+- [x] **1441 [P2 S] `salvinia`.** `_build_salvinia`: paired oval leaves with a fuzzy pale surface.
+- [x] **1442 [P2 S] `water_lettuce`.** `_build_water_lettuce`: ribbed pale green rosettes with feathery roots.
+- [x] **1443 [P2 S] `red_root`.** `_build_red_root`: green pads with red edges and bright red roots.
+- [x] **1444 [P2 S] `azolla`.** `_build_azolla`: tiny fern-like fronds, green turning red in strong light.
+- [x] **1445 [P2 S] `water_hyacinth`.** `_build_water_hyacinth`: bulbous stalks, glossy leaves, lilac flower spike.
+- [x] **1446 [P2 S] `water_spangle`.** `_build_water_spangle`: flat ovals with a central crease.
 
 ### 15.9 Balls and mats
 
