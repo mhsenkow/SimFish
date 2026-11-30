@@ -228,8 +228,8 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1766 [P2 S] Adopt panel.** `adopt_panel`: three candidates shown swimming, not as static icons.
 - [x] **1767 [P3 S] Plant cards.** Same card style for plants with growth form icon.
 - [x] **1768 [P3 S] Search and filter.** Filter chips by colour, size and temperament.
-- [ ] **1769 [P3 S] Chronicle.** `chronicle_panel` as a journal: date, small picture, one line.
-- [ ] **1770 [P3 S] Mind panel.** `mind_panel` uses the same card system.
+- [x] **1769 [P3 S] Chronicle.** `chronicle_panel` as a journal: date, small picture, one line.
+- [x] **1770 [P3 S] Mind panel.** `mind_panel` uses the same card system.
 
 ### 18.8 Icons and cursor
 

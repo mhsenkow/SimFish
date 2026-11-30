@@ -33,6 +33,8 @@ var main_ref: Node = null
 
 var _name_label: Label = null
 var _headline_label: Label = null
+var _mind_card: HBoxContainer = null
+var _mind_chips: Array[Label] = []
 var _story_label: Label = null
 var _social_label: Label = null
 var _detail_box: VBoxContainer = null
@@ -72,6 +74,16 @@ func _build_ui() -> void:
 
 	_name_label = PanelTheme.make_subtitle("")
 	_body.add_child(_name_label)
+	_mind_card = HBoxContainer.new()
+	_mind_card.add_theme_constant_override("separation", 6)
+	_body.add_child(_mind_card)
+	for _i in 3:
+		var chip := Label.new()
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		PanelTheme.as_mono(chip, PanelTheme.SIZE_CAPTION)
+		PanelTheme.paint_fg(chip, "label")
+		_mind_card.add_child(chip)
+		_mind_chips.append(chip)
 
 	_headline_label = PanelTheme.make_description()
 	_headline_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -142,12 +154,28 @@ func _on_tick(delta: float) -> void:
 	refresh()
 
 
+func _fill_mind_card(subject: Object) -> void:
+	var marks := PackedStringArray(["here", "quiet", "watching"])
+	if subject is Fish:
+		var hungry: bool = float(subject.get("hunger")) >= 0.65
+		var asleep: bool = bool(subject.get("_asleep"))
+		var courting: bool = float(subject.get("court_timer")) > 0.4
+		marks = PackedStringArray([
+			"hungry" if hungry else "fed",
+			"asleep" if asleep else "awake",
+			"courting" if courting else "quiet",
+		])
+	for i in _mind_chips.size():
+		_mind_chips[i].text = marks[i] if i < marks.size() else ""
+
+
 # Called by main when the panel opens, and on the 2 Hz tick.
 func refresh() -> void:
 	var subject: Object = _subject()
 	var have: bool = subject != null
 	_empty_label.visible = not have
 	_name_label.visible = have
+	_mind_card.visible = have
 	_headline_label.visible = have
 	if not have:
 		_story_label.visible = false
@@ -165,6 +193,7 @@ func refresh() -> void:
 	# (SENTIENCE_THE_LOOM #2).
 	var mind: Object = _legible_state(subject)
 	_headline_label.text = MindLegible.headline(mind)
+	_fill_mind_card(subject)
 	var story_txt: String = _FishBackstoryScript.summary(subject)
 	var doing: String = _FishEnvironmentScript.current_activity(subject)
 	if doing != "":
