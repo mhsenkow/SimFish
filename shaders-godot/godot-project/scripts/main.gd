@@ -189,6 +189,8 @@ var _light_clarity_slider: HSlider = null
 var _light_clarity_value: Label = null
 var _light_wave_slider: HSlider = null
 var _light_wave_value: Label = null
+var _light_sparkle_slider: HSlider = null
+var _light_sparkle_value: Label = null
 var _light_biolum_value: Label = null
 var _light_caustic_strength_slider: HSlider = null
 var _light_caustic_strength_value: Label = null
@@ -11697,6 +11699,10 @@ func _ensure_light_panel() -> void:
 	_light_wave_slider = PanelTheme.add_slider_row(
 		vbox, tr("Waves"), 0.0, 2.0, 0.05, _light_wave_value)
 	_light_wave_slider.value_changed.connect(_on_water_wave_changed)
+	_light_sparkle_value = Label.new()
+	_light_sparkle_slider = PanelTheme.add_slider_row(
+		vbox, tr("Sparkle"), 0.0, 2.0, 0.05, _light_sparkle_value)
+	_light_sparkle_slider.value_changed.connect(_on_water_sparkle_changed)
 
 	# Sun direction 2D pad. Click/drag inside the box to set yaw (X axis) and
 	# pitch (Y axis). The pad mirrors cfg.light_yaw + cfg.light_pitch and
@@ -12279,6 +12285,9 @@ func _pull_light_panel_values() -> void:
 	if is_instance_valid(_light_wave_slider):
 		_light_wave_slider.set_value_no_signal(float(cfg.get("water_wave_scale")))
 		_light_wave_value.text = "%.2f" % float(cfg.get("water_wave_scale"))
+	if is_instance_valid(_light_sparkle_slider):
+		_light_sparkle_slider.set_value_no_signal(float(cfg.get("water_sparkle_scale")))
+		_light_sparkle_value.text = "%.2f" % float(cfg.get("water_sparkle_scale"))
 	if is_instance_valid(_light_caustic_strength_slider):
 		_light_caustic_strength_slider.set_value_no_signal(float(cfg.caustic_intensity_user))
 		_light_caustic_strength_value.text = "%.2f" % float(cfg.caustic_intensity_user)
@@ -12725,6 +12734,14 @@ func _on_water_wave_changed(v: float) -> void:
 	var cfg := _cfg()
 	if cfg != null:
 		cfg.set("water_wave_scale", v)
+
+
+func _on_water_sparkle_changed(v: float) -> void:
+	if is_instance_valid(_light_sparkle_value):
+		_light_sparkle_value.text = "%.2f" % v
+	var cfg := _cfg()
+	if cfg != null:
+		cfg.set("water_sparkle_scale", v)
 
 
 func _on_water_preset(id: String) -> void:

@@ -44,6 +44,7 @@ uniform float ice_lens : hint_range(0.0, 1.0) = 0.0;
 uniform float moonlight : hint_range(0.0, 1.0) = 0.0;
 uniform float sunset_warmth : hint_range(0.0, 1.0) = 0.0;
 uniform float tank_shape_id : hint_range(0.0, 3.0) = 0.0;
+uniform float vessel_style : hint_range(0.0, 6.0) = 0.0;
 // Bacterial bloom — milky pale cast during the early cycling phase.
 // Real tanks during ammonia-spike cycles look hazy white as
 // heterotrophic bacteria explode and fail to colonize substrate. Clears
@@ -383,6 +384,9 @@ void vertex() {
 			surface_lift += pt.w * ring * pt.z * 0.045;
 		}
 		surface_lift *= 1.0 + agitation;
+		if (vessel_style > 4.5 && vessel_style < 5.5) {
+			surface_lift *= 1.35;
+		}
 		VERTEX.y += surface_lift;
 	}
 }
@@ -895,6 +899,37 @@ void fragment() {
 	float end_u = abs(world_pos.x) / max(tank_half_width, 0.1);
 	float end_dark = smoothstep(0.72, 1.0, end_u) * side_veil * 0.18;
 	col *= 1.0 - end_dark;
+	if (vessel_style > 0.5 && vessel_style < 1.5) {
+		float bowl_r = length(world_pos.xz) / max(edge_radius, 0.2);
+		col *= mix(1.04, 0.9, smoothstep(0.15, 1.0, bowl_r));
+		if (surface > 0.45) {
+			float along = clamp(world_pos.z / max(edge_radius, 0.2) * 0.5 + 0.5, 0.0, 1.0);
+			col *= mix(0.86, 1.1, along);
+		}
+	}
+	if (vessel_style > 1.5 && vessel_style < 2.5) {
+		float side_r = abs(world_pos.x) / max(tank_half_width, 0.2);
+		col *= 1.0 - smoothstep(0.72, 1.0, side_r) * 0.22;
+	}
+	if (vessel_style > 2.5 && vessel_style < 3.5) {
+		float face_id = floor((atan(world_pos.x, world_pos.z) / 6.2831853 + 0.5) * 6.0);
+		col *= 0.94 + mod(face_id, 2.0) * 0.08;
+	}
+	if (vessel_style > 3.5 && vessel_style < 4.5) {
+		float lip = (1.0 - smoothstep(0.0, 0.04, abs(world_pos.y - water_surface_y))) * vertical;
+		col += vec3(0.95, 0.98, 1.0) * lip * 0.35;
+	}
+	if (vessel_style > 4.5 && vessel_style < 5.5) {
+		col += vec3(0.94, 0.98, 1.0) * near_surface * vertical * 0.16;
+	}
+	if (vessel_style > 5.5 && vessel_style < 6.5) {
+		float from_lamp = abs(world_pos.x - fixture_world_pos.x) / max(tank_half_width, 0.2);
+		col = mix(col, col * vec3(0.96, 1.0, 1.05), clamp(from_lamp, 0.0, 1.0) * 0.14);
+	}
+	if (edge_radius > 0.2) {
+		float rim = smoothstep(0.84, 0.99, length(world_pos.xz) / max(edge_radius, 0.01));
+		col += vec3(0.9, 0.96, 1.0) * rim * vertical * 0.14;
+	}
 	ALBEDO = col * light_response_rgb;
 	// The specular is allowed past the translucency cap; nothing else is.
 	ALPHA = max(max(clamp(alpha, 0.04, 0.62), spec_alpha * 0.96), under_alpha);

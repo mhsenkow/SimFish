@@ -922,7 +922,9 @@ func _process(dt: float) -> void:
 		WorldAtmosphere.apply_water_shader(_water_material_ref, column, ln_w, ice)
 		WorldAtmosphere.apply_water_preset_bias(_water_material_ref, _cfg_node, column)
 		WorldAtmosphere.apply_tank_depth_bias(_water_material_ref, _cfg_node)
+		_water_material_ref.set_shader_parameter("vessel_style", _vessel_style())
 		_apply_water_clarity()
+		_apply_water_sparkle()
 		_apply_water_fresh()
 		_tick_topdown_surface(sdt)
 		_apply_surface_dimples_to_water()
@@ -1258,8 +1260,10 @@ func _process(dt: float) -> void:
 			_water_material_ref.set_shader_parameter("wave_amplitude", wave_amp * _water_wave_user_scale())
 			var night := float(_cached_lighting.get("deep_night", 0.0))
 			var lights_on := bool(_cached_lighting.get("tank_lights_on", true))
-			_water_material_ref.set_shader_parameter("wave_speed",
-				WorldAtmosphere.surface_wave_speed(lights_on, night))
+			var speed := WorldAtmosphere.surface_wave_speed(lights_on, night)
+			if AccessibilityRuntime.reduced_motion_enabled():
+				speed *= 0.35
+			_water_material_ref.set_shader_parameter("wave_speed", speed)
 			var view_radius := 15.5
 			if _cfg_node != null:
 				view_radius = float(_cfg_node.get("camera_radius"))
@@ -1941,7 +1945,27 @@ func _water_mat() -> ShaderMaterial:
 	elif TANK_SHAPE == "sphere":
 		shape_id = 2.0
 	m.set_shader_parameter("tank_shape_id", shape_id)
+	m.set_shader_parameter("vessel_style", _vessel_style())
 	return m
+
+
+func _vessel_style() -> float:
+	var id := ""
+	if _cfg_node != null:
+		id = str(_cfg_node.get("tank_preset"))
+	if id == "fishbowl" or TANK_SHAPE == "sphere":
+		return 1.0
+	if id == "round_column" or TANK_SHAPE == "cylinder":
+		return 2.0
+	if id == "hex_pan" or TANK_SHAPE == "hex":
+		return 3.0
+	if id == "rimless_60p":
+		return 4.0
+	if id == "nano_5g":
+		return 5.0
+	if id == "long_20g" or id == "standard_120g":
+		return 6.0
+	return 0.0
 
 
 # Shape-aware particle emission — box tanks use rectangular extents; curved
@@ -8891,7 +8915,9 @@ func flush_chemistry_visuals() -> void:
 		WorldAtmosphere.apply_water_shader(_water_material_ref, column, ln_w, ice)
 		WorldAtmosphere.apply_water_preset_bias(_water_material_ref, _cfg_node, column)
 		WorldAtmosphere.apply_tank_depth_bias(_water_material_ref, _cfg_node)
+		_water_material_ref.set_shader_parameter("vessel_style", _vessel_style())
 		_apply_water_clarity()
+		_apply_water_sparkle()
 		_apply_water_fresh()
 
 
@@ -9270,6 +9296,22 @@ func _water_wave_user_scale() -> float:
 	if _cfg_node == null:
 		return 1.0
 	return clampf(float(_cfg_node.get("water_wave_scale")), 0.0, 2.0)
+
+
+func _water_sparkle_user_scale() -> float:
+	if _cfg_node == null:
+		return 1.0
+	return clampf(float(_cfg_node.get("water_sparkle_scale")), 0.0, 2.0)
+
+
+func _apply_water_sparkle() -> void:
+	if _water_material_ref == null:
+		return
+	var sparkle := _water_sparkle_user_scale()
+	if absf(sparkle - 1.0) < 0.001:
+		return
+	var spec: float = float(_water_material_ref.get_shader_parameter("surface_spec_gain"))
+	_water_material_ref.set_shader_parameter("surface_spec_gain", spec * sparkle)
 
 
 func _apply_water_clarity() -> void:

@@ -114,26 +114,26 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 
 ### 7.9 Vessel-specific water
 
-- [ ] **0681 [P2 S] Sphere lensing cue.** In `fishbowl`, magnify the centre 4% and compress the edges in the `_build_sphere_water` shading.
-- [ ] **0682 [P2 S] Cylinder edge darkening.** In `round_column`, darken the water toward the left and right silhouette edges.
-- [ ] **0683 [P2 S] Hex facets.** In `hex_pan`, each face has a slightly different water brightness by view angle.
-- [ ] **0684 [P2 S] Rimless edge.** `rimless_60p`: the water edge at the top of the glass is a clean bright line with no frame.
-- [ ] **0685 [P3 S] Bowl surface ellipse.** The surface ellipse in the fishbowl has a bright near edge and a dark far edge.
+- [x] **0681 [P2 S] Sphere lensing cue.** In `fishbowl`, magnify the centre 4% and compress the edges in the `_build_sphere_water` shading.
+- [x] **0682 [P2 S] Cylinder edge darkening.** In `round_column`, darken the water toward the left and right silhouette edges.
+- [x] **0683 [P2 S] Hex facets.** In `hex_pan`, each face has a slightly different water brightness by view angle.
+- [x] **0684 [P2 S] Rimless edge.** `rimless_60p`: the water edge at the top of the glass is a clean bright line with no frame.
+- [x] **0685 [P3 S] Bowl surface ellipse.** The surface ellipse in the fishbowl has a bright near edge and a dark far edge.
 - [ ] **0686 [P3 S] Tall-column bubbles.** Bubbles in tall tanks grow slightly as they rise.
-- [ ] **0687 [P3 S] Nano tanks.** `nano_5g`: larger relative meniscus and surface curvature.
-- [ ] **0688 [P3 S] Long tanks.** `long_20g`, `standard_120g`: water colour varies slightly along the length with distance from the fixture.
-- [ ] **0689 [P3 S] `edge_radius`.** Rounded-corner tanks show a brighter vertical line at each corner.
+- [x] **0687 [P3 S] Nano tanks.** `nano_5g`: larger relative meniscus and surface curvature.
+- [x] **0688 [P3 S] Long tanks.** `long_20g`, `standard_120g`: water colour varies slightly along the length with distance from the fixture.
+- [x] **0689 [P3 S] `edge_radius`.** Rounded-corner tanks show a brighter vertical line at each corner.
 - [ ] **0690 [P3 S] Vessel sheet.** One capture per `VESSEL_PRESETS` entry under `output/` for review.
 
 ### 7.10 Controls and QA
 
-- [ ] **0691 [P2 S] Water tab.** Group water preset, clarity, wave height and surface sparkle in one section of the light panel.
+- [x] **0691 [P2 S] Water tab.** Group water preset, clarity, wave height and surface sparkle in one section of the light panel.
 - [x] **0692 [P2 S] Clarity slider.** One slider scales `turbidity_haze`, `aerial_haze` and `depth_fog` together as a cosmetic bias on top of the sim.
 - [x] **0693 [P2 S] Wave slider.** One slider for `wave_amplitude`; zero gives a mirror-flat surface.
 - [ ] **0694 [P2 S] Uniform ledger.** New water uniforms are registered with `ShaderUniformLedger`.
 - [ ] **0695 [P2 S] Potato path.** Each new water feature is gated by `shader_perf_tier` so tier 2 cost does not rise.
 - [ ] **0696 [P2 S] Probe after change.** Run `dev/water_lighting_probe.gd` after the section and record numbers in the commit.
-- [ ] **0697 [P3 S] Reduced motion.** Wave trains and sparkle slow under reduced motion.
+- [x] **0697 [P3 S] Reduced motion.** Wave trains and sparkle slow under reduced motion.
 - [ ] **0698 [P3 S] Photo boost.** `begin_screenshot_boost` raises wave detail for the shot.
 - [ ] **0699 [P3 S] Water in thumbnails.** Menu thumbnails use the tank's water preset colour.
 - [ ] **0700 [P3 S] Review sheet.** Five scenarios × day and night after the section.
