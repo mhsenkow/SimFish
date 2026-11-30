@@ -9643,16 +9643,21 @@ func _apply_camera(cinematic_follow: bool = false) -> void:
 		camera.rotation.z = 0.0
 	if cfg != null and _photo_framing:
 		camera.rotation.z += deg_to_rad(float(cfg.get("photo_horizon_roll_deg")))
-	if cfg != null and bool(cfg.get("pixel_snap_camera")):
+	var pixel_look := cfg != null and _RenderLook.resolve_id(String(cfg.get("render_look"))) == "pixel"
+	var snap_orbit := CameraController.slow_orbit_pixel_snap(pixel_look, _auto_orbit, AUTO_ORBIT_SPEED)
+	if cfg != null and sub_viewport != null and (bool(cfg.get("pixel_snap_camera")) or snap_orbit):
 		var fov_rad: float = deg_to_rad(float(camera.fov))
 		var rh: float = maxf(64.0, float(sub_viewport.size.y))
 		var wpp: float = 2.0 * tan(fov_rad * 0.5) * radius / rh
 		# HOLISTIC #027 — only snap when the eye has settled; continuous slow
 		# pans stay continuous (stable screen-space stepping when stopped).
+		# BEAUTY_2000 #0534 — slow auto-orbit in the pixel look snaps anyway,
+		# so tank edges step by whole pixels instead of crawling.
 		if _cam_eye_prev != Vector3.INF:
 			_cam_eye_speed = pos.distance_to(_cam_eye_prev) / maxf(get_process_delta_time(), 0.0001)
 		_cam_eye_prev = pos
-		pos = CameraController.pixel_snap_eye(pos, wpp, _cam_eye_speed)
+		var snap_speed := 0.0 if snap_orbit else _cam_eye_speed
+		pos = CameraController.pixel_snap_eye(pos, wpp, snap_speed)
 	else:
 		_cam_eye_prev = Vector3.INF
 		_cam_eye_speed = 0.0

@@ -211,6 +211,12 @@ func _initialize() -> void:
 	var moving: Vector3 = CameraController.pixel_snap_eye(Vector3(1.07, 2.03, 3.09), 0.1, 0.5)
 	TestSupport.check(failed, moving.is_equal_approx(Vector3(1.07, 2.03, 3.09)),
 			"pixel snap is skipped while the eye is moving (no pan chatter)")
+	TestSupport.check(failed, CameraController.slow_orbit_pixel_snap(true, true, 0.08),
+			"slow pixel auto-orbit snaps so edges do not crawl")
+	TestSupport.check(failed, not CameraController.slow_orbit_pixel_snap(true, true, 0.4),
+			"a fast orbit stays continuous")
+	TestSupport.check(failed, not CameraController.slow_orbit_pixel_snap(false, true, 0.08),
+			"painterly looks do not snap the orbit")
 	TestSupport.check(failed, _approx(CameraController.damp_orbit_velocity(0.01, 0.5, 0.006), 0.0),
 			"orbit damp hard-zeros below the rest floor")
 	TestSupport.check(failed, CameraController.damp_orbit_velocity(0.02, 0.5, 0.006) > 0.0,

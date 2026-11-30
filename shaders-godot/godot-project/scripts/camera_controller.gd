@@ -535,6 +535,13 @@ static func available_center_radius_scale(avail_aspect: float,
 # Settle speed (world units / sec) below which pixel-snap may engage. Above
 # this the eye tracks continuously so slow pans do not stair-step.
 const PIXEL_SNAP_SETTLE: float = 0.12
+# Slow auto-orbit (rad/s) still crawls edges in the pixel look. Snap that
+# drift even while the eye is moving. Faster orbits stay continuous.
+const SLOW_ORBIT_SNAP: float = 0.15
+
+
+static func slow_orbit_pixel_snap(pixel_look: bool, orbiting: bool, orbit_speed: float) -> bool:
+	return pixel_look and orbiting and orbit_speed <= SLOW_ORBIT_SNAP
 
 
 static func pixel_snap_eye(pos: Vector3, world_per_pixel: float,
