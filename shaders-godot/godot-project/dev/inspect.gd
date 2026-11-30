@@ -48,6 +48,10 @@ func _ready() -> void:
 			_out_prefix = a.substr(4)
 		if a.begins_with("lightdrag="):
 			_light_drag = a.substr(10).split(",")
+		if a.begins_with("look="):
+			var look_cfg := get_node_or_null("/root/TankConfig")
+			if look_cfg != null:
+				look_cfg.set("render_look", a.substr(5))
 	if arg_settle > 0:
 		_settle = arg_settle
 	_aim(0)

@@ -41,6 +41,7 @@ static func apply_first_launch_defaults(cfg: Node) -> void:
 	for key: String in BEAUTY_DEFAULTS:
 		cfg.set(key, BEAUTY_DEFAULTS[key])
 	cfg.set("beauty_defaults_applied", true)
+	cfg.set("render_look", "pixel")
 	if cfg.has_method("apply_lighting_preset"):
 		cfg.apply_lighting_preset(String(BEAUTY_DEFAULTS["lighting_preset"]))
 

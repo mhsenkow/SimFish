@@ -434,7 +434,11 @@ func _shoot(a: Dictionary) -> void:
 	var subject_region: String = String(profile.get("subject_region", "water_column"))
 	var subject: Dictionary = Metrics.read(img, Metrics.region_rect(img, subject_region), 2,
 		Metrics.highlight_level_for(pal_max), _upscale_factor(img))
-	for row in Metrics.grade(report, pal, name_s, subject):
+	var look_policy := "locked"
+	var look_cfg := get_node_or_null("/root/TankConfig")
+	if look_cfg != null:
+		look_policy = RenderLookScript.palette_policy(String(look_cfg.get("render_look")))
+	for row in Metrics.grade(report, pal, name_s, subject, look_policy):
 		_lines.append("  %-16s %-10s %10.3f  %s" % [
 			row["name"], row["want"], row["value"],
 			"ok" if row["ok"] else "FAIL"])

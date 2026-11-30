@@ -68,6 +68,7 @@ All the same project.
   `inspect`, probes, and any other path that boots `main.tscn`. Opt into the
   same path from `godot.sh` with `GODOT_ISOLATE=1`. Baseline matrix:
   `scripts/visual_baseline_matrix.sh` (HOLISTIC #002).
+- **Looking at a look.** `VISUAL_CAPTURE_LOOK=watercolor scripts/dev_run.sh --path shaders-godot/godot-project res://dev/visual_capture.tscn` renders the shipped post chain in that look. `VISUAL_BASELINE_LOOKS=pixel,watercolor` adds a look directory to the baseline matrix. `dev/look_cost_probe.gd` prints a median frame time per look. `tools/look_diff.py a.png b.png` writes a heatmap. After a shader edit, run `dev/shader_check.gd` as well as `dev/compile_check.gd`.
 - **Footprint / audio probes.** `dev/footprint_probe.gd` lists meshes escaping
   the tank footprint (use real `mesh.get_faces()` vertices, not the AABB - the
   AABB of a correct hex prism IS a rectangle), and `dev/audio_probe.tscn`

@@ -8,6 +8,8 @@ Historical pass measurements: `docs/archive/passes/`.
 
 ## Unreleased
 
+- Looks: pixel stays the default. Watercolor, ink, gouache, woodblock, stained glass, pastel, storybook, cyanotype, lantern, and oil are selectable in the Rendering panel. Shift+L cycles them.
+
 ## v0.2.54
 
 - **Species shelf:** dozens more playable fish templates (morph colour ways for mollies/platies) plus new habitat presets (livebearer show, mbuna, discus, betta, pea puffer, cory, oscar, hillstream, gar, and restocked classics).

@@ -12,12 +12,12 @@ Rules, format and guards: [README.md](README.md).
 - [x] **0002 [P1 S] Persist the chosen look.** Add `var render_look: String = "pixel"` to `tank_config.gd`, saved under `render/look`. Unknown ids load as `pixel`.
 - [x] **0003 [P1 S] Per-look parameter store.** Add `render_look_params: Dictionary` (look id → {uniform → value}) to `TankConfig`, saved under section `look.<id>`. `RenderLook.param(id, key)` falls back to the registry default.
 - [x] **0004 [P1 S] Declare each look's uniforms as data.** Give every `LOOKS` entry a `params` array of `{key, label, min, max, default, step}` so the panel and the uniform push are generated from it.
-- [ ] **0005 [P1 S] Palette policy field.** `palette_policy` is `locked` (48 colours, pixel), `limited` (N pigments) or `free`. `frame_metrics.gd` and the `palette_count_debug` stripe read `RenderLook.palette_policy(id)` before flagging excess colours.
+- [x] **0005 [P1 S] Palette policy field.** `palette_policy` is `locked` (48 colours, pixel), `limited` (N pigments) or `free`. `frame_metrics.gd` and the `palette_count_debug` stripe read `RenderLook.palette_policy(id)` before flagging excess colours.
 - [ ] **0006 [P2 S] Filter policy field.** `filter` is `nearest` or `linear`; pixel keeps `nearest`. Nothing outside `RenderLook` hardcodes a filter for `PostDisplay` or `Display`.
-- [ ] **0007 [P2 S] Resolution policy field.** `RenderLook.min_internal_size(id)` names the smallest tier a look accepts (`watercolor`: 512×288). `_apply_render_config` clamps to it.
-- [ ] **0008 [P2 S] Capability flags.** Add `uses_pigment_field`, `uses_finish_pass`, `supports_potato` per look. `main.gd` builds only what the active look asks for.
-- [ ] **0009 [P2 S] One place to change looks.** `RenderLook.apply(id)` sets `TankConfig.render_look`, saves, and emits `look_changed(id)`; `main.gd` and `render_panel.gd` react to the signal.
-- [ ] **0010 [P3 S] Look ids are wire format.** Note in `render_look.gd` that ids are saved to disk and to share codes. A rename needs an entry in `RenderLook.MIGRATIONS`.
+- [x] **0007 [P2 S] Resolution policy field.** `RenderLook.min_internal_size(id)` names the smallest tier a look accepts (`watercolor`: 512×288). `_apply_render_config` clamps to it.
+- [x] **0008 [P2 S] Capability flags.** Add `uses_pigment_field`, `uses_finish_pass`, `supports_potato` per look. `main.gd` builds only what the active look asks for.
+- [x] **0009 [P2 S] One place to change looks.** `RenderLook.apply(id)` sets `TankConfig.render_look`, saves, and emits `look_changed(id)`; `main.gd` and `render_panel.gd` react to the signal.
+- [x] **0010 [P3 S] Look ids are wire format.** Note in `render_look.gd` that ids are saved to disk and to share codes. A rename needs an entry in `RenderLook.MIGRATIONS`.
 
 ### 1.2 Post chain plumbing
 
@@ -28,9 +28,9 @@ Rules, format and guards: [README.md](README.md).
 - [x] **0015 [P1 S] Route uniform pushes by look.** Split the quantize block of `_apply_render_config` into `_push_pixel_uniforms(sm, cfg)` and `_push_look_uniforms(sm, look)`, which walks the registry `params`. Both write through `ShaderUniformLedger.write`.
 - [x] **0016 [P1 S] Guard the per-frame tint path.** `_update_palette_tod_tint` writes `palette_tint`, `palette_night_blend`, vignette and bloom every frame. Skip any uniform the active look does not declare (`RenderLook.has_param`).
 - [x] **0017 [P2 S] Common uniform contract.** Every look pass shader declares `internal_resolution`, `palette_tint`, `health_grade`, `seasonal_warmth` and `look_time`. `main.gd` pushes these five to any look.
-- [ ] **0018 [P2 S] A clock for looks.** Push `look_time` from the sim clock scaled by `AccessibilityRuntime.motion_scale()`, so paper boil and pigment drift stop with a paused tank and slow under reduced motion.
-- [ ] **0019 [P2 S] Window size for finish passes.** Push `display_resolution` (window pixels) to the finish material in `_apply_display_layout`, so paper grain is defined per screen pixel.
-- [ ] **0020 [P2 S] Pause costs nothing.** Any new look SubViewport (pigment, flow screen) follows the `UPDATE_ALWAYS` / `UPDATE_DISABLED` switch in `_sync_viewport_update_mode`.
+- [x] **0018 [P2 S] A clock for looks.** Push `look_time` from the sim clock scaled by `AccessibilityRuntime.motion_scale()`, so paper boil and pigment drift stop with a paused tank and slow under reduced motion.
+- [x] **0019 [P2 S] Window size for finish passes.** Push `display_resolution` (window pixels) to the finish material in `_apply_display_layout`, so paper grain is defined per screen pixel.
+- [x] **0020 [P2 S] Pause costs nothing.** Any new look SubViewport (pigment, flow screen) follows the `UPDATE_ALWAYS` / `UPDATE_DISABLED` switch in `_sync_viewport_update_mode`.
 
 ### 1.3 Shared shader includes
 
@@ -49,10 +49,10 @@ Rules, format and guards: [README.md](README.md).
 
 - [x] **0031 [P1 M] Add a Look tab to `render_panel.gd`.** First tab. One card per `RenderLook.LOOKS` entry with label and a one-line description; selecting calls `RenderLook.apply`.
 - [x] **0032 [P1 S] Generate the parameter sliders.** Under the cards, build one `PanelTheme.add_slider_row` per `params` entry of the active look. Values write to `TankConfig.render_look_params` and push live through a new `_push_live_look_param`.
-- [ ] **0033 [P2 S] Disable pixel-only rows under other looks.** Dither, bank lock, palette lock, CRT, integer upscale and pixel purity grey out with the hint "Pixel look only".
-- [ ] **0034 [P2 S] Reset per look.** A ghost button clears `render_look_params[look]`.
+- [x] **0033 [P2 S] Disable pixel-only rows under other looks.** Dither, bank lock, palette lock, CRT, integer upscale and pixel purity grey out with the hint "Pixel look only".
+- [x] **0034 [P2 S] Reset per look.** A ghost button clears `render_look_params[look]`.
 - [ ] **0035 [P2 M] Look thumbnails.** On panel open, run each look's pass shader over a 160×90 copy of the SubViewport texture in a throwaway SubViewport and show the result on its card.
-- [ ] **0036 [P2 S] Keyboard cycle.** Bind `L` (and an entry in `controller_menu.gd`) to cycle looks, with a `ToastStack` toast naming the look.
+- [x] **0036 [P2 S] Keyboard cycle.** Bind Shift+L to cycle looks, with a `ToastStack` toast naming the look. Bare `L` stays the chronicle.
 - [ ] **0037 [P3 S] Compare hold.** Holding `\` shows the pixel look while pressed; release restores the chosen look without saving.
 - [ ] **0038 [P3 S] Split compare.** A dev toggle draws the left half in `pixel` and the right half in the active look.
 - [ ] **0039 [P3 S] Show cost.** Each card carries a cost dot (light, medium, heavy) from a `cost` registry field.
@@ -61,13 +61,13 @@ Rules, format and guards: [README.md](README.md).
 ### 1.5 Persistence, bundles, share
 
 - [ ] **0041 [P1 S] Save per tank.** `render/look` and `look.<id>` live in `user://tanks/<slot>/config.cfg`. A new tank inherits the last look used.
-- [ ] **0042 [P2 S] Share codes carry the look.** Add `render_look` to `TankShare.SHARED_KEYS`. A code with an unknown look imports as `pixel`.
+- [x] **0042 [P2 S] Share codes carry the look.** Add `render_look` to `TankShare.SHARED_KEYS`. A code with an unknown look imports as `pixel`.
 - [ ] **0043 [P2 S] Look bundles.** `RenderLook.BUNDLES`, e.g. `watercolor_morning` = watercolor + lighting preset `sunny` + film stock `dawn`. One click applies all three.
 - [ ] **0044 [P2 S] Film stocks stay separate.** `TankConfig.apply_film_stock` writes material grade only. Capture each of the six stocks under `watercolor` and record any that fail in the registry.
 - [ ] **0045 [P2 S] Duotone under looks.** `duotone_mode` applies only when `palette_policy != "free"`. The Color tab says why it is disabled.
 - [ ] **0046 [P2 S] Colour-blind remap under looks.** For `free` looks, pass a `cvd_matrix` uniform built from the same data as `AestheticsRuntime.remap_palette_hexes`, applied to the whole frame.
 - [ ] **0047 [P3 S] Photo mode has its own look.** Add `photo_look` (default: live look), so a player can frame in pixel and shoot in watercolor.
-- [ ] **0048 [P3 S] First launch stays pixel.** `AestheticsRuntime.apply_first_launch_defaults` sets `render_look = "pixel"` explicitly.
+- [x] **0048 [P3 S] First launch stays pixel.** `AestheticsRuntime.apply_first_launch_defaults` sets `render_look = "pixel"` explicitly.
 - [ ] **0049 [P3 S] Menu thumbnails record their look.** `tank_menu.gd` stores the look id beside each card thumbnail and regenerates a stale one.
 - [ ] **0050 [P3 S] Config round-trip.** Extend the config save/load smoke to cover `render_look` and one look param.
 
@@ -75,7 +75,7 @@ Rules, format and guards: [README.md](README.md).
 
 - [ ] **0051 [P1 S] Tier variants per look.** `RenderLook.pass_shader_for(look, tier)` may return a `_lite` shader. A look without one falls back to pixel potato on tier 2 and the panel says so.
 - [ ] **0052 [P1 S] Adaptive quality knows looks.** In `_apply_adaptive_shader_cost`: step 1 drops the finish pass, step 2 switches to the lite shader, step 3 falls back to pixel potato. Recovery restores in reverse.
-- [ ] **0053 [P1 S] Battery saver forces lite.** `_apply_battery_saver_visuals` selects the lite variant and turns the pigment field off.
+- [x] **0053 [P1 S] Battery saver forces lite.** `_apply_battery_saver_visuals` selects the lite variant and turns the pigment field off.
 - [x] **0054 [P2 S] Measure every look.** `dev/look_cost_probe.gd` boots the main scene through `scripts/dev_run.sh`, cycles looks, and prints median frame ms per look at 512×288 and 1024×576.
 - [x] **0055 [P2 S] Budget line.** Record the probe numbers in `docs/MOTION_BUDGET.md` under a new "Looks" table. Set the pass and finish ceilings from the first measured run and note the machine.
 - [ ] **0056 [P2 S] No extra 3D renders.** A smoke asserts that selecting any look adds no `Camera3D` and no SubViewport that draws `World`.
@@ -88,14 +88,14 @@ Rules, format and guards: [README.md](README.md).
 
 - [x] **0061 [P1 S] `VISUAL_CAPTURE_LOOK` for captures.** `dev/visual_capture.gd` reads `VISUAL_CAPTURE_LOOK` (default `pixel`) beside its other `VISUAL_CAPTURE_*` overrides and applies the look before the settle wait. Record the look id in `metrics.txt`.
 - [x] **0062 [P1 S] Baselines per look.** `scripts/visual_baseline_matrix.sh` gains `VISUAL_BASELINE_LOOKS="pixel,watercolor"` and writes `output/visual_baselines/<stamp>/<look>/<scenario>/<day|night>/{fit,close}.png`; `meta.json` records the look.
-- [ ] **0063 [P2 S] `look=` for the inspector.** `dev/inspect.gd` parses user args (`hide=`, `settle=`); add `look=<id>`.
+- [x] **0063 [P2 S] `look=` for the inspector.** `dev/inspect.gd` parses user args (`hide=`, `settle=`); add `look=<id>`.
 - [ ] **0064 [P2 S] Contact sheet.** `tools/look_contact_sheet.py` tiles one scenario across all looks into a single PNG under `output/`.
 - [ ] **0065 [P2 S] Three-stage dump.** `smoke_capture_frame.gd` already dumps raw SubViewport and post Display. Add the finish-pass output when one is active.
 - [ ] **0066 [P2 S] Motion clips.** `dev/look_clip.gd` (modelled on `dev/motion_clip.gd`, but driving `main.tscn`) writes 90 PNG frames of a look so boil, flow and shimmer can be judged moving; `tools/motion_clip_compose.py gif` assembles them.
 - [ ] **0067 [P3 S] Histogram report.** Extend `frame_metrics.gd` with a per-look value histogram and mean saturation, printed with captures.
-- [ ] **0068 [P3 S] Diff tool.** `tools/look_diff.py a.png b.png` prints mean absolute difference and writes a heatmap.
+- [x] **0068 [P3 S] Diff tool.** `tools/look_diff.py a.png b.png` prints mean absolute difference and writes a heatmap.
 - [ ] **0069 [P3 S] Frozen determinism.** With `capture_mode` on and `look_time` pinned by a `VISUAL_CAPTURE_LOOK_TIME` override, two captures of one look produce matching `metrics.txt`.
-- [ ] **0070 [P3 S] Document it.** Add a "Looking at a look" entry to `AGENTS.md` naming these commands.
+- [x] **0070 [P3 S] Document it.** Add a "Looking at a look" entry to `AGENTS.md` naming these commands.
 
 ### 1.8 Smokes and contracts
 
@@ -115,13 +115,13 @@ Rules, format and guards: [README.md](README.md).
 - [x] **0081 [P1 S] Scope the style guide.** In `style-guide/STYLE_GUIDE.md`, mark sections 1–8 as the pixel look and add a short "Looks" preface: the Don'ts bind the pixel look, and every other look has its own rule block.
 - [x] **0082 [P1 S] Watercolor rule block.** Add section 9: paper is the lightest value, pigment only darkens, a wash is soft inside and dark at its edge, there is no pure black, highlights are unpainted paper.
 - [x] **0083 [P2 S] Register this backlog.** Add `BEAUTY_2000/README.md` to `docs/INDEX.md` under "Mega campaigns".
-- [ ] **0084 [P2 S] Architecture note.** Add a "Looks" subsection to `docs/ARCHITECTURE.md` with the pass order and the two side viewports.
+- [x] **0084 [P2 S] Architecture note.** Add a "Looks" subsection to `docs/ARCHITECTURE.md` with the pass order and the two side viewports.
 - [ ] **0085 [P2 S] Shader table.** Add each new shader and include to the shader table in `docs/ARCHITECTURE.md` with its uniforms.
 - [ ] **0086 [P2 S] README row.** After three looks ship, add a one-row contact sheet to `README.md`.
 - [ ] **0087 [P3 S] Store page.** One sentence and one screenshot slot for looks in `steam/store/STORE_PAGE.md`.
-- [ ] **0088 [P3 S] Changelog.** Each shipped look gets a `CHANGELOG.md` line naming its id.
+- [x] **0088 [P3 S] Changelog.** Each shipped look gets a `CHANGELOG.md` line naming its id.
 - [ ] **0089 [P3 S] Modding note.** Sketch in `data-schemas/` how a look could be declared as JSON later. Do not build it.
-- [ ] **0090 [P3 S] Glossary.** Add wash, glaze, granulation, wet edge, backrun and boil to the end of the style guide, so items and code comments use the same words.
+- [x] **0090 [P3 S] Glossary.** Add wash, glaze, granulation, wet edge, backrun and boil to the end of the style guide, so items and code comments use the same words.
 
 ### 1.10 Transitions and photo
 
@@ -147,8 +147,8 @@ Rules, format and guards: [README.md](README.md).
 - [x] **0103 [P1 S] Work in pigment density.** Convert to density `d = -log(max(rgb, 0.02))`, smooth and darken `d`, convert back with `exp(-d)`. Overlapping darks then deepen like glazes.
 - [x] **0104 [P1 S] Paper is the white point.** Output `paper_tint * exp(-d * pigment_load)`. `pigment_load = 0` gives blank paper. Default `paper_tint = vec3(0.965, 0.945, 0.905)`.
 - [ ] **0105 [P1 S] Use the region weights.** Include `region_classify.gdshaderinc`. Add a `region_debug` uniform that paints water, plant and fauna weights into R, G, B for tuning.
-- [ ] **0106 [P2 S] Keep the health grade.** Include `health_grade.gdshaderinc` before the density conversion, so a sick tank goes grey-green and overworked.
-- [ ] **0107 [P2 S] Seasonal warmth as paper.** Apply `seasonal_warmth` as a shift of `paper_tint`.
+- [x] **0106 [P2 S] Keep the health grade.** Include `health_grade.gdshaderinc` before the density conversion, so a sick tank goes grey-green and overworked.
+- [x] **0107 [P2 S] Seasonal warmth as paper.** Apply `seasonal_warmth` as a shift of `paper_tint`.
 - [x] **0108 [P2 S] Lite variant.** `look_watercolor_lite.gdshader`: 5-tap blur, paper tint, no bleed, no pigment field.
 - [ ] **0109 [P2 S] Defaults in the registry.** Mirror each shader default in `LOOKS.watercolor.params` so reset works and 0071 covers them.
 - [ ] **0110 [P2 S] First baseline.** Capture planted, blackwater and reef at noon with the skeleton. Put the contact sheet path in the commit message.
@@ -156,7 +156,7 @@ Rules, format and guards: [README.md](README.md).
 ### 2.2 Flat washes
 
 - [x] **0111 [P1 M] Four-sector Kuwahara.** `kuwahara4(uv, radius)` in the wash pass: mean and variance of four quadrants, output the mean of the least varied. `wash_radius` 1–4 internal px, default 2.
-- [ ] **0112 [P1 S] Kuwahara on density.** Run the filter on the density values from 0103 so flattened regions keep saturated darks.
+- [x] **0112 [P1 S] Kuwahara on density.** Run the filter on the density values from 0103 so flattened regions keep saturated darks.
 - [ ] **0113 [P2 M] Anisotropic option.** `wash_aniso` 0–1 rotates the four sectors to the local luma gradient from `sobel_luma`, so strokes follow leaf blades and fish flanks. Tier 0 only.
 - [ ] **0114 [P2 S] Radius by region.** Scale the radius: water ×1.5, room ×1.5, plant ×1.0, fauna ×0.6. Water becomes one wash and fish keep their markings.
 - [ ] **0115 [P2 S] Keep single-pixel eyes.** Where the fauna weight is high and a pixel is darker than all four neighbours by more than 0.25 luma, bypass the filter.

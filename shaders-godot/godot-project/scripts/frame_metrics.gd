@@ -464,7 +464,7 @@ static func view_profile(view: String) -> Dictionary:
 # read used for the washed-out-subject check; when empty, the full-frame
 # tonal spread is used instead.
 static func grade(report: Dictionary, palette_size: int, view: String = "hero",
-		subject_report: Dictionary = {}) -> Array[Dictionary]:
+		subject_report: Dictionary = {}, palette_policy: String = "locked") -> Array[Dictionary]:
 	var profile: Dictionary = view_profile(view)
 	var out: Array[Dictionary] = []
 	var mid_max: float = float(profile.get("midtone_mass_max", MIDTONE_MASS_MAX))
@@ -521,11 +521,12 @@ static func grade(report: Dictionary, palette_size: int, view: String = "hero",
 	})
 	var excess_max: float = float(profile.get("palette_excess_max", PALETTE_EXCESS_MAX))
 	var excess: float = palette_excess(report, palette_size)
+	var palette_free: bool = palette_policy != "locked"
 	out.append({
 		"name": "palette_excess",
 		"value": excess,
-		"want": "<= %.1fx" % excess_max,
-		"ok": excess <= excess_max,
+		"want": "free look" if palette_free else "<= %.1fx" % excess_max,
+		"ok": palette_free or excess <= excess_max,
 	})
 	# Washed-out subject evidence: even when the room shadow floor is waived,
 	# a frame with no tonal structure still fails.

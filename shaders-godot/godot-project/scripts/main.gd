@@ -2138,6 +2138,12 @@ func _sync_viewport_update_mode(active: bool) -> void:
 		sub_viewport.render_target_update_mode = mode
 	if is_instance_valid(_post_viewport):
 		_post_viewport.render_target_update_mode = mode
+	if is_instance_valid(_flow_view):
+		_flow_view.render_target_update_mode = mode
+	if _pigment_field != null and is_instance_valid(_pigment_field):
+		for child in _pigment_field.get_children():
+			if child is SubViewport:
+				(child as SubViewport).render_target_update_mode = mode
 	_sync_speed_hud()
 	_apply_hud_layout()
 
@@ -2167,6 +2173,12 @@ func _apply_render_config() -> void:
 		Vector2i(render_w, render_h), get_viewport().get_visible_rect().size)
 	render_w = fitted.x
 	render_h = fitted.y
+	var look_floor: Vector2i = _RenderLook.min_internal_size(String(cfg.get("render_look")))
+	if render_w < look_floor.x or render_h < look_floor.y:
+		var grow: float = maxf(float(look_floor.x) / float(maxi(render_w, 1)),
+			float(look_floor.y) / float(maxi(render_h, 1)))
+		render_w = int(ceil(float(render_w) * grow))
+		render_h = int(ceil(float(render_h) * grow))
 	if not RenderResolutionAudit.post_matches_3d(render_w, render_h, render_w, render_h):
 		push_warning("Render post chain must match 3D internal resolution")
 	# SubViewport size.
@@ -2971,7 +2983,10 @@ func _process_mouse_input(dt: float) -> void:
 		_handle_shortcut(KEY_V, _toggle_camera_views_panel)
 		# J, not M: M already toggles Sound (and Shift+M motion debug).
 		_handle_shortcut(KEY_J, _toggle_mind_panel)
-		_handle_shortcut(KEY_L, _toggle_chronicle_panel)
+		if Input.is_key_pressed(KEY_SHIFT):
+			_handle_shortcut(KEY_L, _cycle_look)
+		else:
+			_handle_shortcut(KEY_L, _toggle_chronicle_panel)
 		_handle_shortcut(KEY_1, func(): _on_one())
 		_handle_shortcut(KEY_2, func(): _on_two())
 		_handle_shortcut(KEY_3, func(): _on_three())
@@ -3597,6 +3612,25 @@ func _maybe_play_opening_camera() -> void:
 
 
 # ---- Time controls + photo mode ----
+
+func _cycle_look() -> void:
+	var cfg := _cfg()
+	if cfg == null:
+		return
+	var ids: Array = _RenderLook.LOOKS.keys()
+	if ids.is_empty():
+		return
+	var current := _RenderLook.resolve_id(String(cfg.get("render_look")))
+	var index := ids.find(current)
+	var next: String = String(ids[(index + 1) % ids.size()])
+	_RenderLook.apply(cfg, next)
+	if _notifications_toast_layer != null:
+		ToastStack.present(_notifications_toast_layer, {
+			"title": String(_RenderLook.entry(next).get("label", next)),
+			"body": "Look",
+			"level": Toast.Level.INFO,
+		})
+
 
 func _handle_shortcut(key: int, action: Callable) -> void:
 	var pressed: bool = Input.is_key_pressed(key)
@@ -9416,6 +9450,7 @@ func _apply_display_layout() -> void:
 		display.offset_top = 0.0
 		display.offset_right = 0.0
 		display.offset_bottom = 0.0
+		_push_finish_resolution(get_viewport().get_visible_rect().size)
 		return
 	# BEAUTY_2000 #0506. Largest whole multiple of the internal frame, centred.
 	var src: Vector2i = sub_viewport.size
@@ -9431,6 +9466,16 @@ func _apply_display_layout() -> void:
 	display.offset_top = margin_y
 	display.offset_right = -margin_x
 	display.offset_bottom = -margin_y
+	_push_finish_resolution(win)
+
+
+func _push_finish_resolution(win: Vector2) -> void:
+	var cfg := _cfg()
+	if cfg == null:
+		return
+	var look_id := _RenderLook.resolve_id(String(cfg.get("render_look")))
+	var finish: ShaderMaterial = _finish_materials.get(look_id) as ShaderMaterial
+	_set_post_uniform(finish, &"display_resolution", win)
 
 
 # Cached display safe-area padding (left, top, right, bottom) in viewport
@@ -13318,6 +13363,12 @@ func _apply_battery_saver_visuals() -> void:
 	if sm == null:
 		return
 	var saver: bool = bool(cfg.get("battery_saver"))
+	var look_id := _RenderLook.resolve_id(String(cfg.get("render_look")))
+	if saver and look_id != "pixel":
+		_bind_look_pass(look_id, 2)
+		if is_instance_valid(_flow_view):
+			_flow_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		return
 	if saver:
 		sm.set_shader_parameter("bloom_strength", 0.0)
 		sm.set_shader_parameter("region_aware_dither", 0.0)

@@ -133,3 +133,12 @@ These rules bind the watercolor look only. The pixel look does not follow them.
 - A wash is soft inside and dark at its dried edge.
 - There is no pure black. The darkest note is still tinted.
 - Highlights are unpainted paper, not a white paint.
+
+## Glossary
+
+- **Wash.** A flat or softly graded area of one pigment.
+- **Glaze.** A transparent layer that darkens what is already there.
+- **Granulation.** Pigment settling into the tooth of the paper.
+- **Wet edge.** The darker rim where a wash dried.
+- **Backrun.** A bloom where wet pigment pushes into a drying edge.
+- **Boil.** A small repeated wobble in a line or a wash, like a drawing that is alive.

@@ -333,6 +333,7 @@ func _build_ui() -> void:
 	_build_color_tab(vbox_color)
 	# Look is the first tab. Opening still lands on Fidelity, the one-tap tiers.
 	tabs.current_tab = 1
+	_sync_pixel_only_controls()
 
 	# Footer buttons — attached to `outer` (NOT tab bodies) so Close + Save +
 	# Apply stay pinned at the bottom of the panel below the scroll area.
@@ -364,14 +365,18 @@ func _build_look_tab(parent: VBoxContainer) -> void:
 	var look_hint := PanelTheme.make_description()
 	look_hint.text = "Pixel is the default. Watercolor paints the tank as pigment on paper."
 	parent.add_child(look_hint)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 8)
 	parent.add_child(row)
 	for id in _RenderLook.LOOKS.keys():
 		var e: Dictionary = _RenderLook.LOOKS[id]
 		var btn := PanelTheme.make_secondary_button(String(e.get("label", id)))
 		btn.pressed.connect(_on_look_selected.bind(String(id)))
 		row.add_child(btn)
+	var reset := PanelTheme.make_ghost_button("Reset look")
+	reset.pressed.connect(_reset_look_params)
+	parent.add_child(reset)
 	_look_params_box = VBoxContainer.new()
 	_look_params_box.add_theme_constant_override("separation", 6)
 	parent.add_child(_look_params_box)
@@ -381,6 +386,35 @@ func _build_look_tab(parent: VBoxContainer) -> void:
 func _on_look_selected(id: String) -> void:
 	_RenderLook.apply(TankConfig, id)
 	_rebuild_look_params()
+	_sync_pixel_only_controls()
+
+
+func _reset_look_params() -> void:
+	var id := _RenderLook.resolve_id(String(TankConfig.render_look))
+	var all: Dictionary = {}
+	var existing: Variant = TankConfig.get("render_look_params")
+	if existing is Dictionary:
+		all = (existing as Dictionary).duplicate(true)
+	all.erase(id)
+	TankConfig.set("render_look_params", all)
+	_rebuild_look_params()
+	var main := PanelTheme.main_scene(self)
+	if main != null and main.has_method("_apply_render_config"):
+		main.call("_apply_render_config")
+
+
+func _sync_pixel_only_controls() -> void:
+	var pixel := _RenderLook.resolve_id(String(TankConfig.render_look)) == "pixel"
+	var controls: Array = [_dither, _bank_lock_check, _palette_lock, _integer_upscale_check, _pixel_purity_check, _crt]
+	for node in controls:
+		var item := node as Control
+		if item == null:
+			continue
+		if item is BaseButton:
+			(item as BaseButton).disabled = not pixel
+		elif item is Range:
+			(item as Range).editable = pixel
+		item.tooltip_text = "" if pixel else "Pixel look only"
 
 
 func _rebuild_look_params() -> void:

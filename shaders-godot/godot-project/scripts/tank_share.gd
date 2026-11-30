@@ -1,6 +1,8 @@
 class_name TankShare
 extends RefCounted
 
+const _RenderLook := preload("res://scripts/render_look.gd")
+
 # Tank share codes + postcard provenance (BROAD_DIRECTIONS #19).
 #
 # THE GAP. The game generates a unique-looking emergent tank per seed, and
@@ -50,6 +52,7 @@ const SHARED_KEYS: Array[String] = [
 	"tank_half_w",
 	"tank_half_d",
 	"tank_height",
+	"render_look",
 ]
 
 
@@ -105,6 +108,8 @@ static func parse_code(code: String) -> Dictionary:
 	for key in SHARED_KEYS:
 		if (cfg as Dictionary).has(key):
 			clean[key] = (cfg as Dictionary)[key]
+	if clean.has("render_look"):
+		clean["render_look"] = _RenderLook.resolve_id(String(clean["render_look"]))
 	return {"v": int(d.get("v", 1)), "seed": int(seed_v), "cfg": clean}
 
 

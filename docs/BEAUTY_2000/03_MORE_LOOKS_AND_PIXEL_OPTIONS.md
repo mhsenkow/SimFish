@@ -10,7 +10,7 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 
 ### 5.1 `ink` — sumi-e ink wash
 
-- [ ] **0401 [P1 M] Create `shaders/look_ink.gdshader`.** Convert to luma, map through five ink dilutions (`ink_steps`), output a warm black on rice paper (`paper_kind = 3`). Register `ink` with `palette_policy = "limited"`.
+- [x] **0401 [P1 M] Create `shaders/look_ink.gdshader`.** Convert to luma, map through five ink dilutions (`ink_steps`), output a warm black on rice paper (`paper_kind = 3`). Register `ink` with `palette_policy = "limited"`.
 - [ ] **0402 [P1 S] One accent colour.** Keep chroma only where the fauna weight is high and saturation exceeds 0.6, mapped to a single vermilion `ink_accent`. Everything else is ink.
 - [ ] **0403 [P2 S] Brush line from edges.** Draw `sobel_luma` edges as strokes whose width follows edge strength (1–4 px) and whose alpha breaks up with paper height (dry brush).
 - [ ] **0404 [P2 S] Empty water.** Water weight above 0.5 with low detail goes to bare paper. Only depth gradients and the pigment field leave a mark.
@@ -23,7 +23,7 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 
 ### 5.2 `gouache` — flat opaque paint
 
-- [ ] **0411 [P1 M] Create `shaders/look_gouache.gdshader`.** Kuwahara radius 3, hard posterize to `gouache_steps` (default 5) per channel in HSV value, no paper white: paint covers the sheet.
+- [x] **0411 [P1 M] Create `shaders/look_gouache.gdshader`.** Kuwahara radius 3, hard posterize to `gouache_steps` (default 5) per channel in HSV value, no paper white: paint covers the sheet.
 - [ ] **0412 [P1 S] Matte colour.** Compress the top 15% of value so nothing glints, and lift blacks to 0.10.
 - [ ] **0413 [P2 S] Brush texture.** In the finish pass add directional streaks (stretched noise at a per-region angle) at ±3% value.
 - [ ] **0414 [P2 S] Overlapping shapes.** Add a 1-px lighter line on the upper-left of strong edges and a darker one on the lower-right, as thick paint catches light.
@@ -36,7 +36,7 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 
 ### 5.3 `woodblock` — ukiyo-e print
 
-- [ ] **0421 [P1 M] Create `shaders/look_woodblock.gdshader`.** Flat colour areas from posterized Kuwahara, plus a key-block line: dark indigo outlines from `sobel_luma` at 1.5 px with slight misregistration (colour plates offset 1 px from the line).
+- [x] **0421 [P1 M] Create `shaders/look_woodblock.gdshader`.** Flat colour areas from posterized Kuwahara, plus a key-block line: dark indigo outlines from `sobel_luma` at 1.5 px with slight misregistration (colour plates offset 1 px from the line).
 - [ ] **0422 [P1 S] Bokashi gradient.** A printed gradation from deep Prussian blue at the top of the water to pale at mid-depth, applied in the water region only.
 - [ ] **0423 [P2 S] Wood grain.** In the finish pass, faint long horizontal grain modulates flat areas by ±2%.
 - [ ] **0424 [P2 S] Eight inks.** Limit to eight inks from `RenderLook.WOODBLOCK_INKS` (indigo, Prussian blue, vermilion, ochre, sap green, grey, pink, black).
@@ -49,7 +49,7 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 
 ### 5.4 `stained_glass` — leaded cells
 
-- [ ] **0431 [P1 M] Create `shaders/look_stained_glass.gdshader`.** Voronoi cells at `cell_size` (default 14 px), each filled with the mean colour sampled at its seed, and a dark lead line on cell borders.
+- [x] **0431 [P1 M] Create `shaders/look_stained_glass.gdshader`.** Voronoi cells at `cell_size` (default 14 px), each filled with the mean colour sampled at its seed, and a dark lead line on cell borders.
 - [ ] **0432 [P1 S] Cells follow edges.** Jitter seeds toward low-gradient positions so lead lines tend to run along shape boundaries.
 - [ ] **0433 [P2 S] Glass glow.** Raise saturation 30% and add a soft inner glow per cell (brighter at the centre).
 - [ ] **0434 [P2 S] Smaller cells on life.** Cell size × 0.5 where the fauna weight is high so fish keep their shape.
@@ -62,7 +62,7 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 
 ### 5.5 `pastel` — chalk on toned paper
 
-- [ ] **0441 [P1 M] Create `shaders/look_pastel.gdshader`.** Toned mid-grey paper; colour is laid on only where it differs from the paper by more than a threshold, with coverage broken by paper height.
+- [x] **0441 [P1 M] Create `shaders/look_pastel.gdshader`.** Toned mid-grey paper; colour is laid on only where it differs from the paper by more than a threshold, with coverage broken by paper height.
 - [ ] **0442 [P1 S] Chalk strokes.** Directional noise at 45° modulates coverage, so areas read as hatched strokes.
 - [ ] **0443 [P2 S] Soft blended lights.** Highlights are smudged: blur values above 0.7 by 3 px.
 - [ ] **0444 [P2 S] Dark accents.** Darkest 10% drawn as charcoal with high paper break-up.
@@ -75,7 +75,7 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 
 ### 5.6 `storybook` — flat cel colour and clean line
 
-- [ ] **0451 [P1 M] Create `shaders/look_storybook.gdshader`.** Bilateral smooth, two-tone cel shading per region (lit and shadow), and a uniform 1.5-px dark-brown line from `sobel_luma`.
+- [x] **0451 [P1 M] Create `shaders/look_storybook.gdshader`.** Bilateral smooth, two-tone cel shading per region (lit and shadow), and a uniform 1.5-px dark-brown line from `sobel_luma`.
 - [ ] **0452 [P1 S] Coloured shadows.** Shadow tone is the lit tone shifted 20° toward blue-violet and 25% darker.
 - [ ] **0453 [P2 S] Line colour by region.** Lines on fauna take a darker version of the fill; lines on hardscape are brown; water has no line.
 - [ ] **0454 [P2 S] Water as gradient plus shapes.** A smooth vertical gradient with a few large pale blobs moving with the flow.
@@ -88,7 +88,7 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 
 ### 5.7 `cyanotype` — blueprint of a tank
 
-- [ ] **0461 [P1 M] Create `shaders/look_cyanotype.gdshader`.** Luma mapped to a Prussian-blue to paper-white ramp; edges drawn as pale lines.
+- [x] **0461 [P1 M] Create `shaders/look_cyanotype.gdshader`.** Luma mapped to a Prussian-blue to paper-white ramp; edges drawn as pale lines.
 - [ ] **0462 [P2 S] Botanical silhouettes.** Plants become white silhouettes with faint interior veins, as in a sun print.
 - [ ] **0463 [P2 S] Fish as negatives.** Fauna pixels invert against the blue so fish are pale with dark eyes.
 - [ ] **0464 [P2 S] Uneven coating.** Brush-stroke edges and darker pooling at the sheet border in the finish pass.
@@ -101,7 +101,7 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 
 ### 5.8 `lantern` — glowing night tank
 
-- [ ] **0471 [P1 M] Create `shaders/look_lantern.gdshader`.** Crush the room and non-emissive water to deep blue-black, then add a wide two-radius glow from bright and saturated pixels.
+- [x] **0471 [P1 M] Create `shaders/look_lantern.gdshader`.** Crush the room and non-emissive water to deep blue-black, then add a wide two-radius glow from bright and saturated pixels.
 - [ ] **0472 [P1 S] Everything alive glows a little.** Fauna and plant weights add a soft halo in their own hue.
 - [ ] **0473 [P2 S] Light trails.** Use `pigment_tex` negative stamps (0258) as luminous trails behind fish.
 - [ ] **0474 [P2 S] Fireflies in the water.** Motes above a luma threshold bloom into small soft discs.
@@ -114,7 +114,7 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 
 ### 5.9 `oil` — thick paint
 
-- [ ] **0481 [P1 M] Create `shaders/look_oil.gdshader`.** Anisotropic Kuwahara radius 4 with stroke direction from the gradient field, rich darks, saturated mids.
+- [x] **0481 [P1 M] Create `shaders/look_oil.gdshader`.** Anisotropic Kuwahara radius 4 with stroke direction from the gradient field, rich darks, saturated mids.
 - [ ] **0482 [P1 S] Impasto relief.** In the finish pass, derive a height from stroke-direction noise and luma and shade it with a top-left light at 6%.
 - [ ] **0483 [P2 S] Stroke size by region.** Large strokes for water and room, small for fauna.
 - [ ] **0484 [P2 S] Canvas weave.** A fine crosshatch weave shows where paint is thin (dark, low-saturation areas).
@@ -127,7 +127,7 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 
 ### 5.10 Shared across looks
 
-- [ ] **0491 [P1 S] Lite fallback for each.** Every look in this section names a `_lite` variant or declares `supports_potato = false`.
+- [x] **0491 [P1 S] Lite fallback for each.** Every look in this section names a `_lite` variant or declares `supports_potato = false`.
 - [ ] **0492 [P2 S] Cost probe row for each.** Run `dev/look_cost_probe.gd` and record each look.
 - [ ] **0493 [P2 S] Colour-blind check.** Each look under `cvd_matrix` (0046) for deuteranopia: fish must still separate from water.
 - [ ] **0494 [P2 S] Health reads in every look.** Capture each look with `health_grade` at 0.2 and 1.0 and confirm the difference is visible.
