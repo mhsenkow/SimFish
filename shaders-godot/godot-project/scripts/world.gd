@@ -7012,10 +7012,13 @@ func _spawn_plant(spec: Dictionary, pos: Vector3, initial_height: int) -> void:
 	if bool(spec.get("player_placed")) and not AccessibilityRuntime.reduced_motion_enabled():
 		var rest_y: float = p.position.y
 		p.position.y = rest_y + 0.18
+		p.rotation.z = 0.07
 		var sink := p.create_tween()
-		sink.tween_property(p, "position:y", rest_y, 0.28)
-		sink.parallel().tween_property(p, "rotation:z", 0.0, 0.28)
-		p.rotation.z = 0.08
+		sink.tween_property(p, "position:y", rest_y, 0.26)
+		var wobble := p.create_tween()
+		wobble.tween_property(p, "rotation:z", -0.045, 0.12)
+		wobble.tween_property(p, "rotation:z", 0.02, 0.1)
+		wobble.tween_property(p, "rotation:z", 0.0, 0.08)
 	p.ramp_override = spec["ramp"]
 	p.water_surface_y = WATER_HEIGHT
 	p.generation = 0

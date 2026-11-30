@@ -78,7 +78,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1853 [P2 S] Care feedback.** `_play_care_feedback`: each care action has a small visual and sound confirmation.
 - [x] **1854 [P2 S] Haptics.** `_haptic` patterns: light tick for tap, soft double for feeding, none for hover.
 - [x] **1855 [P2 S] Drag weight.** Dragged hardscape lags slightly and settles with a small dust puff.
-- [ ] **1856 [P2 S] Plant placing.** A planted stem sinks in with a tiny wobble.
+- [x] **1856 [P2 S] Plant placing.** A planted stem sinks in with a tiny wobble.
 - [x] **1857 [P2 S] Wipe.** Wiping glass follows the cursor with a squeak at low volume.
 - [ ] **1858 [P3 S] Light dragging.** Moving the light shows the beam update live with no lag.
 - [x] **1859 [P3 S] Undo feel.** Undo reverses with the same animation backwards.
