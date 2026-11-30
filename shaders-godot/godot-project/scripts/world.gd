@@ -205,6 +205,8 @@ var ACTIVE_SOIL_RAMP: Array = []
 # overrides like the reef preset's ocean_sand). Used to decide between
 # plant vs coral spawn paths via the is_saltwater flag.
 var _active_substrate_profile: Dictionary = {}
+# Fading bottom-dweller tracks. xy = world xz packed as Vector4(x, z, radius, life).
+var _sand_tracks: Array[Vector4] = []
 
 
 func floater_surface_y() -> float:
@@ -3559,7 +3561,9 @@ func _apply_scenario_terrain_relief(default_cap: int) -> void:
 		# / sphere (sphere just shrinks the active radius itself).
 		var wx: float = fx * TANK_HALF_W * 0.7
 		var wz: float = fz * TANK_HALF_D * 0.7
-		if mode == "dig":
+		if mode == "valley" or mode == "hill" or mode == "terrace" or mode == "island":
+			terrain_grid.apply_relief_preset(mode, wx, wz, radius_cells, default_cap, voxel_ok)
+		elif mode == "dig":
 			terrain_grid.dig_brush(wx, wz, radius_cells)
 		else:
 			# "raise": stack additional cells on top of the existing
@@ -3689,6 +3693,23 @@ func _apply_substrate_fidelity_strata() -> void:
 			params["bed_top_y"] = y_max
 			params["bed_bottom_y"] = minf(float(params.get("bed_bottom_y", 0.0)), y_min)
 	TankFidelityRuntime.apply_substrate_strata(params)
+	var path_k: float = 1.0 if float(params.get("cap_fraction", 1.0)) < 0.6 else 0.0
+	VoxelMat.update_substrate_path(path_k)
+
+
+func set_substrate_cap_fraction(frac: float) -> void:
+	_active_substrate_profile = _active_substrate_profile.duplicate()
+	_active_substrate_profile["cap_fraction"] = clampf(frac, 0.08, 0.92)
+	_apply_substrate_fidelity_strata()
+
+
+func carve_cichlid_pit(at: Vector3) -> float:
+	if terrain_grid == null or not terrain_grid.has_method("dig_pit"):
+		return -1.0
+	if not terrain_grid.dig_pit(at.x, at.z, 2):
+		return terrain_grid.surface_y_at(at.x, at.z)
+	rebuild_substrate_mesh()
+	return terrain_grid.surface_y_at(at.x, at.z)
 
 
 func column_surface_y(x: float, z: float) -> float:
@@ -8599,6 +8620,47 @@ func _merge_school_shadow(points: Array, bed_y: float) -> Array:
 	return rest
 
 
+func _is_bed_dweller(n: Node) -> bool:
+	if not (n is Fish):
+		return true
+	var sp: String = String(n.get("species")).to_lower()
+	if sp.contains("cory") or sp.contains("loach") or sp.contains("kuhli") \
+			or sp == "mudsifter" or sp.contains("pleco") or sp.contains("oto") \
+			or sp.contains("hillstream") or sp.contains("shrimp") or sp.contains("snail") \
+			or sp.contains("crab"):
+		return true
+	var pattern: String = String(n.get("swim_pattern"))
+	return pattern == "bottom" or pattern == "forage"
+
+
+func _stamp_sand_tracks(contact_buf: Array) -> void:
+	var next: Array[Vector4] = []
+	for t in _sand_tracks:
+		var life: float = t.w - 0.02
+		if life > 0.04:
+			next.append(Vector4(t.x, t.y, t.z, life))
+	for entry in contact_buf:
+		if not (entry is Array) or (entry as Array).is_empty():
+			continue
+		var n: Node = (entry as Array)[0]
+		if n == null or not is_instance_valid(n) or not (n is Node3D):
+			continue
+		if not _is_bed_dweller(n):
+			continue
+		var body: Node3D = n as Node3D
+		var xz := Vector2(body.global_position.x, body.global_position.z)
+		var last: Vector2 = body.get_meta("_track_xz", Vector2(9999.0, 9999.0))
+		if xz.distance_to(last) < 0.22:
+			continue
+		body.set_meta("_track_xz", xz)
+		var rad: float = float(body.get_meta("_contact_shadow_r", 0.16))
+		next.append(Vector4(xz.x, xz.y, rad, 1.0))
+	while next.size() > 8:
+		next.pop_front()
+	_sand_tracks = next
+	VoxelMat.update_sand_tracks(_sand_tracks)
+
+
 func _update_fish_lighting_contributors() -> void:
 	if sim == null:
 		return
@@ -8736,6 +8798,7 @@ func _update_fish_lighting_contributors() -> void:
 		blob_packed = _merge_school_shadow(blob_packed, bed_y)
 		VoxelMat.update_substrate_blob_shadows(blob_packed, sunset_k)
 		_publish_occluder_field(blob_packed)
+		_stamp_sand_tracks(contact_buf)
 
 
 func _update_canopy_density_input() -> void:

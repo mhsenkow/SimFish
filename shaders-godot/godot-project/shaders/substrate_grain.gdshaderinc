@@ -66,3 +66,19 @@ vec3 sg_gravel(vec2 q, vec3 gap_col, vec3 tone_a, vec3 tone_b, vec3 tone_c, floa
 	tone *= 0.88 + 0.24 * fract(pick * 7.3);
 	return mix(gap_col, tone * shade, inside);
 }
+
+// Cosmetic sand ribbon through a soil bed. strength 0 leaves the colour alone.
+vec3 sg_sand_path(vec3 col, vec3 world_pos, float strength) {
+	if (strength < 0.01) {
+		return col;
+	}
+	float path_z = sin(world_pos.x * 0.42) * 0.7;
+	float dist = abs(world_pos.z - path_z);
+	float path = 1.0 - smoothstep(0.40, 0.72, dist);
+	float bank = smoothstep(0.46, 0.60, dist) * (1.0 - smoothstep(0.72, 1.05, dist));
+	vec3 sand = vec3(0.74, 0.66, 0.48);
+	col = mix(col, sand, path * strength * 0.84);
+	float stone = step(0.62, sg_hash(floor(world_pos.xz * 7.0)));
+	col = mix(col, vec3(0.42, 0.41, 0.38), bank * stone * strength);
+	return col;
+}

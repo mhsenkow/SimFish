@@ -5673,6 +5673,13 @@ func _lay_eggs(a: Fish, b: Fish) -> void:
 		"ram", "krib", "convict", "firemouth", "angelfish", "discus", "oscar",
 		"severum", "flowerhorn", "frontosa", "apisto",
 	]
+	if neat_clutch:
+		lay_at = Vector3(mid.x, substrate_top_y + 0.12, mid.z)
+		var pit_host: Node = get_parent()
+		if pit_host != null and pit_host.has_method("carve_cichlid_pit"):
+			var pit_top: float = float(pit_host.call("carve_cichlid_pit", lay_at))
+			if pit_top > 0.05:
+				lay_at.y = pit_top + 0.06
 	var scatter: bool = lay_species.contains("tetra") or lay_species.contains("rasbora") \
 		or lay_species == "danio"
 	for i in n:

@@ -88,6 +88,9 @@ uniform float palette_value : hint_range(0.7, 1.3) = 1.0;
 uniform sampler2D canopy_density_tex : filter_linear, repeat_disable;
 uniform vec4 canopy_bounds = vec4(-7.5, -3.5, 15.0, 7.0);
 uniform float canopy_shade : hint_range(0.0, 1.0) = 0.0;
+uniform float path_strength : hint_range(0.0, 1.0) = 0.0;
+// Fading tracks of bottom dwellers on fine sand. xy = world xz, z = radius, w = life.
+uniform vec4 sand_tracks[8];
 uniform vec4 floater_holes[8];
 uniform int floater_hole_count = 0;
 #include "res://shaders/substrate_grain.gdshaderinc"
@@ -323,6 +326,21 @@ void fragment() {
     // Hardscape contact AO darkens the substrate within registered
     // footprints on the top face only — matches substrate_opaque.
     if (n.y > 0.7) {
+        base_color = sg_sand_path(base_color, world_pos, path_strength);
+        if (material_id == 3 || material_id == 7) {
+            float groove = 0.0;
+            for (int i = 0; i < 8; i++) {
+                vec4 tr = sand_tracks[i];
+                if (tr.w < 0.02) {
+                    continue;
+                }
+                float td = length(world_pos.xz - tr.xy);
+                float half_w = max(tr.z, 0.08);
+                float line = 1.0 - smoothstep(half_w * 0.12, half_w * 0.55, td);
+                groove = max(groove, line * tr.w);
+            }
+            base_color *= mix(1.0, 0.76, groove * 0.7);
+        }
         base_color *= compute_contact_ao(world_pos);
         float blob = compute_blob_shadow(world_pos);
         base_color *= blob;

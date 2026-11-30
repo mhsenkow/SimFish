@@ -36,6 +36,7 @@ uniform float wet_line_y = 99.0;
 uniform float glass_contact : hint_range(0.0, 1.0) = 0.7;
 uniform float gas_pocket : hint_range(0.0, 1.0) = 0.15;
 uniform float slope_hint : hint_range(0.0, 1.0) = 0.0;
+uniform float path_strength : hint_range(0.0, 1.0) = 0.0;
 
 // ---- Canopy shade (VISUAL_DIRECTIONS #4) ----
 // Plants shading the floor beneath them. canopy_density.gd already builds this
@@ -141,12 +142,15 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 	// albedo showed through as a block.
 	vec3 cap = mix(cap_color.rgb, base_col, 0.12);
 
-	// Age dulls and olives the cap.
+	// Age olives the cap and enriches the lower layer toward a warm dark brown.
 	cap = mix(cap, cap * vec3(0.78, 0.82, 0.68), bed_age * 0.55);
-	soil = mix(soil, soil * 0.72, bed_age * 0.25);
+	vec3 rich = vec3(0.18, 0.10, 0.05);
+	soil = mix(soil, mix(soil * 0.58, rich, 0.62), bed_age * smoothstep(0.22, 0.85, depth_frac));
 
-	// Anoxic darkening with depth (independent of lighting).
-	soil *= mix(1.0, 0.35, anoxic_darken * smoothstep(0.35, 1.0, depth_frac));
+	// Anoxic patches: dark grey pockets deep in a thick bed, not a flat shade.
+	float anoxic_n = sg_vnoise(world_pos.x * 0.55 + world_pos.z * 0.4) * 0.5 + 0.5;
+	float anoxic_patch = smoothstep(0.58, 0.84, anoxic_n);
+	soil *= mix(1.0, 0.36, anoxic_darken * anoxic_patch * smoothstep(0.48, 0.95, depth_frac));
 
 	vec3 col = mix(cap, soil, soil_w);
 	float slope_facing = clamp(dot(n, normalize(vec3(0.4, 0.82, 0.28))), 0.0, 1.0);
@@ -182,6 +186,8 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 		// Fine sand specks in the soil.
 		float spk = step(0.93, sg_hash(floor(q * 26.0)));
 		col = mix(col, cap_color.rgb * 0.7, spk * soil_w * 0.55);
+		float pebble = step(0.955, sg_hash(floor(q * 1.3 + 4.0)));
+		col = mix(col, grain_palette_sample(sg_hash(floor(q * 1.3))), pebble * grain_population * 0.9);
 		// Wet-dark contact where grains press the glass.
 		col *= mix(1.0, 0.62, glass_contact * 0.85 * (1.0 - soil_w));
 	}
@@ -192,38 +198,45 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 	if (side && root_density > 0.01 && soil_w > 0.25) {
 		float rx = q.x * 6.0 + sin(q.y * 4.3 + floor(q.x * 6.0) * 1.7) * 0.22;
 		float lane = floor(rx);
-		float present = step(sg_hash(vec2(lane, 3.3)), root_density * 0.32);
-		float thin = 1.0 - smoothstep(0.035, 0.075, abs(fract(rx) - 0.5));
-		// Each root runs a while and stops: segments along its length.
-		float run = step(0.15, sg_vnoise(q.y * 2.6 + lane * 3.1));
-		vec3 root_col = vec3(0.70, 0.62, 0.46);
-		col = mix(col, root_col, present * thin * run * soil_w * 0.65);
+		float present = step(sg_hash(vec2(lane, 3.3)), root_density * 0.62);
+		float thin = 1.0 - smoothstep(0.02, 0.055, abs(fract(rx) - 0.5));
+		float run = step(0.08, sg_vnoise(q.y * 1.8 + lane * 3.1));
+		vec3 root_col = vec3(0.86, 0.80, 0.66);
+		col = mix(col, root_col, present * thin * run * soil_w * 0.82);
 	}
 
 	// MTS tunnels — pale voids in soil.
 	if (side && tunnel_strength > 0.01 && soil_w > 0.4) {
-		float tcell = hash31(floor(world_pos * 3.2));
-		float tunnel = smoothstep(0.82, 0.95, tcell)
-			* smoothstep(0.15, 0.0, abs(fract(world_pos.y * 2.4 + tcell) - 0.5));
-		col = mix(col, col * 1.35 + vec3(0.08, 0.06, 0.04), tunnel * tunnel_strength * 0.7);
+		float lane_z = floor(world_pos.z * 1.6);
+		float along = fract(world_pos.x * 0.85 + lane_z * 0.31);
+		float tube = 1.0 - smoothstep(0.0, 0.07, abs(fract(world_pos.y * 2.8 + lane_z * 0.2) - 0.5));
+		float run = step(0.42, hash31(floor(vec3(world_pos.x * 0.35, world_pos.y, lane_z))));
+		float tunnel = tube * run * step(0.18, along) * step(along, 0.82);
+		col = mix(col, col * 1.55 + vec3(0.10, 0.08, 0.05), tunnel * tunnel_strength * 0.8);
 	}
 
-	// Detritus in grain interstices (dark fines).
+	// Detritus in grain interstices, plus a thin dark line along the bed top.
 	if (detritus_amount > 0.01) {
 		float det = step(0.91, hash21(floor(world_pos.xz * 8.0 + world_pos.y * 3.0)));
 		col = mix(col, col * 0.45, det * detritus_amount * (1.0 - soil_w * 0.3));
+		if (side) {
+			float det_line = 1.0 - smoothstep(0.0, 0.045, depth_frac);
+			col = mix(col, col * vec3(0.28, 0.24, 0.18), det_line * detritus_amount);
+		}
 	}
 
-	// Gas pockets — rare bright lenses in established soil.
+	// Gas pockets — small pale bubbles trapped against the glass.
 	if (side && gas_pocket > 0.01 && soil_w > 0.55) {
-		float gp = step(0.985 - gas_pocket * 0.02, hash31(floor(world_pos * 2.1)));
-		col = mix(col, vec3(0.75, 0.78, 0.72), gp * gas_pocket * 0.85);
+		vec3 cell = floor(world_pos * 1.7);
+		float gp = step(0.972 - gas_pocket * 0.04, hash31(cell));
+		float round = 1.0 - smoothstep(0.08, 0.22, length(fract(world_pos * 1.7) - 0.5));
+		col = mix(col, vec3(0.84, 0.88, 0.80), gp * round * gas_pocket);
 	}
 
-	// Wet vs dry at waterline — cap above waterline is paler.
+	// Wet vs dry at a lowered waterline — cap above the line is paler.
 	if (world_pos.y > wet_line_y - 0.08) {
 		float dry = smoothstep(wet_line_y - 0.08, wet_line_y + 0.12, world_pos.y);
-		col = mix(col, col * 1.18 + vec3(0.06, 0.05, 0.03), dry * 0.55 * (1.0 - soil_w));
+		col = mix(col, col * 1.32 + vec3(0.10, 0.08, 0.04), dry * 0.85 * (1.0 - soil_w));
 	}
 
 	return col;
@@ -279,6 +292,7 @@ void fragment() {
 		col *= mix(1.0, 0.72, max(edge_x, edge_z) * 0.55);
 	}
 	if (n.y > 0.7) {
+		col = sg_sand_path(col, world_pos, path_strength);
 		col *= compute_contact_ao(world_pos);
 	}
 	if (abs(n.y) < 0.72) {

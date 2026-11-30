@@ -174,23 +174,23 @@ Add each as a new entry in `real_species_library.gd` using existing templates an
 - [x] **1513 [P2 S] Layer boundary.** `boundary_wave` and `mix_band` between cap and soil look hand-poured.
 - [x] **1514 [P2 S] Glass contact.** `glass_contact` darkens the substrate where it presses on the front pane.
 - [x] **1515 [P2 S] Grain size by distance.** `grain_variation` is lower at distance so far substrate is calm.
-- [ ] **1516 [P2 S] Path and bank.** A cosmetic sand path through soil with a clean edge of small stones.
-- [ ] **1517 [P3 S] Footprint.** Bottom dwellers leave faint tracks in fine sand that fade.
-- [ ] **1518 [P3 S] Pits.** Cichlid pits have a raised rim.
-- [ ] **1519 [P3 S] Sculpt preview.** `terrain_smooth_brush` and `terrain_raise_brush` show a soft ghost of the result.
-- [ ] **1520 [P3 S] Relief presets.** `_apply_scenario_terrain_relief`: valley, hill, terrace and island presets.
+- [x] **1516 [P2 S] Path and bank.** A cosmetic sand path through soil with a clean edge of small stones.
+- [x] **1517 [P3 S] Footprint.** Bottom dwellers leave faint tracks in fine sand that fade.
+- [x] **1518 [P3 S] Pits.** Cichlid pits have a raised rim.
+- [x] **1519 [P3 S] Sculpt preview.** `terrain_smooth_brush` and `terrain_raise_brush` show a soft ghost of the result.
+- [x] **1520 [P3 S] Relief presets.** `_apply_scenario_terrain_relief`: valley, hill, terrace and island presets.
 
 ### 16.3 Substrate life
 
-- [ ] **1521 [P1 S] Roots at the glass.** `root_density` shows pale roots threading the bed profile.
-- [ ] **1522 [P2 S] Tunnels.** `tunnel_strength` shows snail and worm tunnels at the glass.
-- [ ] **1523 [P2 S] Bed age.** `bed_age` darkens and enriches the lower layer over weeks.
-- [ ] **1524 [P2 S] Detritus layer.** `detritus_amount` shows as a thin dark line at the surface in old tanks.
-- [ ] **1525 [P2 S] Anoxic patch.** `anoxic_darken` shows dark grey patches deep in thick beds.
-- [ ] **1526 [P2 S] Gas pockets.** `gas_pocket` shows small pale bubbles trapped at the glass.
-- [ ] **1527 [P3 S] Wet line.** `wet_line_y` for lowered water levels.
-- [ ] **1528 [P3 S] Cap fraction.** `cap_fraction` exposes a slider in the aquascape workbench.
-- [ ] **1529 [P3 S] Grain population.** `grain_population` adds occasional larger pebbles.
+- [x] **1521 [P1 S] Roots at the glass.** `root_density` shows pale roots threading the bed profile.
+- [x] **1522 [P2 S] Tunnels.** `tunnel_strength` shows snail and worm tunnels at the glass.
+- [x] **1523 [P2 S] Bed age.** `bed_age` darkens and enriches the lower layer over weeks.
+- [x] **1524 [P2 S] Detritus layer.** `detritus_amount` shows as a thin dark line at the surface in old tanks.
+- [x] **1525 [P2 S] Anoxic patch.** `anoxic_darken` shows dark grey patches deep in thick beds.
+- [x] **1526 [P2 S] Gas pockets.** `gas_pocket` shows small pale bubbles trapped at the glass.
+- [x] **1527 [P3 S] Wet line.** `wet_line_y` for lowered water levels.
+- [x] **1528 [P3 S] Cap fraction.** `cap_fraction` exposes a slider in the aquascape workbench.
+- [x] **1529 [P3 S] Grain population.** `grain_population` adds occasional larger pebbles.
 - [ ] **1530 [P3 S] Bed profile capture.** A front-glass close capture of the bed profile.
 
 ### 16.4 Stone

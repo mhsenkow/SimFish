@@ -315,9 +315,23 @@ func update_preview(mouse_pos: Vector2) -> void:
 	if _preview.material_override is StandardMaterial3D:
 		var pm: StandardMaterial3D = _preview.material_override as StandardMaterial3D
 		var c: Color = _preview_color_for_tool()
-		pm.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-		pm.albedo_color = Color(c.r, c.g, c.b, 1.0)
-		pm.emission = c.lightened(0.2)
+		if tool == "smooth" or tool == "raise":
+			var span: float = float(brush_radius * 2 + 1)
+			_preview.scale = Vector3(span, 0.22, span)
+			pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			var ghost := Color(0.86, 0.78, 0.58, 0.34) if tool == "smooth" \
+				else Color(c.r, c.g, c.b, 0.32)
+			pm.albedo_color = ghost
+			pm.emission = Color(ghost.r, ghost.g, ghost.b)
+			pm.emission_energy_multiplier = 0.35
+			var top_y: float = column_top_y(hit.x, hit.z)
+			hit.y = top_y + TerrainVoxelGrid.CELL_SIZE * (0.65 if tool == "raise" else -0.2)
+		else:
+			_preview.scale = Vector3.ONE
+			pm.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+			pm.albedo_color = Color(c.r, c.g, c.b, 1.0)
+			pm.emission = c.lightened(0.2)
+			pm.emission_energy_multiplier = 0.85
 	_preview.global_position = hit
 
 
@@ -1355,6 +1369,29 @@ func _build_terrain_tab(parent: VBoxContainer) -> void:
 	opts.add_child(_make_toggle_button("depth", "Depth", func(on):
 		show_depth_zones = on
 		_sync_composition_guide(), func(): return show_depth_zones))
+	parent.add_child(PanelTheme.make_section("Bed"))
+	var cap_row := HBoxContainer.new()
+	cap_row.add_theme_constant_override("separation", 6)
+	parent.add_child(cap_row)
+	var cap_label := Label.new()
+	cap_label.text = "Cap"
+	PanelTheme.as_mono(cap_label, PanelTheme.SIZE_CAPTION)
+	cap_row.add_child(cap_label)
+	var cap_slider := HSlider.new()
+	cap_slider.min_value = 0.08
+	cap_slider.max_value = 0.92
+	cap_slider.step = 0.02
+	cap_slider.value = 0.42
+	if _world != null and _world.get("_active_substrate_profile") is Dictionary:
+		var prof: Dictionary = _world.get("_active_substrate_profile")
+		cap_slider.value = clampf(float(prof.get("cap_fraction", 0.42)), 0.08, 0.92)
+	cap_slider.custom_minimum_size = Vector2(140, 0)
+	cap_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cap_slider.tooltip_text = "How thick the pale cap is over the soil"
+	cap_slider.value_changed.connect(func(v: float) -> void:
+		if _world != null and _world.has_method("set_substrate_cap_fraction"):
+			_world.set_substrate_cap_fraction(v))
+	cap_row.add_child(cap_slider)
 
 
 func _build_build_tab(parent: VBoxContainer) -> void:

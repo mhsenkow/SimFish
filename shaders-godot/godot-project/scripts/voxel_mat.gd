@@ -904,6 +904,26 @@ static func update_substrate_ripple(phase: float, strength: float, dir: Vector2)
 # pattern near the current source. xyz = world position, w = max-radius
 # gain (0 disables the system). Called from world.gd at hardscape build
 # or whenever the intake position changes.
+static func update_substrate_path(strength: float) -> void:
+	var k: float = clampf(strength, 0.0, 1.0)
+	for cache in [_sub_caustic_mat_cache, _sub_opaque_mat_cache]:
+		for mat in cache.values():
+			if is_instance_valid(mat):
+				mat.set_shader_parameter("path_strength", k)
+
+
+static func update_sand_tracks(tracks: Array) -> void:
+	var packed: Array[Vector4] = []
+	for i in 8:
+		if i < tracks.size() and tracks[i] is Vector4:
+			packed.append(tracks[i] as Vector4)
+		else:
+			packed.append(Vector4.ZERO)
+	for mat in _sub_caustic_mat_cache.values():
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("sand_tracks", packed)
+
+
 static func update_substrate_flow_origin(origin: Vector3, gain: float) -> void:
 	var v: Vector4 = Vector4(origin.x, origin.y, origin.z, gain)
 	for mat in _sub_caustic_mat_cache.values():

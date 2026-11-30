@@ -414,6 +414,100 @@ func place_brush(x: float, z: float, radius_cells: int, mat: int,
 	return undos
 
 
+# Cichlid pit: drop the centre and stack a one-cell rim around it.
+func dig_pit(x: float, z: float, radius_cells: int) -> bool:
+	var center: Vector3i = world_to_cell(Vector3(x, y_max * 0.5, z))
+	var r: int = clampi(radius_cells, 1, 4)
+	var changed: bool = false
+	for dx in range(-(r + 1), r + 2):
+		for dz in range(-(r + 1), r + 2):
+			var d2: int = dx * dx + dz * dz
+			if d2 > (r + 1) * (r + 1) or d2 <= r * r:
+				continue
+			var cx: int = center.x + dx
+			var cz: int = center.z + dz
+			if not _in_bounds(cx, 0, cz):
+				continue
+			var top_y: int = _column_top_y(cx, cz)
+			if top_y < 0 or top_y + 1 >= rows:
+				continue
+			if get_material(cx, top_y + 1, cz) != CellMaterial.EMPTY:
+				continue
+			var mat: int = get_material(cx, top_y, cz)
+			_set_cell(cx, top_y + 1, cz, mat, get_nutrient(cx, top_y, cz))
+			_sculpt_touched_columns["%d,%d" % [cx, cz]] = true
+			changed = true
+	for dx in range(-r, r + 1):
+		for dz in range(-r, r + 1):
+			if dx * dx + dz * dz > r * r:
+				continue
+			var cx: int = center.x + dx
+			var cz: int = center.z + dz
+			if not _in_bounds(cx, 0, cz):
+				continue
+			var top_y: int = _column_top_y(cx, cz)
+			if top_y < 0:
+				continue
+			clear_cell(cx, top_y, cz)
+			changed = true
+	return changed
+
+
+func apply_relief_preset(mode: String, x: float, z: float, radius_cells: int,
+		mat: int, voxel_ok: Callable) -> void:
+	var r: int = clampi(radius_cells, 1, 6)
+	match mode:
+		"hill":
+			place_brush(x, z, r, mat, voxel_ok)
+			place_brush(x, z, maxi(1, r - 2), mat, voxel_ok)
+		"valley":
+			dig_pit(x, z, r)
+		"terrace":
+			var span: float = float(r) * CELL_SIZE * 2.4
+			for step in 3:
+				_stack_disc(x, z - span + float(step) * span, maxi(1, r - step), step + 1, mat)
+		"island":
+			_stack_disc(x, z, r, 2, mat)
+			for i in 8:
+				var ang: float = float(i) / 8.0 * TAU
+				var px: float = x + cos(ang) * float(r + 2) * CELL_SIZE
+				var pz: float = z + sin(ang) * float(r + 2) * CELL_SIZE
+				dig_brush(px, pz, 1)
+		"dig":
+			dig_brush(x, z, r)
+		_:
+			place_brush(x, z, r, mat, voxel_ok)
+
+
+func _column_top_y(cx: int, cz: int) -> int:
+	for cy in range(rows - 1, -1, -1):
+		if get_material(cx, cy, cz) != CellMaterial.EMPTY:
+			return cy
+	return -1
+
+
+func _stack_disc(x: float, z: float, radius_cells: int, layers: int, mat: int) -> void:
+	var center: Vector3i = world_to_cell(Vector3(x, y_max * 0.5, z))
+	var r: int = maxi(1, radius_cells)
+	var n_layers: int = clampi(layers, 1, 4)
+	for dx in range(-r, r + 1):
+		for dz in range(-r, r + 1):
+			if dx * dx + dz * dz > r * r:
+				continue
+			var cx: int = center.x + dx
+			var cz: int = center.z + dz
+			if not _in_bounds(cx, 0, cz):
+				continue
+			var top_y: int = _column_top_y(cx, cz)
+			var use_mat: int = mat if mat > CellMaterial.EMPTY else CellMaterial.AQUASOIL
+			for layer in n_layers:
+				var ny: int = top_y + 1 + layer
+				if ny < 0 or ny >= rows:
+					continue
+				_set_cell(cx, ny, cz, use_mat, float(BASELINE_BY_MATERIAL.get(use_mat, 0.2)))
+			_sculpt_touched_columns["%d,%d" % [cx, cz]] = true
+
+
 func dig_brush(x: float, z: float, radius_cells: int) -> Array:
 	var center: Vector3i = world_to_cell(Vector3(x, y_max * 0.5, z))
 	var undos: Array = []
