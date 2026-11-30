@@ -127,9 +127,11 @@ func _initialize() -> void:
 	PanelTheme.layout_toast_stack(dock_layer, 40.0, PanelTheme.EDGE_MARGIN + 320.0)
 	t.check(dock_layer.offset_left > docked_x,
 		"a left-docked panel pushes the toast stack clear of itself")
-	t.check(Toast.SLIDE_IN_X < 0.0,
-		"toasts slide in from off the LEFT edge now they dock there")
-	t.check(Toast.SLIDE_OUT_X < 0.0, "and leave the same way")
+	t.check(is_equal_approx(Toast.RISE_PX, 8.0), "toasts rise 8 px")
+	var toast_src: String = FileAccess.get_file_as_string("res://scripts/toast.gd")
+	var dismiss_at: int = toast_src.find("func dismiss()")
+	var dismiss_body: String = toast_src.substr(dismiss_at, 400)
+	t.check(not dismiss_body.contains("position:x"), "a toast fades out in place")
 	dock_layer.queue_free()
 
 	# --- Critical messages linger ---

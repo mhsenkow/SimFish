@@ -11857,6 +11857,9 @@ func _push_notification(kind: String, severity: String, title: String, body: Str
 	if calm_cfg != null and bool(calm_cfg.get("calm_mode")) \
 			and severity != "important" and severity != "critical":
 		show_toast = false
+	if show_toast and _cinema_active \
+			and severity != "important" and severity != "critical":
+		show_toast = false
 	if show_toast and not CommsInbox.allows_toast(kind, severity, quiet):
 		show_toast = false
 	if show_toast:

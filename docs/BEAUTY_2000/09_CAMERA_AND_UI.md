@@ -162,7 +162,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1715 [P2 S] Letter spacing.** Section headers in small caps with slight tracking.
 - [ ] **1716 [P2 S] Italic for voices.** Fish thoughts and guardian lines in `FONT_SERIF_ITALIC`.
 - [ ] **1717 [P2 S] Font scale.** `ui_font_scale` 0.85–1.5 keeps layouts intact (`fit_panel_content`).
-- [ ] **1718 [P3 S] Numerals and units.** A thin space between number and unit; consistent unit style.
+- [x] **1718 [P3 S] Numerals and units.** A thin space between number and unit; consistent unit style.
 - [x] **1719 [P3 S] Truncation.** Long names ellipsize with a tooltip.
 - [ ] **1720 [P3 S] Pseudolocale.** Check every panel under `qps` for overflow.
 
@@ -208,13 +208,13 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 ### 18.6 Toasts and notices
 
 - [ ] **1751 [P1 S] Toast style.** `make_toast_style`: small, rounded, frosted, one line, icon left.
-- [ ] **1752 [P2 S] Toast motion.** Slide up 8 px and fade in; fade out in place.
+- [x] **1752 [P2 S] Toast motion.** Slide up 8 px and fade in; fade out in place.
 - [ ] **1753 [P2 S] Stack.** `toast_stack.gd`: at most three visible; older ones compress.
 - [ ] **1754 [P2 S] Kinds.** Info, good news, care needed: three accent colours from tokens.
 - [ ] **1755 [P2 S] Story toasts.** Births, deaths and firsts use serif italic and linger longer.
 - [ ] **1756 [P2 S] Guardian toast.** `_present_guardian_toast` has its own soft glow and portrait mark.
 - [ ] **1757 [P3 S] Click-through.** Clicking a toast focuses the camera on its subject.
-- [ ] **1758 [P3 S] Quiet hours.** Fewer toasts in cinema mode.
+- [x] **1758 [P3 S] Quiet hours.** Fewer toasts in cinema mode.
 - [ ] **1759 [P3 S] Notifications panel.** `notifications_panel` groups by day with small thumbnails.
 - [ ] **1760 [P3 S] Smoke.** `smoke_toast.gd` still passes.
 

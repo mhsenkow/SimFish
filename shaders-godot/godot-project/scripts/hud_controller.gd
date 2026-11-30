@@ -97,17 +97,20 @@ static func water_detail_lines(stats: Dictionary) -> PackedStringArray:
 		if not day.is_empty():
 			lines.append("%s · reef" % day)
 		lines.append("Warmth: %d%%" % int(round(float(stats.get("effective_warmth", 0.55)) * 100.0)))
-		lines.append("O₂: %d%%" % int(round(float(stats.get("dissolved_o2", 0.0)) * 100.0)))
+		lines.append("O₂: %s" % PanelTheme.with_unit(
+			str(int(round(float(stats.get("dissolved_o2", 0.0)) * 100.0))), "%"))
 		lines.append("Alk proxy: %.1f" % float(stats.get("alkalinity_proxy", 8.0)))
 		lines.append("Nutrients: %.2f" % float(stats.get("reef_nutrients", 0.0)))
 		return lines
 	if not day.is_empty():
 		lines.append("%s · %s" % [day, String(stats.get("cycle_label", "—"))])
-	lines.append("O₂: %d%%" % int(round(float(stats.get("dissolved_o2", 0.0)) * 100.0)))
-	lines.append("NH₃: %.2f (toxic %.2f)" % [
-		float(stats.get("ammonia", 0.0)), float(stats.get("toxic_nh3", 0.0))])
-	lines.append("NO₂: %.2f" % float(stats.get("nitrite", 0.0)))
-	lines.append("NO₃: %.2f" % float(stats.get("nitrate", 0.0)))
+	lines.append("O₂: %s" % PanelTheme.with_unit(
+		str(int(round(float(stats.get("dissolved_o2", 0.0)) * 100.0))), "%"))
+	lines.append("NH₃: %s (toxic %s)" % [
+		PanelTheme.with_unit("%.2f" % float(stats.get("ammonia", 0.0)), "ppm"),
+		PanelTheme.with_unit("%.2f" % float(stats.get("toxic_nh3", 0.0)), "ppm")])
+	lines.append("NO₂: %s" % PanelTheme.with_unit("%.2f" % float(stats.get("nitrite", 0.0)), "ppm"))
+	lines.append("NO₃: %s" % PanelTheme.with_unit("%.2f" % float(stats.get("nitrate", 0.0)), "ppm"))
 	# pH / CO₂ "breathing curve" (#22) + hardness (#7/#9) + iron (#58).
 	lines.append("pH: %.1f · CO₂: %d%%" % [
 		float(stats.get("ph", 7.2)),

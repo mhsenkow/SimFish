@@ -51,10 +51,9 @@ const CHARS_PER_SECOND: float = 12.0
 
 const ENTER_S: float = 0.28
 const EXIT_S: float = 0.5
-# Toasts dock bottom-LEFT (the right edge belongs to the rail + its panels), so
-# they slide in from off the left edge and leave the same way.
-const SLIDE_IN_X: float = -PanelTheme.TOAST_STACK_W
-const SLIDE_OUT_X: float = -28.0
+# Rise a few pixels and fade in. Leaving fades in place so the stack does not
+# jump sideways under a message you were still reading.
+const RISE_PX: float = 8.0
 
 var level: int = Level.INFO
 var dwell: float = DWELL_MIN
@@ -66,6 +65,7 @@ var _action: Callable = Callable()
 # Kept so callers can stream text into a live toast (the guardian recap does)
 # without walking the node tree by assumed child index.
 var _body_label: Label = null
+var _placed: bool = false
 
 
 # Build a toast. `cfg` keys, all optional except body:
@@ -194,15 +194,7 @@ func _ready() -> void:
 	custom_minimum_size.x = PanelTheme.TOAST_STACK_W - 8.0
 	size.x = custom_minimum_size.x
 	_hug_content()
-	var tw := create_tween()
-	tw.set_parallel(true)
-	position.x = SLIDE_IN_X
-	tw.tween_property(self, "modulate:a", 1.0, ENTER_S) \
-		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "scale", Vector2.ONE, ENTER_S) \
-		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "position:x", 0.0, ENTER_S + 0.04) \
-		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	modulate.a = 0.0
 
 
 func _process(delta: float) -> void:
@@ -230,6 +222,28 @@ func _on_action() -> void:
 	dismiss()
 
 
+func place(target_y: float) -> void:
+	if _dismissing:
+		return
+	if AccessibilityRuntime.reduced_motion_enabled():
+		position.y = target_y
+		modulate.a = 1.0
+		_placed = true
+		return
+	if not _placed:
+		_placed = true
+		position.y = target_y + RISE_PX
+		modulate.a = 0.0
+		var tw := create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(self, "modulate:a", 1.0, ENTER_S) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(self, "position:y", target_y, ENTER_S) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		return
+	position.y = target_y
+
+
 func dismiss() -> void:
 	if _dismissing:
 		return
@@ -238,8 +252,6 @@ func dismiss() -> void:
 	var tw := create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(self, "modulate:a", 0.0, EXIT_S) \
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	tw.tween_property(self, "position:x", SLIDE_OUT_X, EXIT_S) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tw.set_parallel(false)
 	tw.tween_callback(func() -> void:

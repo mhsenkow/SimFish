@@ -373,8 +373,8 @@ static func chemistry_row(key: String, value: float, _stats: Dictionary) -> Dict
 			var pct: int = int(round(value * 100.0))
 			var tint: int = 0 if pct >= 50 else (1 if pct >= 30 else 2)
 			return {
-				"text": "O₂: %d%% — %s (safe ≥ 50%%)" % [
-					pct,
+				"text": "O₂: %s — %s (safe ≥ 50%%)" % [
+					PanelTheme.with_unit(str(pct), "%"),
 					"good" if tint == 0 else ("low" if tint == 1 else "critical"),
 				],
 				"tint": tint,
@@ -382,8 +382,8 @@ static func chemistry_row(key: String, value: float, _stats: Dictionary) -> Dict
 		"nh3":
 			var tint2: int = 0 if value < 0.15 else (1 if value < 0.28 else 2)
 			return {
-				"text": "NH₃: %.2f ppm — %s" % [
-					value,
+				"text": "NH₃: %s — %s" % [
+					PanelTheme.with_unit("%.2f" % value, "ppm"),
 					"trace" if tint2 == 0 else ("elevated, mildly toxic" if tint2 == 1 else "toxic — cycle or plants needed"),
 				],
 				"tint": tint2,
@@ -391,8 +391,8 @@ static func chemistry_row(key: String, value: float, _stats: Dictionary) -> Dict
 		"no2":
 			var tint3: int = 0 if value < 0.12 else (1 if value < 0.22 else 2)
 			return {
-				"text": "NO₂: %.2f ppm — %s" % [
-					value,
+				"text": "NO₂: %s — %s" % [
+					PanelTheme.with_unit("%.2f" % value, "ppm"),
 					"safe" if tint3 == 0 else ("spiking — bacteria catching up" if tint3 == 1 else "dangerous"),
 				],
 				"tint": tint3,
@@ -400,8 +400,8 @@ static func chemistry_row(key: String, value: float, _stats: Dictionary) -> Dict
 		"no3":
 			var tint4: int = 0 if value < 25.0 else (1 if value < 50.0 else 2)
 			return {
-				"text": "NO₃: %.2f ppm — %s (plants use this)" % [
-					value,
+				"text": "NO₃: %s — %s (plants use this)" % [
+					PanelTheme.with_unit("%.2f" % value, "ppm"),
 					"fine" if tint4 == 0 else ("high" if tint4 == 1 else "very high"),
 				],
 				"tint": tint4,
@@ -410,8 +410,8 @@ static func chemistry_row(key: String, value: float, _stats: Dictionary) -> Dict
 			var pct_s: int = int(round(clampf(value, 0.0, 1.0) * 100.0))
 			var tint5: int = 0 if pct_s >= 70 else (1 if pct_s >= 45 else 2)
 			return {
-				"text": "Stability: %d%% — %s (rises as the tank matures)" % [
-					pct_s,
+				"text": "Stability: %s — %s (rises as the tank matures)" % [
+					PanelTheme.with_unit(str(pct_s), "%"),
 					"serene" if tint5 == 0 else ("finding balance" if tint5 == 1 else "unsettled"),
 				],
 				"tint": tint5,

@@ -54,7 +54,7 @@ static func relayout(layer: Control) -> int:
 		y -= h
 		# Only animate the shuffle for toasts already settled, so a new one
 		# still plays its own entrance.
-		t.position.y = y
+		t.place(y)
 		y -= GAP
 	return live.size()
 
@@ -88,8 +88,6 @@ static func present(layer: Control, cfg: Dictionary) -> Toast:
 	layer.add_child(t)
 	t.dismissed.connect(func(_x): relayout(layer))
 	trim(layer)
-	# Height is only known after a layout pass, so settle first.
-	t.call_deferred("set", "position", Vector2(Toast.SLIDE_IN_X, 0.0))
 	# The layer is a plain Control, not a Container - it has no queue_sort.
 	# _deferred_relayout is what actually places the toast, two frames on.
 	_deferred_relayout(layer)

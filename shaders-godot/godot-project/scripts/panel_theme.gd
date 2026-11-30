@@ -163,6 +163,13 @@ static func paint_fg(node: Control, role: String) -> void:
 	node.add_theme_color_override("font_color", fg_for(role))
 
 
+const THIN_SPACE: String = " "
+
+
+static func with_unit(amount: String, unit: String) -> String:
+	return "%s%s%s" % [amount, THIN_SPACE, unit]
+
+
 static func ellipsize(label: Label, full: String) -> void:
 	label.text = full
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
