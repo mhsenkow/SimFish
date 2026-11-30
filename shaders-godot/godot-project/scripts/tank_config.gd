@@ -770,6 +770,7 @@ var music_visual_beat: bool = true
 var stir_with_drag: bool = true
 var stir_easy: bool = false
 var calm_mode: bool = false
+var high_contrast: bool = false
 var memorial_stones: String = ""
 var album_first: String = ""
 var moments_camera: bool = true
@@ -3612,6 +3613,7 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("camera", "stir_with_drag", stir_with_drag)
 	cfg.set_value("camera", "stir_easy", stir_easy)
 	cfg.set_value("accessibility", "calm_mode", calm_mode)
+	cfg.set_value("accessibility", "high_contrast", high_contrast)
 	cfg.set_value("moments", "memorial_stones", memorial_stones)
 	cfg.set_value("moments", "album_first", album_first)
 	cfg.set_value("camera", "moments_camera", moments_camera)
@@ -4038,6 +4040,7 @@ func load_from_disk() -> void:
 	stir_with_drag = bool(cfg.get_value("camera", "stir_with_drag", stir_with_drag))
 	stir_easy = bool(cfg.get_value("camera", "stir_easy", stir_easy))
 	calm_mode = bool(cfg.get_value("accessibility", "calm_mode", calm_mode))
+	high_contrast = bool(cfg.get_value("accessibility", "high_contrast", high_contrast))
 	memorial_stones = String(cfg.get_value("moments", "memorial_stones", memorial_stones))
 	album_first = String(cfg.get_value("moments", "album_first", album_first))
 	moments_camera = bool(cfg.get_value("camera", "moments_camera", moments_camera))
@@ -4518,6 +4521,7 @@ func reset_to_defaults() -> void:
 	stir_with_drag = true
 	stir_easy = false
 	calm_mode = false
+	high_contrast = false
 	memorial_stones = ""
 	album_first = ""
 	moments_camera = true

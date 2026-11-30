@@ -710,6 +710,20 @@ reads neighbours' drawn roll rather than their `_bank`.
   `MotionLod`, `MotionEvents`, `MotionMetrics` and others in `scripts/motion_*.gd`.
   The fish pose moves onto the composer with the spine (Phase 2).
 
+## UI tokens
+
+`PanelTheme` is the one source for panel colour, type, and shadow. Pixel and lantern stay on the dark glass tokens. Every other look uses paper and ink. High contrast (`TankConfig.high_contrast`) overrides both with black panels and white type.
+
+| Token | Role |
+|---|---|
+| `BG`, `TITLE_FG`, `LABEL_FG`, `VALUE_FG`, `SECTION_FG`, `DIM_FG` | Default glass panel and its type |
+| `PAPER_BG`, `PAPER_INK`, `PAPER_SECTION` | Painted looks |
+| `HC_BG`, `HC_FG`, `HC_SECTION` | High contrast |
+| `ELEVATION_HUD`, `ELEVATION_PANEL`, `ELEVATION_MODAL` | Shadow size |
+| `SPACE_1` … `SPACE_6` | 4, 8, 12, 16, 24, 32 |
+
+Reading text on each of those backgrounds stays at a contrast of at least 4.5.
+
 ## Looks
 
 A look is a canvas shader on `PostDisplay`, chosen by `TankConfig.render_look` through `RenderLook`. Pixel uses `palette_quantize.gdshader` and nearest upscale. Other looks use linear filtering and, for watercolor, a finish shader on `Display` plus two side viewports: `FlowScreen` (the current as a 2D map) and `PigmentField` (a ping-pong buffer advected by that map). Neither viewport draws `World` a second time. Shift+L cycles looks. `VISUAL_CAPTURE_LOOK` selects one for `dev/visual_capture.gd`. `LOOK_FLOW_CPU=1` builds the flow map on the CPU.

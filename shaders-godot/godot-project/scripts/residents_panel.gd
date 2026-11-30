@@ -548,9 +548,7 @@ func _make_card(c: Node) -> Control:
 	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	col.add_theme_constant_override("separation", 0)
 	var name_lbl := Label.new()
-	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_lbl.text = _card_name(c)
-	name_lbl.clip_text = true
+	PanelTheme.ellipsize(name_lbl, _card_name(c))
 	PanelTheme.as_sans(name_lbl, PanelTheme.SIZE_BODY, true)
 	name_lbl.add_theme_color_override("font_color", PanelTheme.LABEL_FG)
 	col.add_child(name_lbl)

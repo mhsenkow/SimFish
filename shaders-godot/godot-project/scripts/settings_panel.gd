@@ -54,6 +54,7 @@ var _auto_feed_check: CheckBox
 # Performance / mobile battery controls (Advanced tab).
 var _battery_saver_check: CheckBox
 var _reduced_motion_check: CheckBox
+var _high_contrast_check: CheckBox
 var _quiet_magic_check: CheckBox
 var _particle_slider: HSlider
 var _crystal_glass_check: CheckBox
@@ -671,6 +672,15 @@ func _build_ui() -> void:
 		TankConfig.request_save_to_disk())
 	vbox_adv.add_child(stir_easy)
 	vbox_adv.add_child(_reduced_motion_check)
+	_high_contrast_check = CheckBox.new()
+	_high_contrast_check.text = tr("High contrast")
+	_high_contrast_check.tooltip_text = tr("Black panels and white type.")
+	_high_contrast_check.button_pressed = bool(TankConfig.high_contrast)
+	_high_contrast_check.toggled.connect(func(v: bool) -> void:
+		TankConfig.high_contrast = v
+		PanelTheme.apply_contrast(v, get_tree().root)
+		TankConfig.request_save_to_disk())
+	vbox_adv.add_child(_high_contrast_check)
 	var idle_tour := CheckBox.new()
 	idle_tour.name = "IdleCinemaTour"
 	idle_tour.text = tr("Idle cinema tour")
@@ -1465,6 +1475,8 @@ func _pull_from_config() -> void:
 		_battery_saver_check.button_pressed = bool(TankConfig.battery_saver)
 	if _reduced_motion_check != null:
 		_reduced_motion_check.button_pressed = bool(TankConfig.reduced_motion)
+	if _high_contrast_check != null:
+		_high_contrast_check.set_pressed_no_signal(bool(TankConfig.high_contrast))
 	if _quiet_magic_check != null:
 		_quiet_magic_check.button_pressed = bool(TankConfig.quiet_magic)
 	if _particle_slider != null:

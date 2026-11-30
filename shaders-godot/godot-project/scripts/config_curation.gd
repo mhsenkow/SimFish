@@ -123,6 +123,7 @@ const MANIFEST: Dictionary = {
 	"stir_with_drag": [TIER_COMMON, "camera"],
 	"stir_easy": [TIER_COMMON, "camera"],
 	"calm_mode": [TIER_COMMON, "accessibility"],
+	"high_contrast": [TIER_COMMON, "accessibility"],
 	"memorial_stones": [TIER_STATE, "misc"],
 	"album_first": [TIER_STATE, "misc"],
 	"moments_camera": [TIER_COMMON, "camera"],

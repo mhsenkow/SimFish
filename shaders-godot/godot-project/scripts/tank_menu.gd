@@ -429,9 +429,7 @@ func _make_card(entry: Dictionary) -> Control:
 
 	var name_lbl := Label.new()
 	var tank_name: String = String(entry.get("name", "Tank %d" % slot))
-	name_lbl.text = tank_name
-	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_lbl.tooltip_text = tank_name
+	PanelTheme.ellipsize(name_lbl, tank_name)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	PanelTheme.as_serif(name_lbl, PanelTheme.SIZE_ITEM, true)
 	name_lbl.add_theme_color_override("font_color", PanelTheme.TITLE_FG)

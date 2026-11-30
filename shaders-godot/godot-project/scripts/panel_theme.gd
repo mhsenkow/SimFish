@@ -46,6 +46,11 @@ const PAPER_INK: Color = Color(0.16, 0.12, 0.09, 1.0)
 const PAPER_SECTION: Color = Color(0.38, 0.28, 0.16, 0.92)
 const PAPER_DIM: Color = Color(0.42, 0.34, 0.24, 0.88)
 const PAPER_BORDER: Color = Color(0.45, 0.36, 0.24, 0.55)
+const HC_BG: Color = Color(0.0, 0.0, 0.0, 0.94)
+const HC_FG: Color = Color(1.0, 1.0, 1.0, 1.0)
+const HC_SECTION: Color = Color(1.0, 0.92, 0.45, 1.0)
+const HC_DIM: Color = Color(0.92, 0.92, 0.92, 1.0)
+const HC_BORDER: Color = Color(1.0, 1.0, 1.0, 0.85)
 
 # Biotope-synced overrides (#91) — fall back to const tokens when unset.
 static var _cohesion_bg: Color = BG
@@ -82,6 +87,7 @@ static func cohesion_border() -> Color:
 
 
 static var _look_id: String = "pixel"
+static var _high_contrast: bool = false
 static var _section_tracked: FontVariation
 
 
@@ -97,19 +103,40 @@ static func look_is_paper() -> bool:
 	return _look_id != "pixel" and _look_id != "lantern"
 
 
+static func apply_contrast(on: bool, root: Node = null) -> void:
+	var changed: bool = on != _high_contrast
+	_high_contrast = on
+	if changed and root != null:
+		_restyle_look(root)
+
+
+static func high_contrast() -> bool:
+	return _high_contrast
+
+
 static func token_bg() -> Color:
+	if _high_contrast:
+		return HC_BG
 	if look_is_paper():
 		return PAPER_BG
 	return _cohesion_bg if _cohesion_active else BG
 
 
 static func token_border() -> Color:
+	if _high_contrast:
+		return HC_BORDER
 	if look_is_paper():
 		return PAPER_BORDER
 	return _cohesion_border if _cohesion_active else BORDER
 
 
 static func fg_for(role: String) -> Color:
+	if _high_contrast:
+		if role == "section":
+			return HC_SECTION
+		if role == "dim":
+			return HC_DIM
+		return HC_FG
 	if look_is_paper():
 		if role == "section":
 			return PAPER_SECTION
@@ -134,6 +161,14 @@ static func fg_for(role: String) -> Color:
 static func paint_fg(node: Control, role: String) -> void:
 	node.set_meta(&"fg_role", role)
 	node.add_theme_color_override("font_color", fg_for(role))
+
+
+static func ellipsize(label: Label, full: String) -> void:
+	label.text = full
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.clip_text = true
+	label.tooltip_text = full
+	label.mouse_filter = Control.MOUSE_FILTER_STOP
 
 
 static func apply_elevation(style: StyleBoxFlat, level: int) -> void:

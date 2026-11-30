@@ -2471,6 +2471,7 @@ func _apply_render_config() -> void:
 	# potato/full choice this block has always made.
 	var look_id: String = _RenderLook.resolve_id(String(cfg.get("render_look")))
 	PanelTheme.apply_look(look_id, self)
+	PanelTheme.apply_contrast(bool(cfg.get("high_contrast")), self)
 	_ensure_look_signal(cfg)
 	var sm := _quantize_material()
 	if sm != null:

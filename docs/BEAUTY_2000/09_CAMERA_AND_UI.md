@@ -149,9 +149,9 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1705 [P2 S] Biotope cohesion.** `sync_biotope_cohesion` / `glass_panel_tint`: panels pick up a faint tint from the tank's palette.
 - [x] **1706 [P2 S] Look cohesion.** Under painterly looks, panels use a paper-toned `BG` and ink-toned text through a `PanelTheme.apply_look(id)` hook.
 - [x] **1707 [P2 S] Night theme.** After dusk, UI dims 15% and warms, following `palette_night_blend`.
-- [ ] **1708 [P3 S] High contrast.** A high-contrast token set selected by the accessibility setting.
-- [ ] **1709 [P3 S] Token smoke.** A smoke asserts contrast ratio ≥ 4.5 between text and background tokens.
-- [ ] **1710 [P3 S] Token doc.** A table of tokens in `docs/ARCHITECTURE.md`.
+- [x] **1708 [P3 S] High contrast.** A high-contrast token set selected by the accessibility setting.
+- [x] **1709 [P3 S] Token smoke.** A smoke asserts contrast ratio ≥ 4.5 between text and background tokens.
+- [x] **1710 [P3 S] Token doc.** A table of tokens in `docs/ARCHITECTURE.md`.
 
 ### 18.2 Type
 
@@ -163,7 +163,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1716 [P2 S] Italic for voices.** Fish thoughts and guardian lines in `FONT_SERIF_ITALIC`.
 - [ ] **1717 [P2 S] Font scale.** `ui_font_scale` 0.85–1.5 keeps layouts intact (`fit_panel_content`).
 - [ ] **1718 [P3 S] Numerals and units.** A thin space between number and unit; consistent unit style.
-- [ ] **1719 [P3 S] Truncation.** Long names ellipsize with a tooltip.
+- [x] **1719 [P3 S] Truncation.** Long names ellipsize with a tooltip.
 - [ ] **1720 [P3 S] Pseudolocale.** Check every panel under `qps` for overflow.
 
 ### 18.3 Panels
