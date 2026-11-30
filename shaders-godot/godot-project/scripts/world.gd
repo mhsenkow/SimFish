@@ -584,6 +584,13 @@ var _room_haze_base: Color = Color(0.20, 0.18, 0.17)
 var _room_clock_hour_pivot: Node3D = null
 var _room_clock_min_pivot: Node3D = null
 var _room_record_disc: MeshInstance3D = null
+var _room_mug_steam: GPUParticles3D = null
+var _room_lamp_light: OmniLight3D = null
+var _room_lamp_glow: MeshInstance3D = null
+var _room_lamp_on: bool = true
+var _room_plant_sway: Node3D = null
+var _food_tin_lid: MeshInstance3D = null
+var _food_tin_open: float = 0.0
 var _room_record_speed: float = 0.0
 var _room_lava_lamp_blobs: Array[MeshInstance3D] = []
 var _room_lava_lamp_light: OmniLight3D = null
@@ -865,6 +872,15 @@ func _process(dt: float) -> void:
 		var clk: Dictionary = WorldAtmosphere.clock_hand_rotations(_cfg_node, sim)
 		_room_clock_hour_pivot.rotation.z = clk["hour_z"]
 		_room_clock_min_pivot.rotation.z = clk["min_z"]
+	if _ambient_due and _room_mug_steam != null and sim != null:
+		var morning: float = fposmod(float(sim.day_phase), 1.0)
+		_room_mug_steam.emitting = morning > 0.05 and morning < 0.28
+	if _ambient_due and _room_plant_sway != null and _cfg_node != null \
+			and String(_cfg_node.environment_preset).contains("window"):
+		_room_plant_sway.rotation.z = sin(_room_time_passed * 0.7) * 0.05
+	if _ambient_due and _food_tin_lid != null:
+		_food_tin_open = maxf(0.0, _food_tin_open - adt)
+		_food_tin_lid.rotation.x = lerpf(0.0, -1.15, clampf(_food_tin_open, 0.0, 1.0))
 
 	# 4. Update spinning vinyl record disc (synced to music state)
 	if _ambient_due and _room_record_disc != null:
@@ -7548,8 +7564,23 @@ func _sync_tank_glow_globals(fixture_color: Color, fixture_energy: float,
 		LightingRig.tank_box(TANK_HALF_W, TANK_HALF_D, 0.0, WATER_HEIGHT))
 	RenderingServer.global_shader_parameter_set("iaq_tank_light",
 		LightingRig.tank_light(glow, hold, darkness))
+	var glow_color: Color = fixture_color
+	if _cfg_node != null:
+		var preset_id: String = String(_cfg_node.get("water_preset"))
+		var water_presets: Dictionary = TankConfig.WATER_PRESETS
+		if water_presets.has(preset_id):
+			var swatch: Variant = (water_presets[preset_id] as Dictionary).get("swatch", glow_color)
+			if swatch is Color:
+				glow_color = fixture_color.lerp(swatch, 0.55)
+	var noon_wash: float = 1.0
+	if sim != null and _cfg_node != null \
+			and String(_cfg_node.environment_preset) == "sunny_window":
+		var phase: float = fposmod(float(sim.day_phase), 1.0)
+		if phase > 0.35 and phase < 0.65:
+			noon_wash = 0.18
+	var flicker: float = 0.94 + 0.06 * sin(_room_time_passed * 3.1)
 	RenderingServer.global_shader_parameter_set("iaq_tank_glow",
-		LightingRig.tank_glow(fixture_color, fixture_energy, glow, hold))
+		LightingRig.tank_glow(glow_color, fixture_energy * noon_wash * flicker, glow, hold))
 
 
 func _shaped_cone(spot: SpotLight3D, energy: float) -> Vector4:
@@ -9832,6 +9863,7 @@ func _apply_water_clarity() -> void:
 
 func note_surface_feeding() -> void:
 	_food_film = minf(0.55, _food_film + 0.22)
+	_food_tin_open = 1.0
 
 
 func spawn_food_crumbs(at: Vector3) -> void:
@@ -11485,6 +11517,9 @@ func _build_room_environment() -> void:
 	# Cozy Steaming Coffee/Tea Mug
 	if preset.get("include_mug", false):
 		_build_room_mug(room, Vector3(desk_half_w - 3.4, desk_y, -desk_half_d + 1.8), accent_color)
+	_build_food_tin(room, Vector3(desk_half_w - 1.6, desk_y, desk_half_d * 0.35))
+	_build_desk_tools(room, Vector3(-desk_half_w + 0.4, desk_y, desk_half_d * 0.2))
+	_build_seasonal_prop(room, Vector3(desk_half_w - 2.2, desk_y + 0.2, desk_half_d * 0.45))
 
 	# Vintage Alarm Clock (Functioning)
 	if preset.get("include_clock", false):
@@ -11768,6 +11803,7 @@ func _build_room_mug(parent: Node3D, base_pos: Vector3, ceramic_color: Color) ->
 	bm.material = VoxelMat.make(Color8(230, 230, 230))
 	steam.draw_pass_1 = bm
 	parent.add_child(steam)
+	_room_mug_steam = steam
 
 
 func _build_room_clock(parent: Node3D, base_pos: Vector3, clock_color: Color) -> void:
@@ -12009,6 +12045,80 @@ func _build_room_lamp(parent: Node3D, base_pos: Vector3,
 	lamp_light.shadow_enabled = false
 	lamp_light.position = base_pos + Vector3(0, 2.55, 0)
 	parent.add_child(lamp_light)
+	_room_lamp_light = lamp_light
+	_room_lamp_glow = glow
+	var pick := Area3D.new()
+	pick.name = "RoomLampClick"
+	pick.input_ray_pickable = true
+	var pick_shape := CollisionShape3D.new()
+	var pick_box := BoxShape3D.new()
+	pick_box.size = Vector3(1.1, 0.7, 1.1)
+	pick_shape.shape = pick_box
+	pick_shape.position = base_pos + Vector3(0, 2.5, 0)
+	pick.add_child(pick_shape)
+	pick.input_event.connect(func(_cam: Node, event: InputEvent, _pos: Vector3, _normal: Vector3, _idx: int):
+		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
+				and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			_toggle_room_lamp())
+	parent.add_child(pick)
+
+
+func _toggle_room_lamp() -> void:
+	_room_lamp_on = not _room_lamp_on
+	if _room_lamp_light != null:
+		_room_lamp_light.light_energy = 0.25 if _room_lamp_on else 0.0
+	if _room_lamp_glow != null:
+		_room_lamp_glow.visible = _room_lamp_on
+
+
+func _build_food_tin(parent: Node3D, at: Vector3) -> void:
+	var tin := MeshInstance3D.new()
+	tin.name = "FoodTin"
+	tin.mesh = VoxelMat.get_box(Vector3(0.28, 0.22, 0.28))
+	tin.material_override = VoxelMat.make(Color8(70, 110, 78))
+	tin.position = at + Vector3(0.0, 0.11, 0.0)
+	parent.add_child(tin)
+	var lid := MeshInstance3D.new()
+	lid.name = "FoodTinLid"
+	lid.mesh = VoxelMat.get_box(Vector3(0.3, 0.04, 0.3))
+	lid.material_override = VoxelMat.make(Color8(210, 196, 120))
+	lid.position = at + Vector3(0.0, 0.24, 0.0)
+	parent.add_child(lid)
+	_food_tin_lid = lid
+
+
+func _build_desk_tools(parent: Node3D, at: Vector3) -> void:
+	var net := MeshInstance3D.new()
+	net.name = "AquariumNet"
+	net.mesh = VoxelMat.get_box(Vector3(0.04, 0.7, 0.22))
+	net.material_override = VoxelMat.make(Color8(180, 190, 196))
+	net.position = at + Vector3(0.0, 0.4, 0.0)
+	parent.add_child(net)
+	var scissors := MeshInstance3D.new()
+	scissors.name = "AquariumScissors"
+	scissors.mesh = VoxelMat.get_box(Vector3(0.05, 0.55, 0.08))
+	scissors.material_override = VoxelMat.make(Color8(150, 156, 162))
+	scissors.position = at + Vector3(0.16, 0.32, 0.0)
+	parent.add_child(scissors)
+
+
+func _build_seasonal_prop(parent: Node3D, at: Vector3) -> void:
+	var month: int = int(Time.get_datetime_dict_from_system().get("month", 1))
+	var prop := MeshInstance3D.new()
+	prop.name = "SeasonalProp"
+	var col := Color8(210, 120, 150)
+	prop.mesh = VoxelMat.get_box(Vector3(0.28, 0.28, 0.28))
+	if month == 10:
+		col = Color8(214, 112, 32)
+		prop.mesh = VoxelMat.get_box(Vector3(0.36, 0.32, 0.36))
+	elif month == 12:
+		col = Color8(170, 48, 52)
+		prop.mesh = VoxelMat.get_box(Vector3(0.32, 0.28, 0.32))
+	elif month >= 3 and month <= 5:
+		col = Color8(230, 170, 190)
+	prop.material_override = VoxelMat.make(col)
+	prop.position = at
+	parent.add_child(prop)
 
 
 func _build_room_books(parent: Node3D, base_pos: Vector3) -> void:
@@ -12034,6 +12144,14 @@ func _build_room_books(parent: Node3D, base_pos: Vector3) -> void:
 			y - base_pos.y + h * 0.5, randf_range(-0.06, 0.06))
 		b.rotation.y = randf_range(-0.06, 0.06)
 		parent.add_child(b)
+		if i == 0:
+			var title := Label3D.new()
+			title.text = "walstad loom"
+			title.font_size = 28
+			title.modulate = Color(0.93, 0.88, 0.76)
+			title.pixel_size = 0.002
+			title.position = Vector3(0.0, 0.0, d * 0.52)
+			b.add_child(title)
 		y += h
 
 
@@ -12051,6 +12169,10 @@ func _build_room_plant(parent: Node3D, base_pos: Vector3) -> void:
 	soil.material_override = VoxelMat.make(Color8(40, 30, 24))
 	soil.position = base_pos + Vector3(0, 0.62, 0)
 	parent.add_child(soil)
+	var fan := Node3D.new()
+	fan.name = "HousePlantSway"
+	parent.add_child(fan)
+	_room_plant_sway = fan
 	# Leaves — half a dozen short voxel clusters in a fan.
 	var leaf_mats := [
 		VoxelMat.make(Color8(64, 110, 60)),
@@ -12067,7 +12189,7 @@ func _build_room_plant(parent: Node3D, base_pos: Vector3) -> void:
 		leaf.material_override = leaf_mats[i % leaf_mats.size()]
 		leaf.position = base_pos + Vector3(lean_x, 0.65 + height * 0.5, lean_z)
 		leaf.rotation = Vector3(cos(ang) * 0.4, ang, sin(ang) * 0.4)
-		parent.add_child(leaf)
+		fan.add_child(leaf)
 
 
 func _spawn_mulm_layer() -> void:

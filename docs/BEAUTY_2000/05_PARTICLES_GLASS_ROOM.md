@@ -233,28 +233,28 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 
 ### 10.8 Props
 
-- [ ] **0971 [P2 S] Mug steam.** `_build_room_mug`: a thin steam wisp in the morning.
+- [x] **0971 [P2 S] Mug steam.** `_build_room_mug`: a thin steam wisp in the morning.
 - [ ] **0972 [P2 S] Clock.** `_build_room_clock` hands follow the tank clock (`clock_hand_rotations`).
 - [ ] **0973 [P2 S] Record player.** `_build_room_record_player` spins when music plays.
 - [ ] **0974 [P2 S] Lava lamp.** `_build_room_lava_lamp` blobs move slowly and tint the wall.
-- [ ] **0975 [P2 S] Lamp.** `_build_room_lamp` has a warm cone and can be toggled by clicking it.
-- [ ] **0976 [P2 S] Books.** `_build_room_books` spines use the palette's muted ramps; one has the game's name.
-- [ ] **0977 [P3 S] House plant.** `_build_room_plant` leaves sway slightly near an open window.
-- [ ] **0978 [P3 S] Fish food tin.** A small tin beside the tank that opens when feeding.
-- [ ] **0979 [P3 S] Net and scissors.** Aquascaping tools hung on the stand.
-- [ ] **0980 [P3 S] Seasonal prop.** One prop changes with the season (ties to ornaments `pumpkin`, `gift_box`, `blossom_tree`).
+- [x] **0975 [P2 S] Lamp.** `_build_room_lamp` has a warm cone and can be toggled by clicking it.
+- [x] **0976 [P2 S] Books.** `_build_room_books` spines use the palette's muted ramps; one has the game's name.
+- [x] **0977 [P3 S] House plant.** `_build_room_plant` leaves sway slightly near an open window.
+- [x] **0978 [P3 S] Fish food tin.** A small tin beside the tank that opens when feeding.
+- [x] **0979 [P3 S] Net and scissors.** Aquascaping tools hung on the stand.
+- [x] **0980 [P3 S] Seasonal prop.** One prop changes with the season (ties to ornaments `pumpkin`, `gift_box`, `blossom_tree`).
 
 ### 10.9 Tank and room share light
 
 - [ ] **0981 [P1 S] Tank glow on the wall.** `_sync_tank_glow_globals` (`iaq_tank_glow`) casts a soft coloured glow on the wall behind and the surface below.
-- [ ] **0982 [P2 S] Glow colour follows water.** The glow takes the water preset's colour.
+- [x] **0982 [P2 S] Glow colour follows water.** The glow takes the water preset's colour.
 - [ ] **0983 [P2 S] Ripple light on the ceiling.** A faint moving caustic above an open-top tank at night.
 - [ ] **0984 [P2 S] Room lamp reaches the tank.** `iaq_room_light` adds a warm side fill on the near pane.
 - [ ] **0985 [P2 S] Window light reaches the tank.** Morning sun from the window adds a directional warm tint from that side.
 - [ ] **0986 [P3 S] Room haze.** `room_haze_strength` gives the room slight depth haze.
 - [ ] **0987 [P3 S] Night contrast.** At night with the room dark, the tank is the only light.
-- [ ] **0988 [P3 S] Daylight washout.** At noon by a sunny window, the tank's glow on the wall is nearly invisible.
-- [ ] **0989 [P3 S] Glow flicker.** Tank glow flickers faintly with surface motion.
+- [x] **0988 [P3 S] Daylight washout.** At noon by a sunny window, the tank's glow on the wall is nearly invisible.
+- [x] **0989 [P3 S] Glow flicker.** Tank glow flickers faintly with surface motion.
 - [ ] **0990 [P3 S] Tick cost.** `tick_room_lights` stays under its current cost.
 
 ### 10.10 Backgrounds and QA
