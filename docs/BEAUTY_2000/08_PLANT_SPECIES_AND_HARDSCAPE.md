@@ -156,16 +156,16 @@ Add each as a new entry in `real_species_library.gd` using existing templates an
 
 ### 16.1 Substrate materials (`TerrainVoxelGrid.CellMaterial`)
 
-- [ ] **1501 [P1 S] `GRAVEL`.** `DISPLAY_RAMP`: four to five natural tones (tan, grey, rust, cream) mixed per voxel, no two adjacent the same.
-- [ ] **1502 [P1 S] `AQUASOIL`.** Dark brown-black granules with a slight warm highlight; rounded look.
-- [ ] **1503 [P1 S] `SAND`.** Fine pale tan with gentle value drift and occasional darker grains.
-- [ ] **1504 [P2 S] `ECO_SOIL`.** Black and dark-red mix.
-- [ ] **1505 [P2 S] `PEAT`.** Dark fibrous brown with flecks of leaf.
-- [ ] **1506 [P2 S] `LAVA_ROCK`.** Rust-red and black porous granules.
-- [ ] **1507 [P2 S] `WHITE_SAND`.** Near-white with a blue-grey shadow tone, never pure white.
-- [ ] **1508 [P2 S] `DARK_SOIL`.** Matte black-brown with rare pale specks.
-- [ ] **1509 [P2 S] `CLAY`.** Orange-red clay with smooth value.
-- [ ] **1510 [P2 S] `CRUSHED_CORAL`.** White, pink and grey fragments.
+- [x] **1501 [P1 S] `GRAVEL`.** `DISPLAY_RAMP`: four to five natural tones (tan, grey, rust, cream) mixed per voxel, no two adjacent the same.
+- [x] **1502 [P1 S] `AQUASOIL`.** Dark brown-black granules with a slight warm highlight; rounded look.
+- [x] **1503 [P1 S] `SAND`.** Fine pale tan with gentle value drift and occasional darker grains.
+- [x] **1504 [P2 S] `ECO_SOIL`.** Black and dark-red mix.
+- [x] **1505 [P2 S] `PEAT`.** Dark fibrous brown with flecks of leaf.
+- [x] **1506 [P2 S] `LAVA_ROCK`.** Rust-red and black porous granules.
+- [x] **1507 [P2 S] `WHITE_SAND`.** Near-white with a blue-grey shadow tone, never pure white.
+- [x] **1508 [P2 S] `DARK_SOIL`.** Matte black-brown with rare pale specks.
+- [x] **1509 [P2 S] `CLAY`.** Orange-red clay with smooth value.
+- [x] **1510 [P2 S] `CRUSHED_CORAL`.** White, pink and grey fragments.
 
 ### 16.2 Substrate surface
 

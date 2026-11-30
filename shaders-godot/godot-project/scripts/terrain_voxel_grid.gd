@@ -68,34 +68,43 @@ const LEAK_BY_MATERIAL: Dictionary = {
 # Each entry: [surface, mid, deep] — surface is what you see when sculpting.
 const DISPLAY_RAMP: Dictionary = {
 	CellMaterial.GRAVEL: [
-		Color8(165, 170, 185), Color8(130, 135, 150), Color8(95, 98, 112),
+		Color8(176, 154, 112), Color8(128, 132, 138), Color8(158, 92, 64),
+		Color8(214, 198, 164), Color8(96, 100, 108),
 	],
 	CellMaterial.AQUASOIL: [
-		Color8(165, 115, 65), Color8(120, 78, 42), Color8(75, 50, 28),
+		Color8(42, 28, 20), Color8(24, 16, 12), Color8(62, 40, 26),
+		Color8(86, 58, 34),
 	],
 	CellMaterial.SAND: [
-		Color8(252, 242, 215), Color8(235, 220, 185), Color8(210, 195, 160),
+		Color8(232, 210, 170), Color8(220, 196, 154), Color8(214, 188, 142),
+		Color8(168, 142, 104),
 	],
 	CellMaterial.ECO_SOIL: [
-		Color8(90, 72, 58), Color8(55, 42, 35), Color8(28, 22, 18),
+		Color8(18, 14, 12), Color8(72, 28, 24), Color8(28, 16, 14),
+		Color8(48, 18, 16),
 	],
 	CellMaterial.PEAT: [
-		Color8(62, 48, 36), Color8(38, 28, 20), Color8(22, 16, 12),
+		Color8(48, 32, 20), Color8(36, 24, 16), Color8(62, 48, 28),
+		Color8(70, 62, 32),
 	],
 	CellMaterial.LAVA_ROCK: [
-		Color8(55, 50, 52), Color8(38, 34, 36), Color8(22, 20, 22),
+		Color8(140, 52, 32), Color8(22, 18, 18), Color8(96, 36, 24),
+		Color8(16, 14, 14),
 	],
 	CellMaterial.WHITE_SAND: [
-		Color8(255, 252, 245), Color8(245, 238, 225), Color8(230, 222, 210),
+		Color8(236, 234, 228), Color8(196, 204, 210), Color8(220, 218, 212),
+		Color8(176, 184, 192),
 	],
 	CellMaterial.DARK_SOIL: [
-		Color8(48, 38, 30), Color8(32, 24, 18), Color8(18, 14, 10),
+		Color8(28, 22, 18), Color8(18, 14, 12), Color8(22, 18, 16),
+		Color8(168, 156, 140),
 	],
 	CellMaterial.CLAY: [
-		Color8(150, 95, 70), Color8(120, 72, 52), Color8(88, 52, 38),
+		Color8(176, 84, 48), Color8(168, 78, 44), Color8(184, 90, 52),
 	],
 	CellMaterial.CRUSHED_CORAL: [
-		Color8(245, 210, 195), Color8(220, 175, 160), Color8(190, 140, 128),
+		Color8(236, 230, 222), Color8(214, 160, 150), Color8(168, 168, 164),
+		Color8(228, 196, 186),
 	],
 }
 
@@ -534,17 +543,16 @@ func material_color(mat: int, cy: int, cx: int, cz: int) -> Color:
 	var depth_in_col: float = 0.0
 	if top.x >= 0 and top.y >= cy:
 		depth_in_col = float(top.y - cy) / maxf(1.0, float(top.y + 1))
-	var idx: float = clampf(depth_in_col * 2.0, 0.0, 1.0)
-	# Sculpted sand/gravel piles stay visibly pale — deep-column shading was
-	# making tall sand stacks read as brown soil after palette quantization.
 	if is_fallable(mat) and top.x >= 0 and cy >= maxi(0, top.y - 2):
-		idx = minf(idx, 0.2)
-	var c0: Color = ramp[0]
-	var c1: Color = ramp[mini(1, ramp.size() - 1)]
-	var c2: Color = ramp[mini(2, ramp.size() - 1)]
-	var color: Color = c0.lerp(c1, idx) if idx < 0.5 else c1.lerp(c2, (idx - 0.5) * 2.0)
+		depth_in_col = minf(depth_in_col, 0.08)
 	var cell_hash: int = absi(cx * 73856093 ^ cz * 19349663 ^ cy * 83492791)
-	var jitter: float = float(cell_hash % 13) / 13.0 * 0.06 - 0.03
+	var grain: int = cell_hash % ramp.size()
+	if mat == CellMaterial.DARK_SOIL and cell_hash % 17 != 0:
+		grain = mini(grain, 2)
+	var color: Color = ramp[grain]
+	color = color.darkened(depth_in_col * (0.04 if mat == CellMaterial.CLAY else 0.14))
+	var jitter_span: float = 0.012 if mat == CellMaterial.CLAY else 0.04
+	var jitter: float = float(cell_hash % 13) / 13.0 * jitter_span - jitter_span * 0.5
 	color = color.lightened(jitter)
 	return _blend_neighbor_material_color(cx, cy, cz, mat, color)
 
