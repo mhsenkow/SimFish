@@ -16,6 +16,7 @@ var _read_a: bool = true
 var _queue: Array[Dictionary] = []
 var _accum: float = 0.0
 var _neutral: ImageTexture
+var _tier: int = 0
 
 
 func _ready() -> void:
@@ -29,6 +30,23 @@ func _ready() -> void:
 	_mat_b = _material_of(_view_b)
 	_mat_a.set_shader_parameter("flow_tex", _neutral)
 	_mat_b.set_shader_parameter("flow_tex", _neutral)
+
+
+func apply_tier(tier: int) -> void:
+	_tier = tier
+	var sz := _buffer_size()
+	if _view_a != null and _view_a.size != sz:
+		_view_a.size = sz
+	if _view_b != null and _view_b.size != sz:
+		_view_b.size = sz
+
+
+func _buffer_size() -> Vector2i:
+	if _tier >= 2:
+		return Vector2i(4, 4)
+	if _tier >= 1:
+		return Vector2i(192, 108)
+	return Vector2i(WIDTH, HEIGHT)
 
 
 func texture() -> Texture2D:
@@ -74,6 +92,9 @@ func stamp_count() -> int:
 
 
 func step(flow_tex: Texture2D, dt: float) -> void:
+	if _tier >= 2:
+		_queue.clear()
+		return
 	_accum += maxf(dt, 0.0)
 	if _accum < 1.0 / 30.0:
 		return
@@ -117,7 +138,7 @@ func _push_stamps(mat: ShaderMaterial) -> void:
 func _make_view(view_name: String, shader: Shader) -> SubViewport:
 	var view := SubViewport.new()
 	view.name = view_name
-	view.size = Vector2i(WIDTH, HEIGHT)
+	view.size = _buffer_size()
 	view.transparent_bg = true
 	view.use_hdr_2d = true
 	view.render_target_update_mode = SubViewport.UPDATE_DISABLED

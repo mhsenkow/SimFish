@@ -2474,6 +2474,11 @@ func _ensure_pigment_field(look_id: String) -> void:
 		_pigment_field = _PigmentFieldScript.new()
 		_pigment_field.name = "PigmentField"
 		add_child(_pigment_field)
+	var pigment_tier := 0
+	var pigment_cfg := _cfg()
+	if pigment_cfg != null:
+		pigment_tier = int(pigment_cfg.get("shader_perf_tier"))
+	_pigment_field.call("apply_tier", pigment_tier)
 	if world != null and world.has_method("bind_pigment_field"):
 		world.bind_pigment_field(_pigment_field)
 	if _use_flow_cpu or _flow_view != null:
