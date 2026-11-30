@@ -7109,6 +7109,8 @@ func apply_aquascape_template(template_name: String) -> int:
 	if not recipes.has(template_name):
 		return 0
 	_apply_template_canvas(template_name)
+	if template_name == "jungle":
+		_jungle_overgrowth()
 	var species_dict: Dictionary = RealSpeciesLibrary.by_id()
 	var planted: int = 0
 	for entry in recipes[template_name]:
@@ -7131,6 +7133,20 @@ func apply_aquascape_template(template_name: String) -> int:
 			if spawn_library_entry(genome.duplicate(true), "plant"):
 				planted += 1
 	return planted
+
+
+func _jungle_overgrowth() -> void:
+	if _cfg_node != null:
+		var lamp: float = float(_cfg_node.get("tank_fixture_intensity"))
+		_cfg_node.set("tank_fixture_intensity", minf(lamp, 0.42))
+	var have: int = 0
+	var floaters := get_node_or_null("Floaters")
+	if floaters != null:
+		have = floaters.get_child_count()
+	for _i in maxi(0, 4 - have):
+		var spot := Vector3(randf_range(-TANK_HALF_W * 0.5, TANK_HALF_W * 0.5),
+			WATER_HEIGHT, randf_range(-TANK_HALF_D * 0.4, TANK_HALF_D * 0.4))
+		_add_floater_at(spot, {"morph": "duckweed"})
 
 
 func _apply_template_canvas(template_name: String) -> void:

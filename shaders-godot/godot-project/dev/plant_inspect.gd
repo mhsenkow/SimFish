@@ -21,6 +21,16 @@ var _shot: int = 0
 var _wait: int = 0
 
 
+func _enter_tree() -> void:
+	var cfg: Node = get_node_or_null("/root/TankConfig")
+	if cfg == null:
+		return
+	cfg.set("capture_mode", true)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("look="):
+			cfg.set("render_look", arg.substr(5))
+
+
 func _ready() -> void:
 	display.texture = sub_viewport.get_texture()
 	var cfg: Node = get_node_or_null("/root/TankConfig")

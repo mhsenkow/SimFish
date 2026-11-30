@@ -1496,7 +1496,7 @@ func _build_terrain_tab(parent: VBoxContainer) -> void:
 		if _world != null and _world.has_method("set_silhouette_view"):
 			_world.set_silhouette_view(on), func(): return silhouette_view))
 	var layouts := _add_palette_section(parent, "Layouts")
-	for layout_name in ["Triangle", "Concave", "Convex", "Island", "Nature"]:
+	for layout_name in ["Triangle", "Concave", "Convex", "Island", "Nature", "Jungle"]:
 		var layout_id: String = String(layout_name).to_lower()
 		layouts.add_child(_make_action_button(layout_name, _place_scape_template.bind(layout_id),
 			"Place hardscape marks for a %s layout" % layout_id))
@@ -2233,6 +2233,8 @@ func _place_scape_template(layout_id: String) -> void:
 			marks = [Vector2(hw * 0.18, 0.0)]
 		"nature":
 			marks = [Vector2(hw * 0.1, 0.0)]
+		"jungle":
+			marks = [Vector2(-hw * 0.22, hd * 0.12), Vector2(hw * 0.28, -hd * 0.08)]
 		_:
 			marks = [Vector2(-hw * 0.32, hd * 0.18), Vector2(hw * 0.38, -hd * 0.12), Vector2(0.05 * hw, -hd * 0.32)]
 	for mark in marks:
@@ -2240,6 +2242,8 @@ func _place_scape_template(layout_id: String) -> void:
 		_place_object_mesh(Vector3(mark.x, top_y, mark.y), "boulder", _object_mesh_params(), true)
 	if layout_id == "nature" and _world.has_method("apply_aquascape_template"):
 		_world.call("apply_aquascape_template", "nature")
+	if layout_id == "jungle" and _world.has_method("apply_aquascape_template"):
+		_world.call("apply_aquascape_template", "jungle")
 
 
 func apply_back_slope() -> void:

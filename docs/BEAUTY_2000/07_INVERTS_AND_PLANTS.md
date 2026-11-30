@@ -259,9 +259,9 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 
 ### 14.10 Tools
 
-- [ ] **1391 [P2 S] Isolated plant inspect.** `dev/plant_inspect.gd` sets `capture_mode` like `visual_capture.gd` so it stops touching real saves.
+- [x] **1391 [P2 S] Isolated plant inspect.** `dev/plant_inspect.gd` sets `capture_mode` like `visual_capture.gd` so it stops touching real saves.
 - [ ] **1392 [P2 S] Species lineup.** A harness that plants one of each `real_species_library.gd` `entries()` item in a row for a single capture.
-- [ ] **1393 [P2 S] Look support.** `look=` works in `plant_inspect`.
+- [x] **1393 [P2 S] Look support.** `look=` works in `plant_inspect`.
 - [ ] **1394 [P2 S] Health strip.** One species at five health levels in one capture.
 - [ ] **1395 [P2 S] Age strip.** One species at five ages.
 - [ ] **1396 [P3 S] Smoke.** Every leaf template and modifier builds.

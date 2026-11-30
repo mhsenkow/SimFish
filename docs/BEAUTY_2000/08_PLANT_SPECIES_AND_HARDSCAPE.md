@@ -128,7 +128,7 @@ Add each as a new entry in `real_species_library.gd` using existing templates an
 
 - [x] **1481 [P2 S] Dutch street.** A scenario preset planting stems in diagonal rows by colour.
 - [x] **1482 [P2 S] Nature style.** A preset with one hardscape focal point and three plant textures.
-- [ ] **1483 [P2 S] Jungle.** A preset with overgrowth, floaters and dim light.
+- [x] **1483 [P2 S] Jungle.** A preset with overgrowth, floaters and dim light.
 - [x] **1484 [P2 S] Colour pairing hints.** When placing a plant, the library marks species whose colour complements the neighbours.
 - [x] **1485 [P2 S] Texture contrast hints.** Same for leaf size contrast.
 - [x] **1486 [P3 S] Seasonal growth.** Slight colour drift through the year via `seasonal_palette_shift`.
