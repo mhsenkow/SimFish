@@ -86,16 +86,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 19.7 Stirring the water
 
-- [ ] **1861 [P1 M] Finger in the water.** Dragging the cursor through open water calls `TankFlowField.deposit_wake` along the path (projected to the mid-depth plane), so plants bend, motes swirl and pigment follows.
-- [ ] **1862 [P2 S] Strength by speed.** Faster drags push harder, capped.
-- [ ] **1863 [P2 S] Fish reaction.** Fish move aside calmly; no panic unless the drag is fast and close.
-- [ ] **1864 [P2 S] Surface trail.** A drag near the surface leaves a line of ripples.
-- [ ] **1865 [P2 S] Pigment trail.** Under watercolor, the drag stamps a faint clear path (negative density).
-- [ ] **1866 [P2 S] Sound.** A soft swish scaled by speed.
-- [ ] **1867 [P3 S] Touch.** One-finger drag in open water stirs; on glass edges it orbits.
-- [ ] **1868 [P3 S] Setting.** "Stir with drag" toggle, default on with a modifier key on desktop.
-- [ ] **1869 [P3 S] Limits.** No stirring during aquascape tools.
-- [ ] **1870 [P3 S] Smoke.** `deposit_wake` from UI input stays within solver limits.
+- [x] **1861 [P1 M] Finger in the water.** Dragging the cursor through open water calls `TankFlowField.deposit_wake` along the path (projected to the mid-depth plane), so plants bend, motes swirl and pigment follows.
+- [x] **1862 [P2 S] Strength by speed.** Faster drags push harder, capped.
+- [x] **1863 [P2 S] Fish reaction.** Fish move aside calmly; no panic unless the drag is fast and close.
+- [x] **1864 [P2 S] Surface trail.** A drag near the surface leaves a line of ripples.
+- [x] **1865 [P2 S] Pigment trail.** Under watercolor, the drag stamps a faint clear path (negative density).
+- [x] **1866 [P2 S] Sound.** A soft swish scaled by speed.
+- [x] **1867 [P3 S] Touch.** One-finger drag in open water stirs; on glass edges it orbits.
+- [x] **1868 [P3 S] Setting.** "Stir with drag" toggle, default on with a modifier key on desktop.
+- [x] **1869 [P3 S] Limits.** No stirring during aquascape tools.
+- [x] **1870 [P3 S] Smoke.** `deposit_wake` from UI input stays within solver limits.
 
 ### 19.8 Moments
 

@@ -2064,6 +2064,22 @@ func play_care_chime(action: String = "") -> void:
 	play_bell_pluck(freq, 0.02, 0.22, 0.0)
 
 
+func play_swish(speed: float, pos: Vector3 = Vector3.ZERO) -> void:
+	if _bubble_bursts.size() >= BUBBLE_MAX:
+		return
+	set_event_world_pos(pos)
+	var amp: float = clampf(speed * 0.0016, 0.001, 0.005)
+	_bubble_bursts.append({
+		"phase": 0.0,
+		"pitch_hz": lerpf(260.0, 140.0, clampf(speed / 2.4, 0.0, 1.0)),
+		"env": 1.0,
+		"life": 0.06,
+		"amp": amp,
+		"pan": _event_pan,
+		"whoosh": true,
+	})
+
+
 func play_wipe_squeak(pos: Vector3 = Vector3.ZERO) -> void:
 	set_event_world_pos(pos)
 	play_bell_pluck(1280.0, 0.008, 0.05, _event_pan)

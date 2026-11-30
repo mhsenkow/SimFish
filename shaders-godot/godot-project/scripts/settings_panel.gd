@@ -632,6 +632,14 @@ func _build_ui() -> void:
 		TankConfig.request_save_to_disk())
 	idle_tour.button_pressed = bool(TankConfig.idle_cinema_tour)
 	vbox_adv.add_child(idle_tour)
+	var stir_drag := CheckBox.new()
+	stir_drag.text = tr("Stir with drag")
+	stir_drag.tooltip_text = tr("Hold Ctrl and drag through open water to push the current. On a touch screen, one finger in open water stirs and the glass edge still orbits.")
+	stir_drag.toggled.connect(func(v: bool):
+		TankConfig.stir_with_drag = v
+		TankConfig.request_save_to_disk())
+	stir_drag.button_pressed = bool(TankConfig.stir_with_drag)
+	vbox_adv.add_child(stir_drag)
 	_quiet_magic_check = CheckBox.new()
 	_quiet_magic_check.text = tr("Quiet magic (glimmer, glitter, petals)")
 	_quiet_magic_check.tooltip_text = tr("Small sparks at golden hour, when a school turns, and when fry are born. Stays off if reduced motion is on.")

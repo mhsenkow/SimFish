@@ -27,6 +27,20 @@ const MAX_STEP_DT: float = 0.12
 # Impulse scale for deposit(): `strength` units of velocity change per call.
 # Calls arrive per motion substep, so this is a small number.
 const DEPOSIT_GAIN: float = 0.35
+const STIR_SPEED_CAP: float = 2.4
+const STIR_BODY: float = 0.35
+
+
+static func stir_velocity(delta: Vector3, dt: float) -> Vector3:
+	if dt <= 0.0001:
+		return Vector3.ZERO
+	var vel: Vector3 = delta / dt
+	var spd: float = vel.length()
+	if spd < 0.02:
+		return Vector3.ZERO
+	if spd > STIR_SPEED_CAP:
+		vel *= STIR_SPEED_CAP / spd
+	return vel
 
 var _wc: WaterCurrent = null
 var _threaded: bool = true

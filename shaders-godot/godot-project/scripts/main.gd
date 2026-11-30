@@ -1463,6 +1463,8 @@ var _drag_mode: String = ""
 var _last_mouse: Vector2 = Vector2.ZERO
 var _drag_start: Vector2 = Vector2.ZERO  # to distinguish click from drag
 var _drag_total: float = 0.0
+var _stir_last: Vector3 = Vector3.INF
+var _stir_ripple_cd: float = 0.0
 var _sprinkle_held: float = 0.0
 var _sprinkle_cd: float = 0.0
 var _sprinkling: bool = false
@@ -3075,6 +3077,7 @@ func _process_mouse_input(dt: float) -> void:
 			else:
 				_try_pick_plant_at(_last_mouse)
 		_sprinkle_held = 0.0
+		_stir_last = Vector3.INF
 		_orbiting = false
 		_aquascape.end_stroke()
 		_aquascape.end_drag()
@@ -3087,8 +3090,12 @@ func _process_mouse_input(dt: float) -> void:
 				and _drag_mode != "wood_drag" \
 				and _drag_mode != "gumball" \
 				and _drag_mode != "pond_conduct" \
-				and _drag_mode != "sprinkle":
+				and _drag_mode != "sprinkle" \
+				and _drag_mode != "stir":
 			_drag_mode = "pan" if pan_modifier else "orbit"
+		if _drag_mode == "orbit" and _stir_wants() and _drag_button == MOUSE_BUTTON_LEFT:
+			if _open_water_point(mouse_now) != INVALID_HIT:
+				_drag_mode = "stir"
 		if _drag_mode == "orbit" and _drag_button == MOUSE_BUTTON_LEFT \
 				and not _drag_committed and not _aquascape.is_active and not is_pond_mode():
 			_sprinkle_held += dt
@@ -3132,6 +3139,8 @@ func _process_mouse_input(dt: float) -> void:
 					_aquascape.drag_hardscape(mouse_now)
 				"gumball":
 					_aquascape.drag_gumball(mouse_now)
+				"stir":
+					_stir_step(mouse_now, dt)
 				"pond_conduct":
 					_pond_conduct_add(_project_to_surface(mouse_now))
 				_:
@@ -3412,6 +3421,86 @@ func _startle_fish_near_tap(mouse_pos: Vector2) -> void:
 			f._startle_heading = away
 			f._startle_remaining = lerpf(0.28, 0.58, prox)
 			f.stress = clampf(float(f.stress) + prox * 0.14, 0.0, 1.0)
+
+
+func _stir_wants() -> bool:
+	if _aquascape.is_active:
+		return false
+	var cfg := _cfg()
+	if cfg == null or not bool(cfg.get("stir_with_drag")):
+		return false
+	if _is_touch_active():
+		return true
+	return Input.is_key_pressed(KEY_CTRL)
+
+
+func _open_water_point(mouse_pos: Vector2) -> Vector3:
+	var hit: Vector3 = _project_to_surface(mouse_pos)
+	if hit == INVALID_HIT:
+		return INVALID_HIT
+	var hw: float = 4.0
+	var hd: float = 2.5
+	var cfg := _cfg()
+	if cfg != null:
+		hw = maxf(float(cfg.get("tank_half_w")), 0.5)
+		hd = maxf(float(cfg.get("tank_half_d")), 0.5)
+	if absf(hit.x) > hw * 0.82 or absf(hit.z) > hd * 0.82:
+		return INVALID_HIT
+	if world != null and world.get("WATER_HEIGHT") != null:
+		hit.y = float(world.WATER_HEIGHT) * 0.5
+	return hit
+
+
+func _stir_step(mouse_pos: Vector2, dt: float) -> void:
+	var at: Vector3 = _open_water_point(mouse_pos)
+	if at == INVALID_HIT:
+		_stir_last = Vector3.INF
+		return
+	var vel: Vector3 = Vector3.ZERO
+	if _stir_last != Vector3.INF:
+		vel = TankFlowField.stir_velocity(at - _stir_last, maxf(dt, 0.001))
+	_stir_last = at
+	if vel.length_squared() < 0.002:
+		return
+	if world != null and world.has_method("deposit_wake"):
+		world.deposit_wake(at, vel, TankFlowField.STIR_BODY)
+	_stir_ripple_cd = maxf(0.0, _stir_ripple_cd - dt)
+	if _stir_ripple_cd <= 0.0 and world != null and world.has_method("spawn_burst_ripple"):
+		_stir_ripple_cd = 0.08
+		var ripple: Vector3 = at
+		if world.get("WATER_HEIGHT") != null:
+			ripple.y = float(world.WATER_HEIGHT) - 0.02
+		world.spawn_burst_ripple(ripple, clampf(vel.length() / TankFlowField.STIR_SPEED_CAP, 0.2, 0.85))
+	var look_cfg := _cfg()
+	if look_cfg != null and String(look_cfg.get("render_look")) == "watercolor" \
+			and world != null and world.has_method("stamp_pigment"):
+		world.stamp_pigment(at, 0.32, Color(0.86, 0.91, 0.95), -0.08)
+	var swish := get_node_or_null("AmbientAudio")
+	if swish != null and swish.has_method("play_swish"):
+		swish.play_swish(vel.length(), at)
+	_stir_fish(at, vel)
+
+
+func _stir_fish(at: Vector3, vel: Vector3) -> void:
+	if _sim == null:
+		return
+	var fast: bool = vel.length() > 1.7
+	for f in _sim.fish:
+		if not is_instance_valid(f) or f.get("_dying") == true:
+			continue
+		var away: Vector3 = f.position - at
+		away.y = 0.0
+		var dist: float = away.length()
+		if dist > 2.2 or dist < 0.04:
+			continue
+		var push: Vector3 = away / dist
+		if fast and dist < 0.85:
+			f.burst_remaining = maxf(float(f.burst_remaining), 0.32)
+			f.heading_offset = push * 0.85
+			f._startle_heading = push
+			f._startle_remaining = 0.22
+		else:
+			f.heading_offset = push * 0.22
 
 
 func _sprinkle_crumb(mouse_pos: Vector2) -> void:
@@ -8695,10 +8784,14 @@ func _handle_screen_drag(ev: InputEventScreenDrag) -> void:
 					_pan_target(ev.relative * (TOUCH_PAN_SENSITIVITY / PAN_MOUSE_SENSITIVITY))
 					_pond_conduct_add(_project_to_surface(ev.position))
 				else:
-					yaw -= ev.relative.x * TOUCH_ORBIT_SENSITIVITY
-					pitch -= ev.relative.y * TOUCH_ORBIT_SENSITIVITY
-					pitch = clampf(pitch, MIN_PITCH, MAX_PITCH)
-					_apply_camera()
+					var stir_at: Vector3 = _open_water_point(ev.position) if _stir_wants() else INVALID_HIT
+					if stir_at != INVALID_HIT:
+						_stir_step(ev.position, maxf(ev.relative.length() / 900.0, 1.0 / 60.0))
+					else:
+						yaw -= ev.relative.x * TOUCH_ORBIT_SENSITIVITY
+						pitch -= ev.relative.y * TOUCH_ORBIT_SENSITIVITY
+						pitch = clampf(pitch, MIN_PITCH, MAX_PITCH)
+						_apply_camera()
 		
 		_touch_prev[ev.index] = ev.position
 	

@@ -735,6 +735,7 @@ var music_events_enabled: bool = true
 var music_environment_enabled: bool = true
 var room_tone_enabled: bool = true
 var music_visual_beat: bool = true
+var stir_with_drag: bool = true
 var music_event_volume: float = 0.58
 var music_reactivity: float = 0.65
 # 0 = subtle groove, 1 = full choreographed show.
@@ -3563,6 +3564,7 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("music", "environment_enabled", music_environment_enabled)
 	cfg.set_value("music", "room_tone", room_tone_enabled)
 	cfg.set_value("music", "visual_beat", music_visual_beat)
+	cfg.set_value("camera", "stir_with_drag", stir_with_drag)
 	cfg.set_value("music", "event_volume", music_event_volume)
 	cfg.set_value("music", "reactivity", music_reactivity)
 	cfg.set_value("music", "showiness", music_showiness)
@@ -3949,6 +3951,7 @@ func load_from_disk() -> void:
 	music_environment_enabled = cfg.get_value("music", "environment_enabled", music_environment_enabled)
 	room_tone_enabled = bool(cfg.get_value("music", "room_tone", room_tone_enabled))
 	music_visual_beat = bool(cfg.get_value("music", "visual_beat", music_visual_beat))
+	stir_with_drag = bool(cfg.get_value("camera", "stir_with_drag", stir_with_drag))
 	music_event_volume = cfg.get_value("music", "event_volume", music_event_volume)
 	music_reactivity = cfg.get_value("music", "reactivity", music_reactivity)
 	music_showiness = cfg.get_value("music", "showiness", music_showiness)
@@ -4389,6 +4392,7 @@ func reset_to_defaults() -> void:
 	music_environment_enabled = true
 	room_tone_enabled = true
 	music_visual_beat = true
+	stir_with_drag = true
 	music_event_volume = 0.58
 	music_reactivity = 0.65
 	music_showiness = 0.18
