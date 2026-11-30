@@ -144,16 +144,23 @@ static func caustic_beat_pulse() -> float:
 	var bass: float = 0.0
 	var energy: float = 0.0
 	var ml: MainLoop = Engine.get_main_loop()
+	var beat_root: Node = null
 	if ml is SceneTree:
 		var st: SceneTree = ml as SceneTree
-		if st.root != null:
-			var mc: Node = st.root.get_node_or_null("MusicContext")
+		beat_root = st.root
+		if beat_root != null:
+			var mc: Node = beat_root.get_node_or_null("MusicContext")
 			if mc != null and mc.get("_ctx") is Dictionary:
 				var ctx: Dictionary = mc._ctx
 				down = bool(ctx.get("downbeat", false))
 				bass = float(ctx.get("bass", 0.0))
 				energy = float(ctx.get("energy", 0.0))
-	return TopdownMotion.caustic_beat_pulse(down, bass, energy)
+	var pulse: float = TopdownMotion.caustic_beat_pulse(down, bass, energy) * 0.45
+	if beat_root != null:
+		var beat_cfg: Node = beat_root.get_node_or_null("TankConfig")
+		if beat_cfg != null and not bool(beat_cfg.get("music_visual_beat")):
+			return 0.0
+	return pulse
 
 
 static func motion_energy(sim: SimDriver) -> float:

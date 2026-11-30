@@ -60,16 +60,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 19.5 Music follows the picture
 
-- [ ] **1841 [P2 S] Look sets a style bias.** Watercolor leans to soft pads and rhodes (`play_rhodes`); pixel to plinks and square leads; ink to sparse plucks; lantern to slow drones.
-- [ ] **1842 [P2 S] Golden hour.** The key warms and the tempo relaxes slightly at dusk.
-- [ ] **1843 [P2 S] Night.** Fewer notes, lower register.
-- [ ] **1844 [P2 S] Health.** A thriving tank has fuller harmony; a struggling tank thins out (`_compute_vitality`).
-- [ ] **1845 [P2 S] Cinema mode.** Music comes forward by 2 dB and effects recede.
-- [ ] **1846 [P3 S] Photo mode.** Music ducks and a soft pad holds.
-- [ ] **1847 [P3 S] Feeding motif.** A small recurring figure when feeding.
-- [ ] **1848 [P3 S] Species colour.** `_species_palette_cfg` already maps species to timbre; check each family is audible.
-- [ ] **1849 [P3 S] Visual beat.** `caustic_beat_pulse` and `_music_eye_flash` stay subtle and optional.
-- [ ] **1850 [P3 S] Silence is fine.** With music off, the tank's own sounds form a pleasant bed.
+- [x] **1841 [P2 S] Look sets a style bias.** Watercolor leans to soft pads and rhodes (`play_rhodes`); pixel to plinks and square leads; ink to sparse plucks; lantern to slow drones.
+- [x] **1842 [P2 S] Golden hour.** The key warms and the tempo relaxes slightly at dusk.
+- [x] **1843 [P2 S] Night.** Fewer notes, lower register.
+- [x] **1844 [P2 S] Health.** A thriving tank has fuller harmony; a struggling tank thins out (`_compute_vitality`).
+- [x] **1845 [P2 S] Cinema mode.** Music comes forward by 2 dB and effects recede.
+- [x] **1846 [P3 S] Photo mode.** Music ducks and a soft pad holds.
+- [x] **1847 [P3 S] Feeding motif.** A small recurring figure when feeding.
+- [x] **1848 [P3 S] Species colour.** `_species_palette_cfg` already maps species to timbre; check each family is audible.
+- [x] **1849 [P3 S] Visual beat.** `caustic_beat_pulse` and `_music_eye_flash` stay subtle and optional.
+- [x] **1850 [P3 S] Silence is fine.** With music off, the tank's own sounds form a pleasant bed.
 
 ### 19.6 Touch
 

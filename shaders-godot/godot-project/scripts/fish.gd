@@ -9642,7 +9642,12 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 		var girth_tgt: float = 1.0 + breath_wave * 0.01 * maxf(rest_factor, 0.0)
 		_breath_girth = lerpf(_breath_girth, girth_tgt, 1.0 - exp(-dt * 6.0))
 		# Music eye flash scales the eye pivots instead of the skull.
-		var eye_pulse: float = 1.0 + _music_eye_flash * 0.06
+		var eye_flash: float = _music_eye_flash
+		if eye_flash > 0.001:
+			var beat_cfg := get_node_or_null("/root/TankConfig")
+			if beat_cfg != null and not bool(beat_cfg.get("music_visual_beat")):
+				eye_flash = 0.0
+		var eye_pulse: float = 1.0 + eye_flash * 0.035
 		if _eye_left_pivot != null:
 			_eye_left_pivot.scale = Vector3.ONE * eye_pulse
 		if _eye_right_pivot != null:

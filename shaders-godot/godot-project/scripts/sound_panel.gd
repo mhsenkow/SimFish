@@ -583,6 +583,19 @@ func _build_tank_score_tab(vbox: VBoxContainer) -> void:
 			if cfg_n.has_method("save_to_disk"):
 				cfg_n.save_to_disk())
 	_tank_score_body.add_child(no_room)
+	var visual_beat := CheckBox.new()
+	visual_beat.text = tr("Visual beat")
+	visual_beat.button_pressed = true
+	if cfg_room != null:
+		visual_beat.button_pressed = bool(cfg_room.get("music_visual_beat"))
+	visual_beat.tooltip_text = tr("A small pulse in the caustics and the eye, only while music is playing. Leave it off for a still picture.")
+	visual_beat.toggled.connect(func(on: bool) -> void:
+		var cfg_b := get_node_or_null("/root/TankConfig")
+		if cfg_b != null:
+			cfg_b.set("music_visual_beat", on)
+			if cfg_b.has_method("save_to_disk"):
+				cfg_b.save_to_disk())
+	_tank_score_body.add_child(visual_beat)
 	for def in SLIDERS["master"]:
 		if String(def["key"]) == "music_showiness":
 			continue

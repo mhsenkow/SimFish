@@ -568,6 +568,10 @@ var _cached_pad_detune: float = 1.0    # 1.0 = no detune; multiplied into pad ph
 var _cached_key_mod: float = 0.35
 # Thread-safe cfg snapshot — refreshed on main thread in _refresh_mix_cache().
 var _cached_trance_bed_active: bool = false
+var _cached_music_off: bool = false
+var _cached_look: String = "pixel"
+var _cached_night: float = 0.0
+var _cached_dusk: float = 0.0
 var _cached_potato_bed: bool = false
 var _cached_plink_bed_active: bool = false
 var _cached_delay_amount: float = 0.35
@@ -682,8 +686,7 @@ func _events_enabled() -> bool:
 
 
 func _environment_enabled() -> bool:
-	if not _master_enabled():
-		return false
+	# The tank's own sounds stay when the score is off. Only the bed goes quiet.
 	var cfg := _cfg()
 	return (not not cfg.music_environment_enabled) if cfg != null else true
 
@@ -1522,6 +1525,10 @@ func _bpm() -> float:
 	base += clampf(fish * 0.2, 0.0, 5.0)
 	if float(_smooth.get("o2", 0.85)) < 0.45:
 		base *= 0.88
+	base *= lerpf(1.0, 0.92, _dusk_amount())
+	base *= lerpf(1.0, 0.86, _night_amount())
+	if _look_id() == "lantern":
+		base *= 0.84
 	# Persona tempo bias (Monk/Lo-fi slow it right down, ABGT pushes it up).
 	base *= float(_active_persona().get("bpm_mul", 1.0))
 	return clampf(base, 56.0, 142.0)
@@ -1530,7 +1537,90 @@ func _bpm() -> float:
 func _scale_freq(degree: int, octave: int = 0) -> float:
 	var idx: int = clampi(_chord_root + degree, 0, _cached_scale.size() - 1)
 	var key_shift: float = pow(2.0, float(_key_mod_offset) / 12.0)
-	return _cached_scale[idx] * pow(2.0, float(octave)) * key_shift
+	var oct: int = octave
+	if _cached_night > 0.6:
+		oct -= 1
+	var freq: float = _cached_scale[idx] * pow(2.0, float(oct)) * key_shift
+	if _cached_dusk > 0.35:
+		freq *= pow(2.0, -0.35 / 12.0)
+	return freq
+
+
+func _dusk_amount() -> float:
+	var phase: float = float(_smooth.get("day_phase", 0.25))
+	return clampf(1.0 - absf(phase - 0.5) / 0.12, 0.0, 1.0)
+
+
+func _night_amount() -> float:
+	var phase: float = float(_smooth.get("day_phase", 0.25))
+	if phase < 0.18:
+		return clampf((0.18 - phase) / 0.18, 0.0, 1.0)
+	if phase > 0.78:
+		return clampf((phase - 0.78) / 0.22, 0.0, 1.0)
+	return 0.0
+
+
+func _look_id() -> String:
+	var cfg := _cfg()
+	return String(cfg.get("render_look")) if cfg != null else "pixel"
+
+
+func picture_mix(look: String) -> Dictionary:
+	match look:
+		"watercolor":
+			return {"pad": 1.28, "lead": 0.42, "hat": 0.48, "arp": 0.62}
+		"ink":
+			return {"pad": 0.5, "lead": 0.35, "hat": 0.3, "arp": 0.4}
+		"lantern":
+			return {"pad": 1.4, "lead": 0.22, "hat": 0.18, "arp": 0.28}
+		"pixel":
+			return {"pad": 0.7, "lead": 1.3, "hat": 1.22, "arp": 1.05}
+		_:
+			return {"pad": 1.0, "lead": 1.0, "hat": 1.0, "arp": 1.0}
+
+
+func harmony_voices(vit: float, jazz: float) -> int:
+	return clampi(int(round(jazz * 1.2 + vit * 1.8)), 0, 3)
+
+
+func _apply_picture_bias() -> void:
+	_cached_look = _look_id()
+	_cached_night = _night_amount()
+	_cached_dusk = _dusk_amount()
+	var mix: Dictionary = picture_mix(_cached_look)
+	_cached_pad_mix *= float(mix["pad"])
+	_cached_lead_mix *= float(mix["lead"])
+	_cached_hat_mix *= float(mix["hat"])
+	_cached_arp_mix *= float(mix["arp"])
+	if _cached_look == "pixel":
+		_cached_lead_detune = minf(1.0, _cached_lead_detune + 0.22)
+	var night: float = _cached_night
+	_cached_hat_mix *= lerpf(1.0, 0.4, night)
+	_cached_lead_mix *= lerpf(1.0, 0.5, night)
+	_cached_arp_mix *= lerpf(1.0, 0.55, night)
+	if night > 0.55 or _cached_look == "lantern":
+		_arp_octave = 0
+	var host := get_parent()
+	if host != null and bool(host.get("_photo_framing")):
+		_cached_pad_mix = maxf(_cached_pad_mix, 0.95)
+		_cached_hat_mix *= 0.15
+		_cached_lead_mix *= 0.12
+		_cached_kick_mix *= 0.15
+	_cached_lead_amp = lerpf(0.018, 0.045, _tank_vitality) * _cached_lead_mix
+	_cached_arp_level = lerpf(0.035, 0.08, _tank_vitality) * _cached_arp_mix
+	_cached_hat_mul = lerpf(0.015, 0.04, float(_smooth.get("aeration", 0.0))) * _cached_hat_mix
+	_cached_pad_level *= clampf(_cached_pad_mix / 0.78, 0.45, 1.7)
+
+
+func play_feed_motif() -> void:
+	if not _events_enabled():
+		return
+	var scale := _get_current_scale()
+	if scale.is_empty():
+		return
+	for i in 3:
+		var idx: int = clampi(i * 2, 0, scale.size() - 1)
+		play_bell_pluck(scale[idx], 0.015, 0.26 + float(i) * 0.05)
 
 
 func _rebuild_tonal_cache() -> void:
@@ -1543,7 +1633,7 @@ func _rebuild_tonal_voices() -> void:
 	# Minor flag flips to a darker bank when O₂ is low.
 	var minor_mode: bool = float(_smooth.get("o2", 0.85)) < 0.45
 	var jazz: float = _cached_jazziness
-	var voicing_idx: int = clampi(int(round(jazz * 3.0)), 0, 3)
+	var voicing_idx: int = harmony_voices(_tank_vitality, jazz)
 	var voicing: Array = (PAD_VOICINGS_MINOR[voicing_idx] if minor_mode
 		else PAD_VOICINGS[voicing_idx])
 	for i in 3:
@@ -1698,6 +1788,7 @@ func _refresh_mix_cache() -> void:
 	_cached_bed_cutoff = minf(_cached_bed_cutoff * float(_mood_bed["cutoff_mul"]),
 		MusicReactivity.CUTOFF_WELL)
 	_cached_key_mod = _key_mod_cfg()
+	_apply_picture_bias()
 	# Long-form: in-game day index drives key root shifts.
 	_maybe_modulate_key()
 	_compute_state_gains()
@@ -1777,6 +1868,7 @@ func play_aquarium_event(event_name: String, intensity: float = -1.0, species: S
 		"eat":
 			var eat_i: float = intensity if intensity >= 0.0 else randf_range(0.35, 0.65)
 			play_eat_sfx(eat_i, species)
+			play_feed_motif()
 		"startle":
 			play_startle_sfx(intensity if intensity >= 0.0 else 0.55)
 		"plant":
@@ -2982,6 +3074,9 @@ func _fill_playback_buffers(batch: int) -> void:
 		var night_hush: float = 0.708 if (phase_now < 0.18 or phase_now > 0.78) else 1.0
 		bubbles *= night_hush
 		var event_vol: float = _cached_vol
+		if _cached_music_off:
+			plinks = 0.0
+			event_vol = 0.5
 		var pan_use: float = _event_pan
 		var pan_l: float = 1.0 - maxf(pan_use, 0.0) * 0.55
 		var pan_r: float = 1.0 + minf(pan_use, 0.0) * 0.55
@@ -3167,6 +3262,11 @@ func _fill_playback_buffers(batch: int) -> void:
 		# Per-stream DC block + trim + soft clip. See BUS_TRIM_*: the trim is
 		# the one place the absolute level is decided, instead of it falling
 		# out of six multiplied fractions.
+		if _cached_music_off:
+			_f_drums_l = 0.0
+			_f_drums_r = 0.0
+			_f_synth_l = 0.0
+			_f_synth_r = 0.0
 		var drums_l: float = _soft_clip(_f_drums_l * BUS_TRIM_DRUMS)
 		var drums_r: float = _soft_clip(_f_drums_r * BUS_TRIM_DRUMS)
 		var synth_l: float = _soft_clip(_dc_block(_f_synth_l) * BUS_TRIM_SYNTH)
@@ -3240,7 +3340,9 @@ func _process(_dt: float) -> void:
 				_sim_ref = scene.get_node_or_null("SubViewport/World/SimDriver")
 				_world_ref = scene.get_node_or_null("SubViewport/World")
 
-	if not _master_enabled():
+	var music_on: bool = _master_enabled()
+	_cached_music_off = not music_on
+	if not music_on and not _environment_enabled() and not _room_tone_on:
 		return
 
 	_env_accum += _dt
@@ -3258,9 +3360,10 @@ func _process(_dt: float) -> void:
 	_tick_voices_and_minds(_dt, sim_dt)
 	_contagion_harmonic = maxf(0.0, _contagion_harmonic - _dt * 0.38)
 	_death_hush = maxf(0.0, _death_hush - _dt * 0.18)
-	_tick_hymn(_dt)
+	if music_on:
+		_tick_hymn(_dt)
 
-	if _plink_bed_active() and _sim_ref != null and not _trance_bed_active():
+	if music_on and _plink_bed_active() and _sim_ref != null and not _trance_bed_active():
 		_accent_t -= sim_dt
 		if _accent_t <= 0.0:
 			var vit: float = _tank_vitality
@@ -3316,12 +3419,25 @@ func _process(_dt: float) -> void:
 		target_db -= _talk_duck * TALK_DUCK_DB
 		target_db += linear_to_db(maxf(_boot_fade * _boot_fade, 0.0001))
 		target_db = maxf(target_db, -80.0)
+	var host := get_parent()
+	var cinema_on: bool = music_on and host != null and bool(host.get("_cinema_active"))
+	var photo_on: bool = music_on and host != null and bool(host.get("_photo_framing"))
+	if cinema_on:
+		target_db += 2.0
+	if photo_on:
+		target_db -= 4.0
+	var air_db: float = target_db - 0.5
+	if cinema_on:
+		air_db = target_db - 3.0
+	if not music_on:
+		target_db = -80.0
+		air_db = -16.0
 	if _player_drums != null:
 		_player_drums.volume_db = target_db
 	if _player_synth != null:
 		_player_synth.volume_db = target_db
 	if _player_air != null:
-		_player_air.volume_db = target_db - 0.5   # air sits under music, not on top
+		_player_air.volume_db = air_db
 
 	# Periodically refresh the bus-level reverb damping from water temperature.
 	if Engine.get_process_frames() % 60 == 0:
