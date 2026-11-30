@@ -1173,6 +1173,11 @@ func _process(dt: float) -> void:
 		if bubble_mat != null:
 			var glint: float = 1.35 if deep_night > 0.45 and fixture_active else 1.0
 			bubble_mat.set_shader_parameter("emissive_boost", glint)
+			var bubble_tint: Color = fixture_color
+			if deep_night > 0.45 and not fixture_active and is_instance_valid(_moonlight) and _moonlight.visible:
+				bubble_tint = _moonlight.light_color
+			bubble_mat.set_shader_parameter("bubble_color", Color(bubble_tint.r, bubble_tint.g, bubble_tint.b, 0.42))
+			bubble_mat.set_shader_parameter("o2_tint", 0.0)
 		if _world_environment != null and _world_environment.environment != null:
 			var env: Environment = _world_environment.environment
 			if master_on:
@@ -9632,6 +9637,79 @@ func _apply_water_clarity() -> void:
 
 func note_water_change() -> void:
 	_water_fresh_t = 60.0
+	_spawn_change_bubbles()
+
+
+func _spawn_change_bubbles() -> void:
+	var glass_z: float = TANK_HALF_D - 0.2
+	var foam := GPUParticles3D.new()
+	foam.name = "ChangeFoam"
+	foam.amount = 8
+	foam.lifetime = 2.4
+	foam.one_shot = true
+	foam.explosiveness = 0.15
+	foam.position = Vector3(0.0, WATER_HEIGHT - 0.06, glass_z)
+	var foam_pm := ParticleProcessMaterial.new()
+	foam_pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	foam_pm.emission_box_extents = Vector3(0.8, 0.02, 0.04)
+	foam_pm.direction = Vector3(0, 1, 0)
+	foam_pm.gravity = Vector3.ZERO
+	foam_pm.initial_velocity_min = 0.0
+	foam_pm.initial_velocity_max = 0.04
+	foam.process_material = foam_pm
+	var foam_mesh := SphereMesh.new()
+	foam_mesh.radius = 0.02
+	foam_mesh.height = 0.04
+	foam_mesh.radial_segments = 4
+	foam_mesh.rings = 1
+	foam_mesh.material = VoxelMat.make_bubble(Color(0.9, 0.95, 0.98, 0.4))
+	foam.draw_pass_1 = foam_mesh
+	add_child(foam)
+	foam.emitting = true
+	var stuck := GPUParticles3D.new()
+	stuck.name = "StuckBubbles"
+	stuck.amount = 5
+	stuck.lifetime = 5.0
+	stuck.one_shot = true
+	stuck.explosiveness = 0.0
+	stuck.position = Vector3(-TANK_HALF_W * 0.3, WATER_HEIGHT * 0.45, glass_z)
+	var stuck_pm := ParticleProcessMaterial.new()
+	stuck_pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	stuck_pm.emission_box_extents = Vector3(0.15, 0.35, 0.02)
+	stuck_pm.direction = Vector3(0, 1, 0)
+	stuck_pm.gravity = Vector3(0, 0.12, 0)
+	stuck_pm.initial_velocity_min = 0.0
+	stuck_pm.initial_velocity_max = 0.01
+	stuck.process_material = stuck_pm
+	stuck.draw_pass_1 = foam_mesh
+	add_child(stuck)
+	stuck.emitting = true
+	if sim != null and sim.get("plants") != null and not sim.plants.is_empty():
+		var plant: Node = sim.plants[0]
+		if plant is Node3D:
+			var leaf := GPUParticles3D.new()
+			leaf.name = "LeafBubbles"
+			leaf.amount = 4
+			leaf.lifetime = 3.2
+			leaf.one_shot = true
+			leaf.position = (plant as Node3D).global_position + Vector3(0, 0.15, 0)
+			var leaf_pm := ParticleProcessMaterial.new()
+			leaf_pm.direction = Vector3(0, 1, 0)
+			leaf_pm.gravity = Vector3(0, 0.35, 0)
+			leaf_pm.initial_velocity_min = 0.0
+			leaf_pm.initial_velocity_max = 0.02
+			leaf_pm.spread = 18.0
+			leaf.process_material = leaf_pm
+			leaf.draw_pass_1 = foam_mesh
+			add_child(leaf)
+			leaf.emitting = true
+			get_tree().create_timer(3.6).timeout.connect(leaf.queue_free)
+	get_tree().create_timer(5.2).timeout.connect(func() -> void:
+		if is_instance_valid(foam):
+			foam.queue_free()
+		if is_instance_valid(stuck):
+			stuck.queue_free()
+	)
 
 
 func _apply_water_fresh() -> void:

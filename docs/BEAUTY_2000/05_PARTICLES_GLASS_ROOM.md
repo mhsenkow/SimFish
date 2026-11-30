@@ -21,23 +21,23 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 
 ### 9.2 Bubble look
 
-- [ ] **0811 [P1 S] Bubble anatomy.** `bubble.gdshader`: dark lower rim, bright upper-left `highlight` dot, transparent centre. At 3 px a bubble is ring plus dot.
-- [ ] **0812 [P2 S] Size classes.** Fine fizz (1 px), small (2–3 px), large wobbling (5+ px). Large bubbles are rare and draw the eye.
-- [ ] **0813 [P2 S] Tint by light.** `bubble_color` takes the fixture tint by day and moon tint at night.
-- [ ] **0814 [P2 S] Oxygen tint.** `o2_tint` shifts pearling bubbles slightly warm so they differ from airstone bubbles.
+- [x] **0811 [P1 S] Bubble anatomy.** `bubble.gdshader`: dark lower rim, bright upper-left `highlight` dot, transparent centre. At 3 px a bubble is ring plus dot.
+- [x] **0812 [P2 S] Size classes.** Fine fizz (1 px), small (2–3 px), large wobbling (5+ px). Large bubbles are rare and draw the eye.
+- [x] **0813 [P2 S] Tint by light.** `bubble_color` takes the fixture tint by day and moon tint at night.
+- [x] **0814 [P2 S] Oxygen tint.** `o2_tint` shifts pearling bubbles slightly warm so they differ from airstone bubbles.
 - [ ] **0815 [P2 S] Shadow.** `shadow_strength` gives large bubbles a faint shadow dot on nearby surfaces.
-- [ ] **0816 [P2 S] Refraction cue.** Large bubbles show an inverted bright crescent at the bottom.
-- [ ] **0817 [P3 S] Clustered foam.** Bubbles collecting at the surface along the glass form a short line of foam that pops over a few seconds.
-- [ ] **0818 [P3 S] Stuck bubbles.** A few bubbles cling to leaves and glass after a water change, then release one by one.
-- [ ] **0819 [P3 S] Bubble under leaf.** Bubbles trapped under broad leaves gather and escape together.
-- [ ] **0820 [P3 S] Night glow.** `emissive_boost` at night under a lit fixture.
+- [x] **0816 [P2 S] Refraction cue.** Large bubbles show an inverted bright crescent at the bottom.
+- [x] **0817 [P3 S] Clustered foam.** Bubbles collecting at the surface along the glass form a short line of foam that pops over a few seconds.
+- [x] **0818 [P3 S] Stuck bubbles.** A few bubbles cling to leaves and glass after a water change, then release one by one.
+- [x] **0819 [P3 S] Bubble under leaf.** Bubbles trapped under broad leaves gather and escape together.
+- [x] **0820 [P3 S] Night glow.** `emissive_boost` at night under a lit fixture.
 
 ### 9.3 Bubble motion
 
-- [ ] **0821 [P1 S] Rise profile.** `flow_bubbles.gdshader` `rise_speed` grows with bubble size; small bubbles rise slowly and straight, large ones fast with wobble.
-- [ ] **0822 [P2 S] Wobble path.** `wobble` and `wobble_rate`: zig-zag or helical path for bubbles above 4 px.
-- [ ] **0823 [P2 S] Carried by flow.** Bubbles drift with `iaq_flow_at` sideways, more for small bubbles.
-- [ ] **0824 [P2 S] Column shape.** `_emit_rising_bubbles` column widens with height (a cone, not a cylinder).
+- [x] **0821 [P1 S] Rise profile.** `flow_bubbles.gdshader` `rise_speed` grows with bubble size; small bubbles rise slowly and straight, large ones fast with wobble.
+- [x] **0822 [P2 S] Wobble path.** `wobble` and `wobble_rate`: zig-zag or helical path for bubbles above 4 px.
+- [x] **0823 [P2 S] Carried by flow.** Bubbles drift with `iaq_flow_at` sideways, more for small bubbles.
+- [x] **0824 [P2 S] Column shape.** `_emit_rising_bubbles` column widens with height (a cone, not a cylinder).
 - [ ] **0825 [P2 S] Pulsed airstone.** Emission in short bursts with gaps, not a constant stream.
 - [ ] **0826 [P2 S] Pop at the surface.** `_spawn_surface_pop_emitter`: a ring and two or three droplets per large bubble.
 - [ ] **0827 [P3 S] Merge.** Two near bubbles of similar size occasionally merge into one larger.

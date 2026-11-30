@@ -29,7 +29,14 @@ float hash(uint n) {
 void start() {
 	uint seed = NUMBER * 7919u + RANDOM_SEED;
 	vec3 r = vec3(hash(seed), hash(seed * 31u + 7u), hash(seed * 131u + 3u)) * 2.0 - 1.0;
-	float s = mix(scale_min, scale_max, hash(seed * 977u + 11u));
+	float h = hash(seed * 977u + 11u);
+	float s = mix(scale_min, scale_min * 1.15, h / 0.7);
+	if (h > 0.70) {
+		s = mix(scale_min * 1.4, scale_max * 0.85, (h - 0.70) / 0.25);
+	}
+	if (h > 0.95) {
+		s = scale_max * 1.65;
+	}
 	if (RESTART_POSITION) {
 		TRANSFORM = mat4(vec4(s, 0.0, 0.0, 0.0), vec4(0.0, s, 0.0, 0.0),
 			vec4(0.0, 0.0, s, 0.0), vec4(emission_center + r * emission_extents, 1.0));
@@ -45,8 +52,16 @@ void process() {
 	vec3 p = TRANSFORM[3].xyz;
 	float s = max(CUSTOM.y, 0.1);
 	float ph = CUSTOM.x + TIME * wobble_rate * 6.2831853 / sqrt(s);
-	vec3 zig = vec3(sin(ph), 0.0, cos(ph * 0.8)) * wobble;
-	vec3 want = iaq_flow_at(p) + iaq_flow_detail(p, TIME) * 0.5
+	float big = smoothstep(0.9, 1.35, s);
+	vec3 zig = vec3(sin(ph), 0.0, cos(ph * 0.73 + 1.2)) * wobble * big;
+	zig.y = sin(ph * 0.5) * wobble * big * 0.15;
+	vec3 flow = iaq_flow_at(p) + iaq_flow_detail(p, TIME) * 0.5;
+	float carry = mix(1.45, 0.4, clamp((s - 0.35) / 1.3, 0.0, 1.0));
+	flow.x *= carry;
+	flow.z *= carry;
+	vec2 from_c = p.xz - emission_center.xz;
+	float climbed = clamp((p.y - emission_center.y) / max(surface_y - emission_center.y, 0.4), 0.0, 1.0);
+	vec3 want = flow + vec3(from_c.x, 0.0, from_c.y) * climbed * 0.22
 		+ vec3(0.0, rise_speed * sqrt(s), 0.0) + zig;
 	// Bubbles have almost no mass: they take the local water velocity within
 	// a fraction of a second.

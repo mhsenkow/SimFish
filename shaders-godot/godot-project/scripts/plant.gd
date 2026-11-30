@@ -1549,6 +1549,7 @@ func _ensure_shared_pearling_assets() -> void:
 	bubble_mesh.rings = 2
 	bubble_mesh.material = VoxelMat.make_bubble(
 		Color(1.06, 1.12, 1.18, 0.30), 1.28)
+	bubble_mesh.material.set_shader_parameter("o2_tint", 0.9)
 	_shared_pearling_mesh = bubble_mesh
 	var medium_mesh := SphereMesh.new()
 	medium_mesh.radius = 0.032
@@ -1557,6 +1558,7 @@ func _ensure_shared_pearling_assets() -> void:
 	medium_mesh.rings = 2
 	medium_mesh.material = VoxelMat.make_bubble(
 		Color(1.08, 1.14, 1.20, 0.26), 1.32)
+	medium_mesh.material.set_shader_parameter("o2_tint", 0.9)
 	_shared_pearling_mesh_medium = medium_mesh
 
 
