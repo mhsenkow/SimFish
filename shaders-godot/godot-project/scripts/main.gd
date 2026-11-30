@@ -13179,6 +13179,8 @@ func _enter_photo_mode() -> void:
 
 func _exit_photo_mode() -> void:
 	_photo_framing = false
+	if world != null and world.has_method("clear_patina_preview"):
+		world.clear_patina_preview()
 	if world != null:
 		world.set_meta("photo_motes", false)
 		world.set_meta("photo_hide_gear", false)
@@ -13258,6 +13260,25 @@ func _ensure_photo_strip() -> void:
 	hide_btn.tooltip_text = tr("Hide these controls")
 	hide_btn.pressed.connect(func() -> void: _set_photo_chrome(false))
 	row.add_child(hide_btn)
+	var age_row := HBoxContainer.new()
+	age_row.add_theme_constant_override("separation", 6)
+	box.add_child(age_row)
+	var age_label := Label.new()
+	age_label.text = "Age"
+	PanelTheme.as_mono(age_label, PanelTheme.SIZE_CAPTION)
+	age_row.add_child(age_label)
+	var age_slider := HSlider.new()
+	age_slider.min_value = 0.0
+	age_slider.max_value = 90.0
+	age_slider.step = 1.0
+	age_slider.value = 0.0
+	age_slider.custom_minimum_size = Vector2(160, 0)
+	age_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	age_slider.tooltip_text = tr("Preview the scape after this many days of patina")
+	age_slider.value_changed.connect(func(v: float) -> void:
+		if world != null and world.has_method("preview_patina_days"):
+			world.preview_patina_days(v))
+	age_row.add_child(age_slider)
 	var done := PanelTheme.make_secondary_button("Done")
 	done.tooltip_text = tr("Leave photo mode")
 	done.pressed.connect(_exit_photo_mode)

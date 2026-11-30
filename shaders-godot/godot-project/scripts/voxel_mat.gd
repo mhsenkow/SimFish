@@ -904,6 +904,15 @@ static func update_substrate_ripple(phase: float, strength: float, dir: Vector2)
 # pattern near the current source. xyz = world position, w = max-radius
 # gain (0 disables the system). Called from world.gd at hardscape build
 # or whenever the intake position changes.
+static func update_hardscape_age(age_01: float, sparkle: float) -> void:
+	var age: float = clampf(age_01, 0.0, 1.0)
+	var glint: float = clampf(sparkle, 0.0, 1.0)
+	for mat in _sub_caustic_mat_cache.values():
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("patina_age", age)
+			mat.set_shader_parameter("scrub_sparkle", glint)
+
+
 static func update_substrate_path(strength: float) -> void:
 	var k: float = clampf(strength, 0.0, 1.0)
 	for cache in [_sub_caustic_mat_cache, _sub_opaque_mat_cache]:

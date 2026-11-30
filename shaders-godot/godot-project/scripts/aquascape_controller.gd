@@ -1081,6 +1081,11 @@ func _trim_at(hit: Vector3) -> void:
 	_haptic(10)
 
 
+func _scrub_hardscape_pressed() -> void:
+	if _world != null and _world.has_method("scrub_hardscape"):
+		_world.scrub_hardscape()
+
+
 func _on_wood_kind_chip(kind_id: String) -> void:
 	if _world != null and _world.has_method("set_wood_kind"):
 		_world.set_wood_kind(kind_id)
@@ -1413,6 +1418,8 @@ func _build_terrain_tab(parent: VBoxContainer) -> void:
 		PanelTheme.style_compact_tool_button(wood_chip, wood_id == active_wood)
 		_wood_kind_buttons.append(wood_chip)
 		wood_row.add_child(wood_chip)
+	wood_row.add_child(_make_action_button("Scrub", _scrub_hardscape_pressed,
+		"Clear the biofilm and flash the clean surface"))
 	var sculpt := _add_palette_section(parent, "Sculpt")
 	for def in [
 		{"key": "dig", "label": "Dig", "tip": "Remove substrate · brush widens hole"},

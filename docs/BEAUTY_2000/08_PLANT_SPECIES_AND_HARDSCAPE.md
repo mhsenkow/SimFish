@@ -221,15 +221,15 @@ Add each as a new entry in `real_species_library.gd` using existing templates an
 
 ### 16.6 Ageing
 
-- [ ] **1551 [P1 S] Moss creep.** Moss and algae appear first on upward faces and in crevices.
-- [ ] **1552 [P2 S] Biofilm bloom on new wood.** Covered by 1458; ensure it clears.
-- [ ] **1553 [P2 S] Tannin leach.** New wood tints nearby water for days.
-- [ ] **1554 [P2 S] Green dusting on stone.** Light-facing stone gains a faint green tone.
-- [ ] **1555 [P2 S] Waterline marks.** Emergent hardscape shows a dry pale band and a dark wet band.
-- [ ] **1556 [P2 S] Detritus in crevices.** Dark specks collect where pieces meet.
-- [ ] **1557 [P3 S] Coralline on live rock.** Pink and purple crust patches spreading slowly.
-- [ ] **1558 [P3 S] Scrub.** A cleaning action restores the surface with a brief sparkle.
-- [ ] **1559 [P3 S] Age slider preview.** Photo mode can preview the scape at +30 days of patina.
+- [x] **1551 [P1 S] Moss creep.** Moss and algae appear first on upward faces and in crevices.
+- [x] **1552 [P2 S] Biofilm bloom on new wood.** Covered by 1458; ensure it clears.
+- [x] **1553 [P2 S] Tannin leach.** New wood tints nearby water for days.
+- [x] **1554 [P2 S] Green dusting on stone.** Light-facing stone gains a faint green tone.
+- [x] **1555 [P2 S] Waterline marks.** Emergent hardscape shows a dry pale band and a dark wet band.
+- [x] **1556 [P2 S] Detritus in crevices.** Dark specks collect where pieces meet.
+- [x] **1557 [P3 S] Coralline on live rock.** Pink and purple crust patches spreading slowly.
+- [x] **1558 [P3 S] Scrub.** A cleaning action restores the surface with a brief sparkle.
+- [x] **1559 [P3 S] Age slider preview.** Photo mode can preview the scape at +30 days of patina.
 - [ ] **1560 [P3 S] Age strip.** One stone at day 1, 30 and 90 in a capture.
 
 ### 16.7 Ornaments (`AquascapeObjectMeshes`)

@@ -13,6 +13,8 @@ uniform int material_id = 0;
 uniform float patina : hint_range(0.0, 1.0) = 0.0;
 uniform int patina_kind = 0;  // 1 = wood, 2 = stone, 3 = reef live rock
 uniform float patina_floor_y = 1.6;
+uniform float patina_age : hint_range(0.0, 1.0) = 0.35;
+uniform float scrub_sparkle : hint_range(0.0, 1.0) = 0.0;
 uniform float caustic_intensity : hint_range(0.0, 1.0) = 1.0;
 uniform float caustic_speed = 0.8;
 uniform float caustic_phase = 0.0;
@@ -245,7 +247,8 @@ vec3 apply_patina(vec3 col, vec3 wp, vec3 wn) {
         // Strongly pigmented: under a blue reef lamp a pale lavender crust
         // has the same colour as a purple coral and the two merge.
         vec3 coralline = mix(vec3(0.56, 0.16, 0.50), vec3(0.74, 0.26, 0.64), blot2);
-        float cov = step(0.64, blot) * (0.65 + side * 0.25) * mix(0.55, 1.0, step(0.45, blot2));
+        float cov_cut = mix(0.84, 0.46, patina_age);
+        float cov = step(cov_cut, blot) * (0.65 + side * 0.25) * mix(0.55, 1.0, step(0.45, blot2));
         col = mix(col, coralline * (0.9 + 0.2 * h1), cov * k);
         // Turf algae on what faces the lamp.
         col = mix(col, vec3(0.34, 0.36, 0.20) * (0.85 + 0.3 * h1), up * step(0.62, h3) * k * 0.70);
@@ -265,8 +268,20 @@ vec3 apply_patina(vec3 col, vec3 wp, vec3 wn) {
     col = mix(col, film * (0.85 + 0.30 * h1), up * k * mix(0.35, 0.70, h3));
     // Green algae: pinpricks on wood, a fuller film on lit stone tops.
     float speck_t = patina_kind == 2 ? 0.55 : 0.70;
-    float speck = step(speck_t, h2) * (0.35 + up * 0.65);
+    float crevice = smoothstep(0.15, 0.7, -wn.y);
+    float moss_where = max(up, crevice * (patina_kind == 1 ? 1.0 : 0.4));
+    float speck = step(speck_t, h2) * moss_where;
     col = mix(col, vec3(0.20, 0.47, 0.15) * (0.9 + 0.2 * h1), speck * k * 0.85);
+    if (patina_kind == 2) {
+        col = mix(col, vec3(0.42, 0.56, 0.30), up * k * 0.2);
+    }
+    float detritus = step(0.78, h3) * crevice;
+    col = mix(col, col * vec3(0.28, 0.24, 0.18), detritus * k);
+    float above = smoothstep(-0.02, 0.16, wp.y - water_surface_y);
+    float wet_band = 1.0 - smoothstep(0.0, 0.1, abs(wp.y - water_surface_y));
+    col = mix(col, col * 1.22 + vec3(0.08, 0.07, 0.04), above * 0.65);
+    col = mix(col, col * 0.52, wet_band * 0.75);
+    col += vec3(0.9, 0.94, 0.78) * scrub_sparkle * step(0.9, h1) * max(up, 0.35);
     // ...and patches big enough to survive the default camera: a pinprick
     // is under a render pixel at 18 units, a hand-sized patch on the upper
     // half of a limb is several. Only on faces the light reaches.

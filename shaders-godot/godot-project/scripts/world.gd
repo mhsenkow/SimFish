@@ -246,10 +246,14 @@ const _StoneKindLib = preload("res://scripts/stone_kinds.gd")
 const STONE_KINDS := _StoneKindLib.KINDS
 const _WoodKindLib = preload("res://scripts/wood_kinds.gd")
 const WOOD_KINDS := _WoodKindLib.KINDS
+const _HardscapeAge = preload("res://scripts/hardscape_age.gd")
 
 var _rng := RandomNumberGenerator.new()
 var _stone_kind: String = "grey_ridge"
 var _wood_kind: String = "red_brown"
+var _patina_preview_days: float = -1.0
+var _scrub_sparkle: float = 0.0
+var _scrub_hold: float = 0.0
 var _stone_strata: Vector3 = Vector3.ZERO
 var sim: SimDriver = null
 var substrate_grid: SubstrateGrid = null
@@ -709,8 +713,12 @@ func _refresh_atmosphere_caches(adt: float) -> void:
 		shallow_c, deep_c, float(atm.get("tannin_affinity", 0.0)))
 	for wk in wc_fresh:
 		_cached_water_column[wk] = wc_fresh[wk]
-	if tannins < 0.55:
-		tannins = minf(0.55, tannins + 0.00007 * adt)
+	var leach_days: float = _hardscape_age_days()
+	var leach: float = _HardscapeAge.tannin_leach(leach_days)
+	if leach > 0.05:
+		tannins = minf(0.55, tannins + 0.00014 * adt * leach)
+	else:
+		tannins = move_toward(tannins, 0.08, adt * 0.00005)
 
 
 func advance_substrate_ripple(sdt: float) -> void:
@@ -980,12 +988,18 @@ func _process(dt: float) -> void:
 	_biofilm_apply_t -= sdt
 	if _biofilm_apply_t <= 0.0:
 		_biofilm_apply_t = 2.0
-		var target: float = 0.65
-		if sim != null:
+		var target: float = _HardscapeAge.biofilm_target(_hardscape_age_days())
+		if sim != null and _hardscape_age_days() < 4.0:
 			target += clampf(float(sim.bloom_intensity), 0.0, 1.0) * 0.08
-		# Slow rise (~5 min to reach 0.6), then very slow decay past 0.65.
-		var delta: float = (target - biofilm_progress) * sdt * 0.004 + sdt * 0.0008
+		var delta: float = (target - biofilm_progress) * sdt * 0.004
+		if biofilm_progress < target:
+			delta += sdt * 0.0008
 		biofilm_progress = clampf(biofilm_progress + delta, 0.0, 0.7)
+		if _scrub_sparkle > 0.0:
+			_scrub_sparkle = maxf(0.0, _scrub_sparkle - 0.35)
+		if _scrub_hold > 0.0:
+			_scrub_hold = maxf(0.0, _scrub_hold - 2.0)
+		_push_hardscape_age()
 		_apply_biofilm_tints()
 		_apply_driftwood_wet_lines()
 	# Coral recruitment (saltwater tanks only). Larval settlement is limited
@@ -4580,6 +4594,41 @@ func stone_vein_material(mats: Array[Material], kind: Dictionary, offset: Vector
 func set_stone_kind(kind_id: String) -> void:
 	if STONE_KINDS.has(kind_id):
 		_stone_kind = kind_id
+
+
+func _hardscape_age_days() -> float:
+	if _patina_preview_days >= 0.0:
+		return _patina_preview_days
+	if _scrub_hold > 0.0:
+		return 0.4
+	if sim != null and sim.get("tank_age_s") != null:
+		return float(sim.tank_age_s) / WaterChemistry.SIM_DAY_S
+	return 0.0
+
+
+func preview_patina_days(days: float) -> void:
+	_patina_preview_days = maxf(days, 0.0)
+	_push_hardscape_age()
+
+
+func clear_patina_preview() -> void:
+	_patina_preview_days = -1.0
+	_push_hardscape_age()
+
+
+func scrub_hardscape() -> void:
+	biofilm_progress = 0.0
+	_apply_biofilm_tints()
+	_scrub_sparkle = 1.0
+	_scrub_hold = 6.0
+	_push_hardscape_age()
+
+
+func _push_hardscape_age() -> void:
+	var age_01: float = _HardscapeAge.patina_age_01(_hardscape_age_days())
+	if _scrub_hold > 0.0:
+		age_01 *= 0.2
+	VoxelMat.update_hardscape_age(age_01, _scrub_sparkle)
 
 
 func set_wood_kind(kind_id: String) -> void:
