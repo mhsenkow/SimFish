@@ -73,16 +73,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 19.6 Touch
 
-- [ ] **1851 [P1 S] Tap response.** `_startle_fish_near_tap`: a ripple on the glass, a soft knock, nearby fish react, all within 80 ms.
-- [ ] **1852 [P1 S] Feeding gesture.** `_drop_food_at_cursor`: hold to sprinkle; food follows the cursor path.
-- [ ] **1853 [P2 S] Care feedback.** `_play_care_feedback`: each care action has a small visual and sound confirmation.
-- [ ] **1854 [P2 S] Haptics.** `_haptic` patterns: light tick for tap, soft double for feeding, none for hover.
+- [x] **1851 [P1 S] Tap response.** `_startle_fish_near_tap`: a ripple on the glass, a soft knock, nearby fish react, all within 80 ms.
+- [x] **1852 [P1 S] Feeding gesture.** `_drop_food_at_cursor`: hold to sprinkle; food follows the cursor path.
+- [x] **1853 [P2 S] Care feedback.** `_play_care_feedback`: each care action has a small visual and sound confirmation.
+- [x] **1854 [P2 S] Haptics.** `_haptic` patterns: light tick for tap, soft double for feeding, none for hover.
 - [ ] **1855 [P2 S] Drag weight.** Dragged hardscape lags slightly and settles with a small dust puff.
 - [ ] **1856 [P2 S] Plant placing.** A planted stem sinks in with a tiny wobble.
-- [ ] **1857 [P2 S] Wipe.** Wiping glass follows the cursor with a squeak at low volume.
+- [x] **1857 [P2 S] Wipe.** Wiping glass follows the cursor with a squeak at low volume.
 - [ ] **1858 [P3 S] Light dragging.** Moving the light shows the beam update live with no lag.
 - [ ] **1859 [P3 S] Undo feel.** Undo reverses with the same animation backwards.
-- [ ] **1860 [P3 S] Gamepad rumble.** Mirrors haptics.
+- [x] **1860 [P3 S] Gamepad rumble.** Mirrors haptics.
 
 ### 19.7 Stirring the water
 

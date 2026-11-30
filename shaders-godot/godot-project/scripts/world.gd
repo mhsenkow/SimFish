@@ -9112,6 +9112,9 @@ func play_care_feedback(action: String, magnitude: float,
 	var disturb: float = float(evt.get("substrate_disturb", 0.0))
 	if disturb > 0.01:
 		disturb_substrate(disturb)
+	var care_audio := _tank_audio()
+	if care_audio != null and care_audio.has_method("play_care_chime"):
+		care_audio.play_care_chime(action)
 	return true
 
 

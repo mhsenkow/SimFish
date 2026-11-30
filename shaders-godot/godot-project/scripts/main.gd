@@ -1463,6 +1463,9 @@ var _drag_mode: String = ""
 var _last_mouse: Vector2 = Vector2.ZERO
 var _drag_start: Vector2 = Vector2.ZERO  # to distinguish click from drag
 var _drag_total: float = 0.0
+var _sprinkle_held: float = 0.0
+var _sprinkle_cd: float = 0.0
+var _sprinkling: bool = false
 var _drag_button: int = 0  # which button initiated; used for click-vs-drag dispatch
 # Orbit/zoom inertia — short ease-out after drag stops (#196).
 var _cam_spin_yaw: float = 0.0
@@ -3062,12 +3065,16 @@ func _process_mouse_input(dt: float) -> void:
 	elif not any_btn and _orbiting:
 		if _drag_mode == "pond_conduct":
 			_finish_pond_conduct()
-		if _drag_button == MOUSE_BUTTON_LEFT and _drag_mode == "orbit" \
+		if _sprinkling:
+			_sprinkling = false
+			_sprinkle_held = 0.0
+		elif _drag_button == MOUSE_BUTTON_LEFT and _drag_mode == "orbit" \
 				and _drag_total < DRAG_DEADZONE_PX and not _aquascape.is_active:
 			if not _press_skip_feed and not is_pond_mode():
 				_drop_food_at_cursor(_drag_start)
 			else:
 				_try_pick_plant_at(_last_mouse)
+		_sprinkle_held = 0.0
 		_orbiting = false
 		_aquascape.end_stroke()
 		_aquascape.end_drag()
@@ -3079,8 +3086,21 @@ func _process_mouse_input(dt: float) -> void:
 				and _drag_mode != "paint" \
 				and _drag_mode != "wood_drag" \
 				and _drag_mode != "gumball" \
-				and _drag_mode != "pond_conduct":
+				and _drag_mode != "pond_conduct" \
+				and _drag_mode != "sprinkle":
 			_drag_mode = "pan" if pan_modifier else "orbit"
+		if _drag_mode == "orbit" and _drag_button == MOUSE_BUTTON_LEFT \
+				and not _drag_committed and not _aquascape.is_active and not is_pond_mode():
+			_sprinkle_held += dt
+			if _sprinkle_held > 0.22:
+				_drag_mode = "sprinkle"
+				_sprinkling = true
+				_sprinkle_cd = 0.0
+		if _drag_mode == "sprinkle":
+			_sprinkle_cd -= dt
+			if _sprinkle_cd <= 0.0:
+				_sprinkle_cd = 0.16
+				_sprinkle_crumb(mouse_now)
 		var delta: Vector2 = mouse_now - _last_mouse
 		_last_mouse = mouse_now
 		_drag_total += delta.length()
@@ -3320,11 +3340,20 @@ func _startle_fish_near_tap(mouse_pos: Vector2) -> void:
 	if Input.is_key_pressed(KEY_SHIFT) and world != null \
 			and world.has_method("wipe_mineral_spots_near"):
 		if world.wipe_mineral_spots_near(hit) > 0:
+			var wipe_audio := get_node_or_null("AmbientAudio")
+			if wipe_audio != null and wipe_audio.has_method("play_wipe_squeak"):
+				wipe_audio.play_wipe_squeak(hit)
 			return
 	if world != null and world.has_method("spawn_glass_tap_ripples"):
 		world.spawn_glass_tap_ripples(hit)
 	elif world != null and world.has_method("spawn_burst_ripple"):
 		world.spawn_burst_ripple(hit, 1.75)
+	# Knock and the tick land in this same call, before the fish scan,
+	# so the glass answers inside one frame.
+	_haptic(12, "tap")
+	var tap_audio := get_node_or_null("AmbientAudio")
+	if tap_audio != null and tap_audio.has_method("play_glass_tap_sfx"):
+		tap_audio.play_glass_tap_sfx(hit)
 	if _sim.has_method("pulse_glass_tap"):
 		_sim.pulse_glass_tap(hit)
 	var nearest_prox: float = 0.0
@@ -3354,10 +3383,6 @@ func _startle_fish_near_tap(mouse_pos: Vector2) -> void:
 		if tap_n > 0:
 			tap_away = (tap_away / float(tap_n)).normalized()
 		_sim.pulse_startle_bolt(hit, maxf(nearest_prox, 0.15), tap_away)
-	_haptic(14)
-	var tap_audio := get_node_or_null("AmbientAudio")
-	if tap_audio != null and tap_audio.has_method("play_glass_tap_sfx"):
-		tap_audio.play_glass_tap_sfx(hit)
 	for f in _sim.fish:
 		if not is_instance_valid(f) or f.get("_dying") == true:
 			continue
@@ -3387,6 +3412,24 @@ func _startle_fish_near_tap(mouse_pos: Vector2) -> void:
 			f._startle_heading = away
 			f._startle_remaining = lerpf(0.28, 0.58, prox)
 			f.stress = clampf(float(f.stress) + prox * 0.14, 0.0, 1.0)
+
+
+func _sprinkle_crumb(mouse_pos: Vector2) -> void:
+	if _sim == null or _click_hits_interactive_hud(mouse_pos):
+		return
+	var hit: Vector3 = _project_to_surface(mouse_pos)
+	if hit == INVALID_HIT:
+		return
+	if world != null and world.get("WATER_HEIGHT") != null:
+		hit.y = float(world.WATER_HEIGHT) - 0.025
+	if _sim.has_method("spawn_player_food"):
+		_sim.spawn_player_food(hit, _feed_subtype)
+	else:
+		_sim._spawn_waste(hit, 0.28, WasteParticle.KIND_FOOD, _feed_subtype)
+	_alert_fish_to_feed(hit, _feed_subtype)
+	if world != null and world.has_method("spawn_burst_ripple"):
+		world.spawn_burst_ripple(hit, 0.45)
+	_haptic(8, "tick")
 
 
 func _drop_food_at_cursor(mouse_pos: Vector2) -> bool:
@@ -3419,7 +3462,7 @@ func _drop_food_at_cursor(mouse_pos: Vector2) -> bool:
 		msg = "%s · watch for ripples" % msg
 	_show_feed_toast(msg)
 	_pulse_feed_dock()
-	_haptic(10)
+	_haptic(10, "feed")
 	if _onboarding != null:
 		_onboarding.on_first_feed()
 	_clear_click_drag_state()
@@ -14711,9 +14754,31 @@ func _format_duration(seconds: int) -> String:
 # Short vibration on key actions (photo, undo, place, speed change). 15-30ms
 # is the "tactile click" range; longer than 50ms starts to feel annoying.
 # Input.vibrate_handheld is a no-op on desktop.
-func _haptic(duration_ms: int = 15) -> void:
+func _haptic(duration_ms: int = 15, pattern: String = "tick") -> void:
+	# Hover never buzzes. A feed is two soft taps. A glass tap is one light tick.
+	if pattern == "hover":
+		return
 	if _is_mobile():
 		Input.vibrate_handheld(duration_ms)
+	_rumble(duration_ms, pattern)
+
+
+func _rumble(duration_ms: int, pattern: String) -> void:
+	var pads: Array = Input.get_connected_joypads()
+	if pads.is_empty():
+		return
+	var weak: float = 0.18 if pattern == "feed" else 0.1
+	var strong: float = 0.04
+	var seconds: float = float(duration_ms) / 1000.0
+	for id in pads:
+		Input.start_joy_vibration(int(id), weak, strong, seconds)
+	if pattern == "feed":
+		var again := get_tree()
+		if again == null:
+			return
+		again.create_timer(0.06).timeout.connect(func() -> void:
+			for id in Input.get_connected_joypads():
+				Input.start_joy_vibration(int(id), 0.1, 0.0, 0.04))
 
 
 func _toggle_cheat_sheet() -> void:

@@ -2055,6 +2055,20 @@ func note_room(preset_id: String, clock_on: bool, record_speed: float, fixture_o
 	_room_tone_on = enabled
 
 
+func play_care_chime(action: String = "") -> void:
+	var freq: float = 520.0
+	if action == "water_change":
+		freq = 440.0
+	elif action == "filter_rinse":
+		freq = 680.0
+	play_bell_pluck(freq, 0.02, 0.22, 0.0)
+
+
+func play_wipe_squeak(pos: Vector3 = Vector3.ZERO) -> void:
+	set_event_world_pos(pos)
+	play_bell_pluck(1280.0, 0.008, 0.05, _event_pan)
+
+
 func play_lamp_click() -> void:
 	if not _room_tone_on:
 		return
