@@ -188,7 +188,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1735 [P2 S] Day timeline.** `day_timeline.gd`: a thin arc showing sun and moon with marks for events.
 - [ ] **1736 [P2 S] Speed HUD.** `_setup_speed_hud`: pause, 1×, 2×, 4× as small segmented control.
 - [ ] **1737 [P2 S] Rail.** `style_rail_button` icons share one stroke weight and size.
-- [ ] **1738 [P3 S] Minimal mode.** A setting hides all HUD except on hover at screen edges.
+- [x] **1738 [P3 S] Minimal mode.** A setting hides all HUD except on hover at screen edges.
 - [ ] **1739 [P3 S] Mobile HUD.** `mobile_hud.gd` reachable with one thumb; `min_touch_px` respected.
 - [x] **1740 [P3 S] HUD in photo mode.** `_set_hud_visible_for_photo` fades, not pops.
 
@@ -201,7 +201,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1745 [P2 S] New tank card.** An empty glass outline with a plus sign and a gentle pulse.
 - [x] **1746 [P2 S] Menu fade.** `_fade_in_menu` staggers cards by 40 ms each.
 - [x] **1747 [P2 S] Time of day.** The shelf's light matches the real time of day.
-- [ ] **1748 [P3 S] Featured tank.** The most recently played tank is larger.
+- [x] **1748 [P3 S] Featured tank.** The most recently played tank is larger.
 - [ ] **1749 [P3 S] Template previews.** `assets/template_previews` regenerated with final looks.
 - [ ] **1750 [P3 S] Layout capture.** `dev/menu_layout_capture.gd` at four window sizes.
 
@@ -209,7 +209,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 - [ ] **1751 [P1 S] Toast style.** `make_toast_style`: small, rounded, frosted, one line, icon left.
 - [x] **1752 [P2 S] Toast motion.** Slide up 8 px and fade in; fade out in place.
-- [ ] **1753 [P2 S] Stack.** `toast_stack.gd`: at most three visible; older ones compress.
+- [x] **1753 [P2 S] Stack.** `toast_stack.gd`: at most three visible; older ones compress.
 - [ ] **1754 [P2 S] Kinds.** Info, good news, care needed: three accent colours from tokens.
 - [x] **1755 [P2 S] Story toasts.** Births, deaths and firsts use serif italic and linger longer.
 - [x] **1756 [P2 S] Guardian toast.** `_present_guardian_toast` has its own soft glow and portrait mark.

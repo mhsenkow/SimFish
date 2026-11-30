@@ -55,6 +55,9 @@ static func relayout(layer: Control) -> int:
 		# Only animate the shuffle for toasts already settled, so a new one
 		# still plays its own entrance.
 		t.place(y)
+		var newest: bool = i == live.size() - 1
+		t.pivot_offset = Vector2(t.size.x * 0.5, t.size.y)
+		t.scale = Vector2.ONE if newest else Vector2(0.92, 0.92)
 		y -= GAP
 	return live.size()
 

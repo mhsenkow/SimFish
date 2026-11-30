@@ -2888,6 +2888,8 @@ func _process(dt: float) -> void:
 			var night_soft := Color(1.0, 0.94, 0.86, lerpf(1.0, 0.85, night_w))
 			hud_dim = Color(hud_dim.r * night_soft.r, hud_dim.g * night_soft.g,
 				hud_dim.b * night_soft.b, hud_dim.a * night_soft.a)
+	if _minimal_hud_hidden():
+		hud_dim.a = 0.0
 	if top_hud != null and top_hud.modulate != hud_dim:
 		top_hud.modulate = hud_dim
 	if right_rail != null and right_rail.modulate != hud_dim:
@@ -12577,6 +12579,18 @@ func _fmt_history(v: float) -> String:
 
 # Mirror MobileHUD's idle-dim for the top HUD. Resets the timer; called from
 # every input handler. Restores full brightness if we were dimmed.
+func _minimal_hud_hidden() -> bool:
+	var cfg := _cfg()
+	if cfg == null or not bool(cfg.get("minimal_hud")):
+		return false
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var pointer: Vector2 = get_viewport().get_mouse_position()
+	var edge: float = 36.0
+	var near_edge: bool = pointer.x <= edge or pointer.y <= edge \
+			or pointer.x >= vp.x - edge or pointer.y >= vp.y - edge
+	return not near_edge
+
+
 func _notify_hud_input() -> void:
 	_hud_idle_seconds = 0.0
 	_sync_cinema_cursor()
@@ -12587,6 +12601,8 @@ func _notify_hud_input() -> void:
 	# started yourself with the Cinema button).
 	if _cinema_auto and _cinema_active:
 		set_cinema_mode(false)
+	if _minimal_hud_hidden():
+		return
 	if top_hud != null and top_hud.modulate != HUD_LIT_MODULATE:
 		top_hud.modulate = HUD_LIT_MODULATE
 	if right_rail != null and right_rail.modulate != HUD_LIT_MODULATE:

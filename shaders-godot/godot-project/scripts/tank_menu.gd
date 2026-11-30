@@ -305,10 +305,12 @@ func _refresh() -> void:
 	if not has_tanks:
 		_build_empty_hero()
 	_today_shown = false
+	var featured: bool = true
 	for entry in tanks:
 		var slot: int = int(entry["slot"])
 		_listed_slots.append(slot)
-		_grid.add_child(_make_card(entry))
+		_grid.add_child(_make_card(entry, featured))
+		featured = false
 	if has_tanks:
 		_grid.add_child(_make_new_tank_card())
 	_stagger_cards()
@@ -354,11 +356,12 @@ func _slot_water_colors(slot: int) -> Dictionary:
 	return preload("res://scripts/tank_thumbnail.gd").water_colors_from_config(path)
 
 
-func _make_card(entry: Dictionary) -> Control:
+func _make_card(entry: Dictionary, featured: bool = false) -> Control:
 	var slot: int = int(entry["slot"])
 	var card := PanelContainer.new()
 	var card_w: float = float(_grid_metrics()["card_w"])
 	card.custom_minimum_size = Vector2(card_w, 0)
+	card.set_meta("featured", featured)
 	PanelTheme.apply_shelf_card_chrome(card)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.set_meta("tank_slot", slot)
@@ -368,6 +371,8 @@ func _make_card(entry: Dictionary) -> Control:
 	card.add_child(vb)
 
 	var thumb_h: float = clampf(card_w * 0.53, 120.0, 210.0)
+	if featured:
+		thumb_h = clampf(thumb_h * 1.35, 160.0, 280.0)
 	var thumb_wrap := PanelContainer.new()
 	thumb_wrap.name = "Thumbnail"
 	thumb_wrap.custom_minimum_size = Vector2(0, thumb_h)
@@ -444,7 +449,7 @@ func _make_card(entry: Dictionary) -> Control:
 	var tank_name: String = String(entry.get("name", "Tank %d" % slot))
 	PanelTheme.ellipsize(name_lbl, tank_name)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	PanelTheme.as_serif(name_lbl, PanelTheme.SIZE_ITEM, true)
+	PanelTheme.as_serif(name_lbl, PanelTheme.SIZE_SECTION if featured else PanelTheme.SIZE_ITEM, true)
 	name_lbl.add_theme_color_override("font_color", PanelTheme.TITLE_FG)
 	title_row.add_child(name_lbl)
 	vb.add_child(_card_facts(entry))

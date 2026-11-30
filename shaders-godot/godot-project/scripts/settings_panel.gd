@@ -55,6 +55,7 @@ var _auto_feed_check: CheckBox
 var _battery_saver_check: CheckBox
 var _reduced_motion_check: CheckBox
 var _high_contrast_check: CheckBox
+var _minimal_hud_check: CheckBox
 var _quiet_magic_check: CheckBox
 var _particle_slider: HSlider
 var _crystal_glass_check: CheckBox
@@ -681,6 +682,14 @@ func _build_ui() -> void:
 		PanelTheme.apply_contrast(v, get_tree().root)
 		TankConfig.request_save_to_disk())
 	vbox_adv.add_child(_high_contrast_check)
+	_minimal_hud_check = CheckBox.new()
+	_minimal_hud_check.text = tr("Minimal HUD")
+	_minimal_hud_check.tooltip_text = tr("Hide the HUD until the pointer is at the screen edge.")
+	_minimal_hud_check.button_pressed = bool(TankConfig.minimal_hud)
+	_minimal_hud_check.toggled.connect(func(v: bool) -> void:
+		TankConfig.minimal_hud = v
+		TankConfig.request_save_to_disk())
+	vbox_adv.add_child(_minimal_hud_check)
 	var idle_tour := CheckBox.new()
 	idle_tour.name = "IdleCinemaTour"
 	idle_tour.text = tr("Idle cinema tour")
@@ -1477,6 +1486,8 @@ func _pull_from_config() -> void:
 		_reduced_motion_check.button_pressed = bool(TankConfig.reduced_motion)
 	if _high_contrast_check != null:
 		_high_contrast_check.set_pressed_no_signal(bool(TankConfig.high_contrast))
+	if _minimal_hud_check != null:
+		_minimal_hud_check.set_pressed_no_signal(bool(TankConfig.minimal_hud))
 	if _quiet_magic_check != null:
 		_quiet_magic_check.button_pressed = bool(TankConfig.quiet_magic)
 	if _particle_slider != null:
