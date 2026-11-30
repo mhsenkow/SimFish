@@ -1481,6 +1481,17 @@ func _clear_species_card() -> void:
 		_detail_sentence.text = ""
 
 
+func _plant_form_mark(form: String) -> String:
+	var key: String = form.to_lower()
+	if key.contains("carpet") or key.contains("moss"):
+		return "▭"
+	if key.contains("stem") or key.contains("column"):
+		return "▮"
+	if key.contains("rosette") or key.contains("broad"):
+		return "◉"
+	return "❀"
+
+
 func _chip_label(text: String) -> PanelContainer:
 	var chip := PanelContainer.new()
 	var plate := StyleBoxFlat.new()
@@ -1505,10 +1516,13 @@ func _show_species_card(entry: Dictionary, genome: Dictionary, otype: String) ->
 		return
 	var species_name: String = String(genome.get("species", otype))
 	var habit: String = String(genome.get("swim_pattern", genome.get("leaf_form", "still")))
+	var form: String = habit if habit != "" else "quiet"
+	if otype == "plant":
+		form = "%s %s" % [_plant_form_mark(habit), form]
 	var chips: PackedStringArray = PackedStringArray([
 		otype,
 		species_name,
-		habit if habit != "" else "quiet",
+		form,
 	])
 	for i in 3:
 		_detail_chips.add_child(_chip_label(chips[i]))

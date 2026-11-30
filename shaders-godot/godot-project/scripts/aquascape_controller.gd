@@ -197,6 +197,10 @@ func set_tool(key: String) -> void:
 		_host.call("_render_header")
 
 
+func _tool_shows_footprint(key: String) -> bool:
+	return key in ["smooth", "raise", "dig", "trim"] or _is_substrate_paint_tool(key)
+
+
 func _is_substrate_paint_tool(key: String) -> bool:
 	return key in AQUASCAPE_TERRAIN_TOOLS or TerrainVoxelGrid.tool_is_terrain(key)
 
@@ -333,17 +337,20 @@ func update_preview(mouse_pos: Vector2) -> void:
 	if _preview.material_override is StandardMaterial3D:
 		var pm: StandardMaterial3D = _preview.material_override as StandardMaterial3D
 		var c: Color = _preview_color_for_tool()
-		if tool == "smooth" or tool == "raise":
+		if _tool_shows_footprint(tool):
 			var span: float = float(brush_radius * 2 + 1)
-			_preview.scale = Vector3(span, 0.22, span)
+			_preview.scale = Vector3(span, 0.16, span)
 			pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			var ghost := Color(0.86, 0.78, 0.58, 0.34) if tool == "smooth" \
-				else Color(c.r, c.g, c.b, 0.32)
+			var ghost := Color(0.86, 0.78, 0.58, 0.34)
+			if tool == "raise":
+				ghost = Color(c.r, c.g, c.b, 0.32)
+			elif tool == "dig" or tool == "trim":
+				ghost = Color(0.72, 0.84, 0.78, 0.30)
 			pm.albedo_color = ghost
 			pm.emission = Color(ghost.r, ghost.g, ghost.b)
 			pm.emission_energy_multiplier = 0.35
-			var top_y: float = column_top_y(hit.x, hit.z)
-			hit.y = top_y + TerrainVoxelGrid.CELL_SIZE * (0.65 if tool == "raise" else -0.2)
+			var bed_y: float = column_top_y(hit.x, hit.z)
+			hit.y = bed_y + TerrainVoxelGrid.CELL_SIZE * (0.65 if tool == "raise" else 0.08)
 		else:
 			_preview.scale = Vector3.ONE
 			pm.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED

@@ -226,7 +226,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1764 [P2 S] Lineage view.** A small family tree with portraits.
 - [ ] **1765 [P2 S] Creature creator.** `creature_creator`: colour pickers constrained to palette-safe ranges with a live preview.
 - [ ] **1766 [P2 S] Adopt panel.** `adopt_panel`: three candidates shown swimming, not as static icons.
-- [ ] **1767 [P3 S] Plant cards.** Same card style for plants with growth form icon.
+- [x] **1767 [P3 S] Plant cards.** Same card style for plants with growth form icon.
 - [ ] **1768 [P3 S] Search and filter.** Filter chips by colour, size and temperament.
 - [ ] **1769 [P3 S] Chronicle.** `chronicle_panel` as a journal: date, small picture, one line.
 - [ ] **1770 [P3 S] Mind panel.** `mind_panel` uses the same card system.
@@ -237,7 +237,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1772 [P2 S] Cursor.** A custom cursor: small ring by default, pinch for feeding, hand for drag, eye for inspect.
 - [x] **1773 [P2 S] Hover on creatures.** Hovering a fish shows a faint outline and name tag after 0.4 s.
 - [x] **1774 [P2 S] Hover on plants.** Same with the plant name.
-- [ ] **1775 [P2 S] Tool cursors.** Aquascape tools show a brush footprint on the substrate.
+- [x] **1775 [P2 S] Tool cursors.** Aquascape tools show a brush footprint on the substrate.
 - [ ] **1776 [P3 S] Icon states.** Active, hover, disabled states from tokens.
 - [ ] **1777 [P3 S] App icon.** Refresh from the final look if needed.
 - [ ] **1778 [P3 S] Species icons.** From 1197.
