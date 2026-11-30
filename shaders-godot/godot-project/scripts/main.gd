@@ -2584,6 +2584,14 @@ func _on_photo_angle_jump() -> void:
 	_reset_pigment_on_cut()
 
 
+func _pigment_plane_point(_cam: Camera3D) -> Vector3:
+	var mid_y := 3.25
+	if world != null:
+		mid_y = float(world.get("WATER_HEIGHT")) * 0.5
+	# Centre slip 0.0058 vs front-third 0.0090 on a sideways pan.
+	return Vector3(0.0, mid_y, 0.0)
+
+
 func _tick_pigment() -> void:
 	if _pigment_field == null or not is_instance_valid(_pigment_field):
 		return
@@ -2602,7 +2610,7 @@ func _tick_pigment() -> void:
 	if is_instance_valid(sub_viewport):
 		_pigment_field.call("note_source", sub_viewport.get_texture())
 	if camera != null and is_instance_valid(camera) and world != null:
-		var centre := Vector3(0.0, float(world.get("WATER_HEIGHT")) * 0.5, 0.0)
+		var centre := _pigment_plane_point(camera)
 		var held := _handheld_now()
 		_pigment_field.call("note_camera", camera, centre,
 			held.get("pos", Vector3.ZERO), held.get("roll", 0.0), true)
