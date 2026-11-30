@@ -292,20 +292,21 @@ const LOOKS: Dictionary = {
 	},
 	"lantern": {
 		"label": "Lantern",
-		"description": "The tank lit from inside. A dark picture, so fine type is harder to read.",
+		"description": "The tank lit from inside. At noon the room stays half as bright. A dark picture, so fine type is harder to read.",
 		"pass_shader": "res://shaders/look_lantern.gdshader",
 		"pass_shader_lite": "res://shaders/look_lantern.gdshader",
 		"finish_shader": "",
 		"filter": "linear",
 		"palette_policy": "free",
 		"min_internal": Vector2i(512, 288),
-		"uses_pigment_field": false,
+		"uses_pigment_field": true,
 		"uses_finish_pass": false,
 		"supports_potato": true,
 		"flatten": 0.6,
 		"cost": "medium",
 		"params": [
 			{"key": "strength", "label": "Strength", "min": 0.0, "max": 1.0, "default": 0.85, "step": 0.05},
+			{"key": "lantern_frame", "label": "Paper frame", "min": 0.0, "max": 1.0, "default": 0.0, "step": 1.0},
 		],
 	},
 	"oil": {

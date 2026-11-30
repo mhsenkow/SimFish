@@ -102,14 +102,14 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 ### 5.8 `lantern` — glowing night tank
 
 - [x] **0471 [P1 M] Create `shaders/look_lantern.gdshader`.** Crush the room and non-emissive water to deep blue-black, then add a wide two-radius glow from bright and saturated pixels.
-- [ ] **0472 [P1 S] Everything alive glows a little.** Fauna and plant weights add a soft halo in their own hue.
-- [ ] **0473 [P2 S] Light trails.** Use `pigment_tex` negative stamps (0258) as luminous trails behind fish.
-- [ ] **0474 [P2 S] Fireflies in the water.** Motes above a luma threshold bloom into small soft discs.
-- [ ] **0475 [P2 S] Caustic lace.** Caustics render as thin bright threads with glow.
-- [ ] **0476 [P2 S] Colour temperature.** Warm glow near the fixture, cool elsewhere.
-- [ ] **0477 [P2 S] Works by day.** At noon the look still crushes ambient by 50%; note this in the description ("a tank lit from inside").
-- [ ] **0478 [P3 S] Paper lantern frame.** Optional thin dark frame with paper texture outside the glass.
-- [ ] **0479 [P3 S] Breathing.** Glow strength eases ±5% over 6 s (off under reduced motion).
+- [x] **0472 [P1 S] Everything alive glows a little.** Fauna and plant weights add a soft halo in their own hue.
+- [x] **0473 [P2 S] Light trails.** Use `pigment_tex` negative stamps (0258) as luminous trails behind fish.
+- [x] **0474 [P2 S] Fireflies in the water.** Motes above a luma threshold bloom into small soft discs.
+- [x] **0475 [P2 S] Caustic lace.** Caustics render as thin bright threads with glow.
+- [x] **0476 [P2 S] Colour temperature.** Warm glow near the fixture, cool elsewhere.
+- [x] **0477 [P2 S] Works by day.** At noon the look still crushes ambient by 50%; note this in the description ("a tank lit from inside").
+- [x] **0478 [P3 S] Paper lantern frame.** Optional thin dark frame with paper texture outside the glass.
+- [x] **0479 [P3 S] Breathing.** Glow strength eases ±5% over 6 s (off under reduced motion).
 - [ ] **0480 [P3 S] Style rule and baseline.**
 
 ### 5.9 `oil` — thick paint
