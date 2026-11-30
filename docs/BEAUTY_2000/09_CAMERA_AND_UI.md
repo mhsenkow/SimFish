@@ -207,7 +207,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 18.6 Toasts and notices
 
-- [ ] **1751 [P1 S] Toast style.** `make_toast_style`: small, rounded, frosted, one line, icon left.
+- [x] **1751 [P1 S] Toast style.** `make_toast_style`: small, rounded, frosted, one line, icon left.
 - [x] **1752 [P2 S] Toast motion.** Slide up 8 px and fade in; fade out in place.
 - [x] **1753 [P2 S] Stack.** `toast_stack.gd`: at most three visible; older ones compress.
 - [ ] **1754 [P2 S] Kinds.** Info, good news, care needed: three accent colours from tokens.

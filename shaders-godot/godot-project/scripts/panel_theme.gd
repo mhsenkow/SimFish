@@ -601,7 +601,7 @@ static func apply_modal_chrome(panel: PanelContainer) -> void:
 static func make_toast_style(accent: Color = Color(0, 0, 0, 0),
 		compact: bool = false) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
-	s.bg_color = Color(HUD_BG.r, HUD_BG.g, HUD_BG.b, 0.86)
+	s.bg_color = Color(HUD_BG.r, HUD_BG.g, HUD_BG.b, 0.78)
 	s.border_color = HUD_BORDER if accent.a <= 0.0 else accent
 	s.set_border_width_all(1)
 	s.set_corner_radius_all(CORNER_PANEL)

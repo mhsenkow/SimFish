@@ -41,9 +41,7 @@ const LEVEL_ACCENT: Dictionary = {
 	Level.CRITICAL: Color(0.92, 0.40, 0.38, 0.95),
 }
 
-const BG: Color = Color(0.09, 0.12, 0.19, 0.96)
-
-# Reading time. Roughly 12 characters per second is a comfortable skim rate;
+# Reading time. Roughly 12 characters per second is a comfortable skim rate,
 # clamped so nothing flashes past or overstays.
 const DWELL_MIN: float = 3.0
 const DWELL_MAX: float = 9.0
@@ -106,9 +104,8 @@ func _configure(cfg: Dictionary) -> void:
 	# Shared transient-surface chrome (same radius/padding as the status
 	# toast, feed toast and follow strip).
 	var style: StyleBoxFlat = PanelTheme.make_toast_style(accent, true)
-	style.bg_color = BG
 	# A thicker leading edge in the accent colour reads as severity at a
-	# glance without tinting the text.
+	# glance without tinting the text. The fill stays the frosted toast style.
 	style.border_width_left = 3
 	if kind == "guardian":
 		style.shadow_color = Color(0.55, 0.75, 0.95, 0.55)
@@ -131,15 +128,29 @@ func _configure(cfg: Dictionary) -> void:
 	if kind == "guardian":
 		row.add_child(_portrait_mark())
 		row.move_child(row.get_child(row.get_child_count() - 1), 0)
+	if not icon.is_empty():
+		var mark := Label.new()
+		mark.name = "ToastIcon"
+		mark.text = icon
+		mark.custom_minimum_size = Vector2(18, 0)
+		mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mark.add_theme_color_override("font_color", accent)
+		mark.add_theme_font_size_override("font_size", 14)
+		row.add_child(mark)
+		var icon_at := 1 if kind == "guardian" else 0
+		row.move_child(mark, icon_at)
 
 	if not title.is_empty():
 		var title_lbl := Label.new()
-		title_lbl.text = ("%s %s" % [icon, title]).strip_edges()
+		title_lbl.text = title
 		title_lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
 		title_lbl.add_theme_font_size_override("font_size", 12)
 		if is_story_kind(kind):
 			PanelTheme.as_serif_italic(title_lbl, 12)
-		title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		title_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+		title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(title_lbl)
 
