@@ -9343,6 +9343,16 @@ func _update_palette_tod_tint() -> void:
 		_palette_night_blend_smooth, night_blend,
 		minf(1.0, get_process_delta_time() * 0.35))
 	_set_post_uniform(mat, &"palette_night_blend", _palette_night_blend_smooth)
+	_set_post_uniform(mat, &"day_phase", phase)
+	var sunset_w := 0.0
+	if _sim != null:
+		sunset_w = clampf(1.0 - absf(fposmod(float(_sim.day_phase), 1.0) - 0.5) / 0.12, 0.0, 1.0)
+	_set_post_uniform(mat, &"sunset_warmth", sunset_w)
+	var moon := 0.0
+	if cfg != null and bool(cfg.get("moonlight_enabled")):
+		moon = float(cfg.get("moonlight_intensity")) * _palette_night_blend_smooth
+	_set_post_uniform(mat, &"moonlight", moon)
+	_set_post_uniform(mat, &"photo_marks", 1.0 if _photo_framing else 0.0)
 	# Push user-controlled post-process uniforms every tick. Cheap (constant
 	# count of small uniforms) and lets the sliders react live.
 	if cfg != null:
@@ -12827,6 +12837,7 @@ func _enter_photo_mode() -> void:
 	if _onboarding != null and _onboarding.has_method("dismiss_nudge"):
 		_onboarding.dismiss_nudge()
 	_photo_framing = true
+	_set_post_uniform(_quantize_material(), &"photo_marks", 1.0)
 	_photo_chrome_on = true
 	_photo_mode_saved.clear()
 	for control in _photo_chrome_nodes():
@@ -12841,6 +12852,7 @@ func _enter_photo_mode() -> void:
 
 func _exit_photo_mode() -> void:
 	_photo_framing = false
+	_set_post_uniform(_quantize_material(), &"photo_marks", 0.0)
 	for saved in _photo_mode_saved:
 		var control: Control = saved.node.get_ref() as Control
 		if is_instance_valid(control):

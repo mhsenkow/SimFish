@@ -225,8 +225,8 @@ Rules, format and guards: [README.md](README.md).
 - [x] **0163 [P2 S] Line on life and hardscape only.** Suppress by the water and room weights.
 - [x] **0164 [P2 S] Line wobble.** Offset the line sample by ±0.75 px of low-frequency noise so it never traces a voxel edge exactly.
 - [x] **0165 [P2 S] Line colour.** `line_color`, default sepia `vec3(0.33, 0.24, 0.18)`.
-- [ ] **0166 [P3 S] Construction marks.** Rare faint overshoot ticks at strong corners, photo mode only.
-- [ ] **0167 [P3 S] Eyes stay ink.** Fish pupils take the line colour regardless of wash.
+- [x] **0166 [P3 S] Construction marks.** Rare faint overshoot ticks at strong corners, photo mode only.
+- [x] **0167 [P3 S] Eyes stay ink.** Fish pupils take the line colour regardless of wash.
 - [ ] **0168 [P3 S] Leaf midribs.** One faint line along each leaf's long axis from the gradient field of 0113.
 - [ ] **0169 [P3 S] Fade line under motion.** Reduce `ink_line` by local frame-to-frame luma change so fast fish do not drag crawling lines.
 - [x] **0170 [P3 S] Line debug.** `line_debug` outputs the line mask.
@@ -234,27 +234,27 @@ Rules, format and guards: [README.md](README.md).
 ### 2.8 Light on paper
 
 - [x] **0171 [P1 S] Reserve the whites.** Pixels above `reserve_white` (0.86) go to bare paper with a soft edge. Caustic webs, bubble highlights and the meniscus become unpainted paper.
-- [ ] **0172 [P2 S] God rays as lifted bands.** In the water region, where the frame is brighter than its 13-tap blur by more than 0.06, subtract density.
-- [ ] **0173 [P2 S] Glow as a wet halo.** Replace `selective_glow` with a ring of reduced density and a warm tint around emissive sources, sized by `bloom_strength`.
-- [ ] **0174 [P2 S] Shadows are glazes.** Under hardscape and floaters add a cool transparent glaze (density plus hue shift).
-- [ ] **0175 [P2 S] No black.** Cap density so the darkest value is `paper_tint * 0.12`, tinted indigo or sepia by biotope.
+- [x] **0172 [P2 S] God rays as lifted bands.** In the water region, where the frame is brighter than its 13-tap blur by more than 0.06, subtract density.
+- [x] **0173 [P2 S] Glow as a wet halo.** Replace `selective_glow` with a ring of reduced density and a warm tint around emissive sources, sized by `bloom_strength`.
+- [x] **0174 [P2 S] Shadows are glazes.** Under hardscape and floaters add a cool transparent glaze (density plus hue shift).
+- [x] **0175 [P2 S] No black.** Cap density so the darkest value is `paper_tint * 0.12`, tinted indigo or sepia by biotope.
 - [ ] **0176 [P2 S] Value plan.** Every 0.5 s measure median luma from a 32×18 downsample and nudge `pigment_load` to keep it at 0.55–0.65 of paper white.
-- [ ] **0177 [P3 S] Lamp at night.** The fixture becomes a pale warm disc with a granulated edge.
+- [x] **0177 [P3 S] Lamp at night.** The fixture becomes a pale warm disc with a granulated edge.
 - [ ] **0178 [P3 S] Do not double the fish rim.** `fauna_rim` already darkens fish edges in 3D. Check it against `wet_edge` and lower the fauna rim scale if both stack.
 - [ ] **0179 [P3 S] Backlit silhouettes.** Under lighting preset `backlit_jungle`, subjects are one flat dark glaze with a paper halo.
 - [ ] **0180 [P3 S] Tank light on the room.** The room side of the frame gets a warm gradient glaze from the tank's screen position.
 
 ### 2.9 Time of day
 
-- [ ] **0181 [P2 S] Dawn.** Thin washes (`pigment_load` ×0.85), warm paper, a rose glaze from the top.
-- [ ] **0182 [P2 S] Noon.** Full chroma and the strongest reserved whites.
-- [ ] **0183 [P2 S] Dusk.** A graded wash from gold to violet over the whole sheet, strength from `sunset_warmth`.
-- [ ] **0184 [P2 S] Night.** A nocturne branch driven by `palette_night_blend`: indigo wash, lights as lifted discs, fish as dark shapes with one lit edge.
-- [ ] **0185 [P2 S] Moonlight.** A cool lifted streak on the surface and a pale rim on upper fish surfaces, from the `moonlight` level.
+- [x] **0181 [P2 S] Dawn.** Thin washes (`pigment_load` ×0.85), warm paper, a rose glaze from the top.
+- [x] **0182 [P2 S] Noon.** Full chroma and the strongest reserved whites.
+- [x] **0183 [P2 S] Dusk.** A graded wash from gold to violet over the whole sheet, strength from `sunset_warmth`.
+- [x] **0184 [P2 S] Night.** A nocturne branch driven by `palette_night_blend`: indigo wash, lights as lifted discs, fish as dark shapes with one lit edge.
+- [x] **0185 [P2 S] Moonlight.** A cool lifted streak on the surface and a pale rim on upper fish surfaces, from the `moonlight` level.
 - [ ] **0186 [P3 S] Storm.** Under lighting preset `storm`, heavier granulation and a diagonal dry-brush streak in the window area.
 - [ ] **0187 [P3 S] Smooth day.** All time-of-day params lerp from `day_phase`. Capture a 24-frame day strip and check for steps.
 - [ ] **0188 [P3 S] Lamp-off settle.** When the fixture turns off, density eases up 8% and back over 2 s.
-- [ ] **0189 [P3 S] Seasonal paper.** Cooler paper in winter, warmer in summer, from `AquariumVisuals.seasonal_palette_shift`.
+- [x] **0189 [P3 S] Seasonal paper.** Cooler paper in winter, warmer in summer, from `AquariumVisuals.seasonal_palette_shift`.
 - [ ] **0190 [P3 S] Away recap in the look.** The recap card thumbnail is taken after the look's passes.
 
 ### 2.10 Tuning and presets

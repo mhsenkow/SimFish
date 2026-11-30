@@ -35,6 +35,13 @@ uniform float region_debug : hint_range(0.0, 1.0) = 0.0;
 uniform float edge_debug : hint_range(0.0, 1.0) = 0.0;
 uniform float temperature_split : hint_range(0.0, 1.0) = 0.0;
 uniform float max_chroma : hint_range(0.4, 1.2) = 1.0;
+uniform float palette_night_blend : hint_range(0.0, 1.0) = 0.0;
+uniform float bloom_strength : hint_range(0.0, 1.0) = 0.85;
+uniform float bloom_threshold : hint_range(0.0, 1.0) = 0.68;
+uniform float day_phase = 0.25;
+uniform float sunset_warmth : hint_range(0.0, 1.0) = 0.0;
+uniform float moonlight : hint_range(0.0, 1.0) = 0.0;
+uniform float photo_marks : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
 	vec3 src = texture(TEXTURE, UV).rgb;
@@ -138,10 +145,39 @@ void fragment() {
 	density += vec3(rim);
 	float hi = smoothstep(0.88, 0.98, luma_of(src));
 	density *= 1.0 - hi * 0.4;
+	vec3 blur13 = texture(TEXTURE, UV).rgb * 0.28;
+	float blur_w = 0.28;
+	for (int i = 1; i <= 3; i++) {
+		float w = 0.12;
+		vec2 step_px = vec2(float(i) * 2.0) * px;
+		blur13 += texture(TEXTURE, UV + vec2(step_px.x, 0.0)).rgb * w;
+		blur13 += texture(TEXTURE, UV - vec2(step_px.x, 0.0)).rgb * w;
+		blur13 += texture(TEXTURE, UV + vec2(0.0, step_px.y)).rgb * w;
+		blur13 += texture(TEXTURE, UV - vec2(0.0, step_px.y)).rgb * w;
+		blur_w += w * 4.0;
+	}
+	blur13 /= max(blur_w, 0.001);
+	float ray = max(luma_of(src) - luma_of(blur13) - 0.06, 0.0);
+	density -= vec3(ray * 1.35) * clamp(water_like, 0.0, 1.0);
+	if (luma > bloom_threshold) {
+		float glow = smoothstep(bloom_threshold, 1.05, luma) * bloom_strength;
+		density -= vec3(glow * 0.32);
+	}
+	float stone = (1.0 - clamp(water_like + fauna_like + plant_like + room_like + glass_like, 0.0, 1.0));
+	float floater = plant_like * (1.0 - smoothstep(0.18, 0.42, UV.y));
+	density += vec3(0.07, 0.09, 0.15) * (stone * 0.65 + floater * 0.4);
+	density = min(density, vec3(-log(0.12)));
 
+	float dawn_d = min(day_phase, 1.0 - day_phase);
+	float dawn_w = 1.0 - smoothstep(0.02, 0.16, dawn_d);
+	float noon_w = 1.0 - smoothstep(0.02, 0.14, abs(day_phase - 0.25));
+	float load = pigment_load * mix(1.0, 0.85, dawn_w);
+	float reserve_live = mix(reserve_white, min(reserve_white + 0.04, 0.98), noon_w);
 	vec3 paper = paper_tint;
 	paper = mix(paper, paper * vec3(1.04, 1.0, 0.94), max(seasonal_warmth, 0.0));
-	vec3 col = paper * exp(-density * pigment_load);
+	paper = mix(paper, paper * vec3(0.94, 0.98, 1.05), max(-seasonal_warmth, 0.0));
+	paper = mix(paper, paper * vec3(1.06, 0.94, 0.9), dawn_w * 0.65);
+	vec3 col = paper * exp(-density * load);
 	float rim_amt = clamp(edge * wet_edge, 0.0, 1.0);
 	vec3 chroma = mix(vec3(luma_of(col)), col, 1.15);
 	col = mix(col, chroma, rim_amt * 0.35);
@@ -153,8 +189,13 @@ void fragment() {
 		float csat = (cmax - cmin) / max(cmax, 0.001);
 		col = mix(vec3(cl), col, min(cap / max(csat, 0.001), 1.0));
 	}
-	float lift = smoothstep(reserve_white - 0.05, reserve_white + 0.02, luma_of(src));
+	float lift = smoothstep(reserve_live - 0.05, reserve_live + 0.02, luma_of(src));
 	col = mix(col, paper, lift);
+	col = mix(col, mix(vec3(luma_of(col)), col, 1.12), noon_w * 0.45);
+	if (luma > bloom_threshold) {
+		float halo = smoothstep(bloom_threshold, 1.05, luma) * bloom_strength;
+		col = mix(col, col * vec3(1.08, 1.03, 0.9), halo * 0.55);
+	}
 	float dense = clamp(luma_of(density), 0.0, 1.0);
 	vec3 cool = col * vec3(0.92, 0.96, 1.08);
 	vec3 warm = col * vec3(1.06, 1.0, 0.9);
@@ -201,6 +242,33 @@ void fragment() {
 	life *= 1.0 - clamp(max(water_like, room_like), 0.0, 1.0);
 	float line_a = clamp(line_e * ink_line * weight * 2.2, 0.0, 1.0) * life;
 	col = mix(col, line_color, line_a);
+	if (fauna_like > 0.55 && luma < 0.12) {
+		col = mix(col, line_color, 0.85);
+	}
+	float night_w = palette_night_blend;
+	col = mix(col, col * vec3(1.08, 0.9, 0.88), dawn_w * (1.0 - UV.y) * 0.4);
+	vec3 dusk_grade = mix(vec3(1.06, 0.84, 0.52), vec3(0.7, 0.6, 0.96), UV.y);
+	col = mix(col, col * dusk_grade, sunset_warmth * 0.3);
+	col = mix(col, col * vec3(0.55, 0.62, 0.92), night_w * 0.42);
+	float lamp = smoothstep(0.78, 0.96, luma) * night_w;
+	float lamp_edge = 0.75 + 0.25 * value_noise(UV * 70.0);
+	col = mix(col, paper * vec3(1.04, 0.96, 0.84), lamp * lamp_edge);
+	col = mix(col, col * vec3(0.42, 0.48, 0.6), fauna_like * night_w * 0.5);
+	col = mix(col, paper, fauna_like * night_w * clamp(rim, 0.0, 1.0) * 0.45);
+	float surface = water_like * (1.0 - smoothstep(0.08, 0.4, UV.y)) * moonlight;
+	col = mix(col, paper * vec3(0.86, 0.93, 1.0), surface * 0.45);
+	col = mix(col, col * vec3(0.9, 0.96, 1.08), fauna_like * moonlight * smoothstep(0.2, 0.6, luma) * 0.4);
+	if (photo_marks > 0.5 && edge > 0.4) {
+		vec2 tick_dir = vec2(wr - wl, wb - wt);
+		float tick_len = length(tick_dir);
+		if (tick_len > 0.08) {
+			vec2 past = UV + tick_dir / tick_len * px * 3.0;
+			float past_l = luma_of(texture(TEXTURE, past).rgb);
+			if (abs(past_l - centre_l) < 0.05 && hash21(floor(UV * 48.0)) > 0.72) {
+				col = mix(col, line_color, 0.22);
+			}
+		}
+	}
 	if (region_debug > 0.5) {
 		col = vec3(water_like, plant_like, fauna_like);
 	}
