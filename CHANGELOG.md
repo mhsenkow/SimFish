@@ -8,6 +8,7 @@ Historical pass measurements: `docs/archive/passes/`.
 
 ## Unreleased
 
+- Fish signatures: livebearers, cichlids, tetras, bottom dwellers, and centrepiece oddballs each keep the colour and pattern that names them. Morph palettes carry tail pattern, neon arrangement, and value separation. Females keep their hue. At night tetras pale and cichlids darken.
 - Looks: pixel stays the default. Watercolor, ink, gouache, woodblock, stained glass, pastel, storybook, cyanotype, lantern, and oil are selectable in the Rendering panel. Shift+L cycles them.
 
 ## v0.2.54

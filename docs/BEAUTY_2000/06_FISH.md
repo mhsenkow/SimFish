@@ -245,20 +245,20 @@ Each item: open the species entry (`TankConfig.SPECIES_LIBRARY` for the 21 core 
 
 ### 12.7 Morph sets, life stages, checks
 
-- [ ] **1177 [P2 S] `FishMorphs.GUPPY`.** Each entry has a distinct tail pattern: solid, mosaic, snakeskin, half-black, grass, delta.
-- [ ] **1178 [P2 S] `FishMorphs.ENDLER`.** Each entry has a different arrangement of the three neon colours.
-- [ ] **1179 [P2 S] `FishMorphs.MOLLY`.** Entries differ in value as well as hue so they separate in monochrome.
-- [ ] **1180 [P2 S] `FishMorphs.PLATY`.** Add wagtail (black fins) and mickey-mouse (three-spot tail base) patterns if missing.
-- [ ] **1181 [P2 S] `FishMorphs.REEF`.** Each entry uses a hard two-colour split or bold bars typical of reef fish.
-- [ ] **1182 [P2 S] Betta colour forms.** Solid, bicolour, butterfly (banded fins), marble: four forms selectable by morph.
-- [ ] **1183 [P2 S] Discus colour forms.** Wild brown, turquoise, pigeon-blood red, snakeskin.
-- [ ] **1184 [P2 S] Angelfish forms.** Silver, marble, koi (orange crown), black lace.
-- [ ] **1185 [P2 S] Juvenile forms.** For oscar, clown_loach, frontosa and discus, the juvenile pattern differs from the adult as in life.
-- [ ] **1186 [P2 S] Female forms.** For each species with `dimorphism > 0.3`, check the female in the portrait pair is believable and not a grey copy.
-- [ ] **1187 [P2 S] Breeding dress.** For ram, krib, convict, firemouth: breeding colours intensify the named patch (belly, throat).
+- [x] **1177 [P2 S] `FishMorphs.GUPPY`.** Each entry has a distinct tail pattern: solid, mosaic, snakeskin, half-black, grass, delta.
+- [x] **1178 [P2 S] `FishMorphs.ENDLER`.** Each entry has a different arrangement of the three neon colours.
+- [x] **1179 [P2 S] `FishMorphs.MOLLY`.** Entries differ in value as well as hue so they separate in monochrome.
+- [x] **1180 [P2 S] `FishMorphs.PLATY`.** Add wagtail (black fins) and mickey-mouse (three-spot tail base) patterns if missing.
+- [x] **1181 [P2 S] `FishMorphs.REEF`.** Each entry uses a hard two-colour split or bold bars typical of reef fish.
+- [x] **1182 [P2 S] Betta colour forms.** Solid, bicolour, butterfly (banded fins), marble: four forms selectable by morph.
+- [x] **1183 [P2 S] Discus colour forms.** Wild brown, turquoise, pigeon-blood red, snakeskin.
+- [x] **1184 [P2 S] Angelfish forms.** Silver, marble, koi (orange crown), black lace.
+- [x] **1185 [P2 S] Juvenile forms.** For oscar, clown_loach, frontosa and discus, the juvenile pattern differs from the adult as in life.
+- [x] **1186 [P2 S] Female forms.** For each species with `dimorphism > 0.3`, check the female in the portrait pair is believable and not a grey copy.
+- [x] **1187 [P2 S] Breeding dress.** For ram, krib, convict, firemouth: breeding colours intensify the named patch (belly, throat).
 - [ ] **1188 [P3 S] Similar pairs.** Resolve look-alike pairs flagged by 1094: `neon_tetra`/`black_neon`, `harlequin_rasbora`/`lambchop`, `reedfish`/`ropefish`, `platy`/`sunset_platy`.
 - [ ] **1189 [P3 S] Library descriptions.** Each species description in `species_shelf.gd` mentions the visible signature trait.
-- [ ] **1190 [P3 S] Night colours per family.** Tetras pale, cichlids darken, catfish unchanged.
+- [x] **1190 [P3 S] Night colours per family.** Tetras pale, cichlids darken, catfish unchanged.
 - [ ] **1191 [P3 S] Watercolor pass.** Portrait all species under the watercolor look; fix any whose signature disappears.
 - [ ] **1192 [P3 S] Ink pass.** Under `ink`, each species keeps a readable silhouette and one accent.
 - [ ] **1193 [P3 S] 12-px pass.** Tank-scale strip (1093) for all species.
@@ -266,6 +266,6 @@ Each item: open the species entry (`TankConfig.SPECIES_LIBRARY` for the 21 core 
 - [ ] **1195 [P3 S] Reef light pass.** Reef species under `deep_blue` lighting.
 - [ ] **1196 [P3 S] Roster sheet.** One sheet with all 76 for the wiki and store page.
 - [ ] **1197 [P3 S] Icon set.** Residents panel icons generated from the portraits.
-- [ ] **1198 [P3 S] Genome bounds.** A smoke asserts every species' colours stay within palette-safe saturation and value.
-- [ ] **1199 [P3 S] Changelog.** One line per family reworked.
+- [x] **1198 [P3 S] Genome bounds.** A smoke asserts every species' colours stay within palette-safe saturation and value.
+- [x] **1199 [P3 S] Changelog.** One line per family reworked.
 - [ ] **1200 [P3 S] Sign-off.** A final full-roster portrait committed under `marketing/`.

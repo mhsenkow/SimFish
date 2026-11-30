@@ -132,6 +132,10 @@ var _group_feed: bool = false
 var _group_edge: float = 0.0
 var _group_clean: bool = false
 var _group_fear: bool = false
+var _group_night: float = 1.0
+var _group_young: bool = false
+var _group_breed: bool = false
+var _group_family: String = "other"
 var _group_grow: float = 1.0
 var _group_stamp: int = -1
 # Marking tint - a SECONDARY marking color zone, distinct from base/accent.
@@ -2676,21 +2680,24 @@ func init_genome(genome: Dictionary) -> void:
 		var d: float = dimorphism
 		if sex == 1:
 			# Female form: drabber + fuller + shorter-finned, scaled by d.
-			# A species can name its own female colouring; without one the
-			# target is the generic silver-grey.
-			var f_body: Color = female_color if _female_color_set else Color(0.78, 0.78, 0.80)
+			# A species can name its own female colouring. Otherwise she keeps
+			# her hue and only loses saturation, so she is not a grey copy.
+			var muted: Color = base_color
+			muted.s *= 0.55
+			muted.v = clampf(muted.v * 0.92, 0.0, 1.0)
+			var f_body: Color = female_color if _female_color_set else muted
 			base_color = base_color.lerp(f_body, (0.92 if _female_color_set else 0.55) * d)
 			if _female_tail_color_set:
 				tail_color = (tail_color if _tail_color_set else base_color) \
 					.lerp(female_tail_color, 0.88 * d)
 				_tail_color_set = true
 			elif _tail_color_set:
-				tail_color = tail_color.lerp(Color(0.7, 0.72, 0.75), 0.6 * d)
+				tail_color = tail_color.lerp(f_body, 0.45 * d)
 			if _female_color_set:
 				accent_color = accent_color.lerp(f_body.darkened(0.12), 0.80 * d)
 				marking_color = marking_color.lerp(f_body.darkened(0.2), 0.75 * d)
 			else:
-				accent_color = accent_color.lerp(Color(0.65, 0.65, 0.70), 0.45 * d)
+				accent_color = accent_color.lerp(f_body.darkened(0.08), 0.45 * d)
 			adult_voxel_scale *= lerpf(1.0, 1.35, d)
 			body_depth_factor *= lerpf(1.0, 1.15, d)
 			ventral_profile = clampf(ventral_profile * lerpf(1.0, 1.25, d), 0.55, 1.9)
@@ -2862,6 +2869,10 @@ func _apply_mixed_morph_jitter(genome: Dictionary) -> void:
 	# The accent doubles as marking_color so morph patterns (two-tone band,
 	# rear wedge, edged bars) read in the morph's own contrasting hue.
 	genome["marking_color"] = p[1]
+	if p.size() > 2 and (p[2] is int or p[2] is float):
+		genome["pattern_type"] = int(p[2])
+	if p.size() > 3 and p[3] is Color:
+		genome["marking_color"] = p[3]
 	# Tail color: 50/50 chance to be a third contrasting hue or match
 	# accent. Real reef fish often have a bright tail flash.
 	if g.randf() < 0.5:
@@ -2889,7 +2900,8 @@ func _apply_mixed_morph_jitter(genome: Dictionary) -> void:
 	# Amphiprion look - rather than a random pattern.
 	if palette_name == "reef":
 		genome["bar_edged"] = true
-		genome["pattern_type"] = 3 if palette_idx == 0 else g.randi() % 4
+		if p.size() < 3:
+			genome["pattern_type"] = 3 if palette_idx == 0 else g.randi() % 4
 	else:
 		genome["pattern_type"] = g.randi() % 4
 		genome["bar_edged"] = g.randf() < 0.25
@@ -9842,6 +9854,22 @@ func _pigment_target() -> Vector4:
 	return Vector4(maturity_wash, aged, clampf(flare, 0.0, 0.8), pallor)
 
 
+func _colour_family() -> String:
+	var n: String = species.to_lower()
+	if n.contains("tetra") or n.contains("rasbora") or n == "danio" or n == "glowlight" \
+			or n == "scissortail" or n == "lambchop":
+		return "tetra"
+	if n.contains("cory") or n.contains("loach") or n.contains("cat") or n.contains("pleco") \
+			or n.contains("garra") or n == "synodontis":
+		return "cat"
+	if _reads_as_cichlid() or n == "oscar" or n == "discus" or n == "frontosa" \
+			or n == "severum" or n == "flowerhorn" or n == "angelfish" \
+			or n == "yellow_lab" or n == "demasoni" or n == "acei" or n == "peacock" \
+			or n == "jewel" or n == "convict" or n == "apisto":
+		return "cichlid"
+	return "other"
+
+
 func _reads_as_cichlid() -> bool:
 	var species_name: String = species.to_lower()
 	return species_name.contains("cichlid") or species_name.contains("angel") or species_name.contains("discus") \
@@ -9904,6 +9932,11 @@ func _prepare_group_wash() -> void:
 		_group_clean = true
 		_cleaner_hold = 0.45
 	_group_fear = _predator_nearby()
+	_group_night = SimGate.daylight(sim, 1.0)
+	_group_young = maturity == MATURITY_FRY or maturity == MATURITY_JUVENILE
+	_group_family = _colour_family()
+	_group_breed = _group_family == "cichlid" and (_courtship_flare or _lb_sigmoid > 0.3) \
+		and (species == "ram" or species == "krib" or species == "convict" or species == "firemouth")
 
 
 func _group_stamp_now() -> int:
@@ -9948,6 +9981,24 @@ func _apply_group_wash(painted: Color, original: Color, role: String) -> Color:
 		if _group_fear:
 			painted.s *= 0.88
 			painted.v *= 0.94
+		if _group_young:
+			match species:
+				"oscar":
+					painted = painted.lerp(Color8(36, 32, 24), 0.4)
+				"clown_loach":
+					painted.v = minf(painted.v * 1.1, 1.0)
+				"frontosa":
+					painted = painted.lerp(Color8(16, 20, 32), 0.3)
+				"discus":
+					painted.s *= 0.5
+		if _group_breed and painted.r > painted.b * 0.9:
+			painted.s = minf(painted.s * 1.16, 1.0)
+		if _group_night < 0.32:
+			if _group_family == "tetra":
+				painted.v = minf(painted.v * 1.06, 1.0)
+				painted.s *= 0.88
+			elif _group_family == "cichlid":
+				painted.v *= 0.86
 	painted.h = kept_hue
 	return painted
 

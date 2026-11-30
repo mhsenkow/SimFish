@@ -15,15 +15,15 @@ class_name FishMorphs
 
 # Each entry is [base, accent]. Accent doubles as marking + tail colour.
 const REEF: Array = [
-	[Color8(245, 110, 30), Color8(255, 255, 255)],  # clownfish orange + white bars
-	[Color8(255, 196, 24), Color8(150, 36, 18)],    # yellow tang + saturated mask
-	[Color8(28, 86, 230), Color8(255, 214, 20)],    # blue tang + yellow tail
-	[Color8(24, 150, 220), Color8(255, 196, 32)],   # chromis + saturated flash
-	[Color8(230, 48, 120), Color8(255, 210, 40)],   # anthias pink + amber
-	[Color8(120, 40, 200), Color8(255, 200, 32)],   # royal gramma + yellow
-	[Color8(40, 120, 240), Color8(255, 196, 28)],   # damsel blue + yellow
-	[Color8(220, 40, 36), Color8(255, 160, 28)],    # squirrelfish red + amber
-	[Color8(16, 130, 90), Color8(255, 186, 24)],    # moorish teal + yellow
+	[Color8(245, 110, 30), Color8(255, 255, 255), 3],
+	[Color8(255, 196, 24), Color8(150, 36, 18), 3],
+	[Color8(28, 86, 230), Color8(255, 214, 20), 1],
+	[Color8(24, 150, 220), Color8(255, 196, 32), 0],
+	[Color8(230, 48, 120), Color8(255, 210, 40), 3],
+	[Color8(120, 40, 200), Color8(255, 200, 32), 4],
+	[Color8(40, 120, 240), Color8(255, 196, 28), 3],
+	[Color8(220, 40, 36), Color8(255, 160, 28), 2],
+	[Color8(16, 130, 90), Color8(255, 186, 24), 1],
 ]
 
 # Fancy guppies, read off photographs of a real mixed colony. The point of
@@ -32,17 +32,18 @@ const REEF: Array = [
 # much as the bright ones - they are what make the bright ones read as
 # bright. Weighted toward muted bodies with one hot fin, which is what a
 # mixed colony actually looks like once it has bred a few generations.
+# Third value is pattern_type: solid, mosaic, snakeskin, half-black, grass, delta.
 const GUPPY: Array = [
-	[Color8(72, 68, 54), Color8(255, 140, 40)],     # olive body, tangerine tail
-	[Color8(38, 36, 42), Color8(235, 225, 200)],    # black body, cream head
-	[Color8(190, 160, 110), Color8(62, 52, 40)],    # snakeskin tan + dark net
-	[Color8(150, 150, 135), Color8(192, 192, 176)], # plain silver female
-	[Color8(78, 70, 148), Color8(150, 190, 235)],   # blue-purple + pale blue
-	[Color8(198, 62, 44), Color8(255, 198, 118)],   # red body + amber fin
-	[Color8(232, 226, 202), Color8(255, 168, 88)],  # cream albino + orange
-	[Color8(50, 48, 52), Color8(250, 214, 70)],     # half-black + yellow
-	[Color8(108, 120, 70), Color8(228, 148, 58)],   # bronze-green + copper
-	[Color8(120, 112, 96), Color8(214, 96, 64)],    # drab khaki + rust
+	[Color8(72, 68, 54), Color8(255, 140, 40), 0],
+	[Color8(38, 36, 42), Color8(235, 225, 200), 7],
+	[Color8(190, 160, 110), Color8(62, 52, 40), 6],
+	[Color8(150, 150, 135), Color8(192, 192, 176), 0],
+	[Color8(78, 70, 148), Color8(150, 190, 235), 2],
+	[Color8(198, 62, 44), Color8(255, 198, 118), 0],
+	[Color8(232, 226, 202), Color8(255, 168, 88), 0],
+	[Color8(50, 48, 52), Color8(250, 214, 70), 4],
+	[Color8(108, 120, 70), Color8(228, 148, 58), 1],
+	[Color8(120, 112, 96), Color8(214, 96, 64), 5],
 ]
 
 
@@ -50,22 +51,23 @@ const GUPPY: Array = [
 # a fancy guppy: a metallic body carrying orange, jet black and neon green
 # patches at once. Every entry pairs a hot body with a contrasting accent;
 # the females are drab regardless (dimorphism + female_color).
+# base, accent, pattern, the third neon (orange, black, or green).
 const ENDLER: Array = [
-	[Color8(255, 118, 36), Color8(24, 22, 26)],     # tiger: orange + black bars
-	[Color8(96, 214, 96), Color8(255, 132, 40)],    # neon green + orange
-	[Color8(40, 38, 44), Color8(255, 150, 50)],     # black bar + copper sword
-	[Color8(70, 170, 225), Color8(255, 110, 40)],   # blue shimmer + orange
-	[Color8(255, 196, 64), Color8(40, 36, 40)],     # yellow + black peduncle
-	[Color8(226, 70, 56), Color8(110, 230, 120)],   # red + green flash
+	[Color8(255, 118, 36), Color8(24, 22, 26), 3, Color8(40, 200, 70)],
+	[Color8(96, 214, 96), Color8(255, 132, 40), 2, Color8(16, 16, 18)],
+	[Color8(40, 38, 44), Color8(255, 150, 50), 1, Color8(48, 210, 80)],
+	[Color8(70, 170, 225), Color8(255, 110, 40), 7, Color8(20, 20, 22)],
+	[Color8(255, 196, 64), Color8(40, 36, 40), 0, Color8(36, 190, 64)],
+	[Color8(226, 70, 56), Color8(110, 230, 120), 4, Color8(18, 16, 18)],
 ]
 
 
 const MOLLY: Array = [
-	[Color8(18, 16, 20), Color8(36, 34, 40)],
-	[Color8(232, 176, 48), Color8(160, 90, 30)],
-	[Color8(230, 230, 226), Color8(28, 26, 30)],
-	[Color8(186, 196, 204), Color8(70, 78, 88)],
-	[Color8(40, 70, 150), Color8(20, 24, 40)],
+	[Color8(14, 12, 16), Color8(28, 26, 32)],
+	[Color8(244, 198, 64), Color8(120, 64, 20)],
+	[Color8(246, 246, 242), Color8(36, 34, 38)],
+	[Color8(132, 142, 152), Color8(58, 64, 72)],
+	[Color8(18, 32, 78), Color8(10, 14, 28)],
 ]
 
 
@@ -75,6 +77,32 @@ const PLATY: Array = [
 	[Color8(30, 30, 34), Color8(220, 60, 50)],
 	[Color8(210, 80, 120), Color8(255, 210, 180)],
 	[Color8(60, 120, 180), Color8(230, 230, 220)],
+	[Color8(220, 80, 40), Color8(12, 12, 14), 0],
+	[Color8(230, 170, 50), Color8(16, 14, 16), 9],
+]
+
+
+const BETTA: Array = [
+	[Color8(30, 70, 200), Color8(48, 100, 230), 0],
+	[Color8(30, 70, 200), Color8(200, 40, 48), 4],
+	[Color8(236, 236, 242), Color8(28, 48, 160), 3],
+	[Color8(180, 40, 48), Color8(28, 40, 130), 7],
+]
+
+
+const DISCUS: Array = [
+	[Color8(140, 90, 50), Color8(80, 70, 40), 3],
+	[Color8(40, 150, 160), Color8(20, 80, 120), 6],
+	[Color8(186, 28, 40), Color8(120, 18, 28), 0],
+	[Color8(160, 70, 50), Color8(40, 140, 130), 6],
+]
+
+
+const ANGEL: Array = [
+	[Color8(230, 230, 235), Color8(20, 20, 28), 3],
+	[Color8(200, 200, 205), Color8(30, 30, 40), 7],
+	[Color8(240, 140, 40), Color8(245, 245, 245), 7],
+	[Color8(20, 20, 24), Color8(180, 180, 190), 6],
 ]
 
 
@@ -88,6 +116,12 @@ static func palette(name: String) -> Array:
 			return MOLLY
 		"platy":
 			return PLATY
+		"betta":
+			return BETTA
+		"discus":
+			return DISCUS
+		"angelfish":
+			return ANGEL
 		_:
 			return REEF
 
@@ -121,4 +155,5 @@ static func pick(name: String, roll: float) -> Array:
 # morph is the same fish in a different colour: rerolling its skeleton
 # would turn half a guppy colony into disc-shaped tangs.
 static func restyles_body(name: String) -> bool:
-	return name != "guppy" and name != "endler" and name != "molly" and name != "platy"
+	return name != "guppy" and name != "endler" and name != "molly" and name != "platy" \
+		and name != "betta" and name != "discus" and name != "angelfish"
