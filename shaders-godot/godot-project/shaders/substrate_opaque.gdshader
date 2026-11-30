@@ -149,6 +149,10 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 	soil *= mix(1.0, 0.35, anoxic_darken * smoothstep(0.35, 1.0, depth_frac));
 
 	vec3 col = mix(cap, soil, soil_w);
+	float slope_facing = clamp(dot(n, normalize(vec3(0.4, 0.82, 0.28))), 0.0, 1.0);
+	float hollow = smoothstep(0.08, 0.62, depth_frac);
+	float slope_k = clamp(slope_hint, 0.0, 1.0);
+	col *= mix(1.0, mix(0.74, 1.18, slope_facing) * mix(1.0, 0.78, hollow), slope_k);
 
 	// Grains on vertical faces at the glass: packed rounded gravel in the
 	// cap, scattered down into the soil through the mixing band and
@@ -179,7 +183,7 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 		float spk = step(0.93, sg_hash(floor(q * 26.0)));
 		col = mix(col, cap_color.rgb * 0.7, spk * soil_w * 0.55);
 		// Wet-dark contact where grains press the glass.
-		col *= mix(1.0, 0.86, glass_contact * 0.3 * (1.0 - soil_w));
+		col *= mix(1.0, 0.62, glass_contact * 0.85 * (1.0 - soil_w));
 	}
 
 	// Roots against the glass: thin pale lines wandering down through the
@@ -255,7 +259,9 @@ void fragment() {
 	}
 	col = apply_category_palette_tint(col, iaq_palette_substrate,
 		palette_hue_shift, palette_saturation, palette_warmth, palette_value);
-	col = apply_material_grain(col, n, material_id, world_pos, grain_variation);
+	float grain_dist = length(CAMERA_POSITION_WORLD - world_pos);
+	float grain_far = grain_variation * mix(1.0, 0.28, smoothstep(6.0, 18.0, grain_dist));
+	col = apply_material_grain(col, n, material_id, world_pos, grain_far);
 
 	// Stratified cross-section — strongest on vertical faces at the glass.
 	col = stratified_bed_color(world_pos, n, col);

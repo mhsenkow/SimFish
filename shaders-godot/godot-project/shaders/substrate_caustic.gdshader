@@ -313,7 +313,9 @@ void fragment() {
     }
     base_color = apply_category_palette_tint(base_color, iaq_palette_substrate,
         palette_hue_shift, palette_saturation, palette_warmth, palette_value);
-    base_color = apply_material_grain(base_color, material_id, world_pos, grain_variation);
+    float grain_dist = length(CAMERA_POSITION_WORLD - world_pos);
+    float grain_far = grain_variation * mix(1.0, 0.28, smoothstep(6.0, 18.0, grain_dist));
+    base_color = apply_material_grain(base_color, material_id, world_pos, grain_far);
     if (patina > 0.001) {
         base_color = apply_patina(base_color, world_pos,
             normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz));
@@ -357,7 +359,13 @@ void fragment() {
     // slowly across the bed over many minutes. Skipped on vertical /
     // bottom faces; their f is already darker.
     if (ripple_strength > 0.001 && n.y > 0.7) {
-        vec2 dir = normalize(ripple_dir);
+        vec2 dir = length(ripple_dir) > 0.001 ? normalize(ripple_dir) : vec2(1.0, 0.0);
+        if (flow_origin.w > 0.001) {
+            vec2 to_flow = vec2(flow_origin.x - world_pos.x, flow_origin.z - world_pos.z);
+            if (dot(to_flow, to_flow) > 0.05) {
+                dir = normalize(to_flow);
+            }
+        }
         float along = world_pos.x * dir.x + world_pos.z * dir.y;
         float across = world_pos.x * dir.y - world_pos.z * dir.x;
         // Flow-zone gain. Near the filter intake the ripples deepen

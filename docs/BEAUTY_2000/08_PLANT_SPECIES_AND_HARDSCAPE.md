@@ -169,11 +169,11 @@ Add each as a new entry in `real_species_library.gd` using existing templates an
 
 ### 16.2 Substrate surface
 
-- [ ] **1511 [P1 S] Slope shading.** `slope_hint`: lit slopes facing the light are lighter; hollows are darker.
-- [ ] **1512 [P2 S] Sand ripples.** `ripple_strength` / `ripple_dir` in `substrate_caustic.gdshader`: ripple marks align with the main flow direction (`flow_origin`).
-- [ ] **1513 [P2 S] Layer boundary.** `boundary_wave` and `mix_band` between cap and soil look hand-poured.
-- [ ] **1514 [P2 S] Glass contact.** `glass_contact` darkens the substrate where it presses on the front pane.
-- [ ] **1515 [P2 S] Grain size by distance.** `grain_variation` is lower at distance so far substrate is calm.
+- [x] **1511 [P1 S] Slope shading.** `slope_hint`: lit slopes facing the light are lighter; hollows are darker.
+- [x] **1512 [P2 S] Sand ripples.** `ripple_strength` / `ripple_dir` in `substrate_caustic.gdshader`: ripple marks align with the main flow direction (`flow_origin`).
+- [x] **1513 [P2 S] Layer boundary.** `boundary_wave` and `mix_band` between cap and soil look hand-poured.
+- [x] **1514 [P2 S] Glass contact.** `glass_contact` darkens the substrate where it presses on the front pane.
+- [x] **1515 [P2 S] Grain size by distance.** `grain_variation` is lower at distance so far substrate is calm.
 - [ ] **1516 [P2 S] Path and bank.** A cosmetic sand path through soil with a clean edge of small stones.
 - [ ] **1517 [P3 S] Footprint.** Bottom dwellers leave faint tracks in fine sand that fade.
 - [ ] **1518 [P3 S] Pits.** Cichlid pits have a raised rim.

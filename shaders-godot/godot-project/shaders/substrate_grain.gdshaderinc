@@ -30,7 +30,7 @@ float sg_vnoise(float x) {
 float sg_boundary_wave(vec3 wp) {
 	float s = wp.x + wp.z * 0.35;
 	return sg_vnoise(s * 0.9) * 0.55 + sg_vnoise(s * 2.6 + 11.0) * 0.30
-		+ sin(s * 0.42) * 0.25;
+		+ sg_vnoise(s * 5.4 + 4.0) * 0.22 + sin(s * 0.42) * 0.25;
 }
 
 // Rounded grain in a jittered cell. q = face coordinates (along the glass,
