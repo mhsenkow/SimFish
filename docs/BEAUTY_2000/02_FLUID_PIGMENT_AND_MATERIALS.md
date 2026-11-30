@@ -56,7 +56,7 @@ The water in the watercolor look is a low-resolution pigment buffer in screen sp
 - [x] **0235 [P2 S] Zoom.** Scale stamp radius by projected size (`camera.unproject_position` of two points one voxel apart), so a wake is the same width in tank terms at any zoom.
 - [x] **0236 [P2 S] Window resize.** Rebuild both buffers on `_apply_display_layout` when the aspect ratio changes.
 - [x] **0237 [P2 S] Handheld camera.** Feed `CameraController.handheld_offset` into the reprojection so photo-mode sway does not shear the pigment.
-- [ ] **0238 [P3 S] Split views.** Disable the pigment field in any multi-view layout and fall back to the static water wash.
+- [x] **0238 [P3 S] Split views.** Disable the pigment field in any multi-view layout and fall back to the static water wash.
 - [ ] **0239 [P3 S] Depth bias.** Reproject using a plane at one third of the tank depth from the front glass instead of the centre and compare; keep the one with less visible slip.
 - [ ] **0240 [P3 S] Slip probe.** `dev/look_clip.gd` with a scripted 30° orbit; measure the centroid drift of one stamp against its projected world position and print it.
 

@@ -2470,7 +2470,7 @@ func _push_look_param_uniforms(sm: ShaderMaterial, cfg: Node, look_id: String) -
 
 
 func _ensure_pigment_field(look_id: String) -> void:
-	var want := _RenderLook.uses_pigment_field(look_id)
+	var want := _RenderLook.uses_pigment_field(look_id) and not _multi_view_active()
 	if not want:
 		if _pigment_field != null and is_instance_valid(_pigment_field):
 			if world != null and world.has_method("bind_pigment_field"):
@@ -2481,6 +2481,7 @@ func _ensure_pigment_field(look_id: String) -> void:
 			_flow_view.queue_free()
 		_flow_view = null
 		_flow_mat = null
+		_set_post_uniform(_quantize_material(), &"pigment_gain", 0.0)
 		return
 	var pigment_born := _pigment_field == null or not is_instance_valid(_pigment_field)
 	if pigment_born:
@@ -2514,6 +2515,20 @@ func _ensure_pigment_field(look_id: String) -> void:
 		if _flow_view != null:
 			warm_tex = _flow_view.get_texture()
 		_pigment_field.call("prewarm", 1.0, warm_tex)
+
+
+func _multi_view_active() -> bool:
+	if portal_container != null and is_instance_valid(portal_container) and portal_container.visible:
+		return true
+	return _follow_mode != FollowMode.OFF
+
+
+func _sync_pigment_views() -> void:
+	var cfg := _cfg()
+	var look_id := "pixel"
+	if cfg != null:
+		look_id = _RenderLook.resolve_id(String(cfg.get("render_look")))
+	_ensure_pigment_field(look_id)
 
 
 func _push_flow_camera() -> void:
@@ -8525,10 +8540,12 @@ func _update_portal_pip() -> void:
 	var was_open: bool = portal_container.visible
 	if _follow_mode == FollowMode.OFF:
 		portal_container.visible = false
+		_sync_pigment_views()
 		if was_open:
 			_apply_hud_layout()
 		return
 	portal_container.visible = true
+	_sync_pigment_views()
 	if not was_open:
 		_relayout_portal()
 
