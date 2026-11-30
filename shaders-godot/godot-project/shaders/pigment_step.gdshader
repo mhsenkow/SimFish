@@ -17,6 +17,7 @@ uniform float settle = 0.035;
 uniform float maccormack = 1.0;
 uniform float vorticity = 0.4;
 uniform float tannin = 0.0;
+uniform float bacterial_bloom = 0.0;
 uniform float clear_buf = 0.0;
 uniform int stamp_count = 0;
 uniform vec4 stamp_a[32];
@@ -104,7 +105,8 @@ void fragment() {
 		p = clamp(corrected, lo, hi);
 	}
 	vec4 blur = p * 0.4 + tap_r * 0.15 + tap_l * 0.15 + tap_u * 0.15 + tap_d * 0.15;
-	p = mix(p, blur, clamp(diffusion * dt, 0.0, 1.0));
+	float spread = diffusion * (1.0 + clamp(bacterial_bloom, 0.0, 1.0));
+	p = mix(p, blur, clamp(spread * dt, 0.0, 1.0));
 	p += clamp((p - blur) * vorticity * turb, vec4(-0.25), vec4(0.25));
 	p.rgb *= exp(-dt / max(pigment_life, 0.05));
 	p.a *= exp(-dt / max(wet_life, 0.05));
@@ -126,6 +128,7 @@ void fragment() {
 	p *= water;
 	p *= 1.0 - clamp(orbit_rate * orbit_fade, 0.0, 0.5);
 	p.rgb = max(p.rgb, vec3(0.18, 0.10, 0.045) * clamp(tannin, 0.0, 1.0) * water);
+	p.rgb = max(p.rgb, vec3(0.62, 0.74, 0.58) * clamp(bacterial_bloom, 0.0, 1.0) * 0.35 * water);
 	if (clear_buf > 0.5) {
 		p = vec4(0.0);
 	}

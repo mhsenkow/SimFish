@@ -40,6 +40,7 @@ var _plane_normal: Vector3 = Vector3(0, 0, 1)
 var _cam_pos: Vector3 = Vector3.ZERO
 var _pigment_life: float = 14.0
 var _tannin: float = 0.0
+var _bloom: float = 0.0
 var _have_orbit: bool = false
 var _orbit_yaw: float = 0.0
 var _orbit_pitch: float = 0.0
@@ -230,6 +231,17 @@ func _push_tannin(mat: ShaderMaterial) -> void:
 		mat.set_shader_parameter("tannin", _tannin)
 
 
+func set_bacterial_bloom(amount: float) -> void:
+	_bloom = clampf(amount, 0.0, 1.0)
+	_push_bloom(_mat_a)
+	_push_bloom(_mat_b)
+
+
+func _push_bloom(mat: ShaderMaterial) -> void:
+	if mat != null:
+		mat.set_shader_parameter("bacterial_bloom", _bloom)
+
+
 func _note_orbit(cam: Camera3D) -> void:
 	var forward := -cam.global_transform.basis.z
 	var yaw := atan2(forward.x, forward.z)
@@ -309,6 +321,7 @@ func _advance(flow_tex: Texture2D, step_dt: float) -> void:
 	write_mat.set_shader_parameter("dt", step_dt)
 	write_mat.set_shader_parameter("pigment_life", _pigment_life)
 	_push_tannin(write_mat)
+	_push_bloom(write_mat)
 	_set_maccormack()
 	_set_reproject(write_mat)
 	var wiping := _pending_clear > 0

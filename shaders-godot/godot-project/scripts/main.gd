@@ -2619,6 +2619,12 @@ func _tick_pigment() -> void:
 	if world != null:
 		tannin = clampf(float(world.get("tannins")) * 1.2, 0.0, 1.0)
 	_pigment_field.call("set_tannin", tannin)
+	var bloom := 0.0
+	if world != null:
+		var column: Variant = world.get("_cached_water_column")
+		if column is Dictionary:
+			bloom = clampf(float((column as Dictionary).get("bacterial_bloom", 0.0)), 0.0, 1.0)
+	_pigment_field.call("set_bacterial_bloom", bloom)
 	_pigment_field.call("step", flow_tex, dt)
 	var sm := _quantize_material()
 	_set_post_uniform(sm, &"pigment_tex", _pigment_field.call("texture"))
