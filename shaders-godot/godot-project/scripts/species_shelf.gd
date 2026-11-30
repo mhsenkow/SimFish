@@ -8,7 +8,7 @@ class_name SpeciesShelf
 static func entries() -> Dictionary:
 	var out: Dictionary = {}
 	_add(out, "black_balloon_molly", "Black balloon molly",
-		"Short, round, solid black livebearer. The shop balloon molly.",
+		"Velvet-black round molly with a thin gold iris.",
 		_livebearer(Color8(18, 16, 20), Color8(40, 38, 44), {
 			"body_shape": "globiform", "body_depth_factor": 1.46,
 			"body_elongation": 0.78, "fin_length_factor": 0.72,
@@ -16,7 +16,7 @@ static func entries() -> Dictionary:
 			"swim_pattern": "shoal", "adult_voxel_scale": 0.16,
 		}))
 	_add(out, "gold_balloon_molly", "Gold balloon molly",
-		"The same round balloon body in gold.",
+		"Warm gold balloon molly with paler fins and a darker back.",
 		_livebearer(Color8(232, 176, 48), Color8(140, 78, 18), {
 			"body_shape": "globiform", "body_depth_factor": 1.42,
 			"body_elongation": 0.8, "fin_length_factor": 0.74,
@@ -26,7 +26,7 @@ static func entries() -> Dictionary:
 			"swim_pattern": "shoal", "adult_voxel_scale": 0.16,
 		}))
 	_add(out, "sailfin_molly", "Sailfin molly",
-		"Silver molly with a tall dorsal sail.",
+		"Silver molly with a tall dotted sail and an orange edge.",
 		_livebearer(Color8(186, 196, 204), Color8(255, 132, 36), {
 			"body_depth_factor": 1.08, "body_elongation": 1.05,
 			"dorsal_height_factor": 1.85, "finnage": 1.65,
@@ -43,7 +43,7 @@ static func entries() -> Dictionary:
 			"swim_pattern": "shoal", "adult_voxel_scale": 0.18,
 		}))
 	_add(out, "platy", "Platy",
-		"Stocky livebearer. A mixed colony rolls sunset, wag, and mickey-mouse colours.",
+		"Red-orange platy with a black mark at the tail base.",
 		_livebearer(Color8(220, 72, 32), Color8(14, 12, 14), {
 			"mixed_morphs": true, "morph_palette": "platy",
 			"body_depth_factor": 1.24, "body_elongation": 0.9,
@@ -51,7 +51,7 @@ static func entries() -> Dictionary:
 			"swim_pattern": "shoal", "adult_voxel_scale": 0.14,
 		}))
 	_add(out, "sunset_platy", "Sunset platy",
-		"Orange-to-yellow platy with a deeper body than a guppy.",
+		"Yellow front grading to a red rear.",
 		_livebearer(Color8(255, 214, 48), Color8(196, 36, 28), {
 			"body_depth_factor": 1.2, "body_elongation": 0.92,
 			"marking_color": Color8(188, 28, 24),
@@ -59,7 +59,7 @@ static func entries() -> Dictionary:
 			"swim_pattern": "shoal", "adult_voxel_scale": 0.14,
 		}))
 	_add(out, "swordtail", "Swordtail",
-		"Green swordtail. Males carry a long lower sword.",
+		"Red body, green lateral line, sword edged in black.",
 		_livebearer(Color8(196, 42, 36), Color8(36, 150, 64), {
 			"body_elongation": 1.28, "body_depth_factor": 0.96,
 			"tail_color": Color8(16, 14, 16),
@@ -69,7 +69,7 @@ static func entries() -> Dictionary:
 			"snout_pointed": true,
 		}))
 	_add(out, "black_swordtail", "Black swordtail",
-		"Solid black swordtail.",
+		"Black flank with a green sheen and a yellow sword.",
 		_livebearer(Color8(16, 18, 20), Color8(36, 150, 72), {
 			"body_elongation": 1.24, "body_depth_factor": 0.98,
 			"tail_color": Color8(240, 204, 48),
@@ -79,7 +79,7 @@ static func entries() -> Dictionary:
 			"adult_voxel_scale": 0.18, "snout_pointed": true,
 		}))
 	_add(out, "mosquito_fish", "Mosquitofish",
-		"Slim, plain livebearer. Smaller and duller than a guppy.",
+		"Modest grey-olive livebearer with a faint scale net.",
 		_livebearer(Color8(132, 128, 96), Color8(78, 74, 58), {
 			"body_elongation": 1.36, "body_depth_factor": 0.7,
 			"dorsal_height_factor": 0.55, "fin_length_factor": 0.7,
@@ -87,9 +87,9 @@ static func entries() -> Dictionary:
 			"tail_shape": 0, "swim_pattern": "shoal",
 			"adult_voxel_scale": 0.09, "dimorphic": false,
 		}))
-	_cichlid(out, "ram", "Ram cichlid", "Small, round, gold ram with a dark flank spot.",
+	_cichlid(out, "ram", "Ram cichlid", "Gold ram with blue spangles, a red belly, and a black eye bar.",
 		Color8(228, 176, 42), Color8(36, 128, 230), 0.15, 1.36, 0.91, 2, 1.15)
-	_cichlid(out, "apisto", "Apistogramma", "Dwarf cichlid. A pair guards a cave.",
+	_cichlid(out, "apisto", "Apistogramma", "Yellow-faced dwarf with a dark stripe and red-edged fins.",
 		Color8(168, 120, 48), Color8(24, 22, 26), 0.14, 1.28, 0.94, 1, 1.45)
 	_cichlid(out, "krib", "Kribensis", "Red-bellied krib. Compact and territorial.",
 		Color8(140, 100, 58), Color8(22, 20, 24), 0.16, 1.32, 0.96, 1, 1.2)
@@ -99,11 +99,11 @@ static func entries() -> Dictionary:
 		Color8(124, 136, 150), Color8(196, 36, 32), 0.2, 1.26, 1.02, 0, 1.18)
 	_cichlid(out, "jewel", "Jewel cichlid", "Spangled flanks and a red belly.",
 		Color8(188, 32, 36), Color8(36, 186, 176), 0.2, 1.4, 0.98, 2, 1.22)
-	_cichlid(out, "oscar", "Oscar", "Large, slow, spotted centerpiece. One to a tank.",
+	_cichlid(out, "oscar", "Oscar", "Dark olive oscar with orange marbling and a tail eye-spot.",
 		Color8(42, 40, 28), Color8(220, 112, 28), 0.42, 1.62, 0.9, 7, 1.35)
-	_cichlid(out, "discus", "Discus", "Round, tall, slow. A planted discus group.",
+	_cichlid(out, "discus", "Discus", "Round disc with faint bars, turquoise waves, and a red eye.",
 		Color8(150, 72, 52), Color8(42, 168, 168), 0.3, 1.92, 0.82, 3, 1.48)
-	_cichlid(out, "frontosa", "Frontosa", "Deep-water cichlid with a heavy forehead.",
+	_cichlid(out, "frontosa", "Frontosa", "White-blue body, broad black bars, and a blue forehead hump.",
 		Color8(186, 206, 222), Color8(14, 16, 22), 0.28, 1.5, 0.95, 3, 1.28)
 	out["frontosa"]["genome"]["nuchal_hump"] = 1.15
 	_cichlid(out, "yellow_lab", "Yellow lab", "Solid yellow mbuna.",
@@ -113,11 +113,11 @@ static func entries() -> Dictionary:
 	_cichlid(out, "demasoni", "Demasoni", "Blue-black barred mbuna.",
 		Color8(64, 138, 220), Color8(8, 14, 32), 0.13, 1.12, 1.08, 3, 0.82)
 	out["demasoni"]["genome"]["body_shape"] = "fusiform"
-	_cichlid(out, "acei", "Acei", "Slender blue mbuna that schools more than it fights.",
+	_cichlid(out, "acei", "Acei", "Blue-violet body with a yellow tail.",
 		Color8(72, 78, 196), Color8(240, 198, 40), 0.16, 0.94, 1.22, 0, 0.74)
 	out["acei"]["genome"]["body_shape"] = "fusiform"
 	out["acei"]["genome"]["schooling_strength"] = 0.8
-	_cichlid(out, "peacock", "Peacock cichlid", "Colourful hap with a mild forehead hump.",
+	_cichlid(out, "peacock", "Peacock cichlid", "Blue head, yellow shoulder, barred flank, and spotted fins.",
 		Color8(232, 148, 36), Color8(18, 28, 48), 0.22, 1.44, 1.0, 3, 1.3)
 	out["peacock"]["genome"]["nuchal_hump"] = 0.45
 	out["peacock"]["genome"]["head_color"] = Color8(28, 86, 200)
@@ -158,7 +158,7 @@ static func entries() -> Dictionary:
 	_schooler(out, "black_neon", "Black neon tetra", "A white-gold stripe on a dark body.",
 		Color8(22, 24, 28), Color8(186, 228, 168), 0.17, 0.8, 1.12, 4, "school")
 	out["black_neon"]["genome"]["marking_color"] = Color8(10, 10, 12)
-	_schooler(out, "lemon_tetra", "Lemon tetra", "Translucent yellow schooler.",
+	_schooler(out, "lemon_tetra", "Lemon tetra", "Translucent yellow tetra with a red eye.",
 		Color8(236, 220, 86), Color8(16, 16, 18), 0.17, 0.9, 1.08, 0, "school")
 	out["lemon_tetra"]["genome"]["tail_color"] = Color8(244, 214, 48)
 	_schooler(out, "glowlight", "Glowlight tetra", "A copper stripe on a clear body.",
@@ -171,7 +171,7 @@ static func entries() -> Dictionary:
 	out["congo_tetra"]["genome"]["fin_length_factor"] = 1.45
 	out["congo_tetra"]["genome"]["metallic_scales"] = true
 	out["congo_tetra"]["genome"]["tail_color"] = Color8(214, 216, 208)
-	_schooler(out, "chili_rasbora", "Chili rasbora", "Tiny red rasbora for a nano.",
+	_schooler(out, "chili_rasbora", "Chili rasbora", "Tiny red rasbora with a dark stripe and red-edged fins.",
 		Color8(206, 32, 36), Color8(28, 16, 18), 0.08, 0.68, 1.05, 1, "shoal")
 	out["chili_rasbora"]["genome"]["tail_color"] = Color8(196, 28, 32)
 	_schooler(out, "galaxy_rasbora", "Galaxy rasbora", "Tiny dark body with pale spots.",
@@ -182,17 +182,17 @@ static func entries() -> Dictionary:
 		Color8(196, 204, 208), Color8(28, 30, 34), 0.16, 0.84, 1.2, 0, "school")
 	out["scissortail"]["genome"]["caudal_stripes"] = true
 	out["scissortail"]["genome"]["tail_shape"] = 0
-	_schooler(out, "lambchop", "Lambchop rasbora", "A dark shoulder blotch on a copper body.",
-		Color8(226, 118, 40), Color8(18, 14, 16), 0.14, 0.82, 1.06, 5, "shoal")
+	_schooler(out, "lambchop", "Lambchop rasbora", "Thinner orange wedge than a harlequin, on a hotter body.",
+		Color8(236, 104, 28), Color8(18, 14, 16), 0.14, 0.82, 1.06, 5, "shoal")
 	out["lambchop"]["genome"]["pattern_scale"] = 0.55
 	_bottom(out, "panda_cory", "Panda cory", "Pale cory with black patches.",
 		Color8(226, 214, 186), Color8(16, 14, 18), 0.14, 1.12, 8)
 	out["panda_cory"]["genome"]["eye_spot"] = true
-	_bottom(out, "pygmy_cory", "Pygmy cory", "Tiny mid-water cory, not a floor-only catfish.",
+	_bottom(out, "pygmy_cory", "Pygmy cory", "Tiny silver cory with one black lateral line, swimming mid-water.",
 		Color8(196, 200, 204), Color8(16, 16, 20), 0.09, 0.92, 1)
 	out["pygmy_cory"]["genome"]["swim_pattern"] = "shoal"
 	out["pygmy_cory"]["genome"]["preferred_y"] = 3.2
-	_bottom(out, "julii_cory", "Julii cory", "Spotted cory.",
+	_bottom(out, "julii_cory", "Julii cory", "Fine black net of spots on the head and a line on the flank.",
 		Color8(196, 176, 132), Color8(20, 18, 16), 0.15, 1.06, 6)
 	_bottom(out, "clown_loach", "Clown loach", "Orange loach with black bands. Needs a group.",
 		Color8(228, 108, 28), Color8(14, 12, 12), 0.22, 1.32, 3)
@@ -200,11 +200,11 @@ static func entries() -> Dictionary:
 	out["clown_loach"]["genome"]["pattern_coverage"] = 0.46
 	out["clown_loach"]["genome"]["body_shape"] = "fusiform"
 	out["clown_loach"]["genome"]["swim_pattern"] = "shoal"
-	_bottom(out, "yoyo_loach", "Yoyo loach", "Banded loach that prowls the floor.",
+	_bottom(out, "yoyo_loach", "Yoyo loach", "Silver loach with dark bands that read like letters.",
 		Color8(198, 196, 188), Color8(28, 26, 30), 0.16, 0.9, 6)
 	out["yoyo_loach"]["genome"]["body_elongation"] = 1.42
 	out["yoyo_loach"]["genome"]["body_shape"] = "anguilliform"
-	_bottom(out, "panda_garra", "Panda garra", "Algae grazer with a sucker mouth.",
+	_bottom(out, "panda_garra", "Panda garra", "Cream and black bands with red-tinted fins and a sucker mouth.",
 		Color8(226, 214, 186), Color8(16, 14, 16), 0.14, 1.0, 3)
 	out["panda_garra"]["genome"]["tail_color"] = Color8(196, 48, 40)
 	out["panda_garra"]["genome"]["ventral_sucker"] = true
@@ -223,7 +223,7 @@ static func entries() -> Dictionary:
 			"body_depth_factor": 1.08, "pattern_type": 0, "tail_shape": 0,
 			"swim_pattern": "cruise", "is_territorial": true, "adult_voxel_scale": 0.15,
 		})
-	_center(out, "pearl_gourami", "Pearl gourami", "Tall, spotted gourami.",
+	_center(out, "pearl_gourami", "Pearl gourami", "Brown-silver body with pearl dots, a black line, and an orange throat.",
 		Color8(168, 156, 140), Color8(232, 224, 206), {
 			"body_shape": "compressed", "body_depth_factor": 1.52,
 			"marking_color": Color8(16, 16, 18), "head_color": Color8(210, 96, 36),
@@ -231,28 +231,28 @@ static func entries() -> Dictionary:
 			"pattern_blend": 0.55, "tail_shape": 1,
 			"swim_pattern": "hover", "adult_voxel_scale": 0.24, "labyrinth_breather": true,
 		})
-	_center(out, "honey_gourami", "Honey gourami", "Small gold gourami. Peaceful.",
+	_center(out, "honey_gourami", "Honey gourami", "Honey-gold body; males carry a dark throat and a yellow dorsal edge.",
 		Color8(228, 176, 48), Color8(236, 206, 64), {
 			"body_depth_factor": 1.16, "dorsal_height_factor": 0.92,
 			"marking_color": Color8(242, 214, 72),
 			"pattern_type": 0, "tail_shape": 1, "swim_pattern": "hover",
 			"adult_voxel_scale": 0.13, "labyrinth_breather": true,
 		})
-	_center(out, "sparkling_gourami", "Sparkling gourami", "Tiny transparent gourami.",
+	_center(out, "sparkling_gourami", "Sparkling gourami", "Tiny gourami with blue-green spangles and red-spotted fins.",
 		Color8(196, 202, 188), Color8(36, 170, 150), {
 			"body_depth_factor": 0.86, "body_elongation": 1.1,
 			"tail_color": Color8(196, 42, 40), "color_dot_count": 3,
 			"dorsal_height_factor": 0.6, "pattern_type": 2, "tail_shape": 0,
 			"swim_pattern": "shoal", "adult_voxel_scale": 0.09, "labyrinth_breather": true,
 		})
-	_center(out, "paradise_fish", "Paradise fish", "Barred, long-finned anabantoid.",
+	_center(out, "paradise_fish", "Paradise fish", "Red and blue vertical bars with a long forked red tail.",
 		Color8(186, 36, 40), Color8(28, 72, 190), {
 			"body_depth_factor": 1.34, "finnage": 1.55, "dorsal_height_factor": 1.25,
 			"tail_color": Color8(196, 32, 36), "bar_edged": true, "tail_shape": 0,
 			"pattern_type": 3, "swim_pattern": "cruise",
 			"is_territorial": true, "adult_voxel_scale": 0.2, "labyrinth_breather": true,
 		})
-	_center(out, "pea_puffer", "Pea puffer", "Tiny round puffer for a planted tank. Not a community fish.",
+	_center(out, "pea_puffer", "Pea puffer", "Yellow-green pea puffer with dark blotches and a pale belly.",
 		Color8(176, 186, 64), Color8(28, 36, 22), {
 			"body_shape": "globiform", "body_depth_factor": 1.2,
 			"dorsal_height_factor": 0.58, "pattern_type": 7, "tail_shape": 1,
@@ -275,7 +275,7 @@ static func entries() -> Dictionary:
 			"swim_pattern": "shuffle", "adult_voxel_scale": 0.08,
 			"ventral_sucker": true, "schooling_strength": 0.2,
 		})
-	_center(out, "dragon_goby", "Dragon goby", "Long, spotted goby. One or two.",
+	_center(out, "dragon_goby", "Dragon goby", "Long violet-grey goby with gold blotches and a fin fringe.",
 		Color8(88, 78, 112), Color8(212, 168, 48), {
 			"body_shape": "depressed", "body_elongation": 1.85,
 			"body_depth_factor": 0.7, "dorsal_height_factor": 0.45,
@@ -283,7 +283,7 @@ static func entries() -> Dictionary:
 			"swim_pattern": "shuffle",
 			"adult_voxel_scale": 0.26, "ventral_sucker": true,
 		})
-	_center(out, "reedfish", "Reedfish", "Banded rope-eel that noses through plants.",
+	_center(out, "reedfish", "Reedfish", "Olive snake-like body, yellow belly, and a row of small finlets.",
 		Color8(96, 108, 58), Color8(228, 196, 64), {
 			"body_shape": "anguilliform", "body_elongation": 2.15,
 			"body_depth_factor": 0.55, "dorsal_height_factor": 0.4,
@@ -297,14 +297,14 @@ static func entries() -> Dictionary:
 			"swim_pattern": "shoal", "has_barbels": true, "adipose_fin": true,
 			"adult_voxel_scale": 0.16,
 		})
-	_center(out, "upside_down_cat", "Upside-down catfish", "Spotted catfish that swims belly-up.",
+	_center(out, "upside_down_cat", "Upside-down catfish", "Belly-up catfish with a dark belly, pale back, and brown mottling.",
 		Color8(92, 78, 58), Color8(48, 40, 34), {
 			"body_depth_factor": 1.05, "body_elongation": 1.15,
 			"dorsal_height_factor": 0.85, "pattern_type": 7, "tail_shape": 0,
 			"swim_pattern": "cruise", "has_barbels": true, "mouth_orientation": -1,
 			"adult_voxel_scale": 0.16,
 		})
-	_center(out, "synodontis", "Synodontis", "Spotted squeaker catfish.",
+	_center(out, "synodontis", "Synodontis", "Dark body with pale spots, a large adipose, and white-edged fins.",
 		Color8(42, 36, 30), Color8(214, 196, 160), {
 			"body_depth_factor": 1.18, "dorsal_height_factor": 1.05,
 			"pattern_type": 2, "tail_shape": 0, "tail_color": Color8(230, 226, 214),
@@ -312,15 +312,15 @@ static func entries() -> Dictionary:
 			"swim_pattern": "shuffle",
 			"has_barbels": true, "armor_plates": true, "adult_voxel_scale": 0.2,
 		})
-	_center(out, "ropefish", "Ropefish", "Long, banded eel-like fish.",
-		Color8(150, 148, 96), Color8(28, 22, 16), {
+	_center(out, "ropefish", "Ropefish", "Paler than a reedfish, with more finlets and a dark pectoral spot.",
+		Color8(176, 162, 118), Color8(28, 22, 16), {
 			"body_shape": "anguilliform", "body_elongation": 2.55,
 			"body_depth_factor": 0.48, "dorsal_height_factor": 0.28,
 			"dorsal_length_factor": 1.7,
 			"pattern_type": 3, "tail_shape": 0, "swim_pattern": "meander",
 			"locomotion_type": "anguilliform", "adult_voxel_scale": 0.22,
 		})
-	_center(out, "snakehead", "Snakehead", "Large ambush predator. One, alone.",
+	_center(out, "snakehead", "Snakehead", "Long body with chevron bands, a tail eye-spot, and a long dorsal.",
 		Color8(70, 80, 55), Color8(30, 36, 24), {
 			"body_elongation": 1.45, "body_depth_factor": 0.95,
 			"dorsal_height_factor": 0.7, "dorsal_length_factor": 1.65,
@@ -329,7 +329,7 @@ static func entries() -> Dictionary:
 			"is_territorial": true, "adult_voxel_scale": 0.36,
 			"schooling_strength": 0.0, "max_speed": 2.2,
 		})
-	_center(out, "flowerhorn", "Flowerhorn", "Deep cichlid with a large nuchal hump.",
+	_center(out, "flowerhorn", "Flowerhorn", "Large forehead hump, red front, and black flower blotches.",
 		Color8(196, 42, 36), Color8(214, 206, 186), {
 			"body_shape": "compressed", "body_depth_factor": 1.55,
 			"dorsal_height_factor": 1.2, "nuchal_hump": 1.6,

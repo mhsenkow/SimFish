@@ -88,6 +88,10 @@ var _egg_cluster: Node3D = null
 # waste) at the substrate that snails / detritivores can eat.
 var _molt_timer: float = 0.0
 var _molt_flash: float = 0.0
+var _moult_pale: float = 0.0
+var _moult_paled: bool = false
+var _gut_color: Color = Color8(48, 32, 24)
+var _gut_handle: VoxelBatch.Handle = null
 const MOLT_INTERVAL_MIN: float = 60.0
 const MOLT_INTERVAL_MAX: float = 120.0
 
@@ -367,13 +371,13 @@ func _build_body() -> void:
 	# through the carapace. Body + belly use the translucent voxel shader
 	# with alpha baked into the color; eyes/claws/antennae stay opaque so
 	# they read as solid against the see-through body.
-	var body_color: Color = Color(base_color.r, base_color.g, base_color.b, 0.72)
+	var body_color: Color = Color(base_color.r, base_color.g, base_color.b, 0.70)
 	var belly_color: Color = Color(accent_color.r, accent_color.g, accent_color.b, 0.65)
 	var mat_body := VoxelMat.make_translucent(body_color)
 	var mat_belly := VoxelMat.make_translucent(belly_color)
 	var mat_eye := VoxelMat.make(Color8(11, 11, 14))
 	var mat_dark := VoxelMat.fauna_color_carrier(base_color.darkened(0.3))
-	var mat_antenna := VoxelMat.fauna_color_carrier(base_color.darkened(0.15))
+	var mat_antenna := VoxelMat.make_translucent(Color(0.86, 0.84, 0.78, 0.55))
 	if toxin_level > 0.35:
 		var warn: Color = base_color.lerp(Color8(245, 235, 80), clampf(toxin_level * 0.55, 0.0, 0.55))
 		# Warning coloration stays translucent — the toxin signal is the
@@ -520,6 +524,14 @@ func _build_caridean_core(v: float, lenf: float, mat_body: Material, mat_belly: 
 		Vector3(v * 0.6, v * 0.5, v * 0.5 * lenf), mat_body)
 	_voxel(_tail_pivot, Vector3(0, v * 0.5 * curl, v * 1.0 * lenf),
 		Vector3(v * 0.7, v * 0.2, v * 0.3 * lenf), mat_dark)
+	for band_z in [0.0, v * 0.5 * lenf, v * 1.0 * lenf]:
+		_voxel(_tail_pivot, Vector3(0, v * 0.15, band_z + v * 0.16),
+			Vector3(v * 0.62, v * 0.08, v * 0.06), mat_dark)
+	var fan_edge: Material = VoxelMat.fauna_color_carrier(accent_color)
+	for fan_side in [-1.0, 1.0]:
+		_voxel(_tail_pivot, Vector3(fan_side * v * 0.38, v * 0.42 * curl, v * 1.15 * lenf),
+			Vector3(v * 0.28, v * 0.08, v * 0.22), fan_edge)
+	_stamp_gut(v, lenf)
 	_build_claws(v, lenf)
 	_build_legs(v, mat_dark)
 
@@ -623,8 +635,12 @@ func _build_eyes(v: float, z: float, mat_eye: Material, mat_dark: Material) -> v
 				Vector3(x_side * v * 0.4, v * (0.3 + 0.27 * stalk), z - v * 0.05 * stalk),
 				Vector3(v * 0.07, v * (0.2 + 0.45 * stalk), v * 0.07), mat_dark)
 		_voxel(_bank_pivot,
-			Vector3(x_side * v * 0.4, v * (0.3 + 0.55 * stalk), z - v * 0.1 * stalk),
+			Vector3(x_side * v * 0.55, v * (0.3 + 0.55 * stalk), z - v * 0.1 * stalk),
 			Vector3(v * 0.18, v * 0.18, v * 0.18), mat_eye)
+		_voxel(_bank_pivot,
+			Vector3(x_side * v * 0.62, v * (0.38 + 0.55 * stalk), z - v * 0.16 * stalk),
+			Vector3(v * 0.06, v * 0.06, v * 0.06),
+			VoxelMat.make(Color8(230, 236, 240)))
 
 
 func _build_claws(v: float, lenf: float) -> void:
@@ -647,7 +663,7 @@ func _build_claws(v: float, lenf: float) -> void:
 			Vector3(claw_thick * 0.9, claw_thick * 0.85, claw_len * 0.48), claw_mat)
 
 
-func _build_legs(v: float, mat_dark: Material) -> void:
+func _build_legs(v: float, _mat_dark: Material) -> void:
 	# Each leg hangs off its own pivot so the gait can swing it. They used to
 	# be bare voxels welded to the body, which meant a "walking" shrimp slid
 	# along with its legs frozen — the single biggest tell that it was not
@@ -662,8 +678,12 @@ func _build_legs(v: float, mat_dark: Material) -> void:
 			pivot.name = "Leg%d%s" % [i, "R" if side > 0.0 else "L"]
 			pivot.position = Vector3(side * xside * v, -v * 0.12, zoff * v * body_length_factor)
 			_bank_pivot.add_child(pivot)
-			_voxel(pivot, Vector3(0.0, -v * 0.28, 0.0),
-				Vector3(v * 0.1, v * 0.3 * ll, v * 0.1), mat_dark)
+			var leg_pale := VoxelMat.make_translucent(Color(0.82, 0.8, 0.74, 0.45))
+			_voxel(pivot, Vector3(0.0, -v * 0.22, 0.0),
+				Vector3(v * 0.08, v * 0.22 * ll, v * 0.08), leg_pale)
+			_voxel(pivot, Vector3(0.0, -v * 0.4 * ll, 0.0),
+				Vector3(v * 0.05, v * 0.12 * ll, v * 0.05),
+				VoxelMat.make_translucent(Color(0.9, 0.9, 0.86, 0.22)))
 			# Alternating tripod: neighbouring legs on a side are out of
 			# phase, and the two sides are offset, which is how real
 			# arthropods keep three feet down at all times.
@@ -733,6 +753,53 @@ func _build_shrimp_pattern(v: float, lenf: float) -> void:
 			for x_side in [-1.0, 1.0]:
 				_voxel(_bank_pivot, Vector3(x_side * v * 0.45, v * 0.2, 0),
 					Vector3(v * 0.12 * thickm, v * 0.18 * sizem, v * 1.6 * lenf), pat_mat)
+
+
+func _stamp_gut(v: float, lenf: float) -> void:
+	var before: int = _voxel_builder.handles.size() if _voxel_builder != null else 0
+	_voxel(_bank_pivot, Vector3(0, v * 0.55, -v * 0.15 * lenf),
+		Vector3(v * 0.08, v * 0.06, v * 1.15 * lenf), VoxelMat.make(_gut_color))
+	if _voxel_builder != null and _voxel_builder.handles.size() > before:
+		_gut_handle = _voxel_builder.handles[_voxel_builder.handles.size() - 1]
+
+
+func _note_gut(food: Color) -> void:
+	_gut_color = food.darkened(0.25)
+	if _gut_handle != null:
+		FaunaVoxelBuilder.set_handle_color(_gut_handle, _gut_color)
+
+
+func _paint_moult_pale(on: bool) -> void:
+	if _voxel_builder == null:
+		return
+	for h in _voxel_builder.handles:
+		if h == null:
+			continue
+		var orig: Color = FaunaVoxelBuilder.handle_orig_color(h)
+		var next: Color = orig
+		if on:
+			next = orig.lightened(0.35)
+			next.a = orig.a
+		FaunaVoxelBuilder.set_handle_color(h, next)
+
+
+func _try_eat_exuvia() -> void:
+	var host: Node = get_parent()
+	if host == null:
+		return
+	var seen: int = 0
+	for c in host.get_children():
+		if seen >= 24:
+			break
+		seen += 1
+		if String(c.name) != "Exuvia" or not c is Node3D:
+			continue
+		if global_position.distance_squared_to((c as Node3D).global_position) > 0.64:
+			continue
+		c.queue_free()
+		hunger = maxf(0.0, hunger - 0.2)
+		_note_gut(Color8(214, 210, 196))
+		return
 
 
 func _voxel(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -> void:
@@ -863,6 +930,7 @@ func tick(dt: float, plants: Array, algae_array: Array, waste: Array, _fry_array
 		if _molt_timer <= 0.0:
 			_molt_timer = randf_range(MOLT_INTERVAL_MIN, MOLT_INTERVAL_MAX)
 			_molt_flash = 1.0
+			_moult_pale = 150.0
 			ColonyMind.note(sim, "shrimp", "moult")
 			_spawn_exuvia()
 			# Drop the exuvia at substrate as a small KIND_SHRIMP waste so
@@ -1098,6 +1166,7 @@ func tick(dt: float, plants: Array, algae_array: Array, waste: Array, _fry_array
 			if to_p.length() < claw_reach:
 				events["kill_prey"] = fry_prey
 				hunger = maxf(0.0, hunger - (0.35 + claw_size * 0.12))
+				_note_gut(Color8(120, 48, 36))
 				energy = minf(1.0, energy + 0.12)
 				events["waste_at"] = position + Vector3(0, -0.05, 0)
 				events["waste_amount"] = 0.10
@@ -1238,6 +1307,8 @@ func tick(dt: float, plants: Array, algae_array: Array, waste: Array, _fry_array
 				var taken: int = best_a.nibble(2)
 				if taken > 0:
 					hunger = maxf(0.0, hunger - 0.25 * float(taken))
+					_note_gut(Color8(64, 120, 48))
+					_try_eat_exuvia()
 					energy = minf(1.0, energy + 0.08)
 					_forage_pause_s = 0.7
 					events["waste_at"] = position + Vector3(0, -0.05, 0)
@@ -1943,6 +2014,14 @@ func _process(dt: float) -> void:
 			_bank_pivot.scale = Vector3(pop, pop, pop)
 	elif _bank_pivot != null and _bank_pivot.scale != Vector3.ONE:
 		_bank_pivot.scale = Vector3.ONE
+	if _moult_pale > 0.0:
+		_moult_pale = maxf(0.0, _moult_pale - dt)
+		if not _moult_paled:
+			_paint_moult_pale(true)
+			_moult_paled = true
+	elif _moult_paled:
+		_paint_moult_pale(false)
+		_moult_paled = false
 
 	# Maturity scale lerps AND growth_factor so well-fed shrimp visibly bulk.
 	var scale_target: float = _maturity_scale() * growth_factor
@@ -2080,7 +2159,9 @@ func _spawn_egg_cluster() -> void:
 	_egg_cluster.position = _egg_cluster_offset(v, body_length_factor)
 	_egg_cluster.visible = is_gravid
 	_tail_pivot.add_child(_egg_cluster)
-	var mat_egg := VoxelMat.make_translucent(Color(0.94, 0.65, 0.24, 0.58))
+	var egg_green: bool = (get_instance_id() % 2) == 0
+	var mat_egg := VoxelMat.make_translucent(
+		Color(0.55, 0.82, 0.28, 0.62) if egg_green else Color(0.94, 0.65, 0.24, 0.62))
 	for ex in [-0.18, 0.0, 0.18]:
 		for ez in [-0.1, 0.1]:
 			_voxel(_egg_cluster, Vector3(ex * v, 0.0, ez * v),
@@ -2110,8 +2191,13 @@ func _build_antenna_chain(parent: Node3D, side: float, v: float, total_len: floa
 		else:
 			seg_pivot.position = Vector3(0.0, 0.0, -seg_len * 0.82)
 		pivot.add_child(seg_pivot)
+		var link_mat: Material = mat
+		var link_w: float = v * 0.035
+		if i == segs - 1:
+			link_mat = VoxelMat.make(Color8(245, 242, 230))
+			link_w = v * 0.045
 		_voxel(seg_pivot, Vector3(0.0, 0.0, -seg_len * 0.42),
-			Vector3(v * 0.05, v * 0.05, seg_len), mat)
+			Vector3(link_w, link_w, seg_len), link_mat)
 		_antenna_seg_pivots.append(seg_pivot)
 		pivot = seg_pivot
 
@@ -2126,7 +2212,7 @@ func _spawn_exuvia() -> void:
 	root.rotation.y = rotation.y
 	host.add_child(root)
 	var v: float = adult_voxel_scale * _maturity_scale() * growth_factor
-	var ghost := Color(base_color.r, base_color.g, base_color.b, 0.32)
+	var ghost := Color(0.93, 0.94, 0.9, 0.38)
 	var mat: ShaderMaterial = VoxelMat.make_translucent(ghost)
 	var parts: Array = [
 		[Vector3(0, v * 0.3, -v * 0.5), Vector3(v * 0.85, v * 0.85, v * 0.75)],

@@ -256,8 +256,8 @@ Each item: open the species entry (`TankConfig.SPECIES_LIBRARY` for the 21 core 
 - [x] **1185 [P2 S] Juvenile forms.** For oscar, clown_loach, frontosa and discus, the juvenile pattern differs from the adult as in life.
 - [x] **1186 [P2 S] Female forms.** For each species with `dimorphism > 0.3`, check the female in the portrait pair is believable and not a grey copy.
 - [x] **1187 [P2 S] Breeding dress.** For ram, krib, convict, firemouth: breeding colours intensify the named patch (belly, throat).
-- [ ] **1188 [P3 S] Similar pairs.** Resolve look-alike pairs flagged by 1094: `neon_tetra`/`black_neon`, `harlequin_rasbora`/`lambchop`, `reedfish`/`ropefish`, `platy`/`sunset_platy`.
-- [ ] **1189 [P3 S] Library descriptions.** Each species description in `species_shelf.gd` mentions the visible signature trait.
+- [x] **1188 [P3 S] Similar pairs.** Resolve look-alike pairs flagged by 1094: `neon_tetra`/`black_neon`, `harlequin_rasbora`/`lambchop`, `reedfish`/`ropefish`, `platy`/`sunset_platy`.
+- [x] **1189 [P3 S] Library descriptions.** Each species description in `species_shelf.gd` mentions the visible signature trait.
 - [x] **1190 [P3 S] Night colours per family.** Tetras pale, cichlids darken, catfish unchanged.
 - [ ] **1191 [P3 S] Watercolor pass.** Portrait all species under the watercolor look; fix any whose signature disappears.
 - [ ] **1192 [P3 S] Ink pass.** Under `ink`, each species keeps a readable silhouette and one accent.

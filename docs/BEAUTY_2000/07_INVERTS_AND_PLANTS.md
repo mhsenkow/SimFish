@@ -8,16 +8,16 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 
 ### 13.1 Shrimp bodies
 
-- [ ] **1201 [P1 S] Translucent shell.** `shrimp.gd` `_build_caridean_core`: body voxels use the translucent material path at 70% so gut line and background show through.
-- [ ] **1202 [P1 S] Gut line.** A dark thin line along the back that turns the colour of the last food eaten.
-- [ ] **1203 [P2 S] Segment bands.** Each abdominal segment has a slightly darker rear edge.
-- [ ] **1204 [P2 S] Eyes on stalks.** `_build_eyes`: black dot with a 1-px highlight, set wide.
-- [ ] **1205 [P2 S] Antennae.** `_build_antenna_chain` antennae are pale, thin, and catch light at the tips.
-- [ ] **1206 [P2 S] Legs.** `_build_legs` are paler than the body and nearly clear at the tips.
-- [ ] **1207 [P2 S] Tail fan.** The tail fan spreads with a contrasting edge colour.
-- [ ] **1208 [P3 S] Saddle and eggs.** Berried females show yellow or green eggs under the abdomen (`_spawn_egg_cluster`).
-- [ ] **1209 [P3 S] Moult.** `_spawn_exuvia` leaves a ghost-white empty shell that others eat.
-- [ ] **1210 [P3 S] Fresh moult colour.** A newly moulted shrimp is paler for a few minutes.
+- [x] **1201 [P1 S] Translucent shell.** `shrimp.gd` `_build_caridean_core`: body voxels use the translucent material path at 70% so gut line and background show through.
+- [x] **1202 [P1 S] Gut line.** A dark thin line along the back that turns the colour of the last food eaten.
+- [x] **1203 [P2 S] Segment bands.** Each abdominal segment has a slightly darker rear edge.
+- [x] **1204 [P2 S] Eyes on stalks.** `_build_eyes`: black dot with a 1-px highlight, set wide.
+- [x] **1205 [P2 S] Antennae.** `_build_antenna_chain` antennae are pale, thin, and catch light at the tips.
+- [x] **1206 [P2 S] Legs.** `_build_legs` are paler than the body and nearly clear at the tips.
+- [x] **1207 [P2 S] Tail fan.** The tail fan spreads with a contrasting edge colour.
+- [x] **1208 [P3 S] Saddle and eggs.** Berried females show yellow or green eggs under the abdomen (`_spawn_egg_cluster`).
+- [x] **1209 [P3 S] Moult.** `_spawn_exuvia` leaves a ghost-white empty shell that others eat.
+- [x] **1210 [P3 S] Fresh moult colour.** A newly moulted shrimp is paler for a few minutes.
 
 ### 13.2 Shrimp kinds and colours
 
