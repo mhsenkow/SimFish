@@ -54,6 +54,9 @@ var _battery_saver_check: CheckBox
 var _reduced_motion_check: CheckBox
 var _quiet_magic_check: CheckBox
 var _crystal_glass_check: CheckBox
+var _keeper_reflection_check: CheckBox
+var _glass_reflection_slider: HSlider
+var _glass_reflection_label: Label
 var _ui_font_scale_slider: HSlider
 var _ui_font_scale_label: Label
 var _fps_cap_option: OptionButton
@@ -608,6 +611,20 @@ func _build_ui() -> void:
 		TankConfig.crystal_glass = v
 		TankConfig.request_save_to_disk())
 	vbox_adv.add_child(_crystal_glass_check)
+	_keeper_reflection_check = CheckBox.new()
+	_keeper_reflection_check.text = tr("Keeper on the glass")
+	_keeper_reflection_check.tooltip_text = tr("A faint dark shape on the front pane when the room is lit. Off by default.")
+	_keeper_reflection_check.toggled.connect(func(v):
+		TankConfig.keeper_reflection = v
+		TankConfig.request_save_to_disk())
+	vbox_adv.add_child(_keeper_reflection_check)
+	_glass_reflection_label = Label.new()
+	_glass_reflection_slider = PanelTheme.add_slider_row(
+		vbox_adv, "Glass reflection", 0.0, 1.5, 0.05, _glass_reflection_label)
+	_glass_reflection_slider.value_changed.connect(func(v: float):
+		TankConfig.glass_reflection = v
+		_glass_reflection_label.text = "%d%%" % int(round(v * 100.0))
+		TankConfig.request_save_to_disk())
 	var font_desc := PanelTheme.make_description()
 	font_desc.text = tr("Reopen panels after changing font size.")
 	vbox_adv.add_child(font_desc)
@@ -1284,6 +1301,14 @@ func _pull_from_config() -> void:
 		_quiet_magic_check.button_pressed = bool(TankConfig.quiet_magic)
 	if _crystal_glass_check != null:
 		_crystal_glass_check.button_pressed = bool(TankConfig.crystal_glass)
+	if _keeper_reflection_check != null:
+		_keeper_reflection_check.button_pressed = bool(TankConfig.keeper_reflection)
+	if _glass_reflection_slider != null:
+		_glass_reflection_slider.set_block_signals(true)
+		_glass_reflection_slider.value = float(TankConfig.glass_reflection)
+		_glass_reflection_slider.set_block_signals(false)
+		if _glass_reflection_label != null:
+			_glass_reflection_label.text = "%d%%" % int(round(float(TankConfig.glass_reflection) * 100.0))
 	if _ui_font_scale_slider != null:
 		_ui_font_scale_slider.set_block_signals(true)
 		_ui_font_scale_slider.value = float(TankConfig.ui_font_scale)

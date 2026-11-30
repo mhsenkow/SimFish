@@ -7325,6 +7325,10 @@ func _sync_glass_lighting(dl: float, fixture: float, deep_night: float,
 		caustic = clampf(maxf(_last_caustic_intensity, 0.0) * 0.22, 0.0, 0.55)
 	if not master_on:
 		caustic = 0.0
+	var user_refl := 1.0
+	if _cfg_node != null:
+		user_refl = clampf(float(_cfg_node.get("glass_reflection")), 0.0, 1.5)
+	reflection *= user_refl
 	var low_iron: float = 1.0 if _cfg_node != null and bool(_cfg_node.get("crystal_glass")) else 0.0
 	var tier: float = float(_cfg_node.shader_perf_tier) if _cfg_node != null else 0.0
 	var scratch: float = 0.0
@@ -7344,6 +7348,23 @@ func _sync_glass_lighting(dl: float, fixture: float, deep_night: float,
 	_glass_material_ref.set_shader_parameter("topdown_glass", overhead)
 	_glass_material_ref.set_shader_parameter("camera_yaw", yaw)
 	_glass_material_ref.set_shader_parameter("screen_reflection", screen_refl)
+	var room_lit: float = 1.0
+	var tank_on: float = 1.0 if master_on and fixture > 0.05 else 0.0
+	var window_on: float = 0.0
+	var keeper_on: float = 0.0
+	if _cfg_node != null:
+		room_lit = 1.0 - clampf(float(_cfg_node.room_darkness), 0.0, 1.0)
+		var preset_name: String = String(_cfg_node.environment_preset)
+		if preset_name.contains("window"):
+			window_on = 1.0
+		if bool(_cfg_node.get("keeper_reflection")):
+			keeper_on = 1.0
+	var flip: float = clampf(room_lit * (1.0 - tank_on * 0.9), 0.0, 1.0)
+	_glass_material_ref.set_shader_parameter("room_lit", room_lit)
+	_glass_material_ref.set_shader_parameter("tank_lit", tank_on)
+	_glass_material_ref.set_shader_parameter("window_reflect", window_on)
+	_glass_material_ref.set_shader_parameter("keeper_reflect", keeper_on)
+	_glass_material_ref.set_shader_parameter("room_reflection_flip", flip)
 	var changed: bool = absf(shape_id - _last_glass_shape_id) > 0.01 \
 		or absf(shape_band - _last_glass_shape_band) > 0.005 \
 		or absf(reflection - _last_glass_reflection) > 0.005 \
@@ -11265,6 +11286,16 @@ func _build_tank_stand(parent: Node3D, desk_y: float, desk_half_w: float,
 	body.material_override = body_mat
 	body.position = Vector3(0.0, body_y, 0.0)
 	parent.add_child(body)
+	var glow := MeshInstance3D.new()
+	glow.name = "StandGlow"
+	glow.mesh = VoxelMat.get_box(Vector3(TANK_HALF_W * 1.7, 0.02, TANK_HALF_D * 1.7))
+	var glow_mat := StandardMaterial3D.new()
+	glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow_mat.albedo_color = Color(haze_tint.r, haze_tint.g, haze_tint.b, 0.16)
+	glow.material_override = glow_mat
+	glow.position = Vector3(0.0, top_y + 0.02, 0.0)
+	parent.add_child(glow)
 
 	var kick := MeshInstance3D.new()
 	kick.name = "StandToeKick"

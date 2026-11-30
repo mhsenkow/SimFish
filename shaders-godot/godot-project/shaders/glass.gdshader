@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode blend_mix, cull_disabled, unshaded;
 
 #include "res://shaders/look_globals.gdshaderinc"
+#include "res://shaders/fauna_reflection.gdshaderinc"
 
 uniform vec4 glass_color : source_color = vec4(0.7, 0.85, 0.9, 0.045);
 uniform float rim_brightness : hint_range(0.0, 1.0) = 0.35;
@@ -73,6 +74,10 @@ uniform float perf_tier = 0.0;
 uniform float low_iron = 0.0;
 uniform float scratch_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float topdown_glass : hint_range(0.0, 1.0) = 0.0;
+uniform float room_lit = 1.0;
+uniform float tank_lit = 1.0;
+uniform float window_reflect = 0.0;
+uniform float keeper_reflect = 0.0;
 
 float fp_hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -116,7 +121,20 @@ void fragment() {
 	// Faint room reflection (vertical gradient + horizontal band).
 	float room_ref = smoothstep(0.15, 0.85, world_pos.y / max(water_surface_y, 0.1));
 	room_ref *= 0.35 + 0.65 * fresnel;
-	col = mix(col, vec3(0.55, 0.48, 0.42), room_ref * reflection_strength);
+	float frontish = pow(max(dot(n, view_dir), 0.0), 0.8);
+	float room_show = mix(1.0, room_lit * (1.0 - tank_lit * 0.92), frontish);
+	col = mix(col, vec3(0.55, 0.48, 0.42), room_ref * reflection_strength * room_show);
+	if (window_reflect > 0.01 && frontish > 0.4) {
+		float rx = smoothstep(-1.4, -0.35, world_pos.x) * (1.0 - smoothstep(0.55, 1.5, world_pos.x));
+		float y_n = world_pos.y / max(water_surface_y, 0.1);
+		float ry = smoothstep(0.42, 0.58, y_n) * (1.0 - smoothstep(0.86, 1.02, y_n));
+		col += vec3(0.95, 0.97, 0.88) * rx * ry * window_reflect * frontish * 0.28;
+	}
+	if (keeper_reflect > 0.01 && room_lit > 0.35 && frontish > 0.5) {
+		float body = exp(-world_pos.x * world_pos.x * 2.25);
+		float tall = smoothstep(0.12, 0.4, world_pos.y / max(water_surface_y, 0.1));
+		col = mix(col, col * 0.5, body * tall * keeper_reflect * 0.16);
+	}
 
 	// Travelling caustic shimmer on the back pane, just under the surface.
 	vec3 n_ws = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
@@ -158,11 +176,13 @@ void fragment() {
 			mix(SCREEN_UV.y, 1.0 - SCREEN_UV.y, room_reflection_flip * 0.65))
 			+ n.xy * 0.028;
 		vec3 refl = textureLod(screen_tex, clamp(refl_uv, vec2(0.001), vec2(0.999)), 1.5).rgb;
+		refl = fauna_pane_notice(refl, pane_n);
+		float side = smoothstep(0.22, 0.78, abs(pane_n.x));
 		float cam_up = smoothstep(0.25, 0.82, abs(view_dir.y));
 		float dark_water = 1.0 - smoothstep(0.35, 0.85, world_pos.y / max(water_surface_y, 0.1));
-		float refl_w = fresnel * screen_reflection * mix(0.38, 1.0, cam_up)
+		float refl_w = fresnel * screen_reflection * mix(0.28, 1.0, side) * mix(0.38, 1.0, cam_up)
 			* mix(0.55, 1.15, dark_water * room_reflection_flip);
-		col = mix(col, refl, clamp(refl_w, 0.0, 0.38));
+		col = mix(col, refl, clamp(refl_w, 0.0, 0.20));
 		// #31 — faint double-image ghost at corners (looking through two panes).
 		if (corner_ghost > 0.01) {
 			vec2 ghost_uv = refl_uv + vec2(0.004, -0.003);
@@ -282,6 +302,9 @@ void fragment() {
 	// Rare sparkle pixels when light grazes.
 	float sp = pow(max(dot(n, normalize(view_dir + vec3(0.2, 0.8, 0.1))), 0.0), 48.0);
 	col += vec3(1.0) * sp * sparkle * 0.85;
+	float rim_travel = sin(world_pos.x * 9.0 + camera_yaw * 5.0 + world_pos.z * 3.5);
+	float rim_glint = smoothstep(0.8, 0.97, rim_travel) * smoothstep(0.9, 0.995, n.y);
+	col += vec3(1.0) * rim_glint * max(sparkle, 0.2) * 0.5;
 
 	// Front-pane specular streak (#57) — soft diagonal highlight sells "glass
 	// between you and the tank." Weighted toward panes facing the camera.

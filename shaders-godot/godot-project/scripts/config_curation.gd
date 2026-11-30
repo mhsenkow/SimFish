@@ -77,6 +77,8 @@ const MANIFEST: Dictionary = {
 	"reduced_motion": [TIER_ESSENTIAL, "accessibility"],
 	"quiet_magic": [TIER_COMMON, "accessibility"],
 	"crystal_glass": [TIER_ADVANCED, "render"],
+	"glass_reflection": [TIER_ADVANCED, "render"],
+	"keeper_reflection": [TIER_ADVANCED, "render"],
 	"ui_font_scale": [TIER_ESSENTIAL, "accessibility"],
 	"shader_perf_tier": [TIER_ADVANCED, "render"],
 	"palette_bank_lock": [TIER_ADVANCED, "render"],

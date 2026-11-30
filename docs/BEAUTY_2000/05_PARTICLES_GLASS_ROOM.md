@@ -155,15 +155,15 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 
 ### 10.2 Reflections
 
-- [ ] **0911 [P1 S] Internal side reflection.** `screen_reflection` on side panes mirrors nearby fish faintly; cap at 20% and fade with distance from the pane.
-- [ ] **0912 [P2 S] Fish notice.** Ties to `fauna_reflection.gdshaderinc`: a reflected fish near the glass is dimmer and slightly desaturated.
-- [ ] **0913 [P2 S] Room reflection at night.** With a dark room and lit tank, the front glass shows nothing; with a lit room and dark tank, it faintly reflects the room (`room_reflection_flip`).
-- [ ] **0914 [P2 S] Window reflection.** A soft bright rectangle from the room window on the front pane when the environment has a window.
-- [ ] **0915 [P2 S] Sparkle.** `sparkle` glints run along the top rim as the camera orbits.
-- [ ] **0916 [P3 S] Reflection of the keeper.** Optional: a very faint dark silhouette on the front glass when the cursor is idle and the room is lit. Off by default.
-- [ ] **0917 [P3 S] Surface reflection of the fixture.** Covered by 0626; link behaviour so both agree.
-- [ ] **0918 [P3 S] Floor reflection.** The stand top or desk shows a faint blurred reflection of the tank's base glow.
-- [ ] **0919 [P3 S] Reflection strength slider.** `reflection_strength` exposed in the render panel.
+- [x] **0911 [P1 S] Internal side reflection.** `screen_reflection` on side panes mirrors nearby fish faintly; cap at 20% and fade with distance from the pane.
+- [x] **0912 [P2 S] Fish notice.** Ties to `fauna_reflection.gdshaderinc`: a reflected fish near the glass is dimmer and slightly desaturated.
+- [x] **0913 [P2 S] Room reflection at night.** With a dark room and lit tank, the front glass shows nothing; with a lit room and dark tank, it faintly reflects the room (`room_reflection_flip`).
+- [x] **0914 [P2 S] Window reflection.** A soft bright rectangle from the room window on the front pane when the environment has a window.
+- [x] **0915 [P2 S] Sparkle.** `sparkle` glints run along the top rim as the camera orbits.
+- [x] **0916 [P3 S] Reflection of the keeper.** Optional: a very faint dark silhouette on the front glass when the cursor is idle and the room is lit. Off by default.
+- [x] **0917 [P3 S] Surface reflection of the fixture.** Covered by 0626; link behaviour so both agree.
+- [x] **0918 [P3 S] Floor reflection.** The stand top or desk shows a faint blurred reflection of the tank's base glow.
+- [x] **0919 [P3 S] Reflection strength slider.** `reflection_strength` exposed in the render panel.
 - [ ] **0920 [P3 S] Probe.** `dev/fauna_reflection_probe.gd` after changes.
 
 ### 10.3 Life on the glass

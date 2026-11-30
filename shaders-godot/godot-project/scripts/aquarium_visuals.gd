@@ -747,7 +747,14 @@ func _update_glass_cosmetics(sdt: float) -> void:
 		_glass_mat.set_shader_parameter("salt_creep", clampf(bio * 0.45 + humidity * 0.3, 0.0, 0.7))
 		_glass_mat.set_shader_parameter("edge_glow", 0.55)
 		_glass_mat.set_shader_parameter("chroma_fringe", 0.35)
-		_glass_mat.set_shader_parameter("room_reflection_flip", 0.55)
+		var room_lit_v: float = 1.0
+		var tank_on_v: float = 1.0
+		if _world != null and _world.get("_cfg_node") != null:
+			var gcfg: Object = _world.get("_cfg_node")
+			room_lit_v = 1.0 - clampf(float(gcfg.get("room_darkness")), 0.0, 1.0)
+			tank_on_v = 1.0 if bool(gcfg.get("tank_lights_on")) else 0.0
+		_glass_mat.set_shader_parameter("room_reflection_flip",
+			clampf(room_lit_v * (1.0 - tank_on_v * 0.9), 0.0, 1.0))
 		# HOLISTIC #055/#067 — do not override shape-aware corner_ghost /
 		# screen_reflection owned by World._sync_glass_lighting (inside film
 		# stays green_dust; reflection is outside).
@@ -762,10 +769,14 @@ func _update_glass_cosmetics(sdt: float) -> void:
 			clampf(cover * 0.95 + bio * 0.15, 0.0, 0.9))
 		# HOLISTIC #065 — no bio-seed that washes causal light×nutrient growth.
 		if _world.get("_light_fixture_root") != null and is_instance_valid(_world._light_fixture_root):
+			var glint_x: float = 0.0
+			if _world.has_method("_find_tank_camera"):
+				var gcam: Camera3D = _world._find_tank_camera()
+				if gcam != null:
+					glint_x = sin(gcam.global_rotation.y) * float(_world.TANK_HALF_W) * 0.65
 			_glass_mat.set_shader_parameter("fixture_ghost_pos",
-				_world._light_fixture_root.global_position)
-			var ghost: float = 0.16 + 0.42 * (
-				float(_world.camera_pitch_01()) if _world.has_method("camera_pitch_01") else 0.45)
+				Vector3(glint_x, float(_world.WATER_HEIGHT), 0.0))
+			var ghost: float = 0.22 if tank_on_v > 0.5 else 0.0
 			_glass_mat.set_shader_parameter("fixture_ghost", ghost)
 	if randf() < sdt * 0.002 and _glass_walls.size() > 0:
 		_add_mineral_streak()

@@ -69,6 +69,10 @@ var reduced_motion: bool = false
 var quiet_magic: bool = true
 # Crystal glass drops the green edge tint of ordinary tank glass.
 var crystal_glass: bool = false
+# Scales the computed glass reflection. 1 keeps the lighting-driven default.
+var glass_reflection: float = 1.0
+# Faint keeper silhouette on the front pane. Off until the player asks.
+var keeper_reflection: bool = false
 # UI font scale multiplier (#87) — 0.8× low vision … 1.5× large text.
 var ui_font_scale: float = 1.0
 # Shader cost tier: 0=full, 1=reduced, 2=potato (#19–21).
@@ -3610,6 +3614,8 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "reduced_motion", reduced_motion)
 	cfg.set_value("render", "quiet_magic", quiet_magic)
 	cfg.set_value("render", "crystal_glass", crystal_glass)
+	cfg.set_value("render", "glass_reflection", glass_reflection)
+	cfg.set_value("render", "keeper_reflection", keeper_reflection)
 	cfg.set_value("render", "ui_font_scale", ui_font_scale)
 	# BROAD_DIRECTIONS #14 / #18. Both were reachable from Settings but never
 	# written here, so they reset on every restart.
@@ -3993,6 +3999,8 @@ func load_from_disk() -> void:
 	reduced_motion = cfg.get_value("render", "reduced_motion", reduced_motion)
 	quiet_magic = bool(cfg.get_value("render", "quiet_magic", quiet_magic))
 	crystal_glass = bool(cfg.get_value("render", "crystal_glass", crystal_glass))
+	glass_reflection = clampf(float(cfg.get_value("render", "glass_reflection", glass_reflection)), 0.0, 1.5)
+	keeper_reflection = bool(cfg.get_value("render", "keeper_reflection", keeper_reflection))
 	ui_font_scale = cfg.get_value("render", "ui_font_scale", ui_font_scale)
 	locale = String(cfg.get_value("ui", "locale", locale))
 	settings_mode = String(cfg.get_value("ui", "settings_mode", settings_mode))
