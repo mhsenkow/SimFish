@@ -145,6 +145,8 @@ uniform int dither_pattern = 0;
 uniform int dither_pattern_water = -1;
 uniform int dither_pattern_substrate = -1;
 uniform int dither_pattern_room = -1;
+// -1 off. 0, 1, 2 rotate water slots 0–2 (BEAUTY_2000 #0577).
+uniform float water_cycle = -1.0;
 uniform float dither_angle : hint_range(0.0, 180.0) = 0.0;
 uniform float dither_flow : hint_range(0.0, 1.0) = 0.0;
 uniform float dither_animate : hint_range(0.0, 1.0) = 0.0;
@@ -599,6 +601,10 @@ void fragment() {
 	}
 	float threshold = 0.5 + dpat * eff_dither;
 	int chosen = (t > threshold) ? bi : ai;
+	if (water_cycle >= 0.0 && water_like > 0.5 && chosen >= 0 && chosen <= 2) {
+		int phase = int(floor(water_cycle + 0.5));
+		chosen = int(mod(float(chosen + phase), 3.0));
+	}
 	vec3 result = palette_color(chosen);
 
 	// ---- Bioluminescent bloom (HDR-ish highlight handling) ----

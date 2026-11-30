@@ -3048,6 +3048,7 @@ func _apply_biotope_palette(sm: ShaderMaterial, cfg: Node) -> void:
 		if cfg != null:
 			duo = AestheticsRuntime.duotone_active(String(cfg.get("duotone_mode")))
 		ShaderUniformLedger.write(sm, &"duotone_amount", 1.0 if duo else 0.0)
+	_push_water_cycle()
 
 
 func _sync_biotope_ui_cohesion(cfg: Node) -> void:
@@ -3082,7 +3083,43 @@ func apply_material_palette() -> void:
 		sm.set_shader_parameter("material_value", 1.0)
 
 
+var _water_cycle_t: float = 0.0
+var _water_cycle_phase: int = 0
+var _water_cycle_live: bool = false
+
+
+func _water_cycle_on() -> bool:
+	var cfg := _cfg()
+	return cfg != null and bool(cfg.get("water_palette_cycle")) \
+		and not AccessibilityRuntime.reduced_motion_enabled()
+
+
+func _push_water_cycle() -> void:
+	var phase := -1.0
+	if _water_cycle_on():
+		phase = float(_water_cycle_phase)
+	_set_post_uniform(_quantize_material(), &"water_cycle", phase)
+
+
+func _tick_water_cycle(dt: float) -> void:
+	if not _water_cycle_on():
+		if _water_cycle_live:
+			_water_cycle_live = false
+			_water_cycle_phase = 0
+			_water_cycle_t = 0.0
+			_push_water_cycle()
+		return
+	_water_cycle_live = true
+	_water_cycle_t += dt
+	if _water_cycle_t < 0.4:
+		return
+	_water_cycle_t = 0.0
+	_water_cycle_phase = posmod(_water_cycle_phase + 1, 3)
+	_push_water_cycle()
+
+
 func _process(dt: float) -> void:
+	_tick_water_cycle(dt)
 	if _photo_step_frames > 0 and _sim != null:
 		_photo_step_frames -= 1
 		if _photo_step_frames <= 0 and _photo_paused:

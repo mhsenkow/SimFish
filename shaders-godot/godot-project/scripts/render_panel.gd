@@ -760,6 +760,14 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 	_add_region_pattern(palette_body, "Water dither", "dither_pattern_water")
 	_add_region_pattern(palette_body, "Bed dither", "dither_pattern_substrate")
 	_add_region_pattern(palette_body, "Room dither", "dither_pattern_room")
+	var cycle_water := CheckBox.new()
+	cycle_water.text = "Cycle water colours"
+	cycle_water.tooltip_text = tr("Rotate three water colours every 0.4 s. Still when motion is reduced.")
+	cycle_water.button_pressed = TankConfig.water_palette_cycle
+	cycle_water.toggled.connect(func(on: bool) -> void:
+		TankConfig.water_palette_cycle = on
+		_commit_render_to_main())
+	palette_body.add_child(cycle_water)
 	var angle_label := Label.new()
 	var angle := PanelTheme.add_slider_row(palette_body, "Dither angle", 0.0, 180.0, 5.0, angle_label)
 	angle.value = TankConfig.dither_angle
