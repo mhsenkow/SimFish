@@ -68,6 +68,7 @@ All the same project.
   `inspect`, probes, and any other path that boots `main.tscn`. Opt into the
   same path from `godot.sh` with `GODOT_ISOLATE=1`. Baseline matrix:
   `scripts/visual_baseline_matrix.sh` (HOLISTIC #002).
+- **Fish portraits.** `FISH_PORTRAIT_SPECIES=guppy,betta VISUAL_CAPTURE_LOOK=pixel VISUAL_CAPTURE_ANGLES=custom VISUAL_CAPTURE_CAM=0.0,-0.02,8.0,0.62 scripts/dev_run.sh --path shaders-godot/godot-project res://dev/fish_portrait.tscn` pins a male and female of each species, plus a second row at the hero camera distance. `scripts/fish_portrait_roster.sh --list` prints batches of six; without `--list` it writes one frame set per batch under `output/portraits/`. `scripts/portrait_look_diff.sh a.png b.png` is `tools/look_diff.py` for those frames. `scripts/smoke_species_identity.gd` builds every species and prints hue pairs that sit too close, including under each colour-blind palette.
 - **Looking at a look.** `VISUAL_CAPTURE_LOOK=watercolor scripts/dev_run.sh --path shaders-godot/godot-project res://dev/visual_capture.tscn` renders the shipped post chain in that look. `VISUAL_BASELINE_LOOKS=pixel,watercolor` adds a look directory to the baseline matrix. `dev/look_cost_probe.gd` prints a median frame time per look. `tools/look_diff.py a.png b.png` writes a heatmap. After a shader edit, run `dev/shader_check.gd` as well as `dev/compile_check.gd`.
 - **Footprint / audio probes.** `dev/footprint_probe.gd` lists meshes escaping
   the tank footprint (use real `mesh.get_faces()` vertices, not the AABB - the

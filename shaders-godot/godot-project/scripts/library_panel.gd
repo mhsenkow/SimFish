@@ -690,21 +690,25 @@ func _build_preview_world() -> void:
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.03, 0.04, 0.08, 1.0)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.75, 0.82, 0.95, 1.0)
-	e.ambient_light_energy = 0.85
+	e.ambient_light_color = Color(0.55, 0.62, 0.58, 1.0)
+	e.ambient_light_energy = 0.45
 	e.glow_enabled = false
 	env.environment = e
 	_preview_root.add_child(env)
 
 	var key := DirectionalLight3D.new()
-	key.light_color = Color(1.0, 0.96, 0.88, 1.0)
-	key.light_energy = 0.7
+	var fixture: Color = Color(1.0, 0.95, 0.85)
+	var cfg: Node = get_node_or_null("/root/TankConfig")
+	if cfg != null and cfg.get("tank_fixture_color") is Color:
+		fixture = cfg.get("tank_fixture_color")
+	key.light_color = fixture
+	key.light_energy = 0.9
 	key.transform = Transform3D(Basis().rotated(Vector3.RIGHT, -0.6).rotated(Vector3.UP, -0.7), Vector3.ZERO)
 	_preview_root.add_child(key)
 
 	var fill := DirectionalLight3D.new()
-	fill.light_color = Color(0.5, 0.62, 0.88, 1.0)
-	fill.light_energy = 0.35
+	fill.light_color = Color(0.62, 0.72, 0.66, 1.0)
+	fill.light_energy = 0.22
 	fill.transform = Transform3D(Basis().rotated(Vector3.RIGHT, 0.4).rotated(Vector3.UP, 2.6), Vector3.ZERO)
 	_preview_root.add_child(fill)
 

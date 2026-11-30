@@ -276,9 +276,14 @@ static func entries() -> Dictionary:
 # pixels tall. The distance pass keeps these and drops the rest of the coat.
 static func signature_colors(species_id: String) -> Array:
 	var genome: Dictionary = {}
-	if TankConfig.SPECIES_LIBRARY.has(species_id):
-		genome = TankConfig.SPECIES_LIBRARY[species_id].get("genome", {})
-	elif entries().has(species_id):
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		var cfg: Node = (ml as SceneTree).root.get_node_or_null("TankConfig")
+		if cfg != null:
+			var lib: Dictionary = cfg.get("SPECIES_LIBRARY")
+			if lib.has(species_id):
+				genome = lib[species_id].get("genome", {})
+	if genome.is_empty() and entries().has(species_id):
 		genome = entries()[species_id].get("genome", {})
 	var base: Color = genome.get("base_color", Color(0.45, 0.52, 0.48))
 	var accent: Color = genome.get("accent_color", base.darkened(0.28))

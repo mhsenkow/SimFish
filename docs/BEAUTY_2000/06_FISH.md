@@ -134,16 +134,16 @@ Judge at tank scale too (15–30 px long), not only in the portrait.
 
 ### 11.10 Tools
 
-- [ ] **1091 [P1 S] Full-roster portrait.** A script that runs `dev/fish_portrait.tscn` in batches of six over all 76 species and writes one PNG per batch.
-- [ ] **1092 [P2 S] Portrait under each look.** `VISUAL_CAPTURE_LOOK` works with `fish_portrait`.
-- [ ] **1093 [P2 S] Tank-scale strip.** The portrait harness adds a second row at the default camera distance.
-- [ ] **1094 [P2 S] Colour identity metric.** Print the mean hue distance between every pair of species at tank scale; flag pairs under a threshold.
-- [ ] **1095 [P2 S] Library preview.** `library_panel.gd` previews use the same lighting as the tank default.
-- [ ] **1096 [P3 S] Before/after.** `tools/look_diff.py` on portraits to review changes.
-- [ ] **1097 [P3 S] Smoke.** Every species builds a body without error and has non-black base colour.
+- [x] **1091 [P1 S] Full-roster portrait.** A script that runs `dev/fish_portrait.tscn` in batches of six over all 76 species and writes one PNG per batch.
+- [x] **1092 [P2 S] Portrait under each look.** `VISUAL_CAPTURE_LOOK` works with `fish_portrait`.
+- [x] **1093 [P2 S] Tank-scale strip.** The portrait harness adds a second row at the default camera distance.
+- [x] **1094 [P2 S] Colour identity metric.** Print the mean hue distance between every pair of species at tank scale; flag pairs under a threshold.
+- [x] **1095 [P2 S] Library preview.** `library_panel.gd` previews use the same lighting as the tank default.
+- [x] **1096 [P3 S] Before/after.** `tools/look_diff.py` on portraits to review changes.
+- [x] **1097 [P3 S] Smoke.** Every species builds a body without error and has non-black base colour.
 - [ ] **1098 [P3 S] Motion budget.** After any `_build_body` edit, moving-voxel counts per species match `docs/MOTION_BUDGET.md` and `dev/fauna_sync_cost_probe.gd` is unchanged.
-- [ ] **1099 [P3 S] Colour-blind check.** The identity metric of 1094 under each `colorblind_palette`.
-- [ ] **1100 [P3 S] Doc.** Add the portrait commands to `AGENTS.md`.
+- [x] **1099 [P3 S] Colour-blind check.** The identity metric of 1094 under each `colorblind_palette`.
+- [x] **1100 [P3 S] Doc.** Add the portrait commands to `AGENTS.md`.
 
 ## 12 · One signature pass per species (1101–1200)
 

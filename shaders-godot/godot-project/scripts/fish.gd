@@ -3977,7 +3977,10 @@ func _rides_the_bed() -> bool:
 
 
 func _substrate_bed_color() -> Color:
-	var profile: Dictionary = TankConfig.current_substrate_profile()
+	var cfg: Node = tank_cfg()
+	var profile: Dictionary = {}
+	if cfg != null and cfg.has_method("current_substrate_profile"):
+		profile = cfg.current_substrate_profile()
 	var colors: Array = profile.get("colors", [])
 	if colors.is_empty() or not (colors[0] is Color):
 		return Color(0.35, 0.28, 0.18)
@@ -3989,7 +3992,8 @@ func _distance_bucket_now() -> int:
 	var ppu: float = _pose_lod_ppu()
 	if not is_finite(ppu):
 		return 1
-	var macro: bool = bool(TankConfig.get("photo_macro_mode")) or ppu > 40.0
+	var cfg: Node = tank_cfg()
+	var macro: bool = (cfg != null and bool(cfg.get("photo_macro_mode"))) or ppu > 40.0
 	if macro:
 		return 2
 	var enter_far: float = 15.0 if _distance_bucket == 0 else 18.0
