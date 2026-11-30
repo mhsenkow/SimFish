@@ -725,6 +725,8 @@ func _age_of(c: Node) -> float:
 func _fish_tooltip(fish: Fish) -> String:
 	var text: String = "%s\n\n%s: %s" % [_FishBackstoryScript.summary(fish),
 		tr("Breeding"), fish.breeding_status_label()]
+	if fish.birthmark != "":
+		text += "\n" + fish.birthmark
 	if Fish.FishExperience.listening_enabled(fish) and fish._experience_response.has("reason"):
 		text += "\n" + tr("Listening") + ": " + str(fish._experience_response.reason)
 	var rest: Dictionary = fish._experience_memory.get("rest", {})

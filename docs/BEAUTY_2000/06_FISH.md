@@ -96,14 +96,14 @@ Judge at tank scale too (15–30 px long), not only in the portrait.
 ### 11.7 Individuals
 
 - [x] **1061 [P1 S] No two alike.** `_apply_mixed_morph_jitter`: each fish varies hue ±4°, value ±5% and pattern phase, seeded by its id.
-- [ ] **1062 [P2 S] Pattern counts vary.** Bar count and spot count vary by one or two within a species.
-- [ ] **1063 [P2 S] Asymmetry.** Left and right flanks differ slightly in spot placement.
-- [ ] **1064 [P2 S] Birthmarks.** One fish in twenty has a small off-colour patch that the residents panel mentions.
-- [ ] **1065 [P2 S] Morph palettes.** `FishPigment.compose` blends `morph_palette` entries smoothly in offspring.
+- [x] **1062 [P2 S] Pattern counts vary.** Bar count and spot count vary by one or two within a species.
+- [x] **1063 [P2 S] Asymmetry.** Left and right flanks differ slightly in spot placement.
+- [x] **1064 [P2 S] Birthmarks.** One fish in twenty has a small off-colour patch that the residents panel mentions.
+- [x] **1065 [P2 S] Morph palettes.** `FishPigment.compose` blends `morph_palette` entries smoothly in offspring.
 - [ ] **1066 [P2 S] Sexual dimorphism.** `dimorphism` controls how much duller and shorter-finned females are; visible at tank scale for guppies and bettas.
-- [ ] **1067 [P3 S] Named favourites.** A favourited fish gets a very subtle extra catchlight so the player can find it.
-- [ ] **1068 [P3 S] Lineage tint.** Descendants of a named founder keep one colour trait of that founder.
-- [ ] **1069 [P3 S] Rare morphs.** Albino, leucistic and melanistic at very low rates, each with correct eye colour.
+- [x] **1067 [P3 S] Named favourites.** A favourited fish gets a very subtle extra catchlight so the player can find it.
+- [x] **1068 [P3 S] Lineage tint.** Descendants of a named founder keep one colour trait of that founder.
+- [x] **1069 [P3 S] Rare morphs.** Albino, leucistic and melanistic at very low rates, each with correct eye colour.
 - [ ] **1070 [P3 S] Variation sheet.** Twelve guppies in one portrait; all distinguishable.
 
 ### 11.8 Distance

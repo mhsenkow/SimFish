@@ -3,6 +3,15 @@ extends RefCounted
 # One pigment wash composed from life stage and emotion. These are changes
 # within the animal's hue, rather than separate overlays of grey/white paint.
 # state: juvenile softness, senescence, courtship, pallor.
+static func blend_parents(a: Color, b: Color, t: float) -> Color:
+	var k: float = clampf(t, 0.0, 1.0)
+	k = k * k * (3.0 - 2.0 * k)
+	var mixed: Color = a.lerp(b, k)
+	if a.get_luminance() > 0.01:
+		mixed.h = lerpf(a.h, mixed.h, 0.72)
+	return mixed
+
+
 static func compose(original: Color, state: Vector4, flush: float,
 		accent: Color, base: Color) -> Color:
 	var color: Color = original

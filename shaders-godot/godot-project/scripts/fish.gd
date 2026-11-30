@@ -118,6 +118,8 @@ var _female_color_set: bool = false
 var female_tail_color: Color = Color8(0, 0, 0)
 var _female_tail_color_set: bool = false
 var gravid_spot: bool = false
+var birthmark: String = ""
+var saltation: String = ""
 # Marking tint - a SECONDARY marking color zone, distinct from base/accent.
 # Used by the two-tone lateral band (cardinal tetra blue-over-red), the
 # rear-flank wedge (harlequin rasbora), the caudal eye-spot ring, and the
@@ -2484,6 +2486,9 @@ func init_genome(genome: Dictionary) -> void:
 		clampf(base_color.v * _individual_color_variation.z, 0.0, 1.0))
 	var ident: String = id if id != "" else String(genome.get("id", str(get_instance_id())))
 	var ident_h: int = ident.hash() & 0x7FFFFFFF
+	if genome.has("founder_hue"):
+		var kept: float = float(genome.get("founder_hue"))
+		base_color.h = lerpf(base_color.h, kept, 0.28)
 	var hue_j: float = (float(ident_h % 1000) / 1000.0 - 0.5) * (8.0 / 360.0)
 	var val_j: float = (float((ident_h * 13) % 1000) / 1000.0 - 0.5) * 0.10
 	base_color = Color.from_hsv(fposmod(base_color.h + hue_j, 1.0), base_color.s,
@@ -2506,6 +2511,7 @@ func init_genome(genome: Dictionary) -> void:
 		female_tail_color = _coerce_color(genome["female_tail_color"], female_tail_color)
 		_female_tail_color_set = true
 	gravid_spot = bool(genome.get("gravid_spot", false))
+	saltation = String(genome.get("saltation", ""))
 	adult_voxel_scale = genome.get("adult_voxel_scale", adult_voxel_scale)
 	max_age_s = genome.get("max_age_s", max_age_s)
 	if int(genome.get("lifespan_v", 1)) < LIFESPAN_VERSION:
@@ -3093,6 +3099,12 @@ func _build_body() -> void:
 		iris_col = Color8(210, 64, 42)
 	elif species_eye.contains("angelfish") or species_eye.contains("discus"):
 		iris_col = Color8(212, 176, 72)
+	elif saltation == "albino":
+		iris_col = Color8(196, 48, 48)
+	elif saltation == "melanistic":
+		iris_col = Color8(20, 18, 22)
+	elif saltation == "leucistic":
+		iris_col = Color8(150, 170, 190)
 	elif metallic_scales:
 		iris_col = Color8(186, 196, 204)
 	var mat_iris := _make_mat(iris_col)
@@ -3115,6 +3127,8 @@ func _build_body() -> void:
 		Vector3(eye_hi, eye_hi, eye_hi), mat_eye_hi)
 	_catch_left = _eye_left_pivot.get_child(_eye_left_pivot.get_child_count() - 1) as MeshInstance3D
 	_catch_right = _eye_right_pivot.get_child(_eye_right_pivot.get_child_count() - 1) as MeshInstance3D
+	if _pattern_hash() % 20 == 0:
+		birthmark = "a small off-colour patch on the flank"
 	if _catch_left != null:
 		_catch_left.set_meta("rest_z", _catch_left.position.z)
 	if _catch_right != null:
@@ -3265,6 +3279,10 @@ func _build_body() -> void:
 			Vector3(v * 0.1, v * 0.14, v * 0.85), mat_flank)
 		_add_voxel_to(_body_mid_pivot, Vector3(-bs * 0.42, body_y_offset + bs * 0.08, bz),
 			Vector3(v * 0.1, v * 0.14, v * 0.85), mat_flank)
+	if birthmark != "":
+		_add_voxel_to(_body_mid_pivot, Vector3(v * 0.48, v * 0.1, v * 0.6),
+			Vector3(v * 0.16, v * 0.16, v * 0.16),
+			_make_mat(accent_color.lerp(Color(0.55, 0.32, 0.62), 0.65)))
 	# Body-shape silhouette pass. Adds extra voxels ON TOP of the standard
 	# seg_widths skeleton to push the silhouette into one of four classic
 	# fish shapes:
@@ -9188,6 +9206,8 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 		if _catch_left != null and _catch_right != null:
 			var look_z: float = clampf(_eye_look, -0.4, 0.4) * 0.015
 			var dim: float = 0.35 if _asleep else (1.35 if _startle_remaining > 0.05 else 1.0)
+			if sim != null and sim.has_method("is_favorite") and sim.is_favorite(self):
+				dim *= 1.22
 			_catch_left.position.z = float(_catch_left.get_meta("rest_z", 0.0)) - look_z
 			_catch_right.position.z = float(_catch_right.get_meta("rest_z", 0.0)) - look_z
 			_catch_left.scale = Vector3.ONE * dim
@@ -10373,6 +10393,10 @@ func _paint_lateral_pattern(ptype: int, body: Node3D, v: float, seg_count: int,
 	var i0: int = 0
 	if strength < 0.95:
 		i0 = maxi(1, int(seg / 2.0))
+	var count_j: int = (_pattern_hash() % 5) - 2
+	seg = clampi(seg + count_j, 1, seg_count)
+	if i0 >= seg:
+		i0 = maxi(0, seg - 1)
 	var dens: float = pattern_density
 	var mat_edge = _make_mat(base_color.darkened(0.35 + pattern_contrast * 0.45))
 	match ptype:
@@ -10404,7 +10428,8 @@ func _paint_lateral_pattern(ptype: int, body: Node3D, v: float, seg_count: int,
 					var dy: float = (0.0 if rows <= 1
 						else (float(r) / float(rows - 1) - 0.5) * v * 0.6)
 					for xs in [-1.0, 1.0]:
-						_add_voxel_to(body, Vector3(xs * v * 0.5, dy, i * v),
+						var flank_z: float = i * v + (v * 0.12 if xs > 0.0 else -v * 0.08)
+						_add_voxel_to(body, Vector3(xs * v * 0.5, dy, flank_z),
 							Vector3(v * 0.15 * sizem * spot_s, v * 0.3 * sizem * spot_s, v * 0.3 * sizem * spot_s), mat_a)
 		3:
 			# Vertical bars, widest at the back and narrower toward the belly.
@@ -10715,7 +10740,7 @@ func produce_offspring_genome(partner: Fish) -> Dictionary:
 		new_snout_pointed = true
 	var g: Dictionary = {
 		"species": species,
-		"base_color": base_color.lerp(partner.base_color, mix).lerp(
+		"base_color": FishPigment.blend_parents(base_color, partner.base_color, mix).lerp(
 			lerp_random_base, color_muta),
 		"accent_color": accent_color.lerp(partner.accent_color, mix).lerp(
 			lerp_random_accent, color_muta * 0.7),
@@ -10744,6 +10769,7 @@ func produce_offspring_genome(partner: Fish) -> Dictionary:
 		"sex": _behavior_rng().randi() % 2,
 		"generation": maxi(generation, partner.generation) + 1,
 		"parent_lineage": "%s & %s" % [fish_name, partner.fish_name],
+		"founder_hue": (base_color.h if fish_name != "" else partner.base_color.h),
 		"fin_length_factor": new_fin,
 		"body_elongation": new_elong,
 		"body_depth_factor": new_depth,
@@ -10855,7 +10881,7 @@ func produce_offspring_genome(partner: Fish) -> Dictionary:
 func _apply_saltation(g: Dictionary) -> void:
 	if _behavior_rng().randf() > 0.004:
 		return
-	var kinds: Array[String] = ["albino", "melanistic", "xanthic", "veil",
+	var kinds: Array[String] = ["albino", "melanistic", "leucistic", "xanthic", "veil",
 		"balloon", "disruptive"]
 	var kind: String = kinds[_behavior_rng().randi() % kinds.size()]
 	match kind:
@@ -10870,6 +10896,11 @@ func _apply_saltation(g: Dictionary) -> void:
 				if g.get(k) is Color:
 					g[k] = (g[k] as Color).darkened(0.7)
 			g["pattern_contrast"] = 0.2
+		"leucistic":
+			var pale: Color = g.get("base_color", Color(0.9, 0.9, 0.88))
+			g["base_color"] = Color(0.9, 0.88, 0.84).lerp(pale, 0.2)
+			g["accent_color"] = Color(0.82, 0.8, 0.76)
+			g["pattern_intensity"] = 0.15
 		"xanthic":
 			g["base_color"] = Color(1.0, 0.72, 0.12)
 			g["accent_color"] = Color(1.0, 0.5, 0.06)
