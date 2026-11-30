@@ -10456,6 +10456,13 @@ func spawn_tail_wake(pos: Vector3, back: Vector3) -> void:
 		})
 
 
+func aerator_column() -> Vector3:
+	var at: Variant = _flow_equipment.get("pos", null)
+	if at is Vector3:
+		return at
+	return Vector3(999.0, 999.0, 999.0)
+
+
 func outflow_point() -> Vector3:
 	var outlet_v: Variant = _flow_equipment.get("outlet", null)
 	if outlet_v is Vector3:
@@ -11814,7 +11821,22 @@ func _emit_rising_bubbles(parent: Node, base_pos: Vector3, extents: Vector3,
 	bm.material = VoxelMat.make_bubble(Color(0.92, 0.98, 1.05, 0.48), 1.22)
 	if bm.material is ShaderMaterial:
 		(bm.material as ShaderMaterial).set_shader_parameter("bubble_radius", bubble_radius)
+		if bubble_radius >= 0.035:
+			(bm.material as ShaderMaterial).set_shader_parameter("shadow_strength", 0.48)
 	p.draw_pass_1 = bm
+	if bubble_radius >= 0.035:
+		var shade := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.28, 0.28)
+		qm.orientation = PlaneMesh.FACE_Y
+		shade.mesh = qm
+		var sm := StandardMaterial3D.new()
+		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sm.albedo_color = Color(0.04, 0.07, 0.09, 0.22)
+		shade.material_override = sm
+		shade.position = Vector3(base_pos.x, SUBSTRATE_DEPTH + 0.03, base_pos.z)
+		parent.add_child(shade)
 	# Medium/large bubble tier (#134) — second pass reads 2×2–3×3 after quantize.
 	if rise_distance > 4.2:
 		pm.set_shader_parameter("rise_grow", 1.0)

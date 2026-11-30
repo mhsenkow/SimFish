@@ -626,6 +626,7 @@ var _relief_pulse: float = 0.0
 # parks the fish at a chosen nook until disturbed.
 var _asleep: bool = false
 var _eye_shine_t: float = 0.0
+var _column_scatter_t: float = 0.0
 var _eye_shine_on: bool = false
 var _dreaming: bool = false
 var _dream_note_logged: bool = false
@@ -9128,6 +9129,18 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 				w_h.stamp_pigment(global_position, 0.28, base_color, 0.05)
 		if w_h.has_method("deposit_wake"):
 			w_h.deposit_wake(global_position, move_dir * speed, body_m)
+		if w_h.has_method("aerator_column") and w_h.has_method("deposit_flow_burst") \
+				and speed > max_speed * 0.35:
+			_column_scatter_t -= dt
+			if _column_scatter_t <= 0.0:
+				var column: Vector3 = w_h.call("aerator_column")
+				var aside := Vector2(global_position.x - column.x, global_position.z - column.z)
+				if column.x < 100.0 and aside.length_squared() < 0.9 and global_position.y > column.y:
+					_column_scatter_t = 0.18
+					var kick: Vector3 = Vector3(aside.x, 0.15, aside.y)
+					if kick.length_squared() < 0.01:
+						kick = Vector3(heading.z, 0.15, -heading.x)
+					w_h.deposit_flow_burst(global_position, kick.normalized(), 0.9)
 		if w_h.has_method("spawn_surface_wake"):
 			var surf_h: float = float(w_h.get("WATER_HEIGHT")) if w_h.get("WATER_HEIGHT") != null else 6.5
 			if global_position.y > surf_h - 0.38:

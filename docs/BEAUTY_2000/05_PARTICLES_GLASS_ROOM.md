@@ -25,7 +25,7 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 - [x] **0812 [P2 S] Size classes.** Fine fizz (1 px), small (2–3 px), large wobbling (5+ px). Large bubbles are rare and draw the eye.
 - [x] **0813 [P2 S] Tint by light.** `bubble_color` takes the fixture tint by day and moon tint at night.
 - [x] **0814 [P2 S] Oxygen tint.** `o2_tint` shifts pearling bubbles slightly warm so they differ from airstone bubbles.
-- [ ] **0815 [P2 S] Shadow.** `shadow_strength` gives large bubbles a faint shadow dot on nearby surfaces.
+- [x] **0815 [P2 S] Shadow.** `shadow_strength` gives large bubbles a faint shadow dot on nearby surfaces.
 - [x] **0816 [P2 S] Refraction cue.** Large bubbles show an inverted bright crescent at the bottom.
 - [x] **0817 [P3 S] Clustered foam.** Bubbles collecting at the surface along the glass form a short line of foam that pops over a few seconds.
 - [x] **0818 [P3 S] Stuck bubbles.** A few bubbles cling to leaves and glass after a water change, then release one by one.
@@ -41,9 +41,9 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 - [x] **0825 [P2 S] Pulsed airstone.** Emission in short bursts with gaps, not a constant stream.
 - [x] **0826 [P2 S] Pop at the surface.** `_spawn_surface_pop_emitter`: a ring and two or three droplets per large bubble.
 - [ ] **0827 [P3 S] Merge.** Two near bubbles of similar size occasionally merge into one larger.
-- [ ] **0828 [P3 S] Fish through the column.** A fish swimming through the column scatters bubbles sideways for a moment.
+- [x] **0828 [P3 S] Fish through the column.** A fish swimming through the column scatters bubbles sideways for a moment.
 - [x] **0829 [P3 S] Turbulence curve.** `_bubble_turbulence_curve` peaks at mid-height.
-- [ ] **0830 [P3 S] Filter cavitation.** `_maybe_filter_cavitation` emits a short burst of fine fizz, rarely.
+- [x] **0830 [P3 S] Filter cavitation.** `_maybe_filter_cavitation` emits a short burst of fine fizz, rarely.
 
 ### 9.4 Pearling
 

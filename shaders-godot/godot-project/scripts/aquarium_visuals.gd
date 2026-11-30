@@ -895,12 +895,14 @@ func _maybe_filter_cavitation(sdt: float) -> void:
 	var flow: float = float(_sim.get("aeration_flow_rate"))
 	if flow < 0.25 or randf() > 0.003 * flow:
 		return
-	_filter_cavitation_t = randf_range(4.0, 10.0)
+	_filter_cavitation_t = randf_range(8.0, 18.0)
 	var intake: Vector3 = _sim.get("filter_intake_pos")
 	if intake != Vector3.ZERO:
 		const _TransientParticlePoolScript = preload("res://scripts/transient_particle_pool.gd")
-		_TransientParticlePoolScript.burst(_world, "cavitation", intake + Vector3(0, 0.12, 0))
-		spawn_snail_bubble(intake + Vector3(0, 0.12, 0))
+		var fizz: Vector3 = intake + Vector3(0, 0.12, 0)
+		_TransientParticlePoolScript.burst(_world, "cavitation", fizz)
+		for i in 6:
+			spawn_snail_bubble(fizz + Vector3(randf_range(-0.08, 0.08), float(i) * 0.03, randf_range(-0.08, 0.08)))
 
 
 func _maybe_rain_on_glass(sdt: float) -> void:
