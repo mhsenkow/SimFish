@@ -65,6 +65,10 @@ var stamp_mode: bool = false
 var lights_on_build: bool = false
 var show_iwagumi: bool = false
 var show_depth_zones: bool = false
+var show_focal: bool = false
+var show_negative: bool = false
+var hide_plants_view: bool = false
+var silhouette_view: bool = false
 var _stone_kind_buttons: Array[Button] = []
 var _wood_kind_buttons: Array[Button] = []
 var _ab_snapshot: Array = []
@@ -517,6 +521,13 @@ func update_workbench(mouse_pos: Vector2) -> void:
 			snaps.append("gumball")
 		if not snaps.is_empty():
 			parts.append(", ".join(snaps))
+		if _main_stone_is_centred():
+			parts.append("main stone is dead centre")
+		var half_w: float = 8.0
+		if _world != null and _world.get("TANK_HALF_W") != null:
+			half_w = float(_world.TANK_HALF_W)
+		if half_w < 4.2:
+			parts.append("small leaves suit this tank")
 		_status_label.text = " · ".join(parts)
 	if _selection_label != null:
 		var nodes: Array[Node3D] = _selection_nodes()
@@ -1439,6 +1450,25 @@ func _build_terrain_tab(parent: VBoxContainer) -> void:
 	opts.add_child(_make_toggle_button("depth", "Depth", func(on):
 		show_depth_zones = on
 		_sync_composition_guide(), func(): return show_depth_zones))
+	opts.add_child(_make_toggle_button("focal", "Focal", func(on):
+		show_focal = on
+		_sync_composition_guide(), func(): return show_focal))
+	opts.add_child(_make_toggle_button("open", "Open", func(on):
+		show_negative = on
+		_sync_composition_guide(), func(): return show_negative))
+	opts.add_child(_make_toggle_button("bones", "Bones", func(on):
+		hide_plants_view = on
+		if _world != null and _world.has_method("set_plants_hidden"):
+			_world.set_plants_hidden(on), func(): return hide_plants_view))
+	opts.add_child(_make_toggle_button("sil", "Silhouette", func(on):
+		silhouette_view = on
+		if _world != null and _world.has_method("set_silhouette_view"):
+			_world.set_silhouette_view(on), func(): return silhouette_view))
+	var layouts := _add_palette_section(parent, "Layouts")
+	for layout_name in ["Triangle", "Concave", "Convex", "Island"]:
+		var layout_id: String = String(layout_name).to_lower()
+		layouts.add_child(_make_action_button(layout_name, _place_scape_template.bind(layout_id),
+			"Place hardscape marks for a %s layout" % layout_id))
 	parent.add_child(PanelTheme.make_section("Bed"))
 	var cap_row := HBoxContainer.new()
 	cap_row.add_theme_constant_override("separation", 6)
@@ -2137,6 +2167,44 @@ func adjust_build_plane(delta: float) -> void:
 		build_plane_y = clampf(build_plane_y + delta, float(_world.get("SUBSTRATE_DEPTH")) + 0.5, wh - 0.4)
 
 
+func _main_stone_is_centred() -> bool:
+	var best: Node3D = null
+	var best_h: float = 0.0
+	for node in _placed:
+		if not is_instance_valid(node):
+			continue
+		var id: String = String(node.get_meta("aquascape_object_id", ""))
+		if id != "boulder" and id != "pebble":
+			continue
+		var h: float = node.global_position.y
+		if best == null or h > best_h:
+			best = node
+			best_h = h
+	if best == null:
+		return false
+	return absf(best.global_position.x) < 0.35
+
+
+func _place_scape_template(layout_id: String) -> void:
+	if _world == null:
+		return
+	var hw: float = float(_world.get("TANK_HALF_W")) if _world.get("TANK_HALF_W") != null else 4.0
+	var hd: float = float(_world.get("TANK_HALF_D")) if _world.get("TANK_HALF_D") != null else 2.0
+	var marks: Array[Vector2] = []
+	match layout_id:
+		"concave":
+			marks = [Vector2(-hw * 0.42, hd * 0.28), Vector2(0.0, -hd * 0.22), Vector2(hw * 0.42, hd * 0.28)]
+		"convex":
+			marks = [Vector2(-hw * 0.4, -hd * 0.22), Vector2(0.0, hd * 0.32), Vector2(hw * 0.4, -hd * 0.22)]
+		"island":
+			marks = [Vector2(hw * 0.18, 0.0)]
+		_:
+			marks = [Vector2(-hw * 0.32, hd * 0.18), Vector2(hw * 0.38, -hd * 0.12), Vector2(0.05 * hw, -hd * 0.32)]
+	for mark in marks:
+		var top_y: float = column_top_y(mark.x, mark.y)
+		_place_object_mesh(Vector3(mark.x, top_y, mark.y), "boulder", _object_mesh_params(), true)
+
+
 func apply_back_slope() -> void:
 	if _world == null or not _world.has_method("terrain_place_brush"):
 		return
@@ -2151,6 +2219,8 @@ func apply_back_slope() -> void:
 			all_cells.append_array(_world.terrain_dig_brush(0.0, wz, radius))
 		else:
 			all_cells.append_array(_world.terrain_place_brush(0.0, wz, radius, "aquasoil"))
+			if i == z_steps.size() - 1:
+				all_cells.append_array(_world.terrain_place_brush(0.0, wz, maxi(1, radius - 1), "aquasoil"))
 	if all_cells.is_empty():
 		return
 	_push_undo({"kind": "terrain_brush", "cells": all_cells, "label": "back slope"})
@@ -2173,7 +2243,8 @@ func _notify_build_cap() -> void:
 func _sync_composition_guide() -> void:
 	if _world == null:
 		return
-	if not show_composition and not show_iwagumi and not show_depth_zones:
+	if not show_composition and not show_iwagumi and not show_depth_zones \
+			and not show_focal and not show_negative:
 		if _composition_guide != null:
 			_composition_guide.visible = false
 		return
@@ -2192,10 +2263,24 @@ func _sync_composition_guide() -> void:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.no_depth_test = true
 	if show_composition:
+		var gold := mat.duplicate() as StandardMaterial3D
+		gold.albedo_color = Color(1.0, 0.82, 0.35, 0.28)
 		for x_frac in [-1.0 / 3.0, 1.0 / 3.0]:
 			_composition_guide.add_child(_guide_line(mat, Vector3(0.02, wh * 0.92, hd * 1.6), Vector3(x_frac * hw * 1.4, wh * 0.46, 0)))
 		for z_frac in [-1.0 / 3.0, 1.0 / 3.0]:
 			_composition_guide.add_child(_guide_line(mat, Vector3(hw * 1.6, wh * 0.92, 0.02), Vector3(0, wh * 0.46, z_frac * hd * 1.4)))
+		for phi in [-0.236, 0.236]:
+			_composition_guide.add_child(_guide_line(gold, Vector3(0.015, wh * 0.7, hd * 1.3), Vector3(phi * hw * 2.0, wh * 0.4, 0)))
+	if show_focal:
+		var fx: float = 0.0
+		if _world.has_method("_focal_side"):
+			fx = float(_world.call("_focal_side")) * hw * 0.45
+		var marker := _guide_line(mat, Vector3(0.35, 0.08, 0.35), Vector3(fx, wh * 0.42, 0.0))
+		_composition_guide.add_child(marker)
+	if show_negative:
+		var open_mat := mat.duplicate() as StandardMaterial3D
+		open_mat.albedo_color = Color(0.45, 0.75, 0.95, 0.12)
+		_composition_guide.add_child(_guide_line(open_mat, Vector3(hw * 0.7, wh * 0.45, hd * 0.55), Vector3(0, wh * 0.4, 0)))
 	if show_iwagumi:
 		var tri: Array[Vector3] = [
 			Vector3(-hw * 0.35, wh * 0.35, -hd * 0.2),

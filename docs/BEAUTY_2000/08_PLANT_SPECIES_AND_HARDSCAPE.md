@@ -252,23 +252,23 @@ Add each as a new entry in `real_species_library.gd` using existing templates an
 
 ### 16.8 Reef rock
 
-- [ ] **1576 [P2 S] Live rock.** Porous cream rock with purple coralline patches and dark holes.
-- [ ] **1577 [P2 S] Rock arches.** Open structure with see-through gaps.
-- [ ] **1578 [P2 S] Sand bed.** Pale aragonite with ripples.
-- [ ] **1579 [P3 S] Rubble.** Small broken pieces at the base.
-- [ ] **1580 [P3 S] Reef shadow.** Deep blue shadows in caves.
+- [x] **1576 [P2 S] Live rock.** Porous cream rock with purple coralline patches and dark holes.
+- [x] **1577 [P2 S] Rock arches.** Open structure with see-through gaps.
+- [x] **1578 [P2 S] Sand bed.** Pale aragonite with ripples.
+- [x] **1579 [P3 S] Rubble.** Small broken pieces at the base.
+- [x] **1580 [P3 S] Reef shadow.** Deep blue shadows in caves.
 
 ### 16.9 Composition helpers
 
-- [ ] **1581 [P1 S] Thirds guide.** A toggle in the aquascape workbench overlays thirds and golden-ratio lines.
-- [ ] **1582 [P2 S] Focal point marker.** A soft marker shows where the eye is led based on the largest contrast.
-- [ ] **1583 [P2 S] Depth slope helper.** One click slopes the substrate up toward the back.
-- [ ] **1584 [P2 S] Scape templates.** Triangle, concave, convex and island layouts placing hardscape placeholders.
-- [ ] **1585 [P2 S] Symmetry warning.** A hint when the main stone is dead centre.
-- [ ] **1586 [P2 S] Scale hint.** Small-leaved plants are suggested for small tanks.
-- [ ] **1587 [P3 S] Negative space.** The guide highlights open swimming space.
-- [ ] **1588 [P3 S] Hardscape-only view.** A toggle hides plants to judge the bones.
-- [ ] **1589 [P3 S] Silhouette view.** A toggle shows the scape as a black silhouette.
+- [x] **1581 [P1 S] Thirds guide.** A toggle in the aquascape workbench overlays thirds and golden-ratio lines.
+- [x] **1582 [P2 S] Focal point marker.** A soft marker shows where the eye is led based on the largest contrast.
+- [x] **1583 [P2 S] Depth slope helper.** One click slopes the substrate up toward the back.
+- [x] **1584 [P2 S] Scape templates.** Triangle, concave, convex and island layouts placing hardscape placeholders.
+- [x] **1585 [P2 S] Symmetry warning.** A hint when the main stone is dead centre.
+- [x] **1586 [P2 S] Scale hint.** Small-leaved plants are suggested for small tanks.
+- [x] **1587 [P3 S] Negative space.** The guide highlights open swimming space.
+- [x] **1588 [P3 S] Hardscape-only view.** A toggle hides plants to judge the bones.
+- [x] **1589 [P3 S] Silhouette view.** A toggle shows the scape as a black silhouette.
 - [ ] **1590 [P3 S] Scape snapshot.** Save and compare two scape versions side by side.
 
 ### 16.10 Checks

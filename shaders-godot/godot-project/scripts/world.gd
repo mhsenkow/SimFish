@@ -4247,10 +4247,13 @@ func _build_live_rock(c: Node3D, add_rubble: Callable) -> void:
 	var rr := RandomNumberGenerator.new()
 	rr.seed = (int(sim.tank_seed) if sim != null and sim.get("tank_seed") != null else 12345) ^ 0x2EEF
 	var mats: Array = [
-		VoxelMat.make_hardscape(Color8(178, 168, 146), 3, SUBSTRATE_DEPTH),
-		VoxelMat.make_hardscape(Color8(152, 142, 122), 3, SUBSTRATE_DEPTH),
 		VoxelMat.make_hardscape(Color8(198, 188, 166), 3, SUBSTRATE_DEPTH),
+		VoxelMat.make_hardscape(Color8(168, 156, 136), 3, SUBSTRATE_DEPTH),
+		VoxelMat.make_hardscape(Color8(214, 204, 184), 3, SUBSTRATE_DEPTH),
 	]
+	var hole_mat := VoxelMat.make_hardscape(Color8(18, 14, 16), 3, SUBSTRATE_DEPTH)
+	var crust_mat := VoxelMat.make_hardscape(Color8(150, 62, 118), 3, SUBSTRATE_DEPTH)
+	var cave_mat := VoxelMat.make_hardscape(Color8(22, 32, 72), 3, SUBSTRATE_DEPTH)
 	var col_h: float = maxf(WATER_HEIGHT - SUBSTRATE_DEPTH, 1.0)
 	var k: float = clampf(minf(TANK_HALF_W, TANK_HALF_D) / 7.0, 0.5, 1.5)
 	# [centre (x frac, height frac above the sand, z frac), radii, boxes]
@@ -4263,6 +4266,7 @@ func _build_live_rock(c: Node3D, add_rubble: Callable) -> void:
 		[Vector3(-0.70, 0.17, -0.66), Vector3(0.75, 1.75, 0.75), 14],
 	]
 	var tops: Array = []
+	var blob_i: int = 0
 	for b in blobs:
 		var cf: Vector3 = b[0]
 		var rad: Vector3 = (b[1] as Vector3) * k
@@ -4275,6 +4279,13 @@ func _build_live_rock(c: Node3D, add_rubble: Callable) -> void:
 				if u.length_squared() <= 1.0:
 					break
 			var p: Vector3 = centre + u * rad * 0.78
+			# The long span is an arch: leave the underside open so you can see through.
+			if blob_i == 2 and u.y < -0.05:
+				continue
+			if blob_i == 2 and absf(u.x) < 0.18 and u.y < 0.25:
+				continue
+			if rr.randf() < 0.14:
+				continue
 			p.y = maxf(p.y, SUBSTRATE_DEPTH - 0.25)
 			var base_sz: float = rr.randf_range(0.45, 0.95) * k
 			var sz := Vector3(base_sz * rr.randf_range(0.85, 1.3),
@@ -4284,26 +4295,36 @@ func _build_live_rock(c: Node3D, add_rubble: Callable) -> void:
 			p.z = fit.y
 			if not is_inside_tank_volume(p.x, p.y, p.z, 0.2):
 				continue
-			var mi := _add_cube(c, p, sz, mats[rr.randi() % mats.size()])
+			var use_mat: Material = mats[rr.randi() % mats.size()]
+			if p.y < SUBSTRATE_DEPTH + 0.45 and blob_i == 2:
+				use_mat = cave_mat
+			elif rr.randf() < 0.16 and p.y > centre.y:
+				use_mat = crust_mat
+			elif rr.randf() < 0.1:
+				use_mat = hole_mat
+				sz *= 0.45
+			var mi := _add_cube(c, p, sz, use_mat)
 			mi.basis = Basis.from_euler(Vector3(rr.randf_range(-0.35, 0.35),
 				rr.randf_range(-0.8, 0.8), rr.randf_range(-0.35, 0.35))) \
 				* Basis.from_scale(Vector3.ONE)
 			_mark_hardscape_occupancy(p, sz)
 			_rock_voxels.append(mi)
 			tops.append(Vector3(p.x, p.y + sz.y * 0.45, p.z))
+		blob_i += 1
 	# Rubble round the bases: the broken pieces every rockscape sheds.
 	for b in blobs:
 		var cf2: Vector3 = b[0]
 		if cf2.y > 0.15:
 			continue
 		var rad2: Vector3 = (b[1] as Vector3) * k
-		for _j in 5:
+		for _j in 8:
 			var ang: float = rr.randf() * TAU
-			var rx: float = cf2.x * TANK_HALF_W + cos(ang) * rad2.x * rr.randf_range(0.9, 1.5)
-			var rz: float = cf2.z * TANK_HALF_D + sin(ang) * rad2.z * rr.randf_range(0.9, 1.5)
-			var rs: float = rr.randf_range(0.14, 0.30) * k
-			add_rubble.call(Vector3(rx, column_surface_y(rx, rz) + rs * 0.3, rz),
-				Vector3(rs * 1.3, rs * 0.7, rs), mats[1])
+			var rx: float = cf2.x * TANK_HALF_W + cos(ang) * rad2.x * rr.randf_range(0.85, 1.35)
+			var rz: float = cf2.z * TANK_HALF_D + sin(ang) * rad2.z * rr.randf_range(0.85, 1.35)
+			var rs: float = rr.randf_range(0.1, 0.24) * k
+			var chip: Material = hole_mat if rr.randf() < 0.35 else mats[2]
+			add_rubble.call(Vector3(rx, column_surface_y(rx, rz) + rs * 0.25, rz),
+				Vector3(rs * rr.randf_range(0.7, 1.6), rs * 0.45, rs * rr.randf_range(0.6, 1.3)), chip)
 	# Perches: exposed tops, highest first, spaced so two corals never fight
 	# for one ledge. A top with another box sitting just above it is covered.
 	tops.sort_custom(func(a, b): return a.y > b.y)
@@ -4629,6 +4650,41 @@ func _push_hardscape_age() -> void:
 	if _scrub_hold > 0.0:
 		age_01 *= 0.2
 	VoxelMat.update_hardscape_age(age_01, _scrub_sparkle)
+
+
+func set_plants_hidden(on: bool) -> void:
+	if plants_root != null:
+		plants_root.visible = not on
+
+
+func set_silhouette_view(on: bool) -> void:
+	_paint_silhouette(plants_root, on)
+	var hs: Node = get_node_or_null("Hardscape")
+	_paint_silhouette(hs, on)
+	if _water_mesh != null:
+		_water_mesh.visible = not on
+	if fauna_root != null:
+		fauna_root.visible = not on
+
+
+func _paint_silhouette(n: Node, on: bool) -> void:
+	if n == null:
+		return
+	for c in n.get_children():
+		if c is MeshInstance3D:
+			var mi: MeshInstance3D = c as MeshInstance3D
+			var sm: ShaderMaterial = mi.material_override as ShaderMaterial
+			if sm != null:
+				if on:
+					if not mi.has_meta("_sil_mat"):
+						var dup: ShaderMaterial = sm.duplicate() as ShaderMaterial
+						dup.set_shader_parameter("albedo", Color(0.02, 0.02, 0.02))
+						mi.set_meta("_sil_mat", sm)
+						mi.material_override = dup
+				elif mi.has_meta("_sil_mat"):
+					mi.material_override = mi.get_meta("_sil_mat")
+					mi.remove_meta("_sil_mat")
+		_paint_silhouette(c, on)
 
 
 func set_wood_kind(kind_id: String) -> void:
@@ -10700,6 +10756,8 @@ func _configure_substrate_flow(origin: Vector3, jet: Vector3, flow_rate: float) 
 	var flow: Dictionary = WorldAtmosphere.substrate_flow_from_jet(origin, jet, flow_rate)
 	_substrate_ripple_dir = flow["dir"]
 	_substrate_ripple_strength = flow["strength"]
+	if bool(_active_substrate_profile.get("is_saltwater", false)):
+		_substrate_ripple_strength = maxf(_substrate_ripple_strength, 0.36)
 	VoxelMat.update_substrate_flow_origin(origin, clampf(flow_rate * 0.75, 0.25, 0.55))
 
 
