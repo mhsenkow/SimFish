@@ -224,6 +224,8 @@ var _detail_source_badge: Label = null
 var _detail_meta: Label = null
 var _detail_swatches: HBoxContainer = null
 var _detail_traits: VBoxContainer = null
+var _detail_chips: HBoxContainer = null
+var _detail_sentence: Label = null
 var _detail_genome_label: Label = null
 var _preview_column: Control = null
 var _pin_button: Button = null
@@ -642,6 +644,18 @@ func _build_detail_column() -> Control:
 	_detail_swatches.add_theme_constant_override("separation", 4)
 	v.add_child(_detail_swatches)
 
+	_detail_chips = HBoxContainer.new()
+	_detail_chips.add_theme_constant_override("separation", 6)
+	v.add_child(_detail_chips)
+
+	_detail_sentence = Label.new()
+	_detail_sentence.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail_sentence.custom_minimum_size.x = PanelTheme.description_wrap_width()
+	_detail_sentence.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	PanelTheme.as_serif_italic(_detail_sentence, PanelTheme.SIZE_CAPTION)
+	PanelTheme.paint_fg(_detail_sentence, "dim")
+	v.add_child(_detail_sentence)
+
 	v.add_child(PanelTheme.make_rule())
 	_detail_genome_label = PanelTheme.make_section("Genome")
 	v.add_child(_detail_genome_label)
@@ -711,6 +725,13 @@ func _build_preview_world() -> void:
 	fill.light_energy = 0.22
 	fill.transform = Transform3D(Basis().rotated(Vector3.RIGHT, 0.4).rotated(Vector3.UP, 2.6), Vector3.ZERO)
 	_preview_root.add_child(fill)
+
+	var rim := DirectionalLight3D.new()
+	rim.name = "PortraitRim"
+	rim.light_color = Color(0.72, 0.84, 1.0)
+	rim.light_energy = 0.42
+	rim.transform = Transform3D(Basis().rotated(Vector3.RIGHT, -0.15).rotated(Vector3.UP, 2.4), Vector3.ZERO)
+	_preview_root.add_child(rim)
 
 	# Containment sphere — translucent, faint emission rim so it reads as a
 	# physical glass orb rather than a flat overlay. The fish floats inside.
@@ -1298,6 +1319,7 @@ func _select_entry(entry: Dictionary) -> void:
 		_detail_meta.text = ""
 		_clear_children(_detail_swatches)
 		_clear_children(_detail_traits)
+		_clear_species_card()
 		_pin_button.disabled = true
 		_spawn_button.disabled = true
 		if _share_button != null:
@@ -1358,6 +1380,7 @@ func _select_entry(entry: Dictionary) -> void:
 	if pks is Array and (pks as Array).size() > 0:
 		_add_trait("Parent keys", ", ".join(pks))
 	_populate_traits(genome, otype)
+	_show_species_card(entry, genome, otype)
 
 	var first_unix: int = int(entry.get("first_seen_unix", 0))
 	if first_unix > 0:
@@ -1451,6 +1474,63 @@ func _populate_traits(genome: Dictionary, otype: String) -> void:
 			_add_trait("Fecundity", "%.2f" % float(genome.get("fecundity", 0.7)))
 
 
+func _clear_species_card() -> void:
+	if _detail_chips != null:
+		_clear_children(_detail_chips)
+	if _detail_sentence != null:
+		_detail_sentence.text = ""
+
+
+func _chip_label(text: String) -> PanelContainer:
+	var chip := PanelContainer.new()
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Color(0.16, 0.22, 0.30, 0.92)
+	plate.set_corner_radius_all(PanelTheme.CORNER_CHIP)
+	plate.content_margin_left = 6
+	plate.content_margin_right = 6
+	plate.content_margin_top = 2
+	plate.content_margin_bottom = 2
+	chip.add_theme_stylebox_override("panel", plate)
+	var label := Label.new()
+	label.text = text
+	PanelTheme.as_mono(label, PanelTheme.SIZE_CAPTION)
+	PanelTheme.paint_fg(label, "label")
+	chip.add_child(label)
+	return chip
+
+
+func _show_species_card(entry: Dictionary, genome: Dictionary, otype: String) -> void:
+	_clear_species_card()
+	if _detail_chips == null or _detail_sentence == null:
+		return
+	var species_name: String = String(genome.get("species", otype))
+	var habit: String = String(genome.get("swim_pattern", genome.get("leaf_form", "still")))
+	var chips: PackedStringArray = PackedStringArray([
+		otype,
+		species_name,
+		habit if habit != "" else "quiet",
+	])
+	for i in 3:
+		_detail_chips.add_child(_chip_label(chips[i]))
+	var display: String = String(entry.get("display_name", species_name))
+	_detail_sentence.text = "%s is a %s, %s in the water." % [display, species_name, habit if habit != "" else "quiet"]
+
+
+func _show_ecosystem_card(entry: Dictionary) -> void:
+	_clear_species_card()
+	if _detail_chips == null or _detail_sentence == null:
+		return
+	var role: String = String(entry.get("role", "life"))
+	var trigger: String = String(entry.get("trigger", "the tank"))
+	var grazed: String = String(entry.get("grazed_by", "the tank"))
+	for word in [role, trigger, grazed]:
+		_detail_chips.add_child(_chip_label(word))
+	var told: String = String(entry.get("description", ""))
+	if told == "":
+		told = "%s shows up when %s." % [String(entry.get("display_name", "This")), trigger]
+	_detail_sentence.text = told
+
+
 func _select_ecosystem_entry(entry: Dictionary) -> void:
 	# Render an ecosystem catalog entry. No genome, no lineage — just
 	# role + description + trigger + grazed_by + live count. Pin and
@@ -1475,6 +1555,7 @@ func _select_ecosystem_entry(entry: Dictionary) -> void:
 	_add_trait("Trigger", String(entry.get("trigger", "—")))
 	_add_trait("Grazed by", String(entry.get("grazed_by", "—")))
 	_add_trait_block("Description", String(entry.get("description", "")), true)
+	_show_ecosystem_card(entry)
 	_detail_meta.text = ""
 	# Relabel "Genome" section to "Field guide" — these aren't genomes.
 	if _detail_genome_label != null:
