@@ -2053,6 +2053,11 @@ func _tick_pigment() -> void:
 	var sm := _quantize_material()
 	_set_post_uniform(sm, &"pigment_tex", _pigment_field.call("texture"))
 	_set_post_uniform(sm, &"pigment_gain", 0.85)
+	if flow_tex != null:
+		_set_post_uniform(sm, &"flow_tex", flow_tex)
+	var saves := get_node_or_null("/root/TankSaves")
+	if saves != null:
+		_set_post_uniform(sm, &"spatter_seed", float(int(saves.get("active_slot"))) * 19.0 + 3.0)
 
 
 func push_look_uniform(key: String, value: Variant) -> void:

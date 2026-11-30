@@ -198,11 +198,11 @@ Rules, format and guards: [README.md](README.md).
 - [x] **0142 [P2 S] Granulating and staining hues.** Scale granulation by hue: earths and deep blues ×1.4, greens ×0.8, reds and yellows ×0.4.
 - [x] **0143 [P2 S] Substrate granulates most.** ×1.6 where the classifier says substrate, so sand and soil read as gritty pigment.
 - [x] **0144 [P2 S] Dry brush.** Where `height > dry_brush_threshold` and density is low, leave the paper bare. Apply to stone and wood highlights.
-- [ ] **0145 [P2 S] Flocculation in water.** Mottle the water wash ±5% with `fbm4` sampled at `uv + flow_screen.rg * look_time * 0.02`.
-- [ ] **0146 [P2 S] Pigment separation.** Split the water colour into a warm and a cool part offset 1.5 px along the screen-space flow.
-- [ ] **0147 [P3 S] Glaze count.** `glaze_layers` 1–3 re-applies the wash at lower strength with shifted thresholds.
+- [x] **0145 [P2 S] Flocculation in water.** Mottle the water wash ±5% with `fbm4` sampled at `uv + flow_screen.rg * look_time * 0.02`.
+- [x] **0146 [P2 S] Pigment separation.** Split the water colour into a warm and a cool part offset 1.5 px along the screen-space flow.
+- [x] **0147 [P3 S] Glaze count.** `glaze_layers` 1–3 re-applies the wash at lower strength with shifted thresholds.
 - [x] **0148 [P3 S] Lifted highlights.** Where tinted luma exceeds 0.92, subtract density in a soft 2-px blot.
-- [ ] **0149 [P3 S] Spatter.** Sparse dark flecks seeded per tank in the lower third. Default 0; a photo-mode flourish.
+- [x] **0149 [P3 S] Spatter.** Sparse dark flecks seeded per tank in the lower third. Default 0; a photo-mode flourish.
 - [x] **0150 [P3 S] Pigment load slider.** `pigment_load` 0.6–1.4 as the player's "how strong is the paint" control.
 
 ### 2.6 Colour
@@ -220,16 +220,16 @@ Rules, format and guards: [README.md](README.md).
 
 ### 2.7 Optional line
 
-- [ ] **0161 [P2 S] Pencil underdrawing.** `ink_line` 0–1 draws a thin graphite line from `sobel_luma` of the unsmoothed frame, under the wash. Default 0.25.
-- [ ] **0162 [P2 S] Line weight.** Vary line alpha with `value_noise` along the edge and thicken it on the shadow side.
-- [ ] **0163 [P2 S] Line on life and hardscape only.** Suppress by the water and room weights.
-- [ ] **0164 [P2 S] Line wobble.** Offset the line sample by ±0.75 px of low-frequency noise so it never traces a voxel edge exactly.
-- [ ] **0165 [P2 S] Line colour.** `line_color`, default sepia `vec3(0.33, 0.24, 0.18)`.
+- [x] **0161 [P2 S] Pencil underdrawing.** `ink_line` 0–1 draws a thin graphite line from `sobel_luma` of the unsmoothed frame, under the wash. Default 0.25.
+- [x] **0162 [P2 S] Line weight.** Vary line alpha with `value_noise` along the edge and thicken it on the shadow side.
+- [x] **0163 [P2 S] Line on life and hardscape only.** Suppress by the water and room weights.
+- [x] **0164 [P2 S] Line wobble.** Offset the line sample by ±0.75 px of low-frequency noise so it never traces a voxel edge exactly.
+- [x] **0165 [P2 S] Line colour.** `line_color`, default sepia `vec3(0.33, 0.24, 0.18)`.
 - [ ] **0166 [P3 S] Construction marks.** Rare faint overshoot ticks at strong corners, photo mode only.
 - [ ] **0167 [P3 S] Eyes stay ink.** Fish pupils take the line colour regardless of wash.
 - [ ] **0168 [P3 S] Leaf midribs.** One faint line along each leaf's long axis from the gradient field of 0113.
 - [ ] **0169 [P3 S] Fade line under motion.** Reduce `ink_line` by local frame-to-frame luma change so fast fish do not drag crawling lines.
-- [ ] **0170 [P3 S] Line debug.** `line_debug` outputs the line mask.
+- [x] **0170 [P3 S] Line debug.** `line_debug` outputs the line mask.
 
 ### 2.8 Light on paper
 

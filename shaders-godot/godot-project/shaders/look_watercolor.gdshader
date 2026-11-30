@@ -24,7 +24,13 @@ uniform float reserve_white : hint_range(0.7, 0.98) = 0.86;
 uniform float paper_strength : hint_range(0.0, 0.2) = 0.06;
 uniform sampler2D pigment_tex : filter_linear, repeat_disable;
 uniform float pigment_gain : hint_range(0.0, 2.0) = 0.0;
-uniform float ink_line : hint_range(0.0, 1.0) = 0.0;
+uniform float ink_line : hint_range(0.0, 1.0) = 0.25;
+uniform vec3 line_color = vec3(0.33, 0.24, 0.18);
+uniform float line_debug : hint_range(0.0, 1.0) = 0.0;
+uniform float glaze_layers : hint_range(1.0, 3.0) = 1.0;
+uniform float spatter : hint_range(0.0, 1.0) = 0.0;
+uniform float spatter_seed = 1.0;
+uniform sampler2D flow_tex : filter_linear, repeat_disable;
 uniform float region_debug : hint_range(0.0, 1.0) = 0.0;
 uniform float edge_debug : hint_range(0.0, 1.0) = 0.0;
 uniform float temperature_split : hint_range(0.0, 1.0) = 0.0;
@@ -153,12 +159,56 @@ void fragment() {
 	vec3 cool = col * vec3(0.92, 0.96, 1.08);
 	vec3 warm = col * vec3(1.06, 1.0, 0.9);
 	col = mix(col, mix(warm, cool, dense), temperature_split);
-	col = mix(col, col * vec3(0.35, 0.28, 0.22), clamp(edge * ink_line, 0.0, 1.0) * (1.0 - water_like));
+	if (glaze_layers > 1.5) {
+		vec3 extra = max(density - vec3(0.15), vec3(0.0)) * 0.45;
+		col *= exp(-extra * pigment_load);
+	}
+	if (glaze_layers > 2.5) {
+		vec3 extra2 = max(density - vec3(0.35), vec3(0.0)) * 0.3;
+		col *= exp(-extra2 * pigment_load);
+	}
+	vec4 flow_s = texture(flow_tex, UV);
+	float floc = fbm4(UV * 16.0 + flow_s.rg * look_time * 0.02);
+	col *= 1.0 + (floc - 0.5) * 0.10 * clamp(water_like, 0.0, 1.0);
+	if (water_like > 0.45 && flow_s.a > 0.5) {
+		vec2 vel = flow_s.rg - vec2(0.5);
+		float mag = length(vel);
+		if (mag > 0.002) {
+			vec2 axis = vel / mag;
+			vec3 warm_px = texture(TEXTURE, UV + axis * 1.5 * px).rgb;
+			vec3 cool_px = texture(TEXTURE, UV - axis * 1.5 * px).rgb;
+			col = mix(col, vec3(warm_px.r, col.g, cool_px.b), 0.35);
+		}
+	}
+	if (spatter > 0.001 && UV.y > 0.66) {
+		vec2 cell = floor(UV * internal_resolution * 0.35 + vec2(spatter_seed, spatter_seed * 1.7));
+		float fleck = hash21(cell);
+		if (fleck > 1.0 - spatter * 0.045) {
+			col *= 0.55;
+		}
+	}
+	vec2 wob = (vec2(
+		value_noise(UV * 9.0),
+		value_noise(UV * 9.0 + vec2(3.1, 8.4))) - vec2(0.5)) * 1.5 * px;
+	float wl = luma_of(texture(TEXTURE, UV + wob + vec2(-px.x, 0.0)).rgb);
+	float wr = luma_of(texture(TEXTURE, UV + wob + vec2(px.x, 0.0)).rgb);
+	float wt = luma_of(texture(TEXTURE, UV + wob + vec2(0.0, -px.y)).rgb);
+	float wb = luma_of(texture(TEXTURE, UV + wob + vec2(0.0, px.y)).rgb);
+	float line_e = length(vec2(wr - wl, wb - wt));
+	float weight = 0.55 + 0.45 * value_noise(UV * 140.0);
+	weight *= mix(0.7, 1.35, smoothstep(0.0, 0.12, neigh_l - centre_l));
+	float life = clamp(max(fauna_like, plant_like), 0.0, 1.0);
+	life *= 1.0 - clamp(max(water_like, room_like), 0.0, 1.0);
+	float line_a = clamp(line_e * ink_line * weight * 2.2, 0.0, 1.0) * life;
+	col = mix(col, line_color, line_a);
 	if (region_debug > 0.5) {
 		col = vec3(water_like, plant_like, fauna_like);
 	}
 	if (edge_debug > 0.5) {
 		col = vec3(clamp(rim, 0.0, 1.0));
+	}
+	if (line_debug > 0.5) {
+		col = vec3(line_a);
 	}
 	COLOR = vec4(max(col, vec3(0.0)), 1.0);
 }
