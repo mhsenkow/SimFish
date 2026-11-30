@@ -217,9 +217,9 @@ static func apply_water_shader(mat: ShaderMaterial, column: Dictionary,
 	# macOS-safe atmospheric depth (#20) - volumetric fog stays off on Metal.
 	# Floor slightly lower so near subjects keep punch; murk still ramps haze
 	# at the back glass (HOLISTIC #041).
-	mat.set_shader_parameter("aerial_haze",
-		clampf(0.34 + (1.0 - trans) * 0.40, 0.0, 0.78))
 	var dn: Dictionary = water_day_night_uniforms(day_night)
+	mat.set_shader_parameter("aerial_haze",
+		clampf((0.34 + (1.0 - trans) * 0.40) * (1.0 + float(dn["sunset_warmth"]) * 0.35), 0.0, 0.78))
 	mat.set_shader_parameter("surface_reflection",
 		clampf(0.24 + float(dn["sunset_warmth"]) * 0.20, 0.0, 0.48))
 	# HOLISTIC #047 — luminous surface without a dominant white canopy sheet.
@@ -278,6 +278,17 @@ static func apply_water_preset_bias(mat: ShaderMaterial, cfg: Node, column: Dict
 	mat.set_shader_parameter("aerial_haze", lerpf(float(preset["aerial_haze"]), float(mat.get_shader_parameter("aerial_haze")), chem))
 	mat.set_shader_parameter("turbidity_haze", lerpf(float(preset["turbidity_haze"]), float(mat.get_shader_parameter("turbidity_haze")), chem))
 	mat.set_shader_parameter("tannin_depth_ramp", float(preset["tannin_depth_ramp"]) * (0.25 + chem))
+
+
+static func apply_tank_depth_bias(mat: ShaderMaterial, cfg: Node) -> void:
+	if mat == null or cfg == null:
+		return
+	var id := str(cfg.get("tank_preset"))
+	var absorb := float(mat.get_shader_parameter("depth_absorption"))
+	if id == "column_blackwater" or id == "round_column":
+		mat.set_shader_parameter("depth_absorption", clampf(absorb * 1.35, 0.0, 1.0))
+	if id == "breeder_shallow":
+		mat.set_shader_parameter("depth_absorption", minf(absorb, 0.22))
 
 
 # Room clock: sim day-phase by default; wall time when preset sets sim_clock false.

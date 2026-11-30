@@ -23,16 +23,16 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 
 ### 7.2 Depth and distance
 
-- [ ] **0611 [P1 S] Hue shift with depth.** Confirm `depth_absorption` shifts hue (red lost first) and not only value. If it only darkens, add a per-channel absorption vector from `iaq_water_absorb`.
-- [ ] **0612 [P2 S] Far glass fade.** Objects near the back glass lose 15% saturation through `aerial_haze`; check on `standard_120g` where depth is largest.
-- [ ] **0613 [P2 S] Depth fog band softness.** Add a `depth_fog_band_soft` uniform so the bands in `depth_fog_bands` can have soft or hard steps.
-- [ ] **0614 [P2 S] Side veil balance.** `side_veil` darkens the tank ends; tune so both ends match when the camera is centred.
-- [ ] **0615 [P2 S] Floor bounce colour.** `floor_bounce` takes its tint from the substrate's `cap_color` so white sand lights the water from below and dark soil does not.
-- [ ] **0616 [P2 S] Bed attenuation.** `bed_attenuation` darkens water just above the substrate; verify it does not create a hard line at `water_floor_y`.
-- [ ] **0617 [P3 S] Tall tanks.** For `column_blackwater` and `round_column`, raise absorption with height so the bottom third is clearly dimmer.
-- [ ] **0618 [P3 S] Shallow tanks.** For `breeder_shallow`, cap absorption so the water stays bright to the floor.
-- [ ] **0619 [P3 S] Distance scatter at dusk.** Scale `aerial_haze` with `sunset_warmth` so evening water glows.
-- [ ] **0620 [P3 S] Probe line.** Add a hue-at-three-depths printout to `dev/water_extinction_probe.gd`.
+- [x] **0611 [P1 S] Hue shift with depth.** Confirm `depth_absorption` shifts hue (red lost first) and not only value. If it only darkens, add a per-channel absorption vector from `iaq_water_absorb`.
+- [x] **0612 [P2 S] Far glass fade.** Objects near the back glass lose 15% saturation through `aerial_haze`; check on `standard_120g` where depth is largest.
+- [x] **0613 [P2 S] Depth fog band softness.** Add a `depth_fog_band_soft` uniform so the bands in `depth_fog_bands` can have soft or hard steps.
+- [x] **0614 [P2 S] Side veil balance.** `side_veil` darkens the tank ends; tune so both ends match when the camera is centred.
+- [x] **0615 [P2 S] Floor bounce colour.** `floor_bounce` takes its tint from the substrate's `cap_color` so white sand lights the water from below and dark soil does not.
+- [x] **0616 [P2 S] Bed attenuation.** `bed_attenuation` darkens water just above the substrate; verify it does not create a hard line at `water_floor_y`.
+- [x] **0617 [P3 S] Tall tanks.** For `column_blackwater` and `round_column`, raise absorption with height so the bottom third is clearly dimmer.
+- [x] **0618 [P3 S] Shallow tanks.** For `breeder_shallow`, cap absorption so the water stays bright to the floor.
+- [x] **0619 [P3 S] Distance scatter at dusk.** Scale `aerial_haze` with `sunset_warmth` so evening water glows.
+- [x] **0620 [P3 S] Probe line.** Add a hue-at-three-depths printout to `dev/water_extinction_probe.gd`.
 
 ### 7.3 The surface seen from the side
 

@@ -38,6 +38,7 @@ uniform float side_veil : hint_range(0.0, 1.0) = 0.42;
 // rather than blended ramp. 0 = smooth (legacy); 1 = fully posterized.
 uniform float depth_fog_bands : hint_range(0.0, 1.0) = 0.75;
 uniform int depth_fog_band_count : hint_range(2, 12) = 6;
+uniform float depth_fog_band_soft : hint_range(0.0, 1.0) = 0.0;
 uniform float day_phase_offset = 0.0;
 uniform float ice_lens : hint_range(0.0, 1.0) = 0.0;
 uniform float moonlight : hint_range(0.0, 1.0) = 0.0;
@@ -95,9 +96,11 @@ uniform vec4 pond_dimple_points[12];
 uniform float fixture_glint_center : hint_range(-24.0, 24.0) = 0.0;
 uniform float fixture_glint_width : hint_range(0.5, 16.0) = 7.0;
 uniform float tank_half_depth : hint_range(1.0, 24.0) = 4.0;
+uniform float tank_half_width : hint_range(1.0, 24.0) = 4.0;
 uniform float flow_distortion : hint_range(0.0, 1.0) = 0.0;
 uniform float turbidity_haze : hint_range(0.0, 1.0) = 0.0;
 uniform float floor_bounce : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 floor_bounce_tint = vec3(1.08, 1.03, 0.94);
 // REAL_TANK_FIDELITY water-as-medium leftovers.
 uniform float tannin_depth_ramp : hint_range(0.0, 1.0) = 0.0;
 uniform float protein_film : hint_range(0.0, 1.0) = 0.0;
@@ -368,6 +371,13 @@ void fragment() {
 	// pixel-art tonal step in a 1.5 m-tall water column.
 	float band_count = float(depth_fog_band_count);
 	float depth_quant = floor(depth_norm * band_count + 0.5) / band_count;
+	if (depth_fog_band_soft > 0.001) {
+		float band_f = depth_norm * band_count;
+		float edge = clamp(depth_fog_band_soft, 0.02, 0.49);
+		float step_soft = smoothstep(0.5 - edge, 0.5 + edge, fract(band_f));
+		float depth_soft = (floor(band_f) + step_soft) / max(band_count, 1.0);
+		depth_quant = mix(depth_quant, depth_soft, clamp(depth_fog_band_soft, 0.0, 1.0));
+	}
 	float ign = fract(52.9829189 * fract(0.06711056 * world_pos.x + 0.00583715 * world_pos.z));
 	depth_quant += (ign - 0.5) * (0.85 / band_count) * depth_fog_bands;
 	depth_quant = clamp(depth_quant, 0.0, 1.0);
@@ -401,6 +411,8 @@ void fragment() {
 	float through_water = clamp(depth_used * 0.35 + horiz_depth * 0.65, 0.0, 1.0);
 	float col_luma = dot(col, vec3(0.299, 0.587, 0.114));
 	col = mix(vec3(col_luma), col, 1.0 - through_water * 0.38);
+	float far_l = dot(col, vec3(0.299, 0.587, 0.114));
+	col = mix(vec3(far_l), col, 1.0 - horiz_depth * aerial_haze * 0.15);
 	// In-scatter (alive pass). Everything above fogs toward deep_color, which
 	// is why haze read as grey-blue murk. Real haze is lit matter: toward the
 	// lamp it glows in the lamp's colour (a lavender/pink band under a pink
@@ -435,7 +447,7 @@ void fragment() {
 	float cl = dot(col, vec3(0.299, 0.587, 0.114));
 	col = mix(vec3(cl), col, 1.0 - contrast_loss * 0.58);
 	// Warm substrate bounce in the lower column (#43).
-	col = mix(col, col * vec3(1.08, 1.03, 0.94),
+	col = mix(col, col * floor_bounce_tint,
 		floor_bounce * (1.0 - depth_used) * depth_used * 0.42);
 	// Low-frequency flow warp (#39).
 	if (flow_distortion > 0.001) {
@@ -738,7 +750,8 @@ void fragment() {
 			* (1.0 - under * 0.6));
 	}
 	// #46 — surface-to-substrate light attenuation darkens the bed.
-	col *= 1.0 - bed_attenuation * depth_used * depth_used * 0.55;
+	float bed = smoothstep(0.55, 1.0, depth_norm);
+	col *= 1.0 - bed_attenuation * bed * bed * 0.55;
 	// #50 — convection shimmer near the heater (vertical refraction read).
 	if (heater_shimmer > 0.01) {
 		float hd = length(world_pos.xz - heater_world_pos.xz);
@@ -803,6 +816,9 @@ void fragment() {
 	// This is reflected/scattered light, not emission. Keeping the material's
 	// shape, film and optical alpha independent lets a darkened tank remain
 	// clear while its artificial highlights follow the actual source power.
+	float end_u = abs(world_pos.x) / max(tank_half_width, 0.1);
+	float end_dark = smoothstep(0.72, 1.0, end_u) * side_veil * 0.18;
+	col *= 1.0 - end_dark;
 	ALBEDO = col * light_response_rgb;
 	// The specular is allowed past the translucency cap; nothing else is.
 	ALPHA = max(max(clamp(alpha, 0.04, 0.62), spec_alpha * 0.96), under_alpha);

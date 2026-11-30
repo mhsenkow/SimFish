@@ -49,6 +49,7 @@ func _run() -> void:
 	RenderingServer.global_shader_parameter_set("iaq_water_body", Vector4(0, 0, 0, 2))
 	RenderingServer.global_shader_parameter_set("iaq_water_depth", Vector4(1, 1, 2, 2))
 	var tests := TestSupport.Suite.new("water_extinction_probe")
+	_print_hue_depths(tests)
 	var rows: Array[Dictionary] = []
 	for shader_name: String in ["voxel_mm", "foliage", "foliage_mm", "floater_roots"]:
 		var host := Node3D.new()
@@ -95,6 +96,18 @@ func _run() -> void:
 	_viewport.queue_free()
 	await process_frame
 	quit(result)
+
+
+func _print_hue_depths(tests: TestSupport.Suite) -> void:
+	var deep_r := VoxelMat.water_transmittance(0.030, 2.4, 0.5, 1.0)
+	var deep_g := VoxelMat.water_transmittance(0.0095, 2.4, 0.5, 1.0)
+	var deep_b := VoxelMat.water_transmittance(0.0050, 2.4, 0.5, 1.0)
+	for depth in [0.4, 1.2, 2.4]:
+		var r := VoxelMat.water_transmittance(0.030, depth, 0.5, 1.0)
+		var g := VoxelMat.water_transmittance(0.0095, depth, 0.5, 1.0)
+		var b := VoxelMat.water_transmittance(0.0050, depth, 0.5, 1.0)
+		print("water hue depth %.2f r=%.3f g=%.3f b=%.3f" % [depth, r, g, b])
+	tests.check(deep_r < deep_g and deep_g < deep_b, "red leaves the column before green and blue")
 
 
 func _root_patch() -> ArrayMesh:

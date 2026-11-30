@@ -920,6 +920,7 @@ func _process(dt: float) -> void:
 		var ice: float = WorldAtmosphere.ice_lens_uniform(ln_w, atm)
 		WorldAtmosphere.apply_water_shader(_water_material_ref, column, ln_w, ice)
 		WorldAtmosphere.apply_water_preset_bias(_water_material_ref, _cfg_node, column)
+		WorldAtmosphere.apply_tank_depth_bias(_water_material_ref, _cfg_node)
 		_tick_topdown_surface(sdt)
 		_apply_surface_dimples_to_water()
 		if _visuals != null and not _cached_water_column.is_empty():
@@ -8847,6 +8848,7 @@ func flush_chemistry_visuals() -> void:
 		var ice: float = WorldAtmosphere.ice_lens_uniform(ln_w, atm2)
 		WorldAtmosphere.apply_water_shader(_water_material_ref, column, ln_w, ice)
 		WorldAtmosphere.apply_water_preset_bias(_water_material_ref, _cfg_node, column)
+		WorldAtmosphere.apply_tank_depth_bias(_water_material_ref, _cfg_node)
 
 
 func restore_ambient(d: Variant) -> void:
@@ -9155,6 +9157,21 @@ func _apply_surface_dimples_to_water() -> void:
 		di += 1
 	_water_material_ref.set_shader_parameter("pond_dimple_points", dimples)
 	_water_material_ref.set_shader_parameter("tank_half_depth", TANK_HALF_D)
+	_water_material_ref.set_shader_parameter("tank_half_width", TANK_HALF_W)
+	_push_floor_bounce_tint()
+
+
+func _push_floor_bounce_tint() -> void:
+	if _water_material_ref == null:
+		return
+	var tint := Vector3(1.08, 1.03, 0.94)
+	var cap_v: Variant = _active_substrate_profile.get("cap_color", null)
+	if cap_v is Array and (cap_v as Array).size() >= 3:
+		var cap := Color8(int(cap_v[0]), int(cap_v[1]), int(cap_v[2]))
+		var luma := cap.r * 0.299 + cap.g * 0.587 + cap.b * 0.114
+		var gain := lerpf(0.78, 1.12, clampf(luma, 0.0, 1.0))
+		tint = Vector3(cap.r, cap.g, cap.b) / maxf(luma, 0.08) * gain
+	_water_material_ref.set_shader_parameter("floor_bounce_tint", tint)
 
 
 func spawn_feeding_boil(pos: Vector3) -> void:
