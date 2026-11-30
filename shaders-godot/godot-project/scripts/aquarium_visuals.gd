@@ -133,13 +133,18 @@ func apply_ambient_scale(amount_scale: float) -> void:
 		_haze_particles, _debris_particles, _snow_particles,
 		_current_ribbons, _rain_particles, _condensation_particles,
 	]
-	var k: float = clampf(amount_scale, 0.15, 1.5)
+	var k: float = clampf(amount_scale, 0.0, 1.5)
 	for p in emitters:
 		if p == null or not is_instance_valid(p):
 			continue
 		if not p.has_meta("base_amount"):
 			p.set_meta("base_amount", p.amount)
-		p.amount = maxi(1, int(round(float(p.get_meta("base_amount")) * k)))
+		if k < 0.02:
+			p.amount = 1
+			p.emitting = false
+		else:
+			p.emitting = true
+			p.amount = maxi(1, int(round(float(p.get_meta("base_amount")) * k)))
 
 
 func begin_screenshot_boost(duration: float = 3.0) -> void:
@@ -587,7 +592,10 @@ func _build_ambient_emitters() -> void:
 	# bright in the beam and around a backlight, a dim fleck in the shade.
 	var snow_box := _snow_particles.draw_pass_1 as BoxMesh
 	if snow_box != null:
-		snow_box.size = Vector3(0.05, 0.05, 0.05)
+		var flake: float = 0.05
+		if _world.has_method("min_pixel_world"):
+			flake = maxf(flake, float(_world.call("min_pixel_world")))
+		snow_box.size = Vector3(flake, flake, flake)
 		var mote_mat := ShaderMaterial.new()
 		mote_mat.shader = load("res://shaders/mote.gdshader") as Shader
 		mote_mat.set_shader_parameter("water_top", wh)

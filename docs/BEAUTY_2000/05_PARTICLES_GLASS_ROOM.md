@@ -131,9 +131,9 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 - [ ] **0894 [P2 S] Photo boost list.** Document which emitters `begin_screenshot_boost` raises.
 - [ ] **0895 [P2 S] Cost probe.** `dev/subsystem_cost_probe.tscn` before and after the section.
 - [ ] **0896 [P2 S] Smoke.** Emitters build and free without leaks on tank switch.
-- [ ] **0897 [P3 S] Pixel look sizes.** No particle smaller than one internal pixel.
+- [x] **0897 [P3 S] Pixel look sizes.** No particle smaller than one internal pixel.
 - [ ] **0898 [P3 S] Watercolor cross-check.** Re-run 0371–0380 after this section.
-- [ ] **0899 [P3 S] Settings.** One "Particles" slider scaling ambient emitters 0–150%.
+- [x] **0899 [P3 S] Settings.** One "Particles" slider scaling ambient emitters 0–150%.
 - [ ] **0900 [P3 S] Review clip.** `dev/look_clip.gd` of a feeding to check all particles together.
 
 ## 10 · Glass, reflections, room, backdrop (0901–1000)

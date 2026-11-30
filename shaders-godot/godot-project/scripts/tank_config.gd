@@ -67,6 +67,7 @@ var room_dither_scale: float = 0.35
 var reduced_motion: bool = false
 # Quiet sparkles (glimmer, glitter, birth ring, petals). Off when reduced motion is on.
 var quiet_magic: bool = true
+var particle_scale: float = 1.0
 # Crystal glass drops the green edge tint of ordinary tank glass.
 var crystal_glass: bool = false
 # Scales the computed glass reflection. 1 keeps the lighting-driven default.
@@ -3726,6 +3727,7 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "room_dither_scale", room_dither_scale)
 	cfg.set_value("render", "reduced_motion", reduced_motion)
 	cfg.set_value("render", "quiet_magic", quiet_magic)
+	cfg.set_value("render", "particle_scale", particle_scale)
 	cfg.set_value("render", "crystal_glass", crystal_glass)
 	cfg.set_value("render", "glass_reflection", glass_reflection)
 	cfg.set_value("render", "keeper_reflection", keeper_reflection)
@@ -4154,6 +4156,7 @@ func load_from_disk() -> void:
 	room_dither_scale = float(cfg.get_value("render", "room_dither_scale", room_dither_scale))
 	reduced_motion = cfg.get_value("render", "reduced_motion", reduced_motion)
 	quiet_magic = bool(cfg.get_value("render", "quiet_magic", quiet_magic))
+	particle_scale = float(cfg.get_value("render", "particle_scale", particle_scale))
 	crystal_glass = bool(cfg.get_value("render", "crystal_glass", crystal_glass))
 	glass_reflection = clampf(float(cfg.get_value("render", "glass_reflection", glass_reflection)), 0.0, 1.5)
 	keeper_reflection = bool(cfg.get_value("render", "keeper_reflection", keeper_reflection))
@@ -4627,6 +4630,7 @@ func reset_to_defaults() -> void:
 	water_clarity_bias = 0.0
 	water_wave_scale = 1.0
 	water_sparkle_scale = 1.0
+	particle_scale = 1.0
 	render_look_params = {}
 	quantize_vibrance = 0.5
 	quantize_chroma_weight = 5.0

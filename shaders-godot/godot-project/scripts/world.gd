@@ -11839,6 +11839,7 @@ func spawn_cut_stem_stream(pos: Vector3) -> void:
 # from `base_pos` with emission box `extents` (half-extents on X/Y/Z).
 func _emit_rising_bubbles(parent: Node, base_pos: Vector3, extents: Vector3,
 		rise_distance: float, amount: int, bubble_radius: float) -> void:
+	bubble_radius = maxf(bubble_radius, min_pixel_world())
 	var p := GPUParticles3D.new()
 	p.amount = amount
 	p.lifetime = clampf(rise_distance / 1.1, 2.8, 7.0)

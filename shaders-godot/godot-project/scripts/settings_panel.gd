@@ -55,6 +55,7 @@ var _auto_feed_check: CheckBox
 var _battery_saver_check: CheckBox
 var _reduced_motion_check: CheckBox
 var _quiet_magic_check: CheckBox
+var _particle_slider: HSlider
 var _crystal_glass_check: CheckBox
 var _lily_pipes_check: CheckBox
 var _keeper_reflection_check: CheckBox
@@ -708,6 +709,19 @@ func _build_ui() -> void:
 		TankConfig.quiet_magic = v
 		TankConfig.request_save_to_disk())
 	vbox_adv.add_child(_quiet_magic_check)
+	var particle_label := Label.new()
+	_particle_slider = PanelTheme.add_slider_row(
+		vbox_adv, "Particles", 0.0, 1.5, 0.05, particle_label)
+	_particle_slider.tooltip_text = tr("How many specks, motes and ribbons. 1 is the usual tank. 0 hides them.")
+	_particle_slider.value = float(TankConfig.particle_scale)
+	particle_label.text = "%.2f" % float(TankConfig.particle_scale)
+	_particle_slider.value_changed.connect(func(v: float) -> void:
+		TankConfig.particle_scale = v
+		particle_label.text = "%.2f" % v
+		TankConfig.request_save_to_disk()
+		var live: Node = get_tree().current_scene if get_tree() != null else null
+		if live != null and live.has_method("_apply_battery_saver_visuals"):
+			live.call("_apply_battery_saver_visuals"))
 	_crystal_glass_check = CheckBox.new()
 	_crystal_glass_check.text = tr("Crystal glass (no green edge)")
 	_crystal_glass_check.tooltip_text = tr("Low-iron glass. The pane edges lose the green tint of ordinary tank glass.")
@@ -1418,6 +1432,8 @@ func _pull_from_config() -> void:
 		_reduced_motion_check.button_pressed = bool(TankConfig.reduced_motion)
 	if _quiet_magic_check != null:
 		_quiet_magic_check.button_pressed = bool(TankConfig.quiet_magic)
+	if _particle_slider != null:
+		_particle_slider.set_value_no_signal(float(TankConfig.particle_scale))
 	if _crystal_glass_check != null:
 		_crystal_glass_check.button_pressed = bool(TankConfig.crystal_glass)
 	if _lily_pipes_check != null:

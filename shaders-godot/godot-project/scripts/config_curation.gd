@@ -100,6 +100,7 @@ const MANIFEST: Dictionary = {
 	"room_dither_scale": [TIER_ADVANCED, "render"],
 	"reduced_motion": [TIER_ESSENTIAL, "accessibility"],
 	"quiet_magic": [TIER_COMMON, "accessibility"],
+	"particle_scale": [TIER_COMMON, "accessibility"],
 	"crystal_glass": [TIER_ADVANCED, "render"],
 	"glass_reflection": [TIER_ADVANCED, "render"],
 	"keeper_reflection": [TIER_ADVANCED, "render"],
