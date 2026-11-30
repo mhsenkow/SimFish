@@ -108,6 +108,7 @@ func _save_kind() -> String:
 # coral keeps the base it was placed at instead of snapping to the substrate
 # column every tick the way rooted plants do.
 var perched: bool = false
+var _encrusted: bool = false
 
 
 func _clamp_root_to_footprint() -> void:
@@ -137,6 +138,7 @@ func _ready() -> void:
 	super._ready()
 	_sessile_phase = randf() * TAU
 	_topology_seed = randf() * TAU
+	_apply_colour_morph()
 	uses_flowering = false
 	emergent_growth = true
 	_base_growth_rate = growth_rate
@@ -148,11 +150,51 @@ func _ensure_body_batch() -> VoxelBatch:
 	return _body_batch
 
 
+func _apply_colour_morph() -> void:
+	if ramp_override.size() == 6:
+		return
+	var morphs: Array = [
+		[Color8(28, 90, 48), Color8(40, 120, 62), Color8(56, 150, 78),
+			Color8(80, 176, 96), Color8(120, 200, 110), Color8(170, 220, 140)],
+		[Color8(70, 36, 110), Color8(96, 48, 150), Color8(120, 64, 180),
+			Color8(150, 90, 200), Color8(176, 120, 214), Color8(210, 160, 230)],
+		[Color8(140, 40, 80), Color8(170, 56, 110), Color8(196, 80, 130),
+			Color8(214, 110, 150), Color8(228, 150, 176), Color8(240, 186, 200)],
+		[Color8(140, 96, 28), Color8(176, 124, 36), Color8(200, 150, 48),
+			Color8(220, 176, 70), Color8(232, 196, 100), Color8(244, 220, 140)],
+	]
+	var pick: int = int(get_instance_id() % morphs.size())
+	var chosen: Array = morphs[pick]
+	var hue_j: float = (float(int(get_instance_id()) % 17) - 8.0) / 360.0
+	for i in chosen.size():
+		var c: Color = chosen[i]
+		c.h = fposmod(c.h + hue_j, 1.0)
+		chosen[i] = c
+	ramp_override = chosen
+	tip_color = chosen[0]
+	tip_color.h = fposmod(tip_color.h + 0.5, 1.0)
+	tip_color.s = minf(tip_color.s + 0.15, 1.0)
+	tip_color.v = minf(tip_color.v + 0.12, 1.0)
+
+
 func _add_body_voxel(pos: Vector3, size: Vector3, col: Color,
 		voxel_basis: Basis = Basis.IDENTITY) -> VoxelBatch.Handle:
+	var painted: Color = col
+	if pos.y < VOXEL_SIZE * 0.35:
+		painted = painted.darkened(0.16)
+		painted.b = minf(painted.b * 1.12, 1.0)
+	if current_height > int(float(max_height) * 0.72):
+		painted = painted.lightened(0.1)
 	var batch: VoxelBatch = _ensure_body_batch()
+	if not _encrusted:
+		_encrusted = true
+		batch.add(Transform3D(Basis.from_scale(Vector3(VOXEL_SIZE * 1.8, VOXEL_SIZE * 0.05, VOXEL_SIZE * 1.8)),
+			Vector3(0.0, 0.01, 0.0)), Color(0.84, 0.82, 0.74))
+		if coral_form == "plate" or coral_form == "branching" or coral_form == "staghorn_fern":
+			batch.add(Transform3D(Basis.from_scale(Vector3(VOXEL_SIZE * 2.2, VOXEL_SIZE * 0.04, VOXEL_SIZE * 2.2)),
+				Vector3(0.0, -0.02, 0.0)), Color(0.2, 0.22, 0.24))
 	var xform := Transform3D(voxel_basis.scaled(size), pos)
-	var h: VoxelBatch.Handle = batch.add(xform, col)
+	var h: VoxelBatch.Handle = batch.add(xform, painted)
 	_body_handles.append(h)
 	return h
 
@@ -609,8 +651,7 @@ func _make_coral_voxel(pos: Vector3, size: Vector3, col: Color) -> VoxelBatch.Ha
 func _add_architecture_accent() -> void:
 	# Extra lineage ornament modules so mature coral lineages become visibly
 	# more elaborate over generations without requiring new genome keys.
-	var ramp: Array = ramp_override if ramp_override.size() == 6 else PLANT_RAMP
-	var accent: Color = ramp[ramp.size() - 1]
+	var accent: Color = Color.from_hsv(fposmod(_topology_seed * 0.16, 1.0), 0.55, 0.82)
 	var rel: float = float(current_height) / float(maxi(1, max_height - 1))
 	var ang: float = _topology_seed + float(current_height) * 1.3
 	var r: float = VOXEL_SIZE * lerpf(0.30, 1.25, clampf(rel, 0.0, 1.0))
@@ -639,7 +680,7 @@ func _grow_anemone() -> void:
 		_mesh_coral_voxel(
 			Vector3(0.0, current_height * VOXEL_SIZE * 0.35, 0.0),
 			Vector3(VOXEL_SIZE * 0.65, VOXEL_SIZE * 0.32, VOXEL_SIZE * 0.65),
-			ramp[1])
+			ramp[1].lightened(0.28))
 		return
 	var tentacle_count: int = 8
 	var ring: float = VOXEL_SIZE * (0.35 + rel * 0.55)
@@ -657,7 +698,7 @@ func _grow_anemone() -> void:
 			var tip: MeshInstance3D = _mesh_coral_voxel(
 				body.position + Vector3(0.0, VOXEL_SIZE * 0.33, 0.0),
 				Vector3(VOXEL_SIZE * 0.14, VOXEL_SIZE * 0.14, VOXEL_SIZE * 0.14),
-				tip_color)
+				tip_color.lightened(0.12))
 			# The tip rides its tentacle: as a sibling it ignored the sway, and
 			# the lift in _animate wrote an absolute y that dropped it to the base.
 			tip.reparent(body, false)
@@ -697,7 +738,7 @@ func _grow_sponge(is_fresh: bool) -> void:
 		_make_coral_voxel(
 			Vector3(offset.x, y + j * VOXEL_SIZE * 0.18, offset.z),
 			Vector3(VOXEL_SIZE * (0.26 + rel * 0.12), VOXEL_SIZE * 0.46, VOXEL_SIZE * (0.26 + rel * 0.12)),
-			ramp[clampi(1 + j + int(rel * 3.0), 0, ramp.size() - 1)])
+			ramp[clampi(1 + j + int(rel * 3.0), 0, ramp.size() - 1)].darkened(0.08))
 	# Porous oscula — dark 1-voxel pits on the sponge surface.
 	var pit_col: Color = (ramp[0] if ramp.size() > 0 else Color8(40, 55, 48)).darkened(0.42)
 	if is_fresh:
@@ -895,7 +936,9 @@ func _animate_polyp_tips(sim_n: Node = null) -> void:
 				continue
 			live_count += 1
 			var phase_h: float = float(entry.get("phase", 0.0))
+			var extend_h: float = day_zoox if coral_form != "anemone" else night_glow
 			var s_h: float = 1.0 + sin(_sessile_phase * 1.6 + phase_h) * amp
+			s_h *= lerpf(0.7, 1.08, extend_h)
 			var retract_h: float = sin(_sessile_phase * 0.42 + phase_h * 0.15)
 			s_h *= lerpf(1.0, 0.52, 1.0 - smoothstep(-0.82, -0.62, retract_h))
 			var glow_swell_h: float = 1.0 + night_glow * 0.10 * (0.5 + 0.5 * sin(_sessile_phase * 1.6 + phase_h))
@@ -914,8 +957,10 @@ func _animate_polyp_tips(sim_n: Node = null) -> void:
 				h.set_color(h.base_color.lightened(0.72 * glow_h))
 			elif stagger_h and day_zoox > 0.02:
 				var zoox_pulse_h: float = 0.55 + 0.45 * sin(_sessile_phase * 0.85 + phase_h * 0.7)
-				var tip_lift_h: float = day_zoox * zoox_pulse_h * 0.32
-				h.set_color(h.base_color.lerp(tip_color, tip_lift_h))
+				var tip_lift_h: float = day_zoox * zoox_pulse_h * 0.55
+				if _feeding_extension > 0.15:
+					tip_lift_h = minf(tip_lift_h + _feeding_extension * 0.35, 1.0)
+				h.set_color(h.base_color.lerp(tip_color.lightened(0.2), tip_lift_h))
 			else:
 				h.set_color(h.base_color)
 			continue

@@ -34,6 +34,7 @@ var _egg_base_colors: Array[Color] = []
 # mudsifter → peachy, angelfish → ivory. Falls back to a generic pale-orange
 # when the genome carries no base_color.
 var _egg_tint: Color = Color8(240, 215, 160)
+var _egg_eyes: MeshInstance3D = null
 var _egg_tint_alt: Color = Color8(220, 190, 130)
 var viable: bool = true
 
@@ -54,11 +55,21 @@ func init(genome_dict: Dictionary) -> void:
 		_egg_tint = light.lerp(Color8(240, 215, 160), 0.35)
 		_egg_tint_alt = light.lerp(Color8(220, 190, 130), 0.40)
 	
+	var family: String = species.to_lower()
+	if family.contains("tetra") or family.contains("rasbora") or family == "danio":
+		_egg_tint = Color(0.9, 0.93, 0.9, 0.4)
+		_egg_tint_alt = Color(0.82, 0.62, 0.28, 0.9)
+	elif family.contains("cory") or family.contains("cat") or family.contains("loach"):
+		_egg_tint = Color8(232, 230, 220)
+		_egg_tint_alt = Color8(210, 206, 190)
+	elif family.contains("guppy") or family.contains("molly") or family.contains("platy"):
+		_egg_tint = Color8(150, 190, 90)
+		_egg_tint_alt = Color8(120, 160, 70)
+	else:
+		_egg_tint = _egg_tint.lerp(Color8(230, 170, 64), 0.45)
 	if not viable:
-		_egg_tint = _egg_tint.lerp(Color(0.85, 0.85, 0.85), 0.5)
-		_egg_tint.a = 0.45
-		_egg_tint_alt = _egg_tint_alt.lerp(Color(0.80, 0.80, 0.80), 0.5)
-		_egg_tint_alt.a = 0.45
+		_egg_tint = Color(0.94, 0.94, 0.92, 1.0)
+		_egg_tint_alt = Color(0.9, 0.9, 0.88, 1.0)
 	_build_visual()
 
 
@@ -110,9 +121,27 @@ func _build_visual() -> void:
 		mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE, VOXEL_SIZE, VOXEL_SIZE))
 		mi.position = positions[i]
 		var base_col: Color = _egg_tint if (i & 1) == 0 else _egg_tint_alt
+		if not viable:
+			mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 1.25, VOXEL_SIZE * 1.25, VOXEL_SIZE * 1.25))
 		# Duplicate the shared cached material so the pulse-glow path can
 		# write per-egg albedo each tick without bleeding into other eggs
 		# of the same species.
+		var shell_mat: ShaderMaterial = VoxelMat.make_translucent(Color(0.9, 0.94, 0.92, 0.35)).duplicate()
+		var shell := MeshInstance3D.new()
+		shell.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 1.35, VOXEL_SIZE * 1.35, VOXEL_SIZE * 1.35))
+		shell.material_override = shell_mat
+		mi.add_child(shell)
+		var yolk := MeshInstance3D.new()
+		yolk.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.4, VOXEL_SIZE * 0.4, VOXEL_SIZE * 0.4))
+		yolk.material_override = VoxelMat.make_fauna(_egg_tint_alt)
+		yolk.position = Vector3(0.0, -VOXEL_SIZE * 0.08, 0.0)
+		mi.add_child(yolk)
+		_egg_eyes = MeshInstance3D.new()
+		_egg_eyes.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.5, VOXEL_SIZE * 0.12, VOXEL_SIZE * 0.12))
+		_egg_eyes.material_override = VoxelMat.make(Color8(16, 14, 16))
+		_egg_eyes.position = Vector3(0.0, VOXEL_SIZE * 0.12, VOXEL_SIZE * 0.1)
+		_egg_eyes.visible = false
+		mi.add_child(_egg_eyes)
 		var mat: ShaderMaterial = VoxelMat.make_fauna(base_col).duplicate()
 		mi.material_override = mat
 		_egg_materials.append(mat)
@@ -141,6 +170,8 @@ func tick(dt: float, rate: float = 1.0) -> bool:
 	# so the player reads "this clutch isn't going to develop."
 	if viable and _egg_materials.size() > 0:
 		var hatch_t: float = development_fraction()
+		if _egg_eyes != null:
+			_egg_eyes.visible = hatch_t >= 0.6
 		# Glow eases in over the second half so early incubation looks
 		# inert and the last 15s reads as "actively quickening." Quartic
 		# ramp emphasises the final stretch.

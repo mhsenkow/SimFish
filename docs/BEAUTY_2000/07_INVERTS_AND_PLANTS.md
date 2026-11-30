@@ -78,30 +78,30 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 - [x] **1253 [P2 S] Brain.** `_grow_brain`: ridges in one colour, valleys in a contrasting colour.
 - [x] **1254 [P2 S] Feathery.** `_grow_feathery`: soft fronds lighter toward the tips.
 - [x] **1255 [P2 S] Dome.** `_grow_dome`: polyp dots in a regular pattern on a darker base.
-- [ ] **1256 [P2 S] Sponge.** `_grow_sponge`: matte with dark pore dots.
-- [ ] **1257 [P2 S] Anemone.** `_grow_anemone`: tentacles with coloured tips and a paler column.
-- [ ] **1258 [P3 S] Architecture accent.** `_add_architecture_accent` uses a consistent second colour per colony.
-- [ ] **1259 [P3 S] Encrusting base.** The colony base spreads slightly onto the rock in a pale film.
-- [ ] **1260 [P3 S] Coral shadow.** Plates and branches cast soft shade on what is below.
+- [x] **1256 [P2 S] Sponge.** `_grow_sponge`: matte with dark pore dots.
+- [x] **1257 [P2 S] Anemone.** `_grow_anemone`: tentacles with coloured tips and a paler column.
+- [x] **1258 [P3 S] Architecture accent.** `_add_architecture_accent` uses a consistent second colour per colony.
+- [x] **1259 [P3 S] Encrusting base.** The colony base spreads slightly onto the rock in a pale film.
+- [x] **1260 [P3 S] Coral shadow.** Plates and branches cast soft shade on what is below.
 
 ### 13.7 Polyps and colour
 
-- [ ] **1261 [P1 S] Polyp tips.** `_register_polyp_tip` / `_animate_polyp_tips`: tips are a brighter second colour.
-- [ ] **1262 [P2 S] Day and night.** Polyps extend by day or by night depending on form; colour shifts with extension.
-- [ ] **1263 [P2 S] Colour morphs.** Each form has three or four colour morphs (green, purple, pink, gold).
-- [ ] **1264 [P2 S] Two-tone colonies.** Base and tips in complementary colours.
-- [ ] **1265 [P2 S] Feeding response.** Polyps flush when food particles drift past.
-- [ ] **1266 [P3 S] Growth margin.** New growth at edges is pale.
-- [ ] **1267 [P3 S] Variation.** Colonies of one morph differ slightly in hue.
-- [ ] **1268 [P3 S] Shaded sides.** The underside of a colony is darker and cooler.
+- [x] **1261 [P1 S] Polyp tips.** `_register_polyp_tip` / `_animate_polyp_tips`: tips are a brighter second colour.
+- [x] **1262 [P2 S] Day and night.** Polyps extend by day or by night depending on form; colour shifts with extension.
+- [x] **1263 [P2 S] Colour morphs.** Each form has three or four colour morphs (green, purple, pink, gold).
+- [x] **1264 [P2 S] Two-tone colonies.** Base and tips in complementary colours.
+- [x] **1265 [P2 S] Feeding response.** Polyps flush when food particles drift past.
+- [x] **1266 [P3 S] Growth margin.** New growth at edges is pale.
+- [x] **1267 [P3 S] Variation.** Colonies of one morph differ slightly in hue.
+- [x] **1268 [P3 S] Shaded sides.** The underside of a colony is darker and cooler.
 - [ ] **1269 [P3 S] Clownfish host.** A reef fish nestling in an anemone tints slightly with the tentacle colour.
 - [ ] **1270 [P3 S] Coral sheet.** All forms × morphs in one capture.
 
 ### 13.8 Eggs and fry
 
-- [ ] **1271 [P1 S] Egg anatomy.** `egg.gd` `_build_visual`: clear shell, yolk dot; eyes appear as two dark specks at 60% `development_fraction`.
-- [ ] **1272 [P2 S] Egg colour by species.** Amber, white, green or clear by family.
-- [ ] **1273 [P2 S] Fungus.** Dead eggs turn opaque white and fuzzy.
+- [x] **1271 [P1 S] Egg anatomy.** `egg.gd` `_build_visual`: clear shell, yolk dot; eyes appear as two dark specks at 60% `development_fraction`.
+- [x] **1272 [P2 S] Egg colour by species.** Amber, white, green or clear by family.
+- [x] **1273 [P2 S] Fungus.** Dead eggs turn opaque white and fuzzy.
 - [ ] **1274 [P2 S] Clutches.** Clutches sit in neat rows on leaves or stone for cichlids, scattered for tetras.
 - [ ] **1275 [P2 S] Bubble nests.** `spawn_nest_bubble`: a raft of small bubbles at the surface with eggs as dots inside.
 - [ ] **1276 [P2 S] Hatch.** A tiny pop and a clear wriggler with a yolk sac.
