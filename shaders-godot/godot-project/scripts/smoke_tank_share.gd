@@ -37,6 +37,14 @@ func _initialize() -> void:
 		t.check(rc.has(key), "shared key %s must round-trip" % key)
 	t.equals(String(rc.get("tank_shape", "")), "bowfront", "string values round-trip")
 	t.approx(float(rc.get("tank_half_w", 0.0)), 5.0, "float values round-trip")
+	var styled: Dictionary = cfg.duplicate()
+	styled["pixel_style"] = "print"
+	var style_back: Dictionary = TankShare.parse_code(TankShare.make_code(9, styled)).get("cfg", {})
+	t.equals(String(style_back.get("pixel_style", "")), "print", "a pixel style id travels")
+	var bogus: Dictionary = cfg.duplicate()
+	bogus["pixel_style"] = "not-a-style"
+	var dropped: Dictionary = TankShare.parse_code(TankShare.make_code(9, bogus)).get("cfg", {})
+	t.check(not dropped.has("pixel_style"), "an unknown style id is dropped")
 
 	# Leading/trailing whitespace is what a paste looks like.
 	t.check(not TankShare.parse_code("  " + code + "  \n").is_empty(),

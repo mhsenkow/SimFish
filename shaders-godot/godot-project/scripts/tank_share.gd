@@ -53,6 +53,7 @@ const SHARED_KEYS: Array[String] = [
 	"tank_half_d",
 	"tank_height",
 	"render_look",
+	"pixel_style",
 ]
 
 
@@ -110,6 +111,8 @@ static func parse_code(code: String) -> Dictionary:
 			clean[key] = (cfg as Dictionary)[key]
 	if clean.has("render_look"):
 		clean["render_look"] = _RenderLook.resolve_id(String(clean["render_look"]))
+	if clean.has("pixel_style") and not _RenderLook.PIXEL_STYLES.has(String(clean["pixel_style"])):
+		clean.erase("pixel_style")
 	return {"v": int(d.get("v", 1)), "seed": int(seed_v), "cfg": clean}
 
 

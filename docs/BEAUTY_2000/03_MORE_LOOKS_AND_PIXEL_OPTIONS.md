@@ -269,7 +269,7 @@ The pixel look keeps its contract. These items give the player more ways to shap
 - [ ] **0594 [P2 S] Style guide update.** Section 3 (dither) and section 5 (outlines) list the new options and which are on by default.
 - [ ] **0595 [P2 S] Settings search.** New rows carry keywords so the settings search finds "CRT", "dither", "palette".
 - [x] **0596 [P2 S] Reset to classic.** One button restores the default pixel look.
-- [ ] **0597 [P3 S] Share code.** Pixel style id travels in share codes.
+- [x] **0597 [P3 S] Share code.** Pixel style id travels in share codes.
 - [x] **0598 [P3 S] Localize.** Labels for every new option in `strings.csv`.
 - [ ] **0599 [P3 S] Cost.** Record finish-shader cost for aperture grille and curvature.
 - [ ] **0600 [P3 S] Contact sheet.** All pixel presets on one tank under `output/`.

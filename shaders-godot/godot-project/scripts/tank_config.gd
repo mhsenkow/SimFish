@@ -121,6 +121,8 @@ var integer_upscale: bool = false
 var upscale_mode: String = ""
 # BEAUTY_2000 #0587. Paper tooth on the pixel look. Off until a style asks.
 var paper_finish: bool = false
+# Named pixel style last applied. Empty until a style card is chosen.
+var pixel_style: String = ""
 # BEAUTY_2000 #0002–#0003. "pixel" is the shipped look. Unknown ids load as pixel.
 var render_look: String = "pixel"
 var water_preset: String = ""
@@ -3760,6 +3762,7 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "integer_upscale", integer_upscale)
 	cfg.set_value("render", "upscale_mode", upscale_mode)
 	cfg.set_value("render", "paper_finish", paper_finish)
+	cfg.set_value("render", "pixel_style", pixel_style)
 	cfg.set_value("render", "look", render_look)
 	cfg.set_value("water", "preset", water_preset)
 	cfg.set_value("water", "custom_shallow", water_shallow)
@@ -4207,6 +4210,7 @@ func load_from_disk() -> void:
 	integer_upscale = cfg.get_value("render", "integer_upscale", integer_upscale)
 	upscale_mode = String(cfg.get_value("render", "upscale_mode", upscale_mode))
 	paper_finish = bool(cfg.get_value("render", "paper_finish", paper_finish))
+	pixel_style = String(cfg.get_value("render", "pixel_style", pixel_style))
 	render_look = _RenderLook.resolve_id(String(cfg.get_value("render", "look", render_look)))
 	water_preset = String(cfg.get_value("water", "preset", water_preset))
 	water_shallow = cfg.get_value("water", "custom_shallow", water_shallow)
@@ -4645,6 +4649,7 @@ func reset_to_defaults() -> void:
 	integer_upscale = false
 	upscale_mode = ""
 	paper_finish = false
+	pixel_style = ""
 	render_look = "pixel"
 	water_preset = ""
 	water_shallow = Color(0.55, 0.78, 0.82)

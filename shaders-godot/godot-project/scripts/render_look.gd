@@ -492,6 +492,8 @@ static func apply_pixel_style(cfg: Node, style_id: String) -> void:
 		cfg.set("upscale_mode", "")
 	if not style.has("paper_finish"):
 		cfg.set("paper_finish", false)
+	if PIXEL_STYLES.has(style_id):
+		cfg.set("pixel_style", style_id)
 	if not bool(cfg.get("capture_mode")) and cfg.has_method("save_to_disk"):
 		cfg.save_to_disk()
 	if cfg.has_method("notify_look_changed"):
