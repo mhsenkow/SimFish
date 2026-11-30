@@ -38,6 +38,14 @@ const RAIL_ACTIVE_BORDER: Color = Color(0.72, 0.88, 1.0, 0.85)
 const SHELF_BG: Color = Color(0.05, 0.04, 0.07, 1.0)
 const SHELF_CARD_BG: Color = Color(0.07, 0.08, 0.13, 0.95)
 const MODAL_SCRIM: Color = Color(0.0, 0.0, 0.0, 0.55)
+const ELEVATION_HUD: int = 0
+const ELEVATION_PANEL: int = 1
+const ELEVATION_MODAL: int = 2
+const PAPER_BG: Color = Color(0.94, 0.91, 0.84, 0.94)
+const PAPER_INK: Color = Color(0.16, 0.12, 0.09, 1.0)
+const PAPER_SECTION: Color = Color(0.38, 0.28, 0.16, 0.92)
+const PAPER_DIM: Color = Color(0.42, 0.34, 0.24, 0.88)
+const PAPER_BORDER: Color = Color(0.45, 0.36, 0.24, 0.55)
 
 # Biotope-synced overrides (#91) — fall back to const tokens when unset.
 static var _cohesion_bg: Color = BG
@@ -71,6 +79,94 @@ static func cohesion_active() -> bool:
 
 static func cohesion_border() -> Color:
 	return _cohesion_border if _cohesion_active else BORDER
+
+
+static var _look_id: String = "pixel"
+static var _section_tracked: FontVariation
+
+
+static func apply_look(id: String, root: Node = null) -> void:
+	var next: String = id if id != "" else "pixel"
+	var changed: bool = next != _look_id
+	_look_id = next
+	if changed and root != null:
+		_restyle_look(root)
+
+
+static func look_is_paper() -> bool:
+	return _look_id != "pixel" and _look_id != "lantern"
+
+
+static func token_bg() -> Color:
+	if look_is_paper():
+		return PAPER_BG
+	return _cohesion_bg if _cohesion_active else BG
+
+
+static func token_border() -> Color:
+	if look_is_paper():
+		return PAPER_BORDER
+	return _cohesion_border if _cohesion_active else BORDER
+
+
+static func fg_for(role: String) -> Color:
+	if look_is_paper():
+		if role == "section":
+			return PAPER_SECTION
+		if role == "dim":
+			return PAPER_DIM
+		if role == "primary":
+			return Color(0.98, 0.96, 0.92)
+		return PAPER_INK
+	if role == "title":
+		return TITLE_FG
+	if role == "section":
+		return _cohesion_section if _cohesion_active else SECTION_FG
+	if role == "value":
+		return VALUE_FG
+	if role == "dim":
+		return DIM_FG
+	if role == "primary":
+		return PRIMARY_FG
+	return LABEL_FG
+
+
+static func paint_fg(node: Control, role: String) -> void:
+	node.set_meta(&"fg_role", role)
+	node.add_theme_color_override("font_color", fg_for(role))
+
+
+static func apply_elevation(style: StyleBoxFlat, level: int) -> void:
+	if level == ELEVATION_HUD:
+		style.shadow_color = Color(0, 0, 0, 0.28)
+		style.shadow_size = 4
+		style.shadow_offset = Vector2(0, 2)
+	elif level == ELEVATION_MODAL:
+		style.shadow_color = Color(0, 0, 0, 0.55)
+		style.shadow_size = 18
+		style.shadow_offset = Vector2(0, 8)
+	else:
+		style.shadow_color = Color(0, 0, 0, 0.4)
+		style.shadow_size = 8
+		style.shadow_offset = Vector2(0, 4)
+
+
+static func section_font() -> Font:
+	if _section_tracked == null:
+		var tracked := FontVariation.new()
+		tracked.base_font = FONT_SANS_MED
+		tracked.spacing_glyph = 2
+		_section_tracked = tracked
+	return _section_tracked
+
+
+static func _restyle_look(node: Node) -> void:
+	if node is PanelContainer and node.has_meta(&"panel_chrome"):
+		apply_panel_chrome(node as PanelContainer, bool(node.get_meta(&"panel_modal", false)))
+	if node is Control and node.has_meta(&"fg_role"):
+		paint_fg(node as Control, String(node.get_meta(&"fg_role")))
+	for child in node.get_children():
+		_restyle_look(child)
 
 
 # ---- Overlay z-index (document stacking order) -------------------------------
@@ -371,8 +467,8 @@ static func as_mono(node: Control, size: int = SIZE_SMALL, medium: bool = false)
 # chrome is otherwise identical, so a side panel and a modal read as siblings.
 static func apply_panel_chrome(panel: PanelContainer, modal: bool = false) -> void:
 	var style := StyleBoxFlat.new()
-	style.bg_color = _cohesion_bg if _cohesion_active else BG
-	style.border_color = _cohesion_border if _cohesion_active else BORDER
+	style.bg_color = token_bg()
+	style.border_color = token_border()
 	style.border_width_left = 1
 	style.border_width_top = 1
 	style.border_width_right = 1
@@ -384,9 +480,9 @@ static func apply_panel_chrome(panel: PanelContainer, modal: bool = false) -> vo
 	style.content_margin_right = SPACE_5
 	style.content_margin_top = SPACE_4
 	style.content_margin_bottom = SPACE_3
-	style.shadow_color = Color(0, 0, 0, 0.4)
-	style.shadow_size = 8
-	style.shadow_offset = Vector2(0, 4)
+	apply_elevation(style, ELEVATION_MODAL if modal else ELEVATION_PANEL)
+	panel.set_meta(&"panel_chrome", true)
+	panel.set_meta(&"panel_modal", modal)
 	panel.add_theme_stylebox_override("panel", style)
 
 
@@ -413,9 +509,7 @@ static func make_toast_style(accent: Color = Color(0, 0, 0, 0),
 	s.content_margin_right = h
 	s.content_margin_top = v
 	s.content_margin_bottom = v
-	s.shadow_color = Color(0, 0, 0, 0.3)
-	s.shadow_size = 4
-	s.shadow_offset = Vector2(0, 2)
+	apply_elevation(s, ELEVATION_HUD)
 	return s
 
 
@@ -437,9 +531,7 @@ static func apply_shelf_card_chrome(panel: PanelContainer) -> void:
 	style.content_margin_right = 12
 	style.content_margin_top = 10
 	style.content_margin_bottom = 10
-	style.shadow_color = Color(0, 0, 0, 0.28)
-	style.shadow_size = 6
-	style.shadow_offset = Vector2(0, 3)
+	apply_elevation(style, ELEVATION_HUD)
 	panel.add_theme_stylebox_override("panel", style)
 
 
@@ -853,7 +945,7 @@ static func make_panel_header(title_text: String, on_close: Callable = Callable(
 		hint.name = "ShortcutHint"
 		hint.text = shortcut_hint
 		apply_font(hint, FONT_MONO, SIZE_CAPTION)
-		hint.add_theme_color_override("font_color", DIM_FG)
+		paint_fg(hint, "dim")
 		hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(hint)
 	if on_close.is_valid():
@@ -1076,7 +1168,7 @@ static func make_title(text: String) -> Label:
 	var l := Label.new()
 	l.text = text
 	apply_font(l, FONT_SERIF_MED, SIZE_TITLE)
-	l.add_theme_color_override("font_color", TITLE_FG)
+	paint_fg(l, "title")
 	return l
 
 
@@ -1086,19 +1178,18 @@ static func make_subtitle(text: String) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", scaled_size(SIZE_CAPTION))
-	l.add_theme_color_override("font_color", DIM_FG)
+	paint_fg(l, "dim")
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
 
-# Section header. Uppercase + tinted to read as a category label rather
-# than a value, so groups are scannable without bold/letter-spacing
-# tricks Godot 4 doesn't expose on Label.
+# Section header. Uppercase, slight tracking, tinted as a category label.
 static func make_section(text: String) -> Label:
 	var l := Label.new()
 	l.text = text.to_upper()
+	l.add_theme_font_override("font", section_font())
 	l.add_theme_font_size_override("font_size", scaled_size(SIZE_CAPTION))
-	l.add_theme_color_override("font_color", SECTION_FG)
+	paint_fg(l, "section")
 	l.set_meta("explore_section", true)
 	return l
 
@@ -1290,7 +1381,7 @@ static func add_slider_row(parent: Node, label_text: String, min_val: float,
 	var l := Label.new()
 	l.text = label_text
 	l.custom_minimum_size = Vector2(160, 0)
-	l.add_theme_color_override("font_color", LABEL_FG)
+	paint_fg(l, "label")
 	row.add_child(l)
 
 	var s := HSlider.new()
@@ -1307,7 +1398,7 @@ static func add_slider_row(parent: Node, label_text: String, min_val: float,
 
 	value_label.custom_minimum_size = Vector2(value_label_width, 0)
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	value_label.add_theme_color_override("font_color", VALUE_FG)
+	paint_fg(value_label, "value")
 	# Numeric readout → Mono so decimals line up in the fixed-width column.
 	as_mono(value_label, SIZE_BODY)
 	row.add_child(value_label)
@@ -1326,7 +1417,7 @@ static func add_dropdown_row(parent: Node, label_text: String) -> OptionButton:
 	var l := Label.new()
 	l.text = label_text
 	l.custom_minimum_size = Vector2(160, 0)
-	l.add_theme_color_override("font_color", LABEL_FG)
+	paint_fg(l, "label")
 	row.add_child(l)
 
 	var ob := OptionButton.new()
@@ -1567,9 +1658,7 @@ static func make_hud_cluster_style() -> StyleBoxFlat:
 	s.content_margin_top = 6.0
 	s.content_margin_right = 8.0
 	s.content_margin_bottom = 6.0
-	s.shadow_color = Color(0, 0, 0, 0.25)
-	s.shadow_size = 4
-	s.shadow_offset = Vector2(0, 2)
+	apply_elevation(s, ELEVATION_HUD)
 	return s
 
 

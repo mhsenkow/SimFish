@@ -2470,6 +2470,7 @@ func _apply_render_config() -> void:
 	# BEAUTY_2000 #0011: the pass shader comes from the look. Pixel keeps the
 	# potato/full choice this block has always made.
 	var look_id: String = _RenderLook.resolve_id(String(cfg.get("render_look")))
+	PanelTheme.apply_look(look_id, self)
 	_ensure_look_signal(cfg)
 	var sm := _quantize_material()
 	if sm != null:
@@ -2894,6 +2895,7 @@ func _process(dt: float) -> void:
 		_rail_flyout.modulate = hud_dim
 	if footer_bar != null and footer_bar.modulate != hud_dim:
 		footer_bar.modulate = hud_dim
+	_sync_cinema_cursor()
 	if screensaver and not _moonlight_suggested:
 		var cfg_m := _cfg()
 		if cfg_m != null and cfg_m.has_method("apply_lighting_preset"):
@@ -5203,23 +5205,65 @@ func _request_photo_readback(scale: int = 1) -> void:
 		_show_photo_toast("Camera is busy — try again in a moment")
 
 
-func _set_hud_visible_for_photo(visible: bool) -> void:
+func _set_hud_visible_for_photo(visible: bool, fade: bool = false) -> void:
 	if not visible:
 		if not _photo_hud_state.is_empty():
 			return
 		for control in [top_hud, right_rail, footer_bar, _rail_flyout,
 				_notifications_toast_layer, _feed_toast_panel, _immersive_exit_btn]:
 			if is_instance_valid(control):
-				_photo_hud_state.append({"node": weakref(control), "visible": control.visible})
-				control.visible = false
+				_photo_hud_state.append({
+					"node": weakref(control),
+					"visible": control.visible,
+					"alpha": control.modulate.a,
+				})
+				if fade and control.visible:
+					_fade_photo_control(control, false, 0.0)
+				else:
+					control.visible = false
 	else:
 		for saved in _photo_hud_state:
 			var control: Control = saved.node.get_ref() as Control
 			if is_instance_valid(control):
-				control.visible = bool(saved.visible)
+				var back_a: float = float(saved.get("alpha", 1.0))
+				if fade and bool(saved.visible):
+					_fade_photo_control(control, true, back_a)
+				else:
+					control.visible = bool(saved.visible)
+					control.modulate.a = back_a
 		_photo_hud_state.clear()
 	if not _photo_framing:
 		_set_photo_letterbox(not visible)
+
+
+func _fade_photo_control(control: Control, show: bool, target_a: float) -> void:
+	if not is_instance_valid(control):
+		return
+	if control.has_meta(&"photo_fade"):
+		var prev: Variant = control.get_meta(&"photo_fade")
+		if prev is Tween and (prev as Tween).is_valid():
+			(prev as Tween).kill()
+	if AccessibilityRuntime.reduced_motion_enabled():
+		control.visible = show
+		control.modulate.a = target_a if show else 0.0
+		if not show:
+			control.visible = false
+		return
+	var fading: Control = control
+	var tw: Tween = fading.create_tween()
+	fading.set_meta(&"photo_fade", tw)
+	if show:
+		fading.visible = true
+		fading.modulate.a = 0.0
+		tw.tween_property(fading, "modulate:a", target_a, 0.18)
+		return
+	tw.tween_property(fading, "modulate:a", 0.0, 0.16)
+	tw.tween_callback(func() -> void:
+		if not is_instance_valid(fading):
+			return
+		if fading.modulate.a > 0.05:
+			return
+		fading.visible = false)
 
 
 func _set_photo_letterbox(on: bool) -> void:
@@ -7689,6 +7733,16 @@ func is_follow_lock() -> bool:
 func is_cinema_active() -> bool:
 	return _cinema_active
 
+
+const CINEMA_CURSOR_IDLE_S: float = 3.0
+
+
+func _sync_cinema_cursor() -> void:
+	var hide_cursor: bool = _cinema_active and _hud_idle_seconds > CINEMA_CURSOR_IDLE_S
+	var mode: Input.MouseMode = Input.MOUSE_MODE_HIDDEN if hide_cursor else Input.MOUSE_MODE_VISIBLE
+	if Input.mouse_mode != mode:
+		Input.mouse_mode = mode
+
 func toggle_cinema_mode() -> void:
 	set_cinema_mode(not _cinema_active)
 
@@ -7707,6 +7761,7 @@ func set_cinema_mode(on: bool, auto: bool = false) -> void:
 	else:
 		_set_photo_letterbox(false)
 		_set_cinema_hud_alpha(1.0)
+		_sync_cinema_cursor()
 
 
 func cinema_cut_to_event(kind: String, creature: Node) -> void:
@@ -12496,6 +12551,7 @@ func _fmt_history(v: float) -> String:
 # every input handler. Restores full brightness if we were dimmed.
 func _notify_hud_input() -> void:
 	_hud_idle_seconds = 0.0
+	_sync_cinema_cursor()
 	# Each interaction restarts the cinema-tour dwell so it advances only after
 	# you've stopped fiddling.
 	_cinema_accum = 0.0
@@ -14212,8 +14268,15 @@ func _enter_photo_mode() -> void:
 	_photo_mode_saved.clear()
 	for control in _photo_chrome_nodes():
 		if is_instance_valid(control):
-			_photo_mode_saved.append({"node": weakref(control), "visible": control.visible})
-			control.visible = false
+			_photo_mode_saved.append({
+				"node": weakref(control),
+				"visible": control.visible,
+				"alpha": control.modulate.a,
+			})
+			if control.visible:
+				_fade_photo_control(control, false, 0.0)
+			else:
+				control.visible = false
 	_ensure_photo_strip()
 	_layout_photo_chrome()
 	_set_photo_chrome(true)
@@ -14252,7 +14315,12 @@ func _exit_photo_mode() -> void:
 	for saved in _photo_mode_saved:
 		var control: Control = saved.node.get_ref() as Control
 		if is_instance_valid(control):
-			control.visible = bool(saved.visible)
+			var back_a: float = float(saved.get("alpha", control.modulate.a))
+			if bool(saved.visible):
+				_fade_photo_control(control, true, back_a)
+			else:
+				control.visible = false
+				control.modulate.a = back_a
 	_photo_mode_saved.clear()
 	_set_photo_chrome(false)
 	if _photo_strip != null:
@@ -14431,7 +14499,7 @@ func _ensure_photo_strip() -> void:
 	hud_btn.text = "HUD"
 	hud_btn.button_pressed = false
 	hud_btn.toggled.connect(func(on: bool) -> void:
-		_set_hud_visible_for_photo(on))
+		_set_hud_visible_for_photo(on, true))
 	tool_row.add_child(hud_btn)
 	var speck_btn := CheckBox.new()
 	speck_btn.text = "Specks"

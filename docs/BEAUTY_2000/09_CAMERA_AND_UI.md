@@ -145,9 +145,9 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1701 [P1 S] One source of colour.** Audit panels for hardcoded `Color(...)` and replace with `PanelTheme` tokens (`BG`, `BORDER`, `TITLE_FG`, `SECTION_FG`, `LABEL_FG`, `VALUE_FG`, `DIM_FG`, `RULE_FG`, `PRIMARY_BG`).
 - [x] **1702 [P1 S] Spacing scale.** Add `PanelTheme.SPACE_1..6` (4, 8, 12, 16, 24, 32) and use it for margins and separations in every panel.
 - [ ] **1703 [P2 S] Radius scale.** `CORNER_CHIP` 4, `CORNER_PANEL` 10, `CORNER_MODAL` 12 used everywhere; no stray radii.
-- [ ] **1704 [P2 S] Elevation.** Three shadow levels (HUD, panel, modal) as `PanelTheme` style helpers.
+- [x] **1704 [P2 S] Elevation.** Three shadow levels (HUD, panel, modal) as `PanelTheme` style helpers.
 - [ ] **1705 [P2 S] Biotope cohesion.** `sync_biotope_cohesion` / `glass_panel_tint`: panels pick up a faint tint from the tank's palette.
-- [ ] **1706 [P2 S] Look cohesion.** Under painterly looks, panels use a paper-toned `BG` and ink-toned text through a `PanelTheme.apply_look(id)` hook.
+- [x] **1706 [P2 S] Look cohesion.** Under painterly looks, panels use a paper-toned `BG` and ink-toned text through a `PanelTheme.apply_look(id)` hook.
 - [x] **1707 [P2 S] Night theme.** After dusk, UI dims 15% and warms, following `palette_night_blend`.
 - [ ] **1708 [P3 S] High contrast.** A high-contrast token set selected by the accessibility setting.
 - [ ] **1709 [P3 S] Token smoke.** A smoke asserts contrast ratio ≥ 4.5 between text and background tokens.
@@ -159,7 +159,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1712 [P1 S] Roles.** Serif for names and titles, sans for controls, mono for numbers (`as_serif`, `as_sans`, `as_mono`).
 - [ ] **1713 [P2 S] Tabular numbers.** Readouts that change (ppm, °C, counts) use mono so they do not jitter.
 - [ ] **1714 [P2 S] Line length.** Descriptions wrap at 45–70 characters.
-- [ ] **1715 [P2 S] Letter spacing.** Section headers in small caps with slight tracking.
+- [x] **1715 [P2 S] Letter spacing.** Section headers in small caps with slight tracking.
 - [ ] **1716 [P2 S] Italic for voices.** Fish thoughts and guardian lines in `FONT_SERIF_ITALIC`.
 - [ ] **1717 [P2 S] Font scale.** `ui_font_scale` 0.85–1.5 keeps layouts intact (`fit_panel_content`).
 - [ ] **1718 [P3 S] Numerals and units.** A thin space between number and unit; consistent unit style.
@@ -190,7 +190,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1737 [P2 S] Rail.** `style_rail_button` icons share one stroke weight and size.
 - [ ] **1738 [P3 S] Minimal mode.** A setting hides all HUD except on hover at screen edges.
 - [ ] **1739 [P3 S] Mobile HUD.** `mobile_hud.gd` reachable with one thumb; `min_touch_px` respected.
-- [ ] **1740 [P3 S] HUD in photo mode.** `_set_hud_visible_for_photo` fades, not pops.
+- [x] **1740 [P3 S] HUD in photo mode.** `_set_hud_visible_for_photo` fades, not pops.
 
 ### 18.5 The shelf
 
@@ -242,7 +242,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1777 [P3 S] App icon.** Refresh from the final look if needed.
 - [ ] **1778 [P3 S] Species icons.** From 1197.
 - [ ] **1779 [P3 S] Status glyphs.** Hunger, breeding, sleep, illness as tiny glyphs over a fish on hover.
-- [ ] **1780 [P3 S] Cursor hide.** The cursor hides after 3 s idle in cinema mode.
+- [x] **1780 [P3 S] Cursor hide.** The cursor hides after 3 s idle in cinema mode.
 
 ### 18.9 First run and empty states
 
