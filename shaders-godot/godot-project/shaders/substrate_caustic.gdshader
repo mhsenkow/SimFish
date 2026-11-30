@@ -474,7 +474,9 @@ void fragment() {
         // overhead cut them harder than they cut the diffuse floor.
         caust_shaded *= shade * shade;
     }
-    caust_shaded *= compute_blob_shadow(world_pos);
+    float blob_shade = compute_blob_shadow(world_pos);
+    caust_shaded *= mix(1.0, blob_shade, smoothstep(0.0, 1.0, shadow_calm));
+    caust_shaded *= blob_shade;
     caust_shaded *= floater_cut(world_pos.xz);
     lit_base = iaq_backlight_light(lit_base, v_wpos, world_normal, CAMERA_POSITION_WORLD);
     ALBEDO = apply_water_column_ws(lit_base + light_color.rgb * caust_tint * caust_shaded, v_wpos, CAMERA_POSITION_WORLD);

@@ -251,22 +251,22 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0781 [P1 S] Contact shadows everywhere.** `contact_ao_points` under stones, wood and ornaments: every object touching the bed has a dark seat.
 - [x] **0782 [P2 S] Fish shadows on the bed.** `blob_shadow_points` shadows scale and soften with height above the bed; fade out above 60% tank height.
 - [x] **0783 [P2 S] Shadow direction.** Blob shadows offset by light yaw and pitch.
-- [ ] **0784 [P2 S] Plant self-shade.** `_apply_baked_self_occlusion` darkens inner leaves; confirm outer leaves are not darkened.
-- [ ] **0785 [P2 S] Occluder texture.** `iaq_occluder_tex` shades water under large hardscape; soften its edges by one texel.
-- [ ] **0786 [P2 S] Cave darkness.** Interiors of `cave_mouth` and arches are visibly darker with a cool tint.
-- [ ] **0787 [P3 S] Shadow calm.** `shadow_calm` reduces caustics in shadow; check the transition is smooth.
-- [ ] **0788 [P3 S] Shadow on back glass.** Tall plants cast a faint shadow on the back pane under a front-biased light.
-- [ ] **0789 [P3 S] Shadows in top-down.** Fish shadows are the main depth cue in pond view; make them 20% stronger there.
-- [ ] **0790 [P3 S] School shadow.** A dense school casts one merged soft shadow.
+- [x] **0784 [P2 S] Plant self-shade.** `_apply_baked_self_occlusion` darkens inner leaves; confirm outer leaves are not darkened.
+- [x] **0785 [P2 S] Occluder texture.** `iaq_occluder_tex` shades water under large hardscape; soften its edges by one texel.
+- [x] **0786 [P2 S] Cave darkness.** Interiors of `cave_mouth` and arches are visibly darker with a cool tint.
+- [x] **0787 [P3 S] Shadow calm.** `shadow_calm` reduces caustics in shadow; check the transition is smooth.
+- [x] **0788 [P3 S] Shadow on back glass.** Tall plants cast a faint shadow on the back pane under a front-biased light.
+- [x] **0789 [P3 S] Shadows in top-down.** Fish shadows are the main depth cue in pond view; make them 20% stronger there.
+- [x] **0790 [P3 S] School shadow.** A dense school casts one merged soft shadow.
 
 ### 8.10 Light panel and QA
 
 - [ ] **0791 [P2 S] Preset cards.** Lighting presets shown as thumbnail cards (0750) instead of a dropdown.
 - [ ] **0792 [P2 S] Before/after hold.** Hold a key to see the previous lighting while tuning.
-- [ ] **0793 [P2 S] Time scrubber.** A slider in the light panel scrubs `day_phase` for preview without changing the clock.
+- [x] **0793 [P2 S] Time scrubber.** A slider in the light panel scrubs `day_phase` for preview without changing the clock.
 - [ ] **0794 [P2 S] Per-preset smoke.** Every `LIGHTING_PRESETS` key applies without error and sets energy within bounds.
 - [ ] **0795 [P2 S] Light + look matrix.** Capture three lighting presets × three looks; fix clashes.
-- [ ] **0796 [P3 S] Kelvin label.** Show an approximate colour temperature beside the warmth slider.
+- [x] **0796 [P3 S] Kelvin label.** Show an approximate colour temperature beside the warmth slider.
 - [ ] **0797 [P3 S] Plant-growth hint.** A small leaf icon shows whether current light suits the planted species (visual hint only).
 - [ ] **0798 [P3 S] Cost.** `dev/subsystem_cost_probe.tscn` before and after this section.
 - [ ] **0799 [P3 S] Accessibility.** Photosensitivity: no light change exceeds a set luma delta per 100 ms outside player action.

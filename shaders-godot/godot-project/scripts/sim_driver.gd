@@ -172,6 +172,7 @@ var time_scale: float = 1.0
 # Day/night cycle: progresses 0..1 over DAY_LENGTH_S then wraps. 0=dawn,
 # 0.25=midday, 0.5=dusk, 0.75=midnight.
 var day_phase: float = 0.25  # start at midday
+var day_phase_preview: float = -1.0
 const DAY_LENGTH_S: float = 360.0  # 6-minute full cycle
 # Deterministic seed shown in HUD. World reads this on init.
 var tank_seed: int = 0xCAFEF155

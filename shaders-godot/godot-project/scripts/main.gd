@@ -11632,7 +11632,9 @@ func _ensure_light_panel() -> void:
 	_light_day_phase_slider.drag_started.connect(func() -> void:
 		_light_day_phase_dragging = true)
 	_light_day_phase_slider.drag_ended.connect(func(_changed: bool) -> void:
-		_light_day_phase_dragging = false)
+		_light_day_phase_dragging = false
+		if is_instance_valid(_sim):
+			_sim.day_phase_preview = -1.0)
 	# (No reset — day phase is sim runtime state, not a user-default.)
 
 	_light_day_length_value = Label.new()
@@ -11657,6 +11659,7 @@ func _ensure_light_panel() -> void:
 	_light_global_warmth_slider = PanelTheme.add_slider_row(
 		vbox, tr("Global warmth"), 0.0, 1.0, 0.01, _light_global_warmth_value)
 	_light_global_warmth_slider.value_changed.connect(_on_global_warmth_changed)
+	_light_global_warmth_slider.tooltip_text = tr("Warmth of the room light. The number beside it is an approximate colour temperature.")
 	_attach_reset(_light_global_warmth_slider, "global_warmth")
 
 	_light_ambient_floor_value = Label.new()
@@ -12228,7 +12231,7 @@ func _pull_light_panel_values() -> void:
 		_light_global_intensity_value.text = "%.2f" % float(cfg.global_intensity)
 	if is_instance_valid(_light_global_warmth_slider):
 		_light_global_warmth_slider.set_value_no_signal(float(cfg.global_warmth))
-		_light_global_warmth_value.text = "%.2f" % float(cfg.global_warmth)
+		_light_global_warmth_value.text = "%d K" % _warmth_kelvin(float(cfg.global_warmth))
 	if is_instance_valid(_light_tank_check):
 		_light_tank_check.set_pressed_no_signal(bool(cfg.tank_lights_on))
 	if is_instance_valid(_light_fixture_cycle_check):
@@ -12531,7 +12534,7 @@ func _on_global_warmth_changed(v: float) -> void:
 	if cfg != null:
 		cfg.global_warmth = v
 	if is_instance_valid(_light_global_warmth_value):
-		_light_global_warmth_value.text = "%.2f" % v
+		_light_global_warmth_value.text = "%d K" % _warmth_kelvin(v)
 	_light_mark_custom()
 
 
@@ -12567,9 +12570,20 @@ func _on_day_cycle_toggled(v: bool) -> void:
 	_light_mark_custom()
 
 
+func _warmth_kelvin(v: float) -> int:
+	return int(round(lerpf(7500.0, 2700.0, clampf(v, 0.0, 1.0))))
+
+
 func _on_day_phase_changed(v: float) -> void:
 	var phase: float = fposmod(v, 1.0)
+	if _light_day_phase_dragging and is_instance_valid(_sim):
+		_sim.day_phase_preview = phase
+		if is_instance_valid(_light_day_phase_value):
+			_light_day_phase_value.text = _day_phase_label(phase)
+		_refresh_fixture_status()
+		return
 	if is_instance_valid(_sim):
+		_sim.day_phase_preview = -1.0
 		_sim.day_phase = phase
 	if is_instance_valid(_light_day_phase_slider):
 		_light_day_phase_slider.set_value_no_signal(phase)

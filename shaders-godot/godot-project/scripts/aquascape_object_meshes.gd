@@ -108,6 +108,8 @@ static func _arch(parent: Node3D) -> void:
 	_box(parent, Vector3(0.35, 1.15, 0.45), Vector3(-0.62, 0.58, 0), rock)
 	_box(parent, Vector3(0.35, 1.15, 0.45), Vector3(0.62, 0.58, 0), rock)
 	_box(parent, Vector3(1.45, 0.28, 0.45), Vector3(0, 1.08, 0), rock.lightened(0.05))
+	var throat := Color8(38, 48, 62)
+	_box(parent, Vector3(0.7, 0.7, 0.28), Vector3(0, 0.55, -0.06), throat)
 
 
 static func _torii(parent: Node3D) -> void:
@@ -171,11 +173,12 @@ static func _ruin_column(parent: Node3D) -> void:
 
 static func _cave_mouth(parent: Node3D) -> void:
 	var rock := Color8(95, 90, 100)
-	var dark := Color8(45, 40, 48)
+	var dark := Color8(28, 40, 54)
 	_box(parent, Vector3(0.38, 1.05, 0.48), Vector3(-0.62, 0.52, 0), rock)
 	_box(parent, Vector3(0.38, 1.05, 0.48), Vector3(0.62, 0.52, 0), rock)
 	_box(parent, Vector3(1.35, 0.24, 0.48), Vector3(0, 0.98, 0), rock)
 	_box(parent, Vector3(0.55, 0.55, 0.32), Vector3(0, 0.42, 0.02), dark)
+	_box(parent, Vector3(0.42, 0.42, 0.22), Vector3(0, 0.4, -0.12), dark.darkened(0.15))
 
 
 static func _amphora(parent: Node3D) -> void:

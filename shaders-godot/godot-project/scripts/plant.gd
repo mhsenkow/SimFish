@@ -2258,7 +2258,10 @@ func _apply_baked_self_occlusion(color: Color, origin: Vector3) -> Color:
 			for dz in range(-1, 2):
 				local_density += int(_crown_density_cells.get(
 					cell + Vector3i(dx, dy, dz), 0))
-	var shade: float = lerpf(1.0, 0.72, clampf(float(local_density) / 12.0, 0.0, 1.0))
+	var own: int = int(_crown_density_cells.get(cell, 0))
+	var shade: float = 1.0
+	if own >= 2:
+		shade = lerpf(1.0, 0.72, clampf(float(local_density) / 12.0, 0.0, 1.0))
 	if _crown_density_cells.has(cell):
 		_crown_density_cells[cell] = mini(int(_crown_density_cells[cell]) + 1, 6)
 	elif _crown_density_cells.size() < CROWN_DENSITY_CELL_CAP:

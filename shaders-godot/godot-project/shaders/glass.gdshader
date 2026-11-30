@@ -45,6 +45,7 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform float screen_reflection : hint_range(0.0, 1.0) = 0.0;
 // Faint travelling caustic band on vertical panes (SENTIENCE_THE_SPARK #53).
 uniform float caustic_band : hint_range(0.0, 1.0) = 0.0;
+uniform float plant_back_shade : hint_range(0.0, 1.0) = 0.0;
 uniform float fingerprint_strength : hint_range(0.0, 1.0) = 0.0;
 // REAL_TANK_FIDELITY #21–24 — green dust algae film + snail grazing tracks.
 uniform float green_dust : hint_range(0.0, 1.0) = 0.0;
@@ -112,6 +113,10 @@ void fragment() {
 	// Travelling caustic shimmer on the back pane, just under the surface.
 	vec3 n_ws = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float back_pane = smoothstep(0.45, 0.82, n_ws.z);
+	if (plant_back_shade > 0.01 && back_pane > 0.4) {
+		float tall = smoothstep(water_surface_y * 0.2, water_surface_y * 0.78, world_pos.y);
+		col *= 1.0 - plant_back_shade * tall * back_pane * 0.32;
+	}
 	float near_surface = (1.0 - smoothstep(0.0, 1.15, water_surface_y - world_pos.y))
 		* step(world_pos.y, water_surface_y + 0.02);
 	if (caustic_band > 0.001 && abs(n.y) < 0.42 && back_pane * near_surface > 0.02) {

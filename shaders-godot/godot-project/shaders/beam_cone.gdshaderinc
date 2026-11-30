@@ -224,12 +224,11 @@ float iaq_shadow(vec3 world_pos, vec3 light_pos) {
 			continue;
 		}
 		float perp2 = dist2 - t * t;
-		if (perp2 >= rr) {
+		float edge = 1.0 - smoothstep(rr * 0.55, rr * 1.12, perp2);
+		if (edge <= 0.001) {
 			continue;
 		}
-		// Soft edge: opaque through the sphere's centre line, feathered to
-		// nothing at its silhouette.
-		float k = (1.0 - sqrt(max(perp2, 0.0) / rr)) * self_fade;
+		float k = edge * self_fade;
 		// Contact hardening. A leaf resting on the sand casts a sharp dark
 		// shadow; the same leaf near the lamp casts a wide faint one. Without
 		// this, every shadow in the tank has the same weight and the depth cue

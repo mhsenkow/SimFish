@@ -1157,6 +1157,11 @@ func _process(dt: float) -> void:
 			* (1.0 if fixture_active else 0.0)
 		fixture_glow *= clampf(fixture_energy * 1.85, 0.0, 1.0)
 		_sync_fixture_housing_glow(fixture_active, fixture_energy, fixture_color, dl, deep_night)
+		if _glass_material_ref != null and sim != null and sim.get("plants") != null:
+			var plant_shade: float = 0.0
+			if sim.plants.size() >= 6:
+				plant_shade = 0.5
+			_glass_material_ref.set_shader_parameter("plant_back_shade", plant_shade)
 		var bubble_mat: ShaderMaterial = VoxelMat.get_bubble_material()
 		if bubble_mat != null:
 			var glint: float = 1.35 if deep_night > 0.45 and fixture_active else 1.0
@@ -8125,7 +8130,40 @@ func _tick_topdown_surface(_sdt: float) -> void:
 		dimples[di] = Vector4(f.position.x, f.position.z, depth, strength)
 		di += 1
 	_water_material_ref.set_shader_parameter("pond_dimple_points", dimples)
-	VoxelMat.update_substrate_shadow_choreo(gain, flash, calm, beat_p)
+	VoxelMat.update_substrate_shadow_choreo(gain * 1.2, flash, calm, beat_p)
+
+
+func _merge_school_shadow(points: Array, bed_y: float) -> Array:
+	var school: Array[Vector4] = []
+	var rest: Array[Vector4] = []
+	for p in points:
+		var v: Vector4 = p
+		if v.w > 0.15 and v.y > bed_y + 0.35:
+			school.append(v)
+		else:
+			rest.append(v)
+	if school.size() < 5:
+		return points
+	var center := Vector2.ZERO
+	for s in school:
+		center += Vector2(s.x, s.z)
+	center /= float(school.size())
+	var spread: float = 0.0
+	var radius: float = 0.0
+	var height: float = 0.0
+	for s in school:
+		spread = maxf(spread, Vector2(s.x, s.z).distance_to(center))
+		radius = maxf(radius, s.w)
+		height += s.y
+	if spread > 2.4:
+		return points
+	height /= float(school.size())
+	rest.append(Vector4(center.x, height, center.y, radius * 1.8 + spread * 0.35))
+	while rest.size() < points.size():
+		rest.append(Vector4.ZERO)
+	if rest.size() > points.size():
+		rest.resize(points.size())
+	return rest
 
 
 func _update_fish_lighting_contributors() -> void:
@@ -8262,6 +8300,7 @@ func _update_fish_lighting_contributors() -> void:
 			blob_packed.append(plant_node.canopy_shadow_sphere())
 		while blob_packed.size() < _BLOB_SHADOW_SLOTS:
 			blob_packed.append(Vector4.ZERO)
+		blob_packed = _merge_school_shadow(blob_packed, bed_y)
 		VoxelMat.update_substrate_blob_shadows(blob_packed, sunset_k)
 		_publish_occluder_field(blob_packed)
 

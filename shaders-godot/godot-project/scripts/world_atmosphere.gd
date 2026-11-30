@@ -97,6 +97,8 @@ static func day_night_lighting(sim_n: Node, cfg: Node) -> Dictionary:
 	if sim_n != null:
 		dl = float(sim_n.daylight())
 		dp = fposmod(float(sim_n.day_phase), 1.0)
+		if sim_n.get("day_phase_preview") != null and float(sim_n.day_phase_preview) >= 0.0:
+			dp = fposmod(float(sim_n.day_phase_preview), 1.0)
 	var sunset_hour: float = clampf(1.0 - absf(dp - 0.5) / 0.12, 0.0, 1.0)
 	var dawn_glow: float = 0.0
 	if dp < 0.12:
