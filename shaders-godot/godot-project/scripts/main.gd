@@ -2247,6 +2247,9 @@ func _apply_render_config() -> void:
 		_set_post_uniform(sm, &"outline_px", float(cfg.get("outline_px")))
 		_set_post_uniform(sm, &"outline_drop", float(cfg.get("outline_drop")))
 		_set_post_uniform(sm, &"outline_debug", float(cfg.get("outline_debug")))
+		_set_post_uniform(sm, &"film_grain_size", float(cfg.get("film_grain_size")))
+		_set_post_uniform(sm, &"dither_shadows_only", float(cfg.get("dither_shadows_only")))
+		_set_post_uniform(sm, &"vignette_letterbox", float(cfg.get("vignette_letterbox")))
 		sm.set_shader_parameter("dither_substrate_coarse", float(cfg.get("dither_substrate_coarse")))
 		_set_post_uniform(sm, &"dither_pattern", int(cfg.get("dither_pattern")))
 		_set_post_uniform(sm, &"dither_fauna", float(cfg.get("dither_fauna")))
@@ -9352,7 +9355,7 @@ func _update_palette_tod_tint() -> void:
 	_palette_night_blend_smooth = lerpf(
 		_palette_night_blend_smooth, night_blend,
 		minf(1.0, get_process_delta_time() * 0.35))
-	_set_post_uniform(mat, &"palette_night_blend", _palette_night_blend_smooth)
+	_set_post_uniform(mat, &"palette_night_blend", _palette_night_blend_smooth * (1.0 if cfg == null else clampf(float(cfg.get("night_palette_scale")), 0.0, 1.5)))
 	_set_post_uniform(mat, &"day_phase", phase)
 	var sunset_w := 0.0
 	if _sim != null:
@@ -9493,6 +9496,10 @@ func _apply_display_layout() -> void:
 		display.offset_bottom = 0.0
 		if _letterbox != null and is_instance_valid(_letterbox):
 			_letterbox.visible = false
+		var src_size := Vector2i.ZERO
+		if is_instance_valid(sub_viewport):
+			src_size = sub_viewport.size
+		_push_display_scale(get_viewport().get_visible_rect().size, src_size)
 		_push_finish_resolution(get_viewport().get_visible_rect().size)
 		return
 	# BEAUTY_2000 #0506. Largest whole multiple of the internal frame, centred.
@@ -9511,7 +9518,15 @@ func _apply_display_layout() -> void:
 	display.offset_right = -margin_x
 	display.offset_bottom = -margin_y
 	_ensure_letterbox().visible = true
+	_push_display_scale(win, src)
 	_push_finish_resolution(win)
+
+
+func _push_display_scale(win: Vector2, src: Vector2i) -> void:
+	var scale := 4.0
+	if src.x > 0 and src.y > 0:
+		scale = minf(win.x / float(src.x), win.y / float(src.y))
+	_set_post_uniform(_quantize_material(), &"display_scale", scale)
 
 
 func _ensure_letterbox() -> ColorRect:

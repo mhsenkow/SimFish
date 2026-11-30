@@ -83,6 +83,10 @@ uniform float material_value : hint_range(0.7, 1.3) = 1.0;
 uniform float health_grade : hint_range(0.0, 1.0) = 1.0;
 // Palette-locked paper grain (#77).
 uniform float film_grain_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float film_grain_size : hint_range(1.0, 2.0) = 1.0;
+uniform float dither_shadows_only : hint_range(0.0, 1.0) = 0.0;
+uniform float display_scale = 4.0;
+uniform float vignette_letterbox : hint_range(0.0, 1.0) = 0.0;
 // REAL_TANK_FIDELITY #191–192 — warm highlight rolloff + shadow sensor noise.
 uniform float highlight_rolloff : hint_range(0.0, 1.0) = 0.0;
 uniform float sensor_noise : hint_range(0.0, 1.0) = 0.0;
@@ -555,6 +559,9 @@ void fragment() {
 	if (dither_gradient_only > 0.5) {
 		eff_dither *= smoothstep(0.02, 0.14, lvar);
 	}
+	if (dither_shadows_only > 0.5) {
+		eff_dither *= 1.0 - smoothstep(0.42, 0.68, luma);
+	}
 	float threshold = 0.5 + dpat * eff_dither;
 	int chosen = (t > threshold) ? bi : ai;
 	vec3 result = palette_color(chosen);
@@ -725,8 +732,11 @@ void fragment() {
 	// frame mid so off-centre tanks still get served (#8).
 	if (vignette_strength > 0.001) {
 		vec2 vc = UV - vec2(0.5, 0.46);
-		float r2 = dot(vc, vc) * 4.0;  // 0 at centre, 1 at frame corners
+		float r2 = dot(vc, vc) * 4.0;
 		float v = pow(clamp(r2, 0.0, 1.0), vignette_falloff);
+		if (vignette_letterbox > 0.5) {
+			v = smoothstep(0.28, 0.5, abs(UV.y - 0.46));
+		}
 		result *= mix(1.0, 1.0 - vignette_strength * 0.55, v);
 	}
 
@@ -752,6 +762,9 @@ void fragment() {
 			float mask = 0.90 + 0.10 * step(0.5, abs(sin(mx * 2.094)));
 			scan = mix(1.0, mask, crt_strength);
 		}
+		if (display_scale < 3.0 && crt_mode < 0.5) {
+			scan = 1.0;
+		}
 		result *= scan;
 		// Gentle barrel curvature (opt-in retro flavor).
 		vec2 vc = UV - 0.5;
@@ -764,7 +777,11 @@ void fragment() {
 
 	// Palette-locked film grain (#77).
 	if (film_grain_strength > 0.001) {
-		float grain = ign(px * 1.3 + vec2(17.0, 31.0)) * film_grain_strength * 0.08;
+		vec2 grain_px = px;
+		if (film_grain_size > 1.5) {
+			grain_px = floor(px * 0.5) * 2.0;
+		}
+		float grain = ign(grain_px * 1.3 + vec2(17.0, 31.0)) * film_grain_strength * 0.08;
 		result = clamp(result + vec3(grain), 0.0, 1.0);
 	}
 	// #191 — highlight rolloff rather than clipping (warm shoulder).

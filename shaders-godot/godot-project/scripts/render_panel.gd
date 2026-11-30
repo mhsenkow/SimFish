@@ -41,6 +41,8 @@ var _outline: HSlider
 var _outline_label: Label
 var _crt: HSlider
 var _crt_label: Label
+var _crt_mode_option: OptionButton
+var _crt_mode_desc: Label
 var _integer_upscale_check: CheckBox
 var _pixel_snap_check: CheckBox
 var _follow_dof_check: CheckBox
@@ -387,6 +389,23 @@ func _build_look_tab(parent: VBoxContainer) -> void:
 	_rebuild_look_params()
 
 
+func _crt_mode_blurb(mode: int) -> String:
+	if mode == 1:
+		return "Vertical RGB stripes, like an aperture grille."
+	if mode == 2:
+		return "Staggered shadow-mask dots."
+	return "Horizontal scanlines. Darkens every other row."
+
+
+func _on_crt_mode_selected(idx: int) -> void:
+	TankConfig.crt_mode = float(idx)
+	if _crt_mode_desc != null:
+		_crt_mode_desc.text = _crt_mode_blurb(idx)
+	var main := PanelTheme.main_scene(self)
+	if main != null and main.has_method("_apply_render_config"):
+		main.call("_apply_render_config")
+
+
 func _on_look_preset(look_id: String, preset_id: String) -> void:
 	_RenderLook.apply_preset(TankConfig, look_id, preset_id)
 	_rebuild_look_params()
@@ -414,7 +433,7 @@ func _reset_look_params() -> void:
 
 func _sync_pixel_only_controls() -> void:
 	var pixel := _RenderLook.resolve_id(String(TankConfig.render_look)) == "pixel"
-	var controls: Array = [_dither, _bank_lock_check, _palette_lock, _integer_upscale_check, _pixel_purity_check, _crt]
+	var controls: Array = [_dither, _bank_lock_check, _palette_lock, _integer_upscale_check, _pixel_purity_check, _crt, _crt_mode_option]
 	for node in controls:
 		var item := node as Control
 		if item == null:
@@ -461,6 +480,10 @@ func _rebuild_look_params() -> void:
 		_add_pixel_knob("Outline thickness", "outline_px", 1.0, 2.0, 1.0)
 		_add_pixel_knob("Sticker shadow", "outline_drop", 0.0, 1.0, 0.05)
 		_add_pixel_knob("Outline debug", "outline_debug", 0.0, 1.0, 1.0)
+		_add_pixel_knob("Night strength", "night_palette_scale", 0.0, 1.5, 0.05)
+		_add_pixel_knob("Letterbox vignette", "vignette_letterbox", 0.0, 1.0, 1.0)
+		_add_pixel_knob("Grain size", "film_grain_size", 1.0, 2.0, 1.0)
+		_add_pixel_knob("Shadow dither", "dither_shadows_only", 0.0, 1.0, 1.0)
 	for spec_v in _RenderLook.params_of(id):
 		if not spec_v is Dictionary:
 			continue
@@ -718,6 +741,15 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 	_crt.value_changed.connect(func(v):
 		TankConfig.crt_strength = v
 		_crt_label.text = "%.2f" % v)
+	_crt_mode_option = OptionButton.new()
+	_crt_mode_option.add_item("Scanlines", 0)
+	_crt_mode_option.add_item("Aperture grille", 1)
+	_crt_mode_option.add_item("Shadow mask", 2)
+	_crt_mode_option.item_selected.connect(_on_crt_mode_selected)
+	polish_body.add_child(_crt_mode_option)
+	_crt_mode_desc = PanelTheme.make_description()
+	_crt_mode_desc.text = _crt_mode_blurb(0)
+	polish_body.add_child(_crt_mode_desc)
 	_integer_upscale_check = CheckBox.new()
 	_integer_upscale_check.text = tr("Integer upscale (eliminate sub-pixel shimmer)")
 	_integer_upscale_check.toggled.connect(func(v):
@@ -1148,6 +1180,13 @@ func _pull_from_config() -> void:
 		_crt.set_block_signals(false)
 		if _crt_label != null:
 			_crt_label.text = "%.2f" % TankConfig.crt_strength
+	if _crt_mode_option != null:
+		var mode := clampi(int(round(TankConfig.crt_mode)), 0, 2)
+		_crt_mode_option.set_block_signals(true)
+		_crt_mode_option.select(mode)
+		_crt_mode_option.set_block_signals(false)
+		if _crt_mode_desc != null:
+			_crt_mode_desc.text = _crt_mode_blurb(mode)
 	if _integer_upscale_check != null:
 		_integer_upscale_check.set_block_signals(true)
 		_integer_upscale_check.button_pressed = TankConfig.integer_upscale

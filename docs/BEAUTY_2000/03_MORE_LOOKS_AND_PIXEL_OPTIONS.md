@@ -211,7 +211,7 @@ The pixel look keeps its contract. These items give the player more ways to shap
 
 ### 6.6 Display emulation
 
-- [ ] **0551 [P2 S] Name the CRT modes.** `crt_mode` 0/1/2 get labels in the panel and a description each.
+- [x] **0551 [P2 S] Name the CRT modes.** `crt_mode` 0/1/2 get labels in the panel and a description each.
 - [ ] **0552 [P2 M] Aperture grille.** `crt_mode = 3`: vertical RGB stripes at window resolution in a `Display` finish shader for the pixel look, with brightness compensation.
 - [ ] **0553 [P2 S] Slot mask.** `crt_mode = 4`: staggered slot mask.
 - [ ] **0554 [P2 S] Curvature.** `crt_curve` 0–1 barrel-distorts the image in the finish shader with rounded corners.
@@ -220,7 +220,7 @@ The pixel look keeps its contract. These items give the player more ways to shap
 - [ ] **0557 [P3 S] LCD grid.** `display_mode = lcd`: a dark grid between pixels and slight sub-pixel colour separation.
 - [ ] **0558 [P3 S] Handheld ghosting.** With the `handheld` duotone ramp, blend 30% of the previous frame for slow-LCD trails (off under reduced motion).
 - [ ] **0559 [P3 S] E-ink.** `display_mode = eink`: 1-bit or 4-grey, paper texture, no motion blur, a brief full-frame flash on big changes disabled by default.
-- [ ] **0560 [P3 S] Scanline strength by scale.** Scanlines auto-disable below 3× scale where they alias.
+- [x] **0560 [P3 S] Scanline strength by scale.** Scanlines auto-disable below 3× scale where they alias.
 
 ### 6.7 Pixel lighting
 
@@ -228,12 +228,12 @@ The pixel look keeps its contract. These items give the player more ways to shap
 - [ ] **0562 [P2 S] Pixel caustics.** Option to threshold caustics to on/off before quantize so they form crisp 1-px lines.
 - [ ] **0563 [P2 S] Sparkle pixels.** Single-pixel glints on wet surfaces, modelled on `AquariumVisuals._maybe_glass_sparkle`, limited to 1 px and 2 frames.
 - [ ] **0564 [P2 S] God-ray posterize.** `beam_posterize` exists on `god_ray.gdshader`; expose it as "Ray bands".
-- [ ] **0565 [P2 S] Night palette strength.** A slider scaling `palette_night_blend` so nights can be bluer or closer to day.
+- [x] **0565 [P2 S] Night palette strength.** A slider scaling `palette_night_blend` so nights can be bluer or closer to day.
 - [ ] **0566 [P3 S] Selective glow amount.** `selective_glow_strength` exists; confirm it has a slider and add one if not.
 - [ ] **0567 [P3 S] Bloom threshold.** Same for `pp_bloom_threshold` and `pp_bloom_strength`.
-- [ ] **0568 [P3 S] Vignette shape.** `pp_vignette_falloff` slider and a "letterbox vignette" option (top and bottom only).
-- [ ] **0569 [P3 S] Film grain size.** `film_grain_strength` gains a size control (1 or 2 px).
-- [ ] **0570 [P3 S] Dither in shadows only.** Option that fades dither out above mid luma.
+- [x] **0568 [P3 S] Vignette shape.** `pp_vignette_falloff` slider and a "letterbox vignette" option (top and bottom only).
+- [x] **0569 [P3 S] Film grain size.** `film_grain_strength` gains a size control (1 or 2 px).
+- [x] **0570 [P3 S] Dither in shadows only.** Option that fades dither out above mid luma.
 
 ### 6.8 Motion in the pixel look
 

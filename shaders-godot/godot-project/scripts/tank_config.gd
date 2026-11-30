@@ -128,6 +128,10 @@ var hardscape_outline_strength: float = 0.0
 var outline_px: float = 1.0
 var outline_drop: float = 0.0
 var outline_debug: float = 0.0
+var night_palette_scale: float = 1.0
+var vignette_letterbox: float = 0.0
+var film_grain_size: float = 1.0
+var dither_shadows_only: float = 0.0
 # SENTIENCE_THE_SPARK — mind→render bridge + follow-mode inner life panel.
 var spark_expression_enabled: bool = true
 var inner_life_panel: bool = OS.is_debug_build()
@@ -3522,6 +3526,10 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "outline_px", outline_px)
 	cfg.set_value("render", "outline_drop", outline_drop)
 	cfg.set_value("render", "outline_debug", outline_debug)
+	cfg.set_value("render", "night_palette_scale", night_palette_scale)
+	cfg.set_value("render", "vignette_letterbox", vignette_letterbox)
+	cfg.set_value("render", "film_grain_size", film_grain_size)
+	cfg.set_value("render", "dither_shadows_only", dither_shadows_only)
 	_write_look_params(cfg)
 	cfg.set_value("render", "pixel_snap_camera", pixel_snap_camera)
 	cfg.set_value("render", "follow_depth_of_field", follow_depth_of_field)
@@ -3904,6 +3912,10 @@ func load_from_disk() -> void:
 	outline_px = float(cfg.get_value("render", "outline_px", outline_px))
 	outline_drop = float(cfg.get_value("render", "outline_drop", outline_drop))
 	outline_debug = float(cfg.get_value("render", "outline_debug", outline_debug))
+	night_palette_scale = float(cfg.get_value("render", "night_palette_scale", night_palette_scale))
+	vignette_letterbox = float(cfg.get_value("render", "vignette_letterbox", vignette_letterbox))
+	film_grain_size = float(cfg.get_value("render", "film_grain_size", film_grain_size))
+	dither_shadows_only = float(cfg.get_value("render", "dither_shadows_only", dither_shadows_only))
 	_read_look_params(cfg)
 	pixel_snap_camera = cfg.get_value("render", "pixel_snap_camera", pixel_snap_camera)
 	follow_depth_of_field = cfg.get_value("render", "follow_depth_of_field", follow_depth_of_field)
@@ -4291,6 +4303,10 @@ func reset_to_defaults() -> void:
 	outline_px = 1.0
 	outline_drop = 0.0
 	outline_debug = 0.0
+	night_palette_scale = 1.0
+	vignette_letterbox = 0.0
+	film_grain_size = 1.0
+	dither_shadows_only = 0.0
 	pixel_snap_camera = false
 	follow_depth_of_field = false
 	follow_dof_blur_strength = 0.06
