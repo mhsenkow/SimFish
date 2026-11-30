@@ -740,6 +740,20 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 		_commit_render_to_main())
 	palette_body.add_child(_palette_check)
 	_tag_search(_palette_check, "palette")
+	var size_option := OptionButton.new()
+	size_option.add_item("Full palette", 0)
+	size_option.add_item("48 colours", 48)
+	size_option.add_item("32 colours", 32)
+	size_option.add_item("16 colours", 16)
+	size_option.add_item("8 colours", 8)
+	for i in size_option.item_count:
+		if size_option.get_item_id(i) == TankConfig.palette_limit:
+			size_option.select(i)
+	size_option.item_selected.connect(func(idx: int) -> void:
+		TankConfig.palette_limit = size_option.get_item_id(idx)
+		_commit_render_to_main())
+	palette_body.add_child(size_option)
+	_tag_search(size_option, "palette")
 	_dither_label = Label.new()
 	_dither = PanelTheme.add_slider_row(palette_body, "Dither strength", 0.0, 1.0, 0.05, _dither_label)
 	_tag_search(palette_body.get_child(palette_body.get_child_count() - 1), "dither")

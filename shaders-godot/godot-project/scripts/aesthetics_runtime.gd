@@ -401,6 +401,36 @@ static func list_user_palettes() -> PackedStringArray:
 	return names
 
 
+static func reduce_ramps(hexes: Array, target: int) -> Array:
+	if target <= 0 or target >= hexes.size():
+		return hexes
+	var ramp_n := ceili(float(hexes.size()) / 8.0)
+	if ramp_n < 1:
+		return hexes
+	var base := int(float(target) / float(ramp_n))
+	var extra := target - base * ramp_n
+	var out: Array = []
+	for r in ramp_n:
+		var start := r * 8
+		if start >= hexes.size():
+			break
+		var end := mini(start + 8, hexes.size())
+		var keep := base + (1 if r < extra else 0)
+		var span := end - start
+		if keep >= span:
+			for j in range(start, end):
+				out.append(hexes[j])
+			continue
+		if keep < 1:
+			continue
+		for k in keep:
+			var idx := start
+			if keep > 1:
+				idx = start + int(round(float(k) * float(span - 1) / float(keep - 1)))
+			out.append(hexes[idx])
+	return out
+
+
 static func _color_channel(c: Color, axis: int) -> float:
 	if axis == 0:
 		return c.r
