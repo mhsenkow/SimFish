@@ -76,14 +76,14 @@ Each look is one registry entry, one pass shader, an optional finish shader, a r
 ### 5.6 `storybook` — flat cel colour and clean line
 
 - [x] **0451 [P1 M] Create `shaders/look_storybook.gdshader`.** Bilateral smooth, two-tone cel shading per region (lit and shadow), and a uniform 1.5-px dark-brown line from `sobel_luma`.
-- [ ] **0452 [P1 S] Coloured shadows.** Shadow tone is the lit tone shifted 20° toward blue-violet and 25% darker.
-- [ ] **0453 [P2 S] Line colour by region.** Lines on fauna take a darker version of the fill; lines on hardscape are brown; water has no line.
-- [ ] **0454 [P2 S] Water as gradient plus shapes.** A smooth vertical gradient with a few large pale blobs moving with the flow.
-- [ ] **0455 [P2 S] Sparkle shapes.** Reserved highlights become four-point star shapes at the brightest local maxima.
-- [ ] **0456 [P2 S] Soft glow.** A wide low-strength glow around lit areas for a film-still feel.
-- [ ] **0457 [P2 S] Film stock pairing.** The `ghibli` film stock pairs with this look in `RenderLook.BUNDLES`.
-- [ ] **0458 [P3 S] Background paint.** The room region takes the gouache treatment (0411) while the tank stays cel-shaded.
-- [ ] **0459 [P3 S] Line boil.** Optional ±0.5-px line wobble at 8 fps.
+- [x] **0452 [P1 S] Coloured shadows.** Shadow tone is the lit tone shifted 20° toward blue-violet and 25% darker.
+- [x] **0453 [P2 S] Line colour by region.** Lines on fauna take a darker version of the fill; lines on hardscape are brown; water has no line.
+- [x] **0454 [P2 S] Water as gradient plus shapes.** A smooth vertical gradient with a few large pale blobs moving with the flow.
+- [x] **0455 [P2 S] Sparkle shapes.** Reserved highlights become four-point star shapes at the brightest local maxima.
+- [x] **0456 [P2 S] Soft glow.** A wide low-strength glow around lit areas for a film-still feel.
+- [x] **0457 [P2 S] Film stock pairing.** The `ghibli` film stock pairs with this look in `RenderLook.BUNDLES`.
+- [x] **0458 [P3 S] Background paint.** The room region takes the gouache treatment (0411) while the tank stays cel-shaded.
+- [x] **0459 [P3 S] Line boil.** Optional ±0.5-px line wobble at 8 fps.
 - [ ] **0460 [P3 S] Style rule and baseline.**
 
 ### 5.7 `cyanotype` — blueprint of a tank

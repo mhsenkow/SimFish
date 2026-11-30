@@ -414,6 +414,7 @@ func _on_look_preset(look_id: String, preset_id: String) -> void:
 
 func _on_look_selected(id: String) -> void:
 	_RenderLook.apply(TankConfig, id)
+	_RenderLook.apply_paired_stock(TankConfig, id)
 	_rebuild_look_params()
 	_sync_pixel_only_controls()
 

@@ -31,6 +31,10 @@ const COMMON_UNIFORMS: PackedStringArray = [
 	"look_time",
 ]
 
+const BUNDLES: Dictionary = {
+	"storybook": {"film_stock": "ghibli", "label": "Storybook"},
+}
+
 const WOODBLOCK_INKS: Array[Color] = [
 	Color(0.08, 0.10, 0.28),
 	Color(0.05, 0.16, 0.38),
@@ -264,6 +268,7 @@ const LOOKS: Dictionary = {
 		"cost": "light",
 		"params": [
 			{"key": "strength", "label": "Strength", "min": 0.0, "max": 1.0, "default": 0.85, "step": 0.05},
+			{"key": "line_boil", "label": "Line boil", "min": 0.0, "max": 1.0, "default": 0.0, "step": 1.0},
 		],
 	},
 	"cyanotype": {
@@ -467,6 +472,17 @@ static func apply_preset(cfg: Node, look_id: String, preset_id: String) -> void:
 		cfg.save_to_disk()
 	if cfg.has_method("notify_look_changed"):
 		cfg.call("notify_look_changed", resolved)
+
+
+static func apply_paired_stock(cfg: Node, id: String) -> void:
+	if cfg == null or not cfg.has_method("apply_film_stock"):
+		return
+	var paired: Variant = BUNDLES.get(resolve_id(id), {})
+	if not paired is Dictionary:
+		return
+	var stock: String = String((paired as Dictionary).get("film_stock", ""))
+	if stock != "":
+		cfg.call("apply_film_stock", stock)
 
 
 static func apply(cfg: Node, id: String) -> void:
