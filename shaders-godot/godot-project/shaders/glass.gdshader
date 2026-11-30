@@ -5,6 +5,8 @@ render_mode blend_mix, cull_disabled, unshaded;
 #include "res://shaders/look_globals.gdshaderinc"
 #include "res://shaders/fauna_reflection.gdshaderinc"
 
+global uniform float iaq_room_light;
+
 uniform vec4 glass_color : source_color = vec4(0.7, 0.85, 0.9, 0.045);
 uniform float rim_brightness : hint_range(0.0, 1.0) = 0.35;
 // Share of the glass's alpha kept where a pane is seen FACE-ON (REAL_TANK
@@ -136,6 +138,9 @@ void fragment() {
 	float frontish = pow(max(dot(n, view_dir), 0.0), 0.8);
 	float room_show = mix(1.0, room_lit * (1.0 - tank_lit * 0.92), frontish);
 	col = mix(col, vec3(0.55, 0.48, 0.42), room_ref * reflection_strength * room_show);
+	// The room lamp fills the pane that faces the camera.
+	float side_fill = frontish * clamp(iaq_room_light, 0.0, 1.5);
+	col += vec3(1.0, 0.78, 0.52) * side_fill * 0.06;
 	if (window_reflect > 0.01 && frontish > 0.4) {
 		float rx = smoothstep(-1.4, -0.35, world_pos.x) * (1.0 - smoothstep(0.55, 1.5, world_pos.x));
 		float y_n = world_pos.y / max(water_surface_y, 0.1);

@@ -249,7 +249,7 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 - [ ] **0981 [P1 S] Tank glow on the wall.** `_sync_tank_glow_globals` (`iaq_tank_glow`) casts a soft coloured glow on the wall behind and the surface below.
 - [x] **0982 [P2 S] Glow colour follows water.** The glow takes the water preset's colour.
 - [x] **0983 [P2 S] Ripple light on the ceiling.** A faint moving caustic above an open-top tank at night.
-- [ ] **0984 [P2 S] Room lamp reaches the tank.** `iaq_room_light` adds a warm side fill on the near pane.
+- [x] **0984 [P2 S] Room lamp reaches the tank.** `iaq_room_light` adds a warm side fill on the near pane.
 - [ ] **0985 [P2 S] Window light reaches the tank.** Morning sun from the window adds a directional warm tint from that side.
 - [ ] **0986 [P3 S] Room haze.** `room_haze_strength` gives the room slight depth haze.
 - [x] **0987 [P3 S] Night contrast.** At night with the room dark, the tank is the only light.
