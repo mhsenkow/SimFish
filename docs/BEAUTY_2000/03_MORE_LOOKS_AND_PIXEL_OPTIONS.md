@@ -161,14 +161,14 @@ The pixel look keeps its contract. These items give the player more ways to shap
 
 - [x] **0511 [P1 M] Pattern selector.** Add `uniform int dither_pattern` to `palette_quantize.gdshader`: 0 current Bayer/IGN mix, 1 Bayer 2×2, 2 Bayer 8×8, 3 clustered dot, 4 horizontal line, 5 diagonal hatch, 6 checker. `TankConfig.dither_pattern` and a dropdown.
 - [x] **0512 [P2 S] Halftone dots.** Pattern 7: round dots on a 45° grid sized by the dither fraction, for a comic-print feel.
-- [ ] **0513 [P2 S] Pattern per region.** `dither_pattern_water`, `_substrate`, `_room` override the global pattern in their regions (water: lines; substrate: clustered; room: Bayer).
-- [ ] **0514 [P2 S] Dither follows the flow.** Optional: in the water region, offset the line pattern's phase by `flow_screen_tex` so dither bands lean with the current. Needs 0205; default off.
+- [x] **0513 [P2 S] Pattern per region.** `dither_pattern_water`, `_substrate`, `_room` override the global pattern in their regions (water: lines; substrate: clustered; room: Bayer).
+- [x] **0514 [P2 S] Dither follows the flow.** Optional: in the water region, offset the line pattern's phase by `flow_screen_tex` so dither bands lean with the current. Needs 0205; default off.
 - [x] **0515 [P2 S] Dither only in gradients.** `dither_gradient_only`: suppress dither where the two nearest palette colours are closer than a threshold to the source, so flats stay flat.
 - [ ] **0516 [P2 S] Ordered dither stability.** Confirm `dither_world_lock` keeps patterns fixed on the substrate while the camera pans; fix swimming if seen.
-- [ ] **0517 [P3 S] Pattern rotation.** `dither_angle` for line and hatch patterns.
+- [x] **0517 [P3 S] Pattern rotation.** `dither_angle` for line and hatch patterns.
 - [x] **0518 [P3 S] Stipple.** Pattern 8: blue-noise threshold with a larger cell, for a pointillist pixel look.
 - [x] **0519 [P3 S] No dither on fauna toggle.** `dither_fauna` 0–1 scales dither inside the fauna region; default keeps current behaviour.
-- [ ] **0520 [P3 S] Pattern preview chips.** Each dropdown entry shows a 16×16 sample of the pattern.
+- [x] **0520 [P3 S] Pattern preview chips.** Each dropdown entry shows a 16×16 sample of the pattern.
 
 ### 6.3 Palettes
 

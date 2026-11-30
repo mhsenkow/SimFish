@@ -2507,6 +2507,13 @@ func _apply_render_config() -> void:
 		_set_post_uniform(sm, &"vignette_letterbox", float(cfg.get("vignette_letterbox")))
 		sm.set_shader_parameter("dither_substrate_coarse", float(cfg.get("dither_substrate_coarse")))
 		_set_post_uniform(sm, &"dither_pattern", int(cfg.get("dither_pattern")))
+		_set_post_uniform(sm, &"dither_pattern_water", int(cfg.get("dither_pattern_water")))
+		_set_post_uniform(sm, &"dither_pattern_substrate", int(cfg.get("dither_pattern_substrate")))
+		_set_post_uniform(sm, &"dither_pattern_room", int(cfg.get("dither_pattern_room")))
+		ShaderUniformLedger.write(sm, &"dither_angle", float(cfg.get("dither_angle")))
+		ShaderUniformLedger.write(sm, &"dither_flow", float(cfg.get("dither_flow")))
+		if _flow_view != null and is_instance_valid(_flow_view):
+			_set_post_uniform(sm, &"flow_tex", _flow_view.get_texture())
 		_set_post_uniform(sm, &"dither_fauna", float(cfg.get("dither_fauna")))
 		_set_post_uniform(sm, &"dither_gradient_only", float(cfg.get("dither_gradient_only")))
 		ShaderUniformLedger.write(sm, &"internal_resolution",

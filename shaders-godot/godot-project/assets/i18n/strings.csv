@@ -377,6 +377,12 @@ This tank has been kept for a hundred days.,This tank has been kept for a hundre
 "Silence the desk, the window, the clock, and the lamp. The tank's own sounds stay.","Silence the desk, the window, the clock, and the lamp. The tank's own sounds stay."
 "Photo mode — Esc leaves · click sets focus · aperture is an f-stop · 2× saves large · Signature is the poster shot","Photo mode — Esc leaves · click sets focus · aperture is an f-stop · 2× saves large · Signature is the poster shot"
 Highlight softness,Highlight softness
+Dither follows the current,Dither follows the current
+Same as the picture,Same as the picture
+Water dither,Water dither
+Bed dither,Bed dither
+Room dither,Room dither
+Dither angle,Dither angle
 Pick a look,Pick a look
 Today,Today
 Pixel,Pixel

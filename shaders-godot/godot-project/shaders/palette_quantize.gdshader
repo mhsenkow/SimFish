@@ -136,6 +136,12 @@ float ign(vec2 p) {
 uniform float blue_noise_amount : hint_range(0.0, 1.0) = 0.6;
 // 0 keeps the Bayer/IGN mix. 1..8 are the extra pixel patterns (BEAUTY_2000 #0511).
 uniform int dither_pattern = 0;
+uniform int dither_pattern_water = -1;
+uniform int dither_pattern_substrate = -1;
+uniform int dither_pattern_room = -1;
+uniform float dither_angle : hint_range(0.0, 180.0) = 0.0;
+uniform float dither_flow : hint_range(0.0, 1.0) = 0.0;
+uniform sampler2D flow_tex : filter_linear, repeat_disable;
 uniform float dither_fauna : hint_range(0.0, 1.0) = 1.0;
 uniform float dither_gradient_only : hint_range(0.0, 1.0) = 0.0;
 // 0=full palette search, 1=32-cap, 2=24-cap (#19–20).
@@ -526,33 +532,50 @@ void fragment() {
 	// smooth water/fog/substrate gradients) where Bayer's grid is most visible;
 	// keep Bayer on saturated fauna/plants so their silhouettes stay crisp.
 	float bn_region = low_sat_factor * blue_noise_amount;
+	int pat = dither_pattern;
+	float bed = (1.0 - smoothstep(0.2, 0.45, sat)) * (1.0 - water_like) * (1.0 - fauna_like);
+	if (water_like > 0.5 && dither_pattern_water >= 0) {
+		pat = dither_pattern_water;
+	}
+	if (bed > 0.55 && dither_pattern_substrate >= 0) {
+		pat = dither_pattern_substrate;
+	}
+	if (room_like > 0.5 && dither_pattern_room >= 0) {
+		pat = dither_pattern_room;
+	}
+	float ang = radians(dither_angle);
+	float cs = cos(ang);
+	float sn = sin(ang);
+	vec2 spun = vec2(px.x * cs - px.y * sn, px.x * sn + px.y * cs);
+	vec2 flow = texture(flow_tex, UV).rg;
+	spun += flow * dither_flow * 8.0 * water_like;
 	float dpat = mix(bayer_at(px), ign(px), bn_region);
-	if (dither_pattern == 1) {
+	if (pat == 1) {
 		vec2 q2 = mod(floor(px), vec2(2.0));
 		dpat = (q2.x + q2.y * 2.0) / 4.0 - 0.5;
 	}
-	if (dither_pattern == 2) {
+	if (pat == 2) {
 		dpat = bayer_at(px * 0.5);
 	}
-	if (dither_pattern == 3) {
+	if (pat == 3) {
 		vec2 cell = fract(px / 4.0) - vec2(0.5);
 		dpat = length(cell) - 0.35;
 	}
-	if (dither_pattern == 4) {
-		dpat = fract(px.y * 0.25) - 0.5;
+	if (pat == 4) {
+		dpat = fract(spun.y * 0.25) - 0.5;
 	}
-	if (dither_pattern == 5) {
-		dpat = fract((px.x + px.y) * 0.2) - 0.5;
+	if (pat == 5) {
+		dpat = fract((spun.x + spun.y) * 0.2) - 0.5;
 	}
-	if (dither_pattern == 6) {
+	if (pat == 6) {
 		dpat = mod(floor(px.x) + floor(px.y), 2.0) * 0.5 - 0.25;
 	}
-	if (dither_pattern == 7) {
+	if (pat == 7) {
 		vec2 rot = vec2(px.x + px.y, px.y - px.x) * 0.15;
 		vec2 cell7 = fract(rot) - vec2(0.5);
 		dpat = length(cell7) - 0.32;
 	}
-	if (dither_pattern == 8) {
+	if (pat == 8) {
 		dpat = ign(px * 0.35);
 	}
 	dpat = mix(dpat, dpat_coarse, coarse);

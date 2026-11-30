@@ -412,6 +412,41 @@ func _on_crt_mode_selected(idx: int) -> void:
 		main.call("_apply_render_config")
 
 
+func _add_region_pattern(parent: Node, label: String, key: String) -> void:
+	var box := PanelTheme.add_dropdown_row(parent, label)
+	box.add_item("Same as the picture")
+	for pattern_name in ["Bayer mix", "Bayer 2x2", "Bayer coarse", "Clustered", "Lines", "Hatch", "Checker", "Halftone", "Stipple"]:
+		box.add_item(pattern_name)
+	box.selected = int(TankConfig.get(key)) + 1
+	box.item_selected.connect(func(idx: int) -> void:
+		TankConfig.set(key, idx - 1)
+		_commit_render_to_main())
+
+
+func _paint_dither_chip(pattern: int) -> void:
+	var chip := find_child("DitherChip", true, false) as TextureRect
+	if chip == null:
+		return
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	for y in 16:
+		for x in 16:
+			var v: float = 0.5
+			if pattern == 1:
+				v = float((x % 2) + (y % 2) * 2) / 4.0
+			elif pattern == 3:
+				v = clampf(Vector2(float(x % 4) - 1.5, float(y % 4) - 1.5).length() / 2.0, 0.0, 1.0)
+			elif pattern == 4:
+				v = float(y % 4) / 4.0
+			elif pattern == 5:
+				v = float((x + y) % 5) / 5.0
+			elif pattern == 6:
+				v = 0.15 if (x + y) % 2 == 0 else 0.85
+			else:
+				v = float(((x >> 1) + (y >> 1)) % 4) / 4.0
+			img.set_pixel(x, y, Color(v, v, v))
+	chip.texture = ImageTexture.create_from_image(img)
+
+
 func _on_look_preset(look_id: String, preset_id: String) -> void:
 	_RenderLook.apply_preset(TankConfig, look_id, preset_id)
 	_rebuild_look_params()
@@ -676,7 +711,32 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 	dither_pattern.selected = int(TankConfig.dither_pattern)
 	dither_pattern.item_selected.connect(func(idx: int):
 		TankConfig.dither_pattern = idx
+		_paint_dither_chip(idx)
 		_commit_render_to_main())
+	var chip := TextureRect.new()
+	chip.name = "DitherChip"
+	chip.custom_minimum_size = Vector2(16, 16)
+	chip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	palette_body.add_child(chip)
+	_paint_dither_chip(int(TankConfig.dither_pattern))
+	_add_region_pattern(palette_body, "Water dither", "dither_pattern_water")
+	_add_region_pattern(palette_body, "Bed dither", "dither_pattern_substrate")
+	_add_region_pattern(palette_body, "Room dither", "dither_pattern_room")
+	var angle_label := Label.new()
+	var angle := PanelTheme.add_slider_row(palette_body, "Dither angle", 0.0, 180.0, 5.0, angle_label)
+	angle.value = TankConfig.dither_angle
+	angle_label.text = "%d°" % int(TankConfig.dither_angle)
+	angle.value_changed.connect(func(v: float) -> void:
+		TankConfig.dither_angle = v
+		angle_label.text = "%d°" % int(v)
+		_push_live_quantize_param("dither_angle", v))
+	var flow_check := CheckBox.new()
+	flow_check.text = tr("Dither follows the current")
+	flow_check.button_pressed = TankConfig.dither_flow > 0.5
+	flow_check.toggled.connect(func(on: bool) -> void:
+		TankConfig.dither_flow = 1.0 if on else 0.0
+		_commit_render_to_main())
+	palette_body.add_child(flow_check)
 	# VISUAL_DIRECTIONS #5 — the final nearest-palette snap. At 1.0 every pixel
 	# the game emits is a palette entry; below that the post chain's outline,
 	# grain and FXAA are allowed to drift off it, which is what a reproducible
