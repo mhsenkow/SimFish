@@ -3287,10 +3287,43 @@ func _clear_click_drag_state() -> void:
 func _play_feed_vfx(hit: Vector3) -> void:
 	if world == null:
 		return
+	if world.has_method("note_surface_feeding"):
+		world.note_surface_feeding()
 	if world.has_method("spawn_feeding_boil"):
 		world.spawn_feeding_boil(hit)
 	elif world.has_method("spawn_burst_ripple"):
 		world.spawn_burst_ripple(hit, 1.75)
+	var pinch := GPUParticles3D.new()
+	pinch.amount = 10
+	pinch.lifetime = 0.55
+	pinch.one_shot = true
+	pinch.explosiveness = 1.0
+	pinch.position = hit + Vector3(0, 0.35, 0)
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, -1, 0)
+	pm.spread = 22.0
+	pm.initial_velocity_min = 0.4
+	pm.initial_velocity_max = 0.9
+	pm.gravity = Vector3(0, -1.2, 0)
+	pinch.process_material = pm
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.02
+	mesh.height = 0.04
+	mesh.radial_segments = 4
+	mesh.rings = 1
+	var tint := Color8(255, 220, 120)
+	match _feed_subtype:
+		1:
+			tint = Color8(255, 170, 80)
+		2:
+			tint = Color8(220, 70, 55)
+		3:
+			tint = Color8(140, 210, 80)
+	mesh.material = VoxelMat.make(tint)
+	pinch.draw_pass_1 = mesh
+	world.add_child(pinch)
+	pinch.emitting = true
+	get_tree().create_timer(0.7).timeout.connect(pinch.queue_free)
 
 
 func _set_feed_subtype(subtype: int) -> void:

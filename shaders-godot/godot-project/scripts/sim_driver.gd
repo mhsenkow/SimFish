@@ -4982,6 +4982,10 @@ func _tick(dt: float) -> void:
 					if heat_loss > 0.0:
 						trace_food_web(chain_id, FoodWebTraceScript.STAGE_DOCUMENTED_LOSS,
 							heat_loss, "metabolic_heat")
+				if w.kind == WasteParticle.KIND_FOOD:
+					var world_n: Node = get_parent()
+					if world_n != null and world_n.has_method("spawn_food_crumbs"):
+						world_n.spawn_food_crumbs(w.global_position)
 				waste.erase(w)
 				recycle_waste(w)
 				_mark_waste_grid_stale()

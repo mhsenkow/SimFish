@@ -1473,8 +1473,9 @@ func _tick_tank_fidelity(sdt: float) -> void:
 		_water_material_ref.set_shader_parameter("film_break", _film_break_t)
 		_water_material_ref.set_shader_parameter("film_break_xz", _film_break_xz)
 		_water_material_ref.set_shader_parameter("bed_attenuation", 0.42)
+		_food_film = maxf(0.0, _food_film - 0.015)
 		_water_material_ref.set_shader_parameter("protein_film",
-			clampf(0.25 - floater_coverage() * 0.2, 0.0, 0.4))
+			clampf(0.25 - floater_coverage() * 0.2 + _food_film, 0.0, 0.75))
 		_water_material_ref.set_shader_parameter("turbidity_cone", 0.55)
 		_water_material_ref.set_shader_parameter("underside_mirror", 0.32)
 		var preset_id: String = String(cfg.get("tank_preset")) if cfg != null else ""
@@ -9611,6 +9612,7 @@ func _push_floor_bounce_tint() -> void:
 
 
 var _water_fresh_t: float = 0.0
+var _food_film: float = 0.0
 var _film_break_t: float = 0.0
 var _film_break_xz: Vector2 = Vector2(999.0, 999.0)
 var _bubble_pop_t: float = 0.0
@@ -9656,6 +9658,32 @@ func _apply_water_clarity() -> void:
 	for key in ["turbidity_haze", "aerial_haze", "depth_fog"]:
 		var cur: float = float(_water_material_ref.get_shader_parameter(key))
 		_water_material_ref.set_shader_parameter(key, clampf(cur * haze_scale, 0.0, 1.0))
+
+
+func note_surface_feeding() -> void:
+	_food_film = minf(0.55, _food_film + 0.22)
+
+
+func spawn_food_crumbs(at: Vector3) -> void:
+	for i in 3:
+		var crumb := GPUParticles3D.new()
+		crumb.amount = 1
+		crumb.lifetime = 2.2
+		crumb.one_shot = true
+		crumb.position = at + Vector3(float(i - 1) * 0.06, 0.02, 0.0)
+		var pm := ParticleProcessMaterial.new()
+		pm.direction = Vector3(float(i - 1), -0.2, 0.2)
+		pm.initial_velocity_min = 0.05
+		pm.initial_velocity_max = 0.18
+		pm.gravity = Vector3(0, -0.15, 0)
+		crumb.process_material = pm
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.03, 0.02, 0.03)
+		mesh.material = VoxelMat.make(Color8(180, 150, 70))
+		crumb.draw_pass_1 = mesh
+		add_child(crumb)
+		crumb.emitting = true
+		get_tree().create_timer(2.4).timeout.connect(crumb.queue_free)
 
 
 func note_water_change() -> void:

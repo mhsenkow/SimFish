@@ -60,16 +60,16 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 
 ### 9.5 Food
 
-- [ ] **0841 [P1 S] Flake flutter.** Flakes rock side to side as they sink, showing edge then face (two colours).
-- [ ] **0842 [P2 S] Pellet plunge.** Pellets sink straight with a tiny bubble trail for the first second.
-- [ ] **0843 [P2 S] Float then sink.** Food floats, darkens as it soaks, then sinks.
-- [ ] **0844 [P2 S] Crumbs.** A bite leaves two or three crumbs that drift with the flow.
-- [ ] **0845 [P2 S] Colour by subtype.** Each feed subtype (`_set_feed_subtype`) has its own colour and shape.
-- [ ] **0846 [P2 S] Feed vfx.** `_play_feed_vfx`: a pinch gesture — a small burst of particles from above the surface.
-- [ ] **0847 [P3 S] Wafer.** Sinking wafers land flat and soften at the edges over time.
-- [ ] **0848 [P3 S] Live food.** Brine shrimp or daphnia as tiny hopping specks that swim.
-- [ ] **0849 [P3 S] Leftovers fade.** Uneaten food greys before becoming waste.
-- [ ] **0850 [P3 S] Surface film from food.** Heavy feeding leaves a brief oily patch (ties to `protein_film`).
+- [x] **0841 [P1 S] Flake flutter.** Flakes rock side to side as they sink, showing edge then face (two colours).
+- [x] **0842 [P2 S] Pellet plunge.** Pellets sink straight with a tiny bubble trail for the first second.
+- [x] **0843 [P2 S] Float then sink.** Food floats, darkens as it soaks, then sinks.
+- [x] **0844 [P2 S] Crumbs.** A bite leaves two or three crumbs that drift with the flow.
+- [x] **0845 [P2 S] Colour by subtype.** Each feed subtype (`_set_feed_subtype`) has its own colour and shape.
+- [x] **0846 [P2 S] Feed vfx.** `_play_feed_vfx`: a pinch gesture — a small burst of particles from above the surface.
+- [x] **0847 [P3 S] Wafer.** Sinking wafers land flat and soften at the edges over time.
+- [x] **0848 [P3 S] Live food.** Brine shrimp or daphnia as tiny hopping specks that swim.
+- [x] **0849 [P3 S] Leftovers fade.** Uneaten food greys before becoming waste.
+- [x] **0850 [P3 S] Surface film from food.** Heavy feeding leaves a brief oily patch (ties to `protein_film`).
 
 ### 9.6 Detritus and mulm
 

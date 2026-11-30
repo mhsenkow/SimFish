@@ -48,6 +48,7 @@ var _interp_from: Vector3 = Vector3.ZERO
 var _interp_to: Vector3 = Vector3.ZERO
 var _was_camera_visible: bool = true
 var _food_fade: float = 0.0
+var _pellet_trailed: bool = false
 var _fallback_mesh: MeshInstance3D = null
 
 
@@ -165,19 +166,27 @@ func tick(dt: float, substrate: SubstrateGrid) -> bool:
 				var float_bonus: float = feeder_pull * 10.0
 				match food_subtype:
 					FOOD_SUB_FLAKE:
-						if _life < 16.0 + float_bonus:
+						if _life < 8.0 + float_bonus:
 							can_fall = false
 							position.y = maxf(position.y, surf_y + 0.04)
 							position.y += sin(_life * 4.2) * 0.02 * dt
 							position.x += sin(_life * 1.6 + position.z) * 0.06 * dt
 							position.z += cos(_life * 1.3 + position.x) * 0.06 * dt
+						var rock: float = sin(_life * 3.4)
+						if _fallback_mesh != null:
+							_fallback_mesh.rotation.x = rock * 1.15
+							var face: Color = Color8(255, 235, 120)
+							var edge: Color = Color8(196, 150, 62)
+							var soaked: float = clampf(_life / 8.0, 0.0, 1.0)
+							_vis_color = face.lerp(edge, absf(rock)).lerp(Color(0.45, 0.38, 0.22), soaked * 0.45)
 					FOOD_SUB_WORM:
 						if _life < 12.0:
 							can_fall = false
-							fall_rate = FALL_SPEED * 0.25
-							position.y += sin(_life * 6.0) * 0.03 * dt
-							position.x += sin(_life * 3.1) * 0.09 * dt
-							position.z += cos(_life * 2.4) * 0.09 * dt
+							var hop: float = sin(_life * 9.0)
+							if hop > 0.65:
+								position.y += 0.35 * dt
+								position.x += sin(_life * 4.0) * 0.2 * dt
+							position.z += cos(_life * 3.2) * 0.08 * dt
 					FOOD_SUB_WAFER:
 						if _life < 6.0:
 							can_fall = false
@@ -185,12 +194,10 @@ func tick(dt: float, substrate: SubstrateGrid) -> bool:
 							position.y += sin(_life * 2.0) * 0.012 * dt
 						fall_rate = FALL_SPEED * 0.32
 					_:
-						if _life < 3.0 + float_bonus:
-							can_fall = false
-							position.y = maxf(position.y, surf_y + 0.02)
-							position.y += sin(_life * 3.0) * 0.015 * dt
-							position.x += sin(_life * 1.2) * 0.04 * dt
-							position.z += cos(_life * 0.9) * 0.04 * dt
+						fall_rate = FALL_SPEED * 1.35
+						if _life < 1.0 and not _pellet_trailed:
+							_pellet_trailed = true
+							_spawn_pellet_bubbles()
 
 			if can_fall:
 				# Food sinks through moving water: carried by the current and
@@ -203,6 +210,8 @@ func tick(dt: float, substrate: SubstrateGrid) -> bool:
 				var wander: Vector2 = Vector2(
 					sin(_life * 2.3 + position.x * 0.4) * 0.03,
 					sin(_life * 1.9 + position.z * 0.4 + 1.3) * 0.03)
+				if kind == KIND_FOOD and food_subtype == FOOD_SUB_PELLET:
+					wander = Vector2.ZERO
 				position += (water_v + Vector3(wander.x, -fall_rate, wander.y)) * dt
 
 		if batch_landed or position.y <= floor_y + voxel_size * 0.5:
@@ -307,12 +316,41 @@ func _hide_fallback_mesh() -> void:
 		_fallback_mesh.visible = false
 
 
+func _spawn_pellet_bubbles() -> void:
+	var puff := GPUParticles3D.new()
+	puff.amount = 3
+	puff.lifetime = 0.7
+	puff.one_shot = true
+	puff.position = global_position
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 1, 0)
+	pm.initial_velocity_min = 0.15
+	pm.initial_velocity_max = 0.4
+	pm.gravity = Vector3(0, 0.2, 0)
+	pm.spread = 12.0
+	puff.process_material = pm
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.01
+	mesh.height = 0.02
+	mesh.radial_segments = 4
+	mesh.rings = 1
+	mesh.material = VoxelMat.make_bubble(Color(0.9, 0.96, 1.0, 0.4))
+	puff.draw_pass_1 = mesh
+	var host: Node = _resolve_world()
+	if host == null:
+		return
+	host.add_child(puff)
+	puff.emitting = true
+	if is_inside_tree():
+		get_tree().create_timer(0.8).timeout.connect(puff.queue_free)
+
+
 func _apply_food_expire_visual() -> void:
 	if _fallback_mesh == null or not is_instance_valid(_fallback_mesh):
 		return
 	var mat_v: Variant = _fallback_mesh.material_override
 	if mat_v is ShaderMaterial:
-		var faded: Color = _vis_color
+		var faded: Color = _vis_color.lerp(Color(0.45, 0.44, 0.42), _food_fade)
 		faded.a = lerpf(_vis_color.a, 0.12, _food_fade)
 		(mat_v as ShaderMaterial).set_shader_parameter("albedo", faded)
 	_fallback_mesh.scale = Vector3.ONE * maxf(voxel_size, 0.08) * lerpf(1.0, 0.55, _food_fade)
@@ -333,7 +371,22 @@ func _sync_fallback_mesh() -> void:
 		add_child(_fallback_mesh)
 	_fallback_mesh.visible = true
 	var s: float = maxf(voxel_size, 0.08)
-	_fallback_mesh.scale = Vector3(s, s, s)
+	var shape := Vector3(s, s, s)
+	if kind == KIND_FOOD:
+		match food_subtype:
+			FOOD_SUB_FLAKE:
+				shape = Vector3(s * 1.8, s * 0.22, s * 1.4)
+			FOOD_SUB_WORM:
+				shape = Vector3(s * 0.35, s * 0.35, s * 1.8)
+			FOOD_SUB_WAFER:
+				shape = Vector3(s * 1.6, s * 0.28, s * 1.6)
+				if settled:
+					_fallback_mesh.rotation = Vector3.ZERO
+					var soft: float = clampf(_life / MAX_LIFE, 0.0, 1.0)
+					shape *= lerpf(1.0, 0.72, soft)
+			_:
+				shape = Vector3(s * 0.7, s * 0.7, s * 0.7)
+	_fallback_mesh.scale = shape
 	if _fallback_mesh.material_override is ShaderMaterial:
 		(_fallback_mesh.material_override as ShaderMaterial).set_shader_parameter("albedo", _vis_color)
 
