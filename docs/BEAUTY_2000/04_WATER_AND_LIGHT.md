@@ -130,7 +130,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0691 [P2 S] Water tab.** Group water preset, clarity, wave height and surface sparkle in one section of the light panel.
 - [x] **0692 [P2 S] Clarity slider.** One slider scales `turbidity_haze`, `aerial_haze` and `depth_fog` together as a cosmetic bias on top of the sim.
 - [x] **0693 [P2 S] Wave slider.** One slider for `wave_amplitude`; zero gives a mirror-flat surface.
-- [ ] **0694 [P2 S] Uniform ledger.** New water uniforms are registered with `ShaderUniformLedger`.
+- [x] **0694 [P2 S] Uniform ledger.** New water uniforms are registered with `ShaderUniformLedger`.
 - [ ] **0695 [P2 S] Potato path.** Each new water feature is gated by `shader_perf_tier` so tier 2 cost does not rise.
 - [ ] **0696 [P2 S] Probe after change.** Run `dev/water_lighting_probe.gd` after the section and record numbers in the commit.
 - [x] **0697 [P3 S] Reduced motion.** Wave trains and sparkle slow under reduced motion.

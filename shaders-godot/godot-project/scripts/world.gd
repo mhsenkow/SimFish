@@ -1649,19 +1649,20 @@ func _tick_tank_fidelity(sdt: float) -> void:
 	_push_water_column()
 	# Feed turbidity spike into water column cosmetics.
 	if _water_material_ref != null:
+		var water_mat := _water_material_ref
 		if fidelity.turbidity_spike > 0.01:
-			var cur_t: float = float(_water_material_ref.get_shader_parameter("turbidity_haze"))
-			_water_material_ref.set_shader_parameter("turbidity_haze",
+			var cur_t: float = float(water_mat.get_shader_parameter("turbidity_haze"))
+			ShaderUniformLedger.write(water_mat, &"turbidity_haze",
 				clampf(cur_t + fidelity.turbidity_spike * 0.45, 0.0, 0.95))
-		# REAL_TANK_FIDELITY water-medium uniforms.
-		_water_material_ref.set_shader_parameter("heater_world_pos", _heater_world_pos)
-		_water_material_ref.set_shader_parameter("heater_shimmer",
-			0.55 if _heater_glow != null else 0.0)
-		_water_material_ref.set_shader_parameter("thermal_seam",
-			0.42 if _heater_glow != null else 0.0)
-		_water_material_ref.set_shader_parameter("thermal_seam_y",
+		var heater_on := _heater_glow != null
+		var shimmer := 0.55 if heater_on else 0.0
+		var seam := 0.42 if heater_on else 0.0
+		ShaderUniformLedger.write(water_mat, &"heater_world_pos", _heater_world_pos)
+		ShaderUniformLedger.write(water_mat, &"heater_shimmer", shimmer)
+		ShaderUniformLedger.write(water_mat, &"thermal_seam", seam)
+		ShaderUniformLedger.write(water_mat, &"thermal_seam_y",
 			lerpf(SUBSTRATE_DEPTH, WATER_HEIGHT, 0.62))
-		_water_material_ref.set_shader_parameter("tannin_depth_ramp",
+		ShaderUniformLedger.write(water_mat, &"tannin_depth_ramp",
 			clampf(tannins * 1.2, 0.0, 1.0))
 		var botanical := Vector2(999.0, 999.0)
 		var botanical_amt := 0.0
@@ -1669,26 +1670,25 @@ func _tick_tank_fidelity(sdt: float) -> void:
 			var wood_pos: Vector3 = _driftwood_voxels[0].global_position
 			botanical = Vector2(wood_pos.x, wood_pos.z)
 			botanical_amt = clampf(tannins, 0.0, 1.0)
-		_water_material_ref.set_shader_parameter("botanical_xz", botanical)
-		_water_material_ref.set_shader_parameter("botanical_tint", botanical_amt)
+		ShaderUniformLedger.write(water_mat, &"botanical_xz", botanical)
+		ShaderUniformLedger.write(water_mat, &"botanical_tint", botanical_amt)
 		if _film_break_t > 0.0:
 			_film_break_t = maxf(0.0, _film_break_t - 0.35)
-		_water_material_ref.set_shader_parameter("film_break", _film_break_t)
-		_water_material_ref.set_shader_parameter("film_break_xz", _film_break_xz)
-		_water_material_ref.set_shader_parameter("bed_attenuation", 0.42)
+		ShaderUniformLedger.write(water_mat, &"film_break", _film_break_t)
+		ShaderUniformLedger.write(water_mat, &"film_break_xz", _film_break_xz)
+		ShaderUniformLedger.write(water_mat, &"bed_attenuation", 0.42)
 		_food_film = maxf(0.0, _food_film - 0.015)
-		_water_material_ref.set_shader_parameter("protein_film",
+		ShaderUniformLedger.write(water_mat, &"protein_film",
 			clampf(0.25 - floater_coverage() * 0.2 + _food_film, 0.0, 0.75))
-		_water_material_ref.set_shader_parameter("turbidity_cone", 0.55)
-		_water_material_ref.set_shader_parameter("underside_mirror", 0.32)
+		ShaderUniformLedger.write(water_mat, &"turbidity_cone", 0.55)
+		ShaderUniformLedger.write(water_mat, &"underside_mirror", 0.32)
 		var preset_id: String = String(cfg.get("tank_preset")) if cfg != null else ""
 		if preset_id == "valli_jungle" or preset_id == "hex_jungle":
-			_water_material_ref.set_shader_parameter("column_own_color", 0.35)
-			_water_material_ref.set_shader_parameter("column_tint_rgb", Color(0.45, 0.68, 0.38))
-		# Bubble column glow from stick aerator.
+			ShaderUniformLedger.write(water_mat, &"column_own_color", 0.35)
+			ShaderUniformLedger.write(water_mat, &"column_tint_rgb", Color(0.45, 0.68, 0.38))
 		if String(cfg.get("aeration_type") if cfg != null else "") in ["stick", "disk"]:
-			_water_material_ref.set_shader_parameter("bubble_column_glow", 0.55)
-			_water_material_ref.set_shader_parameter("bubble_column_pos",
+			ShaderUniformLedger.write(water_mat, &"bubble_column_glow", 0.55)
+			ShaderUniformLedger.write(water_mat, &"bubble_column_pos",
 				Vector3(-TANK_HALF_W * 0.55, SUBSTRATE_DEPTH + 0.3, -TANK_HALF_D * 0.4))
 			_bubble_pop_t += 0.1
 			if _bubble_pop_t >= 0.45:
@@ -1696,7 +1696,7 @@ func _tick_tank_fidelity(sdt: float) -> void:
 				spawn_burst_ripple(Vector3(
 					-TANK_HALF_W * 0.55, WATER_HEIGHT - 0.02, -TANK_HALF_D * 0.4), 0.55)
 		if _light_fixture_root != null:
-			_water_material_ref.set_shader_parameter("fixture_world_pos",
+			ShaderUniformLedger.write(water_mat, &"fixture_world_pos",
 				_light_fixture_root.global_position)
 	# Periodically refresh substrate strata as roots / MTS / mulm change.
 	if fmod(Time.get_ticks_msec() / 1000.0, 8.0) < sdt + 0.05:
