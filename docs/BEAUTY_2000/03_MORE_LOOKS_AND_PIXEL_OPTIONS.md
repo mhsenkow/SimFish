@@ -185,7 +185,7 @@ The pixel look keeps its contract. These items give the player more ways to shap
 
 ### 6.4 Grid and scaling
 
-- [ ] **0531 [P1 S] Resolution presets by name.** `FIDELITY_PRESETS` gains "Game Boy" 160×144, "Handheld" 240×160, "320×180", "480×270" beside the existing tiers.
+- [x] **0531 [P1 S] Resolution presets by name.** `FIDELITY_PRESETS` gains "Game Boy" 160×144, "Handheld" 240×160, "320×180", "480×270" beside the existing tiers.
 - [ ] **0532 [P2 S] Sharp-bilinear upscale.** Optional `upscale_mode = sharp`: a `Display` shader that is nearest inside pixels and linear only across pixel borders, removing shimmer at non-integer scales.
 - [ ] **0533 [P2 S] Pixel aspect.** `pixel_aspect` 1.0 or 1.2 (CRT-wide pixels), applied in `_apply_display_layout`.
 - [ ] **0534 [P2 S] Camera pixel snap.** `CameraController.pixel_snap_eye` exists; confirm it is active in the pixel look during slow auto-orbit and fix edge crawl if not.

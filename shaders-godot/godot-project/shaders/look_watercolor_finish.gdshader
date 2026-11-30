@@ -31,7 +31,21 @@ void fragment() {
 	col *= 1.0 + (tooth.x + tooth.y) * -0.03;
 	col *= 1.0 + paper_strength * (h - 0.5) * 2.0;
 	float luma = luma_of(col);
-	col *= 1.0 - granulation * (1.0 - h) * (1.0 - luma);
+	float maxc = max(max(col.r, col.g), col.b);
+	float minc = min(min(col.r, col.g), col.b);
+	float gscale = 1.0;
+	if (col.g > col.r && col.g > col.b) {
+		gscale = 0.8;
+	}
+	if (col.r > col.b && (maxc - minc) > 0.12 && luma > 0.35) {
+		gscale = 0.4;
+	}
+	if (col.b > col.r && (maxc - minc) > 0.12 && luma < 0.45) {
+		gscale = 1.4;
+	}
+	float earth = (1.0 - smoothstep(0.05, 0.35, maxc - minc)) * smoothstep(0.12, 0.5, luma);
+	gscale = mix(gscale, 1.6, earth);
+	col *= 1.0 - granulation * gscale * (1.0 - h) * (1.0 - luma);
 	col = min(col, paper_tint);
 	float margin = min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y));
 	float torn = smoothstep(0.0, 0.045, margin + (h - 0.5) * 0.02);

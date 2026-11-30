@@ -177,7 +177,7 @@ Rules, format and guards: [README.md](README.md).
 - [ ] **0127 [P2 S] Tape corners in photos.** In photo mode only, optional washi-tape corners drawn by the finish pass.
 - [ ] **0128 [P3 S] Paper buckle.** A 1.5% value wave at about 0.3 cycles per screen, strongest where pigment is heavy.
 - [ ] **0129 [P3 S] Sizing spots.** Rare resist spots where density drops to ×0.6. Seed from the tank slot id so each tank has its own sheet.
-- [ ] **0130 [P3 S] Paper for other looks.** Parameterize the finish include so ink (rice paper) and pastel (toothy grey) reuse it.
+- [x] **0130 [P3 S] Paper for other looks.** Parameterize the finish include so ink (rice paper) and pastel (toothy grey) reuse it.
 
 ### 2.4 Wet edges
 
@@ -185,25 +185,25 @@ Rules, format and guards: [README.md](README.md).
 - [x] **0132 [P1 S] One-sided rims.** Darken only the denser side of the boundary, so light shapes get no halo.
 - [x] **0133 [P2 S] Rim saturation.** At rims, raise chroma 15% toward the wash's own hue.
 - [x] **0134 [P2 S] Rim strength by region.** Fauna 1.0, plant 0.8, hardscape 0.7, water 0.25, room 0.2.
-- [ ] **0135 [P2 S] No rims on caustics.** Reuse the `caustic_false` test from the pixel outline (low saturation, small luma variance) to suppress rims on substrate light webs.
+- [x] **0135 [P2 S] No rims on caustics.** Reuse the `caustic_false` test from the pixel outline (low saturation, small luma variance) to suppress rims on substrate light webs.
 - [x] **0136 [P2 S] Broken edges.** Multiply the rim by `0.6 + 0.4 * value_noise(uv * 90.0)`.
-- [ ] **0137 [P2 S] Soft interior.** Where the gradient is low, add a 1-px blur so voxel face boundaries on one flank melt together.
+- [x] **0137 [P2 S] Soft interior.** Where the gradient is low, add a 1-px blur so voxel face boundaries on one flank melt together.
 - [ ] **0138 [P3 S] Wider rims on near subjects.** Reuse the pixel outline's two-band detector: where the near and far bands both fire, widen the rim to 2 px.
-- [ ] **0139 [P3 S] Pooling.** Add `0.2 * max(-grad.y, 0.0)` to rims on the lower side of shapes.
-- [ ] **0140 [P3 S] Edge debug.** `edge_debug` outputs the rim mask.
+- [x] **0139 [P3 S] Pooling.** Add `0.2 * max(-grad.y, 0.0)` to rims on the lower side of shapes.
+- [x] **0140 [P3 S] Edge debug.** `edge_debug` outputs the rim mask.
 
 ### 2.5 Granulation and pigment behaviour
 
 - [x] **0141 [P1 S] Granulation.** In the finish pass, pigment settles in paper valleys: `col *= 1.0 - granulation * (1.0 - height) * (1.0 - luma)`. Default 0.18.
-- [ ] **0142 [P2 S] Granulating and staining hues.** Scale granulation by hue: earths and deep blues ×1.4, greens ×0.8, reds and yellows ×0.4.
-- [ ] **0143 [P2 S] Substrate granulates most.** ×1.6 where the classifier says substrate, so sand and soil read as gritty pigment.
+- [x] **0142 [P2 S] Granulating and staining hues.** Scale granulation by hue: earths and deep blues ×1.4, greens ×0.8, reds and yellows ×0.4.
+- [x] **0143 [P2 S] Substrate granulates most.** ×1.6 where the classifier says substrate, so sand and soil read as gritty pigment.
 - [ ] **0144 [P2 S] Dry brush.** Where `height > dry_brush_threshold` and density is low, leave the paper bare. Apply to stone and wood highlights.
 - [ ] **0145 [P2 S] Flocculation in water.** Mottle the water wash ±5% with `fbm4` sampled at `uv + flow_screen.rg * look_time * 0.02`.
 - [ ] **0146 [P2 S] Pigment separation.** Split the water colour into a warm and a cool part offset 1.5 px along the screen-space flow.
 - [ ] **0147 [P3 S] Glaze count.** `glaze_layers` 1–3 re-applies the wash at lower strength with shifted thresholds.
 - [ ] **0148 [P3 S] Lifted highlights.** Where tinted luma exceeds 0.92, subtract density in a soft 2-px blot.
 - [ ] **0149 [P3 S] Spatter.** Sparse dark flecks seeded per tank in the lower third. Default 0; a photo-mode flourish.
-- [ ] **0150 [P3 S] Pigment load slider.** `pigment_load` 0.6–1.4 as the player's "how strong is the paint" control.
+- [x] **0150 [P3 S] Pigment load slider.** `pigment_load` 0.6–1.4 as the player's "how strong is the paint" control.
 
 ### 2.6 Colour
 

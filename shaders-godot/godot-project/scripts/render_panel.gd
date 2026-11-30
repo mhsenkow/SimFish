@@ -143,6 +143,10 @@ const FIDELITY_PRESETS: Array = [
 		"shader_tier": 0,
 		"tip": "1024×576, MSAA Off, soft FXAA/deband — Metal-stable look",
 	},
+	{"key": "game_boy", "label": "Game Boy", "w": 160, "h": 144, "msaa": 0, "shader_tier": 2, "tip": "160×144"},
+	{"key": "handheld", "label": "Handheld", "w": 240, "h": 160, "msaa": 0, "shader_tier": 2, "tip": "240×160"},
+	{"key": "qvga", "label": "320×180", "w": 320, "h": 180, "msaa": 0, "tip": "320×180"},
+	{"key": "wide_sd", "label": "480×270", "w": 480, "h": 270, "msaa": 0, "tip": "480×270"},
 ]
 const RESOLUTIONS: Array = [
 	{"label": "256×144", "w": 256, "h": 144},
@@ -481,8 +485,9 @@ func _build_quality_hero(parent: VBoxContainer) -> void:
 	hero_hint.text = tr("One tap sets render resolution + MSAA. Use Apply to rebuild the viewport. On Mac, MSAA stays Off (Metal stability).")
 	parent.add_child(hero_hint)
 
-	var fidelity_row := HBoxContainer.new()
-	fidelity_row.add_theme_constant_override("separation", 6)
+	var fidelity_row := HFlowContainer.new()
+	fidelity_row.add_theme_constant_override("h_separation", 6)
+	fidelity_row.add_theme_constant_override("v_separation", 6)
 	parent.add_child(fidelity_row)
 	_fidelity_buttons.clear()
 	for preset in FIDELITY_PRESETS:

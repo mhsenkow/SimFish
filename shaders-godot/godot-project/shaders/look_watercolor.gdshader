@@ -26,6 +26,7 @@ uniform sampler2D pigment_tex : filter_linear, repeat_disable;
 uniform float pigment_gain : hint_range(0.0, 2.0) = 0.0;
 uniform float ink_line : hint_range(0.0, 1.0) = 0.0;
 uniform float region_debug : hint_range(0.0, 1.0) = 0.0;
+uniform float edge_debug : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
 	vec3 src = texture(TEXTURE, UV).rgb;
@@ -119,7 +120,14 @@ void fragment() {
 	rim_w = mix(rim_w, 0.8, clamp(plant_like, 0.0, 1.0));
 	rim_w = mix(rim_w, 0.2, clamp(room_like, 0.0, 1.0));
 	float broken = 0.6 + 0.4 * value_noise(UV * 90.0);
-	density += vec3(wet_edge * edge * denser_side * rim_w * broken);
+	float vary = abs(centre_l - tc) + abs(centre_l - bc) + abs(centre_l - ml) + abs(centre_l - mr);
+	float caustic_false = (1.0 - smoothstep(0.04, 0.22, sat)) * (1.0 - smoothstep(0.02, 0.14, vary));
+	float gy = -tl - 2.0 * tc - tr + bl + 2.0 * bc + br;
+	float rim = wet_edge * edge * denser_side * rim_w * broken * (1.0 - caustic_false);
+	rim += 0.2 * max(-gy, 0.0) * wet_edge;
+	float soft = 1.0 - smoothstep(0.02, 0.12, edge);
+	density = mix(density, -log(max(blur_rgb, vec3(0.02))), soft * 0.35);
+	density += vec3(rim);
 
 	vec3 paper = paper_tint;
 	paper = mix(paper, paper * vec3(1.04, 1.0, 0.94), max(seasonal_warmth, 0.0));
@@ -132,6 +140,9 @@ void fragment() {
 	col = mix(col, col * vec3(0.35, 0.28, 0.22), clamp(edge * ink_line, 0.0, 1.0) * (1.0 - water_like));
 	if (region_debug > 0.5) {
 		col = vec3(water_like, plant_like, fauna_like);
+	}
+	if (edge_debug > 0.5) {
+		col = vec3(clamp(rim, 0.0, 1.0));
 	}
 	COLOR = vec4(max(col, vec3(0.0)), 1.0);
 }
