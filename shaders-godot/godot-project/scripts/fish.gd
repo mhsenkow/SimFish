@@ -2950,8 +2950,12 @@ func _build_body() -> void:
 	# Per-individual bilateral deviation — see _individual_asymmetry(). Read by
 	# the eye highlight, the pectorals and the caudal nick below.
 	var asym: Dictionary = _individual_asymmetry()
+	if _matte_coat():
+		metallic_scales = false
 	var mat_body := _make_mat(base_color)
 	var counter: bool = int(pattern_type) != 13
+	if _matte_coat():
+		counter = false
 	var dorsal_col: Color = base_color.darkened(0.10) if counter else base_color
 	var belly_col: Color = base_color.lightened(0.10) if counter else base_color
 	if metallic_scales:
@@ -2963,6 +2967,10 @@ func _build_body() -> void:
 	var mat_flank := _make_mat(base_color.lightened(0.06))
 	var mat_peduncle := _make_mat(base_color.darkened(0.14))
 	var mat_gill := _make_mat(base_color.darkened(0.2))
+	var species_name: String = species.to_lower()
+	if species_name.contains("tetra") or species_name.contains("rasbora"):
+		for coat in [mat_body, mat_top, mat_belly, mat_flank]:
+			coat.set_shader_parameter("irid_strength", 0.62)
 	var mat_accent := _make_mat(accent_color)
 	var mat_eye := VoxelMat.make(Color8(11, 26, 34))
 	# Fins carry more pigment than glass would. At tank distance a fish is 3-5
@@ -3929,6 +3937,14 @@ func _apply_lod_ranges() -> void:
 				mi.visibility_range_end_margin = 0.0 if mi_end <= 0.0 else 3.0
 			if c.get_child_count() > 0:
 				stack.push_back(c)
+
+
+func _matte_coat() -> bool:
+	if swim_pattern == "shuffle":
+		return true
+	var species_name: String = species.to_lower()
+	return species_name.contains("cory") or species_name.contains("loach") \
+		or species_name.contains("pleco") or species_name.contains("catfish")
 
 
 func _make_mat(color: Color) -> ShaderMaterial:
@@ -10201,13 +10217,16 @@ func _paint_scale_rows(body: Node3D, v: float, seg_count: int, _mat_scale) -> vo
 		return
 	var interval: int = clampi(int(round(3.0 - pattern_density * 2.0)), 1, 3)
 	var scale_col: Color = marking_color if _marking_color_set else accent_color
-	var row_mat := _make_mat(scale_col.darkened(0.06))
-	for i in seg_count:
-		if i % interval != 0:
-			continue
-		for xs in [-1.0, 1.0]:
-			_add_voxel_to(body, Vector3(xs * v * 0.52, v * 0.06, i * v),
-				Vector3(v * 0.07, v * 0.10, v * 0.72), row_mat)
+	for row in 2:
+		var nudge: float = v * 0.5 if row == 1 else 0.0
+		var row_col: Color = scale_col.lightened(0.03) if row == 1 else scale_col.darkened(0.03)
+		var row_mat := _make_mat(row_col)
+		for i in seg_count:
+			if (i + row) % interval != 0:
+				continue
+			for xs in [-1.0, 1.0]:
+				_add_voxel_to(body, Vector3(xs * v * 0.52, v * (0.02 + float(row) * 0.1), i * v + nudge),
+					Vector3(v * 0.06, v * 0.08, v * 0.4), row_mat)
 
 
 # Stable 31-bit hash of this fish's identity. Used by the scatter patterns so

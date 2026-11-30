@@ -30,14 +30,14 @@ Judge at tank scale too (15–30 px long), not only in the portrait.
 
 ### 11.2 Scales and sheen
 
-- [ ] **1011 [P1 S] Scale rows.** `_paint_scale_rows`: every other row offset by half a voxel in value pattern so scales suggest a net, at ±3% value.
-- [ ] **1012 [P1 S] Metallic catch moves.** `metallic_strength` highlight slides along the flank with camera yaw and body bank, so a turning fish flashes.
-- [ ] **1013 [P2 S] Iridescent band.** `irid_strength` (INSTANCE_CUSTOM .a) forms one clear band along the lateral line for tetras and rasboras.
-- [ ] **1014 [P2 S] Iridescence hue by angle.** The band shifts between two species colours with view angle (e.g. neon blue to green).
-- [ ] **1015 [P2 S] Silver fish reflect the tank.** `metallic_scales` fish tint toward `iaq_water_body` on the flank and toward the light colour on the back.
-- [ ] **1016 [P2 S] Matte species.** Catfish and loaches have `metallic_strength` 0 and a soft velvet look (lower contrast).
-- [ ] **1017 [P3 S] Wet sheen on top.** A faint specular line along the dorsal ridge under top light.
-- [ ] **1018 [P3 S] Sheen at night.** Under moonlight, metallic fish show a cool edge only.
+- [x] **1011 [P1 S] Scale rows.** `_paint_scale_rows`: every other row offset by half a voxel in value pattern so scales suggest a net, at ±3% value.
+- [x] **1012 [P1 S] Metallic catch moves.** `metallic_strength` highlight slides along the flank with camera yaw and body bank, so a turning fish flashes.
+- [x] **1013 [P2 S] Iridescent band.** `irid_strength` (INSTANCE_CUSTOM .a) forms one clear band along the lateral line for tetras and rasboras.
+- [x] **1014 [P2 S] Iridescence hue by angle.** The band shifts between two species colours with view angle (e.g. neon blue to green).
+- [x] **1015 [P2 S] Silver fish reflect the tank.** `metallic_scales` fish tint toward `iaq_water_body` on the flank and toward the light colour on the back.
+- [x] **1016 [P2 S] Matte species.** Catfish and loaches have `metallic_strength` 0 and a soft velvet look (lower contrast).
+- [x] **1017 [P3 S] Wet sheen on top.** A faint specular line along the dorsal ridge under top light.
+- [x] **1018 [P3 S] Sheen at night.** Under moonlight, metallic fish show a cool edge only.
 - [ ] **1019 [P3 S] Scale loss when sick.** Low health dulls `metallic_strength` and `irid_strength` to 30%.
 - [ ] **1020 [P3 S] Probe.** `dev/fish_flash_probe.tscn` after changes to sheen.
 

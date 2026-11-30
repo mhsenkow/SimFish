@@ -179,24 +179,37 @@ void fragment() {
 		col *= 1.0 - fin_translucency * 0.10;
 	}
 	// Iridescent / structural colour — palette-quantized hue steps (#32).
-	if (irid_strength > 0.001) {
+	if (irid_strength > 0.001 && fauna_weight > 0.5) {
 		float fres = pow(1.0 - abs(dot(n, normalize(VIEW))), 2.5);
-		float step_f = fres; // palette quantization supplies the stepped color, not the sheen
-		float band = step_f * 6.28318;
-		vec3 sheen = vec3(0.5 + 0.5 * sin(band),
-			0.5 + 0.5 * sin(band + 2.094),
-			0.5 + 0.5 * sin(band + 4.188));
-		col = mix(col, col * (0.65 + 0.7 * sheen), irid_strength * step_f);
+		float lat = 1.0 - smoothstep(0.08, 0.42, abs(n.y));
+		vec3 blue_band = vec3(0.15, 0.55, 0.95);
+		vec3 green_band = vec3(0.2, 0.82, 0.38);
+		vec3 sheen = mix(blue_band, green_band, fres);
+		col = mix(col, sheen, irid_strength * lat * mix(0.35, 0.85, fres));
 	}
-	// Metallic / pearlescent scales — tight specular, palette-friendly (#35).
-	if (metallic_strength > 0.001) {
+	if (metallic_strength > 0.001 && fauna_weight > 0.5) {
 		float fres_m = pow(1.0 - abs(dot(n, normalize(VIEW))), 3.0);
 		vec3 vdir = normalize(VIEW);
-		float spec = fauna_scale_catch(dot(n, normalize(vdir + vec3(0.25, 0.55, 0.18))));
-		float band_m = fres_m;
-		col += mix(col, vec3(1.0, 0.95, 0.84), 0.18) * spec * 0.24 * metallic_strength
-			* catch_opacity;
-		col = mix(col, col * vec3(1.12, 1.10, 1.06), band_m * metallic_strength * 0.35);
+		vec3 catch_l = normalize(vdir + vec3(vdir.x * 0.45, 0.55, vdir.z * 0.35));
+		float spec = fauna_scale_catch(dot(n, catch_l));
+		float night = clamp(iaq_moon_light.a, 0.0, 1.0);
+		vec3 spec_col = mix(vec3(1.0, 0.95, 0.84), vec3(0.72, 0.82, 1.0), night);
+		col += mix(col, spec_col, 0.18) * spec * 0.24 * metallic_strength * catch_opacity * (1.0 - night * 0.65);
+		float flank = 1.0 - smoothstep(0.15, 0.7, abs(n.y));
+		float back = smoothstep(0.45, 0.9, n.y);
+		if (dot(iaq_water_body.rgb, vec3(1.0)) > 0.04) {
+			col = mix(col, iaq_water_body.rgb, flank * metallic_strength * 0.28);
+		}
+		col = mix(col, tank_fixture_color, back * metallic_strength * 0.22);
+		float ridge = smoothstep(0.78, 0.97, n.y);
+		col += vec3(0.92, 0.96, 1.0) * ridge * 0.07 * (0.35 + tank_fixture_glow);
+		if (night > 0.2) {
+			float edge = pow(1.0 - abs(dot(n, vdir)), 2.2);
+			col = mix(col, vec3(0.62, 0.74, 0.95), edge * night * metallic_strength * 0.45);
+		}
+	} else if (fauna_weight > 0.5) {
+		float ridge = smoothstep(0.82, 0.98, n.y);
+		col += vec3(0.9, 0.95, 1.0) * ridge * 0.045 * (0.25 + tank_fixture_glow);
 	}
 	if (fauna_rim > 0.001) {
 		float view_edge = pow(1.0 - clamp(dot(n, normalize(VIEW)), 0.0, 1.0), 1.75);
