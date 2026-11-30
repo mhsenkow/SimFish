@@ -1759,7 +1759,33 @@ func _maybe_guardian_journal_from_story(text: String) -> void:
 	_journal_append("I noticed: %s" % text, "event", "", "event")
 
 
+func usual_feed_hour() -> int:
+	_ensure_guardian_arc()
+	var mind: Dictionary = GuardianMind.ensure_mind(_guardian_arc)
+	return int(mind.get("usual_feed_hour", -1))
+
+
+func greet_known_fish() -> void:
+	var front_z: float = -2.4
+	var host: Node = get_parent()
+	if host != null and host.get("TANK_HALF_D") != null:
+		front_z = -float(host.TANK_HALF_D) * 0.72
+	for f in fish:
+		if not is_instance_valid(f) or f.get("_dying") == true:
+			continue
+		var named: bool = String(f.get("fish_name")) != ""
+		var favorite: bool = has_method("is_favorite") and is_favorite(f)
+		var guardian: bool = bool(f.get("is_guardian"))
+		if not _Moments.knows_keeper(guardian, favorite, named):
+			continue
+		f._interest_target = Vector3(f.position.x * 0.35, f.position.y, front_z)
+		f._interest_remaining = 3.6
+		if favorite:
+			f.set_meta("_greeting_glow", 3.2)
+
+
 func on_player_focus_in() -> void:
+	greet_known_fish()
 	if not _guardian_companion_enabled():
 		return
 	_ensure_guardian_arc()

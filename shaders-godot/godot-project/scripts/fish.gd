@@ -9563,12 +9563,19 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 			_saccade_target = _behavior_rng().randf_range(-0.12, 0.12)
 		var gaze_hold: float = clampf(_gaze_yaw, -0.3, 0.3) if _gaze_remaining > 0.0 else 0.0
 		gaze_hold += float(aff_anim.get("gaze_split", 0.0))
+		var keeper_glance: float = float(get_meta("_keeper_glance", 0.0))
+		if keeper_glance > 0.01:
+			gaze_hold = 0.26
+			set_meta("_keeper_glance", maxf(0.0, keeper_glance - dt))
 		_eye_look = lerpf(_eye_look, gaze_hold * rest_factor, 1.0 - exp(-dt * 2.0))
 		if _catch_left != null and _catch_right != null:
 			var look_z: float = clampf(_eye_look, -0.4, 0.4) * 0.015
 			var dim: float = 0.35 if _asleep else (1.35 if _startle_remaining > 0.05 else 1.0)
 			if sim != null and sim.has_method("is_favorite") and sim.is_favorite(self):
 				dim *= 1.22
+			if float(get_meta("_greeting_glow", 0.0)) > 0.0:
+				dim *= 1.18
+				set_meta("_greeting_glow", maxf(0.0, float(get_meta("_greeting_glow", 0.0)) - dt))
 			_catch_left.position.z = float(_catch_left.get_meta("rest_z", 0.0)) - look_z
 			_catch_right.position.z = float(_catch_right.get_meta("rest_z", 0.0)) - look_z
 			_catch_left.scale = Vector3.ONE * dim

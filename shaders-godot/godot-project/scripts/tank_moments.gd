@@ -54,3 +54,11 @@ static func return_pair(before: String, now_line: String) -> String:
 
 static func camera_for_moments(enabled: bool) -> bool:
 	return enabled
+
+
+static func knows_keeper(guardian: bool, favorite: bool, named: bool) -> bool:
+	return guardian or favorite or named
+
+
+static func at_feed_hour(now_hour: int, usual_hour: int) -> bool:
+	return usual_hour >= 0 and now_hour == usual_hour

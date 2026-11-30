@@ -244,7 +244,9 @@ move. This is the literal "noticing each *other*."
   glass and beg (excited vertical bobbing — the betta/cichlid classic) when they
   sense you near feed time. The #1 "they want me" tell. *M · L*
 - **38. Greeting on arrival.** Fresh presence (face appears / app refocus / cursor
-  returns) → bonded fish do a brief greeting swim to the front. "Happy to see
+  returns) → bonded fish do a brief greeting swim to the front. BEAUTY 1881
+  does the refocus half: named, favourite, and guardian fish drift to the front
+  glass. "Happy to see
   you." *M · M*
 - **39. An entourage that follows.** Bold/bonded fish track and follow your
   face/cursor along the glass — a persistent follow for high-bond fish (extends

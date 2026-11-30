@@ -305,6 +305,7 @@ var _fav_halos: Dictionary = {}
 var _follow_thought_symbol: Label3D = null
 var _follow_thought_strip: PanelContainer = null
 var _follow_thought_strip_name: Label = null
+var _follow_name_rule: ColorRect = null
 var _follow_thought_strip_body: Label = null
 var _follow_thought_tw_full: String = ""
 var _follow_thought_tw_idx: int = 0
@@ -2027,10 +2028,39 @@ func _tick_moments(dt: float) -> void:
 	if _Moments.perfect_moment(dusk, school, flags):
 		next_flags = _Moments.add_flag(next_flags, "photo_hint")
 		_push_notification("story", "info", "The light is right", "Take a photo.", true)
+	_tick_recognition()
 	if next_flags != flags:
 		cfg.set("moment_flags", next_flags)
 		if cfg.has_method("request_save_to_disk"):
 			cfg.request_save_to_disk()
+
+
+func _tick_recognition() -> void:
+	if _sim == null:
+		return
+	var hour: int = int(Time.get_datetime_dict_from_system().get("hour", -1))
+	var usual: int = int(_sim.usual_feed_hour()) if _sim.has_method("usual_feed_hour") else -1
+	if _Moments.at_feed_hour(hour, usual):
+		var mouse: Vector2 = get_viewport().get_mouse_position() if get_viewport() != null else Vector2.ZERO
+		var hit: Vector3 = _project_to_surface(mouse)
+		if hit != INVALID_HIT:
+			for f in _sim.fish:
+				if not is_instance_valid(f) or f.get("_dying") == true:
+					continue
+				var dx: float = f.position.x - hit.x
+				var dz: float = f.position.z - hit.z
+				if dx * dx + dz * dz > 10.0:
+					continue
+				f._interest_target = hit
+				f._interest_remaining = 1.2
+	if _follow_target != null and is_instance_valid(_follow_target):
+		_follow_target.set_meta("_keeper_glance", 1.4)
+
+
+func _mark_keeper_moment() -> void:
+	if _day_clock != null and _day_clock.has_method("add_keeper_mark") and _sim != null \
+			and _sim.get("day_phase") != null:
+		_day_clock.add_keeper_mark(float(_sim.day_phase))
 
 
 func _remember_moment_before() -> void:
@@ -3427,6 +3457,7 @@ func _startle_fish_near_tap(mouse_pos: Vector2) -> void:
 	# Knock and the tick land in this same call, before the fish scan,
 	# so the glass answers inside one frame.
 	_haptic(12, "tap")
+	_mark_keeper_moment()
 	var tap_audio := get_node_or_null("AmbientAudio")
 	if tap_audio != null and tap_audio.has_method("play_glass_tap_sfx"):
 		tap_audio.play_glass_tap_sfx(hit)
@@ -3583,6 +3614,7 @@ func _sprinkle_crumb(mouse_pos: Vector2) -> void:
 	else:
 		_sim._spawn_waste(hit, 0.28, WasteParticle.KIND_FOOD, _feed_subtype)
 	_alert_fish_to_feed(hit, _feed_subtype)
+	_mark_keeper_moment()
 	if world != null and world.has_method("spawn_burst_ripple"):
 		world.spawn_burst_ripple(hit, 0.45)
 	_haptic(8, "tick")
@@ -3619,6 +3651,7 @@ func _drop_food_at_cursor(mouse_pos: Vector2) -> bool:
 	_show_feed_toast(msg)
 	_pulse_feed_dock()
 	_haptic(10, "feed")
+	_mark_keeper_moment()
 	if _onboarding != null:
 		_onboarding.on_first_feed()
 	_clear_click_drag_state()
@@ -6099,10 +6132,15 @@ func _build_follow_thought_ui() -> void:
 	_follow_thought_strip.add_child(vb)
 	_follow_thought_strip_name = Label.new()
 	_follow_thought_strip_name.text = ""
-	PanelTheme.as_serif(_follow_thought_strip_name, PanelTheme.SIZE_CAPTION, true)
+	PanelTheme.as_serif_italic(_follow_thought_strip_name, PanelTheme.SIZE_CAPTION)
 	_follow_thought_strip_name.add_theme_color_override("font_color", Color8(255, 215, 130))
 	_follow_thought_strip_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(_follow_thought_strip_name)
+	_follow_name_rule = ColorRect.new()
+	_follow_name_rule.custom_minimum_size = Vector2(72, 1)
+	_follow_name_rule.color = Color(1.0, 0.84, 0.45, 0.85)
+	_follow_name_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_follow_name_rule)
 	_follow_thought_strip_body = Label.new()
 	_follow_thought_strip_body.text = ""
 	_follow_thought_strip_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -6958,6 +6996,10 @@ func _show_follow_thought_typewriter(speaker: Fish, speaker_name: String, text: 
 		_build_follow_thought_ui()
 	_layout_follow_thought_strip()
 	_follow_thought_strip_name.text = speaker_name if not is_reply else "— %s" % speaker_name
+	if _follow_name_rule != null and speaker != null:
+		var ink: Color = speaker.base_color
+		ink.a = 0.9
+		_follow_name_rule.color = ink
 	_follow_thought_tw_full = line
 	_follow_thought_tw_idx = 0
 	_follow_thought_tw_gen += 1
@@ -13266,8 +13308,20 @@ func _on_light_tank_toggled(v: bool) -> void:
 	var cfg := _cfg()
 	if cfg != null:
 		cfg.tank_lights_on = v
+	if not v:
+		_good_night()
 	_refresh_fixture_status()
 	_light_mark_custom()
+
+
+func _good_night() -> void:
+	if _sim != null:
+		for f in _sim.fish:
+			if not is_instance_valid(f) or f.get("_dying") == true:
+				continue
+			f._interest_remaining = 0.0
+			f.burst_remaining = 0.0
+	_push_notification("story", "info", "Good night", "The fish are settling.", true)
 
 
 func _on_fixture_cycle_toggled(v: bool) -> void:

@@ -4,6 +4,7 @@ extends Control
 # track (dawn, day, dusk, night) and a glowing puck slides with day_phase.
 var phase: float = 0.25
 var caption: String = ""
+var keeper_marks: Array[float] = []
 var _pill_style: StyleBoxFlat = null
 
 const _MARKS: Array[Dictionary] = [
@@ -28,6 +29,13 @@ func _ensure_style() -> void:
 	_pill_style.border_color = Color(0.36, 0.48, 0.66, 0.55)
 	_pill_style.set_border_width_all(1)
 	_pill_style.set_corner_radius_all(8)
+
+
+func add_keeper_mark(at_phase: float) -> void:
+	keeper_marks.append(fposmod(at_phase, 1.0))
+	if keeper_marks.size() > 12:
+		keeper_marks.pop_front()
+	queue_redraw()
 
 
 func set_clock(next_phase: float, text: String) -> void:
@@ -75,6 +83,9 @@ func _draw() -> void:
 		var x: float = x0 + float(mark["p"]) * track_w
 		draw_line(Vector2(x, y - 5.0), Vector2(x, y + 5.0), Color(0.75, 0.82, 0.92, 0.45), 1.2)
 		_draw_mark(String(mark["kind"]), Vector2(x, y - 9.0), 3.4, ink)
+	for mark_p in keeper_marks:
+		var mx: float = x0 + mark_p * track_w
+		draw_circle(Vector2(mx, y), 2.4, Color(0.95, 0.78, 0.42, 0.9))
 	var now := Vector2(prog_x, y)
 	draw_circle(now, 8.5, Color(1.0, 0.88, 0.46, 0.28))
 	draw_circle(now, 6.2, Color(0.08, 0.11, 0.16, 0.96))

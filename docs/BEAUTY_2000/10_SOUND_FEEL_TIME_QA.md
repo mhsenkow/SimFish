@@ -112,16 +112,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 19.9 Being recognised
 
-- [ ] **1881 [P2 S] Greeting.** When the window regains focus, fish that know the keeper drift toward the front glass for a few seconds.
-- [ ] **1882 [P2 S] Feeding anticipation.** Fish gather under the cursor when it nears the surface at feeding time.
-- [ ] **1883 [P2 S] Eye contact.** A followed fish's `_eye_look` turns toward the camera now and then.
-- [ ] **1884 [P2 S] Favourite glow.** From 1067.
-- [ ] **1885 [P3 S] Name tag style.** Name tags in serif italic with a thin underline in the fish's colour.
+- [x] **1881 [P2 S] Greeting.** When the window regains focus, fish that know the keeper drift toward the front glass for a few seconds.
+- [x] **1882 [P2 S] Feeding anticipation.** Fish gather under the cursor when it nears the surface at feeding time.
+- [x] **1883 [P2 S] Eye contact.** A followed fish's `_eye_look` turns toward the camera now and then.
+- [x] **1884 [P2 S] Favourite glow.** From 1067.
+- [x] **1885 [P3 S] Name tag style.** Name tags in serif italic with a thin underline in the fish's colour.
 - [ ] **1886 [P3 S] Thought strip.** `_show_follow_thought_typewriter` text fades in softly with a small symbol.
 - [ ] **1887 [P3 S] Shy fish.** New fish hide and come out over days; visible in their colour (1052).
-- [ ] **1888 [P3 S] Good night.** At lights-out, fish settle and the last toast of the day is a quiet one.
-- [ ] **1889 [P3 S] Keeper marks.** Glass taps and feedings appear on the day timeline.
-- [ ] **1890 [P3 S] Bond doc.** Cross-link these to `PLAYER_BOND_IDEAS.md` items when ticking.
+- [x] **1888 [P3 S] Good night.** At lights-out, fish settle and the last toast of the day is a quiet one.
+- [x] **1889 [P3 S] Keeper marks.** Glass taps and feedings appear on the day timeline.
+- [x] **1890 [P3 S] Bond doc.** Cross-link these to `PLAYER_BOND_IDEAS.md` items when ticking.
 
 ### 19.10 Checks
 
