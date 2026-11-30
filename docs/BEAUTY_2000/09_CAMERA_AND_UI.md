@@ -185,7 +185,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1732 [P1 S] Chips.** `_build_hud_chips`: each chip is an icon and a short value; colour only when attention is needed.
 - [x] **1733 [P2 S] Tooltips.** `_chip_tooltip` shows one sentence and a hint of what to do.
 - [x] **1734 [P2 S] Feed dock.** `_setup_feed_dock` / `_pulse_feed_dock`: a small pulse when fish are hungry, no nagging.
-- [ ] **1735 [P2 S] Day timeline.** `day_timeline.gd`: a thin arc showing sun and moon with marks for events.
+- [x] **1735 [P2 S] Day timeline.** `day_timeline.gd`: a thin arc showing sun and moon with marks for events.
 - [ ] **1736 [P2 S] Speed HUD.** `_setup_speed_hud`: pause, 1×, 2×, 4× as small segmented control.
 - [ ] **1737 [P2 S] Rail.** `style_rail_button` icons share one stroke weight and size.
 - [x] **1738 [P3 S] Minimal mode.** A setting hides all HUD except on hover at screen edges.

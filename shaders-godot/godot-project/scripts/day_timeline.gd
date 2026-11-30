@@ -73,35 +73,56 @@ func _draw() -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, label_w, 13, Color(0.95, 0.97, 1.0))
 	var x0: float = pad_x + label_w + 10.0
 	var track_w: float = maxf(16.0, w - x0 - 14.0)
-	var y: float = h * 0.52
+	var y_end: float = h * 0.72
 	var bands: Array = [
-		[0.00, 0.14, Color(1.0, 0.55, 0.48, 0.28)],
-		[0.14, 0.42, Color(0.96, 0.97, 0.94, 0.18)],
-		[0.42, 0.58, Color(1.0, 0.58, 0.26, 0.32)],
-		[0.58, 0.70, Color(0.48, 0.62, 0.95, 0.28)],
-		[0.70, 1.00, Color(0.28, 0.36, 0.62, 0.28)],
+		[0.00, 0.14, Color(1.0, 0.55, 0.48, 0.55)],
+		[0.14, 0.42, Color(0.96, 0.97, 0.94, 0.40)],
+		[0.42, 0.58, Color(1.0, 0.58, 0.26, 0.55)],
+		[0.58, 0.70, Color(0.48, 0.62, 0.95, 0.50)],
+		[0.70, 1.00, Color(0.28, 0.36, 0.62, 0.55)],
 	]
 	for band in bands:
-		var x1: float = x0 + float(band[0]) * track_w
-		var x2: float = x0 + float(band[1]) * track_w
-		draw_rect(Rect2(x1, y - 6.0, maxf(1.0, x2 - x1), 12.0), band[2])
-	draw_line(Vector2(x0, y), Vector2(x0 + track_w, y), Color(0.55, 0.66, 0.82, 0.35), 3.0)
-	var prog_x: float = x0 + clampf(phase, 0.0, 1.0) * track_w
-	if prog_x > x0 + 1.0:
-		draw_line(Vector2(x0, y), Vector2(prog_x, y), Color(0.96, 0.82, 0.44, 0.72), 3.0)
-	var ink := Color(0.82, 0.88, 0.95, 0.90)
+		draw_polyline(_arc_samples(x0, track_w, y_end, float(band[0]), float(band[1]), 6), band[2], 2.0, true)
+	var now_phase := clampf(phase, 0.0, 1.0)
+	if now_phase > 0.02:
+		draw_polyline(_arc_samples(x0, track_w, y_end, 0.0, now_phase, 14), Color(0.96, 0.82, 0.44, 0.9), 2.2, true)
+	_draw_mark("day", _point_on_arc(x0, track_w, y_end, 0.25) + Vector2(0, -8.0), 3.2, Color(1.0, 0.86, 0.42))
+	_draw_mark("night", _point_on_arc(x0, track_w, y_end, 0.75) + Vector2(0, -8.0), 3.2, Color(0.78, 0.86, 1.0))
 	for mark in _MARKS:
-		var x: float = x0 + float(mark["p"]) * track_w
-		draw_line(Vector2(x, y - 5.0), Vector2(x, y + 5.0), Color(0.75, 0.82, 0.92, 0.45), 1.2)
-		_draw_mark(String(mark["kind"]), Vector2(x, y - 9.0), 3.4, ink)
+		var tick: Vector2 = _point_on_arc(x0, track_w, y_end, float(mark["p"]))
+		draw_circle(tick, 1.5, Color(0.75, 0.82, 0.92, 0.6))
 	for mark_p in keeper_marks:
-		var mx: float = x0 + mark_p * track_w
-		draw_circle(Vector2(mx, y), 2.4, Color(0.95, 0.78, 0.42, 0.9))
-	var now := Vector2(prog_x, y)
-	draw_circle(now, 8.5, Color(1.0, 0.88, 0.46, 0.28))
-	draw_circle(now, 6.2, Color(0.08, 0.11, 0.16, 0.96))
-	draw_arc(now, 6.2, 0.0, TAU, 16, Color(1.0, 0.90, 0.54, 0.95), 1.5)
-	_draw_mark(_kind_at(phase), now, 4.0, Color(1.0, 0.94, 0.66))
+		var ev: Vector2 = _point_on_arc(x0, track_w, y_end, mark_p)
+		draw_circle(ev, 2.4, Color(0.95, 0.78, 0.42, 0.95))
+	var now: Vector2 = _point_on_arc(x0, track_w, y_end, now_phase)
+	draw_circle(now, 7.0, Color(1.0, 0.88, 0.46, 0.28))
+	draw_circle(now, 4.6, Color(0.08, 0.11, 0.16, 0.96))
+	draw_arc(now, 4.6, 0.0, TAU, 16, Color(1.0, 0.90, 0.54, 0.95), 1.4)
+	_draw_mark(_kind_at(phase), now, 3.2, Color(1.0, 0.94, 0.66))
+
+
+func _arc_radius(track_w: float) -> float:
+	var sag := 6.0
+	var half := track_w * 0.5
+	return (sag * sag + half * half) / (2.0 * sag)
+
+
+func _point_on_arc(x0: float, track_w: float, y_end: float, t: float) -> Vector2:
+	var radius := _arc_radius(track_w)
+	var sag := 6.0
+	var center := Vector2(x0 + track_w * 0.5, y_end + radius - sag)
+	var a0 := atan2(y_end - center.y, x0 - center.x)
+	var a1 := atan2(y_end - center.y, x0 + track_w - center.x)
+	var ang := lerpf(a0, a1, clampf(t, 0.0, 1.0))
+	return center + Vector2(cos(ang), sin(ang)) * radius
+
+
+func _arc_samples(x0: float, track_w: float, y_end: float, t0: float, t1: float, steps: int) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in steps + 1:
+		var u := lerpf(t0, t1, float(i) / float(steps))
+		pts.append(_point_on_arc(x0, track_w, y_end, u))
+	return pts
 
 
 func _draw_mark(kind: String, at: Vector2, r: float, color: Color) -> void:
