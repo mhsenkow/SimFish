@@ -58,7 +58,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0637 [P3 S] Surface gloss by health.** `pond_health_gloss` ties gloss to tank health; verify a healthy tank visibly gleams.
 - [ ] **0638 [P3 S] Rain rings.** Under `window_weather` rain with an open top, spawn dimple points at random.
 - [ ] **0639 [P3 S] Feeding rings.** Food hitting the surface spawns a ring per pellet in top-down view.
-- [ ] **0640 [P3 S] Wake vees.** `spawn_surface_wake_ex` draws a V behind surface swimmers; widen with speed.
+- [x] **0640 [P3 S] Wake vees.** `spawn_surface_wake_ex` draws a V behind surface swimmers; widen with speed.
 
 ### 7.5 The surface seen from below
 
@@ -69,15 +69,15 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [ ] **0645 [P2 S] Floaters from below.** Floating plants show as dark discs with bright rims; `floater_roots.gdshader` roots catch backlight.
 - [ ] **0646 [P3 S] Bubble arrival.** Bubbles reaching the surface from below flatten into a lens for 0.2 s before popping.
 - [ ] **0647 [P3 S] Food from below.** Floating food is a set of dark dots with a bright meniscus ring.
-- [ ] **0648 [P3 S] Low-angle camera preset.** Add a `low` camera preset that looks up from near the substrate.
-- [ ] **0649 [P3 S] Surface film from below.** `surface_film` shows as a dull patchy layer blocking part of the bright window.
-- [ ] **0650 [P3 S] Night underside.** At night the underside reflects the tank's own glow only.
+- [x] **0648 [P3 S] Low-angle camera preset.** Add a `low` camera preset that looks up from near the substrate.
+- [x] **0649 [P3 S] Surface film from below.** `surface_film` shows as a dull patchy layer blocking part of the bright window.
+- [x] **0650 [P3 S] Night underside.** At night the underside reflects the tank's own glow only.
 
 ### 7.6 Making the current visible
 
-- [ ] **0651 [P1 S] Flow streak motes.** `flow_particles.gdshader` motes stretch along velocity above a speed threshold so the outflow jet shows as short streaks.
+- [x] **0651 [P1 S] Flow streak motes.** `flow_particles.gdshader` motes stretch along velocity above a speed threshold so the outflow jet shows as short streaks.
 - [ ] **0652 [P2 S] Lane motes.** `_tick_flow_lane_motes` spawns motes on streamlines; bias spawn toward the fastest 20% of cells.
-- [ ] **0653 [P2 S] Flow distortion.** `flow_distortion` warps water shading with the flow; raise it only where turbulence is high.
+- [x] **0653 [P2 S] Flow distortion.** `flow_distortion` warps water shading with the flow; raise it only where turbulence is high.
 - [ ] **0654 [P2 S] Plant lean agrees.** Compare `foliage.gdshader` `flow_dir` lean with mote direction on `valli_jungle`; they must agree at the outflow.
 - [ ] **0655 [P2 S] Dead spots.** Where speed is near zero for a long time, let marine snow settle and gather; the eye then reads still water.
 - [ ] **0656 [P2 S] Eddy behind hardscape.** Add a slow-rotating mote cluster in the lee of large stones using `turbulence_at`.

@@ -766,6 +766,12 @@ func apply_camera_preset(preset_id: String) -> void:
 			yaw = DEFAULT_YAW
 			pitch = DEFAULT_PITCH
 			radius = DEFAULT_RADIUS * (maxf(tank_hw, tank_hd * 0.85) / 8.0)
+		"low":
+			# Near the substrate, looking up through the column.
+			target = Vector3(0.0, tank_h * 0.62, 0.0)
+			yaw = 0.0
+			pitch = -0.72
+			radius = maxf(tank_h * 0.9, footprint_r * 0.85)
 		_:
 			_reset_camera_to_default()
 			return
@@ -7596,7 +7602,7 @@ func _aquascape_camera_snap(mode: String) -> void:
 	if not _aquascape.is_active:
 		return
 	match mode:
-		"top", "front", "side", "three_quarter":
+		"top", "front", "side", "three_quarter", "low":
 			apply_camera_preset(mode)
 
 

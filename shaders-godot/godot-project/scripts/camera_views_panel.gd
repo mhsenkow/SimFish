@@ -23,6 +23,7 @@ const PRESET_FRONT := "front"
 const PRESET_SIDE := "side"
 const PRESET_TOP := "top"
 const PRESET_THREE_QUARTER := "three_quarter"
+const PRESET_LOW := "low"
 const PRESET_RESET := "reset"
 
 const PROJECTION_PERSPECTIVE := "perspective"
@@ -72,6 +73,7 @@ func _build_ui() -> void:
 	body.add_child(row2)
 	row2.add_child(_make_preset_btn("Top", PRESET_TOP))
 	row2.add_child(_make_preset_btn("3/4", PRESET_THREE_QUARTER))
+	row2.add_child(_make_preset_btn("Low", PRESET_LOW))
 	var pond := PanelTheme.make_primary_button("Pond mode")
 	pond.tooltip_text = tr("Top-down orthographic view tuned for surface patterns and dance")
 	pond.pressed.connect(_on_pond_pressed)

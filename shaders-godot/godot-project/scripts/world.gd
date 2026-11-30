@@ -11413,9 +11413,20 @@ func spawn_surface_wake_ex(pos: Vector3, speed: float, yaw_rate: float, move_hea
 	intensity = clampf(intensity * 0.55, 0.28, 0.72)
 	spawn_burst_ripple(pos, intensity)
 	if move_heading.length_squared() > 1e-4 and speed > 0.75:
-		var back: Vector3 = pos - move_heading.normalized() * 0.35
+		var heading := move_heading.normalized()
+		var back: Vector3 = pos - heading * 0.35
 		back.y = pos.y
 		spawn_burst_ripple(back, intensity * 0.38)
+		var side := Vector3(-heading.z, 0.0, heading.x)
+		if side.length_squared() > 1e-6:
+			side = side.normalized()
+			var spread := clampf(speed * 0.18, 0.12, 0.45)
+			var left := pos + side * spread
+			var right := pos - side * spread
+			left.y = pos.y
+			right.y = pos.y
+			spawn_burst_ripple(left, intensity * 0.42)
+			spawn_burst_ripple(right, intensity * 0.42)
 
 
 func _kick_bristle_worms_near(pos: Vector3) -> void:

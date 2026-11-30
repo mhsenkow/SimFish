@@ -484,7 +484,8 @@ void fragment() {
 	if (flow_distortion > 0.001) {
 		float flow_w = sin(world_pos.x * 0.07 + world_pos.y * 0.04 + TIME * 0.11)
 			* cos(world_pos.z * 0.06 - TIME * 0.08);
-		col *= 1.0 + flow_w * flow_distortion * 0.04 * (0.35 + depth_used * 0.65);
+		float turb = clamp(iaq_flow_turb(world_pos), 0.0, 1.0);
+		col *= 1.0 + flow_w * flow_distortion * turb * 0.08 * (0.35 + depth_used * 0.65);
 	}
 	// Murky-water scatter glow around bright objects (#19 / #41).
 	float murk_glow = bacterial_bloom * 0.42 + bloom_haze * 0.28;
@@ -677,6 +678,11 @@ void fragment() {
 		// HOLISTIC #047 — keep surface light while revealing leaf gaps/overlap.
 		vec3 window_c = mix(room_sky_color, lamp, 0.50) * 1.16;
 		window_c *= 1.0 + (1.0 - tir) * 0.22;
+		if (surface_film > 0.001) {
+			float film_block = surface_film * water_web(world_pos.xz * 0.35 + vec2(TIME * 0.01, 7.0), 0.0);
+			window_c = mix(window_c, window_c * vec3(0.62, 0.60, 0.55), film_block * 0.7);
+		}
+		window_c = mix(window_c, lamp * 0.55, clamp(moonlight, 0.0, 1.0) * 0.85);
 		vec3 under_col = mix(window_c, refl, tir);
 		// A floater's canopy sits just ABOVE the cap, so from below the cap
 		// is the nearer surface and an opaque mirror would paint over every

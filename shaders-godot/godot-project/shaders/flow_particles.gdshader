@@ -51,6 +51,20 @@ void process() {
 	vec3 r = rand3(INDEX * 131u + uint(TIME * 2.0)) * 2.0 - 1.0;
 	vec3 want = water + vec3(0.0, -settle_speed, 0.0) + r * wander;
 	VELOCITY = mix(VELOCITY, want, clamp(response * DELTA, 0.0, 1.0));
+	float spd = length(VELOCITY);
+	vec3 axis = vec3(1.0, 0.0, 0.0);
+	float stretch = 1.0;
+	if (spd > 0.15) {
+		axis = VELOCITY / spd;
+		stretch = clamp(spd * 2.2, 1.0, 3.4);
+	}
+	vec3 up = abs(axis.y) > 0.85 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+	vec3 side = normalize(cross(up, axis));
+	vec3 lift = normalize(cross(axis, side));
+	float girth = 0.035;
+	TRANSFORM[0].xyz = axis * girth * stretch;
+	TRANSFORM[1].xyz = side * girth;
+	TRANSFORM[2].xyz = lift * girth;
 	// Left the water (through the surface, into the bed, past the glass):
 	// reappear somewhere else in the column rather than piling up.
 	vec3 next = p + VELOCITY * DELTA;
