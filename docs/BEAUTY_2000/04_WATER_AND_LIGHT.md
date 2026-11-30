@@ -76,19 +76,19 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 ### 7.6 Making the current visible
 
 - [x] **0651 [P1 S] Flow streak motes.** `flow_particles.gdshader` motes stretch along velocity above a speed threshold so the outflow jet shows as short streaks.
-- [ ] **0652 [P2 S] Lane motes.** `_tick_flow_lane_motes` spawns motes on streamlines; bias spawn toward the fastest 20% of cells.
+- [x] **0652 [P2 S] Lane motes.** `_tick_flow_lane_motes` spawns motes on streamlines; bias spawn toward the fastest 20% of cells.
 - [x] **0653 [P2 S] Flow distortion.** `flow_distortion` warps water shading with the flow; raise it only where turbulence is high.
 - [ ] **0654 [P2 S] Plant lean agrees.** Compare `foliage.gdshader` `flow_dir` lean with mote direction on `valli_jungle`; they must agree at the outflow.
 - [ ] **0655 [P2 S] Dead spots.** Where speed is near zero for a long time, let marine snow settle and gather; the eye then reads still water.
 - [ ] **0656 [P2 S] Eddy behind hardscape.** Add a slow-rotating mote cluster in the lee of large stones using `turbulence_at`.
 - [ ] **0657 [P3 S] Flow overlay.** A toggle in the workspace inspector draws arrows from `TankFlowField.sample()` for aquascapers.
-- [ ] **0658 [P3 S] Current ribbons tuning.** `CurrentRibbons` length and alpha scale with flow speed; hide below a threshold.
+- [x] **0658 [P3 S] Current ribbons tuning.** `CurrentRibbons` length and alpha scale with flow speed; hide below a threshold.
 - [ ] **0659 [P3 S] Fish in the jet.** Fish holding station in the outflow flutter their fins faster (visual only).
 - [ ] **0660 [P3 S] Sound of flow.** `play_flow_sfx` level follows mean surface agitation.
 
 ### 7.7 Wakes, ripples, splashes
 
-- [ ] **0661 [P1 S] Ripple ring quality.** `surface_ripple.gdshader` rings: one bright crest, one dark trough, fading by radius; no solid disc.
+- [x] **0661 [P1 S] Ripple ring quality.** `surface_ripple.gdshader` rings: one bright crest, one dark trough, fading by radius; no solid disc.
 - [ ] **0662 [P2 S] Tap ripples on the glass face.** `spawn_glass_tap_ripples` rings spread on the glass plane from the tap point and reflect once off the frame.
 - [ ] **0663 [P2 S] Splash crown shape.** `spawn_splash_crown`: 8–12 droplets in a ring, each on a ballistic arc, then secondary rings where they land.
 - [ ] **0664 [P2 S] Feeding boil.** `spawn_feeding_boil`: overlapping small rings and a brief raised patch.
@@ -97,7 +97,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [ ] **0667 [P3 S] Bubble pop rings.** Each surfacing bubble spawns one small ring (pooled through `_acquire_ripple_ring`).
 - [ ] **0668 [P3 S] Snail at the surface.** A snail on the surface film makes a slow tiny dimple.
 - [ ] **0669 [P3 S] Ripple pool cap.** Confirm the ripple pool never visibly drops rings during a feeding frenzy; raise the cap or fade oldest first.
-- [ ] **0670 [P3 S] Ripple colour.** `_set_surface_ripple_color` takes the light colour by day and moon colour at night.
+- [x] **0670 [P3 S] Ripple colour.** `_set_surface_ripple_color` takes the light colour by day and moon colour at night.
 
 ### 7.8 Chemistry you can see
 

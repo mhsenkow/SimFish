@@ -9222,7 +9222,7 @@ func spawn_feeding_boil(pos: Vector3) -> void:
 func _spawn_tap_ripple_ring(pos: Vector3, delay: float, alpha: float, end_size: float) -> void:
 	var ring: MeshInstance3D = _acquire_tap_ripple_ring()
 	ring.visible = true
-	var base_col := Color(0.90, 0.96, 1.0, alpha)
+	var base_col := _ripple_tint(alpha)
 	var mat := VoxelMat.make_surface_ripple(base_col).duplicate() as ShaderMaterial
 	mat.set_shader_parameter("ripple_color", base_col)
 	mat.set_shader_parameter("ring_strength", 0.88)
@@ -9258,6 +9258,18 @@ func _acquire_tap_ripple_ring() -> MeshInstance3D:
 	var ring_node: MeshInstance3D = _tap_ripple_pool[_tap_ripple_pool_i % _tap_ripple_pool.size()]
 	_tap_ripple_pool_i += 1
 	return ring_node
+
+
+func _ripple_tint(alpha: float) -> Color:
+	var night := float(_cached_lighting.get("deep_night", 0.0))
+	var day := Color(0.90, 0.96, 1.0, alpha)
+	var moon := Color(0.62, 0.74, 0.95, alpha)
+	if _cfg_node != null:
+		var mc: Variant = _cfg_node.get("moonlight_color")
+		if mc is Color:
+			moon = mc
+			moon.a = alpha
+	return day.lerp(moon, clampf(night, 0.0, 1.0))
 
 
 func _set_surface_ripple_color(c: Color, mat: ShaderMaterial) -> void:
@@ -9596,12 +9608,19 @@ func _spawn_flow_lane_mote() -> void:
 	mote.mesh = VoxelMat.get_box(Vector3(0.04, 0.04, 0.04))
 	mote.material_override = VoxelMat.make_bubble(Color(0.82, 0.94, 0.98, 0.35))
 	add_child(mote)
-	var spawn: Vector3 = _filter_jet_pos
-	if _filter_flow_origin != Vector3.ZERO:
-		spawn = _filter_flow_origin.lerp(_filter_jet_pos, randf_range(0.15, 0.45))
-	spawn.y = clampf(spawn.y, SUBSTRATE_DEPTH + 0.2, WATER_HEIGHT - 0.35)
-	mote.global_position = spawn + Vector3(
-		randf_range(-0.12, 0.12), randf_range(-0.08, 0.08), randf_range(-0.12, 0.12))
+	var best: Vector3 = _filter_jet_pos
+	var best_spd := -1.0
+	for i in 8:
+		var trial: Vector3 = _filter_jet_pos
+		if _filter_flow_origin != Vector3.ZERO:
+			trial = _filter_flow_origin.lerp(_filter_jet_pos, randf())
+		trial += Vector3(randf_range(-0.35, 0.35), randf_range(-0.2, 0.2), randf_range(-0.35, 0.35))
+		var spd: float = sample_flow(trial).length()
+		if spd > best_spd:
+			best = trial
+			best_spd = spd
+	best.y = clampf(best.y, SUBSTRATE_DEPTH + 0.2, WATER_HEIGHT - 0.35)
+	mote.global_position = best
 	_flow_lane_motes.append({
 		"node": mote,
 		"life": randf_range(1.6, 2.8),

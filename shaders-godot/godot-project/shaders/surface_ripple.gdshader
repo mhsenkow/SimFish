@@ -10,9 +10,11 @@ uniform float ring_strength : hint_range(0.0, 1.0) = 0.65;
 void fragment() {
 	vec2 uv = UV * 2.0 - 1.0;
 	float r = length(uv);
-	float ring = smoothstep(0.55, 0.72, r) * (1.0 - smoothstep(0.72, 0.98, r));
-	vec3 col = ripple_color.rgb * (0.75 + ring * ring_strength * 0.5);
-	float alpha = ripple_color.a * ring * ring_strength;
+	float crest = smoothstep(0.62, 0.74, r) * (1.0 - smoothstep(0.74, 0.92, r));
+	float trough = smoothstep(0.40, 0.52, r) * (1.0 - smoothstep(0.52, 0.66, r));
+	vec3 col = mix(ripple_color.rgb * 0.45, ripple_color.rgb, crest);
+	col = mix(col, ripple_color.rgb * 0.28, trough);
+	float alpha = ripple_color.a * max(crest, trough * 0.55) * ring_strength;
 	ALBEDO = col;
 	ALPHA = alpha;
 }

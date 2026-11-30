@@ -108,6 +108,7 @@ func tick(dt: float, ambient_due: bool) -> void:
 	if _sim != null:
 		sdt = dt * float(_sim.time_scale)
 	_update_glass_cosmetics(sdt)
+	_tune_current_ribbons()
 	_update_bubble_tints()
 	_maybe_gas_escape(sdt)
 	_maybe_filter_cavitation(sdt)
@@ -554,10 +555,28 @@ func _make_current_ribbons(wh: float, hw: float, hd: float) -> GPUParticles3D:
 	p.process_material = pm
 	var bm := BoxMesh.new()
 	bm.size = Vector3(0.05, 0.25, 0.55)
-	bm.material = VoxelMat.make(Color(0.55, 0.72, 0.82, 0.12))
+	var ribbon_mat := (VoxelMat.make(Color(0.55, 0.72, 0.82, 0.12)).duplicate()) as ShaderMaterial
+	bm.material = ribbon_mat
+	p.set_meta("ribbon_mat", ribbon_mat)
 	p.draw_pass_1 = bm
 	_world.add_child(p)
 	return p
+
+
+func _tune_current_ribbons() -> void:
+	if _current_ribbons == null or not is_instance_valid(_current_ribbons):
+		return
+	if _world == null or not _world.has_method("sample_flow"):
+		return
+	var spd: float = _world.sample_flow(_current_ribbons.global_position).length()
+	_current_ribbons.emitting = spd > 0.05
+	var mesh := _current_ribbons.draw_pass_1 as BoxMesh
+	if mesh != null:
+		mesh.size = Vector3(0.05, 0.25, lerpf(0.18, 0.95, clampf(spd / 0.4, 0.0, 1.0)))
+	var mat: Variant = _current_ribbons.get_meta("ribbon_mat")
+	if mat is ShaderMaterial:
+		var alpha := lerpf(0.0, 0.22, clampf(spd / 0.35, 0.0, 1.0))
+		(mat as ShaderMaterial).set_shader_parameter("albedo", Color(0.55, 0.72, 0.82, alpha))
 
 
 func col_height_safe(wh: float) -> float:
