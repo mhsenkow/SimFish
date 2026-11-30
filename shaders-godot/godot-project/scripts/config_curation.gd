@@ -114,6 +114,7 @@ const MANIFEST: Dictionary = {
 	"integer_upscale": [TIER_ADVANCED, "render"],
 	"upscale_mode": [TIER_ADVANCED, "render"],
 	"paper_finish": [TIER_ADVANCED, "render"],
+	"pixel_pigment": [TIER_ADVANCED, "render"],
 	"pixel_style": [TIER_COMMON, "render"],
 	"water_palette_cycle": [TIER_ADVANCED, "render"],
 	"cool_shadows": [TIER_ADVANCED, "render"],

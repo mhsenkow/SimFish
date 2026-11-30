@@ -2470,7 +2470,11 @@ func _push_look_param_uniforms(sm: ShaderMaterial, cfg: Node, look_id: String) -
 
 
 func _ensure_pigment_field(look_id: String) -> void:
-	var want := _RenderLook.uses_pigment_field(look_id) and not _multi_view_active()
+	var pixel_amt := 0.0
+	var pigment_cfg_early := _cfg()
+	if pigment_cfg_early != null and _RenderLook.resolve_id(look_id) == "pixel":
+		pixel_amt = float(pigment_cfg_early.get("pixel_pigment"))
+	var want := (_RenderLook.uses_pigment_field(look_id) or pixel_amt > 0.001) and not _multi_view_active()
 	if not want:
 		if _pigment_field != null and is_instance_valid(_pigment_field):
 			if world != null and world.has_method("bind_pigment_field"):
@@ -2629,6 +2633,11 @@ func _tick_pigment() -> void:
 	var sm := _quantize_material()
 	_set_post_uniform(sm, &"pigment_tex", _pigment_field.call("texture"))
 	_set_post_uniform(sm, &"pigment_gain", 0.85)
+	var pixel_amt := 0.0
+	var pigment_cfg := _cfg()
+	if pigment_cfg != null:
+		pixel_amt = float(pigment_cfg.get("pixel_pigment"))
+	_set_post_uniform(sm, &"pixel_pigment", pixel_amt)
 	var pigment_debug := 0.0
 	if OS.get_environment("WALSTAD_PIGMENT_DEBUG") == "1":
 		pigment_debug = 1.0

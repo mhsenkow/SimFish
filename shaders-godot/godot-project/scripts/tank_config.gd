@@ -121,6 +121,8 @@ var integer_upscale: bool = false
 var upscale_mode: String = ""
 # BEAUTY_2000 #0587. Paper tooth on the pixel look. Off until a style asks.
 var paper_finish: bool = false
+# BEAUTY_2000 #0250. Pigment drift on the pixel look. 0 leaves the frame unchanged.
+var pixel_pigment: float = 0.0
 # Named pixel style last applied. Empty until a style card is chosen.
 var pixel_style: String = ""
 # BEAUTY_2000 #0577. Off keeps the water colours still.
@@ -3768,6 +3770,7 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("render", "integer_upscale", integer_upscale)
 	cfg.set_value("render", "upscale_mode", upscale_mode)
 	cfg.set_value("render", "paper_finish", paper_finish)
+	cfg.set_value("render", "pixel_pigment", pixel_pigment)
 	cfg.set_value("render", "pixel_style", pixel_style)
 	cfg.set_value("render", "water_palette_cycle", water_palette_cycle)
 	cfg.set_value("render", "cool_shadows", cool_shadows)
@@ -4219,6 +4222,7 @@ func load_from_disk() -> void:
 	integer_upscale = cfg.get_value("render", "integer_upscale", integer_upscale)
 	upscale_mode = String(cfg.get_value("render", "upscale_mode", upscale_mode))
 	paper_finish = bool(cfg.get_value("render", "paper_finish", paper_finish))
+	pixel_pigment = float(cfg.get_value("render", "pixel_pigment", pixel_pigment))
 	pixel_style = String(cfg.get_value("render", "pixel_style", pixel_style))
 	water_palette_cycle = bool(cfg.get_value("render", "water_palette_cycle", water_palette_cycle))
 	cool_shadows = bool(cfg.get_value("render", "cool_shadows", cool_shadows))
@@ -4661,6 +4665,7 @@ func reset_to_defaults() -> void:
 	integer_upscale = false
 	upscale_mode = ""
 	paper_finish = false
+	pixel_pigment = 0.0
 	pixel_style = ""
 	water_palette_cycle = false
 	cool_shadows = false

@@ -28,6 +28,8 @@ uniform sampler2D palette_tex : source_color, filter_nearest, repeat_disable;
 // transition is smooth across dawn / dusk.
 uniform sampler2D palette_tex_night : source_color, filter_nearest, repeat_disable;
 uniform float palette_night_blend : hint_range(0.0, 1.0) = 0.0;
+uniform sampler2D pigment_tex : filter_linear, repeat_disable;
+uniform float pixel_pigment : hint_range(0.0, 1.0) = 0.0;
 // Highlight burnthrough — when source luma is well above the threshold
 // AND it is night, the chosen palette color is lerped back toward the
 // DAY palette so emissive content (coral biolum, biofilm shimmer, light
@@ -361,6 +363,10 @@ vec3 duotone_project(vec3 c) {
 
 void fragment() {
 	vec3 src = texture(TEXTURE, UV).rgb;
+	if (pixel_pigment > 0.001) {
+		src += texture(pigment_tex, UV).rgb * pixel_pigment;
+		src = clamp(src, vec3(0.0), vec3(1.0));
+	}
 	src = apply_global_palette_tint(src, material_hue_shift, material_saturation,
 		material_warmth, material_value);
 	src = mix(src, src * vec3(1.06, 1.0, 0.94), max(seasonal_warmth, 0.0));

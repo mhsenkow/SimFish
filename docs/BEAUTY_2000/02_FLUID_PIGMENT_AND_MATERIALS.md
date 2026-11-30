@@ -71,7 +71,7 @@ The water in the watercolor look is a low-resolution pigment buffer in screen sp
 - [x] **0247 [P2 S] Tannin base.** Under blackwater (`tannin_depth_ramp > 0`), seed the whole buffer with a low sepia density that never fully fades.
 - [x] **0248 [P2 S] Bacterial bloom base.** When `bacterial_bloom > 0`, seed a milky pale-green density and raise diffusion, so a bloom looks like dirty brush water.
 - [x] **0249 [P3 S] Night.** At night multiply pigment gain by 0.6 and shift it toward indigo; only emissive stamps (0258) stay bright.
-- [ ] **0250 [P3 S] Pixel look option.** Offer the pigment composite to the pixel look as `pixel_pigment` (default 0): quantized after compositing, it reads as dithered colour drift. Item is complete when it is off by default and verified at 0.3.
+- [x] **0250 [P3 S] Pixel look option.** Offer the pigment composite to the pixel look as `pixel_pigment` (default 0): quantized after compositing, it reads as dithered colour drift. Item is complete when it is off by default and verified at 0.3.
 
 ### 3.6 What bleeds: creatures
 
