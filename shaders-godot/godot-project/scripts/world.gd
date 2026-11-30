@@ -1161,6 +1161,10 @@ func _process(dt: float) -> void:
 			elif dp > 0.44 and dp < 0.58:
 				var dusk_t: float = 1.0 - absf(dp - 0.51) / 0.07
 				beam_color = beam_color.lerp(cfg2.tod_dusk_color, clampf(dusk_t, 0.0, 1.0) * 0.65)
+			var planted: bool = String(cfg2.get("lighting_preset")) == "planted"
+			var key: Dictionary = WorldAtmosphere.day_keyframe(dp, planted)
+			beam_color = beam_color.lerp(key["color"], 0.42)
+			global_energy *= lerpf(0.82, 1.0, float(key["energy"]))
 		if mv != null and mv.has_method("light_beam_warmth_mix"):
 			var beam_warm: float = float(mv.light_beam_warmth_mix())
 			if beam_warm > 0.001:
@@ -1227,6 +1231,8 @@ func _process(dt: float) -> void:
 			# instead of just biasing plant phototropism.
 			if cfg2 != null:
 				var yaw_deg: float = (float(cfg2.light_yaw) - 0.5) * 360.0
+				if sim != null and sim.get("day_phase") != null:
+					yaw_deg += (fposmod(float(sim.day_phase), 1.0) - 0.25) * 70.0
 				var pitch_deg: float = lerpf(-90.0, -10.0, clampf(float(cfg2.light_pitch), 0.0, 1.0))
 				_directional_light.rotation = Vector3(
 					deg_to_rad(pitch_deg), deg_to_rad(yaw_deg), 0.0)

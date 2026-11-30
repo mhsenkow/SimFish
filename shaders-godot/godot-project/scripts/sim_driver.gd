@@ -3220,7 +3220,11 @@ func _physics_process(dt: float) -> void:
 	# length is also slider-driven (TankConfig.day_length_s); the constant
 	# DAY_LENGTH_S is now just a fallback when no cfg is mounted (tests).
 	var cfg_tc: Node = _cfg()
-	if cfg_tc == null or bool(cfg_tc.day_cycle_enabled):
+	if cfg_tc != null and bool(cfg_tc.get("day_follows_clock")):
+		var clock: Dictionary = Time.get_datetime_dict_from_system()
+		var hour: float = float(clock.get("hour", 12)) + float(clock.get("minute", 0)) / 60.0
+		day_phase = fposmod(hour / 24.0, 1.0)
+	elif cfg_tc == null or bool(cfg_tc.day_cycle_enabled):
 		var cycle_len: float = DAY_LENGTH_S
 		if cfg_tc != null:
 			cycle_len = maxf(15.0, float(cfg_tc.day_length_s))

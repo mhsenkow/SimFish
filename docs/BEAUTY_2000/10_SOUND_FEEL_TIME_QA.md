@@ -142,13 +142,13 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 20.1 The day
 
-- [ ] **1901 [P1 S] Four named lights.** `WorldAtmosphere.day_night_lighting`: dawn (rose, low), day (neutral, high), dusk (amber, low), night (blue) are distinct keyframes with smooth blends.
-- [ ] **1902 [P1 S] Long golden hour.** The dusk blend occupies at least 12% of `day_length_s`.
-- [ ] **1903 [P2 S] Blue hour.** A short cool period after dusk before full night.
-- [ ] **1904 [P2 S] Midday siesta.** Optional dimmer midday period for planted tanks.
-- [ ] **1905 [P2 S] Real-time option.** Day cycle follows the system clock.
-- [ ] **1906 [P2 S] Timeline marks.** `day_timeline.gd` shows the four periods as soft colour bands.
-- [ ] **1907 [P3 S] Sun angle.** Light yaw drifts east to west through the day.
+- [x] **1901 [P1 S] Four named lights.** `WorldAtmosphere.day_night_lighting`: dawn (rose, low), day (neutral, high), dusk (amber, low), night (blue) are distinct keyframes with smooth blends.
+- [x] **1902 [P1 S] Long golden hour.** The dusk blend occupies at least 12% of `day_length_s`.
+- [x] **1903 [P2 S] Blue hour.** A short cool period after dusk before full night.
+- [x] **1904 [P2 S] Midday siesta.** Optional dimmer midday period for planted tanks.
+- [x] **1905 [P2 S] Real-time option.** Day cycle follows the system clock.
+- [x] **1906 [P2 S] Timeline marks.** `day_timeline.gd` shows the four periods as soft colour bands.
+- [x] **1907 [P3 S] Sun angle.** Light yaw drifts east to west through the day.
 - [ ] **1908 [P3 S] Shadow length.** From 0757.
 - [ ] **1909 [P3 S] Behaviour colour.** Fish colours follow 1053.
 - [ ] **1910 [P3 S] Day strip.** A 24-frame strip of one view across the day.

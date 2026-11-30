@@ -90,6 +90,45 @@ static func atmosphere_profile(cfg: Node) -> Dictionary:
 	return out
 
 
+# How much of the day the amber dusk occupies. At least an eighth of the cycle.
+static func golden_span() -> float:
+	return 0.16
+
+
+# Named lights. Dawn is rose and low, day is neutral and high, dusk is amber,
+# blue hour is a short cool gap, night is blue. A planted tank can dim at midday.
+static func day_keyframe(phase: float, siesta: bool = false) -> Dictionary:
+	var p: float = fposmod(phase, 1.0)
+	var stops: Array = [
+		[0.00, "night", Color(0.28, 0.36, 0.62), 0.10],
+		[0.08, "dawn", Color(1.0, 0.55, 0.48), 0.34],
+		[0.20, "day", Color(0.96, 0.97, 0.94), 1.0],
+		[0.42, "day", Color(0.96, 0.97, 0.94), 1.0],
+		[0.50, "dusk", Color(1.0, 0.58, 0.26), 0.42],
+		[0.58, "dusk", Color(0.95, 0.52, 0.28), 0.36],
+		[0.64, "blue", Color(0.48, 0.62, 0.95), 0.22],
+		[0.74, "night", Color(0.28, 0.36, 0.62), 0.10],
+		[1.00, "night", Color(0.28, 0.36, 0.62), 0.10],
+	]
+	var i: int = 0
+	while i < stops.size() - 1 and p > float(stops[i + 1][0]):
+		i += 1
+	var a: Array = stops[i]
+	var b: Array = stops[mini(i + 1, stops.size() - 1)]
+	var span: float = maxf(float(b[0]) - float(a[0]), 0.0001)
+	var t: float = clampf((p - float(a[0])) / span, 0.0, 1.0)
+	t = t * t * (3.0 - 2.0 * t)
+	var energy: float = lerpf(float(a[3]), float(b[3]), t)
+	if siesta and p > 0.28 and p < 0.38:
+		energy *= 0.78
+	var period: String = String(a[1]) if t < 0.5 else String(b[1])
+	return {
+		"period": period,
+		"color": (a[2] as Color).lerp(b[2] as Color, t),
+		"energy": energy,
+	}
+
+
 # Shared day/night lighting curves for room sky, tank fixture, and water tint.
 static func day_night_lighting(sim_n: Node, cfg: Node) -> Dictionary:
 	var dl: float = 1.0
@@ -115,6 +154,8 @@ static func day_night_lighting(sim_n: Node, cfg: Node) -> Dictionary:
 	deep_night = clampf(deep_night * float(atm["night_depth_boost"]), 0.0, 1.0)
 	if cfg != null:
 		tank_lights_on = not not cfg.tank_lights_on
+	var planted: bool = cfg != null and String(cfg.get("lighting_preset")) == "planted"
+	var key: Dictionary = day_keyframe(dp, planted)
 	return {
 		"dl": dl,
 		"dp": dp,
@@ -122,6 +163,9 @@ static func day_night_lighting(sim_n: Node, cfg: Node) -> Dictionary:
 		"deep_night": deep_night,
 		"tank_lights_on": tank_lights_on,
 		"atmosphere": atm,
+		"key_color": key["color"],
+		"key_energy": key["energy"],
+		"period": key["period"],
 	}
 
 

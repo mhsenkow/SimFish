@@ -253,6 +253,7 @@ const MANIFEST: Dictionary = {
 	"heater_enabled": [TIER_COMMON, "water"],
 	"light_master_enabled": [TIER_ESSENTIAL, "lighting"],
 	"day_cycle_enabled": [TIER_ESSENTIAL, "misc"],
+	"day_follows_clock": [TIER_COMMON, "misc"],
 	"global_intensity": [TIER_ADVANCED, "lighting"],
 	"global_warmth": [TIER_ADVANCED, "lighting"],
 	"tank_fixture_intensity": [TIER_COMMON, "tank"],

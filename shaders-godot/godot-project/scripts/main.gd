@@ -12420,6 +12420,18 @@ func _ensure_light_panel() -> void:
 	_light_day_cycle_check.toggled.connect(_on_day_cycle_toggled)
 	vbox.add_child(_light_day_cycle_check)
 	_attach_reset(_light_day_cycle_check, "day_cycle_enabled")
+	var clock_day := CheckBox.new()
+	clock_day.text = tr("Follow the clock")
+	clock_day.tooltip_text = tr("The tank's day matches the time on this machine. The cycle slider pauses while this is on.")
+	clock_day.toggled.connect(func(v: bool) -> void:
+		var cfg_clock := _cfg()
+		if cfg_clock != null:
+			cfg_clock.set("day_follows_clock", v)
+			if cfg_clock.has_method("save_to_disk"):
+				cfg_clock.save_to_disk())
+	var cfg_now := _cfg()
+	clock_day.button_pressed = cfg_now != null and bool(cfg_now.get("day_follows_clock"))
+	vbox.add_child(clock_day)
 
 	_light_day_phase_value = Label.new()
 	_light_day_phase_slider = PanelTheme.add_slider_row(

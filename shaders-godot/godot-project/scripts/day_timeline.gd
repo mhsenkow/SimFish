@@ -74,6 +74,17 @@ func _draw() -> void:
 	var x0: float = pad_x + label_w + 10.0
 	var track_w: float = maxf(16.0, w - x0 - 14.0)
 	var y: float = h * 0.52
+	var bands: Array = [
+		[0.00, 0.14, Color(1.0, 0.55, 0.48, 0.28)],
+		[0.14, 0.42, Color(0.96, 0.97, 0.94, 0.18)],
+		[0.42, 0.58, Color(1.0, 0.58, 0.26, 0.32)],
+		[0.58, 0.70, Color(0.48, 0.62, 0.95, 0.28)],
+		[0.70, 1.00, Color(0.28, 0.36, 0.62, 0.28)],
+	]
+	for band in bands:
+		var x1: float = x0 + float(band[0]) * track_w
+		var x2: float = x0 + float(band[1]) * track_w
+		draw_rect(Rect2(x1, y - 6.0, maxf(1.0, x2 - x1), 12.0), band[2])
 	draw_line(Vector2(x0, y), Vector2(x0 + track_w, y), Color(0.55, 0.66, 0.82, 0.35), 3.0)
 	var prog_x: float = x0 + clampf(phase, 0.0, 1.0) * track_w
 	if prog_x > x0 + 1.0:
