@@ -1655,8 +1655,12 @@ func _tick_tank_fidelity(sdt: float) -> void:
 			ShaderUniformLedger.write(water_mat, &"turbidity_haze",
 				clampf(cur_t + fidelity.turbidity_spike * 0.45, 0.0, 0.95))
 		var heater_on := _heater_glow != null
+		var low_tier := cfg != null and int(cfg.get("shader_perf_tier")) >= 2
 		var shimmer := 0.55 if heater_on else 0.0
 		var seam := 0.42 if heater_on else 0.0
+		if low_tier:
+			shimmer = 0.0
+			seam = 0.0
 		ShaderUniformLedger.write(water_mat, &"heater_world_pos", _heater_world_pos)
 		ShaderUniformLedger.write(water_mat, &"heater_shimmer", shimmer)
 		ShaderUniformLedger.write(water_mat, &"thermal_seam", seam)
@@ -1670,24 +1674,35 @@ func _tick_tank_fidelity(sdt: float) -> void:
 			var wood_pos: Vector3 = _driftwood_voxels[0].global_position
 			botanical = Vector2(wood_pos.x, wood_pos.z)
 			botanical_amt = clampf(tannins, 0.0, 1.0)
+		if low_tier:
+			botanical_amt = 0.0
 		ShaderUniformLedger.write(water_mat, &"botanical_xz", botanical)
 		ShaderUniformLedger.write(water_mat, &"botanical_tint", botanical_amt)
 		if _film_break_t > 0.0:
 			_film_break_t = maxf(0.0, _film_break_t - 0.35)
-		ShaderUniformLedger.write(water_mat, &"film_break", _film_break_t)
+		var film_amt := 0.0 if low_tier else _film_break_t
+		ShaderUniformLedger.write(water_mat, &"film_break", film_amt)
 		ShaderUniformLedger.write(water_mat, &"film_break_xz", _film_break_xz)
 		ShaderUniformLedger.write(water_mat, &"bed_attenuation", 0.42)
 		_food_film = maxf(0.0, _food_film - 0.015)
-		ShaderUniformLedger.write(water_mat, &"protein_film",
-			clampf(0.25 - floater_coverage() * 0.2 + _food_film, 0.0, 0.75))
-		ShaderUniformLedger.write(water_mat, &"turbidity_cone", 0.55)
-		ShaderUniformLedger.write(water_mat, &"underside_mirror", 0.32)
+		var protein := clampf(0.25 - floater_coverage() * 0.2 + _food_film, 0.0, 0.75)
+		if low_tier:
+			protein = 0.0
+		ShaderUniformLedger.write(water_mat, &"protein_film", protein)
+		var cone := 0.55
+		var mirror := 0.32
+		if low_tier:
+			cone = 0.0
+			mirror = 0.0
+		ShaderUniformLedger.write(water_mat, &"turbidity_cone", cone)
+		ShaderUniformLedger.write(water_mat, &"underside_mirror", mirror)
 		var preset_id: String = String(cfg.get("tank_preset")) if cfg != null else ""
 		if preset_id == "valli_jungle" or preset_id == "hex_jungle":
 			ShaderUniformLedger.write(water_mat, &"column_own_color", 0.35)
 			ShaderUniformLedger.write(water_mat, &"column_tint_rgb", Color(0.45, 0.68, 0.38))
 		if String(cfg.get("aeration_type") if cfg != null else "") in ["stick", "disk"]:
-			ShaderUniformLedger.write(water_mat, &"bubble_column_glow", 0.55)
+			var glow := 0.0 if low_tier else 0.55
+			ShaderUniformLedger.write(water_mat, &"bubble_column_glow", glow)
 			ShaderUniformLedger.write(water_mat, &"bubble_column_pos",
 				Vector3(-TANK_HALF_W * 0.55, SUBSTRATE_DEPTH + 0.3, -TANK_HALF_D * 0.4))
 			_bubble_pop_t += 0.1
