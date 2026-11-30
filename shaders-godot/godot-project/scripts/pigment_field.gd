@@ -171,13 +171,22 @@ func steps_taken() -> int:
 	return _steps_taken
 
 
-# Remember this frame's camera. The next step samples the previous buffer
-# through prev_view_proj * inverse(view_proj) on the tank-centre plane.
-func note_camera(cam: Camera3D, plane_point: Vector3) -> void:
+# Remember this frame's camera. sway_pos and sway_roll are the handheld
+# offset. When the camera node already carries them, pass already_on_camera
+# so the view is not shifted a second time.
+func note_camera(cam: Camera3D, plane_point: Vector3, sway_pos: Vector3 = Vector3.ZERO,
+		sway_roll: float = 0.0, already_on_camera: bool = false) -> void:
 	if cam == null or not is_instance_valid(cam):
 		_reproject_on = false
 		return
-	var view_xform := cam.global_transform.affine_inverse()
+	var xf := cam.global_transform
+	if not already_on_camera:
+		xf.origin += sway_pos
+		if absf(sway_roll) > 0.000001:
+			var axis := xf.basis.z
+			if axis.length_squared() > 0.000001:
+				xf.basis = xf.basis.rotated(axis.normalized(), sway_roll)
+	var view_xform := xf.affine_inverse()
 	var vp := cam.get_camera_projection() * Projection(view_xform)
 	if _have_prev_view:
 		_prev_view_proj = _current_view_proj
@@ -189,11 +198,11 @@ func note_camera(cam: Camera3D, plane_point: Vector3) -> void:
 	_inv_view_proj = vp.inverse()
 	_have_prev_view = true
 	_plane_point = plane_point
-	var toward := cam.global_position - plane_point
+	var toward := xf.origin - plane_point
 	if toward.length_squared() < 0.000001:
-		toward = -cam.global_transform.basis.z
+		toward = -xf.basis.z
 	_plane_normal = toward.normalized()
-	_cam_pos = cam.global_position
+	_cam_pos = xf.origin
 	_note_orbit(cam)
 
 

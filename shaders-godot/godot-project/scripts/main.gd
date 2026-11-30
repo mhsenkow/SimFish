@@ -2588,7 +2588,9 @@ func _tick_pigment() -> void:
 		_pigment_field.call("note_source", sub_viewport.get_texture())
 	if camera != null and is_instance_valid(camera) and world != null:
 		var centre := Vector3(0.0, float(world.get("WATER_HEIGHT")) * 0.5, 0.0)
-		_pigment_field.call("note_camera", camera, centre)
+		var held := _handheld_now()
+		_pigment_field.call("note_camera", camera, centre,
+			held.get("pos", Vector3.ZERO), held.get("roll", 0.0), true)
 	_pigment_field.call("set_pigment_life", _pigment_life_for_orbit())
 	_pigment_field.call("step", flow_tex, dt)
 	var sm := _quantize_material()
@@ -9807,6 +9809,13 @@ func _setup_mobile_ui() -> void:
 	call_deferred("_maybe_show_tutorial")
 
 
+func _handheld_now() -> Dictionary:
+	var cfg := _cfg()
+	if cfg == null or not bool(cfg.get("photo_handheld")):
+		return {"pos": Vector3.ZERO, "roll": 0.0}
+	return CameraController.handheld_offset(Time.get_ticks_msec() * 0.001, 1.0)
+
+
 func _apply_camera(cinematic_follow: bool = false) -> void:
 	if camera == null:
 		return
@@ -9844,15 +9853,9 @@ func _apply_camera(cinematic_follow: bool = false) -> void:
 	# jitter you see on swimming fish when the camera is drifting.
 	# world_per_pixel ≈ 2·tan(fov/2)·radius / render_height
 	var cfg := _cfg()
-	# REAL_TANK_FIDELITY #187–188 — handheld photo drift when enabled.
-	if cfg != null and bool(cfg.get("photo_handheld")):
-		var held: Dictionary = CameraController.handheld_offset(Time.get_ticks_msec() * 0.001, 1.0)
-		pos += held.get("pos", Vector3.ZERO) as Vector3
-		camera.rotation.z = float(held.get("roll", 0.0))
-	else:
-		camera.rotation.z = 0.0
-	if cfg != null and _photo_framing:
-		camera.rotation.z += deg_to_rad(float(cfg.get("photo_horizon_roll_deg")))
+	var held := _handheld_now()
+	var held_pos: Vector3 = held.get("pos", Vector3.ZERO) as Vector3
+	pos += held_pos
 	var pixel_look := cfg != null and _RenderLook.resolve_id(String(cfg.get("render_look"))) == "pixel"
 	var snap_orbit := CameraController.slow_orbit_pixel_snap(pixel_look, _auto_orbit, AUTO_ORBIT_SPEED)
 	if cfg != null and sub_viewport != null and (bool(cfg.get("pixel_snap_camera")) or snap_orbit):
@@ -9873,6 +9876,11 @@ func _apply_camera(cinematic_follow: bool = false) -> void:
 		_cam_eye_speed = 0.0
 	camera.global_position = pos
 	camera.look_at(target, Vector3.UP)
+	var roll := float(held.get("roll", 0.0))
+	if cfg != null and _photo_framing:
+		roll += deg_to_rad(float(cfg.get("photo_horizon_roll_deg")))
+	if absf(roll) > 0.00001:
+		camera.rotate_object_local(Vector3(0.0, 0.0, 1.0), roll)
 
 
 # Pan: slide the orbit target perpendicular to the view direction. Mouse
