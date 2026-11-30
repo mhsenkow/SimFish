@@ -14027,6 +14027,9 @@ func spawn_substrate_dust(pos: Vector3) -> void:
 	var mat_id: int = TerrainVoxelGrid.CellMaterial.AQUASOIL
 	if terrain_grid != null:
 		mat_id = terrain_grid.surface_material_at(pos.x, pos.z)
+	var ramp: Array = TerrainVoxelGrid.DISPLAY_RAMP.get(mat_id, TerrainVoxelGrid.DISPLAY_RAMP[TerrainVoxelGrid.CellMaterial.AQUASOIL])
+	if not ramp.is_empty():
+		stamp_pigment(pos, 0.62, ramp[0], 0.06, -0.4)
 	var dust_col := Color8(42, 30, 22)
 	var rise_h: float = 0.38
 	var up_t: float = 0.7
