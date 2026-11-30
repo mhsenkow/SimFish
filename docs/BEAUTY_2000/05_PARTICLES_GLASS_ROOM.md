@@ -250,7 +250,7 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 - [x] **0982 [P2 S] Glow colour follows water.** The glow takes the water preset's colour.
 - [x] **0983 [P2 S] Ripple light on the ceiling.** A faint moving caustic above an open-top tank at night.
 - [x] **0984 [P2 S] Room lamp reaches the tank.** `iaq_room_light` adds a warm side fill on the near pane.
-- [ ] **0985 [P2 S] Window light reaches the tank.** Morning sun from the window adds a directional warm tint from that side.
+- [x] **0985 [P2 S] Window light reaches the tank.** Morning sun from the window adds a directional warm tint from that side.
 - [ ] **0986 [P3 S] Room haze.** `room_haze_strength` gives the room slight depth haze.
 - [x] **0987 [P3 S] Night contrast.** At night with the room dark, the tank is the only light.
 - [x] **0988 [P3 S] Daylight washout.** At noon by a sunny window, the tank's glow on the wall is nearly invisible.

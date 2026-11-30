@@ -8118,6 +8118,15 @@ func _sync_glass_lighting(dl: float, fixture: float, deep_night: float,
 		var preset_name: String = String(_cfg_node.environment_preset)
 		if preset_name.contains("window"):
 			window_on = 1.0
+			var sun := 0.0
+			if sim != null:
+				var phase: float = fposmod(float(sim.day_phase), 1.0)
+				var rise: float = smoothstep(0.04, 0.16, phase)
+				var fall: float = 1.0 - smoothstep(0.22, 0.36, phase)
+				sun = rise * fall
+			_glass_material_ref.set_shader_parameter("window_sun", sun)
+		else:
+			_glass_material_ref.set_shader_parameter("window_sun", 0.0)
 		if bool(_cfg_node.get("keeper_reflection")):
 			keeper_on = 1.0
 	var flip: float = clampf(room_lit * (1.0 - tank_on * 0.9), 0.0, 1.0)

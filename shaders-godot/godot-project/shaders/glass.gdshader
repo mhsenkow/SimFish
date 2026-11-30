@@ -81,6 +81,7 @@ uniform float topdown_glass : hint_range(0.0, 1.0) = 0.0;
 uniform float room_lit = 1.0;
 uniform float tank_lit = 1.0;
 uniform float window_reflect = 0.0;
+uniform float window_sun = 0.0;
 uniform float keeper_reflect = 0.0;
 uniform vec3 wipe_center = vec3(0.0);
 uniform float wipe_radius = 0.0;
@@ -141,6 +142,8 @@ void fragment() {
 	// The room lamp fills the pane that faces the camera.
 	float side_fill = frontish * clamp(iaq_room_light, 0.0, 1.5);
 	col += vec3(1.0, 0.78, 0.52) * side_fill * 0.06;
+	float sun_side = smoothstep(0.4, -1.2, world_pos.z);
+	col += vec3(1.0, 0.72, 0.38) * sun_side * window_sun * 0.14;
 	if (window_reflect > 0.01 && frontish > 0.4) {
 		float rx = smoothstep(-1.4, -0.35, world_pos.x) * (1.0 - smoothstep(0.55, 1.5, world_pos.x));
 		float y_n = world_pos.y / max(water_surface_y, 0.1);
