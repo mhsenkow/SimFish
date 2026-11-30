@@ -111,18 +111,18 @@ Add each as a new entry in `real_species_library.gd` using existing templates an
 - [x] **1466 [P2 S] Tiger lotus.** Round red-and-green mottled pads on long stalks; some reach the surface.
 - [x] **1467 [P2 S] Aponogeton crispus.** Long translucent leaves with tightly ruffled edges.
 - [x] **1468 [P2 S] Cryptocoryne balansae.** Very long narrow hammered leaves.
-- [ ] **1469 [P2 S] Hydrocotyle tripartita.** Tiny clover leaves on creeping vines.
-- [ ] **1470 [P2 S] Micranthemum umbrosum.** Round pale leaves in pairs on thin stems.
-- [ ] **1471 [P2 S] Lobelia cardinalis.** Spoon leaves, green above and purple below.
-- [ ] **1472 [P2 S] Ludwigia arcuata.** Needle-thin orange-red leaves.
-- [ ] **1473 [P2 S] Rotala wallichii.** Fine needle whorls with pink tips.
-- [ ] **1474 [P2 S] Myriophyllum.** Feathery red-brown plumes.
-- [ ] **1475 [P2 S] Cabomba.** Fan-shaped finely divided leaves.
-- [ ] **1476 [P2 S] Hornwort.** Stiff dark green needle whorls, free-floating or anchored.
-- [ ] **1477 [P2 S] Elodea.** Whorls of three short translucent leaves.
-- [ ] **1478 [P2 S] Fissidens.** A fine feather-like moss in neat tufts.
-- [ ] **1479 [P2 S] Subwassertang.** Round translucent lobes forming a loose ball.
-- [ ] **1480 [P2 S] Nymphoides (banana plant).** Heart-shaped pads with a cluster of green banana roots.
+- [x] **1469 [P2 S] Hydrocotyle tripartita.** Tiny clover leaves on creeping vines.
+- [x] **1470 [P2 S] Micranthemum umbrosum.** Round pale leaves in pairs on thin stems.
+- [x] **1471 [P2 S] Lobelia cardinalis.** Spoon leaves, green above and purple below.
+- [x] **1472 [P2 S] Ludwigia arcuata.** Needle-thin orange-red leaves.
+- [x] **1473 [P2 S] Rotala wallichii.** Fine needle whorls with pink tips.
+- [x] **1474 [P2 S] Myriophyllum.** Feathery red-brown plumes.
+- [x] **1475 [P2 S] Cabomba.** Fan-shaped finely divided leaves.
+- [x] **1476 [P2 S] Hornwort.** Stiff dark green needle whorls, free-floating or anchored.
+- [x] **1477 [P2 S] Elodea.** Whorls of three short translucent leaves.
+- [x] **1478 [P2 S] Fissidens.** A fine feather-like moss in neat tufts.
+- [x] **1479 [P2 S] Subwassertang.** Round translucent lobes forming a loose ball.
+- [x] **1480 [P2 S] Nymphoides (banana plant).** Heart-shaped pads with a cluster of green banana roots.
 
 ### 15.13 Combinations and seasons
 
