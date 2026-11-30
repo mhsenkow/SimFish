@@ -216,7 +216,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0755 [P2 S] `light_spectrum`.** The spectrum setting shifts plant greens and fish reds differently (a spectrum-weighted tint), not one global tint.
 - [x] **0756 [P3 S] Tint picker presets.** `light_tint_rgb` gains six named swatches (daylight, warm white, plant pink, actinic, moon, amber).
 - [x] **0757 [P3 S] Shadow depth at noon vs dusk.** Shadows are short and soft at noon, long and warm-edged at dusk.
-- [ ] **0758 [P3 S] Rim from backlight.** `iaq_backlight` rims fish and leaves under `backlit_jungle`; cap the rim at 1 px in the pixel look.
+- [x] **0758 [P3 S] Rim from backlight.** `iaq_backlight` rims fish and leaves under `backlit_jungle`; cap the rim at 1 px in the pixel look.
 - [x] **0759 [P3 S] Room light spill.** `iaq_room_light` from `ENVIRONMENT_PRESETS` adds a faint side fill matching the room's lamp colour.
 - [ ] **0760 [P3 S] Probe.** `dev/lighting_response_probe.gd` prints mean hue of lit and shadow sides.
 
@@ -230,7 +230,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0766 [P2 S] Room at night.** City lights, lamp and clock glow in the room region are the warm counterpoint.
 - [x] **0767 [P3 S] Lights-out fade.** When the fixture goes off, the tank cools over 20 s, with the diffuser afterglow for 2 s.
 - [ ] **0768 [P3 S] Night motes.** Marine snow at night catches moonlight as occasional glints.
-- [ ] **0769 [P3 S] Sleeping fish dim.** Sleeping fish desaturate 15% (visual only), restoring on wake.
+- [x] **0769 [P3 S] Sleeping fish dim.** Sleeping fish desaturate 15% (visual only), restoring on wake.
 - [x] **0770 [P3 S] Dawn first light.** The first minute of dawn lights only the top third of the tank.
 
 ### 8.8 Glow and bloom

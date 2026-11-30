@@ -92,6 +92,9 @@ vec3 iaq_leaf_light(vec3 col, vec3 wpos, vec3 n_ws, vec3 cam_pos, float thin,
 		// warm wash that keeps the leaf's own hue.
 		float d_b = max(dot(n_ws, lb), 0.0);
 		add += col * iaq_backlight_tint.rgb * d_b * att * 0.45;
+		float rim_pow = iaq_look_id < 0.5 ? 8.0 : 2.5;
+		float leaf_edge = pow(1.0 - clamp(abs(dot(n_ws, v_ws)), 0.0, 1.0), rim_pow);
+		add += iaq_backlight_tint.rgb * leaf_edge * att * 0.55;
 	}
 	// A backlit leaf's own surface colour washes out under the glow.
 	float k = clamp(thin, 0.0, 1.0);

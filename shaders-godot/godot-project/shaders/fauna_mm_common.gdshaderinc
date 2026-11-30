@@ -116,7 +116,8 @@ vec3 fauna_backlight(vec3 col, vec3 wpos, vec3 n, vec3 v, float fin) {
 	vec3 l = to_l * inversesqrt(max(d2, 1e-4));
 	float att = e / (1.0 + max(iaq_backlight_tint.a, 0.0) * d2);
 	float behind = max(dot(-v, l), 0.0);
-	float edge = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 2.0);
+	float rim_pow = iaq_look_id < 0.5 ? 8.0 : 2.0;
+	float edge = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), rim_pow);
 	vec3 tint = iaq_backlight_tint.rgb;
 	vec3 rim = mix(col, tint, 0.18) * edge * (0.30 + 0.70 * behind)
 		* att * 0.45 * FAUNA_CATCH_OPACITY;
@@ -362,6 +363,10 @@ void fragment() {
 		}
 	}
 	col = fauna_backlight(col, v_world_pos, n_ws, v_ws, fin_w);
+	if (floor(v_inst_custom.a) >= 13.5) {
+		float sleep_l = dot(col, vec3(0.299, 0.587, 0.114));
+		col = mix(col, vec3(sleep_l), 0.15);
+	}
 	// Reflected light is not an emitter. Several independent rim/cone/wash
 	// terms previously pushed scales into the post pass's white HDR bloom.
 	// A continuous hue-preserving shoulder keeps pigment and highlight detail

@@ -65,6 +65,7 @@ uniform float chain_desync : hint_range(0.0, 1.0) = 0.0;
 // Ribbon margin / midrib shading strength (0 = off). See foliage_light.
 uniform float blade_shade : hint_range(0.0, 1.0) = 0.0;
 
+#include "res://shaders/look_globals.gdshaderinc"
 #include "res://shaders/palette_tint.gdshaderinc"
 #include "res://shaders/beam_cone.gdshaderinc"
 #include "res://shaders/foliage_light.gdshaderinc"
