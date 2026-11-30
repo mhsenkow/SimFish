@@ -1733,6 +1733,7 @@ func _ready() -> void:
 	_use_flow_cpu = OS.get_environment("LOOK_FLOW_CPU") == "1"
 	_apply_render_config()
 	VoxelMat.warm_shader_variants(_cfg())
+	_RenderLook.warm_passes()
 	VoxelMat.refresh_fauna_rims()
 	_wire_post_textures()
 	# Restore camera state if we saved it before a scene reload. Otherwise
@@ -3529,7 +3530,8 @@ func _stir_wants() -> bool:
 		return false
 	if _is_touch_active():
 		return true
-	return Input.is_key_pressed(KEY_CTRL)
+	var easy: bool = cfg != null and bool(cfg.get("stir_easy"))
+	return easy or Input.is_key_pressed(KEY_CTRL)
 
 
 func _open_water_point(mouse_pos: Vector2) -> Vector3:
@@ -9896,6 +9898,19 @@ func _creature_outline_amount(base: float) -> float:
 	return amount
 
 
+# Drop cost in this order: the finish pass, the pigment field, a lite look,
+# then the pixel potato uniforms.
+const ADAPTIVE_LADDER: Array[String] = [
+	"finish_pass", "pigment_field", "lite_look", "pixel_potato",
+]
+
+
+func adaptive_ladder_name(cost: int) -> String:
+	if cost <= 0 or cost > ADAPTIVE_LADDER.size():
+		return "full"
+	return ADAPTIVE_LADDER[cost - 1]
+
+
 func _apply_adaptive_shader_cost() -> void:
 	var sm := _quantize_material()
 	var cfg := _cfg()
@@ -9915,11 +9930,20 @@ func _apply_adaptive_shader_cost() -> void:
 	if _adaptive_shader_cost >= 1:
 		sm.set_shader_parameter("outline_strength", 0.0)
 		sm.set_shader_parameter("crt_strength", 0.0)
-	if _adaptive_shader_cost >= 2:
+		sm.set_shader_parameter("bloom_strength", 0.0)
+	if _adaptive_shader_cost >= 2 and _pigment_field != null and is_instance_valid(_pigment_field):
+		_pigment_field.visible = false
+	elif _pigment_field != null and is_instance_valid(_pigment_field):
+		_pigment_field.visible = true
+	if _adaptive_shader_cost >= 3:
 		sm.set_shader_parameter("region_aware_dither", 0.0)
 		sm.set_shader_parameter("palette_bank_lock", 0.0)
-	if _adaptive_shader_cost >= 3:
-		sm.set_shader_parameter("bloom_strength", 0.0)
+		var look_now := _RenderLook.resolve_id(String(cfg.get("render_look")))
+		_bind_look_pass(look_now, 2)
+	elif _adaptive_shader_cost < 3:
+		var look_full := _RenderLook.resolve_id(String(cfg.get("render_look")))
+		_bind_look_pass(look_full, 0)
+	if _adaptive_shader_cost >= 4:
 		sm.set_shader_parameter("dither_strength", 0.4)
 	# The water volume and its projected caustics are the other large
 	# full-screen shader cost. Keep tier 0 cinematic; only simplify their
@@ -9941,7 +9965,7 @@ func _adaptive_quality_tick(dt: float) -> void:
 	if cfg == null or not bool(cfg.get("adaptive_quality")):
 		return
 	# REFINEMENT_II #74 — step shader cost immediately on governor breach.
-	if PerfGovernor.governor_step_down() and _adaptive_shader_cost < 3:
+	if PerfGovernor.governor_step_down() and _adaptive_shader_cost < 4:
 		_adaptive_shader_cost += 1
 		_apply_adaptive_shader_cost()
 		_frame_history.fill(0.0)
@@ -9991,7 +10015,7 @@ func _adaptive_quality_tick(dt: float) -> void:
 			_apply_render_config()
 			_frame_history.fill(0.0)
 			return
-		if _adaptive_shader_cost < 3:
+		if _adaptive_shader_cost < 4:
 			_adaptive_shader_cost += 1
 			_apply_adaptive_shader_cost()
 			_frame_history.fill(0.0)
@@ -11590,6 +11614,10 @@ func _push_notification(kind: String, severity: String, title: String, body: Str
 	_update_notification_badge()
 	# COMMS #121 — quiet mutes ambient toasts; history still records.
 	var quiet: bool = _comms_quiet_active()
+	var calm_cfg := _cfg()
+	if calm_cfg != null and bool(calm_cfg.get("calm_mode")) \
+			and severity != "important" and severity != "critical":
+		show_toast = false
 	if show_toast and not CommsInbox.allows_toast(kind, severity, quiet):
 		show_toast = false
 	if show_toast:
@@ -14761,6 +14789,12 @@ func _apply_battery_saver_visuals() -> void:
 	if sm == null:
 		return
 	var saver: bool = bool(cfg.get("battery_saver"))
+	if saver:
+		sm.set_shader_parameter("bloom_strength", 0.0)
+		sm.set_shader_parameter("outline_strength", 0.0)
+		sm.set_shader_parameter("crt_strength", 0.0)
+		if _pigment_field != null and is_instance_valid(_pigment_field):
+			_pigment_field.visible = false
 	if world != null and world.has_method("apply_particle_budget"):
 		world.apply_particle_budget(0.5 if saver else 1.0)
 	var look_id := _RenderLook.resolve_id(String(cfg.get("render_look")))

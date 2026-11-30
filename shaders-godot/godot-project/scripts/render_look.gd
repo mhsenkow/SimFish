@@ -380,6 +380,12 @@ static func pass_shader_for(id: String, tier: int) -> Shader:
 	return shader
 
 
+static func warm_passes() -> void:
+	for id in LOOKS.keys():
+		pass_shader_for(String(id), 0)
+		pass_shader_for(String(id), 2)
+
+
 static func finish_shader_for(id: String) -> Shader:
 	if not uses_finish_pass(id):
 		return null

@@ -622,6 +622,25 @@ func _build_ui() -> void:
 	_reduced_motion_check.toggled.connect(func(v):
 		TankConfig.reduced_motion = v
 		TankConfig.request_save_to_disk())
+	var calm := CheckBox.new()
+	calm.text = tr("Calm")
+	calm.tooltip_text = tr("Reduced motion, no moment camera, and fewer toasts. One switch.")
+	calm.button_pressed = bool(TankConfig.calm_mode)
+	calm.toggled.connect(func(v: bool) -> void:
+		TankConfig.calm_mode = v
+		if v:
+			TankConfig.reduced_motion = true
+			TankConfig.moments_camera = false
+		TankConfig.request_save_to_disk())
+	vbox_adv.add_child(calm)
+	var stir_easy := CheckBox.new()
+	stir_easy.text = tr("Stir without Ctrl")
+	stir_easy.tooltip_text = tr("Drag in open water stirs even without holding Ctrl.")
+	stir_easy.button_pressed = bool(TankConfig.stir_easy)
+	stir_easy.toggled.connect(func(v: bool) -> void:
+		TankConfig.stir_easy = v
+		TankConfig.request_save_to_disk())
+	vbox_adv.add_child(stir_easy)
 	vbox_adv.add_child(_reduced_motion_check)
 	var idle_tour := CheckBox.new()
 	idle_tour.name = "IdleCinemaTour"

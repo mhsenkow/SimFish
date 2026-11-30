@@ -209,12 +209,12 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 - [ ] **1951 [P1 S] Frame budget per look.** `dev/look_cost_probe.gd` in CI-friendly form: prints one line per look; a script compares to stored numbers with a tolerance.
 - [ ] **1952 [P1 S] Tier coverage.** Every item that added shader work lists its tier gates in the commit.
-- [ ] **1953 [P2 S] Adaptive ladder.** `_adaptive_quality_tick` order documented: finish pass, pigment field, lite look, pixel potato.
+- [x] **1953 [P2 S] Adaptive ladder.** `_adaptive_quality_tick` order documented: finish pass, pigment field, lite look, pixel potato.
 - [ ] **1954 [P2 S] Perf contract.** `smoke_perf_contract` stays under its ceiling.
 - [ ] **1955 [P2 S] Memory.** `dev/memory_cost_probe.gd` after looks and palettes are loaded.
-- [ ] **1956 [P2 S] Shader warm-up.** `VoxelMat.warm_shader_variants` and a look warm-up avoid first-use hitches.
+- [x] **1956 [P2 S] Shader warm-up.** `VoxelMat.warm_shader_variants` and a look warm-up avoid first-use hitches.
 - [ ] **1957 [P2 S] Load time.** Tank load time unchanged within 5%.
-- [ ] **1958 [P3 S] Battery.** Battery saver keeps the frame rate cap and disables finish passes.
+- [x] **1958 [P3 S] Battery.** Battery saver keeps the frame rate cap and disables finish passes.
 - [ ] **1959 [P3 S] Thermal.** Mobile stays on lite looks.
 - [ ] **1960 [P3 S] Build size.** New assets total under 5 MB; base app under 500 MB.
 
@@ -226,8 +226,8 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [ ] **1964 [P2 S] Contrast.** From 1709.
 - [ ] **1965 [P2 S] Font scale.** From 1717.
 - [ ] **1966 [P2 S] Sound alternatives.** Every sound cue with meaning has a visual twin.
-- [ ] **1967 [P2 S] Hold alternatives.** Hold gestures have a toggle alternative.
-- [ ] **1968 [P3 S] Calm mode.** One switch: reduced motion, no moments camera, fewer toasts.
+- [x] **1967 [P2 S] Hold alternatives.** Hold gestures have a toggle alternative.
+- [x] **1968 [P3 S] Calm mode.** One switch: reduced motion, no moments camera, fewer toasts.
 - [ ] **1969 [P3 S] Readable looks.** A note in each look's description if it lowers legibility.
 - [ ] **1970 [P3 S] Accessibility page.** Settings grouped on one page.
 

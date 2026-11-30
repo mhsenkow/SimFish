@@ -742,6 +742,8 @@ var music_environment_enabled: bool = true
 var room_tone_enabled: bool = true
 var music_visual_beat: bool = true
 var stir_with_drag: bool = true
+var stir_easy: bool = false
+var calm_mode: bool = false
 var moments_camera: bool = true
 var moment_flags: String = ""
 var moment_before: String = ""
@@ -3580,6 +3582,8 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("music", "room_tone", room_tone_enabled)
 	cfg.set_value("music", "visual_beat", music_visual_beat)
 	cfg.set_value("camera", "stir_with_drag", stir_with_drag)
+	cfg.set_value("camera", "stir_easy", stir_easy)
+	cfg.set_value("accessibility", "calm_mode", calm_mode)
 	cfg.set_value("camera", "moments_camera", moments_camera)
 	cfg.set_value("moments", "flags", moment_flags)
 	cfg.set_value("moments", "before", moment_before)
@@ -3976,6 +3980,8 @@ func load_from_disk() -> void:
 	room_tone_enabled = bool(cfg.get_value("music", "room_tone", room_tone_enabled))
 	music_visual_beat = bool(cfg.get_value("music", "visual_beat", music_visual_beat))
 	stir_with_drag = bool(cfg.get_value("camera", "stir_with_drag", stir_with_drag))
+	stir_easy = bool(cfg.get_value("camera", "stir_easy", stir_easy))
+	calm_mode = bool(cfg.get_value("accessibility", "calm_mode", calm_mode))
 	moments_camera = bool(cfg.get_value("camera", "moments_camera", moments_camera))
 	moment_flags = String(cfg.get_value("moments", "flags", moment_flags))
 	moment_before = String(cfg.get_value("moments", "before", moment_before))
@@ -4426,6 +4432,8 @@ func reset_to_defaults() -> void:
 	room_tone_enabled = true
 	music_visual_beat = true
 	stir_with_drag = true
+	stir_easy = false
+	calm_mode = false
 	moments_camera = true
 	moment_flags = ""
 	moment_before = ""

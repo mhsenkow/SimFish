@@ -95,6 +95,8 @@ const MANIFEST: Dictionary = {
 	"follow_depth_of_field": [TIER_ADVANCED, "camera"],
 	"idle_cinema_tour": [TIER_COMMON, "camera"],
 	"stir_with_drag": [TIER_COMMON, "camera"],
+	"stir_easy": [TIER_COMMON, "camera"],
+	"calm_mode": [TIER_COMMON, "accessibility"],
 	"moments_camera": [TIER_COMMON, "camera"],
 	"moment_flags": [TIER_STATE, "camera"],
 	"moment_before": [TIER_STATE, "camera"],
