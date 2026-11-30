@@ -12,6 +12,7 @@ uniform float diffusion = 0.35;
 uniform float pigment_life = 14.0;
 uniform float wet_life = 5.0;
 uniform float flow_encode_scale = 2.0;
+uniform float clear_buf = 0.0;
 uniform int stamp_count = 0;
 uniform vec4 stamp_a[32];
 uniform vec4 stamp_b[32];
@@ -42,6 +43,9 @@ void fragment() {
 		float w = (1.0 - smoothstep(rad * 0.35, rad, d)) * strength;
 		p.rgb += stamp_b[i].rgb * w;
 		p.a = max(p.a, w);
+	}
+	if (clear_buf > 0.5) {
+		p = vec4(0.0);
 	}
 	COLOR = vec4(max(p.rgb, vec3(0.0)), clamp(p.a, 0.0, 1.0));
 }

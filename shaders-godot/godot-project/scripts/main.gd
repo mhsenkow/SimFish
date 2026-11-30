@@ -2470,7 +2470,8 @@ func _ensure_pigment_field(look_id: String) -> void:
 		_flow_view = null
 		_flow_mat = null
 		return
-	if _pigment_field == null or not is_instance_valid(_pigment_field):
+	var pigment_born := _pigment_field == null or not is_instance_valid(_pigment_field)
+	if pigment_born:
 		_pigment_field = _PigmentFieldScript.new()
 		_pigment_field.name = "PigmentField"
 		add_child(_pigment_field)
@@ -2481,22 +2482,26 @@ func _ensure_pigment_field(look_id: String) -> void:
 	_pigment_field.call("apply_tier", pigment_tier)
 	if world != null and world.has_method("bind_pigment_field"):
 		world.bind_pigment_field(_pigment_field)
-	if _use_flow_cpu or _flow_view != null:
-		return
-	_flow_view = SubViewport.new()
-	_flow_view.name = "FlowScreen"
-	_flow_view.size = Vector2i(128, 72)
-	_flow_view.transparent_bg = true
-	_flow_view.disable_3d = true
-	_flow_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	var rect := ColorRect.new()
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_flow_mat = ShaderMaterial.new()
-	_flow_mat.shader = _FlowScreenShader
-	rect.material = _flow_mat
-	_flow_view.add_child(rect)
-	add_child(_flow_view)
+	if not (_use_flow_cpu or _flow_view != null):
+		_flow_view = SubViewport.new()
+		_flow_view.name = "FlowScreen"
+		_flow_view.size = Vector2i(128, 72)
+		_flow_view.transparent_bg = true
+		_flow_view.disable_3d = true
+		_flow_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		var rect := ColorRect.new()
+		rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_flow_mat = ShaderMaterial.new()
+		_flow_mat.shader = _FlowScreenShader
+		rect.material = _flow_mat
+		_flow_view.add_child(rect)
+		add_child(_flow_view)
+	if pigment_born:
+		var warm_tex: Texture2D = null
+		if _flow_view != null:
+			warm_tex = _flow_view.get_texture()
+		_pigment_field.call("prewarm", 1.0, warm_tex)
 
 
 func _push_flow_camera() -> void:

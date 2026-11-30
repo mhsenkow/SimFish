@@ -19,6 +19,7 @@ var _queue: Array[Dictionary] = []
 var _accum: float = 0.0
 var _neutral: ImageTexture
 var _tier: int = 0
+var _pending_clear: int = 0
 
 
 func _ready() -> void:
@@ -115,9 +116,33 @@ func _advance(flow_tex: Texture2D, step_dt: float) -> void:
 	write_mat.set_shader_parameter("pigment_prev", read_view.get_texture())
 	write_mat.set_shader_parameter("flow_tex", flow_tex if flow_tex != null else _neutral)
 	write_mat.set_shader_parameter("dt", step_dt)
-	_push_stamps(write_mat)
+	var wiping := _pending_clear > 0
+	if wiping:
+		_pending_clear -= 1
+	var wipe := 0.0
+	if wiping:
+		wipe = 1.0
+	write_mat.set_shader_parameter("clear_buf", wipe)
+	if wiping:
+		write_mat.set_shader_parameter("stamp_count", 0)
+	else:
+		_push_stamps(write_mat)
 	write_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_read_a = not _read_a
+
+
+func clear() -> void:
+	_queue.clear()
+	_accum = 0.0
+	_pending_clear = 2
+
+
+func prewarm(seconds: float, flow_tex: Texture2D = null) -> void:
+	clear()
+	var n := clampi(int(round(seconds / STEP_S)), 0, 60)
+	for _i in n:
+		_advance(flow_tex, STEP_S)
+	_queue.clear()
 
 
 func clear_stamps() -> void:
