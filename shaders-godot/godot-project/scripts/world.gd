@@ -5222,6 +5222,11 @@ func _build_snail_body(snail: Node3D) -> void:
 		Vector3(0.03, 0.10 * shell_size, 0.03), body_mat)
 	_add_cube(eye_stalks, Vector3(0.0, 0.05 * shell_size, -0.06),
 		Vector3(0.03, 0.10 * shell_size, 0.03), body_mat)
+	var tip_mat: Material = VoxelMat.make(Color8(18, 16, 14))
+	_add_cube(eye_stalks, Vector3(0.02, 0.1 * shell_size, 0.06),
+		Vector3(0.02, 0.02, 0.02), tip_mat)
+	_add_cube(eye_stalks, Vector3(0.02, 0.1 * shell_size, -0.06),
+		Vector3(0.02, 0.02, 0.02), tip_mat)
 	# Every spawn path adds the snail to the tree BEFORE building it, so its
 	# _ready() found no EyeStalks / Operculum and the stalks never animated.
 	if snail.has_method("bind_body"):
@@ -13667,6 +13672,25 @@ func _spawn_initial_shrimp() -> void:
 			g["body_shape"] = "crab"
 			g["claw_size"] = clampf(float(g.get("claw_size", 0.3)) + 0.4, 0.0, 1.2)
 			g["claw_asymmetry"] = randf_range(0.5, 0.9)
+			g["accent_color"] = Color8(220, 150, 48)
+		elif morph_roll < 0.28:
+			g["base_color"] = Color8(28, 72, 176)
+			g["accent_color"] = Color8(12, 36, 110)
+			g["pattern_type"] = 2
+		elif morph_roll < 0.40:
+			g["base_color"] = Color8(236, 198, 48)
+			g["accent_color"] = Color8(255, 236, 186)
+			g["pattern_type"] = 3
+		elif morph_roll < 0.52:
+			g["base_color"] = Color8(200, 36, 32)
+			g["accent_color"] = Color8(246, 246, 242)
+			g["pattern_type"] = 1
+			g["pattern_intensity"] = 0.92
+		elif morph_roll < 0.62:
+			g["base_color"] = Color8(214, 218, 208)
+			g["accent_color"] = Color8(36, 44, 34)
+			g["pattern_type"] = 3
+			g["pattern_intensity"] = 0.12
 		# Promote a handful to cleaner duty. Spread across the cohort so
 		# they don't cluster — every (shrimp_n / cleaner_target)-th index
 		# gets the flag.
@@ -13702,7 +13726,9 @@ func _spawn_marine_shrimp(yield_during: bool = true) -> void:
 		"organism_type": "shrimp",
 		"species": "shrimp",
 		"base_color": Color8(195, 50, 45),       # deep tomato red
-		"accent_color": Color8(245, 230, 215),   # cream belly
+		"accent_color": Color8(248, 248, 246),
+		"pattern_type": 3,
+		"antenna_length_factor": 2.2,
 		"adult_voxel_scale": 0.13,                # slightly bigger than cherry
 		"max_age_s": 400.0,
 		"max_speed": 0.90,

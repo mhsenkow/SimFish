@@ -140,20 +140,29 @@ static func build(parent: Node3D, g: Dictionary, add_box: Callable,
 				var ang: float = t * TAU * (0.5 * float(whorls) + 0.5)
 				var r: float = (0.03 + t * 0.15) * ss
 				var s: float = (0.055 + t * 0.115) * ss
+				var whorl_col: Color = band.call(i)
+				var box_s: float = s
+				if i == n - 1:
+					whorl_col = shell_color.lightened(0.4)
+					box_s = s * 0.72
 				add_box.call(parent, Vector3(cos(ang) * r, 0.03 * ss + sin(ang) * r * spire, 0.0),
-					Vector3(s, s, s), band.call(i))
+					Vector3(box_s, box_s, box_s), whorl_col)
+				if i % 5 == 0:
+					add_box.call(parent, Vector3(cos(ang) * r * 0.82, 0.03 * ss + sin(ang) * r * spire, 0.0),
+						Vector3(s * 0.35, 0.012 * ss, s * 0.35), shell_color.darkened(0.45))
+				if i == int(n * 0.72):
+					add_box.call(parent, Vector3(cos(ang) * r, 0.08 * ss + sin(ang) * r * spire, 0.0),
+						Vector3(s * 0.28, s * 0.28, s * 0.28), shell_color.lightened(0.55))
 
 	# ---- Shell colour pattern overlay (on top of the per-whorl banding) ----
 	if pattern == 1:
-		# Banding rings: density adds more bands, scale thickens them.
-		var band_n: int = clampi(1 + int(round(pat_density * 3.0)), 1, 4)
-		var bw: float = 0.018 + pat_scale * 0.02
-		var bsz: float = 0.18 + pat_scale * 0.06
+		var band_n: int = clampi(2 + int(round(pat_density * 4.0)), 2, 6)
 		for bi in band_n:
-			var bt: float = (float(bi) / float(maxi(1, band_n - 1))) if band_n > 1 else 0.0
-			var by: float = lerpf(0.04, 0.16, bt)
-			add_box.call(parent, Vector3(0, by * ss, 0.02 * ss),
-				Vector3(bsz, bw, bsz) * ss, shell_dark)
+			var t: float = float(bi) / float(maxi(1, band_n - 1))
+			var ang: float = t * TAU * 1.4
+			var r: float = (0.04 + t * 0.12) * ss
+			add_box.call(parent, Vector3(cos(ang) * r, 0.05 * ss + sin(ang) * r * 0.35, 0.0),
+				Vector3(0.04 + pat_scale * 0.03, 0.02, 0.04 + pat_scale * 0.02) * ss, shell_dark)
 	elif pattern == 2:
 		# Spots: density adds more, scale enlarges them.
 		var spot_n: int = clampi(2 + int(round(pat_density * 3.0)), 2, 5)
@@ -215,6 +224,11 @@ static func build(parent: Node3D, g: Dictionary, add_box: Callable,
 				Vector3(rs, 0.016 * ss, rs), ring_col)
 
 	# ---- Foot + operculum ----
+	var foot_col: Color = body_color
+	if shell_color.get_luminance() < 0.22:
+		foot_col = shell_color.darkened(0.2)
+	else:
+		foot_col = shell_color.lightened(0.32).lerp(body_color, 0.4)
 	var foot_y: float = -0.05 * ss if shape == "nassarius" else -0.12 * ss
 	var foot_size: Vector3
 	if shape == "nassarius":
@@ -225,9 +239,14 @@ static func build(parent: Node3D, g: Dictionary, add_box: Callable,
 		foot_size = Vector3(0.24, 0.06, 0.16) * ss
 	if foot_parent != null:
 		foot_parent.position = Vector3(0, foot_y - foot_size.y * 0.5, 0)
-		add_box.call(foot_parent, Vector3(0, foot_size.y * 0.5, 0), foot_size, body_color)
+		add_box.call(foot_parent, Vector3(0, foot_size.y * 0.5, 0), foot_size, foot_col)
 	else:
-		add_box.call(parent, Vector3(0, foot_y, 0), foot_size, body_color)
+		add_box.call(parent, Vector3(0, foot_y, 0), foot_size, foot_col)
+	for speck in 3:
+		var sx: float = (float(speck) - 1.0) * 0.05 * ss
+		add_box.call(foot_parent if foot_parent != null else parent,
+			Vector3(sx, foot_y + 0.02 * ss, 0.02 * ss),
+			Vector3(0.012, 0.012, 0.012) * ss, foot_col.darkened(0.35))
 	if operculum:
 		var op_pivot := Node3D.new()
 		op_pivot.name = "Operculum"
@@ -235,4 +254,7 @@ static func build(parent: Node3D, g: Dictionary, add_box: Callable,
 		# At the front, where the head withdraws: the trapdoor shows only while
 		# the snail is clamped, closing the opening the head went into.
 		add_box.call(op_pivot, Vector3(0.07 * ss, foot_y + 0.05 * ss, 0),
-			Vector3(0.12, 0.03, 0.1) * ss, shell_dark.darkened(0.1))
+			Vector3(0.12, 0.03, 0.1) * ss, shell_color.darkened(0.5))
+	if generation >= 2:
+		add_box.call(parent, Vector3(0.04 * ss, 0.1 * ss, 0.02 * ss),
+			Vector3(0.06, 0.04, 0.05) * ss, Color8(70, 120, 48))

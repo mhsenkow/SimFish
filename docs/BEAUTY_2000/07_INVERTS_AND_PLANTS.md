@@ -21,28 +21,28 @@ Rules, format and guards: [README.md](README.md). Motion is owned by `CREATURE_M
 
 ### 13.2 Shrimp kinds and colours
 
-- [ ] **1211 [P1 S] Colour grades.** `_build_shrimp_pattern`: red grades from patchy translucent to solid opaque, as selectable shell coverage.
-- [ ] **1212 [P2 S] Blue.** A deep blue form with darker blue patches.
-- [ ] **1213 [P2 S] Yellow.** Yellow form with a pale dorsal racing stripe.
-- [ ] **1214 [P2 S] Banded red-white.** Hard-edged red and white bands.
-- [ ] **1215 [P2 S] Clear algae-eater.** Nearly clear with rows of small dots and dashes along the flank.
-- [ ] **1216 [P2 S] Fan shrimp.** `_build_filter_fans` fans open as pale feathery hands facing the current.
-- [ ] **1217 [P2 S] Crab.** `_build_crab_core`: carapace with a lighter rim, claws with coloured tips.
-- [ ] **1218 [P2 S] Lobster/crayfish.** `_build_lobster_core`: large claws with a contrasting underside, tail segments banded.
-- [ ] **1219 [P3 S] Mantis.** `_build_mantis_core`: multi-coloured body (green, orange, blue) and prominent eyes.
-- [ ] **1220 [P3 S] Marine cleaner.** `_spawn_marine_shrimp`: red back with a white stripe and long white antennae.
+- [x] **1211 [P1 S] Colour grades.** `_build_shrimp_pattern`: red grades from patchy translucent to solid opaque, as selectable shell coverage.
+- [x] **1212 [P2 S] Blue.** A deep blue form with darker blue patches.
+- [x] **1213 [P2 S] Yellow.** Yellow form with a pale dorsal racing stripe.
+- [x] **1214 [P2 S] Banded red-white.** Hard-edged red and white bands.
+- [x] **1215 [P2 S] Clear algae-eater.** Nearly clear with rows of small dots and dashes along the flank.
+- [x] **1216 [P2 S] Fan shrimp.** `_build_filter_fans` fans open as pale feathery hands facing the current.
+- [x] **1217 [P2 S] Crab.** `_build_crab_core`: carapace with a lighter rim, claws with coloured tips.
+- [x] **1218 [P2 S] Lobster/crayfish.** `_build_lobster_core`: large claws with a contrasting underside, tail segments banded.
+- [x] **1219 [P3 S] Mantis.** `_build_mantis_core`: multi-coloured body (green, orange, blue) and prominent eyes.
+- [x] **1220 [P3 S] Marine cleaner.** `_spawn_marine_shrimp`: red back with a white stripe and long white antennae.
 
 ### 13.3 Snails
 
-- [ ] **1221 [P1 S] Shell spiral reads.** `snail_shell.gd`: each whorl (`whorl_count`) is separated by a darker suture line.
-- [ ] **1222 [P1 S] Shell highlight.** One highlight voxel on the upper curve of the largest whorl.
-- [ ] **1223 [P2 S] Patterns.** `shell_pattern` values produce stripes, zigzags, spots and bands that follow the spiral.
-- [ ] **1224 [P2 S] Body.** Foot is paler than the shell with fine speckles; darker for dark-shelled forms.
-- [ ] **1225 [P2 S] Eye stalks.** `_tick_eye_stalks` stalks have dark tips.
-- [ ] **1226 [P2 S] Operculum.** `_tick_operculum` door visible as a darker disc when retracted.
-- [ ] **1227 [P2 S] Shell wear.** `_apply_shell_visual`: low carbonate shows as pale pitting at the apex.
-- [ ] **1228 [P3 S] Algae on shells.** Old snails carry a faint green patch on the shell.
-- [ ] **1229 [P3 S] Growth line.** New shell at the lip is paler and thinner.
+- [x] **1221 [P1 S] Shell spiral reads.** `snail_shell.gd`: each whorl (`whorl_count`) is separated by a darker suture line.
+- [x] **1222 [P1 S] Shell highlight.** One highlight voxel on the upper curve of the largest whorl.
+- [x] **1223 [P2 S] Patterns.** `shell_pattern` values produce stripes, zigzags, spots and bands that follow the spiral.
+- [x] **1224 [P2 S] Body.** Foot is paler than the shell with fine speckles; darker for dark-shelled forms.
+- [x] **1225 [P2 S] Eye stalks.** `_tick_eye_stalks` stalks have dark tips.
+- [x] **1226 [P2 S] Operculum.** `_tick_operculum` door visible as a darker disc when retracted.
+- [x] **1227 [P2 S] Shell wear.** `_apply_shell_visual`: low carbonate shows as pale pitting at the apex.
+- [x] **1228 [P3 S] Algae on shells.** Old snails carry a faint green patch on the shell.
+- [x] **1229 [P3 S] Growth line.** New shell at the lip is paler and thinner.
 - [ ] **1230 [P3 S] Slime trail.** Covered by 0877; confirm it shows on glass too.
 
 ### 13.4 Snail kinds

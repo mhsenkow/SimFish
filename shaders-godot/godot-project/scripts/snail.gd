@@ -1145,7 +1145,7 @@ func _apply_shell_visual() -> void:
 		var depth: float = 1.0 - (float(i) / maxf(1.0, float(affected)))
 		_set_voxel_albedo(mi, base.lerp(SHELL_CHALK, clampf(0.35 + depth * 0.65, 0.0, 1.0)))
 		# Pitting: the worst-hit whorls physically lose material.
-		var shrink: float = 1.0 - clampf((depth - 0.45) * 0.85, 0.0, 0.42)
+		var shrink: float = 1.0 - clampf((depth - 0.35) * 0.95, 0.0, 0.5)
 		mi.scale = Vector3.ONE * shrink
 		# Past the last step the apex has simply gone.
 		mi.visible = not (step >= SHELL_VISUAL_STEPS and depth > 0.82)

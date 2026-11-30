@@ -372,6 +372,8 @@ func _build_body() -> void:
 	# with alpha baked into the color; eyes/claws/antennae stay opaque so
 	# they read as solid against the see-through body.
 	var body_color: Color = Color(base_color.r, base_color.g, base_color.b, 0.70)
+	if base_color.r > base_color.b * 1.15 and base_color.r > 0.35:
+		body_color.a = lerpf(0.36, 0.92, clampf(pattern_intensity, 0.0, 1.0))
 	var belly_color: Color = Color(accent_color.r, accent_color.g, accent_color.b, 0.65)
 	var mat_body := VoxelMat.make_translucent(body_color)
 	var mat_belly := VoxelMat.make_translucent(belly_color)
@@ -542,6 +544,9 @@ func _build_crab_core(v: float, lenf: float, mat_body: Material, mat_belly: Mate
 	# flap tucked underneath. Walking legs splay to both sides.
 	_voxel(_bank_pivot, Vector3(0, v * 0.25, 0),
 		Vector3(v * 1.7, v * 0.5, v * 1.25 * lenf), mat_body)
+	_voxel(_bank_pivot, Vector3(0, v * 0.52, 0),
+		Vector3(v * 1.55, v * 0.08, v * 1.1 * lenf),
+		VoxelMat.fauna_color_carrier(base_color.lightened(0.28)))
 	_voxel(_bank_pivot, Vector3(0, v * 0.5, -v * 0.1),
 		Vector3(v * 1.3, v * 0.3, v * 0.9 * lenf), mat_body)
 	_voxel(_bank_pivot, Vector3(0, -v * 0.1, 0),
@@ -578,6 +583,8 @@ func _build_lobster_core(v: float, lenf: float, mat_body: Material, mat_belly: M
 		var sz: float = v * (0.4 + s * 0.7) * lenf
 		_voxel(_tail_pivot, Vector3(0, 0, sz),
 			Vector3(v * (0.7 - s * 0.1), v * (0.55 - s * 0.08), v * 0.55 * lenf), mat_body)
+		_voxel(_tail_pivot, Vector3(0, 0, sz + v * 0.22 * lenf),
+			Vector3(v * (0.62 - s * 0.08), v * 0.08, v * 0.08), mat_dark)
 	# Tail fan (telson) at the end.
 	_voxel(_tail_pivot, Vector3(0, 0, v * 2.3 * lenf),
 		Vector3(v * 0.9, v * 0.18, v * 0.4 * lenf), mat_dark)
@@ -591,10 +598,13 @@ func _build_mantis_core(v: float, lenf: float, mat_body: Material, mat_belly: Ma
 	# the head and highly mobile stalked eyes.
 	_voxel(_bank_pivot, Vector3(0, v * 0.3, -v * 1.0 * lenf),
 		Vector3(v * 0.7, v * 0.7, v * 1.0 * lenf), mat_body)
+	var mantis_cols: Array[Color] = [Color8(36, 150, 72), Color8(220, 110, 28),
+		Color8(36, 92, 196), Color8(36, 150, 72)]
 	for s in 4:
 		var sz: float = v * (-0.2 + s * 0.7) * lenf
+		var seg_mat: Material = VoxelMat.make(mantis_cols[s])
 		_voxel(_bank_pivot, Vector3(0, v * 0.28, sz),
-			Vector3(v * (0.78 - s * 0.04), v * 0.5, v * 0.6 * lenf), mat_body)
+			Vector3(v * (0.78 - s * 0.04), v * 0.5, v * 0.6 * lenf), seg_mat)
 		_voxel(_bank_pivot, Vector3(0, -v * 0.18, sz),
 			Vector3(v * 0.6, v * 0.16, v * 0.55 * lenf), mat_belly)
 	_build_eyes(v, -v * 1.4 * lenf, mat_eye, mat_dark)
@@ -634,9 +644,10 @@ func _build_eyes(v: float, z: float, mat_eye: Material, mat_dark: Material) -> v
 			_voxel(_bank_pivot,
 				Vector3(x_side * v * 0.4, v * (0.3 + 0.27 * stalk), z - v * 0.05 * stalk),
 				Vector3(v * 0.07, v * (0.2 + 0.45 * stalk), v * 0.07), mat_dark)
+		var eye_s: float = v * (0.26 if body_shape == "mantis" else 0.18)
 		_voxel(_bank_pivot,
 			Vector3(x_side * v * 0.55, v * (0.3 + 0.55 * stalk), z - v * 0.1 * stalk),
-			Vector3(v * 0.18, v * 0.18, v * 0.18), mat_eye)
+			Vector3(eye_s, eye_s, eye_s), mat_eye)
 		_voxel(_bank_pivot,
 			Vector3(x_side * v * 0.62, v * (0.38 + 0.55 * stalk), z - v * 0.16 * stalk),
 			Vector3(v * 0.06, v * 0.06, v * 0.06),
@@ -659,8 +670,13 @@ func _build_claws(v: float, lenf: float) -> void:
 		var claw_thick: float = v * (0.08 + cs * 0.10)
 		_voxel(_bank_pivot, Vector3(side * v * 0.62, v * 0.02, -v * (1.18 * lenf + cs * 0.26)),
 			Vector3(claw_thick, claw_thick, claw_len), claw_mat)
+		var tip_mat: Material = claw_mat
+		if body_shape == "crab":
+			tip_mat = VoxelMat.fauna_color_carrier(accent_color.lightened(0.15))
+		elif body_shape == "lobster":
+			tip_mat = VoxelMat.fauna_color_carrier(base_color.lightened(0.35))
 		_voxel(_bank_pivot, Vector3(side * v * 0.70, -v * 0.03, -v * (1.48 * lenf + cs * 0.30)),
-			Vector3(claw_thick * 0.9, claw_thick * 0.85, claw_len * 0.48), claw_mat)
+			Vector3(claw_thick * 0.9, claw_thick * 0.85, claw_len * 0.48), tip_mat)
 
 
 func _build_legs(v: float, _mat_dark: Material) -> void:
@@ -720,20 +736,21 @@ func _build_crab_legs(v: float, lenf: float, mat_dark: Material) -> void:
 func _build_filter_fans(v: float) -> void:
 	# Bamboo / wood shrimp hold feathery feeding fans forward of the mouth and
 	# sweep the current. Two splayed fan clusters.
-	var fan_mat: Material = VoxelMat.fauna_color_carrier(base_color.lightened(0.05))
+	var fan_mat: Material = VoxelMat.make_translucent(Color(0.92, 0.9, 0.82, 0.5))
 	for side in [-1.0, 1.0]:
-		for k in 3:
-			var spread: float = lerpf(0.2, 0.6, float(k) / 2.0)
+		for k in 5:
+			var spread: float = lerpf(0.15, 0.7, float(k) / 4.0)
 			_voxel(_bank_pivot,
-				Vector3(side * v * spread, v * 0.05, -v * (1.25 + k * 0.18)),
-				Vector3(v * 0.07, v * 0.12, v * 0.22), fan_mat)
+				Vector3(side * v * spread, v * 0.02, -v * (1.2 + k * 0.14)),
+				Vector3(v * 0.04, v * 0.08, v * 0.28), fan_mat)
 
 
 func _build_shrimp_pattern(v: float, lenf: float) -> void:
 	# 1 = bands (crystal/bee red-white rings), 2 = saddle spots (sexy/ghost),
 	# 3 = lateral stripe (amano dashes). Continuous modulators reshape each so a
 	# colony's markings drift wider / bolder / denser over generations.
-	var pat_mat: Material = VoxelMat.fauna_color_carrier(accent_color)
+	var pat_mat: Material = VoxelMat.make(accent_color) if pattern_type == 1 \
+		else VoxelMat.fauna_color_carrier(accent_color)
 	var sizem: float = 0.6 + pattern_scale * 0.8
 	var thickm: float = 0.6 + pattern_intensity * 0.8
 	match pattern_type:
