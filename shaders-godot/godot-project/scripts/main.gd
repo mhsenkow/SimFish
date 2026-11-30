@@ -11246,6 +11246,7 @@ func _sync_photo_grid() -> void:
 func _apply_display_layout() -> void:
 	if display == null:
 		return
+	_sync_pigment_aspect()
 	_apply_display_glass()
 	# Cover the window on both axes. A kept frame, or integer upscale's
 	# centered rect, is what left the black bars on the left and right.
@@ -11291,6 +11292,17 @@ func _apply_display_layout() -> void:
 	_push_display_scale(win, src)
 	_push_finish_resolution(win)
 	_sync_photo_grid()
+
+
+func _sync_pigment_aspect() -> void:
+	if _pigment_field == null or not is_instance_valid(_pigment_field):
+		return
+	if not is_instance_valid(sub_viewport):
+		return
+	var frame: Vector2i = sub_viewport.size
+	if frame.x < 1 or frame.y < 1:
+		return
+	_pigment_field.call("apply_aspect", float(frame.x) / float(frame.y))
 
 
 func _push_display_scale(win: Vector2, src: Vector2i) -> void:

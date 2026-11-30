@@ -43,6 +43,7 @@ var _have_orbit: bool = false
 var _orbit_yaw: float = 0.0
 var _orbit_pitch: float = 0.0
 var _orbit_rate: float = 0.0
+var _aspect: float = 16.0 / 9.0
 
 
 func _ready() -> void:
@@ -66,20 +67,57 @@ func _ready() -> void:
 
 func apply_tier(tier: int) -> void:
 	_tier = tier
-	var sz := _buffer_size()
-	if _view_a != null and _view_a.size != sz:
-		_view_a.size = sz
-	if _view_b != null and _view_b.size != sz:
-		_view_b.size = sz
+	_apply_buffer_size()
 	_set_maccormack()
 
 
+# Resize both ping-pong buffers when the frame's aspect changes. The same
+# call with the same aspect leaves the pigment where it is.
+func apply_aspect(aspect: float) -> bool:
+	var next := aspect
+	if next < 0.2:
+		next = 16.0 / 9.0
+	var sz := _size_for(next)
+	if is_equal_approx(next, _aspect) and _view_a != null and _view_a.size == sz \
+			and _view_b != null and _view_b.size == sz:
+		return false
+	_aspect = next
+	return _apply_buffer_size()
+
+
+func _apply_buffer_size() -> bool:
+	var sz := _buffer_size()
+	var changed := false
+	if _view_a != null and _view_a.size != sz:
+		_view_a.size = sz
+		changed = true
+	if _view_b != null and _view_b.size != sz:
+		_view_b.size = sz
+		changed = true
+	if changed:
+		clear()
+	return changed
+
+
 func _buffer_size() -> Vector2i:
+	return _size_for(_aspect)
+
+
+func _size_for(aspect: float) -> Vector2i:
 	if _tier >= 2:
 		return Vector2i(4, 4)
+	var long_side := WIDTH
 	if _tier >= 1:
-		return Vector2i(192, 108)
-	return Vector2i(WIDTH, HEIGHT)
+		long_side = 192
+	var safe := maxf(aspect, 0.2)
+	var wide := long_side
+	var tall := int(round(float(long_side) / safe))
+	if tall > long_side:
+		tall = long_side
+		wide = int(round(float(long_side) * safe))
+	wide = clampi(wide, 64, long_side)
+	tall = clampi(tall, 64, long_side)
+	return Vector2i(wide, tall)
 
 
 func texture() -> Texture2D:
