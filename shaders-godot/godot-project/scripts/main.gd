@@ -205,6 +205,12 @@ var _light_sun_pad: Control = null
 # Set to true while a preset is being applied programmatically so the
 # slider-change handlers don't snap the preset back to "custom".
 var _light_applying_preset: bool = false
+var _light_player_until: int = 0
+var _light_hold_down: bool = false
+var _light_before: Dictionary = {}
+var _light_hold_live: Dictionary = {}
+var _light_baseline_ms: int = 0
+var _light_plant_hint: Label = null
 
 # Stat chip refs — built once in _ready, value labels updated on stats_changed.
 # Keys: "state", "fauna", "flora", "water", "alert".
@@ -3015,6 +3021,16 @@ func _process_mouse_input(dt: float) -> void:
 	# Edge-triggered shortcuts (keyboard only — mobile gets on-screen buttons).
 	if not _is_touch_active() and not _typing_focus_in_ui() and not _intro_dialog_active():
 		_handle_shortcut(KEY_P, _toggle_pause)
+		var hold_now: bool = Input.is_key_pressed(KEY_BACKSLASH)
+		if hold_now and not _light_hold_down:
+			_begin_light_hold()
+		elif not hold_now and _light_hold_down:
+			_end_light_hold()
+		_light_hold_down = hold_now
+		if not _light_hold_down and Time.get_ticks_msec() > _light_player_until \
+				and Time.get_ticks_msec() - _light_baseline_ms > 1500:
+			_light_before = _capture_light()
+			_light_baseline_ms = Time.get_ticks_msec()
 		_handle_shortcut(KEY_V, _toggle_camera_views_panel)
 		# J, not M: M already toggles Sound (and Shift+M motion debug).
 		_handle_shortcut(KEY_J, _toggle_mind_panel)
@@ -9332,12 +9348,12 @@ func _update_palette_tod_tint() -> void:
 				calm = clampf(0.55 + val * 0.35 - ar * 0.45, 0.15, 1.0)
 		var breath: float = 1.0 + AestheticsRuntime.ambient_breath(_ambient_breath_t, calm)
 		var target_t: Vector3 = t * breath
-		_palette_tint_smooth = _palette_tint_smooth.lerp(target_t, minf(1.0, get_process_delta_time() * 2.4))
+		_step_palette_tint(target_t)
 		_write_palette_tint_if_changed(mat, _palette_tint_smooth)
 	else:
 		var breath_e: float = 1.0 + AestheticsRuntime.ambient_breath(_ambient_breath_t, 0.75)
 		var target_e: Vector3 = t * breath_e
-		_palette_tint_smooth = _palette_tint_smooth.lerp(target_e, minf(1.0, get_process_delta_time() * 2.4))
+		_step_palette_tint(target_e)
 		_write_palette_tint_if_changed(mat, _palette_tint_smooth)
 	# Drive the day/night palette blend off the same daylight curve the
 	# sim uses for photosynthesis. Smoothstep on top of the cosine bell so
@@ -11580,6 +11596,7 @@ func _ensure_light_panel() -> void:
 		_light_preset_option.add_item(tr(String(preset.get("label", key))))
 		_light_preset_option.set_item_metadata(_light_preset_option.item_count - 1, key)
 	_light_preset_option.item_selected.connect(_on_lighting_preset_selected)
+	_light_preset_option.tooltip_text = tr("Hold \\ to compare with the lighting from before your latest edits.")
 	preset_row.add_child(_light_preset_option)
 	# Randomize button — picks a preset at random and jitters the values
 	# so successive presses still give variety.
@@ -11757,6 +11774,9 @@ func _ensure_light_panel() -> void:
 	_attach_reset(_light_fixture_cycle_check, "fixture_follow_day_cycle")
 	_light_fixture_status = PanelTheme.make_description()
 	vbox.add_child(_light_fixture_status)
+	_light_plant_hint = Label.new()
+	_light_plant_hint.add_theme_color_override("font_color", Color(0.62, 0.78, 0.55))
+	vbox.add_child(_light_plant_hint)
 
 	_light_heater_check = CheckBox.new()
 	_light_heater_check.text = tr("Substrate heater on")
@@ -12400,6 +12420,83 @@ func _refresh_fixture_status() -> void:
 		status = tr("Lamp active continuously, including at night.")
 	if _light_fixture_status.text != status:
 		_light_fixture_status.text = status
+	_refresh_plant_light_hint(cfg)
+
+
+func _refresh_plant_light_hint(cfg: Node) -> void:
+	if not is_instance_valid(_light_plant_hint):
+		return
+	var dl: float = SimGate.daylight(_sim, 1.0)
+	var output: float = LightingRig.fixture_output(cfg, dl)
+	var hint: String
+	if output < 0.12 and dl < 0.3:
+		hint = tr("Leaf: low light, slow growth")
+	elif float(cfg.light_spectrum) >= 0.65:
+		hint = tr("Leaf: warm spectrum, reds hold")
+	elif output >= 0.5:
+		hint = tr("Leaf: bright enough to grow")
+	else:
+		hint = tr("Leaf: moderate light")
+	if _light_plant_hint.text != hint:
+		_light_plant_hint.text = hint
+
+
+func _note_light_edit() -> void:
+	_light_player_until = Time.get_ticks_msec() + 450
+
+
+func _step_palette_tint(tint_target: Vector3) -> void:
+	if _palette_tint_smooth.length() < 0.02:
+		_palette_tint_smooth = tint_target
+		return
+	var step: Vector3 = tint_target - _palette_tint_smooth
+	var luma: float = absf(step.x) * 0.299 + absf(step.y) * 0.587 + absf(step.z) * 0.114
+	var cap: float = 0.05 * maxf(get_process_delta_time() / 0.1, 0.25)
+	if Time.get_ticks_msec() < _light_player_until:
+		cap = 1.5
+	if luma > cap and luma > 0.0001:
+		step *= cap / luma
+	_palette_tint_smooth += step
+
+
+const _LIGHT_HOLD_KEYS: Array[String] = [
+	"global_intensity", "global_warmth", "tank_fixture_intensity", "tank_fixture_color",
+	"tank_lights_on", "room_darkness", "light_volumetric", "beam_strength",
+	"lighting_preset", "pp_bloom_strength",
+]
+
+
+func _capture_light() -> Dictionary:
+	var cfg := _cfg()
+	var out: Dictionary = {}
+	if cfg == null:
+		return out
+	for key in _LIGHT_HOLD_KEYS:
+		out[key] = cfg.get(key)
+	return out
+
+
+func _apply_light_snapshot(snap: Dictionary) -> void:
+	var hold_cfg := _cfg()
+	if hold_cfg == null or snap.is_empty():
+		return
+	for key in snap.keys():
+		hold_cfg.set(String(key), snap[key])
+	_pull_light_panel_values()
+
+
+func _begin_light_hold() -> void:
+	if _light_before.is_empty():
+		return
+	_light_hold_live = _capture_light()
+	_apply_light_snapshot(_light_before)
+
+
+func _end_light_hold() -> void:
+	if _light_hold_live.is_empty():
+		return
+	_apply_light_snapshot(_light_hold_live)
+	_light_hold_live = {}
 
 
 func _position_light_panel() -> void:
@@ -12417,6 +12514,7 @@ func _sync_light_btn() -> void:
 # so the dropdown doesn't lie about which preset is currently active. The
 # _light_applying_preset guard skips this when we're the ones writing.
 func _light_mark_custom() -> void:
+	_note_light_edit()
 	if _light_applying_preset:
 		return
 	var cfg := _cfg()
@@ -12896,6 +12994,7 @@ func _on_lighting_preset_selected(idx: int) -> void:
 	if cfg == null:
 		return
 	_light_applying_preset = true
+	_note_light_edit()
 	if cfg.has_method("apply_lighting_preset"):
 		cfg.apply_lighting_preset(slug)
 	else:

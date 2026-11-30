@@ -262,12 +262,12 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 ### 8.10 Light panel and QA
 
 - [ ] **0791 [P2 S] Preset cards.** Lighting presets shown as thumbnail cards (0750) instead of a dropdown.
-- [ ] **0792 [P2 S] Before/after hold.** Hold a key to see the previous lighting while tuning.
+- [x] **0792 [P2 S] Before/after hold.** Hold a key to see the previous lighting while tuning.
 - [x] **0793 [P2 S] Time scrubber.** A slider in the light panel scrubs `day_phase` for preview without changing the clock.
-- [ ] **0794 [P2 S] Per-preset smoke.** Every `LIGHTING_PRESETS` key applies without error and sets energy within bounds.
+- [x] **0794 [P2 S] Per-preset smoke.** Every `LIGHTING_PRESETS` key applies without error and sets energy within bounds.
 - [ ] **0795 [P2 S] Light + look matrix.** Capture three lighting presets × three looks; fix clashes.
 - [x] **0796 [P3 S] Kelvin label.** Show an approximate colour temperature beside the warmth slider.
-- [ ] **0797 [P3 S] Plant-growth hint.** A small leaf icon shows whether current light suits the planted species (visual hint only).
+- [x] **0797 [P3 S] Plant-growth hint.** A small leaf icon shows whether current light suits the planted species (visual hint only).
 - [ ] **0798 [P3 S] Cost.** `dev/subsystem_cost_probe.tscn` before and after this section.
-- [ ] **0799 [P3 S] Accessibility.** Photosensitivity: no light change exceeds a set luma delta per 100 ms outside player action.
+- [x] **0799 [P3 S] Accessibility.** Photosensitivity: no light change exceeds a set luma delta per 100 ms outside player action.
 - [ ] **0800 [P3 S] Review sheet.** All lighting presets on `valli_jungle` under `output/`.
