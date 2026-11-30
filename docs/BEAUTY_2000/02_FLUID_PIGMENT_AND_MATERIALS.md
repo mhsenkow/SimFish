@@ -82,7 +82,7 @@ The water in the watercolor look is a low-resolution pigment buffer in screen sp
 - [x] **0255 [P2 S] Accent colour from fins.** Bettas, guppies and other long-finned fish (`fin_length_factor > 1.3`) stamp `tail_color` instead of `base_color`.
 - [x] **0256 [P2 S] Displays bloom.** During courtship or flare, stamp a wide soft bloom (radius ×3, strength 0.2) of `accent_color` around the body once per second.
 - [x] **0257 [P2 S] Schools draw a ribbon.** For shoaling species, one stamp per school at the school centroid with the average colour, in addition to a reduced per-fish rate.
-- [ ] **0258 [P2 S] Glow stamps.** Fish with `bioluminescence > 0` stamp *negative* density (lifted paper) at night, so they leave a pale trail.
+- [x] **0258 [P2 S] Glow stamps.** Fish with `bioluminescence > 0` stamp *negative* density (lifted paper) at night, so they leave a pale trail.
 - [ ] **0259 [P3 S] Shrimp and snails.** Shrimp tail-flips stamp a tiny puff of their body colour; snails stamp nothing.
 - [ ] **0260 [P3 S] Sickness.** A fish below 40% health stamps a thin grey-green instead of its colour.
 

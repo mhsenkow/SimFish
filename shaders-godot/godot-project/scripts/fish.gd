@@ -9241,6 +9241,11 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 			if is_finite(slip_ok) and slip_ok > 0.0:
 				global_position += right * signf(slip) * slip_ok
 	if full_hydro and speed > 0.1 and w_h != null:
+		if _biolum_live > 0.02 and w_h.has_method("stamp_pigment"):
+			_biolum_wake_t -= dt
+			if _biolum_wake_t <= 0.0:
+				_biolum_wake_t = 0.4
+				w_h.stamp_pigment(global_position, 0.22, Color(0.78, 0.86, 0.72), -0.14)
 		if (current_mode == Mode.COURT or _courtship_flare) and w_h.has_method("stamp_pigment"):
 			_pigment_bloom_t -= dt
 			if _pigment_bloom_t <= 0.0:
