@@ -25,6 +25,7 @@ uniform float paper_strength : hint_range(0.0, 0.2) = 0.06;
 uniform sampler2D pigment_tex : filter_linear, repeat_disable;
 uniform float pigment_gain : hint_range(0.0, 2.0) = 0.0;
 uniform float water_wash_thin : hint_range(0.0, 1.0) = 0.35;
+uniform float depth_absorption : hint_range(0.0, 1.0) = 0.4;
 uniform float pigment_debug : hint_range(0.0, 1.0) = 0.0;
 uniform float ink_line : hint_range(0.0, 1.0) = 0.25;
 uniform vec3 line_color = vec3(0.33, 0.24, 0.18);
@@ -113,6 +114,9 @@ void fragment() {
 	density *= mix(1.0, water_wash_thin, clamp(water_like, 0.0, 1.0));
 	if (pigment_gain > 0.001) {
 		vec3 pig = texture(pigment_tex, UV).rgb;
+		float depth_ramp = smoothstep(0.42, 0.95, UV.y);
+		vec3 absorb = vec3(1.0 - depth_ramp * 0.72, 1.0 - depth_ramp * 0.32, 1.0);
+		pig *= mix(vec3(1.0), absorb, depth_absorption);
 		float behind = (1.0 - clamp(fauna_like, 0.0, 1.0)) * (1.0 - clamp(plant_like, 0.0, 1.0));
 		density += pig * pigment_gain * clamp(water_like, 0.0, 1.0) * behind;
 	}
