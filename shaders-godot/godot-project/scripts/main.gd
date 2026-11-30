@@ -112,6 +112,8 @@ var _immersive_exit_btn: Button = null
 var _photo_framing: bool = false
 var _photo_measure: bool = false
 var _photo_labels: bool = false
+var _photo_grid: bool = false
+var _photo_grid_rect: ColorRect = null
 var _photo_fstop: float = 5.6
 var _photo_focus_dist: float = -1.0
 var _photo_exposure: float = 0.0
@@ -10946,6 +10948,46 @@ func _push_sharp_uniforms(mat: ShaderMaterial, on: bool) -> void:
 	_set_post_uniform(mat, &"sharp_dst", dst)
 
 
+func _display_pixel_scale() -> float:
+	if display == null or sub_viewport == null:
+		return 1.0
+	var src := Vector2(sub_viewport.size)
+	if src.x < 1.0 or src.y < 1.0:
+		return 1.0
+	var dst := display.size
+	if dst.x < 2.0:
+		dst = get_viewport().get_visible_rect().size
+	return minf(dst.x / src.x, dst.y / src.y)
+
+
+func _sync_photo_grid() -> void:
+	var show := _photo_framing and _photo_grid and _display_pixel_scale() >= 4.0
+	if not show:
+		if _photo_grid_rect != null and is_instance_valid(_photo_grid_rect):
+			_photo_grid_rect.visible = false
+		return
+	if display == null or sub_viewport == null:
+		return
+	if _photo_grid_rect == null or not is_instance_valid(_photo_grid_rect):
+		_photo_grid_rect = ColorRect.new()
+		_photo_grid_rect.name = "PixelGrid"
+		_photo_grid_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_photo_grid_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/pixel_grid.gdshader")
+		_photo_grid_rect.material = mat
+		display.add_child(_photo_grid_rect)
+	_photo_grid_rect.visible = true
+	var grid_mat := _photo_grid_rect.material as ShaderMaterial
+	if grid_mat == null:
+		return
+	var dst := display.size
+	if dst.x < 2.0:
+		dst = get_viewport().get_visible_rect().size
+	grid_mat.set_shader_parameter("src_size", Vector2(sub_viewport.size))
+	grid_mat.set_shader_parameter("dst_size", dst)
+
+
 func _apply_display_layout() -> void:
 	if display == null:
 		return
@@ -10973,6 +11015,7 @@ func _apply_display_layout() -> void:
 			src_size = sub_viewport.size
 		_push_display_scale(get_viewport().get_visible_rect().size, src_size)
 		_push_finish_resolution(get_viewport().get_visible_rect().size)
+		_sync_photo_grid()
 		return
 	# BEAUTY_2000 #0506. Largest whole multiple of the internal frame, centred.
 	var src: Vector2i = sub_viewport.size
@@ -10992,6 +11035,7 @@ func _apply_display_layout() -> void:
 	_ensure_letterbox().visible = true
 	_push_display_scale(win, src)
 	_push_finish_resolution(win)
+	_sync_photo_grid()
 
 
 func _push_display_scale(win: Vector2, src: Vector2i) -> void:
@@ -14857,6 +14901,7 @@ func _enter_photo_mode() -> void:
 	_set_photo_chrome(true)
 	_sync_day_clock()
 	_sync_photo_stamps()
+	_sync_photo_grid()
 
 
 func _photo_lens_toggle(param: StringName, amount: float) -> void:
@@ -14881,6 +14926,7 @@ func _exit_photo_mode() -> void:
 	_set_post_uniform(_quantize_material(), &"tilt_shift", 0.0)
 	_set_post_uniform(_quantize_material(), &"photo_fringe", 0.0)
 	_sync_photo_stamps()
+	_sync_photo_grid()
 	if world != null:
 		var room_back: Node = world.get_node_or_null("RoomEnvironment")
 		if room_back is Node3D:
@@ -15059,6 +15105,13 @@ func _ensure_photo_strip() -> void:
 		_photo_labels = on
 		_sync_photo_stamps())
 	tool_row.add_child(label_btn)
+	var grid_btn := CheckBox.new()
+	grid_btn.text = "Grid"
+	grid_btn.tooltip_text = tr("Faint pixel grid when the picture is at least four times the tank")
+	grid_btn.toggled.connect(func(on: bool) -> void:
+		_photo_grid = on
+		_sync_photo_grid())
+	tool_row.add_child(grid_btn)
 	var step_btn := PanelTheme.make_secondary_button("Step")
 	step_btn.tooltip_text = tr("Advance the tank one moment")
 	step_btn.pressed.connect(_photo_step_frame)
