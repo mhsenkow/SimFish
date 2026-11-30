@@ -52,12 +52,12 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [x] **0631 [P1 S] Pond palette.** In the top-down and pond views, the surface takes `room_sky_color` at grazing angles and the water colour looking straight down.
 - [x] **0632 [P2 S] Ripple interference.** `pond_dimple_points[12]` produce rings; make overlapping rings add and cancel so crossing ripples form moiré.
 - [x] **0633 [P2 S] Wind ruffles.** `pond_wind` adds patches of fine ripple that drift across the surface.
-- [ ] **0634 [P2 S] Fish under the surface.** Fish near the surface in top-down view get a soft dark halo and a slight colour shift toward the water colour.
+- [x] **0634 [P2 S] Fish under the surface.** Fish near the surface in top-down view get a soft dark halo and a slight colour shift toward the water colour.
 - [ ] **0635 [P2 S] Lily shadow.** Floating leaves cast a soft shadow on the bed in top-down view, offset by light yaw.
 - [x] **0636 [P2 S] Colour spill.** `pond_color_spill` tints water around bright fish; cap it so a school of neon tetras does not turn the pond blue.
 - [x] **0637 [P3 S] Surface gloss by health.** `pond_health_gloss` ties gloss to tank health; verify a healthy tank visibly gleams.
 - [x] **0638 [P3 S] Rain rings.** Under `window_weather` rain with an open top, spawn dimple points at random.
-- [ ] **0639 [P3 S] Feeding rings.** Food hitting the surface spawns a ring per pellet in top-down view.
+- [x] **0639 [P3 S] Feeding rings.** Food hitting the surface spawns a ring per pellet in top-down view.
 - [x] **0640 [P3 S] Wake vees.** `spawn_surface_wake_ex` draws a V behind surface swimmers; widen with speed.
 
 ### 7.5 The surface seen from below
@@ -84,7 +84,7 @@ These sections apply to every look. Much water and light work has shipped (`REAL
 - [ ] **0657 [P3 S] Flow overlay.** A toggle in the workspace inspector draws arrows from `TankFlowField.sample()` for aquascapers.
 - [x] **0658 [P3 S] Current ribbons tuning.** `CurrentRibbons` length and alpha scale with flow speed; hide below a threshold.
 - [ ] **0659 [P3 S] Fish in the jet.** Fish holding station in the outflow flutter their fins faster (visual only).
-- [ ] **0660 [P3 S] Sound of flow.** `play_flow_sfx` level follows mean surface agitation.
+- [x] **0660 [P3 S] Sound of flow.** `play_flow_sfx` level follows mean surface agitation.
 
 ### 7.7 Wakes, ripples, splashes
 

@@ -97,6 +97,7 @@ uniform float pond_wake_activity : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 pond_color_spill : source_color = vec3(0.0);
 uniform float pond_color_spill_gain : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 pond_dimple_points[12];
+uniform vec4 surface_fish[8];
 // Specular glint band — tracks fixture position along tank width (#52).
 uniform float fixture_glint_center : hint_range(-24.0, 24.0) = 0.0;
 uniform float fixture_glint_width : hint_range(0.5, 16.0) = 7.0;
@@ -557,6 +558,17 @@ void fragment() {
 		vec3(1.0 - depth_used * 0.55, 1.0 - depth_used * 0.22, 1.0),
 		depth_absorption);
 	col += light_color * caustics * 0.24 * caustic_absorb;
+	vec3 near_water = mix(shallow_color.rgb, deep_color.rgb, 0.3);
+	for (int fi = 0; fi < 8; fi++) {
+		vec4 sf = surface_fish[fi];
+		if (sf.w < 0.01) {
+			continue;
+		}
+		float fd = length(world_pos.xz - sf.xy);
+		float halo = exp(-fd * fd * 3.5) * sf.w;
+		col = mix(col, col * vec3(0.62, 0.7, 0.74), halo * 0.5);
+		col = mix(col, near_water, halo * 0.22);
+	}
 	float spark_h = fract(sin(dot(floor(world_pos.xz * 48.0), vec2(127.1, 311.7))) * 43758.5453);
 	float spark_on = step(mod(floor(TIME * 12.0), 6.0), 1.5);
 	col += vec3(0.95, 0.98, 1.0) * step(0.992, spark_h) * spark_on * sparkle_pixels * (1.0 - depth_used);

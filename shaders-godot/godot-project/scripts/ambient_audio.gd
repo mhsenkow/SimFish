@@ -386,6 +386,7 @@ var _water_lpf_r: float = 0.0
 var _water_fizz_lfo: float = 0.0
 var _flow_lpf: float = 0.0
 var _flow_burst: float = 0.0
+var _surface_flow: float = 0.0
 var _rain_amount: float = 0.0
 var _rain_phase: float = 0.0
 var _rain_env: float = 0.0
@@ -573,6 +574,7 @@ var _cached_look: String = "pixel"
 var _cached_night: float = 0.0
 var _cached_dusk: float = 0.0
 var _cached_rain: float = 0.0
+var _cached_surface_flow: float = 0.0
 var _cached_room_tone_on: bool = true
 var _cached_room_kind: String = "none"
 var _cached_potato_bed: bool = false
@@ -1677,6 +1679,7 @@ func _refresh_thread_cfg_snapshot() -> void:
 	_cached_night = _night_amount()
 	_cached_dusk = _dusk_amount()
 	_cached_rain = _rain_amount
+	_cached_surface_flow = _surface_flow
 	_cached_room_tone_on = _room_tone_on
 	_cached_room_kind = _room_kind
 
@@ -2014,6 +2017,10 @@ func play_bubble_sfx(intensity: float = 0.35, pan: float = 99.0) -> void:
 func play_flow_sfx() -> void:
 	# Brightness of the flow bed follows this burst plus the live surface flow.
 	_flow_burst = 1.0
+
+
+func set_surface_flow(amount: float) -> void:
+	_surface_flow = clampf(amount, 0.0, 1.0)
 
 
 func play_surface_plip(pos: Vector3 = Vector3.ZERO) -> void:
@@ -3172,7 +3179,7 @@ func _fill_playback_buffers(batch: int) -> void:
 			_f_air_l += (_water_lpf_l * 0.72 + _water_lpf_r * 0.08) * amb_level
 			_f_air_r += (_water_lpf_r * 0.72 + _water_lpf_l * 0.08) * amb_level
 
-		var flow_amt: float = maxf(float(_smooth.get("flow", 0.0)), _flow_burst)
+		var flow_amt: float = maxf(float(_smooth.get("flow", 0.0)), maxf(_flow_burst, _cached_surface_flow))
 		_flow_burst = maxf(0.0, _flow_burst - 0.00002)
 		if flow_amt > 0.02:
 			if not noise_ready:

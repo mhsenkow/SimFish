@@ -5494,6 +5494,9 @@ func spawn_player_food(world_pos: Vector3, food_subtype: int = WasteParticle.FOO
 		var jy: float = rng.randf_range(-0.01, 0.04, ev)
 		var pos: Vector3 = Vector3(world_pos.x + jx, base_y + jy, world_pos.z + jz)
 		_spawn_waste(pos, value, WasteParticle.KIND_FOOD, food_subtype, chain_id)
+		var feed_host: Node = get_parent()
+		if feed_host != null and feed_host.has_method("spawn_surface_dimple"):
+			feed_host.spawn_surface_dimple(Vector3(pos.x, base_y, pos.z), 0.42)
 	record_feed_drop(world_pos, food_subtype)
 	if waste_batch != null:
 		waste_batch.flush_blit()

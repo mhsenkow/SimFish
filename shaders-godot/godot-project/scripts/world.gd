@@ -1044,6 +1044,7 @@ func _process(dt: float) -> void:
 		if _vessel_style() == 6.0:
 			var lid_reflect: float = float(_water_material_ref.get_shader_parameter("surface_reflection"))
 			_water_material_ref.set_shader_parameter("surface_reflection", lid_reflect * 0.45)
+		_note_surface_flow()
 		if _cfg_node != null:
 			var band_n: int = int(_cfg_node.get("depth_fog_band_count"))
 			if band_n <= 0:
@@ -8882,8 +8883,19 @@ func _topdown_surface_active() -> bool:
 	return main_n != null and TopdownMotion.is_overhead(main_n)
 
 
+func _clear_surface_fish() -> void:
+	if _water_material_ref == null:
+		return
+	var blank: Array[Vector4] = []
+	blank.resize(8)
+	for i in 8:
+		blank[i] = Vector4.ZERO
+	_water_material_ref.set_shader_parameter("surface_fish", blank)
+
+
 func _tick_topdown_surface(_sdt: float) -> void:
 	if not _topdown_surface_active() or sim == null or _water_material_ref == null:
+		_clear_surface_fish()
 		return
 	var motion_e: float = sim.topdown_motion_energy() if sim.has_method("topdown_motion_energy") else 0.0
 	var dl: float = SimGate.daylight(sim, 0.5)
@@ -8931,6 +8943,21 @@ func _tick_topdown_surface(_sdt: float) -> void:
 		dimples[di] = Vector4(f.position.x, f.position.z, depth, strength)
 		di += 1
 	_water_material_ref.set_shader_parameter("pond_dimple_points", dimples)
+	var near_fish: Array[Vector4] = []
+	near_fish.resize(8)
+	for i in 8:
+		near_fish[i] = Vector4.ZERO
+	var ni: int = 0
+	for f2 in sim.fish:
+		if not is_instance_valid(f2) or f2.get("_dying") == true or ni >= 8:
+			continue
+		var under: float = surface_y - f2.position.y
+		if under < 0.0 or under > 0.7:
+			continue
+		var nearness: float = clampf(1.0 - under / 0.7, 0.0, 1.0)
+		near_fish[ni] = Vector4(f2.position.x, f2.position.z, under, nearness)
+		ni += 1
+	_water_material_ref.set_shader_parameter("surface_fish", near_fish)
 	VoxelMat.update_substrate_shadow_choreo(gain * 1.2, flash, calm, beat_p)
 
 
@@ -10395,6 +10422,23 @@ func spawn_tail_wake(pos: Vector3, back: Vector3) -> void:
 			"life": 0.28 + 0.1 * float(i),
 			"kind": "wake",
 		})
+
+
+func _note_surface_flow() -> void:
+	if _flow_field == null:
+		return
+	var audio: Node = _tank_audio()
+	if audio == null or not audio.has_method("set_surface_flow"):
+		return
+	var spots: Array[Vector3] = [
+		Vector3(0.0, WATER_HEIGHT, 0.0),
+		Vector3(TANK_HALF_W * 0.4, WATER_HEIGHT, 0.0),
+		Vector3(-TANK_HALF_D * 0.3, WATER_HEIGHT, TANK_HALF_D * 0.2),
+	]
+	var speed: float = 0.0
+	for spot in spots:
+		speed += _flow_field.sample(spot).length()
+	audio.set_surface_flow(clampf(speed / float(spots.size()), 0.0, 1.0))
 
 
 func min_pixel_world() -> float:
