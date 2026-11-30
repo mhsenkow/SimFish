@@ -233,6 +233,22 @@ void fragment() {
 		palette_hue_shift, palette_saturation, palette_warmth, palette_value);
 	col = apply_vibrancy(col, mix(color_vibrancy, 1.0, membrane)
 		+ v_inst_custom.b * 0.32);
+	// Far fish take on the water, but their light and dark stay apart so a
+	// school still reads as a band. A slow wave and a rare glint cross it.
+	float view_d = length(CAMERA_POSITION_WORLD - v_world_pos);
+	float far_k = smoothstep(24.0, 42.0, view_d);
+	if (far_k > 0.001) {
+		vec3 water = iaq_water_body.rgb;
+		if (dot(water, vec3(1.0)) > 0.04) {
+			float luma = dot(col, vec3(0.299, 0.587, 0.114));
+			vec3 hazed = mix(col, water, far_k * 0.34);
+			float hazed_l = max(dot(hazed, vec3(0.299, 0.587, 0.114)), 0.02);
+			col = hazed * (luma / hazed_l);
+		}
+		float band = 0.5 + 0.5 * sin(TIME * 1.6 + v_world_pos.x * 2.4);
+		float glint = smoothstep(0.86, 0.98, fract(sin(floor(TIME * 1.7) * 13.1 + v_world_pos.z * 4.0) * 43758.5));
+		col += vec3(0.85, 0.92, 1.0) * far_k * (band * 0.045 + glint * 0.16);
+	}
 
 	if (aquatic_caustic_intensity > 0.001 && v_world_pos.y < water_surface_y - 0.08) {
 		vec2 cuv = v_world_pos.xz * 1.12;

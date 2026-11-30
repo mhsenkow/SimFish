@@ -120,6 +120,9 @@ var _female_tail_color_set: bool = false
 var gravid_spot: bool = false
 var birthmark: String = ""
 var saltation: String = ""
+var _lod_paint_role: String = "body"
+var _distance_bucket: int = -1
+var _school_flash_owned: bool = false
 # Marking tint - a SECONDARY marking color zone, distinct from base/accent.
 # Used by the two-tone lateral band (cardinal tetra blue-over-red), the
 # rear-flank wedge (harlequin rasbora), the caudal eye-spot ring, and the
@@ -2972,6 +2975,12 @@ func _build_body() -> void:
 	if _matte_coat():
 		counter = false
 	var dorsal_col: Color = base_color.darkened(0.10) if counter else base_color
+	if _rides_the_bed():
+		var bed: Color = _substrate_bed_color()
+		if bed.get_luminance() < 0.25:
+			dorsal_col = dorsal_col.lightened(0.12)
+		elif bed.get_luminance() > 0.55:
+			dorsal_col = dorsal_col.darkened(0.10)
 	var belly_col: Color = base_color.lightened(0.10) if counter else base_color
 	if metallic_scales:
 		belly_col = belly_col.lightened(0.18)
@@ -3107,6 +3116,7 @@ func _build_body() -> void:
 		iris_col = Color8(150, 170, 190)
 	elif metallic_scales:
 		iris_col = Color8(186, 196, 204)
+	_lod_paint_role = "eye"
 	var mat_iris := _make_mat(iris_col)
 	var iris_s: float = eye_core * 1.65
 	_add_voxel_to(_eye_left_pivot, Vector3(0, 0, eye_core * 0.15),
@@ -3129,6 +3139,7 @@ func _build_body() -> void:
 	_catch_right = _eye_right_pivot.get_child(_eye_right_pivot.get_child_count() - 1) as MeshInstance3D
 	if _pattern_hash() % 20 == 0:
 		birthmark = "a small off-colour patch on the flank"
+	_lod_paint_role = "body"
 	if _catch_left != null:
 		_catch_left.set_meta("rest_z", _catch_left.position.z)
 	if _catch_right != null:
@@ -3457,7 +3468,10 @@ func _build_body() -> void:
 			_add_voxel_to(_body_mid_pivot, Vector3(0, v * 0.95, z),
 				Vector3(v * 0.08, v * 0.18, v * 0.16), mat_orn)
 	# Scale rows — subtle alternating lateral flecks between macro patterns.
+	# They are near-camera detail; the distance pass fades them out.
+	_lod_paint_role = "macro"
 	_paint_scale_rows(_body_mid_pivot, v, seg_widths.size(), mat_marking)
+	_lod_paint_role = "body"
 	if gravid_spot and sex == 1:
 		# Livebearer gravid spot: the dark patch on the rear belly above the
 		# anal fin, the easiest way to tell a female guppy at a glance.
@@ -3471,11 +3485,13 @@ func _build_body() -> void:
 	# continuous modulators (scale / intensity / density / coverage / contrast)
 	# reshape it, and an optional secondary motif blends in on top so a lineage
 	# can carry two patterns at once (stripes + faint spots, bars + mottling, ...).
+	_lod_paint_role = "pattern"
 	_paint_lateral_pattern(pattern_type, _body_mid_pivot, v, seg_widths.size(),
 		mat_accent, mat_marking, 1.0)
 	if pattern_type_b >= 0 and pattern_type_b != pattern_type and pattern_blend > 0.12:
 		_paint_lateral_pattern(pattern_type_b, _body_mid_pivot, v, seg_widths.size(),
 			mat_accent, mat_marking, clampf(pattern_blend, 0.3, 0.85))
+	_lod_paint_role = "body"
 	# Caudal eye-spot (ocellus): a ringed marking near the tail base. Many
 	# cichlids + some tetras carry one as a false-eye predator deterrent.
 	if eye_spot:
@@ -3501,6 +3517,7 @@ func _build_body() -> void:
 	var ray_n: int = 3 if dh <= 0.75 else 4
 	var sail: float = 1.3 if dh >= 1.5 else (0.55 if dh <= 0.75 else 1.0)
 	var spike: bool = dh > 1.15 and dorsal_length_factor < 0.95
+	_lod_paint_role = "detail"
 	for r in ray_n:
 		var rz: float = lerpf(-0.15, 0.85, float(r) / float(maxi(1, ray_n - 1))) * v
 		var spike_k: float = 0.35 if spike and r != ray_n - 2 else 1.0
@@ -3511,6 +3528,7 @@ func _build_body() -> void:
 		if r == ray_n - 1:
 			_add_dorsal_fin_voxel(Vector3(0, ray_h + v * 0.12 * dh, rz),
 				Vector3(v * 0.05, v * 0.06, v * 0.2), mat_fin_edge)
+	_lod_paint_role = "body"
 	# Long-based dorsal: stretch the dorsal's base fore-and-aft along the back
 	# (plecos, bichirs, oscars, knifefish). Scales with dorsal_length_factor.
 	if dorsal_length_factor > 1.05:
@@ -3937,6 +3955,148 @@ func _add_voxel_to(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -
 		pos.y *= k
 		size.y *= k
 	_voxel_builder.add_voxel(parent, pos, size, mat)
+	if not _voxel_builder.handles.is_empty():
+		var tagged: VoxelBatch.Handle = _voxel_builder.handles[_voxel_builder.handles.size() - 1]
+		if tagged != null:
+			tagged.set_meta("lod_role", _lod_paint_role)
+
+
+func _rides_the_bed() -> bool:
+	return _matte_coat() or preferred_y < 1.8 or swim_pattern == "shuffle"
+
+
+func _substrate_bed_color() -> Color:
+	var profile: Dictionary = TankConfig.current_substrate_profile()
+	var colors: Array = profile.get("colors", [])
+	if colors.is_empty() or not (colors[0] is Color):
+		return Color(0.35, 0.28, 0.18)
+	return colors[0]
+
+
+# 0 = far (about twelve pixels of fish), 1 = ordinary tank view, 2 = macro / close.
+func _distance_bucket_now() -> int:
+	var ppu: float = _pose_lod_ppu()
+	if not is_finite(ppu):
+		return 1
+	var macro: bool = bool(TankConfig.get("photo_macro_mode")) or ppu > 40.0
+	if macro:
+		return 2
+	var enter_far: float = 15.0 if _distance_bucket == 0 else 18.0
+	if ppu < enter_far:
+		return 0
+	return 1
+
+
+func _fish_behind_foliage(cam: Camera3D) -> bool:
+	var w: Node = _world_node()
+	if w == null or not ("plants_root" in w):
+		return false
+	var root: Node3D = w.get("plants_root")
+	if root == null:
+		return false
+	var kids: Array = root.get_children()
+	var n: int = kids.size()
+	if n == 0:
+		return false
+	var step: int = maxi(1, int(float(n) / 12.0))
+	var cam_p: Vector3 = cam.global_position
+	var fish_p: Vector3 = global_position
+	var span: Vector3 = fish_p - cam_p
+	var span_sq: float = maxf(span.length_squared(), 0.01)
+	var i: int = 0
+	while i < n:
+		var plant: Node3D = kids[i] as Node3D
+		i += step
+		if plant == null:
+			continue
+		var at: Vector3 = plant.global_position
+		var t: float = clampf((at - cam_p).dot(span) / span_sq, 0.0, 1.0)
+		if t < 0.18 or t > 0.92:
+			continue
+		if at.distance_squared_to(cam_p + span * t) < 0.72:
+			return true
+	return false
+
+
+func _distance_color(handle: VoxelBatch.Handle, painted: Color) -> Color:
+	var role: String = str(handle.get_meta("lod_role", "body")) if handle.has_meta("lod_role") else "body"
+	if role == "eye":
+		return painted
+	var bucket: int = _distance_bucket if _distance_bucket >= 0 else 1
+	var keep_base: Color = _keep_base if bucket == 0 else base_color
+	var keep_accent: Color = _keep_accent if bucket == 0 else accent_color
+	if role == "pattern" and bucket == 0:
+		var keep_mark: bool = handle.has_meta("lod_keep_accent")
+		painted = keep_accent if keep_mark else keep_base
+	elif role == "macro":
+		painted = keep_base.lerp(painted, 1.0 if bucket == 2 else 0.0)
+	elif role == "detail":
+		painted = keep_base.lerp(painted, 0.0 if bucket == 0 else 1.0)
+	elif role == "body" and bucket == 0:
+		var toward_accent: float = absf(painted.r - accent_color.r) + absf(painted.g - accent_color.g) + absf(painted.b - accent_color.b)
+		var toward_base: float = absf(painted.r - base_color.r) + absf(painted.g - base_color.g) + absf(painted.b - base_color.b)
+		var toward: Color = keep_accent if toward_accent + 0.02 < toward_base else keep_base
+		painted = painted.lerp(toward, 0.62)
+	if _foliage_dim and role != "eye":
+		painted.s *= 0.78
+	return painted
+
+
+var _foliage_dim: bool = false
+var _pattern_keep_marked: bool = false
+var _keep_base: Color = Color.WHITE
+var _keep_accent: Color = Color.WHITE
+
+
+func _mark_pattern_keepers() -> void:
+	if _pattern_keep_marked or _voxel_builder == null:
+		return
+	_pattern_keep_marked = true
+	var seen: int = 0
+	for h in _voxel_builder.handles:
+		if h == null or not h.has_meta("lod_role"):
+			continue
+		if str(h.get_meta("lod_role")) != "pattern":
+			continue
+		if seen % 6 == 0:
+			h.set_meta("lod_keep_accent", true)
+		seen += 1
+
+
+func _refresh_distance_read() -> void:
+	_mark_pattern_keepers()
+	var bucket: int = _distance_bucket_now()
+	var sig: Array = SpeciesShelf.signature_colors(species)
+	_keep_base = base_color.lerp(sig[0], 0.5)
+	_keep_accent = accent_color.lerp(sig[1], 0.5)
+	var behind: bool = false
+	if is_inside_tree():
+		var cam: Camera3D = get_viewport().get_camera_3d()
+		if cam != null and bucket != 2:
+			behind = _fish_behind_foliage(cam)
+	var changed: bool = bucket != _distance_bucket or behind != _foliage_dim
+	_distance_bucket = bucket
+	_foliage_dim = behind
+	_pulse_school_band(bucket == 0)
+	if changed:
+		_pigment_written = Vector4(-1, -1, -1, -1)
+
+
+func _pulse_school_band(far: bool) -> void:
+	var schooling: bool = far and _boids_neighbor_count >= 4 \
+		and (swim_pattern == "school" or swim_pattern == "shoal")
+	if not schooling:
+		if _school_flash_owned:
+			_apply_belly_flash_uniform(0.0)
+			_school_flash_owned = false
+		return
+	var slot: int = int(float(Time.get_ticks_msec()) / 80.0)
+	if (_pattern_hash() + slot) % 19 == 0:
+		_apply_belly_flash_uniform(0.4)
+		_school_flash_owned = true
+	elif _school_flash_owned:
+		_apply_belly_flash_uniform(0.0)
+		_school_flash_owned = false
 
 
 # ---- Side profile (REAL_TANK top-10 #3) ------------------------------------
@@ -9560,6 +9720,7 @@ func _tick_fauna_body_color(dt: float) -> void:
 	if _fauna_color_t > 0.0:
 		return
 	_fauna_color_t = 0.10
+	_refresh_distance_read()
 	_write_fauna_pigment()
 
 
@@ -9615,6 +9776,7 @@ func _write_fauna_pigment(force: bool = false) -> void:
 				_pigment_state, _pigment_flush, accent_color, base_color)
 			if gravid_spot and _lb_sigmoid > 0.45 and original.v < base_color.v * 0.72:
 				painted = painted.darkened(0.2 * _lb_sigmoid)
+			painted = _distance_color(handle, painted)
 			FaunaVoxelBuilder.set_handle_color(handle, painted)
 
 

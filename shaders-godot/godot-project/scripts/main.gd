@@ -2292,10 +2292,8 @@ func _apply_render_config() -> void:
 			1.0 if cfg.palette_bank_lock else 0.0)
 		ShaderUniformLedger.write(sm, &"palette_lock", float(cfg.get("palette_lock")))
 		ShaderUniformLedger.write(sm, &"outline_strength", float(cfg.outline_strength))
-		var creature_outline: float = float(cfg.creature_outline_strength)
-		if mac:
-			creature_outline = minf(creature_outline, 0.36)
-		ShaderUniformLedger.write(sm, &"creature_outline_strength", creature_outline)
+		ShaderUniformLedger.write(sm, &"creature_outline_strength",
+			_creature_outline_amount(float(cfg.creature_outline_strength)))
 		ShaderUniformLedger.write(sm, &"crt_strength", float(cfg.crt_strength))
 		ShaderUniformLedger.write(sm, &"selective_glow", float(cfg.selective_glow_strength))
 		ShaderUniformLedger.write(sm, &"crt_mode", float(cfg.crt_mode))
@@ -9148,6 +9146,25 @@ const _ADAPTIVE_RES_TIERS: Array = [
 var _adaptive_shader_cost: int = 0
 
 
+# Pixel look: a fish that is farther from the camera gets a slightly stronger
+# creature outline so the silhouette survives the quantize pass.
+func _creature_outline_amount(base: float) -> float:
+	var amount: float = base
+	var look: String = "pixel"
+	var cfg_now: Node = _cfg()
+	if cfg_now != null:
+		look = str(cfg_now.get("render_look"))
+	if look == "" or look == "pixel":
+		if camera != null and cfg_now != null:
+			var focus := Vector3(float(cfg_now.get("camera_target_x")), 2.0,
+				float(cfg_now.get("camera_target_z")))
+			var dist: float = camera.global_position.distance_to(focus)
+			amount += clampf((dist - 18.0) / 32.0, 0.0, 1.0) * 0.07
+	if OS.get_name() == "macOS":
+		amount = minf(amount, 0.36)
+	return amount
+
+
 func _apply_adaptive_shader_cost() -> void:
 	var sm := _quantize_material()
 	var cfg := _cfg()
@@ -9156,7 +9173,7 @@ func _apply_adaptive_shader_cost() -> void:
 	sm.set_shader_parameter("outline_strength",
 		float(cfg.outline_strength) * VoxelMat.tier_post_outline_scale())
 	sm.set_shader_parameter("creature_outline_strength",
-		float(cfg.creature_outline_strength) * VoxelMat.tier_post_outline_scale())
+		_creature_outline_amount(float(cfg.creature_outline_strength)) * VoxelMat.tier_post_outline_scale())
 	sm.set_shader_parameter("crt_strength", float(cfg.crt_strength))
 	sm.set_shader_parameter("region_aware_dither",
 		(1.0 if cfg.dither_region_aware else 0.0) * VoxelMat.tier_post_region_dither())
@@ -9449,10 +9466,8 @@ func _update_palette_tod_tint() -> void:
 		# user has actually moved them off the legacy values (we still set
 		# every frame for simplicity — the shader handles 0 gracefully).
 		_set_post_uniform(mat, &"outline_strength", float(cfg.outline_strength))
-		var creature_outline_live: float = float(cfg.creature_outline_strength)
-		if OS.get_name() == "macOS":
-			creature_outline_live = minf(creature_outline_live, 0.36)
-		_set_post_uniform(mat, &"creature_outline_strength", creature_outline_live)
+		_set_post_uniform(mat, &"creature_outline_strength",
+			_creature_outline_amount(float(cfg.creature_outline_strength)))
 		# Dusk/night: ease dither so dark palette entries keep midtones instead
 		# of crushing to black stipple.
 		var dither_live: float = float(cfg.dither_strength)

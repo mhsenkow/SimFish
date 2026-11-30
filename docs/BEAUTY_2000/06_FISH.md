@@ -108,15 +108,15 @@ Judge at tank scale too (15–30 px long), not only in the portrait.
 
 ### 11.8 Distance
 
-- [ ] **1071 [P1 S] Small-scale identity.** At 12 px, each species keeps its two most important colours. Define `signature_colors` per species and make the LOD path preserve them.
-- [ ] **1072 [P2 S] Far fish simplify.** Beyond a distance, patterns drop to base plus one accent.
-- [ ] **1073 [P2 S] Far fish haze.** Far fish shift toward water colour (`aerial_haze`) but keep value contrast with the background.
-- [ ] **1074 [P2 S] Outline help.** `creature_outline_strength` rises slightly with distance in the pixel look.
-- [ ] **1075 [P2 S] Eye survives.** The eye pixel is kept at every LOD.
-- [ ] **1076 [P3 S] Schools as a mass.** A distant school reads as a shimmering band with occasional flashes.
-- [ ] **1077 [P3 S] Near detail.** In macro, extra detail (scale rows, fin rays) fades in.
-- [ ] **1078 [P3 S] Behind plants.** Fish behind foliage lose saturation slightly so layers separate.
-- [ ] **1079 [P3 S] Against substrate.** Bottom dwellers get a slightly lighter dorsal edge on dark soil and darker on white sand.
+- [x] **1071 [P1 S] Small-scale identity.** At 12 px, each species keeps its two most important colours. Define `signature_colors` per species and make the LOD path preserve them.
+- [x] **1072 [P2 S] Far fish simplify.** Beyond a distance, patterns drop to base plus one accent.
+- [x] **1073 [P2 S] Far fish haze.** Far fish shift toward water colour (`aerial_haze`) but keep value contrast with the background.
+- [x] **1074 [P2 S] Outline help.** `creature_outline_strength` rises slightly with distance in the pixel look.
+- [x] **1075 [P2 S] Eye survives.** The eye pixel is kept at every LOD.
+- [x] **1076 [P3 S] Schools as a mass.** A distant school reads as a shimmering band with occasional flashes.
+- [x] **1077 [P3 S] Near detail.** In macro, extra detail (scale rows, fin rays) fades in.
+- [x] **1078 [P3 S] Behind plants.** Fish behind foliage lose saturation slightly so layers separate.
+- [x] **1079 [P3 S] Against substrate.** Bottom dwellers get a slightly lighter dorsal edge on dark soil and darker on white sand.
 - [ ] **1080 [P3 S] LOD sheet.** One species at five distances in one capture.
 
 ### 11.9 Groups
