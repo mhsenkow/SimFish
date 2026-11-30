@@ -933,7 +933,14 @@ func _process(dt: float) -> void:
 		_tick_topdown_surface(sdt)
 		_apply_surface_dimples_to_water()
 		if _visuals != null and not _cached_water_column.is_empty():
-			_visuals.sync_snow_density(float(_cached_water_column.get("transmittance", 1.0)))
+			var snow_preset := ""
+			if _cfg_node != null:
+				snow_preset = String(_cfg_node.water_preset)
+			var snow_night: float = float(_cached_lighting.get("deep_night", 0.0))
+			var snow_mulm: float = clampf(float(_mulm_voxels.size()) / 90.0, 0.0, 1.0)
+			_visuals.sync_snow_density(
+				float(_cached_water_column.get("transmittance", 1.0)),
+				snow_mulm, snow_night, snow_preset)
 		if sim != null and _visuals != null:
 			var dp: float = ln_w["dp"]
 			var trans: float = float(column.get("transmittance", 1.0))

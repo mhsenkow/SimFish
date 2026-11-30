@@ -31,6 +31,9 @@ var _condensation_particles: GPUParticles3D
 var _current_ribbons: GPUParticles3D
 var _gas_escape_particles: GPUParticles3D
 var _snow_particles: GPUParticles3D
+var _snow_mote_mat: ShaderMaterial
+var _snow_flow_mat: ShaderMaterial
+var _near_motes: GPUParticles3D
 var _filter_cavitation_t: float = 0.0
 var _gas_escape_t: float = 0.0
 var _rain_t: float = 0.0
@@ -135,16 +138,51 @@ func seasonal_palette_shift() -> float:
 	return _seasonal_hue
 
 
-func sync_snow_density(transmittance: float) -> void:
+func sync_snow_density(transmittance: float, mulm: float = 0.0, night: float = 0.0, preset: String = "") -> void:
 	if _snow_particles == null or not is_instance_valid(_snow_particles):
 		return
 	var murk: float = clampf(1.0 - transmittance, 0.0, 1.0)
-	# Denser than before: in the shade a mote is now a dim fleck, so more of
-	# them reads as water full of stuff rather than as dust on the screen.
-	_snow_particles.amount = int(lerpf(48.0, 110.0, murk * 0.65 + 0.35))
+	var mature: float = clampf(mulm * 0.65 + murk * 0.35, 0.0, 1.0)
+	var count: float = lerpf(16.0, 130.0, mature)
+	count *= lerpf(1.0, 0.5, clampf(night, 0.0, 1.0))
+	_snow_particles.amount = int(count)
 	_snow_particles.emitting = _snow_particles.amount > 0
-	# The snow rides the water current itself (flow_particles.gdshader samples
-	# the field per particle); murk only changes how much of it there is.
+	var slow: float = 0.4 if AccessibilityRuntime.reduced_motion_enabled() else 1.0
+	if _snow_flow_mat != null:
+		_snow_flow_mat.set_shader_parameter("motion_scale", slow)
+	if _snow_mote_mat != null:
+		_snow_mote_mat.set_shader_parameter("tumble_speed", slow)
+		_snow_mote_mat.set_shader_parameter("night_glint", clampf(night, 0.0, 1.0))
+		_snow_mote_mat.set_shader_parameter("mote_color", _mote_color_for(preset))
+	_sync_near_motes()
+
+
+func _mote_color_for(preset: String) -> Color:
+	if preset == "peat" or preset == "tea":
+		return Color(0.86, 0.62, 0.32, 1.0)
+	if preset == "lagoon" or preset == "moonpool" or preset == "glacier":
+		return Color(0.94, 0.96, 0.98, 1.0)
+	return Color(0.72, 0.82, 0.74, 1.0)
+
+
+func _sync_near_motes() -> void:
+	var photo_on: bool = screenshot_boost_active()
+	if _world != null and bool(_world.get_meta("photo_motes", false)):
+		photo_on = true
+	if not photo_on:
+		if _near_motes != null and is_instance_valid(_near_motes):
+			_near_motes.emitting = false
+		return
+	if _near_motes == null or not is_instance_valid(_near_motes):
+		var cam := _world.get_viewport().get_camera_3d() if _world != null else null
+		var at := cam.global_position if cam != null else Vector3(0, 3, 6)
+		_near_motes = _make_box_emitter("NearLensMotes", 3, 6.0,
+			at, Vector3(0.35, 0.2, 0.15),
+			Vector3(0, -0.02, 0), 0.0, 0.02, Color(0.9, 0.92, 0.88, 0.2))
+		var box := _near_motes.draw_pass_1 as BoxMesh
+		if box != null:
+			box.size = Vector3(0.16, 0.16, 0.04)
+	_near_motes.emitting = true
 
 
 func record_compaction(x: float, z: float, amount: float = 0.02) -> void:
@@ -461,6 +499,7 @@ func _build_ambient_emitters() -> void:
 	flow_pm.set_shader_parameter("emission_extents", Vector3(hw, col_h * 0.48, hd))
 	flow_pm.set_shader_parameter("volume_min", Vector3(-hw - 0.3, sd - 0.2, -hd - 0.3))
 	flow_pm.set_shader_parameter("volume_max", Vector3(hw + 0.3, wh - 0.02, hd + 0.3))
+	_snow_flow_mat = flow_pm
 	_snow_particles.process_material = flow_pm
 	_snow_particles.position = Vector3.ZERO
 	_snow_particles.visibility_aabb = AABB(Vector3(-hw - 1.0, sd - 1.0, -hd - 1.0),
@@ -474,6 +513,7 @@ func _build_ambient_emitters() -> void:
 		mote_mat.shader = load("res://shaders/mote.gdshader") as Shader
 		mote_mat.set_shader_parameter("water_top", wh)
 		mote_mat.set_shader_parameter("water_floor", sd)
+		_snow_mote_mat = mote_mat
 		snow_box.material = mote_mat
 
 

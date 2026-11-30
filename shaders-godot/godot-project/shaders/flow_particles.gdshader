@@ -18,6 +18,7 @@ uniform vec3 volume_max = vec3(8.0, 6.5, 4.0);
 // Settling speed (units/s, positive = sinks). Marine snow sinks slowly; a
 // buoyant fleck can be negative.
 uniform float settle_speed = 0.035;
+uniform float motion_scale = 1.0;
 // How fast a particle takes on the water's velocity, 1/s. Fine particulate
 // is effectively a tracer.
 uniform float response = 3.0;
@@ -47,9 +48,29 @@ void start() {
 
 void process() {
 	vec3 p = TRANSFORM[3].xyz;
+	float roll = hash(INDEX);
+	float klass = 0.0;
+	if (roll > 0.70) {
+		klass = 1.0;
+	}
+	if (roll > 0.95) {
+		klass = 2.0;
+	}
+	float sink = (0.012 + klass * 0.034) * settle_speed * 28.0 * motion_scale;
 	vec3 water = iaq_flow_at(p) + iaq_flow_detail(p, TIME + float(INDEX) * 0.37);
 	vec3 r = rand3(INDEX * 131u + uint(TIME * 2.0)) * 2.0 - 1.0;
-	vec3 want = water + vec3(0.0, -settle_speed, 0.0) + r * wander;
+	vec3 want = water + vec3(0.0, -sink, 0.0) + r * wander * motion_scale;
+	if (p.y < volume_min.y + 0.22) {
+		want = vec3(0.0);
+		float rest = fract(TIME * 0.1 * motion_scale + roll);
+		if (rest > 0.62) {
+			vec3 rr = rand3(INDEX * 7u + uint(TIME * 13.0) + 1u) * 2.0 - 1.0;
+			TRANSFORM[3].xyz = emission_center + rr * emission_extents;
+			VELOCITY = iaq_flow_at(TRANSFORM[3].xyz);
+			p = TRANSFORM[3].xyz;
+			want = VELOCITY;
+		}
+	}
 	VELOCITY = mix(VELOCITY, want, clamp(response * DELTA, 0.0, 1.0));
 	float spd = length(VELOCITY);
 	vec3 axis = vec3(1.0, 0.0, 0.0);
@@ -61,7 +82,13 @@ void process() {
 	vec3 up = abs(axis.y) > 0.85 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
 	vec3 side = normalize(cross(up, axis));
 	vec3 lift = normalize(cross(axis, side));
-	float girth = 0.035;
+	float girth = klass > 1.5 ? 0.09 : mix(0.018, 0.042, klass);
+	if (klass > 1.5) {
+		float ang = TIME * 0.55 * motion_scale + roll * 6.28318;
+		vec3 spun = side * cos(ang) + lift * sin(ang);
+		side = normalize(spun);
+		lift = normalize(cross(axis, side));
+	}
 	TRANSFORM[0].xyz = axis * girth * stretch;
 	TRANSFORM[1].xyz = side * girth;
 	TRANSFORM[2].xyz = lift * girth;

@@ -8,16 +8,16 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 
 ### 9.1 Marine snow and motes
 
-- [ ] **0801 [P1 S] Three sizes of mote.** The `MarineSnow` emitter in `aquarium_visuals.gd` uses one size. Split into fine (70%), medium (25%) and rare large flakes (5%) with different fall speeds.
-- [ ] **0802 [P1 S] Motes light up in beams.** `mote.gdshader` `glint` rises inside the fixture cone (`iaq_beam_cone`) and falls to near zero outside, so dust is seen only where light is.
-- [ ] **0803 [P2 S] Depth shading.** `shade_level` between `water_top` and `water_floor`: motes near the floor are dimmer and bluer.
-- [ ] **0804 [P2 S] Density by tank state.** `sync_snow_density` ties count to mulm and feeding; a spotless tank has a few, a mature tank has many.
-- [ ] **0805 [P2 S] Tumble.** Large flakes rotate slowly and flash once per turn.
-- [ ] **0806 [P2 S] Settle and rest.** Flakes that reach the bed rest for a few seconds before fading, building a faint dusting in still areas.
-- [ ] **0807 [P3 S] Near-lens motes.** Two or three large, soft, out-of-focus motes close to the camera in photo mode.
-- [ ] **0808 [P3 S] Colour by biotope.** Blackwater motes are amber; reef motes are white; planted motes are pale green-grey.
-- [ ] **0809 [P3 S] Night motes.** Counts drop by half at night; remaining motes glint under the moon.
-- [ ] **0810 [P3 S] Reduced motion.** Mote fall speed and tumble slow under reduced motion.
+- [x] **0801 [P1 S] Three sizes of mote.** The `MarineSnow` emitter in `aquarium_visuals.gd` uses one size. Split into fine (70%), medium (25%) and rare large flakes (5%) with different fall speeds.
+- [x] **0802 [P1 S] Motes light up in beams.** `mote.gdshader` `glint` rises inside the fixture cone (`iaq_beam_cone`) and falls to near zero outside, so dust is seen only where light is.
+- [x] **0803 [P2 S] Depth shading.** `shade_level` between `water_top` and `water_floor`: motes near the floor are dimmer and bluer.
+- [x] **0804 [P2 S] Density by tank state.** `sync_snow_density` ties count to mulm and feeding; a spotless tank has a few, a mature tank has many.
+- [x] **0805 [P2 S] Tumble.** Large flakes rotate slowly and flash once per turn.
+- [x] **0806 [P2 S] Settle and rest.** Flakes that reach the bed rest for a few seconds before fading, building a faint dusting in still areas.
+- [x] **0807 [P3 S] Near-lens motes.** Two or three large, soft, out-of-focus motes close to the camera in photo mode.
+- [x] **0808 [P3 S] Colour by biotope.** Blackwater motes are amber; reef motes are white; planted motes are pale green-grey.
+- [x] **0809 [P3 S] Night motes.** Counts drop by half at night; remaining motes glint under the moon.
+- [x] **0810 [P3 S] Reduced motion.** Mote fall speed and tumble slow under reduced motion.
 
 ### 9.2 Bubble look
 

@@ -26,6 +26,8 @@ uniform float glint : hint_range(0.0, 3.0) = 1.35;
 // Set by AquariumVisuals from the world's water column.
 uniform float water_top = 6.5;
 uniform float water_floor = 1.6;
+uniform float tumble_speed = 1.0;
+uniform float night_glint = 0.0;
 
 varying vec3 v_wp;
 varying float v_seed;
@@ -36,20 +38,27 @@ void vertex() {
 }
 
 void fragment() {
-	float tw = 0.5 + 0.5 * sin(TIME * (1.1 + v_seed * 2.3) + v_seed * 41.0);
-	vec3 receiver = iaq_beam_light(v_wp, mote_color.rgb);
-	vec3 col = receiver * mix(shade_level, glint, (0.45 + tw * 0.75) * 0.65);
+	float tw = 0.5 + 0.5 * sin(TIME * tumble_speed * (1.1 + v_seed * 2.3) + v_seed * 41.0);
+	float depth_n = 1.0 - clamp((v_wp.y - water_floor) / max(water_top - water_floor, 0.5), 0.0, 1.0);
+	float beam = clamp(iaq_beam_at(v_wp).w * max(iaq_beam_cone.w, 0.0), 0.0, 1.0);
+	float moon = clamp(iaq_moon_light.w, 0.0, 1.0) * night_glint;
+	float lit = max(beam, moon);
+	vec3 col = mote_color.rgb * mix(shade_level * 0.12, glint, lit * (0.45 + tw * 0.55));
+	col = mix(col, col * vec3(0.55, 0.75, 1.08), depth_n * 0.7);
+	col *= mix(1.0, 0.45, depth_n);
+	float flake = length((MODEL_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
+	if (flake > 0.06) {
+		float turn = fract(TIME * tumble_speed * 0.16 + v_seed);
+		float flash = smoothstep(0.0, 0.03, turn) * (1.0 - smoothstep(0.05, 0.12, turn));
+		col += mote_color.rgb * flash * lit * 1.4;
+	}
+	float bed = 1.0 - smoothstep(water_floor, water_floor + 0.28, v_wp.y);
+	col *= mix(1.0, 0.18, bed);
 	if (iaq_backlight.w > 0.001) {
 		vec3 bd = v_wp - iaq_backlight.xyz;
 		float att = clamp(iaq_backlight.w / (1.0 + iaq_backlight_tint.a * dot(bd, bd)), 0.0, 1.0);
-		col += iaq_backlight_tint.rgb * att * glint * (0.35 + tw * 0.65);
+		col += iaq_backlight_tint.rgb * att * glint * (0.35 + tw * 0.65) * lit;
 	}
-	// Near the surface the light is strongest even without a shaped beam.
-	float top = smoothstep(0.55, 1.0, clamp((v_wp.y - water_floor)
-		/ max(water_top - water_floor, 0.5), 0.0, 1.0));
-	float top_light = max(iaq_sun_light.w, iaq_moon_light.w * 0.22);
-	top_light = max(top_light, iaq_beam_at(v_wp).w * iaq_beam_cone.w * 2.0);
-	col += mote_color.rgb * top * 0.22 * tw * clamp(top_light, 0.0, 1.5);
 	col = apply_water_column_ws(col, v_wp, CAMERA_POSITION_WORLD);
 	ALBEDO = col;
 }

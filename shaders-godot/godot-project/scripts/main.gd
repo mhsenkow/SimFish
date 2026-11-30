@@ -13111,6 +13111,8 @@ func _enter_photo_mode() -> void:
 	if _onboarding != null and _onboarding.has_method("dismiss_nudge"):
 		_onboarding.dismiss_nudge()
 	_photo_framing = true
+	if world != null:
+		world.set_meta("photo_motes", true)
 	_set_post_uniform(_quantize_material(), &"photo_marks", 1.0)
 	_photo_chrome_on = true
 	_photo_mode_saved.clear()
@@ -13126,6 +13128,8 @@ func _enter_photo_mode() -> void:
 
 func _exit_photo_mode() -> void:
 	_photo_framing = false
+	if world != null:
+		world.set_meta("photo_motes", false)
 	_set_post_uniform(_quantize_material(), &"photo_marks", 0.0)
 	for saved in _photo_mode_saved:
 		var control: Control = saved.node.get_ref() as Control
