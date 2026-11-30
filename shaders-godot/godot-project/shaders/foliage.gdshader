@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode unshaded, cull_back;
 
 #include "res://shaders/look_globals.gdshaderinc"
+#include "res://shaders/leaf_hold.gdshaderinc"
 
 uniform vec4 albedo : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform vec3 fluoro_color : source_color = vec3(0.0);
@@ -91,15 +92,21 @@ void vertex() {
         // Scale sway by height (higher vertices sway more)
         // Local Y of the vertex shows the height from the instance origin
         float height_factor = max(0.0, VERTEX.y + 0.4);
-        VERTEX.x += sway * height_factor;
-        VERTEX.z += sway * 0.35 * height_factor;
+        float going = cos(time_sway + phase);
+        float depth = max(-(VIEW_MATRIX * vec4(world_pos, 1.0)).z, 0.05);
+        float fov = 2.0 * atan(1.0 / max(PROJECTION_MATRIX[1][1], 0.001));
+        float pixel = depth * 2.0 * tan(fov * 0.5) / max(VIEWPORT_SIZE.y, 64.0);
+        float ox = leaf_hold(sway * height_factor, pixel, going);
+        float oz = leaf_hold(sway * 0.35 * height_factor, pixel, going);
+        VERTEX.x += ox;
+        VERTEX.z += oz;
 
         // 3. High-frequency leaf flutter
         float time_flutter = TIME * flutter_speed;
         float phase_flutter = world_pos.x * 1.5 + world_pos.y * 2.0;
         float flutter = sin(time_flutter + phase_flutter) * flutter_amplitude * dist_fade
             * (0.55 + clamp(iaq_flow_turb(world_pos) * 0.9 + length(water.xz) * 1.3, 0.0, 1.6));
-        VERTEX.y += flutter * height_factor * 0.3;
+        VERTEX.y += leaf_hold(flutter * height_factor * 0.3, pixel, cos(time_flutter + phase_flutter));
     }
 }
 

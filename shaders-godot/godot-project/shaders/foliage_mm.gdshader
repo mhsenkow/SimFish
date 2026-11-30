@@ -66,6 +66,7 @@ uniform float chain_desync : hint_range(0.0, 1.0) = 0.0;
 uniform float blade_shade : hint_range(0.0, 1.0) = 0.0;
 
 #include "res://shaders/look_globals.gdshaderinc"
+#include "res://shaders/leaf_hold.gdshaderinc"
 #include "res://shaders/palette_tint.gdshaderinc"
 #include "res://shaders/beam_cone.gdshaderinc"
 #include "res://shaders/foliage_light.gdshaderinc"
@@ -142,8 +143,12 @@ void vertex() {
 	float gust_fade = 1.0 - smoothstep(0.0, 2.2, gust_age);
 	vec2 gust_push = normalize(gust_direction.xz + vec2(0.0001)) * gust_front
 		* gust_fade * gust_strength * gust_response * height_factor * 0.11 * dist_fade;
-	VERTEX.x += sway;
-	VERTEX.z += sway * 0.35;
+	float going = cos(time_sway + phase);
+	float depth = max(-(VIEW_MATRIX * vec4(world_pos, 1.0)).z, 0.05);
+	float fov = 2.0 * atan(1.0 / max(PROJECTION_MATRIX[1][1], 0.001));
+	float pixel = depth * 2.0 * tan(fov * 0.5) / max(VIEWPORT_SIZE.y, 64.0);
+	VERTEX.x += leaf_hold(sway, pixel, going);
+	VERTEX.z += leaf_hold(sway * 0.35, pixel, going);
 	VERTEX.xz += gust_push;
 
 	float time_flutter = TIME * flutter_speed + sway_phase_offset * 1.15 + v_leaf_phase;
@@ -152,7 +157,7 @@ void vertex() {
 	// Churned water makes a leaf shiver; still water lets it hang.
 	float flutter = sin(time_flutter + phase_flutter) * flutter_amplitude * dist_fade
 		* (0.55 + clamp(turb * 0.9 + local_strength * 0.6, 0.0, 1.6));
-	VERTEX.y += flutter * height_factor * 0.3;
+	VERTEX.y += leaf_hold(flutter * height_factor * 0.3, pixel, cos(time_flutter + phase_flutter));
 
 	// Articulated stem chain (PlantSkeleton). Unlike the terms above, which
 	// displace in instance-local space and therefore scale with each voxel's

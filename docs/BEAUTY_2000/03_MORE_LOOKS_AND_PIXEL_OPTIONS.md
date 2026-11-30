@@ -241,7 +241,7 @@ The pixel look keeps its contract. These items give the player more ways to shap
 - [ ] **0572 [P2 S] Fish sub-pixel shimmer.** Probe small fish at 320×180 with `dev/swimming_capture.tscn`; if silhouettes pop between frames, snap fish render positions to the pixel grid when slower than 1 px per frame.
 - [x] **0573 [P2 S] Ripple rings on the grid.** Surface ripple ring width is clamped to at least 1 internal pixel.
 - [x] **0574 [P2 S] Bubble minimum size.** Bubbles under 1 px are culled or clamped to 1 px.
-- [ ] **0575 [P2 S] Plant sway quantization.** Check that sway does not make single-pixel leaves flicker; add a small hysteresis in `foliage.gdshader` vertex snapping if it does.
+- [x] **0575 [P2 S] Plant sway quantization.** Check that sway does not make single-pixel leaves flicker; add a small hysteresis in `foliage.gdshader` vertex snapping if it does.
 - [x] **0576 [P3 S] 12-fps option.** `pixel_anim_fps`: update the post frame at 12 or 15 fps for a stepped-animation feel while the sim runs normally.
 - [x] **0577 [P3 S] Palette cycling water.** Optional classic effect: rotate three water palette entries on a 0.4 s timer.
 - [x] **0578 [P3 S] Caustic frame rate.** Step caustic animation at 8 fps in the pixel look for a sprite-sheet feel (option).

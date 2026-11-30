@@ -73,6 +73,7 @@ func _initialize() -> void:
 		# offender at range, so it must fade too.
 		var flutter_faded: bool = src.contains("flutter_amplitude * dist_fade")
 		t.check(flutter_faded, "%s must fade flutter with distance too" % path)
+		t.check(src.contains("leaf_hold("), "%s must hold sway on pixel steps" % path)
 
 	# Gusts only exist on the multimesh path; a gust that ignores distance
 	# would make far plants lurch even with sway damped.
