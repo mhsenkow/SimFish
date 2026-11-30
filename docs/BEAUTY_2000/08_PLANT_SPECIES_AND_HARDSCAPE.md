@@ -27,23 +27,23 @@ Each species item: open the entry in `real_species_library.gd`, render it with t
 
 ### 15.3 Stems
 
-- [ ] **1414 [P1 S] `rotala_rotundifolia`.** Fine paired leaves, green at the base grading to pink-orange tips.
-- [ ] **1415 [P2 S] `rotala_hra`.** Deeper orange-red, narrower leaves, bushy.
-- [ ] **1416 [P2 S] `rotala_macrandra`.** Broad, delicate, intensely red leaves with a wavy edge.
-- [ ] **1417 [P2 S] `ludwigia_repens`.** Olive top, red underside, rounded leaves in pairs.
-- [ ] **1418 [P2 S] `ludwigia_super_red`.** Solid deep red throughout.
-- [ ] **1419 [P2 S] `alternanthera_reineckii`.** Magenta-purple undersides, olive-red tops, upright.
-- [ ] **1420 [P2 S] `hygrophila_pinnatifida`.** Deeply lobed fern-like leaves, brown-green with red veins, grows on hardscape.
+- [x] **1414 [P1 S] `rotala_rotundifolia`.** Fine paired leaves, green at the base grading to pink-orange tips.
+- [x] **1415 [P2 S] `rotala_hra`.** Deeper orange-red, narrower leaves, bushy.
+- [x] **1416 [P2 S] `rotala_macrandra`.** Broad, delicate, intensely red leaves with a wavy edge.
+- [x] **1417 [P2 S] `ludwigia_repens`.** Olive top, red underside, rounded leaves in pairs.
+- [x] **1418 [P2 S] `ludwigia_super_red`.** Solid deep red throughout.
+- [x] **1419 [P2 S] `alternanthera_reineckii`.** Magenta-purple undersides, olive-red tops, upright.
+- [x] **1420 [P2 S] `hygrophila_pinnatifida`.** Deeply lobed fern-like leaves, brown-green with red veins, grows on hardscape.
 
 ### 15.4 Carpets
 
-- [ ] **1421 [P1 S] `monte_carlo`.** Tiny round bright-green leaves forming a thick cushion.
-- [ ] **1422 [P2 S] `hc_cuba`.** The smallest round leaves; a fine bright mat that pearls heavily.
-- [ ] **1423 [P1 S] `dwarf_hairgrass`.** Fine upright blades, slightly curved, moving together in the flow.
-- [ ] **1424 [P2 S] `glossostigma`.** Small spoon leaves in pairs lying flat.
-- [ ] **1425 [P2 S] `dwarf_sag`.** Short grass-like ribbons with runners.
-- [ ] **1426 [P2 S] `marsilea`.** Four-leaf or single-lobe clover leaves on thin stalks.
-- [ ] **1427 [P2 S] `pogostemon_helferi`.** Star-shaped rosettes of crinkled bright green leaves.
+- [x] **1421 [P1 S] `monte_carlo`.** Tiny round bright-green leaves forming a thick cushion.
+- [x] **1422 [P2 S] `hc_cuba`.** The smallest round leaves; a fine bright mat that pearls heavily.
+- [x] **1423 [P1 S] `dwarf_hairgrass`.** Fine upright blades, slightly curved, moving together in the flow.
+- [x] **1424 [P2 S] `glossostigma`.** Small spoon leaves in pairs lying flat.
+- [x] **1425 [P2 S] `dwarf_sag`.** Short grass-like ribbons with runners.
+- [x] **1426 [P2 S] `marsilea`.** Four-leaf or single-lobe clover leaves on thin stalks.
+- [x] **1427 [P2 S] `pogostemon_helferi`.** Star-shaped rosettes of crinkled bright green leaves.
 
 ### 15.5 Mosses
 

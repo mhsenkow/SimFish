@@ -332,9 +332,9 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "easy",
 			"description": "Narrow needle leaves in whorls along a branching stem. Green at low light, blushes orange-pink at the tips under high light + CO2.",
 			"genome": {
-				"leaf_form": "lance", "max_height": 18, "leaf_length": 3,
-				"leaf_size_mult": 0.7, "growth_rate": 0.20,
-				"whorled_leaves": true, "red_potential": 0.55,
+				"leaf_form": "lance", "max_height": 18, "leaf_length": 2,
+				"leaf_size_mult": 0.46, "growth_rate": 0.20,
+				"whorled_leaves": true, "red_potential": 0.7,
 				"co2_demand": 0.5, "sway_amplitude": 0.30,
 				"iridescence": 0.12,
 				"ramp_override": [
@@ -353,13 +353,13 @@ static func entries() -> Array:
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "med",
 			"description": "Intense orange-red whorls under strong light + CO2 + lean N. The standard 'fire' stem in aquascaping competitions.",
 			"genome": {
-				"leaf_form": "lance", "max_height": 18, "leaf_length": 3,
-				"leaf_size_mult": 0.65, "growth_rate": 0.22,
-				"whorled_leaves": true, "red_potential": 0.95,
+				"leaf_form": "lance", "max_height": 16, "leaf_length": 2,
+				"leaf_size_mult": 0.4, "growth_rate": 0.24,
+				"whorled_leaves": true, "red_potential": 1.0,
 				"co2_demand": 0.85, "sway_amplitude": 0.32,
 				"ramp_override": [
-					_c(48, 28, 18), _c(96, 48, 28), _c(150, 70, 42),
-					_c(196, 100, 60), _c(228, 132, 88), _c(242, 168, 122),
+					_c(120, 28, 12), _c(150, 36, 14), _c(176, 42, 16),
+					_c(196, 48, 16), _c(214, 56, 18), _c(228, 64, 20),
 				],
 			},
 		},
@@ -374,13 +374,13 @@ static func entries() -> Array:
 			"description": "The deepest blood-red in the planted hobby. Broad oval whorls. Demanding — needs strong light, dosing, CO2. Melts if conditions slip.",
 			"genome": {
 				"leaf_form": "oval", "max_height": 16, "leaf_length": 4,
-				"leaf_size_mult": 0.9, "growth_rate": 0.18,
-				"whorled_leaves": true, "red_potential": 1.0,
+				"leaf_size_mult": 1.25, "leaf_thickness": 0.22, "growth_rate": 0.18,
+				"whorled_leaves": true, "wavy_edges": true, "red_potential": 1.0,
 				"co2_demand": 0.95, "melt_susceptibility": 0.5,
 				"sway_amplitude": 0.28,
 				"ramp_override": [
-					_c(48, 14, 18), _c(92, 28, 32), _c(146, 52, 56),
-					_c(186, 78, 84), _c(214, 108, 116), _c(232, 142, 152),
+					_c(110, 8, 16), _c(140, 10, 18), _c(168, 12, 20),
+					_c(190, 14, 22), _c(210, 16, 24), _c(226, 18, 28),
 				],
 			},
 		},
@@ -397,11 +397,11 @@ static func entries() -> Array:
 				"leaf_form": "oval", "max_height": 18, "leaf_length": 4,
 				"leaf_size_mult": 1.0, "growth_rate": 0.20,
 				"red_potential": 0.7, "co2_demand": 0.5,
-				"underside_tone": _c(168, 88, 56),
+				"underside_tone": _c(176, 36, 28),
 				"sway_amplitude": 0.32,
 				"ramp_override": [
-					_c(40, 60, 26), _c(70, 96, 42), _c(112, 124, 62),
-					_c(156, 132, 78), _c(192, 138, 96), _c(218, 156, 124),
+					_c(48, 72, 28), _c(62, 88, 34), _c(78, 104, 40),
+					_c(92, 112, 44), _c(108, 122, 48), _c(124, 132, 52),
 				],
 			},
 		},
@@ -420,8 +420,8 @@ static func entries() -> Array:
 				"red_potential": 0.9, "co2_demand": 0.4,
 				"sway_amplitude": 0.30,
 				"ramp_override": [
-					_c(72, 22, 20), _c(122, 40, 36), _c(168, 64, 56),
-					_c(202, 92, 80), _c(224, 124, 108), _c(238, 156, 140),
+					_c(140, 16, 18), _c(156, 18, 20), _c(168, 20, 22),
+					_c(180, 22, 24), _c(190, 24, 26), _c(200, 28, 30),
 				],
 			},
 		},
@@ -437,12 +437,12 @@ static func entries() -> Array:
 			"genome": {
 				"leaf_form": "lance", "max_height": 14, "leaf_length": 5,
 				"leaf_size_mult": 1.05, "growth_rate": 0.16,
-				"red_potential": 0.85, "co2_demand": 0.55,
-				"underside_tone": _c(96, 32, 84),
-				"sway_amplitude": 0.30,
+				"red_potential": 0.55, "co2_demand": 0.55,
+				"underside_tone": _c(150, 28, 110),
+				"sway_amplitude": 0.12,
 				"ramp_override": [
-					_c(72, 26, 56), _c(122, 48, 92), _c(170, 78, 124),
-					_c(204, 110, 152), _c(226, 140, 174), _c(240, 168, 196),
+					_c(72, 48, 28), _c(96, 52, 32), _c(120, 48, 36),
+					_c(140, 42, 36), _c(156, 40, 38), _c(168, 36, 40),
 				],
 			},
 		},
@@ -456,9 +456,9 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "epi", "difficulty": "med",
 			"description": "Lobed fern-like leaves with red-brown undersides. Uniquely can attach to wood as an epiphyte OR root as a stem. The lobed silhouette is the signature.",
 			"genome": {
-				"leaf_form": "pinnate", "max_height": 12, "leaf_length": 5,
-				"leaf_size_mult": 1.0, "growth_rate": 0.13,
-				"is_epiphyte": true, "red_potential": 0.55,
+				"leaf_form": "pinnate", "max_height": 12, "leaf_length": 6,
+				"leaf_size_mult": 1.15, "leaf_thickness": 0.72, "growth_rate": 0.13,
+				"is_epiphyte": true, "red_potential": 0.7,
 				"co2_demand": 0.5, "underside_tone": _c(126, 64, 36),
 				"sway_amplitude": 0.24,
 				"ramp_override": [
@@ -479,8 +479,8 @@ static func entries() -> Array:
 			"light": "high", "co2": "opt", "substrate": "yes", "difficulty": "easy",
 			"description": "Tiny round leaves spreading horizontally via runners. The easiest tight carpet — needs less CO2 than HC and forms a denser mat than glosso.",
 			"genome": {
-				"leaf_form": "oval", "max_height": 2, "leaf_length": 2,
-				"leaf_size_mult": 0.55, "growth_rate": 0.18,
+				"leaf_form": "round", "max_height": 2, "leaf_length": 2,
+				"leaf_size_mult": 0.32, "growth_rate": 0.2,
 				"is_carpet": true, "co2_demand": 0.45,
 				"sway_amplitude": 0.10,
 				"ramp_override": [
@@ -499,9 +499,9 @@ static func entries() -> Array:
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "hard",
 			"description": "Sub-millimeter round leaves. The finest carpet in the hobby — looks like green velvet from across the room. Demands strong CO2 and intense light.",
 			"genome": {
-				"leaf_form": "oval", "max_height": 2, "leaf_length": 2,
-				"leaf_size_mult": 0.4, "growth_rate": 0.15,
-				"is_carpet": true, "co2_demand": 0.85,
+				"leaf_form": "round", "max_height": 1, "leaf_length": 1,
+				"leaf_size_mult": 0.2, "growth_rate": 0.15,
+				"is_carpet": true, "co2_demand": 0.95,
 				"sway_amplitude": 0.08,
 				"ramp_override": [
 					_c(52, 100, 42), _c(70, 126, 56), _c(94, 156, 74),
@@ -519,10 +519,10 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "easy",
 			"description": "Fine grass blades spreading via runners. Reads as 'manicured lawn' once filled in. Easier than HC; tolerates lower light.",
 			"genome": {
-				"leaf_form": "needle", "max_height": 3, "leaf_length": 4,
-				"leaf_size_mult": 0.85, "growth_rate": 0.16,
+				"leaf_form": "needle", "max_height": 3, "leaf_length": 5,
+				"leaf_size_mult": 0.55, "growth_rate": 0.16,
 				"is_carpet": true, "co2_demand": 0.4,
-				"sway_amplitude": 0.20,
+				"sway_amplitude": 0.42,
 				"ramp_override": [
 					_c(50, 90, 38), _c(72, 116, 54), _c(96, 144, 72),
 					_c(122, 168, 92), _c(150, 192, 116), _c(180, 216, 142),
@@ -539,10 +539,10 @@ static func entries() -> Array:
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "hard",
 			"description": "Tiny paddle-shaped leaves on creeping stems. The classic Amano carpet — predates Monte Carlo as the iaquascaping foreground standard.",
 			"genome": {
-				"leaf_form": "paddle", "max_height": 2, "leaf_length": 2,
-				"leaf_size_mult": 0.5, "growth_rate": 0.16,
+				"leaf_form": "spade", "max_height": 1, "leaf_length": 2,
+				"leaf_size_mult": 0.36, "growth_rate": 0.16,
 				"is_carpet": true, "co2_demand": 0.8,
-				"sway_amplitude": 0.10,
+				"sway_amplitude": 0.04,
 				"ramp_override": [
 					_c(44, 90, 40), _c(64, 116, 54), _c(88, 142, 72),
 					_c(116, 168, 92), _c(144, 192, 116), _c(174, 216, 140),
@@ -560,8 +560,8 @@ static func entries() -> Array:
 			"description": "Short grass-like ribbons spreading by runners. Tolerates low light; the hardiest foreground option for beginner tanks.",
 			"genome": {
 				"leaf_form": "ribbon", "max_height": 4, "leaf_length": 4,
-				"leaf_size_mult": 0.8, "growth_rate": 0.14,
-				"is_carpet": true, "co2_demand": 0.2,
+				"leaf_size_mult": 0.7, "growth_rate": 0.14,
+				"is_carpet": true, "has_plantlets": true, "co2_demand": 0.2,
 				"sway_amplitude": 0.22,
 				"ramp_override": [
 					_c(40, 80, 36), _c(60, 108, 52), _c(84, 138, 72),
@@ -580,7 +580,7 @@ static func entries() -> Array:
 			"description": "Four-leaf-clover shape on a creeping rhizome. Lucky-clover carpet for low-light tanks. Slow but reliable.",
 			"genome": {
 				"leaf_form": "four_leaf", "max_height": 2, "leaf_length": 2,
-				"leaf_size_mult": 0.8, "growth_rate": 0.10,
+				"leaf_size_mult": 1.05, "growth_rate": 0.10,
 				"is_carpet": true, "co2_demand": 0.2,
 				"sway_amplitude": 0.10,
 				"ramp_override": [
@@ -600,7 +600,7 @@ static func entries() -> Array:
 			"description": "Crinkled curly rosette — looks like a tiny downy mound. Each plant stays compact; clusters read as moss-like texture.",
 			"genome": {
 				"leaf_form": "downy", "max_height": 3, "leaf_length": 2,
-				"leaf_size_mult": 0.85, "growth_rate": 0.10,
+				"leaf_size_mult": 0.9, "quilted": true, "growth_rate": 0.10,
 				"co2_demand": 0.55, "sway_amplitude": 0.14,
 				"ramp_override": [
 					_c(36, 76, 32), _c(56, 104, 50), _c(80, 132, 70),
