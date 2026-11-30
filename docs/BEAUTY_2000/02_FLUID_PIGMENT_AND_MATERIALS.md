@@ -92,7 +92,7 @@ The water in the watercolor look is a low-resolution pigment buffer in screen sp
 - [x] **0262 [P1 S] Glass taps.** `world.spawn_glass_tap_ripples` stamps a ring: eight small negative-density stamps on a circle, so a tap lifts a pale ring out of the wash.
 - [x] **0263 [P2 S] Substrate dust.** `spawn_substrate_dust` and `spawn_creature_substrate_dust` stamp a low, wide earth-coloured puff taking its colour from the cell's `TerrainVoxelGrid.DISPLAY_RAMP`.
 - [x] **0264 [P2 S] Bubble columns.** `_emit_rising_bubbles` stamps negative density with `rise = 1` once per second at the airstone, so the column reads as a streak of bare paper.
-- [ ] **0265 [P2 S] Filter outflow.** `_emit_filter_outflow` stamps a faint cool tint at the jet so the eye can find where the current begins.
+- [x] **0265 [P2 S] Filter outflow.** `_emit_filter_outflow` stamps a faint cool tint at the jet so the eye can find where the current begins.
 - [ ] **0266 [P2 S] Waste.** `waste_particle.gd` particles stamp a small dark dab when they land.
 - [ ] **0267 [P2 S] Pearling.** Plants with active pearling emitters stamp a faint yellow-green at the canopy at noon.
 - [ ] **0268 [P2 S] Water change.** During a water change, sweep a band of zero-density "clean water" down from the surface: scale the whole buffer by a vertical wipe.

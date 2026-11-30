@@ -749,6 +749,7 @@ func _process(dt: float) -> void:
 		sdt = dt * float(sim.time_scale)
 	_stamp_school_ribbons(dt)
 	_tick_bubble_column(dt)
+	_tick_filter_jet(dt)
 
 	# Update lofi room environment animations
 	_room_time_passed += sdt
@@ -11979,6 +11980,27 @@ func _stamp_bubble_column() -> void:
 	stamp_pigment(_bubble_column_pos, 0.18, Color(0.86, 0.93, 0.98), -0.12, 1.0)
 
 
+func _arm_filter_jet(spout_end: Vector3) -> void:
+	_pigment_jet_pos = spout_end
+	_filter_jet_on = true
+	_filter_jet_t = 1.0
+	_stamp_filter_jet()
+
+
+func _tick_filter_jet(dt: float) -> void:
+	if not _filter_jet_on:
+		return
+	_filter_jet_t -= dt
+	if _filter_jet_t > 0.0:
+		return
+	_filter_jet_t = 1.0
+	_stamp_filter_jet()
+
+
+func _stamp_filter_jet() -> void:
+	stamp_pigment(_pigment_jet_pos, 0.22, Color(0.55, 0.72, 0.82), 0.05)
+
+
 func _gear_material(col: Color, glassy: bool) -> Material:
 	if not glassy:
 		return VoxelMat.make(col)
@@ -12162,6 +12184,7 @@ func _emit_filter_outflow(parent: Node, spout_end: Vector3) -> void:
 	bm.material = VoxelMat.make_bubble(Color(0.88, 0.96, 1.04, 0.44), 1.18)
 	p.draw_pass_1 = bm
 	parent.add_child(p)
+	_arm_filter_jet(spout_end)
 
 
 # Spawn a tiny ring-of-flat-voxels particle emitter at the surface position.
@@ -13921,6 +13944,9 @@ var _school_ribbon_t: float = 0.0
 var _bubble_column_pos: Vector3 = Vector3(999.0, 999.0, 999.0)
 var _bubble_column_t: float = 0.0
 var _bubble_column_on: bool = false
+var _pigment_jet_pos: Vector3 = Vector3(999.0, 999.0, 999.0)
+var _filter_jet_t: float = 0.0
+var _filter_jet_on: bool = false
 
 
 func bind_pigment_field(field: Node) -> void:
