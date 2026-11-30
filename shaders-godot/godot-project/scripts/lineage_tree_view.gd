@@ -161,6 +161,24 @@ func _draw() -> void:
 			draw_line(p_parent, mid, edge_col, 2.0, true)
 			draw_line(mid, p_child, edge_col, 2.0, true)
 			draw_circle(p_parent, 3.0, Color(0.5, 0.8, 1.0, 0.7))
+	for key in _positions.keys():
+		var entry: Dictionary = _key_to_entry.get(key, {})
+		var spot: Vector2 = _positions[key] + Vector2(-COL_WIDTH * 0.36, 0.0)
+		var ink: Color = _portrait_color(entry)
+		draw_circle(spot, 7.0, ink)
+		draw_arc(spot, 8.0, 0.0, TAU, 18, Color(ink.r, ink.g, ink.b, 0.45), 1.0)
+
+
+static func _portrait_color(entry: Dictionary) -> Color:
+	match String(entry.get("organism_type", "fish")):
+		"shrimp":
+			return Color(0.95, 0.48, 0.36)
+		"snail":
+			return Color(0.74, 0.62, 0.4)
+		"plant":
+			return Color(0.34, 0.7, 0.42)
+		_:
+			return Color(0.9, 0.62, 0.28)
 
 
 static func _icon_for(otype: String) -> String:

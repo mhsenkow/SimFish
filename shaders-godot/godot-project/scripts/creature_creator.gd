@@ -629,6 +629,32 @@ func _add_check(label: String, key: String) -> void:
 	_controls_root.add_child(cb)
 
 
+const _SAFE_PALETTE: Array[Color] = [
+	Color(0.93, 0.55, 0.22),
+	Color(0.82, 0.24, 0.2),
+	Color(0.25, 0.45, 0.78),
+	Color(0.22, 0.58, 0.4),
+	Color(0.92, 0.84, 0.48),
+	Color(0.55, 0.34, 0.72),
+	Color(0.9, 0.9, 0.92),
+	Color(0.16, 0.17, 0.22),
+]
+
+
+func _nearest_palette(c: Color) -> Color:
+	var best: Color = _SAFE_PALETTE[0]
+	var best_d: float = 99.0
+	for swatch in _SAFE_PALETTE:
+		var dr: float = c.r - swatch.r
+		var dg: float = c.g - swatch.g
+		var db: float = c.b - swatch.b
+		var dist: float = dr * dr + dg * dg + db * db
+		if dist < best_d:
+			best = swatch
+			best_d = dist
+	return best
+
+
 func _add_color(label: String, key: String) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -642,10 +668,16 @@ func _add_color(label: String, key: String) -> void:
 	cp.custom_minimum_size = Vector2(0, 28)
 	cp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cp.edit_alpha = false
-	cp.color = _genome.get(key, Color.WHITE)
+	var stored: Variant = _genome.get(key, Color.WHITE)
+	var start: Color = stored if stored is Color else Color.WHITE
+	cp.color = _nearest_palette(start)
 	cp.color_changed.connect(func(c: Color):
-		_genome[key] = c
-		_on_param_changed())
+		var safe: Color = _nearest_palette(c)
+		_genome[key] = safe
+		_on_param_changed()
+		var drift: float = absf(safe.r - c.r) + absf(safe.g - c.g) + absf(safe.b - c.b)
+		if drift > 0.04:
+			cp.color = safe)
 	row.add_child(cp)
 
 
