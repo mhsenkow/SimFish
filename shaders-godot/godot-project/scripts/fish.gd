@@ -626,6 +626,8 @@ var _relief_pulse: float = 0.0
 # parks the fish at a chosen nook until disturbed.
 var _asleep: bool = false
 var _eye_shine_t: float = 0.0
+var _night_wash_t: float = 0.0
+var _night_wash: float = -1.0
 var _column_scatter_t: float = 0.0
 var _eye_shine_on: bool = false
 var _sick_sheen: bool = false
@@ -4671,6 +4673,40 @@ func _tick_eye_shine(dt: float) -> void:
 		if not h.has_meta("lod_role") or str(h.get_meta("lod_role")) != "eye":
 			continue
 		h.set_color(glint if want else h.base_color)
+
+
+func _pales_at_night() -> bool:
+	var kind: String = species.to_lower()
+	return kind.contains("tetra") or kind.contains("pencil") or kind.contains("nannostomus")
+
+
+func _tick_night_wash(dt: float) -> void:
+	if not _pales_at_night():
+		return
+	_night_wash_t += dt
+	if _night_wash_t < 0.4:
+		return
+	_night_wash_t = 0.0
+	var dl: float = 1.0
+	if sim != null and sim.has_method("daylight"):
+		dl = float(sim.daylight())
+	var pale: float = clampf((0.35 - dl) / 0.35, 0.0, 1.0) * 0.55
+	if absf(pale - _night_wash) < 0.04:
+		return
+	_night_wash = pale
+	for child in _cached_meshes:
+		if not (child is VoxelBatch.Handle):
+			continue
+		var h: VoxelBatch.Handle = child
+		if h.has_meta("lod_role") and str(h.get_meta("lod_role")) == "eye":
+			continue
+		var base: Color = h.base_color
+		var washed := Color(
+			lerpf(base.r, 0.82, 0.5),
+			lerpf(base.g, 0.84, 0.5),
+			lerpf(base.b, 0.88, 0.5),
+			base.a)
+		h.set_color(base.lerp(washed, pale))
 
 
 func _eye_shine_wants() -> bool:
@@ -10065,6 +10101,7 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 
 	_update_motion_quiet()
 	_tick_eye_shine(dt)
+	_tick_night_wash(dt)
 	_tick_sick_sheen()
 	_tick_fin_damage(dt)
 	_push_wave_phase()

@@ -150,7 +150,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1906 [P2 S] Timeline marks.** `day_timeline.gd` shows the four periods as soft colour bands.
 - [x] **1907 [P3 S] Sun angle.** Light yaw drifts east to west through the day.
 - [x] **1908 [P3 S] Shadow length.** From 0757.
-- [ ] **1909 [P3 S] Behaviour colour.** Fish colours follow 1053.
+- [x] **1909 [P3 S] Behaviour colour.** Fish colours follow 1053.
 - [ ] **1910 [P3 S] Day strip.** A 24-frame strip of one view across the day.
 
 ### 20.2 Seasons
