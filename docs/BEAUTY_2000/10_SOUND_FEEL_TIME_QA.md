@@ -168,16 +168,16 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 
 ### 20.3 Weather
 
-- [ ] **1921 [P2 S] Weather states.** Clear, cloudy, rain, storm, fog, snow as a small state machine in `world_room_builder.tick_window`.
-- [ ] **1922 [P2 S] Light follows weather.** Cloudy: softer, cooler, no rays. Clear: rays and hard caustics.
-- [ ] **1923 [P2 S] Transitions.** Weather changes over minutes.
-- [ ] **1924 [P2 S] Rain mood.** Rain lowers room light, adds window streaks and rain sound.
-- [ ] **1925 [P2 S] After rain.** A brief period of very clear light.
-- [ ] **1926 [P3 S] Passing clouds.** On clear days, occasional slow dimming and brightening.
-- [ ] **1927 [P3 S] Rainbow.** Rarely, after rain at a low sun angle, a faint spectrum on the wall.
-- [ ] **1928 [P3 S] Wind.** With an open window, the surface ruffles.
-- [ ] **1929 [P3 S] Weather picker.** Manual choice in settings (0970).
-- [ ] **1930 [P3 S] No weather.** Environments without a window ignore weather.
+- [x] **1921 [P2 S] Weather states.** Clear, cloudy, rain, storm, fog, snow as a small state machine in `world_room_builder.tick_window`.
+- [x] **1922 [P2 S] Light follows weather.** Cloudy: softer, cooler, no rays. Clear: rays and hard caustics.
+- [x] **1923 [P2 S] Transitions.** Weather changes over minutes.
+- [x] **1924 [P2 S] Rain mood.** Rain lowers room light, adds window streaks and rain sound.
+- [x] **1925 [P2 S] After rain.** A brief period of very clear light.
+- [x] **1926 [P3 S] Passing clouds.** On clear days, occasional slow dimming and brightening.
+- [x] **1927 [P3 S] Rainbow.** Rarely, after rain at a low sun angle, a faint spectrum on the wall.
+- [x] **1928 [P3 S] Wind.** With an open window, the surface ruffles.
+- [x] **1929 [P3 S] Weather picker.** Manual choice in settings (0970).
+- [x] **1930 [P3 S] No weather.** Environments without a window ignore weather.
 
 ### 20.4 Calendar
 

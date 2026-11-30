@@ -857,6 +857,12 @@ func _process(dt: float) -> void:
 					var season_win: Dictionary = WorldAtmosphere.seasonal_light_for(_cfg_node)
 					_room_window_state["season"] = String(season_win.get("name", ""))
 					_room_window_state["season_tree"] = season_win.get("tree", Color.WHITE)
+					var win_profile: Dictionary = {}
+					if _cfg_node.has_method("current_environment_profile"):
+						win_profile = _cfg_node.current_environment_profile()
+					_room_window_state["has_window"] = bool(win_profile.get("include_window", true))
+					_room_window_state["pinned_weather"] = String(_cfg_node.get("window_weather"))
+					_room_window_state["sun_low"] = sunset_hour
 				sky_col = WorldRoomBuilder.tick_window(
 					_room_window_state, ln, _room_time_passed, sky_col)
 				_room_sky_mat = _room_window_state.get("sky_mat", _room_sky_mat)
@@ -1186,7 +1192,12 @@ func _process(dt: float) -> void:
 		# Room mood: the weather outside the window bleeds into the tank. An
 		# overcast/rainy day cools and dims the room fill so the whole vivarium
 		# shares the gloom; clear/sunset days stay warm. Cheap dict read.
-		var weather: String = String(_room_window_state.get("weather", "clear"))
+		var has_win: bool = true
+		if _cfg_node != null and _cfg_node.has_method("current_environment_profile"):
+			has_win = bool(_cfg_node.current_environment_profile().get("include_window", false))
+		var weather: String = "clear"
+		if has_win:
+			weather = String(_room_window_state.get("weather", "clear"))
 		var rain_audio := _tank_audio()
 		if rain_audio != null and rain_audio.has_method("set_rain_amount"):
 			var rain_amt: float = 0.0
@@ -1195,10 +1206,15 @@ func _process(dt: float) -> void:
 			elif weather == "storm":
 				rain_amt = 1.0
 			rain_audio.set_rain_amount(rain_amt)
-		if weather == "rain" or weather == "overcast" or weather == "storm":
-			var gloom: float = 0.5 if weather == "storm" else 0.32
-			room_color = room_color.lerp(Color(0.62, 0.70, 0.85), gloom)
-			room_dl *= (1.0 - gloom * 0.45)
+		if has_win:
+			room_dl *= float(_room_window_state.get("weather_dim", 1.0))
+			var cloud_dim: float = float(_room_window_state.get("passing_cloud", 0.0))
+			room_dl *= 1.0 - cloud_dim * 0.15
+			if float(_room_window_state.get("after_rain", 0.0)) > 0.0:
+				room_color = room_color.lerp(Color(1.0, 0.98, 0.94), 0.28)
+				room_dl = minf(1.15, room_dl * 1.08)
+		if has_win and (weather == "rain" or weather == "cloudy" or weather == "storm" or weather == "fog"):
+			room_color = room_color.lerp(Color(0.62, 0.70, 0.85), 0.28 if weather == "storm" else 0.16)
 		if _directional_light != null:
 			_directional_light.light_color = room_color
 		# Tank fixture: tracks daylight during the day, stays bright at night
@@ -1370,6 +1386,7 @@ func _process(dt: float) -> void:
 				var trans: float = float(_cached_water_column.get("transmittance", 1.0))
 				var bact: float = float(_cached_water_column.get("bacterial_bloom", 0.0))
 				intensity = WorldAtmosphere.modulate_caustic_intensity(intensity, trans, bact)
+				intensity *= _weather_ray_scale()
 			if mv != null and mv.has_method("caustic_mul"):
 				intensity *= float(mv.caustic_mul())
 			intensity *= lerpf(0.90, 1.10, _tank_phi_coherence)
@@ -1420,6 +1437,7 @@ func _process(dt: float) -> void:
 			ray_alpha = maxf(ray_alpha, fixture_energy * 0.16)
 		var trans_ray: float = float(_cached_water_column.get("transmittance", 1.0))
 		ray_alpha = WorldAtmosphere.modulate_god_ray_alpha(ray_alpha, trans_ray)
+		ray_alpha *= _weather_ray_scale()
 		var turb_k: float = clampf((1.0 - trans_ray) / 0.62, 0.0, 1.0)
 		var scattered: float = ray_alpha * lerpf(1.0, 1.48, turb_k)
 		ray_alpha = minf(scattered, ray_alpha + 0.14)
@@ -1475,7 +1493,8 @@ func _process(dt: float) -> void:
 			var wave_amp: float = 0.022 + flow * 0.020
 			if String(sim.aeration_fixture) == "filter":
 				wave_amp += flow * 0.014
-			_water_material_ref.set_shader_parameter("wave_amplitude", wave_amp * _water_wave_user_scale())
+			var wind: float = float(_room_window_state.get("wind", 0.0)) if _room_has_window() else 0.0
+			_water_material_ref.set_shader_parameter("wave_amplitude", wave_amp * _water_wave_user_scale() * (1.0 + wind))
 			var night := float(_cached_lighting.get("deep_night", 0.0))
 			var lights_on := bool(_cached_lighting.get("tank_lights_on", true))
 			var speed := WorldAtmosphere.surface_wave_speed(lights_on, night)
@@ -10456,6 +10475,18 @@ func note_water_change() -> void:
 	var pour_audio := _tank_audio()
 	if pour_audio != null and pour_audio.has_method("play_pour_sfx"):
 		pour_audio.play_pour_sfx()
+
+
+func _room_has_window() -> bool:
+	if _cfg_node == null or not _cfg_node.has_method("current_environment_profile"):
+		return false
+	return bool(_cfg_node.current_environment_profile().get("include_window", false))
+
+
+func _weather_ray_scale() -> float:
+	if not _room_has_window():
+		return 1.0
+	return clampf(float(_room_window_state.get("weather_rays", 1.0)), 0.0, 1.15)
 
 
 func _tank_audio() -> Node:

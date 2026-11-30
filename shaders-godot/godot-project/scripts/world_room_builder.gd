@@ -418,28 +418,151 @@ static func _tint_forest(state: Dictionary) -> void:
 			live.set_shader_parameter("albedo", Color(base.r * tint.r, base.g * tint.g, base.b * tint.b))
 
 
+const WEATHERS: Array[String] = ["clear", "cloudy", "rain", "storm", "fog", "snow"]
+
+
+static func normalize_weather(id: String) -> String:
+	if id == "overcast":
+		return "cloudy"
+	if id in WEATHERS:
+		return id
+	return "clear"
+
+
+static func weather_dim_for(id: String) -> float:
+	match normalize_weather(id):
+		"cloudy":
+			return 0.84
+		"rain":
+			return 0.72
+		"storm":
+			return 0.58
+		"fog":
+			return 0.8
+		"snow":
+			return 0.78
+		_:
+			return 1.0
+
+
+static func weather_rays_for(id: String) -> float:
+	match normalize_weather(id):
+		"clear":
+			return 1.0
+		"cloudy":
+			return 0.22
+		_:
+			return 0.0
+
+
+static func next_weather(cur: String) -> String:
+	match normalize_weather(cur):
+		"clear":
+			return "cloudy"
+		"cloudy":
+			if randf() < 0.12:
+				return "fog" if randf() < 0.5 else "snow"
+			return "rain" if randf() < 0.5 else "clear"
+		"rain":
+			return "storm" if randf() < 0.3 else "cloudy"
+		"storm":
+			return "rain"
+		_:
+			return "cloudy"
+
+
+static func advance_weather(state: Dictionary, dt: float, has_window: bool, pinned: String) -> void:
+	if not has_window:
+		state["weather"] = "clear"
+		state["weather_target"] = "clear"
+		state["weather_blend"] = 1.0
+		state["weather_dim"] = 1.0
+		state["weather_rays"] = 1.0
+		state["after_rain"] = 0.0
+		state["wind"] = 0.0
+		state["rainbow"] = 0.0
+		return
+	var step: float = clampf(dt, 0.0, 2.0)
+	var pin: String = pinned
+	if pin == "" or pin == "auto":
+		var hold: float = float(state.get("weather_hold", 0.0)) - step
+		if hold <= 0.0:
+			hold = randf_range(90.0, 180.0)
+			var cur: String = normalize_weather(String(state.get("weather", "clear")))
+			if String(state.get("weather_target", cur)) != cur and float(state.get("weather_blend", 1.0)) < 1.0:
+				pass
+			else:
+				state["weather_from"] = cur
+				state["weather_target"] = next_weather(cur)
+				state["weather_blend"] = 0.0
+		state["weather_hold"] = hold
+	else:
+		var want: String = normalize_weather(pin)
+		if String(state.get("weather_target", "")) != want:
+			state["weather_from"] = normalize_weather(String(state.get("weather", "clear")))
+			state["weather_target"] = want
+			state["weather_blend"] = 0.0
+	var blend: float = float(state.get("weather_blend", 1.0)) + step / 75.0
+	var target: String = normalize_weather(String(state.get("weather_target", "clear")))
+	if blend >= 1.0:
+		var prev: String = normalize_weather(String(state.get("weather", target)))
+		if (prev == "rain" or prev == "storm") and target == "clear":
+			state["after_rain"] = 48.0
+		state["weather"] = target
+		blend = 1.0
+	state["weather_blend"] = blend
+	var shown: String = target if blend >= 1.0 else normalize_weather(String(state.get("weather", "clear")))
+	var from_dim: float = weather_dim_for(String(state.get("weather_from", shown)))
+	var to_dim: float = weather_dim_for(target)
+	var dim: float = lerpf(from_dim, to_dim, clampf(blend, 0.0, 1.0))
+	var after: float = maxf(0.0, float(state.get("after_rain", 0.0)) - step)
+	state["after_rain"] = after
+	if after > 0.0:
+		dim = minf(1.15, dim * 1.12)
+	var clock: float = float(state.get("room_clock", 0.0))
+	var cloud: float = 0.0
+	if shown == "clear" and after <= 0.0:
+		var wave: float = 0.5 + 0.5 * sin(clock * 0.05)
+		cloud = smoothstep(0.78, 0.96, wave)
+		dim *= 1.0 - cloud * 0.2
+	state["passing_cloud"] = cloud
+	var rays: float = lerpf(weather_rays_for(String(state.get("weather_from", shown))), weather_rays_for(target), clampf(blend, 0.0, 1.0))
+	if after > 0.0:
+		rays = 1.0
+	rays *= 1.0 - cloud * 0.85
+	state["weather_dim"] = dim
+	state["weather_rays"] = rays
+	var wind: float = 0.0
+	if shown == "storm":
+		wind = 0.55
+	elif shown == "rain":
+		wind = 0.28
+	elif cloud > 0.2:
+		wind = 0.12
+	state["wind"] = wind
+	var sun_low: float = float(state.get("sun_low", 0.0))
+	state["rainbow"] = 1.0 if after > 18.0 and after < 46.0 and sun_low > 0.35 else 0.0
+	state["weather"] = shown
+
+
 static func tick_window(state: Dictionary, ln: Dictionary, room_time: float,
 		sky_col: Color) -> Color:
 	if state.is_empty():
 		return sky_col
+	var prev_t: float = float(state.get("_room_clock", room_time))
+	var step_dt: float = clampf(room_time - prev_t, 0.0, 1.5)
+	state["_room_clock"] = room_time
+	state["room_clock"] = room_time
+	var has_window: bool = bool(state.get("has_window", true))
+	var pinned: String = String(state.get("pinned_weather", "auto"))
+	advance_weather(state, step_dt, has_window, pinned)
 	var dl: float = ln["dl"]
 	var dp: float = ln["dp"]
 	var weather: String = String(state.get("weather", "clear"))
 	var out: Color = sky_col
-	if weather == "overcast":
-		out = out.lerp(Color8(168, 174, 182), 0.28)
-		state["weather_dim"] = 0.82
-	elif weather == "rain" or weather == "storm":
-		out = out.lerp(Color8(140, 148, 162), 0.38)
-		state["weather_dim"] = 0.68
-	elif weather == "snow":
-		out = out.lerp(Color8(186, 196, 208), 0.34)
-		state["weather_dim"] = 0.78
-	elif weather == "fog":
-		out = out.lerp(Color8(176, 180, 176), 0.55)
-		state["weather_dim"] = 0.9
-	else:
-		state["weather_dim"] = 1.0
+	var gloom: float = 1.0 - float(state.get("weather_dim", 1.0))
+	if gloom > 0.01:
+		out = out.lerp(Color8(150, 160, 172), clampf(gloom, 0.0, 0.7))
 	if weather == "storm":
 		var flash: float = float(state.get("flash", 0.0))
 		if flash <= 0.0 and randf() < 0.004:
@@ -511,8 +634,39 @@ static func tick_window(state: Dictionary, ln: Dictionary, room_time: float,
 	for bead in state.get("beads", []):
 		if is_instance_valid(bead):
 			bead.visible = want_beads
+	_show_rainbow(state)
 
 	return out
+
+
+static func _show_rainbow(state: Dictionary) -> void:
+	var want: bool = float(state.get("rainbow", 0.0)) > 0.5
+	var arcs: Array = state.get("rainbow_arcs", [])
+	if arcs.is_empty() and want:
+		var host: Node = null
+		var layers: Array = state.get("parallax_layers", [])
+		if not layers.is_empty() and is_instance_valid(layers[0]):
+			host = (layers[0] as Node).get_parent()
+		if host == null:
+			return
+		var colors: Array[Color] = [
+			Color(0.85, 0.25, 0.25, 0.35),
+			Color(0.9, 0.65, 0.2, 0.3),
+			Color(0.85, 0.85, 0.35, 0.28),
+			Color(0.3, 0.7, 0.4, 0.28),
+			Color(0.35, 0.45, 0.85, 0.3),
+		]
+		for i in colors.size():
+			var band := MeshInstance3D.new()
+			band.mesh = VoxelMat.get_box(Vector3(1.6 - float(i) * 0.12, 0.04, 0.02))
+			band.material_override = VoxelMat.make(colors[i]).duplicate()
+			band.position = Vector3(0.4, 1.2 + float(i) * 0.06, 0.0)
+			host.add_child(band)
+			arcs.append(band)
+		state["rainbow_arcs"] = arcs
+	for band in arcs:
+		if is_instance_valid(band):
+			band.visible = want
 
 
 static func tick_room_lights(spill: OmniLight3D, wall_bounce: OmniLight3D,

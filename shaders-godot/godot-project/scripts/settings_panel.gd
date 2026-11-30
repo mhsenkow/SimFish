@@ -504,8 +504,8 @@ func _build_ui() -> void:
 	vbox_env.add_child(_environment_option)
 	_weather_option = OptionButton.new()
 	_weather_option.custom_minimum_size = Vector2(0, 30)
-	var weather_ids: Array[String] = ["auto", "clear", "rain", "snow", "fog", "storm"]
-	var weather_labels: Array[String] = ["Weather: auto", "Clear", "Rain", "Snow", "Fog", "Storm"]
+	var weather_ids: Array[String] = ["auto", "clear", "cloudy", "rain", "snow", "fog", "storm"]
+	var weather_labels: Array[String] = ["Weather: auto", "Clear", "Cloudy", "Rain", "Snow", "Fog", "Storm"]
 	for i in weather_ids.size():
 		_weather_option.add_item(weather_labels[i])
 		_weather_option.set_item_metadata(i, weather_ids[i])
