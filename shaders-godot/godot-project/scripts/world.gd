@@ -1288,7 +1288,9 @@ func _process(dt: float) -> void:
 				fill_e *= 1.35
 			_sphere_fill_light.light_energy = fill_e
 		if _directional_light != null:
-			var dir_e: float = (0.012 + room_dl * (global_energy * 0.48)) if master_on else 0.0
+			var night_only: float = clampf(deep_night * darkness, 0.0, 1.0)
+			var dir_floor: float = lerpf(0.012, 0.0, night_only)
+			var dir_e: float = (dir_floor + room_dl * (global_energy * 0.48)) if master_on else 0.0
 			if sphere_soft:
 				dir_e *= 1.28
 			_directional_light.light_energy = dir_e

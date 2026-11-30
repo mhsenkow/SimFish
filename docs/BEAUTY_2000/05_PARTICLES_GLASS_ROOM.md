@@ -252,7 +252,7 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 - [ ] **0984 [P2 S] Room lamp reaches the tank.** `iaq_room_light` adds a warm side fill on the near pane.
 - [ ] **0985 [P2 S] Window light reaches the tank.** Morning sun from the window adds a directional warm tint from that side.
 - [ ] **0986 [P3 S] Room haze.** `room_haze_strength` gives the room slight depth haze.
-- [ ] **0987 [P3 S] Night contrast.** At night with the room dark, the tank is the only light.
+- [x] **0987 [P3 S] Night contrast.** At night with the room dark, the tank is the only light.
 - [x] **0988 [P3 S] Daylight washout.** At noon by a sunny window, the tank's glow on the wall is nearly invisible.
 - [x] **0989 [P3 S] Glow flicker.** Tank glow flickers faintly with surface motion.
 - [ ] **0990 [P3 S] Tick cost.** `tick_room_lights` stays under its current cost.
@@ -265,7 +265,7 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 - [x] **0994 [P2 S] Background in looks.** Each background reads correctly under watercolor (0381).
 - [x] **0995 [P2 S] Scenario defaults.** Iwagumi: frosted; blackwater: black; reef: blue.
 - [x] **0996 [P3 S] Player image.** Not in scope: note that custom image backgrounds are deferred.
-- [ ] **0997 [P3 S] Environment thumbnails.** Each environment preset has a thumbnail in the picker.
+- [x] **0997 [P3 S] Environment thumbnails.** Each environment preset has a thumbnail in the picker.
 - [ ] **0998 [P3 S] Smoke.** All environments and backgrounds build on all tank shapes (`smoke_tank_shapes.gd` pattern).
 - [ ] **0999 [P3 S] Cost.** Room build time printed and unchanged.
 - [ ] **1000 [P3 S] Review sheet.** Every environment at day and night under `output/`.

@@ -504,6 +504,33 @@ func _build_ui() -> void:
 		_environment_option.set_item_metadata(_environment_option.item_count - 1, key)
 	_environment_option.item_selected.connect(func(idx): _on_environment(idx))
 	vbox_env.add_child(_environment_option)
+	var room_cards := HFlowContainer.new()
+	room_cards.add_theme_constant_override("h_separation", 4)
+	room_cards.add_theme_constant_override("v_separation", 4)
+	for room_key in TankConfig.ENVIRONMENT_PRESETS.keys():
+		var room_preset: Dictionary = TankConfig.ENVIRONMENT_PRESETS[room_key]
+		var room_btn := Button.new()
+		room_btn.custom_minimum_size = Vector2(36, 28)
+		room_btn.tooltip_text = String(room_preset.get("label", room_key))
+		var wall_swatch := ColorRect.new()
+		wall_swatch.color = _room_swatch(room_preset, "wall_color", Color(0.1, 0.1, 0.12))
+		wall_swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wall_swatch.set_anchors_preset(Control.PRESET_FULL_RECT)
+		wall_swatch.offset_left = 3.0
+		wall_swatch.offset_top = 3.0
+		wall_swatch.offset_right = -3.0
+		wall_swatch.offset_bottom = -3.0
+		room_btn.add_child(wall_swatch)
+		var accent_swatch := ColorRect.new()
+		accent_swatch.color = _room_swatch(room_preset, "accent_color", wall_swatch.color)
+		accent_swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		accent_swatch.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		accent_swatch.offset_top = -6.0
+		room_btn.add_child(accent_swatch)
+		var picked_room: String = String(room_key)
+		room_btn.pressed.connect(func() -> void: _select_environment_card(picked_room))
+		room_cards.add_child(room_btn)
+	vbox_env.add_child(room_cards)
 	_weather_option = OptionButton.new()
 	_weather_option.custom_minimum_size = Vector2(0, 30)
 	var weather_ids: Array[String] = ["auto", "clear", "cloudy", "rain", "snow", "fog", "storm"]
@@ -2113,6 +2140,22 @@ func _on_environment(idx: int) -> void:
 	if suggested != "" and TankConfig.has_method("apply_lighting_preset"):
 		TankConfig.apply_lighting_preset(suggested)
 	TankConfig.end_settings_batch()
+
+
+func _room_swatch(preset: Dictionary, key: String, fallback: Color) -> Color:
+	var raw: Variant = preset.get(key, null)
+	if raw is Array and (raw as Array).size() >= 3:
+		return Color8(int(raw[0]), int(raw[1]), int(raw[2]))
+	return fallback
+
+
+func _select_environment_card(room_id: String) -> void:
+	if _environment_option == null:
+		return
+	for i in _environment_option.item_count:
+		if String(_environment_option.get_item_metadata(i)) == room_id:
+			_environment_option.select(i)
+			return
 
 
 func _update_environment_desc() -> void:
