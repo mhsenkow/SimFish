@@ -176,7 +176,7 @@ The pixel look keeps its contract. These items give the player more ways to shap
 - [ ] **0522 [P1 M] Player palettes.** Load `user://palettes/*.hex` (one hex per line, up to 64) into palette textures the way `_biotope_palette_textures` are built; list them in the Color tab. Night variant is derived with `AestheticsRuntime.night_palette_color`.
 - [ ] **0523 [P2 S] Twelve built-in classic palettes.** Ship twelve small palettes authored for this game (4 to 16 colours) under `assets/palettes/`: e.g. pond-green 4-tone, sepia 8, sunset 12, deep-sea 16. Author them in-house; do not copy third-party palettes without a licence check.
 - [x] **0524 [P2 S] Palette cross-fade.** When the palette changes, blend `palette_tex` lookups for 0.5 s using the existing `palette_tex_night` / `palette_night_blend` mechanism.
-- [ ] **0525 [P2 S] Palette inspector upgrade.** `palette_inspector.gd` shows which palette entries the current frame uses and how often.
+- [x] **0525 [P2 S] Palette inspector upgrade.** `palette_inspector.gd` shows which palette entries the current frame uses and how often.
 - [ ] **0526 [P2 S] Ramp-aware snapping.** Add a ramp-id row to palette PNGs so `snap_to_palette` prefers staying on one ramp across a gradient.
 - [x] **0527 [P3 S] Hue-shifted shadows.** Option to remap the darkest two steps of each ramp 15° toward blue in the built palettes.
 - [x] **0528 [P3 S] Seasonal palettes.** Four small hue rotations of the planted palette selected by `seasonal_palette_shift`.
