@@ -36,6 +36,8 @@ uniform float palette_night_blend : hint_range(0.0, 1.0) = 0.0;
 uniform float bloom_threshold : hint_range(0.0, 1.0) = 0.68;
 uniform float bloom_strength : hint_range(0.0, 1.0) = 0.85;
 uniform float bloom_spread : hint_range(0.5, 2.5) = 1.0;
+uniform float tilt_shift : hint_range(0.0, 1.0) = 0.0;
+uniform float photo_fringe : hint_range(0.0, 2.0) = 0.0;
 // Standalone vignette — runs independently of the CRT overlay so the
 // frame always has a soft dark corner that pulls the eye to the tank.
 // 0 = off, 1 = full corner darkening.
@@ -922,6 +924,21 @@ void fragment() {
 
 	if (outline_debug > 0.5) {
 		result = vec3(clamp(outline_mask, 0.0, 1.0));
+	}
+	if (tilt_shift > 0.001 && shader_perf_tier < 1.5) {
+		float band = smoothstep(0.16, 0.34, abs(UV.y - 0.5));
+		vec3 soft = texture(TEXTURE, UV + vec2(0.0, 0.012)).rgb;
+		soft += texture(TEXTURE, UV - vec2(0.0, 0.012)).rgb;
+		result = mix(result, soft * 0.5, band * tilt_shift);
+	}
+	if (photo_fringe > 0.001 && shader_perf_tier < 0.5) {
+		vec2 from_mid = UV - vec2(0.5);
+		float corner = smoothstep(0.28, 0.5, length(from_mid));
+		vec2 px = 1.0 / max(internal_resolution, vec2(1.0));
+		float fringe_r = texture(TEXTURE, UV + px).r;
+		float fringe_b = texture(TEXTURE, UV - px).b;
+		result.r = mix(result.r, fringe_r, corner * photo_fringe);
+		result.b = mix(result.b, fringe_b, corner * photo_fringe);
 	}
 	COLOR = vec4(result, 1.0);
 }

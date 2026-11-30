@@ -76,9 +76,9 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1651 [P2 S] Macro depth of field.** In `photo_macro_mode`, shallow focus with the subject sharp.
 - [x] **1652 [P2 S] Focus pick.** Click a subject in photo mode to set focus distance.
 - [x] **1653 [P2 S] Aperture slider.** Blur amount as an f-stop label.
-- [ ] **1654 [P2 S] Tilt-shift.** A horizontal sharp band with blurred top and bottom for a miniature feel, in the look finish pass.
+- [x] **1654 [P2 S] Tilt-shift.** A horizontal sharp band with blurred top and bottom for a miniature feel, in the look finish pass.
 - [x] **1655 [P2 S] Vignette by lens.** Wider FOV has a stronger natural vignette.
-- [ ] **1656 [P3 S] Chromatic edge.** A 1-px fringe at frame corners in photo mode, tier 0.
+- [x] **1656 [P3 S] Chromatic edge.** A 1-px fringe at frame corners in photo mode, tier 0.
 - [x] **1657 [P3 S] Horizon roll.** `photo_horizon_roll_deg` with a level indicator.
 - [x] **1658 [P3 S] Handheld.** `photo_handheld` uses `handheld_offset` at a subtle default.
 - [x] **1659 [P3 S] Sensor noise.** `photo_sensor_noise` scales with darkness.
@@ -91,7 +91,7 @@ Rules, format and guards: [README.md](README.md). Grep first; tick as already sh
 - [x] **1663 [P2 S] Exposure.** A ±1 stop exposure control.
 - [x] **1664 [P2 S] Time scrub.** Scrub `day_phase` for the shot, restoring after.
 - [x] **1665 [P2 S] Frame step.** Step the sim one frame at a time to catch a pose.
-- [ ] **1666 [P2 S] Hide options.** Toggles for equipment, room, HUD, particles.
+- [x] **1666 [P2 S] Hide options.** Toggles for equipment, room, HUD, particles.
 - [x] **1667 [P2 S] Aspect guides.** 16:9, 3:2, 1:1, 9:16 crop guides.
 - [x] **1668 [P3 S] Fish pose nudge.** Nearest fish turn broadside for a moment on a key press.
 - [x] **1669 [P3 S] Light nudge.** Rotate light yaw from photo mode.

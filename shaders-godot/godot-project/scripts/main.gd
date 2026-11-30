@@ -14158,6 +14158,14 @@ func _enter_photo_mode() -> void:
 	_sync_day_clock()
 
 
+func _photo_lens_toggle(param: StringName, amount: float) -> void:
+	var mat: ShaderMaterial = _quantize_material()
+	if mat == null:
+		return
+	var cur: float = float(mat.get_shader_parameter(param))
+	_set_post_uniform(mat, param, 0.0 if cur > 0.01 else amount)
+
+
 func _exit_photo_mode() -> void:
 	_photo_framing = false
 	_photo_restore_after_shot()
@@ -14169,6 +14177,16 @@ func _exit_photo_mode() -> void:
 		if world.has_method("_apply_equipment_in_frame"):
 			world._apply_equipment_in_frame()
 	_set_post_uniform(_quantize_material(), &"photo_marks", 0.0)
+	_set_post_uniform(_quantize_material(), &"tilt_shift", 0.0)
+	_set_post_uniform(_quantize_material(), &"photo_fringe", 0.0)
+	if world != null:
+		var room_back: Node = world.get_node_or_null("RoomEnvironment")
+		if room_back is Node3D:
+			(room_back as Node3D).visible = true
+		if world.has_method("apply_particle_budget"):
+			var back_cfg := _cfg()
+			var speck: float = 1.0 if back_cfg == null else float(back_cfg.get("particle_scale"))
+			world.apply_particle_budget(speck)
 	for saved in _photo_mode_saved:
 		var control: Control = saved.node.get_ref() as Control
 		if is_instance_valid(control):
@@ -14337,6 +14355,42 @@ func _ensure_photo_strip() -> void:
 			if world.has_method("_apply_equipment_in_frame"):
 				world._apply_equipment_in_frame())
 	tool_row.add_child(gear_btn)
+	var room_btn := CheckBox.new()
+	room_btn.text = "Room"
+	room_btn.button_pressed = true
+	room_btn.toggled.connect(func(on: bool) -> void:
+		if world == null:
+			return
+		var room_node: Node = world.get_node_or_null("RoomEnvironment")
+		if room_node is Node3D:
+			(room_node as Node3D).visible = on)
+	tool_row.add_child(room_btn)
+	var hud_btn := CheckBox.new()
+	hud_btn.text = "HUD"
+	hud_btn.button_pressed = false
+	hud_btn.toggled.connect(func(on: bool) -> void:
+		_set_hud_visible_for_photo(on))
+	tool_row.add_child(hud_btn)
+	var speck_btn := CheckBox.new()
+	speck_btn.text = "Specks"
+	speck_btn.button_pressed = true
+	speck_btn.toggled.connect(func(on: bool) -> void:
+		if world == null or not world.has_method("apply_particle_budget"):
+			return
+		var speck_cfg := _cfg()
+		var speck_scale: float = 1.0 if speck_cfg == null else float(speck_cfg.get("particle_scale"))
+		world.apply_particle_budget(speck_scale if on else 0.0))
+	tool_row.add_child(speck_btn)
+	var mini_btn := PanelTheme.make_secondary_button("Miniature")
+	mini_btn.tooltip_text = tr("A sharp band with a soft top and bottom")
+	mini_btn.pressed.connect(func() -> void:
+		_photo_lens_toggle(&"tilt_shift", 0.85))
+	tool_row.add_child(mini_btn)
+	var fringe_btn := PanelTheme.make_secondary_button("Fringe")
+	fringe_btn.tooltip_text = tr("A one-pixel colour fringe in the corners")
+	fringe_btn.pressed.connect(func() -> void:
+		_photo_lens_toggle(&"photo_fringe", 1.0))
+	tool_row.add_child(fringe_btn)
 	var hi_btn := PanelTheme.make_secondary_button("2×")
 	hi_btn.tooltip_text = tr("Save this frame at double resolution")
 	hi_btn.pressed.connect(func() -> void: _request_photo_readback(2))
