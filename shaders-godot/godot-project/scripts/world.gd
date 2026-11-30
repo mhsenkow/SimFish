@@ -5643,11 +5643,17 @@ func _spawn_xz_at_fraction(fx: float, fz: float, jitter: float = 0.35,
 
 func _spawn_epiphytes_on_hardscape(_specs: Array, moss_spec: Dictionary,
 		fern_spec: Dictionary, moss_n: int, fern_n: int) -> void:
+	var moss_hosts: Array[MeshInstance3D] = []
+	for wood in _driftwood_voxels:
+		if wood != null and is_instance_valid(wood):
+			moss_hosts.append(wood)
+	for rock in _rock_voxels:
+		if rock != null and is_instance_valid(rock) and rock.global_position.y > SUBSTRATE_DEPTH + 0.15:
+			moss_hosts.append(rock)
 	for i in moss_n:
-		if _driftwood_voxels.is_empty():
+		if moss_hosts.is_empty():
 			break
-		var anchor: MeshInstance3D = _driftwood_voxels[_rng.randi_range(
-			0, _driftwood_voxels.size() - 1)]
+		var anchor: MeshInstance3D = moss_hosts[_rng.randi_range(0, moss_hosts.size() - 1)]
 		if anchor == null or not is_instance_valid(anchor):
 			continue
 		var off := Vector3(
@@ -5854,7 +5860,7 @@ func _spawn_plants_for_layout(mode: String, specs: Array, palette: Dictionary,
 				var fx2: float = lerpf(-TANK_HALF_W * 0.72, TANK_HALF_W * 0.72,
 					float(col) / float(maxi(1, cols - 1)))
 				for _j in maxi(0, int(round(3.0 * m_red / float(cols)))):
-					var zj: float = _rng.randf_range(-TANK_HALF_D * 0.55, -TANK_HALF_D * 0.15)
+					var zj: float = _rng.randf_range(-TANK_HALF_D * 0.55, -TANK_HALF_D * 0.15) + fx2 * 0.18
 					var fit_r: Vector2 = clamp_plant_site(fx2, zj, 0.40, 0.42)
 					_spawn_plant(specs[3], spawn_position_on_floor(fit_r.x, fit_r.y),
 						_rng.randi_range(2, 4))

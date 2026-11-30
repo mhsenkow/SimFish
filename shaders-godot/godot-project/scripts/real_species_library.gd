@@ -1211,6 +1211,52 @@ static func entries() -> Array:
 
 
 # Build a fast id -> entry map for O(1) lookup.
+static func _mid_ramp(entry: Dictionary) -> Color:
+	var genome: Dictionary = entry.get("genome", {})
+	var ramp: Variant = genome.get("ramp_override", [])
+	if ramp is Array and (ramp as Array).size() > 2 and (ramp as Array)[2] is Color:
+		return (ramp as Array)[2]
+	return Color(0.3, 0.5, 0.25)
+
+
+static func complement_ids(species_id: String) -> PackedStringArray:
+	var mine: Variant = by_id().get(species_id)
+	var out := PackedStringArray()
+	if not (mine is Dictionary):
+		return out
+	var hue: float = _mid_ramp(mine).h
+	for entry in entries():
+		var eid: String = String(entry.get("id", ""))
+		if eid == "" or eid == species_id:
+			continue
+		var other: float = _mid_ramp(entry).h
+		var gap: float = absf(other - hue)
+		gap = minf(gap, 1.0 - gap)
+		if gap > 0.16:
+			out.append(eid)
+		if out.size() >= 3:
+			break
+	return out
+
+
+static func texture_contrast_ids(species_id: String) -> PackedStringArray:
+	var mine: Variant = by_id().get(species_id)
+	var out := PackedStringArray()
+	if not (mine is Dictionary):
+		return out
+	var size_now: float = float((mine as Dictionary).get("genome", {}).get("leaf_size_mult", 1.0))
+	for entry in entries():
+		var eid: String = String(entry.get("id", ""))
+		if eid == "" or eid == species_id:
+			continue
+		var other_size: float = float(entry.get("genome", {}).get("leaf_size_mult", 1.0))
+		if absf(other_size - size_now) > 0.35:
+			out.append(eid)
+		if out.size() >= 3:
+			break
+	return out
+
+
 static func by_id() -> Dictionary:
 	var out: Dictionary = {}
 	for e in entries():

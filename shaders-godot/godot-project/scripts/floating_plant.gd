@@ -476,6 +476,12 @@ func tick_light_response(daylight: float, world: Node = null) -> void:
 			var col: Color = leaf_tint
 			if morph == "azolla":
 				col = Color8(78, 150, 62).lerp(Color8(186, 48, 42), clampf(daylight, 0.0, 1.0))
+			var month_now: int = int(Time.get_datetime_dict_from_system().get("month", 6))
+			var season: float = sin((float(month_now) - 1.0) / 12.0 * TAU)
+			if season < -0.35:
+				col = col.lerp(Color8(176, 72, 40), clampf(-season, 0.0, 1.0) * 0.55)
+			elif season > 0.35:
+				col = col.lightened(0.16)
 			elif redroot_response > 0.0 and String(c.name).begins_with("root"):
 				var redness: float = clampf(redroot_response * daylight, 0.0, 1.0)
 				col = base_color.darkened(0.35).lerp(Color(0.78, 0.28, 0.30), redness * 0.85)

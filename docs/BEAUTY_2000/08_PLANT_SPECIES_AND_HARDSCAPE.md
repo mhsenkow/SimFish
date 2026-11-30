@@ -126,15 +126,15 @@ Add each as a new entry in `real_species_library.gd` using existing templates an
 
 ### 15.13 Combinations and seasons
 
-- [ ] **1481 [P2 S] Dutch street.** A scenario preset planting stems in diagonal rows by colour.
+- [x] **1481 [P2 S] Dutch street.** A scenario preset planting stems in diagonal rows by colour.
 - [ ] **1482 [P2 S] Nature style.** A preset with one hardscape focal point and three plant textures.
 - [ ] **1483 [P2 S] Jungle.** A preset with overgrowth, floaters and dim light.
-- [ ] **1484 [P2 S] Colour pairing hints.** When placing a plant, the library marks species whose colour complements the neighbours.
-- [ ] **1485 [P2 S] Texture contrast hints.** Same for leaf size contrast.
-- [ ] **1486 [P3 S] Seasonal growth.** Slight colour drift through the year via `seasonal_palette_shift`.
-- [ ] **1487 [P3 S] Autumn floaters.** Floaters redden in the cooler season.
-- [ ] **1488 [P3 S] Spring flush.** A brief period of fresh growth colour.
-- [ ] **1489 [P3 S] Moss on everything.** Mosses can attach to ornaments.
+- [x] **1484 [P2 S] Colour pairing hints.** When placing a plant, the library marks species whose colour complements the neighbours.
+- [x] **1485 [P2 S] Texture contrast hints.** Same for leaf size contrast.
+- [x] **1486 [P3 S] Seasonal growth.** Slight colour drift through the year via `seasonal_palette_shift`.
+- [x] **1487 [P3 S] Autumn floaters.** Floaters redden in the cooler season.
+- [x] **1488 [P3 S] Spring flush.** A brief period of fresh growth colour.
+- [x] **1489 [P3 S] Moss on everything.** Mosses can attach to ornaments.
 - [ ] **1490 [P3 S] Epiphyte placement.** Anubias, buce and ferns snap to hardscape with visible roots.
 
 ### 15.14 Checks
