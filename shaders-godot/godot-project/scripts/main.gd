@@ -3036,9 +3036,22 @@ func _apply_biotope_palette(sm: ShaderMaterial, cfg: Node) -> void:
 	var key := _current_biotope_palette_key(cfg)
 	var texs := _biotope_palette_textures(key)
 	if texs.size() == 2:
-		sm.set_shader_parameter("palette_tex", texs[0])
-		sm.set_shader_parameter("palette_tex_night", texs[1])
-		var tex: Texture2D = texs[0]
+		var day_tex: Texture2D = texs[0]
+		var night_tex: Texture2D = texs[1]
+		if _palette_cross_key != "" and _palette_cross_key != key \
+				and _palette_cross_from != null \
+				and not AccessibilityRuntime.reduced_motion_enabled():
+			_palette_cross_old = _palette_cross_from
+			_palette_cross_left = 0.5
+		_palette_cross_from = day_tex
+		_palette_cross_key = key
+		_palette_night_tex = night_tex
+		sm.set_shader_parameter("palette_tex", day_tex)
+		if _palette_cross_left > 0.0 and _palette_cross_old != null:
+			sm.set_shader_parameter("palette_tex_night", _palette_cross_old)
+		else:
+			sm.set_shader_parameter("palette_tex_night", night_tex)
+		var tex: Texture2D = day_tex
 		var palette_n: int = tex.get_width()
 		var palette_cap: int = int(cfg.get("palette_limit")) if cfg != null else 0
 		if palette_cap > 0:
@@ -3120,6 +3133,11 @@ func _tick_water_cycle(dt: float) -> void:
 
 var _ghost_tex: ImageTexture = null
 var _ghost_tick: float = 0.0
+var _palette_cross_key: String = ""
+var _palette_cross_from: Texture2D = null
+var _palette_cross_old: Texture2D = null
+var _palette_night_tex: Texture2D = null
+var _palette_cross_left: float = 0.0
 
 
 func _tick_handheld_ghost(dt: float) -> void:
@@ -10808,7 +10826,14 @@ func _update_palette_tod_tint() -> void:
 	_palette_night_blend_smooth = lerpf(
 		_palette_night_blend_smooth, night_blend,
 		minf(1.0, get_process_delta_time() * 0.35))
-	_set_post_uniform(mat, &"palette_night_blend", _palette_night_blend_smooth * (1.0 if cfg == null else clampf(float(cfg.get("night_palette_scale")), 0.0, 1.5)))
+	if _palette_cross_left > 0.0 and _palette_cross_old != null:
+		_palette_cross_left = maxf(0.0, _palette_cross_left - get_process_delta_time())
+		_set_post_uniform(mat, &"palette_tex_night", _palette_cross_old)
+		_set_post_uniform(mat, &"palette_night_blend", clampf(_palette_cross_left / 0.5, 0.0, 1.0))
+		if _palette_cross_left <= 0.0 and _palette_night_tex != null:
+			_set_post_uniform(mat, &"palette_tex_night", _palette_night_tex)
+	else:
+		_set_post_uniform(mat, &"palette_night_blend", _palette_night_blend_smooth * (1.0 if cfg == null else clampf(float(cfg.get("night_palette_scale")), 0.0, 1.5)))
 	_set_post_uniform(mat, &"day_phase", phase)
 	var sunset_w := 0.0
 	if _sim != null:
