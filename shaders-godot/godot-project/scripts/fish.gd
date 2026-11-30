@@ -1987,6 +1987,7 @@ var _aerial_return_y: float = INF
 # downward pitch tilt.
 var _sift_timer: float = 0.0
 var _sift_cooldown: float = 0.0
+var _sift_puff_cd: float = 0.0
 # Startle: one fish triggering a burst can cause its school-mates to
 # panic in the SAME direction (classic predator-evasion behavior).
 # When _startle_remaining > 0, the dart heading is forced to match the
@@ -4623,6 +4624,13 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 	breed_cooldown = maxf(0.0, breed_cooldown - dt)
 	nibble_cooldown = maxf(0.0, nibble_cooldown - dt)
 	var prev_startle: float = _startle_remaining
+	var startle_was: float = float(get_meta("_startle_was", 0.0))
+	if _startle_remaining > startle_was + 0.12 and sim != null \
+			and position.y < float(sim.substrate_top_y) + 0.85:
+		var slap_world: Node = _world_node()
+		if slap_world != null and slap_world.has_method("spawn_substrate_dust"):
+			slap_world.spawn_substrate_dust(global_position)
+	set_meta("_startle_was", _startle_remaining)
 	_startle_remaining = maxf(0.0, _startle_remaining - dt)
 	if prev_startle > 0.08 and _startle_remaining <= 0.0 and _trait("boldness") > 0.42 \
 			and _trait("curiosity") > 0.32 and _interest_target.length_squared() > 0.08:
@@ -4724,6 +4732,13 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 						w.add_mulm_voxel(global_position)
 					if w.has_method("spawn_substrate_dust"):
 						w.spawn_substrate_dust(global_position)
+		if _sift_timer > 0.0 and sim != null and position.y < sim.substrate_top_y + 1.0:
+			_sift_puff_cd = maxf(0.0, _sift_puff_cd - dt)
+			if _sift_puff_cd <= 0.0:
+				_sift_puff_cd = 0.38
+				var trail_world: Node = _world_node()
+				if trail_world != null and trail_world.has_method("spawn_substrate_dust"):
+					trail_world.spawn_substrate_dust(global_position)
 
 	# Surface air-gulping. Two niches use the same machinery:
 	#   - "shuffle" cory/loach aerial respiration (~25-40s between trips)

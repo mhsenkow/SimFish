@@ -43,6 +43,7 @@ class Plankton:
 	var alive: bool = false
 	var hop_t: float = 0.0
 	var hop_cd: float = 0.0
+	var glint: bool = false
 
 
 var sim: Node = null
@@ -103,6 +104,7 @@ func spawn_at(pos: Vector3, morph: int = -1) -> void:
 	p.jitter_t = randf_range(REJITTER_MIN, REJITTER_MAX)
 	p.drift = _seed_drift()
 	p.color = (MORPH_BODY[p.morph] as Color).lerp(Color(randf(), randf(), randf()), 0.06)
+	p.glint = randf() < 0.1
 	if not p.alive:
 		p.alive = true
 		_alive_count += 1
@@ -128,7 +130,10 @@ func _process(dt: float) -> void:
 	# old set_swarm_presence(fill) behaviour) — computed here, no per-node calls.
 	var fill: float = clampf(float(_alive_count) / maxf(1.0, float(_target)), 0.0, 1.0)
 	presence = lerpf(1.0, 1.85, fill)
-	if steps > 0 or _alive_count != _last_written_alive:
+	var macro: bool = _macro_visible()
+	if macro:
+		presence *= 1.9
+	if steps > 0 or macro or _alive_count != _last_written_alive:
 		_write_instances()
 		_last_written_alive = _alive_count
 
@@ -180,7 +185,18 @@ func _step(dt: float) -> void:
 		if p.drift.length_squared() > 1e-6 and p.hop_t <= 0.0:
 			p.pos += p.drift * dt
 		p.pos += flow_vel * dt * 0.32
-		p.pos += wake_push * dt * 0.85
+		if wake_push.length_squared() > 0.001:
+			var split := Vector3(-wake_push.z, 0.0, wake_push.x)
+			if split.length_squared() > 1e-8:
+				var side: float = 1.0 if sin(p.bob + float(p.morph)) >= 0.0 else -1.0
+				p.pos += split.normalized() * side * 0.28 * dt
+			p.pos += wake_push * dt * 1.7
+		else:
+			p.pos += wake_push * dt * 0.85
+		if daylight > 0.35 and w != null:
+			var lit := _lit_glass_dir(w)
+			p.pos.x += lit.x * DRIFT_SPEED * 0.7 * dt
+			p.pos.z += lit.z * DRIFT_SPEED * 0.7 * dt
 		p.pos.y += photo_bias * dt
 		p.bob += dt * BOB_SPEED
 		if p.morph == 1:
@@ -259,6 +275,47 @@ func _spawn_one() -> void:
 			return
 
 
+func _lit_glass_dir(w: Node) -> Vector3:
+	var cfg: Object = w.get("_cfg_node")
+	var yaw: float = 0.0
+	if cfg != null:
+		yaw = (float(cfg.get("light_yaw")) - 0.5) * TAU
+	var dir := Vector3(sin(yaw), 0.0, cos(yaw))
+	if dir.length_squared() < 1e-6:
+		return Vector3(0.0, 0.0, 1.0)
+	return dir.normalized()
+
+
+func _macro_visible() -> bool:
+	var world: Node = get_parent()
+	if world == null:
+		return false
+	if bool(world.get_meta("photo_macro", false)):
+		return true
+	var cfg: Object = world.get("_cfg_node")
+	return cfg != null and bool(cfg.get("photo_macro_mode"))
+
+
+func _speck_color(p: Plankton) -> Color:
+	var col: Color = p.color
+	var day: float = SimGate.daylight(sim, 1.0)
+	if day > 0.55:
+		col = col.lerp(Color(0.92, 0.93, 0.86), 0.22)
+	var depth_k: float = 0.5
+	var world: Node = get_parent()
+	if world != null:
+		var surface_y: float = float(world.get("WATER_HEIGHT"))
+		var bed_y: float = float(world.get("SUBSTRATE_DEPTH"))
+		depth_k = clampf((p.pos.y - bed_y) / maxf(0.2, surface_y - bed_y), 0.0, 1.0)
+	if depth_k > 0.55:
+		col = col.darkened((depth_k - 0.55) * 0.85)
+	else:
+		col = col.lightened((0.55 - depth_k) * 0.4)
+	if p.glint and sin(p.bob * 2.4) > 0.82:
+		col = col.lightened(0.62)
+	return col
+
+
 func _seed_drift() -> Vector3:
 	var base := Vector3(randf_range(-1, 1), randf_range(-0.4, 0.4), randf_range(-1, 1))
 	if base.length_squared() < 1e-6:
@@ -292,7 +349,7 @@ func _write_instances() -> void:
 		if not xform.is_finite():
 			continue
 		_mm[m].set_instance_transform(idx, xform)
-		_mm[m].set_instance_color(idx, p.color)
+		_mm[m].set_instance_color(idx, _speck_color(p))
 		counters[m] = idx + 1
 	for m in MORPHS:
 		_mm[m].visible_instance_count = counters[m]

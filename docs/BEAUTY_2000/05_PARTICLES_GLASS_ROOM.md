@@ -87,33 +87,33 @@ Rules, format and guards: [README.md](README.md). Grep for the named function or
 ### 9.7 Living specks
 
 - [x] **0861 [P1 S] Microfauna motion.** `microfauna_swarm.gd` morphs move in their own way: copepods hop, daphnia bob, worms wriggle.
-- [ ] **0862 [P2 S] Swarm near light.** Swarms gather near the glass on the lit side.
-- [ ] **0863 [P2 S] Swarm scatter.** A passing fish parts the swarm.
-- [ ] **0864 [P2 S] Glints.** One in ten specks flashes when turning.
-- [ ] **0865 [P2 S] Colour.** Pale by day, dark against bright water (pick by local background luma estimate from depth).
-- [ ] **0866 [P3 S] Seed motes.** `seed_mote_dynamics.gd` motes spin slowly and catch light.
+- [x] **0862 [P2 S] Swarm near light.** Swarms gather near the glass on the lit side.
+- [x] **0863 [P2 S] Swarm scatter.** A passing fish parts the swarm.
+- [x] **0864 [P2 S] Glints.** One in ten specks flashes when turning.
+- [x] **0865 [P2 S] Colour.** Pale by day, dark against bright water (pick by local background luma estimate from depth).
+- [x] **0866 [P3 S] Seed motes.** `seed_mote_dynamics.gd` motes spin slowly and catch light.
 - [ ] **0867 [P3 S] Fry clouds.** Newborn fry move as a tight shimmering cluster near cover.
 - [ ] **0868 [P3 S] Snail eggs.** `snail_egg.gd` clutches are translucent with visible dots.
-- [ ] **0869 [P3 S] Hydra.** `hydra_fresh` tentacles sway and contract when touched.
-- [ ] **0870 [P3 S] Macro mode.** In photo macro mode, raise microfauna visibility.
+- [x] **0869 [P3 S] Hydra.** `hydra_fresh` tentacles sway and contract when touched.
+- [x] **0870 [P3 S] Macro mode.** In photo macro mode, raise microfauna visibility.
 
 ### 9.8 Disturbance and dust
 
-- [ ] **0871 [P2 S] Sand puffs by material.** Dust colour and hang time by `CellMaterial`: sand falls fast and pale; soil hangs dark and long.
-- [ ] **0872 [P2 S] Cory snuffle.** Bottom feeders leave a trail of tiny puffs.
-- [ ] **0873 [P2 S] Planting puff.** Placing a plant kicks up a ring of dust.
-- [ ] **0874 [P2 S] Sculpt dust.** `terrain_raise_brush` and `terrain_dig_brush` raise a cloud that drifts with the flow.
-- [ ] **0875 [P2 S] Landing puff.** Sinking objects make a small puff on landing.
-- [ ] **0876 [P3 S] Tail slap.** A startled fish near the bed leaves a puff.
-- [ ] **0877 [P3 S] Snail trail.** `spawn_snail_slime` trails are faintly glossy and fade over minutes.
-- [ ] **0878 [P3 S] Gas pockets.** `_maybe_gas_escape` from deep substrate: a single large bubble and a puff.
+- [x] **0871 [P2 S] Sand puffs by material.** Dust colour and hang time by `CellMaterial`: sand falls fast and pale; soil hangs dark and long.
+- [x] **0872 [P2 S] Cory snuffle.** Bottom feeders leave a trail of tiny puffs.
+- [x] **0873 [P2 S] Planting puff.** Placing a plant kicks up a ring of dust.
+- [x] **0874 [P2 S] Sculpt dust.** `terrain_raise_brush` and `terrain_dig_brush` raise a cloud that drifts with the flow.
+- [x] **0875 [P2 S] Landing puff.** Sinking objects make a small puff on landing.
+- [x] **0876 [P3 S] Tail slap.** A startled fish near the bed leaves a puff.
+- [x] **0877 [P3 S] Snail trail.** `spawn_snail_slime` trails are faintly glossy and fade over minutes.
+- [x] **0878 [P3 S] Gas pockets.** `_maybe_gas_escape` from deep substrate: a single large bubble and a puff.
 - [ ] **0879 [P3 S] Dust in light.** Dust clouds brighten in the beam.
 - [ ] **0880 [P3 S] Dust settles on leaves.** A faint dulling of leaves near a big disturbance for 10 s.
 
 ### 9.9 Magic
 
 - [ ] **0881 [P1 M] Glimmer event.** A rare, quiet event (`World.spawn_glimmer`): for 20 s at golden hour, 20–30 warm motes rise slowly through the tank and fade. Triggered at most once per real hour when tank health is high.
-- [ ] **0882 [P2 S] Growth sparkle.** `_spawn_growth_sparkle` on a new leaf: three tiny rising sparks, not a burst.
+- [x] **0882 [P2 S] Growth sparkle.** `_spawn_growth_sparkle` on a new leaf: three tiny rising sparks, not a burst.
 - [ ] **0883 [P2 S] Scale glitter.** When a school turns together, two or three single-pixel flashes drift behind them.
 - [ ] **0884 [P2 S] Birth shimmer.** A soft ring of light motes where fry are born.
 - [ ] **0885 [P2 S] Petal fall.** When an emergent plant flowers, a petal occasionally drops to the surface and floats.

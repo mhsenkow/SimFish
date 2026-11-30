@@ -245,6 +245,8 @@ func tick(dt: float, substrate: SubstrateGrid) -> bool:
 						clamped_away, "substrate_cap")
 			if randf() < 0.17 and w != null and w.has_method("add_mulm_voxel"):
 				w.add_mulm_voxel(global_position)
+			if w != null and w.has_method("spawn_substrate_dust"):
+				w.spawn_substrate_dust(global_position)
 	else:
 		_settle_timer += dt
 		_interp_to = position

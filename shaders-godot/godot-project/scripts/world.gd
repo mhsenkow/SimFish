@@ -3565,6 +3565,8 @@ func terrain_place_brush(x: float, z: float, radius_cells: int, tool: String) ->
 	var undos: Array = terrain_grid.place_brush(x, z, radius_cells, mat, sculpt_ok)
 	if not undos.is_empty() and TerrainVoxelGrid.is_fallable(mat):
 		terrain_grid.settle_gravity(sculpt_ok)
+	if not undos.is_empty():
+		spawn_substrate_dust(Vector3(x, column_surface_y(x, z), z))
 	return undos
 
 
@@ -3583,6 +3585,7 @@ func terrain_dig_brush(x: float, z: float, radius_cells: int) -> Array:
 	var undos: Array = terrain_grid.dig_brush(x, z, radius_cells)
 	if not undos.is_empty():
 		terrain_grid.settle_gravity(_terrain_sculpt_ok())
+		spawn_substrate_dust(Vector3(x, column_surface_y(x, z), z))
 	return undos
 
 
@@ -6621,6 +6624,10 @@ func spawn_seedling(pos: Vector3, ramp: Array, generation: int, seed_config: Dic
 		p._parent_keys = pk.duplicate()
 
 	sim.register_plant(p)
+	if not bool(seed_config.get("autonomous_spread", false)) \
+			and not bool(seed_config.get("from_seed_bank", false)) \
+			and not epiphyte_attached:
+		_spawn_plant_dust_ring(sp)
 
 
 func _initial_phenotype_spread() -> float:
@@ -10117,6 +10124,9 @@ func _tick_seed_drifts(dt: float) -> void:
 			func(x: float, z: float) -> Vector2:
 				return _fit_xz_inside_tank(x, z, 0.25))
 		n.global_position = state.position
+		n.rotate_y(dt * 1.15)
+		var catch: float = 0.92 + 0.16 * sin(float(state.get("life", 1.0)) * 7.0)
+		n.scale = Vector3.ONE * catch
 		if settled:
 			var shoreline_ok: bool = not bool(state.get("surface_only", false)) \
 				or _valid_shoreline_seed_cell(state.position)
@@ -12092,13 +12102,33 @@ func spawn_substrate_dust(pos: Vector3) -> void:
 	# the scene clean during a school of cory all sifting at once.
 	if container.get_child_count() > 175:
 		return
+	var mat_id: int = TerrainVoxelGrid.CellMaterial.AQUASOIL
+	if terrain_grid != null:
+		mat_id = terrain_grid.surface_material_at(pos.x, pos.z)
+	var dust_col := Color8(42, 30, 22)
+	var rise_h: float = 0.38
+	var up_t: float = 0.7
+	var down_t: float = 1.45
+	if mat_id == TerrainVoxelGrid.CellMaterial.SAND \
+			or mat_id == TerrainVoxelGrid.CellMaterial.WHITE_SAND \
+			or mat_id == TerrainVoxelGrid.CellMaterial.CRUSHED_CORAL:
+		dust_col = Color8(214, 196, 156)
+		rise_h = 0.12
+		up_t = 0.28
+		down_t = 0.38
+	elif mat_id == TerrainVoxelGrid.CellMaterial.GRAVEL \
+			or mat_id == TerrainVoxelGrid.CellMaterial.LAVA_ROCK:
+		dust_col = Color8(132, 118, 98)
+		rise_h = 0.16
+		up_t = 0.32
+		down_t = 0.5
 	var n: int = randi_range(3, 5)
 	for i in n:
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.07, 0.07, 0.07)
 		mi.mesh = bm
-		mi.material_override = VoxelMat.make(Color8(38, 30, 22))
+		mi.material_override = VoxelMat.make(dust_col)
 		# Random spread around the dig point. Slight upward bias so the
 		# burst reads as "puffing up" not "spilling sideways."
 		var spread := Vector3(
@@ -12109,16 +12139,25 @@ func spawn_substrate_dust(pos: Vector3) -> void:
 		mi.position = clamp_xyz_in_tank(pos + spread, 0.25, 0.06)
 		container.add_child(mi)
 		var home_y: float = mi.position.y
+		var flow_v: Vector3 = sample_flow(mi.position)
 		var rise: Vector3 = mi.position + Vector3(
-			spread.x * 1.5, 0.25, spread.z * 1.5)
+			spread.x * 1.5 + flow_v.x * down_t * 0.45,
+			rise_h,
+			spread.z * 1.5 + flow_v.z * down_t * 0.45)
 		var tw: Tween = create_tween()
-		tw.tween_property(mi, "position", rise, 0.55) \
+		tw.tween_property(mi, "position", rise, up_t) \
 			.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 		var settle_at := Vector3(rise.x, home_y, rise.z)
-		tw.tween_property(mi, "position", settle_at, 0.9) \
+		tw.tween_property(mi, "position", settle_at, down_t) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_callback(mi.queue_free)
 	_kick_bristle_worms_near(pos)
+
+
+func _spawn_plant_dust_ring(pos: Vector3) -> void:
+	for i in 5:
+		var ang: float = float(i) / 5.0 * TAU
+		spawn_substrate_dust(pos + Vector3(cos(ang) * 0.16, 0.02, sin(ang) * 0.16))
 
 
 # Called by sim_driver when a waste particle settles. Mulm depth scales with

@@ -1211,18 +1211,25 @@ func _release_brush_bubbles() -> void:
 
 
 func _spawn_growth_sparkle() -> void:
-	var spark := MeshInstance3D.new()
-	spark.mesh = VoxelMat.get_box(Vector3(0.06, 0.06, 0.06))
-	var col := Color8(180, 240, 150, 0.9)
-	spark.material_override = VoxelMat.make_foliage(col)
-	spark.position = Vector3(0, _get_stem_top() + VOXEL_SIZE * 0.2, 0)
-	add_child(spark)
+	var top_y: float = _get_stem_top() + VOXEL_SIZE * 0.2
+	for i in 3:
+		var spark := MeshInstance3D.new()
+		spark.mesh = VoxelMat.get_box(Vector3(0.035, 0.035, 0.035))
+		var col := Color8(180, 240, 150, 0.9)
+		spark.material_override = VoxelMat.make_foliage(col)
+		var ang: float = float(i) * TAU / 3.0
+		spark.position = Vector3(cos(ang) * 0.04, top_y, sin(ang) * 0.04)
+		add_child(spark)
+		_rise_growth_spark(spark, col, Vector3(cos(ang) * 0.03, 0.14 + float(i) * 0.02, sin(ang) * 0.03))
+
+
+func _rise_growth_spark(spark: MeshInstance3D, col: Color, lift: Vector3) -> void:
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(spark, "position", spark.position + Vector3(0, 0.12, 0), 0.45)
+	tw.tween_property(spark, "position", spark.position + lift, 0.5)
 	var mat: ShaderMaterial = spark.material_override as ShaderMaterial
 	if mat != null:
 		var end := Color(col.r, col.g, col.b, 0.0)
-		tw.tween_method(func(c: Color): mat.set_shader_parameter("albedo", c), col, end, 0.45)
+		tw.tween_method(func(c: Color): mat.set_shader_parameter("albedo", c), col, end, 0.5)
 	tw.chain().tween_callback(spark.queue_free)
 
 

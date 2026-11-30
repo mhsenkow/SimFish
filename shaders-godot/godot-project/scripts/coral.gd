@@ -59,6 +59,7 @@ var _anemone_tip_voxels: Array[Node3D] = []
 # rooted-stem VoxelBatch handle registry.
 var _legacy_body_nodes: Array[MeshInstance3D] = []
 var _hydra_tentacles: Array[Node3D] = []
+var _hydra_touch: float = 0.0
 var _clam_shell_parts: Array[Node3D] = []
 var _sessile_phase: float = 0.0
 var _topology_seed: float = 0.0
@@ -803,6 +804,15 @@ func _animate_sessile_motion(sim_n: Node = null) -> void:
 						var lift: float = sin(_sessile_phase * 2.4 + tp * 1.3) * VOXEL_SIZE * 0.06
 						tip.position.y = VOXEL_SIZE * 0.33 + lift
 	elif coral_form == "hydra_fresh":
+		var host: Node = get_parent()
+		if host != null and host.get_parent() != null:
+			host = host.get_parent()
+		if host != null and host.has_method("wake_push_at"):
+			var touch: Vector3 = host.wake_push_at(global_position)
+			if touch.length_squared() > 0.003:
+				_hydra_touch = 1.35
+		_hydra_touch = maxf(0.0, _hydra_touch - 0.05)
+		var tuck: float = clampf(_hydra_touch / 1.35, 0.0, 1.0)
 		for i in _hydra_tentacles.size():
 			var h_v: Variant = _hydra_tentacles[i]
 			if h_v == null or not is_instance_valid(h_v) or not (h_v is Node3D):
@@ -810,8 +820,10 @@ func _animate_sessile_motion(sim_n: Node = null) -> void:
 			var h: Node3D = h_v as Node3D
 			if h.is_queued_for_deletion():
 				continue
-			h.rotation.x = sin(_sessile_phase * 1.5 + float(i) * 0.7) * 0.28 + flow_bias * 0.16
-			h.rotation.z = cos(_sessile_phase * 1.2 + float(i) * 0.6) * 0.22
+			var sway: float = 1.0 - tuck * 0.86
+			h.rotation.x = (sin(_sessile_phase * 1.5 + float(i) * 0.7) * 0.28 + flow_bias * 0.16) * sway
+			h.rotation.z = cos(_sessile_phase * 1.2 + float(i) * 0.6) * 0.22 * sway
+			h.scale.y = lerpf(1.0, 0.32, tuck)
 	elif coral_form == "clam":
 		var open_amount: float = 0.18 + 0.16 * (0.5 + 0.5 * sin(_sessile_phase * 0.8))
 		if _clam_snap_t > 0.02:

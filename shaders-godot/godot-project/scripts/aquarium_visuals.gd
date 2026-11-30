@@ -340,7 +340,7 @@ func spawn_snail_slime_at(anchor: Vector3) -> void:
 	# tween the mark from its full alpha down to zero over the lifetime
 	# so the trail visibly *recedes* behind the snail instead of all
 	# marks popping out simultaneously at the end of the 14s window.
-	var base_mat: ShaderMaterial = VoxelMat.make(Color(0.72, 0.82, 0.78, 0.35))
+	var base_mat: ShaderMaterial = VoxelMat.make(Color(0.84, 0.92, 0.88, 0.42))
 	var mat: ShaderMaterial = base_mat.duplicate()
 	mi.material_override = mat
 	mi.position = anchor
@@ -352,10 +352,10 @@ func spawn_snail_slime_at(anchor: Vector3) -> void:
 	# Hold full alpha for the first ~30% of the mark's life, then fade
 	# linearly to zero over the remaining 70%. The fifo will pop the
 	# oldest if SLIME_CAP is hit before the tween completes anyway.
-	const LIFETIME: float = 14.0
+	const LIFETIME: float = 70.0
 	var tw := create_tween()
 	tw.tween_interval(LIFETIME * 0.30)
-	var start_col: Color = VoxelMat.read_albedo(mat, Color(0.72, 0.82, 0.78, 0.35))
+	var start_col: Color = VoxelMat.read_albedo(mat, Color(0.84, 0.92, 0.88, 0.42))
 	var end_col: Color = Color(start_col.r, start_col.g, start_col.b, 0.0)
 	tw.tween_property(mat, "shader_parameter/albedo", end_col, LIFETIME * 0.70)
 	# Bind the instance id (an int, never freed) to a method on self. The
@@ -782,6 +782,10 @@ func _maybe_gas_escape(sdt: float) -> void:
 	_gas_escape_t = randf_range(8.0, 22.0)
 	_gas_escape_particles.emitting = true
 	_gas_escape_particles.restart()
+	var pocket: Vector3 = _gas_escape_particles.global_position
+	_spawn_bubble_at(pocket + Vector3(0.0, 0.04, 0.0), 0.055)
+	if _world != null and _world.has_method("spawn_substrate_dust"):
+		_world.spawn_substrate_dust(pocket)
 	get_tree().create_timer(0.4).timeout.connect(_stop_gas_escape)
 
 
