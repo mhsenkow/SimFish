@@ -152,44 +152,61 @@ static func entries() -> Dictionary:
 	out["demasoni"]["genome"]["pattern_density"] = 0.85
 	out["acei"]["genome"]["tail_color"] = Color8(242, 200, 42)
 	_schooler(out, "neon_tetra", "Neon tetra", "Slim blue-and-red tetra. Smaller than the cardinal.",
-		Color8(180, 30, 40), Color8(40, 160, 220), 0.16, 0.76, 1.18, 4, "school")
+		Color8(214, 218, 212), Color8(196, 32, 40), 0.16, 0.76, 1.18, 4, "school")
+	out["neon_tetra"]["genome"]["marking_color"] = Color8(36, 168, 235)
+	out["neon_tetra"]["genome"]["adipose_fin"] = true
 	_schooler(out, "black_neon", "Black neon tetra", "A white-gold stripe on a dark body.",
-		Color8(36, 40, 48), Color8(220, 200, 120), 0.17, 0.8, 1.12, 4, "school")
+		Color8(22, 24, 28), Color8(186, 228, 168), 0.17, 0.8, 1.12, 4, "school")
+	out["black_neon"]["genome"]["marking_color"] = Color8(10, 10, 12)
 	_schooler(out, "lemon_tetra", "Lemon tetra", "Translucent yellow schooler.",
-		Color8(230, 210, 80), Color8(180, 150, 40), 0.17, 0.9, 1.08, 0, "school")
+		Color8(236, 220, 86), Color8(16, 16, 18), 0.17, 0.9, 1.08, 0, "school")
+	out["lemon_tetra"]["genome"]["tail_color"] = Color8(244, 214, 48)
 	_schooler(out, "glowlight", "Glowlight tetra", "A copper stripe on a clear body.",
-		Color8(210, 170, 140), Color8(220, 90, 40), 0.15, 0.74, 1.16, 4, "school")
+		Color8(214, 210, 198), Color8(228, 64, 32), 0.15, 0.74, 1.16, 1, "school")
 	_schooler(out, "penguin_tetra", "Penguin tetra", "Silver tetra with a black wedge toward the tail.",
-		Color8(190, 196, 200), Color8(20, 22, 28), 0.18, 0.88, 1.1, 3, "school")
+		Color8(196, 202, 206), Color8(16, 16, 20), 0.18, 0.88, 1.1, 10, "school")
 	_schooler(out, "congo_tetra", "Congo tetra", "Large iridescent tetra with long fins.",
-		Color8(90, 140, 160), Color8(180, 80, 70), 0.24, 1.06, 1.32, 0, "cruise")
-	out["congo_tetra"]["genome"]["finnage"] = 1.45
+		Color8(64, 124, 186), Color8(214, 168, 48), 0.24, 1.06, 1.32, 0, "cruise")
+	out["congo_tetra"]["genome"]["finnage"] = 1.55
+	out["congo_tetra"]["genome"]["fin_length_factor"] = 1.45
+	out["congo_tetra"]["genome"]["metallic_scales"] = true
+	out["congo_tetra"]["genome"]["tail_color"] = Color8(214, 216, 208)
 	_schooler(out, "chili_rasbora", "Chili rasbora", "Tiny red rasbora for a nano.",
-		Color8(200, 40, 42), Color8(120, 24, 28), 0.08, 0.68, 1.05, 0, "shoal")
+		Color8(206, 32, 36), Color8(28, 16, 18), 0.08, 0.68, 1.05, 1, "shoal")
+	out["chili_rasbora"]["genome"]["tail_color"] = Color8(196, 28, 32)
 	_schooler(out, "galaxy_rasbora", "Galaxy rasbora", "Tiny dark body with pale spots.",
-		Color8(40, 48, 70), Color8(210, 200, 170), 0.08, 0.72, 1.02, 2, "shoal")
+		Color8(22, 30, 72), Color8(230, 226, 210), 0.08, 0.72, 1.02, 14, "shoal")
+	out["galaxy_rasbora"]["genome"]["tail_color"] = Color8(230, 118, 28)
+	out["galaxy_rasbora"]["genome"]["marking_color"] = Color8(14, 14, 16)
 	_schooler(out, "scissortail", "Scissortail rasbora", "Silver rasbora with a forked, marked tail.",
-		Color8(176, 186, 190), Color8(40, 48, 56), 0.16, 0.84, 1.2, 4, "school")
+		Color8(196, 204, 208), Color8(28, 30, 34), 0.16, 0.84, 1.2, 0, "school")
+	out["scissortail"]["genome"]["caudal_stripes"] = true
+	out["scissortail"]["genome"]["tail_shape"] = 0
 	_schooler(out, "lambchop", "Lambchop rasbora", "A dark shoulder blotch on a copper body.",
-		Color8(170, 110, 70), Color8(40, 28, 24), 0.14, 0.82, 1.06, 3, "shoal")
+		Color8(226, 118, 40), Color8(18, 14, 16), 0.14, 0.82, 1.06, 5, "shoal")
+	out["lambchop"]["genome"]["pattern_scale"] = 0.55
 	_bottom(out, "panda_cory", "Panda cory", "Pale cory with black patches.",
-		Color8(210, 200, 180), Color8(24, 22, 26), 0.14, 1.12, 2)
+		Color8(226, 214, 186), Color8(16, 14, 18), 0.14, 1.12, 8)
+	out["panda_cory"]["genome"]["eye_spot"] = true
 	_bottom(out, "pygmy_cory", "Pygmy cory", "Tiny mid-water cory, not a floor-only catfish.",
-		Color8(170, 160, 130), Color8(50, 46, 36), 0.09, 0.92, 0)
+		Color8(196, 200, 204), Color8(16, 16, 20), 0.09, 0.92, 1)
 	out["pygmy_cory"]["genome"]["swim_pattern"] = "shoal"
 	out["pygmy_cory"]["genome"]["preferred_y"] = 3.2
 	_bottom(out, "julii_cory", "Julii cory", "Spotted cory.",
-		Color8(180, 160, 120), Color8(40, 36, 28), 0.15, 1.06, 2)
+		Color8(196, 176, 132), Color8(20, 18, 16), 0.15, 1.06, 6)
 	_bottom(out, "clown_loach", "Clown loach", "Orange loach with black bands. Needs a group.",
-		Color8(220, 110, 36), Color8(20, 16, 16), 0.22, 1.32, 3)
+		Color8(228, 108, 28), Color8(14, 12, 12), 0.22, 1.32, 3)
+	out["clown_loach"]["genome"]["tail_color"] = Color8(196, 32, 28)
+	out["clown_loach"]["genome"]["pattern_coverage"] = 0.46
 	out["clown_loach"]["genome"]["body_shape"] = "fusiform"
 	out["clown_loach"]["genome"]["swim_pattern"] = "shoal"
 	_bottom(out, "yoyo_loach", "Yoyo loach", "Banded loach that prowls the floor.",
-		Color8(196, 170, 90), Color8(30, 28, 26), 0.16, 0.9, 3)
+		Color8(198, 196, 188), Color8(28, 26, 30), 0.16, 0.9, 6)
 	out["yoyo_loach"]["genome"]["body_elongation"] = 1.42
 	out["yoyo_loach"]["genome"]["body_shape"] = "anguilliform"
 	_bottom(out, "panda_garra", "Panda garra", "Algae grazer with a sucker mouth.",
-		Color8(200, 190, 170), Color8(20, 18, 18), 0.14, 1.0, 2)
+		Color8(226, 214, 186), Color8(16, 14, 16), 0.14, 1.0, 3)
+	out["panda_garra"]["genome"]["tail_color"] = Color8(196, 48, 40)
 	out["panda_garra"]["genome"]["ventral_sucker"] = true
 	out["panda_garra"]["genome"]["wood_grazer"] = true
 	out["panda_garra"]["genome"]["mouth_orientation"] = 1

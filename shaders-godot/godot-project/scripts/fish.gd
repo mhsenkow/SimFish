@@ -3014,6 +3014,9 @@ func _build_body() -> void:
 		for coat in [mat_body, mat_top, mat_belly, mat_flank]:
 			coat.set_shader_parameter("irid_strength", 0.62)
 	var mat_accent := _make_mat(accent_color)
+	if species_name == "neon_tetra":
+		mat_accent = mat_accent.duplicate() as ShaderMaterial
+		mat_accent.set_shader_parameter("irid_strength", 0.9)
 	var mat_eye := VoxelMat.make(Color8(11, 26, 34))
 	# Fins carry more pigment than glass would. At tank distance a fish is 3-5
 	# render pixels tall, and a 0.62-alpha fin over water quantises to the
@@ -3126,6 +3129,8 @@ func _build_body() -> void:
 		iris_col = Color8(212, 168, 48)
 	elif species_eye.contains("ram") or species_eye.contains("krib") or species_eye.contains("firemouth"):
 		iris_col = Color8(210, 64, 42)
+	elif species_eye == "black_neon" or species_eye == "lemon_tetra":
+		iris_col = Color8(176, 32, 28)
 	elif species_eye.contains("discus"):
 		iris_col = Color8(176, 28, 32)
 	elif species_eye.contains("angelfish"):
@@ -7960,6 +7965,10 @@ func _process(dt: float) -> void:
 			if stress > 0.5:
 				wisp *= 1.35
 			_apply_bioluminescence_uniform(wisp)
+	if on_cam and species == "glowlight" and sim != null and sim.has_method("daylight"):
+		var glow_day: float = float(sim.daylight())
+		if glow_day < 0.4:
+			_apply_bioluminescence_uniform(lerpf(0.42, 0.05, glow_day / 0.4))
 	if on_cam and float(_replay_glow) > 0.01:
 		_replay_glow = maxf(0.0, _replay_glow - dt * 0.25)
 		_apply_bioluminescence_uniform(_replay_glow * 0.55)

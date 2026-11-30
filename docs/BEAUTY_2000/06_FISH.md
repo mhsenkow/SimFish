@@ -203,25 +203,25 @@ Each item: open the species entry (`TankConfig.SPECIES_LIBRARY` for the 21 core 
 
 ### 12.4 Tetras and rasboras
 
-- [ ] **1144 [P1 S] `neon_tetra`.** Iridescent blue stripe from nose to adipose, red rear half below it, clear fins. The stripe uses `irid_strength`.
-- [ ] **1145 [P2 S] `black_neon`.** Black stripe below a thin white-green stripe, red top of the eye.
-- [ ] **1146 [P2 S] `lemon_tetra`.** Translucent yellow, black and yellow front edge on the anal and dorsal fins, red eye.
-- [ ] **1147 [P2 S] `glowlight`.** Clear body with one glowing orange-red line that brightens at night.
-- [ ] **1148 [P2 S] `penguin_tetra`.** Black stripe along the body that bends down into the lower tail lobe.
-- [ ] **1149 [P2 S] `congo_tetra`.** Large iridescent scales shifting blue to gold, feathery grey-white tail extensions.
-- [ ] **1150 [P2 S] `chili_rasbora`.** Tiny, red with a dark lateral stripe and red-edged fins.
-- [ ] **1151 [P2 S] `galaxy_rasbora`.** Dark blue body with pearl spots (`pattern_type` 14), orange-and-black banded fins.
-- [ ] **1152 [P2 S] `scissortail`.** Silver with a black-and-white patch on each tail lobe.
-- [ ] **1153 [P2 S] `lambchop`.** Like the harlequin with a thinner, lamb-chop-shaped wedge and more orange.
+- [x] **1144 [P1 S] `neon_tetra`.** Iridescent blue stripe from nose to adipose, red rear half below it, clear fins. The stripe uses `irid_strength`.
+- [x] **1145 [P2 S] `black_neon`.** Black stripe below a thin white-green stripe, red top of the eye.
+- [x] **1146 [P2 S] `lemon_tetra`.** Translucent yellow, black and yellow front edge on the anal and dorsal fins, red eye.
+- [x] **1147 [P2 S] `glowlight`.** Clear body with one glowing orange-red line that brightens at night.
+- [x] **1148 [P2 S] `penguin_tetra`.** Black stripe along the body that bends down into the lower tail lobe.
+- [x] **1149 [P2 S] `congo_tetra`.** Large iridescent scales shifting blue to gold, feathery grey-white tail extensions.
+- [x] **1150 [P2 S] `chili_rasbora`.** Tiny, red with a dark lateral stripe and red-edged fins.
+- [x] **1151 [P2 S] `galaxy_rasbora`.** Dark blue body with pearl spots (`pattern_type` 14), orange-and-black banded fins.
+- [x] **1152 [P2 S] `scissortail`.** Silver with a black-and-white patch on each tail lobe.
+- [x] **1153 [P2 S] `lambchop`.** Like the harlequin with a thinner, lamb-chop-shaped wedge and more orange.
 
 ### 12.5 Bottom dwellers
 
-- [ ] **1154 [P2 S] `panda_cory`.** Cream body, black eye mask, black dorsal, black tail-base spot.
-- [ ] **1155 [P2 S] `pygmy_cory`.** Silver with one black lateral line, very small, swims mid-water.
-- [ ] **1156 [P2 S] `julii_cory`.** Fine black spots forming a net on the head and a line on the flank.
-- [ ] **1157 [P2 S] `clown_loach`.** Orange with three broad black wedges, red fins.
-- [ ] **1158 [P2 S] `yoyo_loach`.** Silver with dark reticulated bands that suggest letters.
-- [ ] **1159 [P2 S] `panda_garra`.** Alternating cream and black bands, red-tinted fins.
+- [x] **1154 [P2 S] `panda_cory`.** Cream body, black eye mask, black dorsal, black tail-base spot.
+- [x] **1155 [P2 S] `pygmy_cory`.** Silver with one black lateral line, very small, swims mid-water.
+- [x] **1156 [P2 S] `julii_cory`.** Fine black spots forming a net on the head and a line on the flank.
+- [x] **1157 [P2 S] `clown_loach`.** Orange with three broad black wedges, red fins.
+- [x] **1158 [P2 S] `yoyo_loach`.** Silver with dark reticulated bands that suggest letters.
+- [x] **1159 [P2 S] `panda_garra`.** Alternating cream and black bands, red-tinted fins.
 
 ### 12.6 Centrepiece and oddballs
 
