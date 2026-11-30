@@ -2951,8 +2951,18 @@ func _build_body() -> void:
 	# the eye highlight, the pectorals and the caudal nick below.
 	var asym: Dictionary = _individual_asymmetry()
 	var mat_body := _make_mat(base_color)
-	var mat_top := _make_mat(ColorArt.fauna_highlight_color(base_color))
-	var mat_belly := _make_mat(ColorArt.fauna_shadow_color(base_color))
+	var counter: bool = int(pattern_type) != 13
+	var dorsal_col: Color = base_color.darkened(0.10) if counter else base_color
+	var belly_col: Color = base_color.lightened(0.10) if counter else base_color
+	if metallic_scales:
+		belly_col = belly_col.lightened(0.18)
+	else:
+		belly_col = belly_col.lerp(Color(0.93, 0.78, 0.58), 0.16)
+	var mat_top := _make_mat(dorsal_col)
+	var mat_belly := _make_mat(belly_col)
+	var mat_flank := _make_mat(base_color.lightened(0.06))
+	var mat_peduncle := _make_mat(base_color.darkened(0.14))
+	var mat_gill := _make_mat(base_color.darkened(0.2))
 	var mat_accent := _make_mat(accent_color)
 	var mat_eye := VoxelMat.make(Color8(11, 26, 34))
 	# Fins carry more pigment than glass would. At tank distance a fish is 3-5
@@ -2995,8 +3005,7 @@ func _build_body() -> void:
 	var head: Node3D = _head_pivot
 	# head_color (rummy nose): the whole head block takes its own colour.
 	var mat_head: ShaderMaterial = _make_mat(head_color) if _head_color_set else mat_body
-	var mat_head_top: ShaderMaterial = _make_mat(head_color.lightened(0.22)) \
-		if _head_color_set else mat_top
+	var mat_head_top: ShaderMaterial = _make_mat((head_color if _head_color_set else base_color).darkened(0.05))
 	_add_voxel_to(head, Vector3(0, 0, -2.5 * v),
 		Vector3(v * 0.95 * hp, v * 0.9 * hp, v * 0.80 * hp), mat_head)
 	# A smaller muzzle steps the cheek into the mouth without smoothing away
@@ -3012,7 +3021,8 @@ func _build_body() -> void:
 	if nuchal_hump > 0.05:
 		var hump: float = nuchal_hump
 		_add_voxel_to(head, Vector3(0, v * (0.7 + 0.5 * hump) * hp, -2.55 * v),
-			Vector3(v * 0.55 * hp, v * (0.4 + 0.6 * hump) * hp, v * 0.85 * hp), mat_top)
+			Vector3(v * 0.55 * hp, v * (0.4 + 0.6 * hump) * hp, v * 0.85 * hp),
+			_make_mat(ColorArt.fauna_highlight_color(base_color)))
 		_add_voxel_to(head, Vector3(0, v * (0.55 + 0.45 * hump) * hp, -2.95 * v),
 			Vector3(v * 0.4 * hp, v * (0.3 + 0.45 * hump) * hp, v * 0.5 * hp), mat_body)
 	# Belly under head. ventral_profile pulls it lower for round-bellied
@@ -3189,6 +3199,10 @@ func _build_body() -> void:
 		# Belly accent - pushed down by ventral_profile.
 		_add_voxel_to(_body_mid_pivot, Vector3(0, -bs * 0.5 * ventral_profile, bz),
 			Vector3(bs * 0.55, v * 0.25, v), mat_belly)
+		_add_voxel_to(_body_mid_pivot, Vector3(bs * 0.42, body_y_offset + bs * 0.08, bz),
+			Vector3(v * 0.1, v * 0.14, v * 0.85), mat_flank)
+		_add_voxel_to(_body_mid_pivot, Vector3(-bs * 0.42, body_y_offset + bs * 0.08, bz),
+			Vector3(v * 0.1, v * 0.14, v * 0.85), mat_flank)
 	# Body-shape silhouette pass. Adds extra voxels ON TOP of the standard
 	# seg_widths skeleton to push the silhouette into one of four classic
 	# fish shapes:
@@ -3310,9 +3324,12 @@ func _build_body() -> void:
 	# Armor plates: cory-style lateral plating. Drawn as 4 thin dark vertical
 	# bars across the lateral midline. Stacks ON TOP of pattern_type, so a
 	# cory with vertical bars + armor reads as a peppered fish in armor.
+	_add_voxel_to(head, Vector3(0, v * 0.05 * hp, -1.85 * v),
+		Vector3(v * 0.9 * hp, v * 0.55 * hp, v * 0.07), mat_gill)
 	if armor_plates:
-		var mat_armor := _make_mat(base_color.darkened(0.55))
 		for i in seg_widths.size():
+			var plate_col: Color = base_color.darkened(0.48 if i % 2 == 0 else 0.22)
+			var mat_armor := _make_mat(plate_col)
 			for x_side in [-1.0, 1.0]:
 				_add_voxel_to(_body_mid_pivot, Vector3(x_side * v * 0.52, 0, i * v),
 					Vector3(v * 0.08, v * 0.95, v * 0.22), mat_armor)
@@ -3513,7 +3530,7 @@ func _build_body() -> void:
 	# shape is a fish, so it is narrower than the body's last segment by a
 	# clear step rather than the near-flush 0.6 it was.
 	_add_voxel_to(_tail_pivot, Vector3(0, 0, 0),
-		Vector3(v * 0.44, v * PEDUNCLE_DEPTH * _peduncle_depth_scale(), v), mat_body)
+		Vector3(v * 0.44, v * PEDUNCLE_DEPTH * _peduncle_depth_scale(), v), mat_peduncle)
 	# Healed caudal nick — a notch of body-dark punched into one side of the
 	# peduncle on roughly a fifth of individuals. Reads as a survived
 	# encounter rather than a modelling error, and it is the cheapest possible

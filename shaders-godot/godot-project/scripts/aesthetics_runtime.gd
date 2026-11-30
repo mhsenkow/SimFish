@@ -433,12 +433,21 @@ static func ui_palette_tokens(hexes: Array) -> Dictionary:
 
 # Pigment stays chromatic as the sculpted body catches light. White mixing
 # washed intricate markings toward pastel; these are build-time display colors.
+static func _step_hue(c: Color, degrees: float, toward: float) -> Color:
+	var step: float = degrees / 360.0
+	var delta: float = fposmod(toward - c.h + 0.5, 1.0) - 0.5
+	var hue: float = fposmod(c.h + clampf(delta, -step, step), 1.0)
+	return Color.from_hsv(hue, c.s, c.v, c.a)
+
+
 static func fauna_highlight_color(c: Color) -> Color:
-	return Color.from_hsv(c.h, c.s * 0.84, minf(1.0, c.v * 0.90 + 0.18), c.a)
+	var lifted := Color.from_hsv(c.h, c.s * 0.84, minf(1.0, c.v * 0.90 + 0.18), c.a)
+	return _step_hue(lifted, 6.0, 0.14)
 
 
 static func fauna_shadow_color(c: Color) -> Color:
-	return Color.from_hsv(c.h, c.s * 0.96, c.v * 0.53, c.a)
+	var dark := Color.from_hsv(c.h, c.s * 0.96, c.v * 0.53, c.a)
+	return _step_hue(dark, 10.0, 0.61)
 
 
 static func night_palette_color(c: Color) -> Color:

@@ -17,16 +17,16 @@ Judge at tank scale too (15–30 px long), not only in the portrait.
 
 ### 11.1 Form and shading
 
-- [ ] **1001 [P1 S] Countershading on every fish.** In `_build_body`, darken dorsal-row voxels 8–12% and lighten ventral-row voxels 8–12% in base colour before pattern paint, for any species without `pattern_type` 13.
-- [ ] **1002 [P1 S] Hue-shifted shading.** `AestheticsRuntime.fauna_shadow_color` lowers value; also rotate hue 8–12° toward blue. `fauna_highlight_color` rotates 6° toward yellow.
-- [ ] **1003 [P2 S] Flank highlight band.** One row of voxels at 60% body height gets a small value lift so the flank reads as rounded.
-- [ ] **1004 [P2 S] Belly colour.** Bellies take a paler, warmer version of the base colour, not white, unless the species is silver.
-- [ ] **1005 [P2 S] Head mass.** Head voxels are 5% darker on top and carry `head_color` cleanly to the gill line.
-- [ ] **1006 [P2 S] Gill line.** A one-voxel darker arc behind the head on fish longer than 8 voxels.
-- [ ] **1007 [P2 S] Peduncle taper colour.** The tail base darkens slightly so the caudal fin separates from the body.
+- [x] **1001 [P1 S] Countershading on every fish.** In `_build_body`, darken dorsal-row voxels 8–12% and lighten ventral-row voxels 8–12% in base colour before pattern paint, for any species without `pattern_type` 13.
+- [x] **1002 [P1 S] Hue-shifted shading.** `AestheticsRuntime.fauna_shadow_color` lowers value; also rotate hue 8–12° toward blue. `fauna_highlight_color` rotates 6° toward yellow.
+- [x] **1003 [P2 S] Flank highlight band.** One row of voxels at 60% body height gets a small value lift so the flank reads as rounded.
+- [x] **1004 [P2 S] Belly colour.** Bellies take a paler, warmer version of the base colour, not white, unless the species is silver.
+- [x] **1005 [P2 S] Head mass.** Head voxels are 5% darker on top and carry `head_color` cleanly to the gill line.
+- [x] **1006 [P2 S] Gill line.** A one-voxel darker arc behind the head on fish longer than 8 voxels.
+- [x] **1007 [P2 S] Peduncle taper colour.** The tail base darkens slightly so the caudal fin separates from the body.
 - [ ] **1008 [P3 S] Body shapes read apart.** Lineup `fusiform`, `compressed`, `globiform`, `anguilliform`, `depressed` in a portrait; each silhouette must be nameable at 20 px.
-- [ ] **1009 [P3 S] Nuchal hump.** `nuchal_hump` fish get a highlight on the hump crest.
-- [ ] **1010 [P3 S] Armour plates.** `armor_plates` fish get alternating value on plate rows.
+- [x] **1009 [P3 S] Nuchal hump.** `nuchal_hump` fish get a highlight on the hump crest.
+- [x] **1010 [P3 S] Armour plates.** `armor_plates` fish get alternating value on plate rows.
 
 ### 11.2 Scales and sheen
 

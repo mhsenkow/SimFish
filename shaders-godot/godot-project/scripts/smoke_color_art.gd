@@ -12,9 +12,11 @@ func _initialize() -> void:
 		t.check(lo.v <= color.v, "sculpted shadow remains below pigment")
 		t.in_range(hi.v, 0.0, 1.0, "highlight stays in gamut")
 		if color.s > 0.2:
-			t.approx(hi.h, color.h, "highlight preserves the animal's pigment hue", 0.001)
+			var hi_turn: float = absf(fposmod(hi.h - color.h + 0.5, 1.0) - 0.5)
+			var lo_turn: float = absf(fposmod(lo.h - color.h + 0.5, 1.0) - 0.5)
+			t.check(hi_turn <= 6.5 / 360.0, "highlight stays within 6 degrees of the pigment")
 			t.check(hi.s >= color.s * 0.8, "highlight retains pigment chroma")
-			t.approx(lo.h, color.h, "shadow preserves the animal's pigment hue", 0.001)
+			t.check(lo_turn <= 12.5 / 360.0, "shadow stays within 12 degrees of the pigment")
 	var hexes: Array = Art.PLANTED_PALETTE
 	t.equals(hexes.size(), 48, "planted palette retains all 48 slots")
 	var image: Image = Image.load_from_file("res://palettes/planted_48.png")
