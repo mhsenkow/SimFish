@@ -43,6 +43,7 @@ const DEFAULTS: Dictionary = {
 	"whorled_leaves": false,
 	"is_epiphyte": false,
 	"emergent_growth": true,
+	"surface_pooling": false,
 	"monocarpic": false,
 	"uses_flowering": true,
 	"latin_name": "",
@@ -159,6 +160,7 @@ static func from_plant(p: Plant) -> Dictionary:
 		"whorled_leaves": p.whorled_leaves,
 		"is_epiphyte": p.is_epiphyte,
 		"emergent_growth": p.emergent_growth,
+		"surface_pooling": p.surface_pooling,
 		"monocarpic": p.monocarpic,
 		"uses_flowering": p.uses_flowering,
 		"latin_name": p.latin_name,
@@ -229,6 +231,7 @@ static func apply_to_plant(p: Plant, g: Dictionary) -> void:
 	p.whorled_leaves = bool(e.whorled_leaves)
 	p.is_epiphyte = bool(e.is_epiphyte)
 	p.emergent_growth = bool(e.emergent_growth)
+	p.surface_pooling = bool(e.surface_pooling)
 	p.monocarpic = bool(e.monocarpic)
 	p.uses_flowering = bool(e.uses_flowering)
 	p.latin_name = String(e.latin_name)

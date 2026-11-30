@@ -47,23 +47,23 @@ Each species item: open the entry in `real_species_library.gd`, render it with t
 
 ### 15.5 Mosses
 
-- [ ] **1428 [P1 S] `java_moss`.** Irregular fine branching, mid-green, shaggy.
-- [ ] **1429 [P2 S] `christmas_moss`.** Layered triangular fronds like fir branches.
-- [ ] **1430 [P2 S] `weeping_moss`.** Fronds hanging downward in drapes.
+- [x] **1428 [P1 S] `java_moss`.** Irregular fine branching, mid-green, shaggy.
+- [x] **1429 [P2 S] `christmas_moss`.** Layered triangular fronds like fir branches.
+- [x] **1430 [P2 S] `weeping_moss`.** Fronds hanging downward in drapes.
 
 ### 15.6 Ferns
 
-- [ ] **1431 [P1 S] `java_fern`.** Long lance leaves with a dark midrib and brown spore dots underneath.
-- [ ] **1432 [P2 S] `java_fern_windelov`.** Leaf tips split into a lacy fringe.
-- [ ] **1433 [P2 S] `java_fern_trident`.** Narrow leaves forked into several fingers.
-- [ ] **1434 [P2 S] `bolbitis`.** Dark translucent green pinnate fronds with a wet sheen.
+- [x] **1431 [P1 S] `java_fern`.** Long lance leaves with a dark midrib and brown spore dots underneath.
+- [x] **1432 [P2 S] `java_fern_windelov`.** Leaf tips split into a lacy fringe.
+- [x] **1433 [P2 S] `java_fern_trident`.** Narrow leaves forked into several fingers.
+- [x] **1434 [P2 S] `bolbitis`.** Dark translucent green pinnate fronds with a wet sheen.
 
 ### 15.7 Rosettes and specials
 
-- [ ] **1435 [P1 S] `amazon_sword`.** Large bright green lance leaves radiating from a crown; the centrepiece plant.
-- [ ] **1436 [P2 S] `blyxa_japonica`.** Dense grassy tufts, green to golden-red at the tips.
-- [ ] **1437 [P2 S] `eriocaulon_vietnam`.** A perfect sphere of fine needle leaves, pale green.
-- [ ] **1438 [P1 S] `vallisneria_spiralis`.** Long ribbons that reach and trail along the surface with a twist.
+- [x] **1435 [P1 S] `amazon_sword`.** Large bright green lance leaves radiating from a crown; the centrepiece plant.
+- [x] **1436 [P2 S] `blyxa_japonica`.** Dense grassy tufts, green to golden-red at the tips.
+- [x] **1437 [P2 S] `eriocaulon_vietnam`.** A perfect sphere of fine needle leaves, pale green.
+- [x] **1438 [P1 S] `vallisneria_spiralis`.** Long ribbons that reach and trail along the surface with a twist.
 
 ### 15.8 Floaters (`floating_plant.gd` MORPHS)
 

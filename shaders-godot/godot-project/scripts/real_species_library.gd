@@ -620,9 +620,9 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Irregular tangled fronds. The easiest moss — clips to anything, grows in everything. Foundation moss for shrimp tanks.",
 			"genome": {
-				"leaf_form": "downy", "max_height": 3, "leaf_length": 2,
-				"leaf_size_mult": 0.7, "growth_rate": 0.10,
-				"is_epiphyte": true, "sway_amplitude": 0.16,
+				"leaf_form": "downy", "max_height": 4, "leaf_length": 2,
+				"leaf_size_mult": 0.42, "growth_rate": 0.12,
+				"is_epiphyte": true, "sway_amplitude": 0.28,
 				"ramp_override": [
 					_c(28, 56, 26), _c(46, 84, 42), _c(70, 116, 60),
 					_c(96, 144, 80), _c(126, 168, 104), _c(156, 192, 128),
@@ -639,8 +639,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Flat triangular branching pattern — actually resembles tiny pine boughs. The most visually distinct moss.",
 			"genome": {
-				"leaf_form": "fingered", "max_height": 4, "leaf_length": 3,
-				"leaf_size_mult": 0.6, "growth_rate": 0.09,
+				"leaf_form": "pinnate", "max_height": 4, "leaf_length": 5,
+				"leaf_size_mult": 0.7, "growth_rate": 0.09,
 				"is_epiphyte": true, "sway_amplitude": 0.18,
 				"ramp_override": [
 					_c(30, 60, 30), _c(50, 88, 46), _c(74, 120, 66),
@@ -658,9 +658,9 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Drooping downward strands like a tiny willow. Best on driftwood tops where it can cascade. Slow-growing, dramatic silhouette.",
 			"genome": {
-				"leaf_form": "downy", "max_height": 5, "leaf_length": 2,
-				"leaf_size_mult": 0.65, "growth_rate": 0.08,
-				"is_epiphyte": true, "sway_amplitude": 0.32,
+				"leaf_form": "ribbon", "max_height": 6, "leaf_length": 4,
+				"leaf_size_mult": 0.5, "growth_rate": 0.08,
+				"is_epiphyte": true, "sway_amplitude": 0.7,
 				"ramp_override": [
 					_c(28, 58, 28), _c(46, 84, 44), _c(68, 114, 62),
 					_c(92, 142, 82), _c(120, 168, 106), _c(150, 192, 130),
@@ -679,8 +679,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Broad lance fronds on a horizontal rhizome attached to wood. Slow, indestructible. Produces baby plantlets on leaf tips.",
 			"genome": {
-				"leaf_form": "lobed", "max_height": 12, "leaf_length": 8,
-				"leaf_size_mult": 1.15, "growth_rate": 0.07,
+				"leaf_form": "lance", "max_height": 14, "leaf_length": 9,
+				"leaf_size_mult": 1.2, "leaf_thickness": 0.8, "growth_rate": 0.07,
 				"is_epiphyte": true, "has_plantlets": true,
 				"sway_amplitude": 0.22,
 				"ramp_override": [
@@ -699,8 +699,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Lacy fingered tips — each frond splays at the top like coral fingers. Slower than standard java fern but visually striking.",
 			"genome": {
-				"leaf_form": "fingered", "max_height": 10, "leaf_length": 7,
-				"leaf_size_mult": 1.0, "growth_rate": 0.06,
+				"leaf_form": "fingered", "max_height": 10, "leaf_length": 8,
+				"leaf_size_mult": 1.05, "growth_rate": 0.06,
 				"is_epiphyte": true, "has_plantlets": true,
 				"sway_amplitude": 0.20,
 				"ramp_override": [
@@ -719,8 +719,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Deeply lobed/serrated narrow fronds. The most interesting java fern silhouette — reads as 3-pronged from a distance.",
 			"genome": {
-				"leaf_form": "pinnate", "max_height": 12, "leaf_length": 7,
-				"leaf_size_mult": 0.95, "growth_rate": 0.07,
+				"leaf_form": "fingered", "max_height": 12, "leaf_length": 6,
+				"leaf_size_mult": 0.85, "growth_rate": 0.07,
 				"is_epiphyte": true, "has_plantlets": true,
 				"sway_amplitude": 0.22,
 				"ramp_override": [
@@ -739,12 +739,12 @@ static func entries() -> Array:
 			"light": "low", "co2": "opt", "substrate": "epi", "difficulty": "med",
 			"description": "Finely divided dark-green fronds — looks like an underwater fern out of a primordial swamp. Slow grower, premium look.",
 			"genome": {
-				"leaf_form": "pinnate", "max_height": 10, "leaf_length": 6,
-				"leaf_size_mult": 1.0, "growth_rate": 0.06,
+				"leaf_form": "pinnate", "max_height": 10, "leaf_length": 7,
+				"leaf_size_mult": 1.05, "leaf_thickness": 0.18, "growth_rate": 0.06,
 				"is_epiphyte": true, "sway_amplitude": 0.24,
 				"ramp_override": [
-					_c(20, 44, 22), _c(36, 72, 36), _c(56, 102, 54),
-					_c(80, 132, 74), _c(106, 156, 96), _c(134, 178, 118),
+					_c(10, 28, 16), _c(14, 40, 22), _c(18, 52, 28),
+					_c(22, 64, 34), _c(28, 76, 40), _c(34, 88, 46),
 				],
 			},
 		},
@@ -760,10 +760,9 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "easy",
 			"description": "Broad lance leaves from a central crown — the classic 'centerpiece plant' for large tanks. Heavy root feeder; needs deep substrate.",
 			"genome": {
-				"leaf_form": "paddle", "max_height": 22, "leaf_length": 8,
-				"leaf_size_mult": 1.4, "growth_rate": 0.13,
+				"leaf_form": "lance", "max_height": 22, "leaf_length": 8,
+				"leaf_size_mult": 1.7, "growth_rate": 0.13,
 				"has_plantlets": true, "sway_amplitude": 0.28,
-				"variegation": 0.10,
 				"ramp_override": [
 					_c(28, 58, 28), _c(46, 92, 44), _c(70, 124, 62),
 					_c(96, 154, 82), _c(124, 178, 104), _c(154, 200, 128),
@@ -784,11 +783,11 @@ static func entries() -> Array:
 			"genome": {
 				"leaf_form": "starburst", "max_height": 5, "leaf_length": 5,
 				"leaf_size_mult": 1.0, "growth_rate": 0.13,
-				"red_potential": 0.5, "co2_demand": 0.55,
+				"red_potential": 0.75, "co2_demand": 0.55,
 				"sway_amplitude": 0.20,
 				"ramp_override": [
-					_c(40, 70, 30), _c(64, 102, 46), _c(92, 132, 68),
-					_c(128, 152, 88), _c(170, 156, 100), _c(204, 158, 116),
+					_c(36, 78, 28), _c(52, 96, 36), _c(80, 110, 40),
+					_c(140, 120, 48), _c(190, 110, 42), _c(210, 84, 36),
 				],
 			},
 		},
@@ -802,8 +801,8 @@ static func entries() -> Array:
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "hard",
 			"description": "Radial starburst rosette of fine grass leaves. One of the most visually distinct planted-tank plants — looks like a green sea urchin. Demanding.",
 			"genome": {
-				"leaf_form": "starburst", "max_height": 4, "leaf_length": 5,
-				"leaf_size_mult": 1.05, "growth_rate": 0.08,
+				"leaf_form": "needle", "max_height": 4, "leaf_length": 6,
+				"leaf_size_mult": 0.7, "growth_rate": 0.08,
 				"co2_demand": 0.85, "sway_amplitude": 0.16,
 				"ramp_override": [
 					_c(48, 92, 38), _c(70, 122, 56), _c(94, 150, 76),
@@ -821,9 +820,9 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "easy",
 			"description": "Long ribbon 'tape grass' background. Spreads aggressively via runners — creates a curtain effect at the back wall in weeks.",
 			"genome": {
-				"leaf_form": "ribbon", "max_height": 22, "leaf_length": 18,
-				"leaf_size_mult": 1.2, "growth_rate": 0.20,
-				"is_carpet": false, "sway_amplitude": 0.42,
+				"leaf_form": "ribbon", "max_height": 26, "leaf_length": 20,
+				"leaf_size_mult": 1.15, "growth_rate": 0.20,
+				"is_carpet": false, "surface_pooling": true, "sway_amplitude": 0.48,
 				"wavy_edges": true,
 				"ramp_override": [
 					_c(30, 60, 26), _c(48, 90, 42), _c(72, 122, 64),
