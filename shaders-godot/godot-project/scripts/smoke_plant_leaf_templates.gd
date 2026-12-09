@@ -24,7 +24,7 @@ const RAMP: Array = [
 # Voxel count each form yields at the parameters in _params_for(), measured
 # against the pre-template node builders.
 const EXPECTED_VOXELS := {
-	"paddle": 9, "ribbon": 9, "lance": 6, "needle": 5, "oval": 8,
+	"paddle": 9, "ribbon": 9, "lance": 8, "needle": 5, "oval": 8,
 	"lobed": 14, "spade": 14, "cordate": 22, "pinnate": 27,
 	"fingered": 13, "four_leaf": 5,
 }

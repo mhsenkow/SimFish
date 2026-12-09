@@ -6,7 +6,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 55 / 500 (§01 20/20 + 35 visual/form/light/vessel/camera/UI items)
+- **Completed:** 70 / 500 (§01 20/20 + 50 visual/form/light/vessel/plant/invert/debris/camera/UI items)
 
 ## Entries
 
@@ -41,7 +41,11 @@ records its capture or smoke verification path and a one-line verdict.
 | 101, 110, 112 | Wet silicone, green glass edge, smooth bowls | `8abc78e` | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | `silicone.gdshader`, float-glass edge tint, 2× bowl segments w/ smooth normals |
 | 211, 219, 236 | Rounded eyes, gill slit, juvenile proportions | `8abc78e` | `smoke_species_identity` + `smoke_fish_growth` (PASS) | Octahedral eye cluster, gill crescent, `FishGrowth.stage_proportions()` |
 | 417, 434 | Tank menu tokens + Colorblind in Accessibility | `8abc78e` | `smoke_ui_theme_tokens` (PASS), `check_warnings.sh` (0 warnings) | `tank_menu.gd` cleared; colorblind synced in Accessibility + Render |
-| 023, 024, 037, 090, 226 | Snell's window, waterline shear, lens bubbles, ventral lift, fin rays | pending | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | Analytic Snell cone, bubble lens, fauna shear/counter-shade/rays |
-| 072, 077, 168 | Beam-driven night wash, corner AO, substrate beam response | pending | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | `voxel.gdshader` uses `iaq_beam_at`, `substrate_opaque` corner AO + albedo curve |
-| 176, 186, 210 | Composite stones, base burial, stone smoke | pending | `smoke_stone_forms.gd` (920/920), `check_warnings.sh` (0 warnings) | `StoneForm` wired into `world.gd` with `-0.12*size.y` burial |
-| 384, 385, 387, 392 | Macro preset, ortho elevation, steady macro, per-look filter | pending | `smoke_camera_views` + `smoke_camera_controller` (PASS) | 30° macro, front ortho toggle, zoom-scaled drift, linear painterly upscale |
+| 023, 024, 037, 090, 226 | Snell's window, waterline shear, lens bubbles, ventral lift, fin rays | `035b35d` | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | Analytic Snell cone, bubble lens, fauna shear/counter-shade/rays |
+| 072, 077, 168 | Beam-driven night wash, corner AO, substrate beam response | `035b35d` | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | `voxel.gdshader` uses `iaq_beam_at`, `substrate_opaque` corner AO + albedo curve |
+| 176, 186, 210 | Composite stones, base burial, stone smoke | `035b35d` | `smoke_stone_forms.gd` (920/920), `check_warnings.sh` (0 warnings) | `StoneForm` wired into `world.gd` with `-0.12*size.y` burial |
+| 384, 385, 387, 392 | Macro preset, ortho elevation, steady macro, per-look filter | `035b35d` | `smoke_camera_views` + `smoke_camera_controller` (PASS) | 30° macro, front ortho toggle, zoom-scaled drift, linear painterly upscale |
+| 261–263, 279, 293 | Sword blades, crypt ruffles, val twists, golden-angle crowns, veins | pending | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | Leaf architecture + golden-angle rosette + UV midrib/chevron veins |
+| 301, 307, 314, 317 | Shrimp carapace, 2× snail whorls, clam gape/rings, 6 microfauna | pending | `check_warnings.sh` (0 warnings) | Translucent carapace, smooth spirals, hinged clam, 6 microfauna morphs |
+| 326–327, 334, 341 | Flat flutter flakes, bouncing pellets, wobbling bubbles, near motes | pending | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | Reduced-motion-safe flake/pellet physics + radius bubble wobble + mote parallax |
+| 432, 457 | Achievements panel + z-index law | pending | `check_warnings.sh` (0 warnings) | `MilestonesPanel` (`PanelTheme.panel_card`) + `UiLayers` (0–500 bands) |

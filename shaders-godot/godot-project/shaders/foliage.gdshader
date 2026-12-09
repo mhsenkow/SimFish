@@ -58,6 +58,7 @@ uniform float palette_warmth : hint_range(-1.0, 1.0) = 0.0;
 uniform float palette_value : hint_range(0.7, 1.3) = 1.0;
 // 1 = skip vertex displacement. Tip blooms must stay locked to the stem.
 uniform float motion_lock : hint_range(0.0, 1.0) = 0.0;
+uniform float leaf_axis_veins : hint_range(0.0, 1.0) = 0.0;
 
 #include "res://shaders/palette_tint.gdshaderinc"
 #include "res://shaders/beam_cone.gdshaderinc"
@@ -66,8 +67,10 @@ uniform float motion_lock : hint_range(0.0, 1.0) = 0.0;
 #include "res://shaders/foliage_overhead_shadow.gdshaderinc"
 
 varying vec3 v_world_pos;
+varying vec3 v_local;
 
 void vertex() {
+    v_local = VERTEX;
     // 1. Get world space position for spatial variance
     vec3 world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
     v_world_pos = world_pos;
@@ -127,6 +130,7 @@ void fragment() {
     vec3 n_ws = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
     float f = iaq_leaf_face_value(n_ws);
     vec3 col = apply_vibrancy(albedo.rgb * f, color_vibrancy);
+    col *= iaq_leaf_axis_veins(v_local, leaf_axis_veins);
     float shadow_k = clamp(1.0 - f, 0.0, 1.0);
     if (dot(iaq_water_body.rgb, vec3(1.0)) > 0.04) {
         col = mix(col, iaq_water_body.rgb * albedo.rgb, shadow_k * 0.4);

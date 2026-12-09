@@ -86,11 +86,19 @@ static func _quilt_offset(quilted: bool, idx: int) -> float:
 	return sin(phase) * VOXEL_SIZE * 0.16
 
 
+# VISUAL_TRUTH #262 — alternating half-voxel bites along ruffled margins.
+static func _ruffle_margin_offset(dx: int, row: int) -> float:
+	if dx == 0:
+		return 0.0
+	var alt: float = 1.0 if (row + absi(dx)) % 2 == 0 else -1.0
+	return alt * VOXEL_SIZE * 0.5
+
+
 # Apply wavy edge: lateral offset on a leaf's edge voxel only.
 static func _wave_x_offset(wavy: bool, dx: int, row: int) -> float:
-	if not wavy or dx == 0:
+	if not wavy:
 		return 0.0
-	return sin(float(row) * 0.6 + float(dx) * 0.5) * VOXEL_SIZE * 0.18
+	return _ruffle_margin_offset(dx, row)
 
 
 # ---- Data-only leaf templates ----
@@ -361,23 +369,31 @@ static func _template_paddle(length: int, width: int, flatten: float,
 		profile = clampf(profile, 0.2, 1.0)
 		var row_width: int = maxi(1, int(float(width) * profile))
 		var row_half: int = int(row_width / 2.0)
+		# VISUAL_TRUTH #261 — arched droop: midrib row peaks, tips hang.
+		var arch_y: float = sin(t * PI) * VOXEL_SIZE * 0.2
 		for dx in range(-row_half, row_half + 1):
 			var sx: float = VOXEL_SIZE * 0.9
 			var sy: float = VOXEL_SIZE * 0.9
 			var sz: float = VOXEL_SIZE * flatten
+			var is_midrib: bool = dx == 0
 			# Tip voxels are smaller.
 			if i == length - 1:
 				sx *= 0.6
 				sz *= 0.6
+			# Raised midrib ridge along the center column.
+			var ridge_z: float = 0.0
+			if is_midrib and t > 0.1 and t < 0.92:
+				ridge_z = VOXEL_SIZE * 0.26
+				sz *= 1.12
 			out.append(LeafVoxel.new(
 				Vector3(
 					float(dx) * VOXEL_SIZE * 0.75 + _wave_x_offset(wavy, dx, i),
-					float(i) * VOXEL_SIZE * 0.85 + _quilt_offset(quilted, i * 3 + dx),
+					float(i) * VOXEL_SIZE * 0.85 + arch_y + _quilt_offset(quilted, i * 3 + dx),
 					# A cupped blade: raised margins and a gently returning tip.
 					# Keep adjacent boxes overlapping so the voxel silhouette is solid.
-					VOXEL_SIZE * (0.16 * absf(float(dx)) - 0.32 * sin(t * PI)),
+					VOXEL_SIZE * (0.16 * absf(float(dx)) - 0.32 * sin(t * PI)) + ridge_z,
 				),
-				Vector3(sx, sy, sz), t, dx == 0))
+				Vector3(sx, sy, sz), t, is_midrib))
 	return out
 
 
@@ -395,23 +411,31 @@ static func _template_ribbon(length: int, sway_seed: float, wavy: bool) -> Array
 	var out: Array = []
 	for i in length:
 		var t: float = float(i) / float(maxi(1, length - 1))
-		# Slight width taper: base is 1.0, tip is 0.5.
-		var width_factor: float = 1.0 - t * 0.5
+		# Slight width taper: base is 1.0, tip is 0.35.
+		var width_factor: float = 1.0 - t * 0.65
 		# Very tip is thin.
 		if i >= length - 2:
-			width_factor *= 0.6
+			width_factor *= 0.55
+		if i == length - 1:
+			width_factor *= 0.7
 		# Gentle S-curve along the blade.
 		var curve_x: float = sin(t * PI + sway_seed) * VOXEL_SIZE * 0.4
 		if wavy:
 			curve_x += sin(float(i) * 0.55) * VOXEL_SIZE * 0.12
-		out.append(LeafVoxel.new(
-			Vector3(curve_x, float(i) * VOXEL_SIZE * 0.9, 0.0),
+		# VISUAL_TRUTH #263 — quarter-twist down the strap + tip taper.
+		var twist: float = t * TAU * 0.25
+		var curve_z: float = sin(t * PI + sway_seed) * VOXEL_SIZE * 0.15
+		var pos := Vector3(curve_x, float(i) * VOXEL_SIZE * 0.9, curve_z)
+		var lv := LeafVoxel.new(
+			pos,
 			Vector3(
 				VOXEL_SIZE * width_factor,
 				VOXEL_SIZE * 1.0,
-				VOXEL_SIZE * 0.4,
+				VOXEL_SIZE * 0.4 * width_factor,
 			),
-			t, i < 2))
+			t, i < 2)
+		lv.xform.basis = Basis(Vector3.UP, twist)
+		out.append(lv)
 	return out
 
 
@@ -446,12 +470,15 @@ static func _template_lance_pair(pair_index: int, rise: int = 0) -> Array:
 		for i in leaf_len:
 			var t: float = float(i) / float(leaf_len - 1)
 			var dist: float = (0.34 + float(i) * 0.52) * VOXEL_SIZE
-			var seg_up: float = up * (1.0 - 0.35 * t)
+			# VISUAL_TRUTH #261 — arch droop: climb at the base, sag toward the tip.
+			var bow: float = sin(t * PI) * 0.18
+			var seg_up: float = up * (1.0 - 0.35 * t) - t * 0.28 + bow
 			var tip: bool = i == leaf_len - 1
 			var width: float = 0.22 if tip else (0.70 if i == 1 else 0.42)
+			var base_pos: Vector3 = outward * (dist * cos(seg_up)) \
+				+ Vector3.UP * (VOXEL_SIZE * 0.08 + dist * sin(seg_up))
 			var lv := LeafVoxel.new(
-				outward * (dist * cos(seg_up))
-					+ Vector3.UP * (VOXEL_SIZE * 0.08 + dist * sin(seg_up)),
+				base_pos,
 				Vector3(VOXEL_SIZE * (0.2 if tip else 0.66),
 					VOXEL_SIZE * (0.2 if tip else 0.24),
 					VOXEL_SIZE * width),
@@ -459,6 +486,14 @@ static func _template_lance_pair(pair_index: int, rise: int = 0) -> Array:
 			# Long axis (local X) along the blade: pitch it up, then yaw it out.
 			lv.xform.basis = Basis(Vector3.UP, -angle) * Basis(Vector3.BACK, seg_up)
 			out.append(lv)
+			# Raised midrib ridge row on the widest middle voxel.
+			if i == 1:
+				var ridge := LeafVoxel.new(
+					base_pos + Vector3.UP * VOXEL_SIZE * 0.07,
+					Vector3(VOXEL_SIZE * 0.2, VOXEL_SIZE * 0.18, VOXEL_SIZE * 0.52),
+					t, true)
+				ridge.xform.basis = lv.xform.basis
+				out.append(ridge)
 	return out
 
 
@@ -504,9 +539,11 @@ static func _template_oval() -> Array:
 			if pattern[row][col] == 0:
 				continue
 			var t: float = float(row) / float(pattern.size() - 1)
+			var col_centered: int = col - 1
 			out.append(LeafVoxel.new(
 				Vector3(
-					(float(col) - 1.0) * VOXEL_SIZE * 0.7,
+					(float(col) - 1.0) * VOXEL_SIZE * 0.7
+						+ _ruffle_margin_offset(col_centered, row),
 					float(row) * VOXEL_SIZE * 0.65,
 					VOXEL_SIZE * (0.12 * absf(float(col) - 1.0) - 0.25 * sin(t * PI)),
 				),

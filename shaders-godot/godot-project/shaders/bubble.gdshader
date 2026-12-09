@@ -16,7 +16,18 @@ uniform float bubble_radius = 0.02;
 varying vec3 bubble_world;
 
 void vertex() {
-	bubble_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 p = VERTEX;
+	vec3 n = normalize(p);
+	// VISUAL_TRUTH #334 — jelly wobble scales with radius; pinhead bubbles stay round.
+	float wobble_amp = smoothstep(0.01, 0.045, bubble_radius) * bubble_radius * 2.8;
+	float ph = TIME * 2.35 + dot(MODEL_MATRIX[3].xyz, vec3(1.9, 2.7, 1.1));
+	vec3 tang = normalize(cross(n, vec3(0.0, 1.0, 0.12)));
+	vec3 bitan = cross(n, tang);
+	p += tang * sin(ph * 1.17 + dot(p, vec3(9.0, 7.0, 11.0))) * wobble_amp;
+	p += bitan * cos(ph * 0.93 + dot(p, vec3(8.0, 10.0, 6.0))) * wobble_amp * 0.82;
+	p += n * sin(ph * 0.71) * wobble_amp * 0.35;
+	VERTEX = p;
+	bubble_world = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
 }
 
 void fragment() {

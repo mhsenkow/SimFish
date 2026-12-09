@@ -49,6 +49,9 @@ var _interp_to: Vector3 = Vector3.ZERO
 var _was_camera_visible: bool = true
 var _food_fade: float = 0.0
 var _pellet_trailed: bool = false
+var _pellet_bouncing: bool = false
+var _pellet_bounce_spent: bool = false
+var _pellet_bounce_vy: float = 0.0
 var _fallback_mesh: MeshInstance3D = null
 
 
@@ -59,6 +62,10 @@ func prepare_for_pool() -> void:
 	batch_landed = false
 	last_deposit_amount = 0.0
 	meal_chain_id = -1
+	_pellet_bouncing = false
+	_pellet_bounce_spent = false
+	_pellet_bounce_vy = 0.0
+	_pellet_trailed = false
 	_release_batch_slot()
 	_hide_fallback_mesh()
 	visible = false
@@ -166,26 +173,44 @@ func tick(dt: float, substrate: SubstrateGrid) -> bool:
 		if not skip_batch_physics:
 			var can_fall: bool = true
 			var fall_rate: float = FALL_SPEED
+			if _pellet_bouncing:
+				_pellet_bounce_vy -= 5.5 * dt
+				position.y += _pellet_bounce_vy * dt
+				if position.y <= floor_y + voxel_size * 0.5:
+					position.y = floor_y + voxel_size * 0.5
+					_pellet_bouncing = false
+					_pellet_bounce_vy = 0.0
+				else:
+					_interp_to = position
+					_push_visual()
+					if w != null and w.has_method("clamp_xyz_in_tank"):
+						global_position = w.clamp_xyz_in_tank(global_position, 0.18, voxel_size * 0.5)
+					return false
 			if kind == KIND_FOOD:
 				var surf_y: float = _food_surface_y(w)
 				var feeder_pull: float = 0.0
 				if sim_n != null and sim_n.has_method("feeders_near"):
 					feeder_pull = float(sim_n.feeders_near(global_position, 1.8))
 				var float_bonus: float = feeder_pull * 10.0
+				var motion_k: float = 0.0 if AccessibilityRuntime.reduced_motion_enabled() else 1.0
 				match food_subtype:
 					FOOD_SUB_FLAKE:
+						var soaked: float = clampf(_life / 8.0, 0.0, 1.0)
 						if _life < 8.0 + float_bonus:
 							can_fall = false
 							position.y = maxf(position.y, surf_y + 0.04)
-							position.y += sin(_life * 4.2) * 0.02 * dt
-							position.x += sin(_life * 1.6 + position.z) * 0.06 * dt
-							position.z += cos(_life * 1.3 + position.x) * 0.06 * dt
-						var rock: float = sin(_life * 3.4)
+							position.y += sin(_life * 4.2) * 0.02 * dt * motion_k
+							position.x += sin(_life * 1.6 + position.z) * 0.06 * dt * motion_k
+							position.z += cos(_life * 1.3 + position.x) * 0.06 * dt * motion_k
+						elif motion_k > 0.0:
+							position.x += sin(_life * 2.6 + position.z * 2.1) * 0.085 * dt
+							position.z += cos(_life * 2.1 + position.x * 1.7) * 0.085 * dt
+							fall_rate = FALL_SPEED * lerpf(0.5, 1.4, clampf((_life - 8.0) / 5.0, 0.0, 1.0))
+						var rock: float = sin(_life * 3.4) * motion_k
 						if _fallback_mesh != null:
 							_fallback_mesh.rotation.x = rock * 1.15
 							var face: Color = Color8(255, 235, 120)
 							var edge: Color = Color8(196, 150, 62)
-							var soaked: float = clampf(_life / 8.0, 0.0, 1.0)
 							_vis_color = face.lerp(edge, absf(rock)).lerp(Color(0.45, 0.38, 0.22), soaked * 0.45)
 					FOOD_SUB_WORM:
 						if _life < 12.0:
@@ -223,6 +248,17 @@ func tick(dt: float, substrate: SubstrateGrid) -> bool:
 				position += (water_v + Vector3(wander.x, -fall_rate, wander.y)) * dt
 
 		if batch_landed or position.y <= floor_y + voxel_size * 0.5:
+			if kind == KIND_FOOD and food_subtype == FOOD_SUB_PELLET and not _pellet_bouncing \
+					and not _pellet_bounce_spent and not AccessibilityRuntime.reduced_motion_enabled():
+				_pellet_bounce_spent = true
+				position.y = floor_y + voxel_size * 0.5 + 0.01
+				_pellet_bouncing = true
+				_pellet_bounce_vy = 0.28
+				_interp_to = position
+				_push_visual()
+				if w != null and w.has_method("clamp_xyz_in_tank"):
+					global_position = w.clamp_xyz_in_tank(global_position, 0.18, voxel_size * 0.5)
+				return false
 			position.y = floor_y + voxel_size * 0.5
 			settled = true
 			batch_landed = false
@@ -385,7 +421,12 @@ func _sync_fallback_mesh() -> void:
 	if kind == KIND_FOOD:
 		match food_subtype:
 			FOOD_SUB_FLAKE:
-				shape = Vector3(s * 1.8, s * 0.22, s * 1.4)
+				shape = Vector3(s * 1.85, s * 0.18, s * 1.35)
+				var flake_yaw: float = fmod(position.x * 17.3 + position.z * 11.9 + 0.37, TAU)
+				_fallback_mesh.rotation = Vector3(
+					sin(_life * 3.4) * 1.1 if not AccessibilityRuntime.reduced_motion_enabled() else 0.0,
+					flake_yaw,
+					sin(_life * 2.7 + flake_yaw) * 0.22 if not AccessibilityRuntime.reduced_motion_enabled() else 0.0)
 			FOOD_SUB_WORM:
 				shape = Vector3(s * 0.35, s * 0.35, s * 1.8)
 			FOOD_SUB_WAFER:

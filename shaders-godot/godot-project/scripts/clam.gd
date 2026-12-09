@@ -75,6 +75,7 @@ const ENERGY_DECAY_PER_S: float = 0.004
 # ---- Visual parts ----
 var _shell_upper: MeshInstance3D = null
 var _shell_lower: MeshInstance3D = null
+var _upper_hinge: Node3D = null
 var _foot: MeshInstance3D = null
 var _siphon: MeshInstance3D = null
 var _siphon_base_y: float = 0.0
@@ -139,20 +140,22 @@ func _build_body() -> void:
 	_shell_lower.material_override = VoxelMat.make_fauna(shell_color.darkened(0.18))
 	_shell_lower.position = Vector3(0.0, lower_size.y * 0.5, 0.0)
 	add_child(_shell_lower)
+	_add_shell_growth_rings(_shell_lower, lower_size, shell_color.darkened(0.22), 5)
 	# Upper shell — slightly narrower, hinges open from the back edge.
 	# Implement the hinge by parenting a Node3D pivot at the back and
 	# offsetting the visible mesh forward. That way rotation.x opens the
 	# shell like a real hinge instead of pivoting around the shell middle.
-	var upper_pivot := Node3D.new()
-	upper_pivot.position = Vector3(0.0, lower_size.y * 1.05, -lower_size.z * 0.45)
-	add_child(upper_pivot)
+	_upper_hinge = Node3D.new()
+	_upper_hinge.position = Vector3(0.0, lower_size.y * 1.05, -lower_size.z * 0.45)
+	add_child(_upper_hinge)
 	var upper_size := Vector3(VOX * 0.80 * shell_size,
 		VOX * 0.24 * shell_size, VOX * 0.58 * shell_size)
 	_shell_upper = MeshInstance3D.new()
 	_shell_upper.mesh = VoxelMat.get_box(upper_size)
 	_shell_upper.material_override = VoxelMat.make_fauna(shell_color)
 	_shell_upper.position = Vector3(0.0, upper_size.y * 0.5, upper_size.z * 0.45)
-	upper_pivot.add_child(_shell_upper)
+	_upper_hinge.add_child(_shell_upper)
+	_add_shell_growth_rings(_shell_upper, upper_size, shell_color.darkened(0.30), 5)
 	# Foot / mantle — soft body visible between the shells when open.
 	_foot = MeshInstance3D.new()
 	_foot.mesh = VoxelMat.get_box(Vector3(
@@ -172,12 +175,6 @@ func _build_body() -> void:
 		dot.material_override = VoxelMat.make_fauna(body_color.darkened(0.35))
 		dot.position = Vector3((float(spot) - 1.5) * 0.04 * shell_size, 0.02, 0.0)
 		_foot.add_child(dot)
-	for ridge in 3:
-		var line := MeshInstance3D.new()
-		line.mesh = VoxelMat.get_box(Vector3(upper_size.x * 0.9, 0.008 * shell_size, 0.012 * shell_size))
-		line.material_override = VoxelMat.make_fauna(shell_color.darkened(0.28))
-		line.position = Vector3(0.0, upper_size.y * 0.35, (float(ridge) - 1.0) * 0.06 * shell_size)
-		_shell_upper.add_child(line)
 	# Siphon — small tube that extends upward when feeding. Its base
 	# position is fixed; we drive its Y in _process based on _open_amount.
 	_siphon = MeshInstance3D.new()
@@ -190,6 +187,22 @@ func _build_body() -> void:
 	add_child(_siphon)
 	# Babies start visibly smaller.
 	scale = Vector3.ONE * (0.55 if maturity == MATURITY_BABY else 1.0)
+
+
+func _add_shell_growth_rings(shell: MeshInstance3D, shell_size_v: Vector3, ridge_col: Color,
+		count: int) -> void:
+	if shell == null:
+		return
+	var mat := VoxelMat.make_fauna(ridge_col)
+	for ri in count:
+		var t: float = float(ri + 1) / float(count + 1)
+		var ring := MeshInstance3D.new()
+		ring.mesh = VoxelMat.get_box(Vector3(
+			shell_size_v.x * (0.82 - t * 0.08), 0.007 * shell_size,
+			shell_size_v.z * (0.78 - t * 0.06)))
+		ring.material_override = mat
+		ring.position = Vector3(0.0, shell_size_v.y * (0.22 + t * 0.52), shell_size_v.z * (t - 0.5) * 0.55)
+		shell.add_child(ring)
 
 
 # Per-tick simulation step. Called by sim_driver every sim tick (~10 Hz).
@@ -259,11 +272,20 @@ func _process(dt: float) -> void:
 		lit = clampf(float(sim.daylight()), 0.0, 1.0)
 	var goal: float = _open_target * lerpf(0.18, 1.0, lit)
 	_open_amount = lerpf(_open_amount, goal, 1.0 - exp(-dt * 4.0))
-	if _shell_upper != null and is_instance_valid(_shell_upper):
-		var pivot: Node3D = _shell_upper.get_parent() as Node3D
-		if pivot != null:
-			# Opens to ~32° at full feeding.
-			pivot.rotation.x = -_open_amount * 0.56
+	if _upper_hinge != null and is_instance_valid(_upper_hinge):
+		var filtering: bool = current_mode == Mode.FEEDING \
+			or (current_mode == Mode.OPENING and _open_amount > 0.35)
+		var snapped_shut: bool = current_mode == Mode.REST and _open_amount < 0.06
+		var hinge_x: float
+		if snapped_shut:
+			# valves pressed together (#314 snapped-shut).
+			hinge_x = -0.028
+		elif filtering:
+			# Wider filtering gape while pumping.
+			hinge_x = -_open_amount * 0.64
+		else:
+			hinge_x = -_open_amount * 0.50
+		_upper_hinge.rotation.x = hinge_x
 	if _siphon != null and is_instance_valid(_siphon):
 		_siphon.visible = _open_amount > 0.25
 		# Siphon extends a quarter-voxel above shell rim during feeding.

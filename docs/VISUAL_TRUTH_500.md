@@ -442,9 +442,9 @@ empty. These items are **static form constructors** in `plant.gd` /
 *logic*, deficiency colour — all PLANT_NATURALISM / HOLISTIC §8. If an item
 needs a lifecycle hook, consume the existing one; never add one.
 
-- [ ] **261 [P1 M] Sword blades.** Lance leaves for swords get a midrib ridge row + arched droop profile (bend the stamp, not the sim) — the Amazon sword silhouette.
-- [ ] **262 [P2 S] Crypt ruffles.** Alternating half-voxel edge offsets along crypt leaf margins — the wavy edge that says Cryptocoryne.
-- [ ] **263 [P2 S] Vallisneria twists.** Ribbon template gets a gentle quarter-twist down its length + tip taper.
+- [x] **261 [P1 M] Sword blades.** Lance leaves for swords get a midrib ridge row + arched droop profile (bend the stamp, not the sim) — the Amazon sword silhouette.
+- [x] **262 [P2 S] Crypt ruffles.** Alternating half-voxel edge offsets along crypt leaf margins — the wavy edge that says Cryptocoryne.
+- [x] **263 [P2 S] Vallisneria twists.** Ribbon template gets a gentle quarter-twist down its length + tip taper.
 - [ ] **264 [P2 M] Java fern truthfully.** Bifurcated leaf tips, black rhizome body cells, and plantlets budding on old leaves (static buds; the shed is lifecycle's job).
 - [ ] **265 [P2 M] Anubias truthfully.** Thick petiole cells, visible creeping rhizome, refined heart-leaf stamp — the hardiest plant in the hobby deserves its own build.
 - [ ] **266 [P3 S] Bucephalandra.** Compact wavy small-leaf template + white fleck cells.
@@ -460,7 +460,7 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [ ] **276 [P3 S] Sag fans.** Dwarf sagittaria: recurved blade fans + runner spacing.
 - [ ] **277 [P3 S] Crinum.** Tall spiral-ribbon template (the twist is the species).
 - [ ] **278 [P2 S] Petioles taper.** Leaf stalks thinner than blade attachments everywhere (half-voxel stalk cells) — crowns currently meet leaves at equal thickness.
-- [ ] **279 [P2 M] Golden-angle crowns.** Rosette constructors place leaves at the golden angle (137.5°) by age order — fixes the fan-clumping at high leaf counts on crypts/swords.
+- [x] **279 [P2 M] Golden-angle crowns.** Rosette constructors place leaves at the golden angle (137.5°) by age order — fixes the fan-clumping at high leaf counts on crypts/swords.
 - [ ] **280 [P2 M] Fill the juvenile forms.** The species with empty juvenile/heterophylly fields in `real_species_library.gd` get real juvenile templates (at minimum: hygro, sword, crypt, val).
 - [ ] **281 [P2 M] Emersed tips.** Stems crossing the waterline switch to an emersed leaf form above it (smaller, waxier tint) — pairs with 162/195's wet-dry language.
 - [ ] **282 [P2 M] Lily pads.** Round pad with the radial notch, surface-snapped flat pose, red underside — floats *on* the surface field (001), tilting with it.
@@ -474,7 +474,7 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [ ] **290 [P3 S] Holes before the fall.** Senescent leaves get hole cells before shedding (`foliage_senescent_mm.gdshader` already fades; geometry should decay too).
 - [ ] **291 [P2 M] Melt is visible.** Crypt-melt leaves collapse visibly (droop pose + translucency ramp) before removal — consume the existing melt state, add the form.
 - [ ] **292 [P3 S] Cut planes.** A trimmed stem shows a flat cut top cell (brighter interior) — the regrowth is lifecycle's; the cut is ours.
-- [ ] **293 [P2 M] Veins.** Midrib + primary vein darkening along the template axis in `foliage.gdshader`/`foliage_mm.gdshader` (UV-space, per-template axis uniform).
+- [x] **293 [P2 M] Veins.** Midrib + primary vein darkening along the template axis in `foliage.gdshader`/`foliage_mm.gdshader` (UV-space, per-template axis uniform).
 - [ ] **294 [P3 S] Underside ribs.** Single-voxel midrib ridge on the underside of large leaves (visible when flow flips a leaf).
 - [ ] **295 [P3 S] Bolbitis.** Dark craggy pinnate template distinct from java fern.
 - [ ] **296 [P2 M] True pinnate.** Pinnate constructor with real leaflet pairs along a rachis (watersprite, bolbitis share it).
@@ -489,23 +489,23 @@ Shrimp are opaque box chains, snail whorls are coarse stacks, microfauna is
 three near-identical specks, and fry are scaled adults (fixed in 236/237).
 Inverts carry disproportionate "it's alive" weight at macro distance.
 
-- [ ] **301 [P2 M] Carapace layer.** Shrimp get a translucent outer shell layer: half-voxel offset shell cells over the body (`shrimp.gd` `_build_body`) — the glassy look of a real caridina.
+- [x] **301 [P2 M] Carapace layer.** Shrimp get a translucent outer shell layer: half-voxel offset shell cells over the body (`shrimp.gd` `_build_body`) — the glassy look of a real caridina.
 - [ ] **302 [P2 S] Compound eyes.** Shrimp eye domes: rounded dark clusters with gloss (215's eye-gloss term reused), on stalks where the plan says.
 - [ ] **303 [P2 M] Berried females.** Egg-cluster cells under the tail, with a faint shader-phase shimmer standing in for pleopod fanning (no moving voxels).
 - [ ] **304 [P3 S] Saddles.** Female shrimp show the ovary saddle through the carapace (bright cells under 301's shell layer).
 - [ ] **305 [P2 M] Molts.** Molting leaves a ghost-white translucent molt prop on the substrate that decays over days — the thing every shrimpkeeper photographs.
 - [ ] **306 [P3 S] Rostrum + reach.** Rostrum spike cell and antennae scaled to body per species.
-- [ ] **307 [P2 M] Finer whorls.** `snail_shell.gd` tower/turbo spirals at 2× whorl resolution (half-voxel steps) — the coarse stack is the giveaway at macro.
+- [x] **307 [P2 M] Finer whorls.** `snail_shell.gd` tower/turbo spirals at 2× whorl resolution (half-voxel steps) — the coarse stack is the giveaway at macro.
 - [ ] **308 [P3 S] Ramshorn truth.** Planispiral correctness + translucent young shells with the red body visible through.
 - [ ] **309 [P3 S] Nerite patterns.** Stripe/dot pattern templates on the shell UV (2–3 sets).
 - [ ] **310 [P3 S] Apple snail siphon.** Extended siphon cell visible during surface trips.
 - [ ] **311 [P3 S] Foot ruffle.** Mystery snail foot gets a ruffled edge row where it meets the glass.
 - [ ] **312 [P3 S] Limpet domes.** Flattened cone silhouette on glass (distinct from turbo stacks).
 - [ ] **313 [P3 S] Operculum.** Retracted snails show the operculum disc sealing the aperture.
-- [ ] **314 [P2 M] Clams that gape.** Growth-ring ridge lines on the shells + open-filtering vs snapped-shut poses (`clam.gd` has the hinge; give it states).
+- [x] **314 [P2 M] Clams that gape.** Growth-ring ridge lines on the shells + open-filtering vs snapped-shut poses (`clam.gd` has the hinge; give it states).
 - [ ] **315 [P3 S] Byssus.** Thread cells anchoring the clam to substrate.
 - [ ] **316 [P3 S] Parapodia.** Bristle worms get bristle pick cells per segment + a tapered tail segment (`bristle_worm.gd`'s 5 equal segments).
-- [ ] **317 [P2 M] Six microfauna.** `microfauna_swarm.gd` 3 → 6 morphs: copepod (teardrop + antennae), ostracod (bean), daphnia (round + dark eye spot) join the existing three, at the same 0.020–0.038 scales.
+- [x] **317 [P2 M] Six microfauna.** `microfauna_swarm.gd` 3 → 6 morphs: copepod (teardrop + antennae), ostracod (bean), daphnia (round + dark eye spot) join the existing three, at the same 0.020–0.038 scales.
 - [ ] **318 [P3 S] Seed shrimp scurry.** Flat-oval bottom morph assigned to the substrate-dwelling share of the swarm.
 - [ ] **319 [P3 M] Hydra tentacles.** 4–6 fine chains from the column tip (slow sway; reduced-motion aware; the one §09 motion item).
 - [ ] **320 [P3 S] Planaria.** Flat arrow-head glider on glass (rare pest visual, scenario-gated).
@@ -522,22 +522,22 @@ Debris is where the eye checks whether a tank is *lived in*.
 **Dodge:** dust-mote colour/density editorial (VISUAL_POLISH #136–140), particle
 *budgets* (BEAUTY 0858–0900). Every motion item respects reduced motion.
 
-- [ ] **326 [P1 M] Flakes are flat.** Flake food becomes flat irregular quads that flutter-descend (rock side to side), darken as they soak, then sink faster (`waste_particle.gd` FOOD subtype flake).
-- [ ] **327 [P2 S] Pellets bounce once.** Pellet subtype: round form, single small bounce on substrate contact.
+- [x] **326 [P1 M] Flakes are flat.** Flake food becomes flat irregular quads that flutter-descend (rock side to side), darken as they soak, then sink faster (`waste_particle.gd` FOOD subtype flake).
+- [x] **327 [P2 S] Pellets bounce once.** Pellet subtype: round form, single small bounce on substrate contact.
 - [ ] **328 [P2 M] Wafers get rasped.** Wafer subtype sinks flat; when shrimp/pleco feed on it, it shrinks from the rim inward (radius decay, not uniform scale).
 - [ ] **329 [P2 M] Bloodworms.** Worm treat subtype: short red 3-segment chains with a slow wriggle (chain phase, not new bones).
 - [ ] **330 [P3 S] Stringy waste.** Fish occasionally trail a 2–3 segment waste string briefly (rare, tasteful, reduced-motion gated).
 - [ ] **331 [P3 S] Shrimp pellets.** Shrimp waste kind renders as tiny cylinders, not cubes.
 - [ ] **332 [P2 M] Floc.** Bacterial-bloom events spawn soft translucent clumps that shear apart in flow (3–5 cell clusters sampling `iaq_flow_tex`).
 - [ ] **333 [P2 S] Floor drift.** Near-floor detritus tumbles slowly along the bed (distinct layer from midwater snow), settling into 143's berm corners.
-- [ ] **334 [P2 S] Bubbles wobble by size.** `bubble.gdshader` vertex deform scaled by radius — big bubbles wobble, small ones stay spherical.
+- [x] **334 [P2 S] Bubbles wobble by size.** `bubble.gdshader` vertex deform scaled by radius — big bubbles wobble, small ones stay spherical.
 - [ ] **335 [P3 S] Bubbles merge.** Two touching surface bubbles combine with a brief film bulge (038's raft system).
 - [ ] **336 [P3 S] Pop rings.** A popping raft bubble leaves a ring (030) + a 1-frame droplet speck.
 - [ ] **337 [P2 S] Pearling releases.** Leaf pearling bubbles grow in place, then detach on flow gusts (the pooled particles get a hold-then-release phase; pairs 055).
 - [ ] **338 [P2 M] CO2 mist.** Diffuser prop emits a micro-bubble stream that visibly dissolves mid-column (shrinking particles), for high-tech scenarios (pairs 376).
 - [ ] **339 [P2 S] Mixed bubble spectrum.** Airstone emits a size mix (fine + occasional coarse), not uniform spheres.
 - [ ] **340 [P3 S] Crumb clouds.** A feeding strike on a pellet breaks off 2–3 crumb specks that nearby fish chase — the frenzy multiplier.
-- [ ] **341 [P2 S] Near motes are bigger.** Mote size + glint scale with camera distance band (parallax depth cue in `mote.gdshader`).
+- [x] **341 [P2 S] Near motes are bigger.** Mote size + glint scale with camera distance band (parallax depth cue in `mote.gdshader`).
 - [ ] **342 [P2 S] Dirty filter, dirty water.** Suspended mote density follows filter maintenance state — the water itself reports neglect.
 - [ ] **343 [P3 S] Eddy orbits.** Motes behind hardscape orbit briefly in the wake (sample flow curl) — the tell-tale eddy behind every real rock.
 - [ ] **344 [P3 S] Grazing dots.** Snail paths leave faint dotted waste trails on glass film (clears with the film).
@@ -657,7 +657,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [ ] **429 [P3 S] Ecosystem micro-icons.** Library ecosystem tab's emoji → drawn micro-icons (8×8, same family).
 - [ ] **430 [P2 S] Icon law in the style guide.** STYLE_GUIDE block: 12×12 grid, stroke weight, corner rules, the no-emoji rule — so the next icon matches without archaeology.
 - [ ] **431 [P3 S] Chip glyphs.** Status chips swap emoji/unicode dots for 8×8 drawn glyphs where used (content/editorial stays VISUAL_POLISH's).
-- [ ] **432 [P1 M] An achievements panel.** `Milestones.rows()` is UI-ready with no UI: list panel with earned/unearned states + dates, reached from the rail or settings. The game has 250+ shipped systems and no trophy room.
+- [x] **432 [P1 M] An achievements panel.** `Milestones.rows()` is UI-ready with no UI: list panel with earned/unearned states + dates, reached from the rail or settings. The game has 250+ shipped systems and no trophy room.
 - [ ] **433 [P3 S] Toast → trophy.** Milestone toasts deep-link to 432's panel.
 - [x] **434 [P2 S] Colorblind lives in Accessibility.** Move (or mirror) the protan/deutan/tritan selector from Render → "Pixel-art polish" into Settings → Accessibility, with a link chip back.
 - [ ] **435 [P2 M] Search all settings.** Mount `SettingsSearch` (exists only in `render_panel.gd`) across all seven settings tabs.
@@ -682,7 +682,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [ ] **454 [P2 S] Vessel cards show vessels.** `vessel_picker.gd` cards render silhouettes via `tank_preview.gdshader` (122) instead of text-only size bands.
 - [ ] **455 [P2 S] Disc legend.** Tank-card status discs (0.42/0.76/0.46 greens today) get a hover legend tooltip naming each state.
 - [ ] **456 [P3 S] Card actions on hover.** Rename/duplicate/delete become drawn glyph buttons revealed on card hover/focus (full-time text row goes away).
-- [ ] **457 [P2 S] One z-index law.** `scripts/ui_layers.gd` constants file for the documented 0–500 bands; every overlay references it (coachmark-490 vs tutorial-500 style collisions end).
+- [x] **457 [P2 S] One z-index law.** `scripts/ui_layers.gd` constants file for the documented 0–500 bands; every overlay references it (coachmark-490 vs tutorial-500 style collisions end).
 - [ ] **458 [P2 S] One teaching voice.** Walkthrough step cards adopt the TooltipPanel theme — tooltips and coachmarks currently speak two visual languages.
 - [ ] **459 [P2 M] Controller menu mirrors the rail.** `controller_menu.gd` destinations grouped under the rail's five groups (create/world/appearance/system/alerts) with group headers — flat list becomes a map.
 - [ ] **460 [P3 M] Prompt glyphs.** Drawn gamepad prompt set (A/B/X/Y, dpad, bumpers) in the 430 icon family; used by controller menu + footer hints.

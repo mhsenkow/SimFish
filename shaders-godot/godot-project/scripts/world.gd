@@ -5712,6 +5712,7 @@ func _build_snail_body(snail: Node3D) -> void:
 		"shell_spines": float(snail.get("shell_spines")) if "shell_spines" in snail else 0.0,
 		"toxin_level": float(snail.get("toxin_level")) if "toxin_level" in snail else 0.0,
 		"generation": int(snail.get("generation")) if "generation" in snail else 0,
+		"form_detail": _render_form_detail(),
 	}
 	# REAL_TANK_FIDELITY #96 — pond / apple shells read translucent with the
 	# body visible inside (Tank A close shots). Keep foot opaque.

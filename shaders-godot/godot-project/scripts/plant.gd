@@ -2270,6 +2270,10 @@ func _ensure_foliage_batch() -> VoxelBatch:
 				_foliage_mat.set_shader_parameter("edge_bias", -0.7)
 			if iridescence > 0.01:
 				_foliage_mat.set_shader_parameter("iridescence", iridescence)
+			var vein_k: float = 0.0
+			if leaf_form in ["paddle", "lance", "spade", "lobed", "cordate", "oval"]:
+				vein_k = 0.58 if leaf_form in ["paddle", "lance", "spade"] else 0.44
+			_foliage_mat.set_shader_parameter("leaf_axis_veins", vein_k)
 			if underside_tone is Color:
 				var under_col: Color = underside_tone
 				_foliage_mat.set_shader_parameter("underside_tint", Vector3(under_col.r, under_col.g, under_col.b))
@@ -2462,7 +2466,9 @@ func _grow_paddle_leaf(ramp: Array, age_frac: float, rel: float,
 		lean.y + photo_offset.y,
 	))
 	# Set around the stem by the species' divergence angle, not a flip-flop.
-	leaf_node.rotation.y = _leaf_yaw(current_height, 0.10)
+	var leaf_yaw: float = _rosette_leaf_yaw(current_height, 0.10) if _is_rosette \
+		else _leaf_yaw(current_height, 0.10)
+	leaf_node.rotation.y = leaf_yaw
 	leaf_node.rotation.x = _shade_pitch()
 	# Build the paddle leaf. Shade leaves run larger; mid-stem leaves are the
 	# biggest on the plant.
@@ -2998,7 +3004,8 @@ func _leaf_mods() -> Dictionary:
 func _grow_shaped_leaf(ramp: Array, age_frac: float, rel: float,
 		photo_offset: Vector2, kind: String) -> void:
 	var leaf_node := Node3D.new()
-	var yaw: float = _leaf_yaw(current_height)
+	var yaw: float = _rosette_leaf_yaw(current_height) if _is_rosette \
+		else _leaf_yaw(current_height)
 	# Epiphytes with a rhizome trunk attach each new leaf at the next
 	# attachment point along the trunk, cycling through. Reads as the
 	# rhizome producing leaves along its length — not all stacked at base.
@@ -6420,6 +6427,18 @@ const PHYLLO_WHORLED: String = "whorled"
 # inherited-with-drift exactly like the rest of the genome.
 func _phyllotaxis_phase() -> float:
 	return float(asymmetry_seed % 3600) / 3600.0 * TAU
+
+
+# Rosette crowns always fan by the golden angle in leaf-age order so dense
+# crypt / sword crowns do not clump on a few radial spokes (VISUAL_TRUTH #279).
+func _rosette_leaf_yaw(leaf_index: int, jitter_spread: float = 0.09) -> float:
+	var yaw: float = _phyllotaxis_phase() + float(leaf_index) * GOLDEN_ANGLE \
+		+ _node_jitter(leaf_index, jitter_spread)
+	if is_nan(_light_yaw_cache):
+		return yaw
+	var bias: float = LEAF_MOSAIC_BIAS * (0.6 + 0.4 * _shade_leaf_factor())
+	var delta: float = wrapf(_light_yaw_cache - yaw, -PI, PI)
+	return yaw + delta * bias
 
 
 # Yaw for the leaf at node index `node`, in radians.

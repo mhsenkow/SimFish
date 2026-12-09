@@ -32,10 +32,17 @@ uniform vec4 biolum_pts[4];
 
 varying vec3 v_wp;
 varying float v_seed;
+varying float v_near_band;
 
 void vertex() {
 	v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_seed = fract(float(INSTANCE_ID) * 0.6180339 + 0.137);
+	// VISUAL_TRUTH #341 — near-camera motes read slightly larger (parallax depth).
+	float cam_d = length(CAMERA_POSITION_WORLD - v_wp);
+	v_near_band = 1.0 - smoothstep(4.0, 16.0, cam_d);
+	float size_scale = mix(0.78, 1.38, v_near_band);
+	VERTEX *= size_scale;
+	v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
@@ -45,7 +52,8 @@ void fragment() {
 	float moon = clamp(iaq_moon_light.w, 0.0, 1.0) * night_glint;
 	float lit = max(beam, moon * 0.22);
 	float spark = step(0.93, fract(sin(v_seed * 91.7 + floor(TIME * 0.65) * 17.0) * 43758.5));
-	vec3 col = mote_color.rgb * mix(shade_level * 0.12, glint, lit * (0.45 + tw * 0.55));
+	float glint_near = glint * mix(0.82, 1.28, v_near_band);
+	vec3 col = mote_color.rgb * mix(shade_level * 0.12, glint_near, lit * (0.45 + tw * 0.55));
 	col = mix(col, col * vec3(0.55, 0.75, 1.08), depth_n * 0.7);
 	col *= mix(1.0, 0.45, depth_n);
 	float flake = length((MODEL_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
@@ -59,7 +67,7 @@ void fragment() {
 	if (iaq_backlight.w > 0.001) {
 		vec3 bd = v_wp - iaq_backlight.xyz;
 		float att = clamp(iaq_backlight.w / (1.0 + iaq_backlight_tint.a * dot(bd, bd)), 0.0, 1.0);
-		col += iaq_backlight_tint.rgb * att * glint * (0.35 + tw * 0.65) * lit;
+		col += iaq_backlight_tint.rgb * att * glint_near * (0.35 + tw * 0.65) * lit;
 	}
 	col += vec3(0.72, 0.84, 1.0) * spark * moon;
 	for (int glow_i = 0; glow_i < 4; glow_i++) {

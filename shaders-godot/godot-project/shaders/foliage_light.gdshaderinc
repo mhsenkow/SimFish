@@ -103,6 +103,19 @@ vec3 iaq_leaf_light(vec3 col, vec3 wpos, vec3 n_ws, vec3 cam_pos, float thin,
 }
 
 
+// VISUAL_TRUTH #293 — midrib + chevron primary veins in unit-box space.
+float iaq_leaf_axis_veins(vec3 local_box, float amount) {
+    if (amount <= 0.001) {
+        return 1.0;
+    }
+    float across = abs(local_box.x);
+    float along = local_box.y * 0.5 + 0.5;
+    float midrib = exp(-across * across * 42.0);
+    float chevron = smoothstep(0.16, 0.0, across - along * 0.4) * smoothstep(0.06, 0.32, along);
+    return 1.0 - amount * (midrib * 0.15 + chevron * 0.11);
+}
+
+
 // Ribbon margins and midrib, from the PRE-displacement unit-box coordinate.
 // At 3-4 art pixels across, dark margin / light midrib / dark margin is what
 // separates two overlapping blades after the palette quantize: without a

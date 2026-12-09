@@ -64,6 +64,8 @@ uniform float chain_lag = 2.0;
 uniform float chain_desync : hint_range(0.0, 1.0) = 0.0;
 // Ribbon margin / midrib shading strength (0 = off). See foliage_light.
 uniform float blade_shade : hint_range(0.0, 1.0) = 0.0;
+// Broad-leaf midrib + chevron veins along the blade axis (VISUAL_TRUTH #293).
+uniform float leaf_axis_veins : hint_range(0.0, 1.0) = 0.0;
 
 #include "res://shaders/look_globals.gdshaderinc"
 #include "res://shaders/leaf_hold.gdshaderinc"
@@ -195,6 +197,7 @@ void fragment() {
 		f = mix(f, 0.86, blade_shade * upright);
 	}
 	vec3 col = v_inst_color * f * iaq_blade_margin(v_local, blade_shade);
+	col *= iaq_leaf_axis_veins(v_local, leaf_axis_veins);
 	// VISUAL_TRUTH #089 — stem-near / inner-canopy leaves read darker than tips.
 	float inner_k = (1.0 - v_flex_weight) * (1.0 - v_flex_weight);
 	float inner_amt = inner_k * mix(0.24, 0.15, daylight);

@@ -492,6 +492,10 @@ func _build_body() -> void:
 			_voxel(_bank_pivot, Vector3(-v * 0.56, v * 0.10, zf),
 				Vector3(v * 0.08, flange_h, v * 0.16), warn_mat)
 
+	# VISUAL_TRUTH #301 — translucent outer carapace shell (form_detail ≥ 1).
+	if _form_detail_tier() >= 1:
+		_build_carapace_shell_layer(v, lenf)
+
 	# Stagger first molt so the population doesn't molt in lock-step.
 	_molt_timer = randf_range(MOLT_INTERVAL_MIN, MOLT_INTERVAL_MAX)
 	if _voxel_builder != null:
@@ -821,11 +825,58 @@ func _try_eat_exuvia() -> void:
 		return
 
 
-func _voxel(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -> void:
+func _form_detail_tier() -> int:
+	var cfg: Node = null
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree and (ml as SceneTree).root != null:
+		cfg = (ml as SceneTree).root.get_node_or_null("TankConfig")
+	if cfg != null:
+		return clampi(int(cfg.form_detail), 0, 2)
+	return 2
+
+
+# Half-step-offset shell plates over existing body voxels (#301).
+func _build_carapace_shell_layer(v: float, lenf: float) -> void:
+	var hs: float = FaunaVoxelBuilder.HALF_STEP * v
+	var shell_col := Color(base_color.r, base_color.g, base_color.b, 0.24)
+	var mat_shell: Material = VoxelMat.make_translucent(shell_col)
+	var plate: float = v * 0.10
+	match body_shape:
+		"crab":
+			_carapace_shell_plate(_bank_pivot, Vector3(0, v * 0.52, 0),
+				Vector3(v * 1.58, plate, v * 1.08 * lenf), mat_shell, Vector3(0, hs, 0))
+			_carapace_shell_plate(_bank_pivot, Vector3(0, v * 0.28, -v * 0.05),
+				Vector3(v * 1.48, plate * 0.85, v * 0.95 * lenf), mat_shell, Vector3(0, hs * 0.6, 0))
+		"lobster", "mantis":
+			_carapace_shell_plate(_bank_pivot, Vector3(0, v * 0.42, -v * 0.45 * lenf),
+				Vector3(v * 0.92, plate, v * 1.05 * lenf), mat_shell, Vector3(0, hs, 0))
+			_carapace_shell_plate(_bank_pivot, Vector3(0, v * 0.38, v * 0.15 * lenf),
+				Vector3(v * 0.82, plate * 0.9, v * 0.82 * lenf), mat_shell, Vector3(0, hs * 0.75, 0))
+		_:
+			_carapace_shell_plate(_bank_pivot, Vector3(0, v * 0.42, -v * 0.8 * lenf),
+				Vector3(v * 0.94, plate, v * 0.88 * lenf), mat_shell, Vector3(0, hs, 0))
+			_carapace_shell_plate(_bank_pivot, Vector3(0, v * 0.48, 0),
+				Vector3(v * 1.12, plate, v * 0.86 * lenf), mat_shell, Vector3(0, hs, 0))
+			if _tail_pivot != null and is_instance_valid(_tail_pivot):
+				_carapace_shell_plate(_tail_pivot, Vector3(0, v * 0.22, v * 0.25 * lenf),
+					Vector3(v * 0.66, plate * 0.85, v * 0.48 * lenf), mat_shell, Vector3(0, hs * 0.5, 0))
+	for x_side in [-1.0, 1.0]:
+		var side_off := Vector3(x_side * hs * 0.9, hs * 0.35, 0)
+		_carapace_shell_plate(_bank_pivot, Vector3(x_side * v * 0.46, v * 0.22, -v * 0.2 * lenf),
+			Vector3(plate * 0.55, plate * 1.1, v * 0.62 * lenf), mat_shell, side_off)
+
+
+func _carapace_shell_plate(parent: Node3D, pos: Vector3, size: Vector3, mat: Material,
+		offset: Vector3) -> void:
+	_voxel(parent, pos, size, mat, offset)
+
+
+func _voxel(parent: Node3D, pos: Vector3, size: Vector3, mat: Material,
+		sub_offset: Vector3 = Vector3.ZERO) -> void:
 	if _voxel_builder == null:
 		_voxel_builder = FaunaVoxelBuilder.new()
 		_voxel_builder.lateral_body_wave = false
-	_voxel_builder.add_voxel(parent, pos, size, mat)
+	_voxel_builder.add_voxel(parent, pos, size, mat, sub_offset)
 
 
 func _is_shelter_plant(p: Plant) -> bool:

@@ -43,8 +43,10 @@ static func build(parent: Node3D, g: Dictionary, add_box: Callable,
 	var spines: float = clampf(float(_field(g, "shell_spines", 0.0)), 0.0, 1.0)
 	var toxin: float = clampf(float(_field(g, "toxin_level", 0.0)), 0.0, 1.0)
 	var generation: int = int(_field(g, "generation", 0))
+	var form_detail: int = clampi(int(_field(g, "form_detail", 2)), 0, 2)
 	var pat_scale: float = clampf(float(_field(g, "shell_pattern_scale", 0.5)), 0.0, 1.0)
 	var pat_density: float = clampf(float(_field(g, "shell_pattern_density", 0.5)), 0.0, 1.0)
+	var whorl_mul: int = 2 if form_detail >= 1 else 1
 
 	var sc_v: Variant = _field(g, "shell_color", Color8(135, 44, 176))
 	var shell_color: Color = sc_v if sc_v is Color else Color8(135, 44, 176)
@@ -74,7 +76,7 @@ static func build(parent: Node3D, g: Dictionary, add_box: Callable,
 						maxf(s, 0.02)), band.call(i))
 		"tower":
 			# Tall narrow many-whorl spire (trumpet / rabbit / cerith).
-			var n: int = maxi(whorls, 6) * 2
+			var n: int = maxi(whorls, 6) * 2 * whorl_mul
 			for i in n:
 				var t: float = float(i) / float(maxi(1, n - 1))
 				var y: float = (0.02 + t * 0.66 * spire) * ss
@@ -134,7 +136,7 @@ static func build(parent: Node3D, g: Dictionary, add_box: Callable,
 		_:
 			# turbo: low rounded vertical spiral, fattening toward the outer
 			# whorl. More voxels than the legacy build so it reads as a curve.
-			var n: int = whorls * 5 + 4
+			var n: int = (whorls * 5 + 4) * whorl_mul
 			for i in n:
 				var t: float = float(i) / float(maxi(1, n - 1))
 				var ang: float = t * TAU * (0.5 * float(whorls) + 0.5)

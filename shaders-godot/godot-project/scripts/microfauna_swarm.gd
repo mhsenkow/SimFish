@@ -2,8 +2,8 @@
 #
 # Replaces the old per-creature `Microfauna` nodes — each a Node3D with several
 # child MeshInstance3D pieces and its own per-frame `_process` — with ONE manager
-# driving 3 MultiMesh instances (one per morph). ~100 plankton now cost a single
-# `_process` (array math) + 3 draw calls instead of ~100 node ticks + hundreds of
+# driving 6 MultiMesh instances (one per morph). ~100 plankton now cost a single
+# `_process` (array math) + 6 draw calls instead of ~100 node ticks + hundreds of
 # meshes, with the identical drift / bob / boundary / filter / lifespan behaviour
 # and look (per-morph emissive material, per-instance colour, body bob + roll).
 #
@@ -26,7 +26,7 @@ const FILTER_PULL_RADIUS: float = 0.6
 const FILTER_PULL_STRENGTH: float = 0.55
 const FILTER_CONSUME_DIST: float = 0.10
 const STEP: float = 1.0 / 30.0
-const MORPHS: int = 3
+const MORPHS: int = 6
 const INSTANCE_CAP: int = 320
 
 
@@ -56,8 +56,14 @@ var _plankton: Array = []     # Array[Plankton] — dead slots are recycled
 var _alive_count: int = 0
 var _mm: Array = []           # Array[MultiMesh]
 var _mmi: Array = []          # Array[MultiMeshInstance3D]
-var MORPH_BODY: Array = [Color8(232, 228, 215), Color8(190, 215, 225), Color8(208, 226, 196)]
-var MORPH_GLOW: Array = [Color8(200, 200, 180), Color8(150, 180, 200), Color8(176, 206, 160)]
+var MORPH_BODY: Array = [
+	Color8(232, 228, 215), Color8(198, 188, 168), Color8(190, 215, 225),
+	Color8(228, 224, 210), Color8(208, 226, 196), Color8(216, 210, 198),
+]
+var MORPH_GLOW: Array = [
+	Color8(200, 200, 180), Color8(165, 155, 138), Color8(150, 180, 200),
+	Color8(188, 184, 168), Color8(176, 206, 160), Color8(182, 176, 162),
+]
 
 
 func _ready() -> void:
@@ -351,7 +357,9 @@ func _free_slot() -> Plankton:
 
 
 func _write_instances() -> void:
-	var counters: Array = [0, 0, 0]
+	var counters: Array = []
+	counters.resize(MORPHS)
+	counters.fill(0)
 	for p: Plankton in _plankton:
 		if not p.alive:
 			continue
@@ -396,19 +404,36 @@ func _bake_morph_mesh(morph: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var s: float = 1.0
-	_append_box(st, Vector3.ZERO, Vector3.ONE * s)  # core
 	match morph:
-		0:  # copepod: head nub + two antenna arms
+		0:  # copepod: teardrop thorax + paired antennae (#317)
+			_append_box(st, Vector3(0, -s * 0.06, s * 0.12), Vector3(s * 0.52, s * 0.62, s * 0.72))
+			_append_box(st, Vector3(0, s * 0.18, -s * 0.38), Vector3(s * 0.40, s * 0.48, s * 0.52))
+			for xs in [-1.0, 1.0]:
+				_append_box(st, Vector3(xs * s * 0.30, s * 0.06, -s * 0.48),
+					Vector3(s * 0.10, s * 0.10, s * 0.62))
+		1:  # ostracod: bean-shaped bivalve carapace
+			_append_box(st, Vector3.ZERO, Vector3(s * 0.88, s * 0.52, s * 0.62))
+			_append_box(st, Vector3(0, s * 0.08, 0), Vector3(s * 0.62, s * 0.22, s * 0.42))
+		2:  # daphnia: round body + dark eye spot
+			_append_box(st, Vector3.ZERO, Vector3(s * 0.82, s * 0.82, s * 0.55))
+			_append_box(st, Vector3(s * 0.22, s * 0.12, -s * 0.12), Vector3(s * 0.18, s * 0.18, s * 0.14))
+			for xs in [-1.0, 1.0]:
+				_append_box(st, Vector3(xs * s * 0.38, 0, s * 0.05),
+					Vector3(s * 0.20, s * 0.48, s * 0.55))
+		3:  # legacy copepod: head nub + antenna arms
+			_append_box(st, Vector3.ZERO, Vector3.ONE * s)
 			_append_box(st, Vector3(0, s * 0.15, -s * 0.48), Vector3(s * 0.65, s * 0.55, s * 0.45))
 			for xs in [-1.0, 1.0]:
 				_append_box(st, Vector3(xs * s * 0.32, s * 0.08, -s * 0.46),
 					Vector3(s * 0.16, s * 0.12, s * 0.55))
-		1:  # daphnia: side wings + tail
+		4:  # legacy daphnia: side wings + tail
+			_append_box(st, Vector3.ZERO, Vector3.ONE * s * 0.92)
 			for xs in [-1.0, 1.0]:
 				_append_box(st, Vector3(xs * s * 0.42, 0, s * 0.02),
 					Vector3(s * 0.25, s * 0.58, s * 0.72))
 			_append_box(st, Vector3(0, -s * 0.08, s * 0.62), Vector3(s * 0.14, s * 0.12, s * 0.5))
-		_:  # larval: segmented chain + side fins
+		_:  # legacy larval: segmented chain + side fins
+			_append_box(st, Vector3.ZERO, Vector3.ONE * s * 0.88)
 			for i in 3:
 				_append_box(st, Vector3(0, 0, -s * 0.16 + i * s * 0.34),
 					Vector3(s * (0.78 - i * 0.16), s * (0.72 - i * 0.14), s * 0.46))
