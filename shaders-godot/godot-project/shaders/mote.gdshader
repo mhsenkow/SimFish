@@ -29,10 +29,14 @@ uniform float water_floor = 1.6;
 uniform float tumble_speed = 1.0;
 uniform float night_glint = 0.0;
 uniform vec4 biolum_pts[4];
+// VISUAL_TRUTH #056 — optional lift read near bubble columns (xyz + strength in w).
+uniform vec4 bubble_column_pts[4];
+uniform float entrainment_strength : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 v_wp;
 varying float v_seed;
 varying float v_near_band;
+varying float v_entrain;
 
 void vertex() {
 	v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -43,6 +47,22 @@ void vertex() {
 	float size_scale = mix(0.78, 1.38, v_near_band);
 	VERTEX *= size_scale;
 	v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_entrain = 0.0;
+	if (entrainment_strength > 0.001) {
+		for (int ci = 0; ci < 4; ci++) {
+			vec4 col_pt = bubble_column_pts[ci];
+			if (col_pt.w < 0.05) {
+				continue;
+			}
+			vec2 d = v_wp.xz - col_pt.xz;
+			float horiz = length(d);
+			float near_col = 1.0 - smoothstep(0.0, 0.3, horiz);
+			near_col *= near_col;
+			float below = smoothstep(col_pt.y + 0.5, col_pt.y - 0.12, v_wp.y);
+			v_entrain = max(v_entrain, near_col * below * col_pt.w);
+		}
+		v_entrain *= entrainment_strength;
+	}
 }
 
 void fragment() {
@@ -54,6 +74,7 @@ void fragment() {
 	float spark = step(0.93, fract(sin(v_seed * 91.7 + floor(TIME * 0.65) * 17.0) * 43758.5));
 	float glint_near = glint * mix(0.82, 1.28, v_near_band);
 	vec3 col = mote_color.rgb * mix(shade_level * 0.12, glint_near, lit * (0.45 + tw * 0.55));
+	col += mote_color.rgb * v_entrain * (0.22 + tw * 0.18);
 	col = mix(col, col * vec3(0.55, 0.75, 1.08), depth_n * 0.7);
 	col *= mix(1.0, 0.45, depth_n);
 	float flake = length((MODEL_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz);

@@ -4,15 +4,16 @@ class_name FishVoxel
 # VISUAL_TRUTH #214 catchlight placement and #228 veil-tail depth helpers.
 
 const _DEFAULT_KEY_LIGHT := Vector3(-0.32, 0.68, 0.38)
+static var _cached_key_light_dir: Vector3 = Vector3(-0.32, 0.68, 0.38).normalized()
+
+
+static func set_key_light_dir_world(dir: Vector3) -> void:
+	if dir.length_squared() > 0.02:
+		_cached_key_light_dir = dir.normalized()
 
 
 static func sample_key_light_dir_world() -> Vector3:
-	var dir: Variant = RenderingServer.global_shader_parameter_get(&"iaq_beam_dir")
-	if dir is Vector3:
-		var v: Vector3 = dir
-		if v.length_squared() > 0.02:
-			return v.normalized()
-	return _DEFAULT_KEY_LIGHT.normalized()
+	return _cached_key_light_dir
 
 
 static func key_light_dir_local(fish: Node3D) -> Vector3:

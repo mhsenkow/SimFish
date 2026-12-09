@@ -150,16 +150,16 @@ surface. These items make the water *optically* coherent without screen reads.
 - [x] **029 [P2 S] Floaters damp ripples.** Ripple/wave amplitude in the surface field multiplied down under floater cover (cover fraction already drives caustic holes — reuse that mask).
 - [x] **030 [P2 S] Rings start where the pellet lands.** `surface_ripple.gdshader` ring origins come from actual feed entry points instead of generic centers; decay by floater cover (029).
 - [x] **031 [P2 S] Outflow standing wedge.** Persistent small standing-ripple wedge in the surface field at the filter return position, amplitude tied to filter strength.
-- [ ] **032 [P1 M] Persistent outflow foam.** Small foam strip mesh at the return: bubbles accumulate, drift, pop over tens of seconds, fed continuously — not only the `ChangeFoam` one-shot (`world.gd:10825`). Strength follows agitation.
+- [x] **032 [P1 M] Persistent outflow foam.** Small foam strip mesh at the return: bubbles accumulate, drift, pop over tens of seconds, fed continuously — not only the `ChangeFoam` one-shot (`world.gd:10825`). Strength follows agitation.
 - [x] **033 [P2 M] Scum drifts to the dead corner.** Protein-film intensity (uniform exists, driven from `world.gd:1694`) becomes spatial: film accumulates where `iaq_flow_tex` surface velocity is lowest, visibly collecting in one corner.
 - [x] **034 [P2 S] Film breaks in a wake.** A surfacing fish clears a trailing gap through the film (stamp into the film mask; heals over minutes).
 - [x] **035 [P2 S] Heater shimmer is a column.** The existing heater-shimmer term localizes to a vertical wobble column above the heater's actual position (pass `heater_pos` uniform) instead of acting tank-wide.
 - [x] **036 [P2 M] Micro-bubble haze after a water change.** In-volume fine bubble fog (shader density term, not particles) that clears over ~10 minutes — the thing every real tank does and no screenshot of ours has ever shown.
 - [x] **037 [P2 S] Bubbles are lenses.** `bubble.gdshader`: rim darkening + bright center from sphere normals (fake refraction), one bright specular point opposite the key light.
-- [ ] **038 [P2 M] Bubbles linger and raft.** Risen bubbles survive 1–3 s at the surface, slide along the surface flow, merge into small rafts, then pop (mesh sprites at the surface plane; cap ~24).
+- [x] **038 [P2 M] Bubbles linger and raft.** Risen bubbles survive 1–3 s at the surface, slide along the surface flow, merge into small rafts, then pop (mesh sprites at the surface plane; cap ~24).
 - [x] **039 [P3 S] Dorsal wake.** A fish breaking the surface drags a V-ripple (two ring spawns offset behind motion dir into 030's system).
 - [x] **040 [P3 S] Feed splash beads.** 2–4 tiny above-surface droplets for 0.3 s when food hits water. Reduced-motion: skip.
-- [ ] **041 [P3 S] Drip rings under the lid.** Lidded vessels (style 6): occasional condensation drop falls and rings the surface. (The *lid droplets themselves* are VISUAL_POLISH #66 — only the fall + ring live here.)
+- [x] **041 [P3 S] Drip rings under the lid.** Lidded vessels (style 6): occasional condensation drop falls and rings the surface. (The *lid droplets themselves* are VISUAL_POLISH #66 — only the fall + ring live here.)
 - [ ] **042 [P2 M] Evaporation line.** The waterline level drops ~1 mm/day of tank time; water-change care restores it. Old level leaves a faint ghost line on the glass until wiped (distinct from the static mineral/scum uniforms already in `glass.gdshader`).
 - [x] **043 [P3 S] Floater dimples.** Water-surface tension dimple (slight dark ring) under each floater cluster in the surface field.
 - [x] **044 [P2 M] Under-surface mirror fallback.** The `under_screen_tex` mirror in `water.gdshader` is Metal-fragile; add an analytic fallback (mirror of beam/fixture highlights only) selected when the texture path is unavailable.
@@ -173,8 +173,8 @@ surface. These items make the water *optically* coherent without screen reads.
 - [x] **052 [P2 S] Meniscus everywhere.** The glass-contact meniscus brightening (`water.gdshader` ≈ 766–773, corners ≈ 854–857) extends correctly to cylinder and sphere vessels (currently box-tuned).
 - [x] **053 [P2 S] Pixel-look fog quantize.** The new continuous fog (026) quantizes through a `leaf_hold.gdshaderinc`-style step in the pixel look so it bands *on palette terms*, not on float terms.
 - [x] **054 [P3 S] Sparkle budget.** Rare 1–2 px specular glints in open water at high light (palette-safe, shared budget with 162; cap enforced by one constant).
-- [ ] **055 [P2 S] Pearling physics read.** Pearling bubbles (pooled `GPUParticles3D`, pool 22) rise with size-dependent speed and a slight wobble — currently uniform and straight.
-- [ ] **056 [P3 S] Bubble entrainment.** Motes within ~0.3 of a bubble column get drawn upward briefly (sample column positions in the mote shader).
+- [x] **055 [P2 S] Pearling physics read.** Pearling bubbles (pooled `GPUParticles3D`, pool 22) rise with size-dependent speed and a slight wobble — currently uniform and straight.
+- [x] **056 [P3 S] Bubble entrainment.** Motes within ~0.3 of a bubble column get drawn upward briefly (sample column positions in the mote shader).
 - [x] **057 [P2 S] TIR side brightening.** Steep-angle views through side panes brighten with the existing TIR term — audit it against the new surface field so grazing shots stop looking like air.
 - [x] **058 [P3 S] Dusty vs clean surface.** A surface-cleanliness scalar (driven by agitation + skim state) scales film, dust lanes (033), and glare sharpness (047) together.
 - [x] **059 [P3 S] Open-water glint cap probe.** `dev/` probe prints glint counts per frame so 054's budget is measurable, not vibes.
@@ -197,11 +197,11 @@ VISUAL_POLISH #72.
 - [x] **066 [P2 S] Beam matches the bar.** Bar-fixture beam length equals the actual bar mesh length per vessel (currently one size); `_build_light_fixture` (`world.gd:7575`) passes it through 011.
 - [x] **067 [P2 S] Gooseneck pool offsets.** Gooseneck fixtures light an elliptical off-center pool matching the head's bend, not a centered cone.
 - [x] **068 [P2 S] Spotlight rim + spill.** Spotlight type: harder-edged circular pool plus a dim wide spill term, so the two-zone look of a real pendant reads.
-- [ ] **069 [P1 M] Canopy occlusion grows up.** The 16×8 canopy density map doubles to 32×16 with temporal smoothing — kills the shimmering dapple blocks under dense plant mass.
-- [ ] **070 [P2 S] Dapple drifts with the floaters.** Floater shadow holes in the caustic/canopy mask move with actual floater drift positions instead of a static pattern.
+- [x] **069 [P1 M] Canopy occlusion grows up.** The 16×8 canopy density map doubles to 32×16 with temporal smoothing — kills the shimmering dapple blocks under dense plant mass.
+- [x] **070 [P2 S] Dapple drifts with the floaters.** Floater shadow holes in the caustic/canopy mask move with actual floater drift positions instead of a static pattern.
 - [x] **071 [P3 S] LED dots at macro.** Within macro radius, the fixture's emissive panel resolves into discrete LED dots (shader-space grid on the emissive quad), invisible at normal distance.
 - [x] **072 [P2 M] Retire the gradient fake.** `voxel.gdshader` (≈ line 16) fakes night fixture light as a vertical gradient; replace with an analytic distance term from the actual bar position so hardscape near the light is lit, far is not.
-- [ ] **073 [P2 M] Moonlight is a pool, night is grey.** Tighten the `moonlight` path: a cool narrow pool under the moon beam; everything outside falls toward scotopic desaturation (tune `_ENV_AMBIENT_NIGHT=0.04` companions in `world.gd` ≈ 580).
+- [x] **073 [P2 M] Moonlight is a pool, night is grey.** Tighten the `moonlight` path: a cool narrow pool under the moon beam; everything outside falls toward scotopic desaturation (tune `_ENV_AMBIENT_NIGHT=0.04` companions in `world.gd` ≈ 580).
 - [x] **074 [P1 M] A shoulder, not a ceiling.** Tonemap is Linear (`main.tscn` Environment); `highlight_rolloff` becomes a proper filmic shoulder curve in `look_common.gdshaderinc` so speculars roll instead of clip — the painterly looks inherit it too.
 - [x] **075 [P2 S] Sun catch rides the day.** `FAUNA_CATCH_OPACITY` (0.22 in `fauna_reflection.gdshaderinc`) modulates with sun elevation: fish backs flash at midday angles, go matte at dusk.
 - [x] **076 [P3 S] Rim light at night.** Top glass edges catch a thin bright line from the fixture after dark (glass shader term gated by night + fixture state).
@@ -210,7 +210,7 @@ VISUAL_POLISH #72.
 - [x] **079 [P2 S] Rays need dust.** God-ray visibility scales with local mote density — shafts appear *because* there is something to light, which is why real shafts come and go.
 - [x] **080 [P2 S] Beam temperature ramp.** Beam colour runs 2700 K→6500 K across the `_TOD_DAWN/DAY/DUSK/NIGHT` anchors (one ramp constant set in `main.gd`'s tint push), so dawn light is *warm*, not just dim.
 - [x] **081 [P3 S] Clouds pass.** When the room window weather runs overcast, beam energy dips slowly (±8 % over tens of seconds) — the tank answers the sky.
-- [ ] **082 [P2 M] Fixture-off truth.** With the fixture off in daytime, the tank is lit only by room ambient: silhouettes readable, colours muted, glass reflections dominant. Audit the state end-to-end; it currently half-exists.
+- [x] **082 [P2 M] Fixture-off truth.** With the fixture off in daytime, the tank is lit only by room ambient: silhouettes readable, colours muted, glass reflections dominant. Audit the state end-to-end; it currently half-exists.
 - [x] **083 [P3 S] Backlight halo discipline.** `backlight.gdshaderinc` halo tightens so backlit plant glow hugs the leaf tops near the light rather than washing the upper third.
 - [x] **084 [P3 S] Front fill option.** Scenario-level 10 % front fill term (second faint beam direction) for display-style scenarios; default off.
 - [x] **085 [P2 S] Murky water, weak shadows.** Shadow opacity from 002 scales down with turbidity/veil so shadows and water state never contradict.
@@ -266,7 +266,7 @@ is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 - [x] **126 [P3 S] Corners are darker.** Vertical corner joins show the darker double-glass line (two panes seen edge-on through each other).
 - [x] **127 [P3 S] One honest chip.** Tanks older than ~60 days may show a single tiny bright chip on the rim (same age-gating idiom as `glass.gdshader` scratches).
 - [ ] **128 [P3 L] Bowls bend the world.** Inside sphere-vessel silhouettes, the look pass applies a radial distortion so fish seen through the curve stretch at the edges. Region-masked in post (bowl bounds uniform); plan first.
-- [ ] **129 [P3 S] Braces shadow too.** 106's braces join 088's perimeter shadow band with their own crossing bands at high sun.
+- [x] **129 [P3 S] Braces shadow too.** 106's braces join 088's perimeter shadow band with their own crossing bands at high sun.
 - [x] **130 [P3 S] The bottom pane exists.** From low camera angles, show the bottom pane's front edge and the base silicone line under the substrate — tanks currently sit on nothing.
 - [x] **131 [P3 S] Corner caps.** Trimmed presets get small plastic corner-cap moldings where trim runs meet.
 - [x] **132 [P2 S] How the light sits.** Fixture mounting differs by vessel: clamp arms over rimless, resting feet on trim, housed in hood (107) — one table in `lighting_rig.gd`.
@@ -284,17 +284,17 @@ detritus *colour* work is VISUAL_POLISH #84–#92. Items here are geometry.
 All density gains gate behind `form_detail` (013).
 
 - [x] **136 [P1 M] Slope direction per scenario.** On top of 017's no-flat-beds floor, each of the 18 scenarios names a slope plan (back-high / side bank / island / bowl) in its `terrain_relief`; fill the entries that currently have none.
-- [ ] **137 [P2 S] Open sand foreground.** Scenario flag for a clean foreground sand wedge kept plant-free — the aquascaper's negative space, currently impossible to guarantee.
+- [x] **137 [P2 S] Open sand foreground.** Scenario flag for a clean foreground sand wedge kept plant-free — the aquascaper's negative space, currently impossible to guarantee.
 - [x] **138 [P2 M] Terraces hold themselves up.** Where bed height steps more than 2 cells, place a retaining line of small stones/wood along the step face (`terrain_voxel_grid.gd` `apply_relief_preset` terrace mode) — unsupported sand cliffs are a toy tell.
 - [x] **139 [P2 M] Grain neighborhoods.** Low-frequency mask mixes coarse and fine grain patches across the bed (cell tint + `substrate_grain.gdshaderinc` scale term) instead of one uniform grain everywhere.
 - [x] **140 [P3 S] A worn path.** Planted scenarios may carve a lighter, lower path of open sand winding through plant mass (one spline in the relief pass).
 - [x] **141 [P2 S] Grains climb the glass.** A single-cell row of grain pile-up along the glass line (slightly raised, slightly darker where wet) — the bed currently meets the pane at a machine edge.
 - [x] **142 [P2 M] Strata are real cells.** A 2-cell band at the glass face actually alternates cap and soil cells (geometry), with `TankFidelityRuntime.strata_from_profile` painting the detail — cross-section stops being pure shader fiction.
 - [x] **143 [P2 M] Mulm makes berms.** When more than N mulm chips (`add_mulm_voxel`) collect in a low-flow corner (sample `iaq_flow_tex`), merge them into a soft mound silhouette instead of scattered flat chips.
-- [ ] **144 [P3 M] Leaf litter.** Catappa/oak litter scatter option: flat irregular leaf flakes with curled edges (half-voxel lifts at the rim), browning in place. Blackwater scenarios default on.
+- [x] **144 [P3 M] Leaf litter.** Catappa/oak litter scatter option: flat irregular leaf flakes with curled edges (half-voxel lifts at the rim), browning in place. Blackwater scenarios default on.
 - [x] **145 [P2 M] Dig pits persist.** A digging fish leaves actual crater cells that relax back over days (slow `TerrainVoxelGrid` height decay), not an effect that vanishes with the particle.
 - [x] **146 [P3 S] Film has organic edges.** `_spawn_substrate_film_voxel` pads get irregular eaten-looking edges (corner cells dropped by seed) — they currently read as green tiles.
-- [ ] **147 [P3 S] The bed burps.** Occasional gas-pocket bubble escapes from deep soil (`substrate_opaque.gdshader` gas pockets exist): the escaping bubble tilts one cap grain half-voxel as it leaves.
+- [x] **147 [P3 S] The bed burps.** Occasional gas-pocket bubble escapes from deep soil (`substrate_opaque.gdshader` gas pockets exist): the escaping bubble tilts one cap grain half-voxel as it leaves.
 - [x] **148 [P3 S] The cap wears through.** Where flow is strongest, sand cap erodes to show aquasoil beneath (cell recolour patches driven by the flow field).
 - [x] **149 [P2 S] Pebbles obey the power law.** Pebble scatter sizes follow a power-law distribution with density rising near hardscape bases — not the current handful of fixed positions.
 - [x] **150 [P3 S] Roots lift the bed.** Mature rosette plants raise a subtle bump ring of cells around their crown (root mass displacing substrate).
@@ -303,7 +303,7 @@ All density gains gate behind `form_detail` (013).
 - [x] **153 [P3 S] Fresh beds are fluffy.** New substrate sits ~4 % taller and settles over the first week of tank time.
 - [x] **154 [P3 S] Planting leaves a mark.** Placing a plant disturbs a small ring of cells (darker, raised) that fades over a day.
 - [x] **155 [P2 S] Vacuum lanes.** The gravel-vac care action leaves visibly cleaner stripes (film/detritus cleared along swept lanes) that repopulate naturally.
-- [ ] **156 [P3 S] Root tabs go in.** Fert-tab care action shows a small disc pressed in at the glass face for a few minutes before it "dissolves".
+- [x] **156 [P3 S] Root tabs go in.** Fert-tab care action shows a small disc pressed in at the glass face for a few minutes before it "dissolves".
 - [x] **157 [P2 S] Bank the back.** The rear 20 % of the bed banks higher against the back glass by default (part of 136's plans) — depth-of-field composition for free.
 - [ ] **158 [P2 S] Islands read from all four sides.** The island relief preset verifies through 004's four angles: mound and slope visible from every inspect direction, not just the front.
 - [x] **159 [P3 S] Oolite variance.** `ocean_sand` profile gets brightness-variance patches (bright coral-sand pockets vs duller zones) via the grain mask (139).
@@ -314,13 +314,13 @@ All density gains gate behind `form_detail` (013).
 - [x] **164 [P3 S] Snail cones.** Malaysian-trumpet tanks grow tiny 1-cell cone piles near the glass over weeks.
 - [x] **165 [P2 S] Keep the front low.** Default relief keeps the front-glass edge of the bed lowest (forced perspective) — enforce in 017's grading pass.
 - [x] **166 [P2 S] Strata honesty.** The strata shader's implied depth per column matches the actual terrain height there (pass the height field; no more 3-layer fiction over a 1-cell bed).
-- [ ] **167 [P3 S] Old waste sinks in.** Waste chips older than a threshold sink half a cell into the grain gaps before mulm conversion — litter stops floating *on* the bed.
+- [x] **167 [P3 S] Old waste sinks in.** Waste chips older than a threshold sink half a cell into the grain gaps before mulm conversion — litter stops floating *on* the bed.
 - [x] **168 [P2 S] Albedo response per profile.** Each profile gets a beam-response curve (bright sand blooms under direct light, aquasoil stays matte) in `substrate_opaque.gdshader`.
 - [x] **169 [P3 S] The cap matures.** Cap colour deepens slightly over months of tank age (established-tank patina on the bed itself).
 - [ ] **170 [P1 M] Biotope substrate audit.** Walk all 18 scenarios: each names profile + slope plan + litter/pebble flags appropriate to its biotope; fill the gaps and record a capture per scenario in the ledger.
 - [x] **171 [P3 S] Anoxic needs depth.** Anoxic dark patches (`substrate_opaque.gdshader`) only appear under columns at least 3 cells deep — shallow beds can't go anaerobic.
 - [ ] **172 [P3 L] Angle of repose.** Slopes steeper than ~30° relax: grain cells trickle downhill over minutes with a visible trickle. Plan first (touches `TerrainVoxelGrid` dynamics).
-- [ ] **173 [P3 S] Burrow doors.** Kuhli/burrower scenarios get 1–2 burrow entrance cells at wood bases (dark oval opening; the creature behaviour already exists).
+- [x] **173 [P3 S] Burrow doors.** Kuhli/burrower scenarios get 1–2 burrow entrance cells at wood bases (dark oval opening; the creature behaviour already exists).
 - [x] **174 [P2 S] The bed hugs the hardscape.** Grain mounds pile slightly against stone/wood bases (1-cell skirts) — objects currently sit *on* the bed, not *in* it.
 - [x] **175 [P1 S] Relief smoke.** `scripts/smoke_substrate_relief.gd`: no flat default beds (017/136), front edge lowest (165), slope bound (172), strata honesty (166) across all profiles.
 
@@ -531,15 +531,15 @@ Debris is where the eye checks whether a tank is *lived in*.
 - [ ] **332 [P2 M] Floc.** Bacterial-bloom events spawn soft translucent clumps that shear apart in flow (3–5 cell clusters sampling `iaq_flow_tex`).
 - [x] **333 [P2 S] Floor drift.** Near-floor detritus tumbles slowly along the bed (distinct layer from midwater snow), settling into 143's berm corners.
 - [x] **334 [P2 S] Bubbles wobble by size.** `bubble.gdshader` vertex deform scaled by radius — big bubbles wobble, small ones stay spherical.
-- [ ] **335 [P3 S] Bubbles merge.** Two touching surface bubbles combine with a brief film bulge (038's raft system).
-- [ ] **336 [P3 S] Pop rings.** A popping raft bubble leaves a ring (030) + a 1-frame droplet speck.
-- [ ] **337 [P2 S] Pearling releases.** Leaf pearling bubbles grow in place, then detach on flow gusts (the pooled particles get a hold-then-release phase; pairs 055).
+- [x] **335 [P3 S] Bubbles merge.** Two touching surface bubbles combine with a brief film bulge (038's raft system).
+- [x] **336 [P3 S] Pop rings.** A popping raft bubble leaves a ring (030) + a 1-frame droplet speck.
+- [x] **337 [P2 S] Pearling releases.** Leaf pearling bubbles grow in place, then detach on flow gusts (the pooled particles get a hold-then-release phase; pairs 055).
 - [ ] **338 [P2 M] CO2 mist.** Diffuser prop emits a micro-bubble stream that visibly dissolves mid-column (shrinking particles), for high-tech scenarios (pairs 376).
 - [x] **339 [P2 S] Mixed bubble spectrum.** Airstone emits a size mix (fine + occasional coarse), not uniform spheres.
-- [ ] **340 [P3 S] Crumb clouds.** A feeding strike on a pellet breaks off 2–3 crumb specks that nearby fish chase — the frenzy multiplier.
+- [x] **340 [P3 S] Crumb clouds.** A feeding strike on a pellet breaks off 2–3 crumb specks that nearby fish chase — the frenzy multiplier.
 - [x] **341 [P2 S] Near motes are bigger.** Mote size + glint scale with camera distance band (parallax depth cue in `mote.gdshader`).
 - [x] **342 [P2 S] Dirty filter, dirty water.** Suspended mote density follows filter maintenance state — the water itself reports neglect.
-- [ ] **343 [P3 S] Eddy orbits.** Motes behind hardscape orbit briefly in the wake (sample flow curl) — the tell-tale eddy behind every real rock.
+- [x] **343 [P3 S] Eddy orbits.** Motes behind hardscape orbit briefly in the wake (sample flow curl) — the tell-tale eddy behind every real rock.
 - [ ] **344 [P3 S] Grazing dots.** Snail paths leave faint dotted waste trails on glass film (clears with the film).
 - [ ] **345 [P3 S] Leaf fragments.** Shed senescent leaves (290) break into 2–3 drifting fragments that settle as litter.
 - [ ] **346 [P3 S] Tannin wisps.** New wood emits faint dark tendril wisps for its first days (shader tendrils near the wood, not pigment).

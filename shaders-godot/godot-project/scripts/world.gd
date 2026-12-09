@@ -11,7 +11,6 @@ class_name World
 
 const RealSpeciesLibrary = preload("res://scripts/real_species_library.gd")
 const TankSizing := preload("res://scripts/tank_sizing.gd")
-const CanopyDensityBuilder = preload("res://scripts/canopy_density.gd")
 # Preloaded rather than reached by class_name: a class added since the last
 # editor import is not yet in the global class cache, so a CLI run (the capture
 # harness, a headless smoke) fails to parse this file entirely. Cheap insurance
@@ -1332,11 +1331,12 @@ func _process(dt: float) -> void:
 		# Fixture spotlights take the user's RGB at night; day blends toward
 		# the global beam so the cycle still feels like a sun arc.
 		var fixture_lit: Color = fixture_color
+		var fixture_active_pre: bool = tank_lights_on and master_on and fixture_energy > 0.0
 		for spot in _light_fixture_spots:
 			if not is_instance_valid(spot):
 				continue
 			spot.light_color = fixture_lit
-			spot.light_energy = spot_energy
+			spot.light_energy = spot_energy if fixture_active_pre else 0.0
 		if _sphere_fill_light != null and is_instance_valid(_sphere_fill_light):
 			_sphere_fill_light.light_color = fixture_lit.lerp(Color(0.72, 0.86, 1.0), 0.24)
 			var fill_day: float = fixture_energy * 0.55
@@ -1344,7 +1344,7 @@ func _process(dt: float) -> void:
 			var fill_e: float = lerpf(fill_day, fill_night, deep_night)
 			if sphere_soft:
 				fill_e *= 1.35
-			_sphere_fill_light.light_energy = fill_e
+			_sphere_fill_light.light_energy = fill_e if fixture_active_pre else 0.0
 		if _directional_light != null:
 			var night_only: float = clampf(deep_night * darkness, 0.0, 1.0)
 			var dir_floor: float = lerpf(0.012, 0.0, night_only)
@@ -1372,7 +1372,7 @@ func _process(dt: float) -> void:
 			clampf(sunset_hour, 0.0, 1.0), foliage_light_dir,
 			AccessibilityRuntime.reduced_motion_enabled())
 		_update_accent_lights(cfg2, deep_night, master_on)
-		var fixture_active: bool = tank_lights_on and master_on and fixture_energy > 0.0
+		var fixture_active: bool = fixture_active_pre
 		_tick_lamp_fade(sdt, fixture_active)
 		if not fixture_active:
 			var cool_k: float = clampf(_lamp_cool_t / 20.0, 0.0, 1.0)
@@ -1427,11 +1427,20 @@ func _process(dt: float) -> void:
 				bubble_tint = _moonlight.light_color
 			bubble_mat.set_shader_parameter("bubble_color", Color(bubble_tint.r, bubble_tint.g, bubble_tint.b, 0.42))
 			bubble_mat.set_shader_parameter("o2_tint", 0.0)
+		var room_only_day: bool = master_on and not fixture_active and deep_night < 0.30 \
+			and dl > 0.16
+		var moon_scotopic: float = 0.0
+		if master_on and not fixture_active and deep_night > 0.40 \
+				and is_instance_valid(_moonlight) and _moonlight.visible:
+			moon_scotopic = smoothstep(0.40, 0.92, deep_night)
 		if _world_environment != null and _world_environment.environment != null:
 			var env: Environment = _world_environment.environment
 			if master_on:
 				var base_amb: float = lerpf(
 					_ENV_AMBIENT_DAY, _ENV_AMBIENT_NIGHT, deep_night)
+				# VISUAL_TRUTH_500 #082 — fixture off by day: room ambient only, legible silhouettes.
+				if room_only_day:
+					base_amb = lerpf(base_amb, _ENV_AMBIENT_DAY * 0.62 + 0.06, clampf(dl, 0.0, 1.0))
 				# Ambient floor lifts the night minimum so dark scenes stay legible
 				# without the user having to crank intensity. 0 = legacy (very dark).
 				var floor_v: float = 0.0
@@ -1441,8 +1450,19 @@ func _process(dt: float) -> void:
 				env.ambient_light_energy = LightingRig.darkened_ambient(
 					maxf(base_amb, floor_v), _ROOM_AMBIENT_CAP, darkness)
 				var amb_day := Color(0.44, 0.50, 0.60)
-				var amb_night := Color(0.10, 0.14, 0.24)
+				var amb_night := Color(0.07, 0.09, 0.12)
 				env.ambient_light_color = amb_day.lerp(amb_night, smoothstep(0.0, 1.0, deep_night))
+				if room_only_day:
+					env.ambient_light_color = env.ambient_light_color.lerp(
+						Color(0.50, 0.56, 0.64), clampf(dl, 0.0, 1.0) * 0.55)
+				# VISUAL_TRUTH_500 #073 — scotopic grey outside the narrow moon pool.
+				if moon_scotopic > 0.001:
+					var scotopic: Color = Color(0.06, 0.07, 0.10)
+					env.ambient_light_color = env.ambient_light_color.lerp(
+						scotopic, moon_scotopic * 0.72)
+					env.ambient_light_energy = lerpf(
+						env.ambient_light_energy, _ENV_AMBIENT_NIGHT + floor_v * 0.5,
+						moon_scotopic * 0.35)
 				if floor_v > 0.001:
 					env.ambient_light_color = env.ambient_light_color.lerp(
 						Color(0.62, 0.74, 0.88), clampf(floor_v * 1.4, 0.0, 0.45))
@@ -1459,6 +1479,8 @@ func _process(dt: float) -> void:
 		var spectrum: float = 0.5
 		if cfg2 != null:
 			spectrum = clampf(float(cfg2.light_spectrum), 0.0, 1.0)
+		if room_only_day:
+			spectrum = lerpf(spectrum, 0.38, clampf(dl, 0.0, 1.0) * 0.62)
 		VoxelMat.set_light_response(clampf(plant_n / 18.0, 0.0, 1.0), spectrum)
 		VoxelMat.update_fixture_glow(fixture_glow, glow_color, WATER_HEIGHT, SUBSTRATE_DEPTH)
 
@@ -1480,8 +1502,12 @@ func _process(dt: float) -> void:
 			var intensity: float = 0.0
 			if show_caustics:
 				var caust_day: float = clampf(dl * global_energy * 2.0, 0.0, 1.0)
-				var caust_night: float = clampf(fixture_energy * 1.25, 0.0, 1.0)
-				intensity = maxf(caust_day, caust_night)
+				var caust_night: float = 0.0
+				if tank_lights_on:
+					caust_night = clampf(fixture_energy * 1.25, 0.0, 1.0)
+				intensity = maxf(caust_day, caust_night * clampf(deep_night, 0.0, 1.0))
+				if room_only_day:
+					intensity = caust_day * lerpf(0.72, 1.0, clampf(dl, 0.0, 1.0))
 				if cfg2 != null:
 					intensity *= clampf(float(cfg2.caustic_intensity_user), 0.0, 2.0)
 				var trans: float = float(_cached_water_column.get("transmittance", 1.0))
@@ -1520,7 +1546,9 @@ func _process(dt: float) -> void:
 			VoxelMat.update_caustic_uniforms(intensity if show_caustics else 0.0, caustic_color, caustic_speed_scale, WATER_HEIGHT, caustic_phase)
 		_push_substrate_shadow_clarity()
 
-		_sync_glass_lighting(dl, fixture_energy, deep_night, master_on)
+		_sync_glass_lighting(dl, fixture_energy, deep_night, master_on, tank_lights_on,
+			room_only_day)
+		_sync_moon_night_water(moon_scotopic, fixture_active)
 
 		# Sync god ray materials to the light cycle and Render panel parameters.
 		var density: float = 0.02
@@ -8356,20 +8384,22 @@ func _update_accent_lights(cfg2: Node, deep_night: float, master_on: bool) -> vo
 			_moonlight.shadow_enabled = false
 			add_child(_moonlight)
 		_moonlight.visible = true
-		_moonlight.light_color = cfg2.moonlight_color
-		# Cool rim from the back-wall window toward the tank (#73).
-		_moonlight.rotation = Vector3(deg_to_rad(-52.0), deg_to_rad(-18.0), 0.0)
 		var moon_ramp: float = smoothstep(0.05, 0.85, deep_night)
 		var phase: float = _moon_phase_01()
 		var calendar_on: bool = SaveHelpers._flag(cfg2.get("calendar_enabled"), false)
 		var illum: float = WorldAtmosphere.moon_illumination(phase, calendar_on)
-		_moonlight.light_energy = float(cfg2.moonlight_intensity) * moon_ramp * illum * 0.92
+		# VISUAL_TRUTH_500 #073 — cool narrow pool; directional stays faint outside it.
+		_moonlight.light_color = cfg2.moonlight_color.lerp(Color(0.58, 0.72, 0.98), 0.62)
+		_moonlight.rotation = Vector3(deg_to_rad(-62.0), deg_to_rad(-14.0), 0.0)
+		_moonlight.light_energy = float(cfg2.moonlight_intensity) * moon_ramp * illum * 0.68
 		if calendar_on and WorldAtmosphere.is_full_moon(phase) and sim != null:
 			_stir_full_moon()
 		var drift: float = Time.get_unix_time_from_system()
-		VoxelMat.set_moon_pool(
-			Vector2(sin(drift * 0.02) * TANK_HALF_W * 0.55, cos(drift * 0.015) * TANK_HALF_D * 0.45),
-			clampf(_moonlight.light_energy * 1.4, 0.0, 0.85))
+		var pool_xz := Vector2(
+			sin(drift * 0.018) * TANK_HALF_W * 0.34,
+			cos(drift * 0.014) * TANK_HALF_D * 0.28)
+		var pool_amt: float = clampf(_moonlight.light_energy * 2.35 + moon_ramp * 0.18, 0.0, 1.0)
+		VoxelMat.set_moon_pool(pool_xz, pool_amt)
 	elif _moonlight != null:
 		_moonlight.visible = false
 		VoxelMat.set_moon_pool(Vector2.ZERO, 0.0)
@@ -8413,10 +8443,11 @@ func _update_accent_lights(cfg2: Node, deep_night: float, master_on: bool) -> vo
 	if moon_on and is_instance_valid(_moonlight):
 		moon_dir = _moonlight.global_basis.z.normalized() if _moonlight.is_inside_tree() \
 			else _moonlight.basis.z.normalized()
-		moon_energy = _moonlight.light_energy / 0.92
+		moon_energy = _moonlight.light_energy * 0.78
 	RenderingServer.global_shader_parameter_set("iaq_moon_light",
 		Vector4(moon_dir.x, moon_dir.y, moon_dir.z, moon_energy))
-	var moon_color: Vector3 = LightingRig.linear_light_rgb(cfg2.moonlight_color if cfg2 != null else Color.WHITE)
+	var moon_src: Color = cfg2.moonlight_color if cfg2 != null else Color.WHITE
+	var moon_color: Vector3 = LightingRig.linear_light_rgb(moon_src.lerp(Color(0.55, 0.66, 0.86), 0.58))
 	RenderingServer.global_shader_parameter_set("iaq_moon_tint",
 		Vector4(moon_color.x, moon_color.y, moon_color.z, 0.0))
 
@@ -8567,9 +8598,20 @@ func _push_substrate_shadow_clarity() -> void:
 	VoxelMat.update_substrate_shadow_clarity(lerpf(1.0, 0.18, murk))
 
 
+func _sync_moon_night_water(moon_scotopic: float, fixture_active: bool) -> void:
+	if _water_material_ref == null:
+		return
+	if moon_scotopic <= 0.001 or fixture_active:
+		return
+	var wash: float = clampf(moon_scotopic * 1.18, 0.0, 1.0)
+	_water_material_ref.set_shader_parameter("moonlight", wash)
+	_water_material_ref.set_shader_parameter("surface_reflection",
+		clampf(0.12 + moon_scotopic * 0.22, 0.0, 0.42))
+
+
 # Glass is a receiving interface, independent of whether caustics changed.
 func _sync_glass_lighting(dl: float, fixture: float, deep_night: float,
-		master_on: bool) -> void:
+		master_on: bool, tank_lights_on: bool = true, room_only_day: bool = false) -> void:
 	if _glass_material_ref == null:
 		return
 	var daylight_energy: float = dl
@@ -8578,12 +8620,16 @@ func _sync_glass_lighting(dl: float, fixture: float, deep_night: float,
 			* (1.0 - clampf(float(_cfg_node.room_darkness), 0.0, 1.0))
 	var moon: float = _moonlight.light_energy if is_instance_valid(_moonlight) \
 		and _moonlight.visible else 0.0
-	var light: float = clampf(maxf(daylight_energy, fixture * 2.0) + moon * 0.22, 0.0, 1.5) \
+	var tank_fixture_e: float = fixture if tank_lights_on else 0.0
+	var light: float = clampf(maxf(daylight_energy, tank_fixture_e * 2.0) + moon * 0.22, 0.0, 1.5) \
 		if master_on else 0.0
 	var shape_id: float = 1.0 if TANK_SHAPE == "cylinder" else 2.0 if TANK_SHAPE == "sphere" else 0.0
-	var glow: float = clampf(deep_night * fixture * 2.0, 0.0, 1.5)
+	var glow: float = clampf(deep_night * tank_fixture_e * 2.0, 0.0, 1.5)
 	var shape_band: float = (0.45 + dl * 0.35 + glow * 0.55) * light
 	var reflection: float = (0.15 + dl * 0.12 + glow * 0.22) * light
+	if room_only_day:
+		shape_band *= lerpf(0.42, 0.68, clampf(dl, 0.0, 1.0))
+		reflection = maxf(reflection, (0.34 + dl * 0.28) * light)
 	var sparkle: float = glow * 0.9 * light
 	var rim: float = (0.55 + glow * 0.35) * light
 	if OS.get_name() == "macOS":
@@ -8613,7 +8659,7 @@ func _sync_glass_lighting(dl: float, fixture: float, deep_night: float,
 		yaw = glass_cam.global_rotation.y
 	var base_screen_refl: float = 0.1 if shape_id < 0.5 else 0.05
 	var room_lit: float = 1.0
-	var tank_on: float = 1.0 if master_on and fixture > 0.05 else 0.0
+	var tank_on: float = 1.0 if master_on and tank_lights_on and fixture > 0.05 else 0.0
 	if _cfg_node != null:
 		room_lit = 1.0 - clampf(float(_cfg_node.room_darkness), 0.0, 1.0)
 	# VISUAL_TRUTH #121 — dim room / deep night => stronger screen reflection.
@@ -8622,6 +8668,8 @@ func _sync_glass_lighting(dl: float, fixture: float, deep_night: float,
 	var screen_refl: float = base_screen_refl \
 		* lerpf(0.16, 1.0, night_reflect) \
 		* lerpf(1.0, 0.22, clampf(room_scene_light, 0.0, 1.0))
+	if room_only_day:
+		screen_refl = maxf(screen_refl, lerpf(0.46, 0.82, clampf(dl, 0.0, 1.0)))
 	_glass_material_ref.set_shader_parameter("low_iron", low_iron)
 	var acrylic: float = 1.0 if _cfg_node != null and SaveHelpers._flag(_cfg_node.get("acrylic_tank"), false) else 0.0
 	_glass_material_ref.set_shader_parameter("acrylic", acrylic)
@@ -8791,8 +8839,9 @@ func _sync_beam_cone_globals(fixture_color: Color, fixture_energy: float,
 	RenderingServer.global_shader_parameter_set(
 		"iaq_beam_axis",
 		Vector4(axis.x, axis.y, axis.z, 1.0 if bool(seg["is_line"]) else 0.0))
-	RenderingServer.global_shader_parameter_set(
-		"iaq_beam_dir", LightingRig.spot_forward(spot))
+	var beam_fwd: Vector3 = LightingRig.spot_forward(spot)
+	RenderingServer.global_shader_parameter_set("iaq_beam_dir", beam_fwd)
+	FishVoxel.set_key_light_dir_world(beam_fwd)
 	RenderingServer.global_shader_parameter_set(
 		"iaq_beam_cone", _shaped_cone(spot, fixture_energy))
 	var beam_kind: String = "bar"
@@ -9396,8 +9445,18 @@ var _occluder_buf: Array = []
 var _occluder_smooth: Array[Vector4] = []
 var _blob_buf: Array = []
 var _plant_blob_buf: Array = []
+const _CANOPY_MAP_W: int = 32
+const _CANOPY_MAP_H: int = 16
+const _CANOPY_PLANT_CAP: int = 128
+const _CANOPY_PLANT_INTERVAL_MS: int = 1100
+const _CANOPY_TICK_MS: int = 95
+const _CANOPY_SMOOTH_RATE: float = 0.24
 var _canopy_density_tex: ImageTexture = null
 var _canopy_density_next_ms: int = 0
+var _canopy_plants_next_ms: int = 0
+var _canopy_density_target: Image = null
+var _canopy_density_smooth: Image = null
+var _canopy_density_frame: Image = null
 var _ripple_pool: Array = []
 var _tap_ripple_pool: Array[MeshInstance3D] = []
 var _tap_ripple_pool_i: int = 0
@@ -9777,23 +9836,150 @@ func _update_fish_lighting_contributors() -> void:
 		_stamp_sand_tracks(contact_buf)
 
 
+func _ensure_canopy_density_images() -> void:
+	if _canopy_density_target != null:
+		return
+	_canopy_density_target = Image.create(_CANOPY_MAP_W, _CANOPY_MAP_H, false, Image.FORMAT_RF)
+	_canopy_density_smooth = Image.create(_CANOPY_MAP_W, _CANOPY_MAP_H, false, Image.FORMAT_RF)
+	_canopy_density_frame = Image.create(_CANOPY_MAP_W, _CANOPY_MAP_H, false, Image.FORMAT_RF)
+	_canopy_density_target.fill(Color(0, 0, 0))
+	_canopy_density_smooth.fill(Color(0, 0, 0))
+	_canopy_density_frame.fill(Color(0, 0, 0))
+
+
+func _rebuild_canopy_plant_target() -> void:
+	_ensure_canopy_density_images()
+	_canopy_density_target.fill(Color(0, 0, 0))
+	if sim == null:
+		return
+	var span_w: float = maxf(TANK_HALF_W * 2.0, 0.01)
+	var span_d: float = maxf(TANK_HALF_D * 2.0, 0.01)
+	var used: int = 0
+	for plant_v in sim.plants:
+		if used >= _CANOPY_PLANT_CAP:
+			break
+		if not is_instance_valid(plant_v) or not plant_v.has_method("canopy_shadow_sphere"):
+			continue
+		var crown: Vector4 = plant_v.canopy_shadow_sphere()
+		var px: int = clampi(int((crown.x + TANK_HALF_W) / span_w * float(_CANOPY_MAP_W)),
+			0, _CANOPY_MAP_W - 1)
+		var py: int = clampi(int((crown.z + TANK_HALF_D) / span_d * float(_CANOPY_MAP_H)),
+			0, _CANOPY_MAP_H - 1)
+		var previous: float = _canopy_density_target.get_pixel(px, py).r
+		_canopy_density_target.set_pixel(px, py,
+			Color(clampf(previous + crown.w * 0.17, 0.0, 1.0), 0, 0))
+		used += 1
+
+
+func _canopy_sun_elevation() -> float:
+	if is_instance_valid(_directional_light):
+		var sun_fwd: Vector3 = -_directional_light.global_basis.z.normalized()
+		return smoothstep(0.52, 0.90, clampf(-sun_fwd.y, 0.0, 1.0))
+	if not _cached_lighting.is_empty():
+		var dl: float = float(_cached_lighting.get("dl", 0.0))
+		return smoothstep(0.35, 0.85, dl)
+	return 0.0
+
+
+func _tank_has_lid_braces() -> bool:
+	return _rectangular_vessel_footprint() and TANK_HALF_W >= 6.0
+
+
+func _stamp_canopy_line_band(image: Image, coord: float, along_x: bool,
+		half_width: float, add: float) -> void:
+	if add <= 0.0001:
+		return
+	for py in _CANOPY_MAP_H:
+		for px in _CANOPY_MAP_W:
+			var wx: float = lerpf(-TANK_HALF_W, TANK_HALF_W, float(px) / float(_CANOPY_MAP_W - 1))
+			var wz: float = lerpf(-TANK_HALF_D, TANK_HALF_D, float(py) / float(_CANOPY_MAP_H - 1))
+			var edge: float = absf(wz - coord) if along_x else absf(wx - coord)
+			var k: float = 1.0 - smoothstep(half_width * 0.28, half_width, edge)
+			if k <= 0.001:
+				continue
+			var prev: float = image.get_pixel(px, py).r
+			image.set_pixel(px, py, Color(clampf(prev + add * k, 0.0, 1.0), 0, 0))
+
+
+func _stamp_canopy_brace_bands(image: Image) -> void:
+	# VISUAL_TRUTH_500 #129 — lid cross-braces join #088's perimeter band at high sun.
+	var elev: float = _canopy_sun_elevation()
+	if elev <= 0.001 or not _tank_has_lid_braces():
+		return
+	var k: float = elev
+	_stamp_canopy_line_band(image, 0.0, true, 0.20, k * 0.36)
+	_stamp_canopy_line_band(image, 0.0, false, 0.20, k * 0.36)
+	if TANK_HALF_W >= 7.5:
+		var twin_x: float = TANK_HALF_W * 0.34
+		_stamp_canopy_line_band(image, twin_x, false, 0.18, k * 0.30)
+		_stamp_canopy_line_band(image, -twin_x, false, 0.18, k * 0.30)
+
+
+func _carve_canopy_floater_disk(image: Image, wx: float, wz: float, radius: float) -> void:
+	# VISUAL_TRUTH_500 #070 — holes track live floater drift, not a static mask.
+	var r2: float = radius * radius
+	for py in _CANOPY_MAP_H:
+		for px in _CANOPY_MAP_W:
+			var px_wx: float = lerpf(-TANK_HALF_W, TANK_HALF_W, float(px) / float(_CANOPY_MAP_W - 1))
+			var px_wz: float = lerpf(-TANK_HALF_D, TANK_HALF_D, float(py) / float(_CANOPY_MAP_H - 1))
+			var d2: float = Vector2(px_wx - wx, px_wz - wz).length_squared()
+			if d2 > r2:
+				continue
+			var hole: float = 1.0 - smoothstep(r2 * 0.15, r2, d2)
+			var prev: float = image.get_pixel(px, py).r
+			image.set_pixel(px, py, Color(prev * (1.0 - hole * 0.88), 0, 0))
+
+
+func _stamp_canopy_floater_holes(image: Image) -> void:
+	for f in _floaters:
+		if not (f is FloatingPlant) or not is_instance_valid(f):
+			continue
+		var fp: FloatingPlant = f
+		if fp.turion_buried:
+			continue
+		var radius: float = clampf(fp.shade_radius, 0.18, 1.6)
+		_carve_canopy_floater_disk(image, fp.global_position.x, fp.global_position.z, radius)
+
+
+func _lerp_canopy_density_smooth() -> void:
+	_ensure_canopy_density_images()
+	for py in _CANOPY_MAP_H:
+		for px in _CANOPY_MAP_W:
+			var cur: float = _canopy_density_smooth.get_pixel(px, py).r
+			var tgt: float = _canopy_density_target.get_pixel(px, py).r
+			_canopy_density_smooth.set_pixel(px, py,
+				Color(lerpf(cur, tgt, _CANOPY_SMOOTH_RATE), 0, 0))
+
+
+func _compose_canopy_density_frame() -> void:
+	_ensure_canopy_density_images()
+	_lerp_canopy_density_smooth()
+	for py in _CANOPY_MAP_H:
+		for px in _CANOPY_MAP_W:
+			_canopy_density_frame.set_pixel(px, py, _canopy_density_smooth.get_pixel(px, py))
+	_stamp_canopy_brace_bands(_canopy_density_frame)
+	_stamp_canopy_floater_holes(_canopy_density_frame)
+
+
 func _update_canopy_density_input() -> void:
 	var now_ms: int = Time.get_ticks_msec()
 	if now_ms < _canopy_density_next_ms:
 		return
-	_canopy_density_next_ms = now_ms + 3000
+	_canopy_density_next_ms = now_ms + _CANOPY_TICK_MS
 	# The map is worth building whenever the perf tier allows, not only when
 	# volumetric beams exist. It used to be gated on _god_ray_materials because
 	# the beams were its only consumer; the substrate is a consumer now, and a
 	# tank with the beams switched off still has plants shading its floor.
 	var buildable: bool = VoxelMat.shader_perf_tier() < 2
 	if buildable:
-		var image: Image = CanopyDensityBuilder.build(
-			sim.plants, TANK_HALF_W, TANK_HALF_D)
+		if now_ms >= _canopy_plants_next_ms:
+			_canopy_plants_next_ms = now_ms + _CANOPY_PLANT_INTERVAL_MS
+			_rebuild_canopy_plant_target()
+		_compose_canopy_density_frame()
 		if _canopy_density_tex == null:
-			_canopy_density_tex = ImageTexture.create_from_image(image)
+			_canopy_density_tex = ImageTexture.create_from_image(_canopy_density_frame)
 		else:
-			_canopy_density_tex.update(image)
+			_canopy_density_tex.update(_canopy_density_frame)
 	var beams: bool = buildable and not _god_ray_materials.is_empty()
 	var bounds := Vector4(
 		-TANK_HALF_W, -TANK_HALF_D, TANK_HALF_W * 2.0, TANK_HALF_D * 2.0)

@@ -746,13 +746,18 @@ static func set_dawn_band(amount: float) -> void:
 
 
 # VISUAL_TRUTH #243 — mucous sheen strength tracks tank health_grade.
+static var _last_fauna_health_grade: float = -1.0
+
 static func update_fauna_health_grade(grade: float) -> void:
 	var hg: float = clampf(grade, 0.0, 1.0)
+	if absf(hg - _last_fauna_health_grade) < 0.005:
+		return
+	_last_fauna_health_grade = hg
 	for mat in _live_fauna_mm_mats():
-		if is_instance_valid(mat) and mat.get_shader_parameter("health_grade") != null:
+		if is_instance_valid(mat):
 			mat.set_shader_parameter("health_grade", hg)
 	for mat in _fauna_mat_cache.values():
-		if is_instance_valid(mat) and mat.get_shader_parameter("health_grade") != null:
+		if is_instance_valid(mat):
 			mat.set_shader_parameter("health_grade", hg)
 
 
@@ -1183,7 +1188,13 @@ static func _blob_shadow_texture(points: Array[Vector4]) -> ImageTexture:
 	return _blob_shadow_tex
 
 
+static var _last_sun_shadow_offset: Vector2 = Vector2(999.0, 999.0)
+
+
 static func update_substrate_sun_shadow(sun_offset: Vector2) -> void:
+	if sun_offset.distance_squared_to(_last_sun_shadow_offset) < 0.000004:
+		return
+	_last_sun_shadow_offset = sun_offset
 	for mat in _sub_caustic_mat_cache.values():
 		if is_instance_valid(mat):
 			mat.set_shader_parameter("sun_shadow_offset", sun_offset)

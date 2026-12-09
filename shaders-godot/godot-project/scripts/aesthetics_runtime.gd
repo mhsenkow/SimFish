@@ -333,9 +333,15 @@ static func colorblind_palette_for_index(idx: int) -> String:
 
 
 static func apply_colorblind_palette_index(idx: int, apply_root: Node, persist: bool = true) -> void:
-	TankConfig.colorblind_palette = colorblind_palette_for_index(idx)
-	if persist:
-		TankConfig.request_save_to_disk()
+	var tc: Node = apply_root.get_node_or_null("/root/TankConfig") if apply_root != null else null
+	if tc == null:
+		var ml := Engine.get_main_loop()
+		if ml is SceneTree:
+			tc = (ml as SceneTree).root.get_node_or_null("/root/TankConfig")
+	if tc != null:
+		tc.set("colorblind_palette", colorblind_palette_for_index(idx))
+		if persist and tc.has_method("request_save_to_disk"):
+			tc.call("request_save_to_disk")
 	if apply_root != null and apply_root.has_method("_apply_render_config"):
 		apply_root.call("_apply_render_config")
 

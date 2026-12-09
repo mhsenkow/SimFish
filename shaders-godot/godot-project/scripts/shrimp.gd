@@ -1721,14 +1721,7 @@ func tick(dt: float, plants: Array, algae_array: Array, waste: Array, _fry_array
 
 	# Prefer MusicContext (unified generative/external clock); fall back to
 	# the music_reactive group for legacy external-only scenes.
-	var mods: Dictionary = {}
-	var mc: Node = get_node_or_null("/root/MusicContext")
-	if mc != null and mc.has_method("fauna_behavior_mods"):
-		mods = mc.fauna_behavior_mods(get_instance_id(), _music_traits())
-	else:
-		var mr := get_tree().get_first_node_in_group("music_reactive")
-		if mr != null and mr.has_method("fauna_behavior_mods"):
-			mods = mr.fauna_behavior_mods(get_instance_id())
+	var mods: Dictionary = _sample_music_mods()
 	if not mods.is_empty():
 		var spd_mul: float = float(mods.get("speed", 1.0))
 		target_velocity *= spd_mul
@@ -1799,6 +1792,33 @@ var _floor_gripped: bool = false
 var _land_drop: float = 0.0
 var _land_settle_t: float = 0.0
 var _land_settle_amp: float = 0.0
+
+
+var _music_ctx_ref: Node = null
+var _music_ctx_checked: bool = false
+var _music_mods_cache: Dictionary = {}
+var _music_mods_next_ms: int = 0
+
+
+func _sample_music_mods() -> Dictionary:
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms < _music_mods_next_ms:
+		return _music_mods_cache
+	_music_mods_next_ms = now_ms + 100
+	if not _music_ctx_checked:
+		_music_ctx_checked = true
+		_music_ctx_ref = get_node_or_null("/root/MusicContext")
+		if _music_ctx_ref == null and get_tree() != null:
+			_music_ctx_ref = get_tree().get_first_node_in_group("music_reactive")
+	if _music_ctx_ref != null and is_instance_valid(_music_ctx_ref) \
+			and _music_ctx_ref.has_method("fauna_behavior_mods"):
+		if _music_ctx_ref.name == "MusicContext":
+			_music_mods_cache = _music_ctx_ref.fauna_behavior_mods(get_instance_id(), _music_traits())
+		else:
+			_music_mods_cache = _music_ctx_ref.fauna_behavior_mods(get_instance_id())
+	else:
+		_music_mods_cache = {}
+	return _music_mods_cache
 
 
 func _music_traits() -> Dictionary:
@@ -2274,14 +2294,7 @@ func _process(dt: float) -> void:
 
 	# Maturity scale lerps AND growth_factor so well-fed shrimp visibly bulk.
 	var scale_target: float = _maturity_scale() * growth_factor
-	var scale_mods: Dictionary = {}
-	var mc_s: Node = get_node_or_null("/root/MusicContext")
-	if mc_s != null and mc_s.has_method("fauna_behavior_mods"):
-		scale_mods = mc_s.fauna_behavior_mods(get_instance_id(), _music_traits())
-	else:
-		var mr_s := get_tree().get_first_node_in_group("music_reactive")
-		if mr_s != null and mr_s.has_method("fauna_behavior_mods"):
-			scale_mods = mr_s.fauna_behavior_mods(get_instance_id())
+	var scale_mods: Dictionary = _sample_music_mods()
 	if not scale_mods.is_empty():
 		scale_target *= float(scale_mods.get("scale", 1.0))
 		var kick: float = float(scale_mods.get("kick_thump", 0.0))

@@ -89,6 +89,20 @@ const PEBBLE_NEAR_BASE_CELLS: float = 6.0
 const TUNNEL_DOOR_MAX: int = 2
 # VISUAL_TRUTH_500 #164 — trumpet-snail cone pile inset from the pane.
 const SNAIL_CONE_GLASS_BAND: int = 3
+# VISUAL_TRUTH_500 #137 — plant-free open-sand wedge depth from the front pane.
+const OPEN_SAND_WEDGE_DEFAULT_FRAC: float = 0.28
+# VISUAL_TRUTH_500 #147 — cap-grain tilt from a deep soil gas burp.
+const BED_GAS_BURP_MIN_SOIL_DEPTH: int = 3
+const BED_GAS_BURP_HALF_CELL: float = CELL_SIZE * 0.5
+const BED_GAS_BURP_LINGER_DAYS: float = 0.06
+# VISUAL_TRUTH_500 #156 — fert tab disc dissolve at the glass face.
+const ROOT_TAB_GLASS_DISSOLVE_S: float = 210.0
+const ROOT_TAB_DISC_RADIUS: float = CELL_SIZE * 0.34
+# VISUAL_TRUTH_500 #167 — waste chips sink into grain gaps before mulm.
+const AGED_WASTE_SINK_THRESHOLD_DAYS: float = 2.4
+const AGED_WASTE_SINK_DEPTH: float = CELL_SIZE * 0.5
+# VISUAL_TRUTH_500 #173 — burrow entrance ovals at driftwood bases.
+const BURROW_DOOR_MAX: int = 2
 
 const LEAK_BY_MATERIAL: Dictionary = {
 	CellMaterial.GRAVEL: 0.0,
@@ -166,6 +180,9 @@ var _dig_pit_restore: Dictionary = {}
 var _snail_furrow_lift: Dictionary = {}
 var _snail_furrow_extra: Dictionary = {}
 var _sand_ripple_mark: Dictionary = {}
+var _open_sand_foreground: Dictionary = {}
+var _open_sand_wedge_frac: float = -1.0
+var _cap_grain_tilt: Dictionary = {}
 
 
 static func material_from_substrate_type(substrate_key: String) -> int:
@@ -323,6 +340,9 @@ func configure(half_width: float, half_depth: float, substrate_top_y: float,
 	_snail_furrow_lift.clear()
 	_snail_furrow_extra.clear()
 	_sand_ripple_mark.clear()
+	_open_sand_foreground.clear()
+	_open_sand_wedge_frac = -1.0
+	_cap_grain_tilt.clear()
 	_pending_glass_grain = true
 	cols = maxi(1, int((build_half_w * 2.0) / CELL_SIZE))
 	depths = maxi(1, int((build_half_d * 2.0) / CELL_SIZE))
@@ -1044,6 +1064,7 @@ func tick_bed_surface(sim_day_dt: float) -> void:
 			_column_bed_film.erase(key)
 	_tick_dig_pit_relax(sim_day_dt)
 	_tick_snail_furrow_fade(sim_day_dt)
+	_tick_cap_grain_tilt_fade(sim_day_dt)
 
 
 func _is_sand_cap_mat(mat: int) -> bool:
@@ -1940,3 +1961,258 @@ func spawn_substrate_film_voxel(wx: float, wz: float, pad_seed: int = -1) -> Dic
 		"size_xz": pad_span,
 		"offsets": offsets,
 	}
+
+
+# VISUAL_TRUTH_500 #137 — clean foreground sand wedge kept plant-free.
+func mark_open_sand_foreground(wedge_depth_frac: float = OPEN_SAND_WEDGE_DEFAULT_FRAC) -> int:
+	var frac: float = clampf(wedge_depth_frac, 0.08, 0.55)
+	_open_sand_wedge_frac = frac
+	var band: int = maxi(1, int(round(float(depths) * frac)))
+	var center_cx: float = float(cols - 1) * 0.5
+	var painted: int = 0
+	for cz in band:
+		var depth_t: float = float(cz) / maxf(1.0, float(band - 1)) if band > 1 else 0.0
+		var half_span: float = lerpf(float(cols) * 0.52, float(cols) * 0.24, depth_t)
+		for cx in cols:
+			if absf(float(cx) - center_cx) > half_span:
+				continue
+			var key: String = _column_key(cx, cz)
+			_open_sand_foreground[key] = true
+			_planting_mark_strength.erase(key)
+			if _paint_open_sand_cap(cx, cz):
+				painted += 1
+	return painted
+
+
+func is_open_sand_foreground_cell(cx: int, cz: int) -> bool:
+	if not _in_bounds(cx, 0, cz):
+		return false
+	if _open_sand_foreground.has(_column_key(cx, cz)):
+		return true
+	if _open_sand_wedge_frac < 0.0:
+		return false
+	var band: int = maxi(1, int(round(float(depths) * _open_sand_wedge_frac)))
+	if cz >= band:
+		return false
+	var center_cx: float = float(cols - 1) * 0.5
+	var depth_t: float = float(cz) / maxf(1.0, float(band - 1)) if band > 1 else 0.0
+	var half_span: float = lerpf(float(cols) * 0.52, float(cols) * 0.24, depth_t)
+	return absf(float(cx) - center_cx) <= half_span
+
+
+func _paint_open_sand_cap(cx: int, cz: int) -> bool:
+	var top_y: int = _column_top_y(cx, cz)
+	if top_y < 0:
+		return false
+	var cap: int = get_material(cx, top_y, cz)
+	if cap == CellMaterial.EMPTY or cap == CellMaterial.GRAVEL:
+		return false
+	var sand_mat: int = CellMaterial.SAND
+	if _is_sand_cap_mat(cap):
+		sand_mat = cap
+	var nut: float = float(BASELINE_BY_MATERIAL.get(sand_mat, 0.10))
+	if get_material(cx, top_y, cz) == sand_mat:
+		return false
+	_set_cell(cx, top_y, cz, sand_mat, nut)
+	_sculpt_touched_columns[_column_key(cx, cz)] = true
+	return true
+
+
+# VISUAL_TRUTH_500 #144 — catappa/oak leaf litter flake scatter specs.
+func scatter_leaf_litter(rng_seed: int, count: int, blackwater: bool = false) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var n: int = maxi(count, 0)
+	if n <= 0:
+		return out
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(rng_seed) if rng_seed != 0 else 44017
+	var brown_lo: float = 0.58 if blackwater else 0.38
+	var brown_hi: float = 0.94 if blackwater else 0.76
+	var curl_lo: float = 0.42 if blackwater else 0.16
+	var curl_hi: float = 0.78 if blackwater else 0.48
+	for _i in n:
+		var px: float = rng.randf_range(-half_w * 0.82, half_w * 0.82)
+		var pz: float = rng.randf_range(-half_d * 0.82, half_d * 0.42)
+		if not blackwater and rng.randf() < 0.28:
+			pz = rng.randf_range(-half_d * 0.35, half_d * 0.55)
+		px = clampf(px, -half_w + CELL_SIZE, half_w - CELL_SIZE)
+		pz = clampf(pz, -half_d + CELL_SIZE, half_d - CELL_SIZE)
+		var sy: float = surface_y_at(px, pz)
+		if sy <= y_origin + CELL_SIZE * 0.15:
+			continue
+		var brown_t: float = lerpf(brown_lo, brown_hi, rng.randf())
+		var curl_lift: float = lerpf(curl_lo, curl_hi, rng.randf())
+		curl_lift *= CELL_SIZE * 0.5
+		out.append({
+			"position": Vector3(px, sy + CELL_SIZE * 0.04, pz),
+			"curl_lift": curl_lift,
+			"brown_t": brown_t,
+		})
+	return out
+
+
+# VISUAL_TRUTH_500 #147 — deep soil gas escape tilts one cap grain half a cell.
+func trigger_bed_gas_burp(wx: float, wz: float) -> Dictionary:
+	var top: Vector3i = column_top_cell(wx, wz)
+	if top.x < 0:
+		return {"fired": false}
+	var cx: int = top.x
+	var cz: int = top.z
+	if _column_soil_depth(cx, cz) < BED_GAS_BURP_MIN_SOIL_DEPTH:
+		return {"fired": false, "cx": cx, "cz": cz}
+	var cap: int = get_material(cx, top.y, cz)
+	if cap == CellMaterial.EMPTY or cap == CellMaterial.GRAVEL:
+		return {"fired": false, "cx": cx, "cz": cz}
+	var hash_i: int = absi(int(wx * 317.0) ^ int(wz * 523.0) ^ cx * 131 ^ cz * 97)
+	var sign_f: float = -1.0 if (hash_i & 1) == 0 else 1.0
+	var tilt_y: float = BED_GAS_BURP_HALF_CELL * sign_f
+	var key: String = _column_key(cx, cz)
+	_cap_grain_tilt[key] = tilt_y
+	if sign_f < 0.0 and top.y > 0 and cap != CellMaterial.GRAVEL:
+		if get_material(cx, top.y - 1, cz) == CellMaterial.EMPTY:
+			var nut: float = get_nutrient(cx, top.y, cz)
+			_set_cell(cx, top.y - 1, cz, cap, nut)
+			clear_cell(cx, top.y, cz)
+	elif sign_f > 0.0:
+		var nut_up: float = get_nutrient(cx, top.y, cz)
+		_stack_substrate_cell(cx, cz, cap, nut_up)
+	var col_c: Vector3 = cell_center(cx, top.y, cz)
+	return {
+		"fired": true,
+		"wx": wx,
+		"wz": wz,
+		"cx": cx,
+		"cz": cz,
+		"tilt_y": tilt_y,
+		"linger_days": BED_GAS_BURP_LINGER_DAYS,
+		"surface_y": surface_y_at(col_c.x, col_c.z),
+	}
+
+
+func _column_soil_depth(cx: int, cz: int) -> int:
+	var top_y: int = _column_top_y(cx, cz)
+	if top_y < 0:
+		return 0
+	var soil_cells: int = 0
+	for cy in range(top_y, -1, -1):
+		var mat: int = get_material(cx, cy, cz)
+		if mat == CellMaterial.EMPTY or mat == CellMaterial.GRAVEL:
+			break
+		if cy == top_y and _is_sand_cap_mat(mat):
+			continue
+		soil_cells += 1
+	return soil_cells
+
+
+func _tick_cap_grain_tilt_fade(sim_day_dt: float) -> void:
+	if sim_day_dt <= 0.0 or _cap_grain_tilt.is_empty():
+		return
+	var fade: float = sim_day_dt / maxf(BED_GAS_BURP_LINGER_DAYS, 0.001)
+	var stale: Array[String] = []
+	for key: String in _cap_grain_tilt.keys():
+		var next: float = float(_cap_grain_tilt[key])
+		if next > 0.0:
+			next = maxf(0.0, next - BED_GAS_BURP_HALF_CELL * fade)
+		else:
+			next = minf(0.0, next + BED_GAS_BURP_HALF_CELL * fade)
+		if absf(next) <= 0.02:
+			stale.append(key)
+		else:
+			_cap_grain_tilt[key] = next
+	for key in stale:
+		_cap_grain_tilt.erase(key)
+
+
+# VISUAL_TRUTH_500 #156 — fert tab disc pressed at the front glass face.
+func place_root_tab_at_glass(wx: float, wz: float) -> Dictionary:
+	var cx: int = clampi(world_to_cell(Vector3(wx, y_max * 0.5, wz)).x, 0, maxi(0, cols - 1))
+	var cz: int = 0
+	var col_x: float = cell_center(cx, 0, cz).x
+	var glass_z: float = cell_center(cx, 0, cz).z - CELL_SIZE * 0.46
+	var sy: float = surface_y_at(col_x, cell_center(cx, 0, cz).z)
+	var pressed: bool = false
+	var top_y: int = _column_top_y(cx, cz)
+	if top_y >= 0:
+		var cap: int = get_material(cx, top_y, cz)
+		if cap != CellMaterial.EMPTY and cap != CellMaterial.GRAVEL:
+			_planting_mark_strength[_column_key(cx, cz)] = 0.72
+			pressed = true
+	return {
+		"position": Vector3(col_x, sy + CELL_SIZE * 0.03, glass_z),
+		"disc_radius": ROOT_TAB_DISC_RADIUS,
+		"dissolve_s": ROOT_TAB_GLASS_DISSOLVE_S,
+		"pressed": pressed,
+		"cx": cx,
+		"cz": cz,
+	}
+
+
+# VISUAL_TRUTH_500 #167 — aged waste sinks half a cell into grain gaps.
+func sink_aged_waste_cell(wx: float, wz: float, age_days: float) -> float:
+	if age_days <= 0.0:
+		return 0.0
+	var top: Vector3i = column_top_cell(wx, wz)
+	if top.x < 0:
+		return 0.0
+	var cap: int = get_material(top.x, top.y, top.z)
+	if cap == CellMaterial.EMPTY or cap == CellMaterial.GRAVEL:
+		return 0.0
+	if age_days < AGED_WASTE_SINK_THRESHOLD_DAYS:
+		var t: float = clampf(age_days / AGED_WASTE_SINK_THRESHOLD_DAYS, 0.0, 1.0)
+		t = t * t
+		return AGED_WASTE_SINK_DEPTH * t
+	return AGED_WASTE_SINK_DEPTH
+
+
+# VISUAL_TRUTH_500 #173 — dark oval burrow mouths at driftwood bases.
+func stamp_burrow_doors(wood_bases: Array[Vector3], rng_seed: int) -> int:
+	if wood_bases.is_empty():
+		return 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(rng_seed) if rng_seed != 0 else 75203
+	var want: int = clampi(1 + (rng.randi() % 2), 1, BURROW_DOOR_MAX)
+	want = mini(want, wood_bases.size())
+	var carved: int = 0
+	var pool: Array[Vector3] = wood_bases.duplicate()
+	while carved < want and not pool.is_empty():
+		var pick: int = rng.randi() % pool.size()
+		var base: Vector3 = pool[pick]
+		pool.remove_at(pick)
+		if _stamp_burrow_door_at(base.x, base.z):
+			carved += 1
+	return carved
+
+
+func _stamp_burrow_door_at(wx: float, wz: float) -> bool:
+	var center: Vector3i = world_to_cell(Vector3(wx, y_max * 0.5, wz))
+	var cx: int = clampi(center.x, 0, cols - 1)
+	var cz: int = clampi(center.z, 0, depths - 1)
+	var top_y: int = _column_top_y(cx, cz)
+	if top_y < 1:
+		return false
+	var opened: bool = false
+	var door_nut: float = float(BASELINE_BY_MATERIAL.get(CellMaterial.DARK_SOIL, 0.42))
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var oval: int = dx * dx + dz * dz
+			if oval > 2:
+				continue
+			var tx: int = cx + dx
+			var tz: int = cz + dz
+			if not _in_bounds(tx, 0, tz):
+				continue
+			var col_top: int = _column_top_y(tx, tz)
+			if col_top < 0:
+				continue
+			if dx == 0 and dz == 0:
+				var mouth: int = get_material(tx, col_top, tz)
+				if mouth != CellMaterial.EMPTY and mouth != CellMaterial.GRAVEL:
+					clear_cell(tx, col_top, tz)
+					opened = true
+			elif oval <= 1:
+				if get_material(tx, col_top, tz) != CellMaterial.GRAVEL:
+					_set_cell(tx, col_top, tz, CellMaterial.DARK_SOIL, door_nut)
+			_sculpt_touched_columns[_column_key(tx, tz)] = true
+	if opened:
+		return true
+	return false

@@ -3351,6 +3351,7 @@ func _tick_water_cycle(dt: float) -> void:
 
 var _ghost_tex: ImageTexture = null
 var _ghost_tick: float = 0.0
+var _last_ghost_mix: float = -1.0
 var _palette_cross_key: String = ""
 var _palette_cross_from: Texture2D = null
 var _palette_cross_old: Texture2D = null
@@ -3367,7 +3368,9 @@ func _tick_handheld_ghost(dt: float) -> void:
 		and not AccessibilityRuntime.reduced_motion_enabled()
 	if not on or _post_viewport == null:
 		_ghost_tick = 0.0
-		_set_post_uniform(sm, &"ghost_mix", 0.0)
+		if _last_ghost_mix != 0.0:
+			_last_ghost_mix = 0.0
+			_set_post_uniform(sm, &"ghost_mix", 0.0)
 		return
 	_ghost_tick += dt
 	if _ghost_tex == null or _ghost_tick >= 0.05:
@@ -3382,7 +3385,9 @@ func _tick_handheld_ghost(dt: float) -> void:
 					_ghost_tex.update(img)
 				_set_post_uniform(sm, &"ghost_tex", _ghost_tex)
 	var mix_amt := 0.3 if _ghost_tex != null else 0.0
-	_set_post_uniform(sm, &"ghost_mix", mix_amt)
+	if _last_ghost_mix != mix_amt:
+		_last_ghost_mix = mix_amt
+		_set_post_uniform(sm, &"ghost_mix", mix_amt)
 
 
 func _save_frame_palette() -> void:
@@ -11095,6 +11100,8 @@ var _lamp_was_on: bool = true
 var _lamp_settle: float = 0.0
 var _last_written_palette_tint: Vector3 = Vector3(-999.0, -999.0, -999.0)
 var _last_room_light: float = -1.0
+var _last_beam_temp_mul: Vector3 = Vector3(-1.0, -1.0, -1.0)
+var _last_key_floor: float = -1.0
 var _glance_cam_pos: Vector3 = Vector3(INF, INF, INF)
 var _glance_cam_rot_hash: float = 0.0
 var _shadow_cam_pos: Vector3 = Vector3(INF, INF, INF)
@@ -11153,8 +11160,13 @@ func _update_palette_tod_tint() -> void:
 	var beam_k: float = _tod_beam_kelvin(phase)
 	var beam_k_mul: Vector3 = _kelvin_rgb_normalized(beam_k)
 	t *= beam_k_mul
-	RenderingServer.global_shader_parameter_set("iaq_beam_temp_mul", beam_k_mul)
-	RenderingServer.global_shader_parameter_set("iaq_key_floor", _scenario_key_floor())
+	if beam_k_mul.distance_squared_to(_last_beam_temp_mul) > 0.000004:
+		_last_beam_temp_mul = beam_k_mul
+		RenderingServer.global_shader_parameter_set("iaq_beam_temp_mul", beam_k_mul)
+	var key_fl: float = _scenario_key_floor()
+	if absf(key_fl - _last_key_floor) > 0.001:
+		_last_key_floor = key_fl
+		RenderingServer.global_shader_parameter_set("iaq_key_floor", key_fl)
 	VoxelMat.update_substrate_sun_shadow(_tod_sun_shadow_offset(phase))
 	# Apply user controls so the sliders are NOT cosmetic. Order matters:
 	#   1. Intensity scales overall brightness (cfg.light_energy 0..1).
