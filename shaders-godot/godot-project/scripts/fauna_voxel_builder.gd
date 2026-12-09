@@ -1,5 +1,10 @@
 # Batches fauna voxels into per-pivot MultiMesh draw calls (same pattern as plants).
 #
+# Fish silhouette stamps (VISUAL_TRUTH_500 #222, #232, #249, #257): compressed-
+# body ventral keels, snout nose-cell templates, pectoral shoulder bumps, and
+# swordtail male caudal swords — static cells via add_voxel(); fish.gd calls the
+# stamp_* helpers (wired from fish.gd _build_body in the same VISUAL_TRUTH wave).
+#
 # Sub-voxel placement (VISUAL_TRUTH_500 #009): pivot-local `pos` values are free
 # floats where 1.0 is one full cell. HALF_STEP and QUARTER_STEP name the usual
 # nudges for stepped silhouettes (rounded eyes, fillets, shell layers) at zero
@@ -18,6 +23,10 @@ const _FaunaSpeciesBatchScript = preload("res://scripts/fauna_species_batch.gd")
 
 const HALF_STEP: float = 0.5
 const QUARTER_STEP: float = 0.25
+
+const SNOUT_UPTURNED: StringName = &"upturned"
+const SNOUT_POINTED: StringName = &"pointed"
+const SNOUT_BLUNT: StringName = &"blunt"
 
 var _batches: Dictionary = {}
 var _pivot_seq: Dictionary = {}
@@ -169,3 +178,226 @@ static func _bone_bend_weight(parent: Node3D) -> float:
 			return 0.72
 		_:
 			return 0.22
+
+
+# ---- VISUAL_TRUTH §07 fish-form silhouette stamps (#222, #232, #249, #257) ----
+
+
+static func body_wants_ventral_keel_row(
+		body_shape: String,
+		body_depth_factor: float,
+		body_width_factor: float,
+		species: String,
+) -> bool:
+	if body_shape == "compressed":
+		return true
+	var sp: String = species.to_lower()
+	if sp.contains("angelfish") or sp.contains("discus") or sp.contains("hatchet"):
+		return true
+	return body_depth_factor >= 1.32 and body_width_factor <= 0.92
+
+
+func stamp_compressed_ventral_keel_row(
+		body_mid: Node3D,
+		v: float,
+		seg_widths: Array[float],
+		ventral_profile: float,
+		stage_body_depth: float,
+		body_shape: String,
+		body_depth_factor: float,
+		body_width_factor: float,
+		species: String,
+		mat_keel: Material,
+) -> void:
+	if body_mid == null or mat_keel == null or v <= 0.0:
+		return
+	if not body_wants_ventral_keel_row(body_shape, body_depth_factor, body_width_factor, species):
+		return
+	var hull_qs: float = v * QUARTER_STEP
+	var hull_hs: float = v * HALF_STEP
+	for i in seg_widths.size():
+		var bw: float = seg_widths[i]
+		var bz: float = float(i) * v
+		var belly_drop: float = v * bw * 0.52 * stage_body_depth * ventral_profile
+		var keel_y: float = -belly_drop
+		for x_side in [-1.0, 1.0]:
+			add_voxel(body_mid,
+				Vector3(x_side * v * 0.10 * bw, keel_y, bz),
+				Vector3(v * 0.05, v * 0.14 * stage_body_depth, v * 0.58),
+				mat_keel,
+				Vector3(x_side * hull_qs * 0.28, -hull_qs * 0.42, hull_qs * 0.12))
+		add_voxel(body_mid,
+			Vector3(0.0, keel_y, bz),
+			Vector3(v * 0.07, v * 0.08 * stage_body_depth, v * 0.62),
+			mat_keel,
+			Vector3(0.0, -hull_hs * 0.38, hull_qs * 0.18))
+
+
+static func resolve_snout_profile_key(
+		mouth_orientation: int,
+		snout_pointed: bool,
+		snout_length_factor: float,
+		body_shape: String,
+		ventral_profile: float,
+		species: String,
+) -> StringName:
+	if mouth_orientation < 0:
+		return SNOUT_UPTURNED
+	var sp: String = species.to_lower()
+	if sp.contains("hatchet"):
+		return SNOUT_UPTURNED
+	if snout_pointed or snout_length_factor > 1.05 \
+			or sp.contains("glassdart") or sp.contains("pencil"):
+		return SNOUT_POINTED
+	if body_shape == "globiform" or ventral_profile > 1.12 or sp.contains("puffer"):
+		return SNOUT_BLUNT
+	if mouth_orientation > 0:
+		return SNOUT_BLUNT
+	return SNOUT_POINTED if snout_pointed else SNOUT_BLUNT
+
+
+# Nose-cell offset templates for the forward muzzle anchor on Head (#232).
+# Returns muzzle_sub_offset / muzzle_size_scale plus optional extra nose cells.
+static func _snout_offset_profile(
+		profile: StringName,
+		v: float,
+		hp: float,
+) -> Dictionary:
+	var hs: float = v * HALF_STEP
+	var qs: float = v * QUARTER_STEP
+	var out: Dictionary = {
+		"muzzle_sub_offset": Vector3.ZERO,
+		"muzzle_size_scale": Vector3.ONE,
+		"extras": [] as Array[Dictionary],
+	}
+	match profile:
+		SNOUT_UPTURNED:
+			out["muzzle_sub_offset"] = Vector3(0.0, hs * 0.55 + v * 0.04 * hp, -qs * 0.35)
+			out["muzzle_size_scale"] = Vector3(0.92, 0.88, 0.9)
+			(out["extras"] as Array[Dictionary]).append({
+				"pos": Vector3(0.0, v * 0.08 * hp, -3.08 * v),
+				"size": Vector3(v * 0.28 * hp, v * 0.22 * hp, v * 0.32 * hp),
+				"sub_offset": Vector3(0.0, qs * 0.4, -qs * 0.2),
+				"layer": "body",
+			})
+		SNOUT_POINTED:
+			out["muzzle_sub_offset"] = Vector3(0.0, qs * 0.12, -qs * 0.42)
+			out["muzzle_size_scale"] = Vector3(0.78, 0.82, 1.18)
+			(out["extras"] as Array[Dictionary]).append({
+				"pos": Vector3(0.0, v * 0.02 * hp, -3.32 * v),
+				"size": Vector3(v * 0.24 * hp, v * 0.26 * hp, v * 0.42 * hp),
+				"sub_offset": Vector3(0.0, qs * 0.15, -hs * 0.28),
+				"layer": "body",
+			})
+			(out["extras"] as Array[Dictionary]).append({
+				"pos": Vector3(0.0, v * 0.14 * hp, -3.26 * v),
+				"size": Vector3(v * 0.16 * hp, v * 0.10 * hp, v * 0.34 * hp),
+				"sub_offset": Vector3(0.0, qs * 0.22, -qs * 0.18),
+				"layer": "top",
+			})
+		_:
+			out["muzzle_sub_offset"] = Vector3(0.0, -qs * 0.22, qs * 0.18)
+			out["muzzle_size_scale"] = Vector3(1.12, 1.08, 0.82)
+			(out["extras"] as Array[Dictionary]).append({
+				"pos": Vector3(0.0, -v * 0.04 * hp, -2.92 * v),
+				"size": Vector3(v * 0.48 * hp, v * 0.36 * hp, v * 0.30 * hp),
+				"sub_offset": Vector3(0.0, -qs * 0.18, qs * 0.12),
+				"layer": "body",
+			})
+	return out
+
+
+static func snout_muzzle_voxel(
+		profile: StringName,
+		v: float,
+		hp: float,
+		muzzle_frac: float,
+) -> Dictionary:
+	var base_pos := Vector3(0.0, -v * 0.06 * hp, -2.5 * v - v * 0.45 * hp * muzzle_frac)
+	var base_size := Vector3(v * 0.62 * hp, v * 0.58 * hp, v * 0.34 * hp * muzzle_frac)
+	var tpl: Dictionary = _snout_offset_profile(profile, v, hp)
+	var scale: Vector3 = tpl["muzzle_size_scale"] as Vector3
+	return {
+		"pos": base_pos,
+		"size": Vector3(base_size.x * scale.x, base_size.y * scale.y, base_size.z * scale.z),
+		"sub_offset": tpl["muzzle_sub_offset"] as Vector3,
+	}
+
+
+func stamp_snout_profile_cells(
+		head: Node3D,
+		profile: StringName,
+		v: float,
+		hp: float,
+		mat_body: Material,
+		mat_top: Material,
+) -> void:
+	if head == null or v <= 0.0:
+		return
+	var nose: Dictionary = _snout_offset_profile(profile, v, hp)
+	var extras: Array[Dictionary] = nose["extras"] as Array[Dictionary]
+	for cell: Dictionary in extras:
+		var layer: String = String(cell.get("layer", "body"))
+		var mat_use: Material = mat_top if layer == "top" else mat_body
+		if mat_use == null:
+			continue
+		add_voxel(head, cell["pos"] as Vector3, cell["size"] as Vector3, mat_use,
+				cell.get("sub_offset", Vector3.ZERO) as Vector3)
+
+
+func stamp_pectoral_shoulder_bumps(
+		body_mid: Node3D,
+		v: float,
+		stage_body_depth: float,
+		mat_bump: Material,
+) -> void:
+	if body_mid == null or mat_bump == null or v <= 0.0:
+		return
+	var hs: float = v * HALF_STEP
+	var bump_z: float = v * 0.2
+	var bump_y: float = v * 0.06 * stage_body_depth
+	for x_side in [-1.0, 1.0]:
+		add_voxel(body_mid,
+			Vector3(x_side * v * 0.48, bump_y, bump_z),
+			Vector3(v * 0.13, v * 0.17 * stage_body_depth, v * 0.24),
+			mat_bump,
+			Vector3(x_side * hs * 0.26, hs * 0.14, -hs * 0.08))
+
+
+static func swordtail_male_wants_lower_sword(species: String, sex: int) -> bool:
+	return sex == 0 and species.to_lower().contains("swordtail")
+
+
+func stamp_swordtail_lower_sword(
+		tail_pivot: Node3D,
+		v: float,
+		fin_length: float,
+		tail_fork: float,
+		species: String,
+		sex: int,
+		tail_shape: int,
+		mat_sword: Material,
+		mat_sword_edge: Material = null,
+) -> void:
+	if tail_pivot == null or mat_sword == null or v <= 0.0:
+		return
+	if not swordtail_male_wants_lower_sword(species, sex):
+		return
+	var fl: float = maxf(fin_length, 1.0)
+	var tf: float = maxf(tail_fork, 0.85)
+	var edge_mat: Material = mat_sword_edge if mat_sword_edge != null else mat_sword
+	var tip_z: float = v * (2.05 if tail_shape == 9 else 1.95) * fl
+	var mid_z: float = v * (1.05 if tail_shape == 9 else 0.95) * fl
+	add_voxel(tail_pivot,
+		Vector3(0.0, -v * 0.28 * tf, mid_z),
+		Vector3(v * 0.10, v * 0.16, v * (0.44 if tail_shape == 9 else 0.52) * fl),
+		mat_sword)
+	add_voxel(tail_pivot,
+		Vector3(0.0, -v * 0.42 * tf, tip_z),
+		Vector3(v * 0.07, v * 0.10, v * (0.72 if tail_shape == 9 else 0.82) * fl),
+		mat_sword)
+	add_voxel(tail_pivot,
+		Vector3(0.0, -v * 0.46 * tf, tip_z + v * 0.18 * fl),
+		Vector3(v * 0.05, v * 0.06, v * 0.38 * fl),
+		edge_mat,
+		Vector3(0.0, -v * QUARTER_STEP * 0.2, v * 0.06 * fl))

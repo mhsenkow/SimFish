@@ -116,6 +116,21 @@ float iaq_leaf_axis_veins(vec3 local_box, float amount) {
 }
 
 
+// VISUAL_TRUTH #284 — radial spokes on round floating pads (frogbit).
+float iaq_leaf_radial_veins(vec3 local_box, float amount) {
+    if (amount <= 0.001) {
+        return 1.0;
+    }
+    vec2 radial = local_box.xz;
+    float r = length(radial);
+    float ang = atan(radial.y, radial.x);
+    float spokes = 0.5 + 0.5 * sin(ang * 6.0 + r * 9.0);
+    float ring = smoothstep(0.72, 0.94, r) * spokes;
+    float hub = exp(-r * r * 22.0);
+    return 1.0 - amount * (ring * 0.14 + hub * 0.10);
+}
+
+
 // Ribbon margins and midrib, from the PRE-displacement unit-box coordinate.
 // At 3-4 art pixels across, dark margin / light midrib / dark margin is what
 // separates two overlapping blades after the palette quantize: without a

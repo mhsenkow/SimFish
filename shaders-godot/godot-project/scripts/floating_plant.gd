@@ -67,6 +67,8 @@ var _light_exposure_avg: float = 0.5
 var _roots_lod_hidden: bool = false
 var _view_lod_hidden: bool = false
 var _lod_tick: int = 0
+# VISUAL_TRUTH #287 — stable colony layout per clump (not per rebuild).
+var _clump_seed: int = 0
 const VIEW_LOD_DIST_SQ: float = 28.0 * 28.0
 const VIEW_LOD_MIN_DENSITY: float = 0.45
 
@@ -114,6 +116,7 @@ func init_genome(g: Dictionary) -> void:
 		generation = int(g.generation)
 	if id == "":
 		id = "%d_%d" % [Time.get_ticks_msec(), randi()]
+	_clump_seed = _seed_from_id(id)
 	_build()
 	apply_render_flags()
 
@@ -655,6 +658,8 @@ static func clear_shell_cache() -> void:
 
 
 func _build() -> void:
+	if _clump_seed == 0 and id != "":
+		_clump_seed = _seed_from_id(id)
 	for c in get_children():
 		# Deferred deletion alone leaves old parts available to duplicate into
 		# the new cache entry, especially on several rebuilds in one frame.
@@ -694,6 +699,45 @@ func _leaf_jitter(sz: Vector3) -> Vector3:
 		sz.y,
 		sz.z * randf_range(0.92, 1.08),
 	)
+
+
+static func _seed_from_id(seed_id: String) -> int:
+	var h: int = 0
+	for i in seed_id.length():
+		h = int((h * 31 + seed_id.unicode_at(i)) & 0x7fffffff)
+	return h if h != 0 else 1
+
+
+static func duckweed_colony_jitter(clump_seed: int, base_xz: Vector2,
+		colony_radius: float = 0.35) -> Vector2:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = clump_seed if clump_seed != 0 else 1
+	var ang: float = rng.randf() * TAU
+	var r: float = colony_radius * sqrt(rng.randf()) * 0.55
+	return base_xz + Vector2(cos(ang) * r, sin(ang) * r)
+
+
+func _clump_rng() -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _clump_seed if _clump_seed != 0 else _seed_from_id(morph)
+	return rng
+
+
+func _make_floater_foliage(color: Color, radial_veins: float = 0.0,
+		underside_amt: float = 0.0) -> ShaderMaterial:
+	var mat: ShaderMaterial = VoxelMat.make_foliage(color).duplicate() as ShaderMaterial
+	if radial_veins > 0.0:
+		mat.set_shader_parameter("leaf_radial_veins", radial_veins)
+	if underside_amt > 0.0:
+		mat.set_shader_parameter("underside_amount", underside_amt)
+		mat.set_shader_parameter("underside_tint", Vector3(0.48, 0.58, 0.32))
+	return mat
+
+
+func _apply_frogbit_pad_paint(mi: MeshInstance3D, color: Color, vein_strength: float,
+		underside: bool) -> void:
+	mi.material_override = _make_floater_foliage(
+		color, vein_strength, 0.42 if underside else 0.18)
 
 
 func _leaf(pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO,
@@ -843,12 +887,34 @@ func _root_curtain(count: int, length: float, spread: float) -> void:
 
 
 func _build_duckweed() -> void:
-	var n: int = clampi(maxi(leaf_count, 4), 4, 7)
+	var rng: RandomNumberGenerator = _clump_rng()
+	var n: int = clampi(maxi(leaf_count, 4), 4, 9)
 	var s: float = leaf_size * 0.32
-	for i in n:
-		var ang: float = float(i) / float(n) * TAU
-		var r: float = s * 0.7
-		_leaf(Vector3(cos(ang) * r, 0.0, sin(ang) * r), Vector3(s, 0.04, s), Color8(120, 210, 70))
+	var colony_n: int = 1 if n <= 5 else rng.randi_range(1, 2)
+	var centers: Array[Vector2] = []
+	for _ci in colony_n:
+		var hub_ang: float = rng.randf() * TAU
+		var hub_r: float = leaf_size * lerpf(0.08, 0.38, sqrt(rng.randf()))
+		centers.append(Vector2(cos(hub_ang) * hub_r, sin(hub_ang) * hub_r))
+	var per_colony: int = int(ceil(float(n) / float(colony_n)))
+	var placed: int = 0
+	for ci in colony_n:
+		var hub: Vector2 = centers[ci]
+		var here: int = mini(per_colony, n - placed)
+		for _fi in here:
+			var jitter: Vector2 = Vector2(
+				rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0))
+			if jitter.length_squared() > 1e-4:
+				jitter = jitter.normalized() * s * rng.randf_range(0.22, 0.92)
+			else:
+				jitter = Vector2.ZERO
+			var off: Vector2 = hub + jitter
+			var sx: float = s * rng.randf_range(0.86, 1.06)
+			_leaf(
+				Vector3(off.x, rng.randf_range(-0.012, 0.018), off.y),
+				Vector3(sx, 0.04, sx * rng.randf_range(0.92, 1.04)),
+				Color8(120, 210, 70))
+			placed += 1
 	_root_strands(1, root_length_current * 0.5, 0.4)
 	if bud_stage == BudStage.SWELL:
 		_leaf(Vector3(leaf_size * 0.3, 0.04, 0.0), Vector3(s * 0.5, 0.05, s * 0.5), tip_color)
@@ -856,14 +922,26 @@ func _build_duckweed() -> void:
 
 func _build_frogbit() -> void:
 	var n: int = clampi(leaf_count, 5, 8)
-	_leaf(Vector3.ZERO, Vector3(leaf_size * 0.5, 0.08, leaf_size * 0.5), Color8(214, 230, 186))
+	var pad: float = leaf_size * 0.52
+	var hub_col: Color = Color8(214, 230, 186)
+	var hub := _leaf(Vector3.ZERO, Vector3(pad, 0.08, pad), hub_col)
+	_apply_frogbit_pad_paint(hub, hub_col, 0.94, false)
 	for i in n:
-		var ang: float = float(i) / float(n) * TAU
-		var r: float = leaf_size * 0.7
-		_leaf(Vector3(cos(ang) * r, 0.02, sin(ang) * r),
-			Vector3(leaf_size, 0.08, leaf_size * 0.85), _ring_color(i, n),
+		var ang: float = float(i) / float(n) * TAU + 0.08 * sin(float(i) * 1.7)
+		var r: float = leaf_size * lerpf(0.58, 0.76, float(i % 3) / 2.0)
+		var ring_col: Color = _ring_color(i, n)
+		var ring := _leaf(Vector3(cos(ang) * r, 0.02, sin(ang) * r),
+			Vector3(pad * 1.05, 0.08, pad * 1.05), ring_col,
 			Vector3(0, ang, 0), true)
-	_root_strands(6, root_length_current * 1.35, 1.15)
+		_apply_frogbit_pad_paint(ring, ring_col, 0.88, true)
+	_build_frogbit_root_beard()
+
+
+func _build_frogbit_root_beard() -> void:
+	var beard_len: float = root_length_current * 1.35
+	var spread: float = 1.15
+	var strands: int = clampi(maxi(6, int(round(float(leaf_count) * 1.1))), 6, 12)
+	_root_strands(strands, beard_len, spread)
 
 
 func _build_salvinia() -> void:

@@ -338,6 +338,19 @@ const BARK_RIDGE_FACE_PULL: float = 0.44
 const BARK_RIDGE_ALONG_TANGENT: float = 0.34
 const BARK_RIDGE_SCALE: Vector3 = Vector3(0.2, 0.12, 0.24)
 
+# VISUAL_TRUTH_500 #207 — per wood-piece instance budgets by form_detail tier.
+const FORM_BUDGETS: Dictionary = {
+	"wood_piece": {0: 6, 1: 140, 2: 360},
+}
+const MAX_CELLS_BY_DETAIL: Dictionary = FORM_BUDGETS["wood_piece"]
+
+# VISUAL_TRUTH_500 #192 — dark knot discs on shed-branch scars along thick limbs.
+const KNOT_MIN_RADIUS: float = 0.38
+const KNOT_FACE_PULL: float = 0.36
+const KNOT_DISC_SCALE: Vector3 = Vector3(0.30, 0.09, 0.30)
+
+const ANCHOR_SOCKET_MIN_REACH: float = 0.18
+
 
 static func section_binormal(tangent: Vector3, normal: Vector3) -> Vector3:
 	var b := tangent.cross(normal)
@@ -394,3 +407,170 @@ static func bark_ridge_offsets(radius: float, normal: Vector3, binormal: Vector3
 
 static func _section_shell(offset: Vector3, scale: Vector3, role: String) -> Dictionary:
 	return {"offset": offset, "scale": scale, "role": role}
+
+
+static func max_cells_for_detail(form_detail: int) -> int:
+	var tier: int = clampi(form_detail, 0, 2)
+	return int(MAX_CELLS_BY_DETAIL.get(tier, MAX_CELLS_BY_DETAIL[2]))
+
+
+static func _bezier_cubic(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3,
+		t: float) -> Vector3:
+	var along: float = clampf(t, 0.0, 1.0)
+	var u: float = 1.0 - along
+	var uu: float = u * u
+	var tt: float = along * along
+	return uu * u * p0 + 3.0 * uu * along * p1 + 3.0 * u * tt * p2 + tt * along * p3
+
+
+static func _socket_bucket(pos: Vector3) -> Vector3i:
+	return Vector3i(
+		int(round(pos.x * 4.0)),
+		int(round(pos.y * 4.0)),
+		int(round(pos.z * 4.0)))
+
+
+static func _append_cell(cells: Array[Dictionary], cap: int, position: Vector3,
+		scale: Vector3, role: String) -> bool:
+	if cells.size() >= cap:
+		return false
+	cells.append({"position": position, "scale": scale, "role": role})
+	return true
+
+
+# VISUAL_TRUTH_500 #204 — epiphyte snap points on upper limbs and fork surfaces.
+static func anchor_sockets(rng: RandomNumberGenerator, form: int, limb_specs: Array,
+		half_w: float, half_d: float, substrate_y: float,
+		water_y: float) -> Array[Vector3]:
+	var span: float = maxf(0.5, water_y - substrate_y)
+	var min_y: float = substrate_y + span * ANCHOR_SOCKET_MIN_REACH
+	var sockets: Array[Vector3] = []
+	var seen: Dictionary = {}
+	for i in limb_specs.size():
+		var limb: Dictionary = limb_specs[i]
+		var depth: int = int(limb.get("depth", 0))
+		var thick0: float = float(limb.get("thick0", 0.0))
+		if depth >= 1:
+			var fork: Vector3 = limb["p0"]
+			if fork.y >= min_y:
+				var bucket: Vector3i = _socket_bucket(fork)
+				if not seen.has(bucket):
+					seen[bucket] = true
+					sockets.append(fork + Vector3(0.0, thick0 * 0.08, 0.0))
+		if thick0 < 0.26 and depth > 0:
+			continue
+		var limb_rng := RandomNumberGenerator.new()
+		limb_rng.seed = rng.seed ^ (i * 0x9E37) ^ (depth * 0x517)
+		var sample_n: int = 1 if depth > 0 else 2
+		for _j in sample_n:
+			var t: float = limb_rng.randf_range(0.44, 0.86)
+			var p: Vector3 = _bezier_cubic(limb["p0"], limb["p1"], limb["p2"], limb["p3"], t)
+			if p.y < min_y:
+				continue
+			var bucket_p: Vector3i = _socket_bucket(p)
+			if seen.has(bucket_p):
+				continue
+			seen[bucket_p] = true
+			var jitter := Vector3(
+				limb_rng.randf_range(-0.06, 0.06) * half_w * 0.04,
+				limb_rng.randf_range(0.05, 0.14) * thick0,
+				limb_rng.randf_range(-0.06, 0.06) * half_d * 0.04)
+			sockets.append(p + jitter)
+	if form == MANZANITA and sockets.size() > 6:
+		sockets.resize(6)
+	return sockets
+
+
+# VISUAL_TRUTH_500 #192
+static func knot_disc_offsets(rng: RandomNumberGenerator, radius: float,
+		normal: Vector3, binormal: Vector3, tangent: Vector3, form_detail: int,
+		limb_index: int, station_t: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if form_detail < 1 or radius < KNOT_MIN_RADIUS:
+		return out
+	if station_t < 0.14 or station_t > 0.82:
+		return out
+	var knot_rng := RandomNumberGenerator.new()
+	knot_rng.seed = rng.seed ^ (limb_index * 0x85EBCA6B) ^ int(station_t * 8192.0)
+	if knot_rng.randf() > 0.68:
+		return out
+	normal = normal.normalized()
+	binormal = binormal.normalized()
+	tangent = tangent.normalized()
+	var disc_n: int = knot_rng.randi_range(1, 2)
+	for _k in disc_n:
+		var face: Vector3 = (
+			normal * knot_rng.randf_range(-1.0, 1.0)
+			+ binormal * knot_rng.randf_range(-1.0, 1.0)
+		).normalized()
+		var along: Vector3 = tangent * radius * knot_rng.randf_range(-0.24, 0.24)
+		var off: Vector3 = face * radius * KNOT_FACE_PULL + along
+		var disc_scale: Vector3 = KNOT_DISC_SCALE * radius
+		out.append(_section_shell(off, disc_scale, "knot"))
+	return out
+
+
+# Budget-aware voxel spec builder (cells + anchor sockets) for world/smoke consumers.
+static func build_voxel_specs(form: int, rng: RandomNumberGenerator,
+		half_w: float, half_d: float, substrate_y: float, water_y: float,
+		form_detail: int, step_scale: float = 1.0) -> Dictionary:
+	var limb_specs: Array = limbs(form, rng, half_w, half_d, substrate_y, water_y)
+	var sockets: Array[Vector3] = anchor_sockets(rng, form, limb_specs,
+		half_w, half_d, substrate_y, water_y)
+	var budget: int = max_cells_for_detail(form_detail)
+	var cells: Array[Dictionary] = []
+	if form_detail <= 0 or budget <= 0:
+		return {"cells": cells, "anchor_sockets": sockets}
+	var base_steps: int = maxi(4, int(round(80.0 * maxf(step_scale, 0.001))))
+	var smooth_bark: bool = form == MANZANITA
+	for limb_i in limb_specs.size():
+		if cells.size() >= budget:
+			break
+		var limb: Dictionary = limb_specs[limb_i]
+		var l0: Vector3 = limb["p0"]
+		var l1: Vector3 = limb["p1"]
+		var l2: Vector3 = limb["p2"]
+		var l3: Vector3 = limb["p3"]
+		var thick0: float = float(limb["thick0"])
+		var thick1: float = float(limb["thick1"])
+		var steps: int = mini(limb_steps(limb, base_steps), budget - cells.size())
+		for s in range(steps + 1):
+			if cells.size() >= budget:
+				break
+			var t: float = float(s) / float(maxi(steps, 1))
+			var p: Vector3 = _bezier_cubic(l0, l1, l2, l3, t)
+			var size: float = limb_radius_at(thick0, thick1, t)
+			var next_t: float = minf(t + 0.01, 1.0)
+			var prev_t: float = maxf(t - 0.01, 0.0)
+			var tangent: Vector3 = _bezier_cubic(l0, l1, l2, l3, next_t) \
+				- _bezier_cubic(l0, l1, l2, l3, prev_t)
+			if tangent.length_squared() < 0.0001:
+				tangent = Vector3.RIGHT
+			tangent = tangent.normalized()
+			var normal: Vector3 = tangent.cross(Vector3.UP)
+			if normal.length_squared() < 0.01:
+				normal = Vector3.BACK
+			else:
+				normal = normal.normalized()
+			var band: float = 0.5 + 0.5 * sin(t * TAU * 3.0)
+			_append_cell(cells, budget, p, Vector3(size, size, size), "core")
+			var wood_binormal: Vector3 = section_binormal(tangent, normal)
+			for knot_spec in knot_disc_offsets(rng, size, normal, wood_binormal,
+					tangent, form_detail, limb_i, t):
+				if cells.size() >= budget:
+					break
+				var knot_off: Vector3 = knot_spec["offset"]
+				var knot_scale: Vector3 = knot_spec["scale"]
+				_append_cell(cells, budget, p + knot_off, knot_scale, "knot")
+			for shell_spec in octagonal_section_offsets(
+					size, normal, wood_binormal, tangent, form_detail, band,
+					smooth_bark):
+				if cells.size() >= budget:
+					break
+				var sh_off: Vector3 = shell_spec["offset"]
+				var sh_scale: Vector3 = shell_spec["scale"]
+				var shell_role: String = String(shell_spec.get("role", "shell"))
+				_append_cell(cells, budget, p + sh_off, sh_scale, shell_role)
+	if cells.size() > budget:
+		cells.resize(budget)
+	return {"cells": cells, "anchor_sockets": sockets}

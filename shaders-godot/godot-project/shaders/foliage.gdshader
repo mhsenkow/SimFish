@@ -59,6 +59,7 @@ uniform float palette_value : hint_range(0.7, 1.3) = 1.0;
 // 1 = skip vertex displacement. Tip blooms must stay locked to the stem.
 uniform float motion_lock : hint_range(0.0, 1.0) = 0.0;
 uniform float leaf_axis_veins : hint_range(0.0, 1.0) = 0.0;
+uniform float leaf_radial_veins : hint_range(0.0, 1.0) = 0.0;
 
 #include "res://shaders/palette_tint.gdshaderinc"
 #include "res://shaders/beam_cone.gdshaderinc"
@@ -131,6 +132,7 @@ void fragment() {
     float f = iaq_leaf_face_value(n_ws);
     vec3 col = apply_vibrancy(albedo.rgb * f, color_vibrancy);
     col *= iaq_leaf_axis_veins(v_local, leaf_axis_veins);
+    col *= iaq_leaf_radial_veins(v_local, leaf_radial_veins);
     float shadow_k = clamp(1.0 - f, 0.0, 1.0);
     if (dot(iaq_water_body.rgb, vec3(1.0)) > 0.04) {
         col = mix(col, iaq_water_body.rgb * albedo.rgb, shadow_k * 0.4);

@@ -322,7 +322,7 @@ All density gains gate behind `form_detail` (013).
 - [ ] **172 [P3 L] Angle of repose.** Slopes steeper than ~30° relax: grain cells trickle downhill over minutes with a visible trickle. Plan first (touches `TerrainVoxelGrid` dynamics).
 - [ ] **173 [P3 S] Burrow doors.** Kuhli/burrower scenarios get 1–2 burrow entrance cells at wood bases (dark oval opening; the creature behaviour already exists).
 - [ ] **174 [P2 S] The bed hugs the hardscape.** Grain mounds pile slightly against stone/wood bases (1-cell skirts) — objects currently sit *on* the bed, not *in* it.
-- [ ] **175 [P1 S] Relief smoke.** `scripts/smoke_substrate_relief.gd`: no flat default beds (017/136), front edge lowest (165), slope bound (172), strata honesty (166) across all profiles.
+- [x] **175 [P1 S] Relief smoke.** `scripts/smoke_substrate_relief.gd`: no flat default beds (017/136), front edge lowest (165), slope bound (172), strata honesty (166) across all profiles.
 
 ## §06 Hardscape form (176–210)
 
@@ -349,7 +349,7 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 - [x] **189 [P2 M] Root wads.** `STUMP` form grows a radial root flare at its base, roots running into the substrate (joins 174/186).
 - [x] **190 [P2 M] Spiderwood forks.** `SPIDER` form adds recursive 2-way tip splits (two generations of finer branches) — the signature spiderwood lattice.
 - [x] **191 [P3 S] Bark ridges.** Lengthwise raised ridge lines (single-cell runs) along thick limbs.
-- [ ] **192 [P3 S] Knots.** Dark knot discs where a branch was shed, 1–2 per thick limb, seeded.
+- [x] **192 [P3 S] Knots.** Dark knot discs where a branch was shed, 1–2 per thick limb, seeded.
 - [ ] **193 [P3 M] The hollow log.** `LOG` variant with a bore hole through it (swim-through) — interior darkened, rim worn bright.
 - [x] **194 [P2 M] Manzanita.** Fifth driftwood form: wide fan angles, smooth bark (no ridges), fine multi-tip ends. Named in `driftwood_form.gd` beside the existing four.
 - [ ] **195 [P3 S] Wood wears the waterline.** Tall emergent wood shows 162's wet-dry band at the surface line.
@@ -361,10 +361,10 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 - [ ] **201 [P2 S] Size classes per layout.** `boulder_field` and `live_rock` layouts draw from ≥3 stone size classes (anchor/mid/scatter) rather than near-uniform sizes.
 - [ ] **202 [P3 M] Composition report.** `dev/footprint_probe.gd` gains a report-only composition readout: midground mass %, largest-stone thirds offset, open-space ratio. Humans judge; nothing auto-moves.
 - [ ] **203 [P2 S] Pairing sets.** Curated wood+stone pairing table per biotope (jungle: spider+river; blackwater: log+none; iwagumi: ridge only…) consumed by `_build_hardscape` layout styles.
-- [ ] **204 [P2 M] Anchor sockets.** Wood forms expose predefined anchor cells where epiphytes snap (visual grip: moss/anubias sit *on* a socket, roots wrapping a half-voxel). §08's 297 consumes this.
-- [ ] **205 [P3 S] Flat tops flagged.** Stone generator marks flat top faces as metadata (shrimp idle spots; behaviour already picks surfaces — give it honest geometry to pick).
+- [x] **204 [P2 M] Anchor sockets.** Wood forms expose predefined anchor cells where epiphytes snap (visual grip: moss/anubias sit *on* a socket, roots wrapping a half-voxel). §08's 297 consumes this.
+- [x] **205 [P3 S] Flat tops flagged.** Stone generator marks flat top faces as metadata (shrimp idle spots; behaviour already picks surfaces — give it honest geometry to pick).
 - [ ] **206 [P2 M] Caves.** Stone overhang generator: two-stone lean-to with interior darkening term (077's corner AO reused) — a shadowed void that reads as *shelter*.
-- [ ] **207 [P1 S] Form budget guard.** All new generators respect a per-object face/instance budget table in `stone_form.gd`/`driftwood_form.gd`; `smoke_stone_forms.gd` (210) asserts it.
+- [x] **207 [P1 S] Form budget guard.** All new generators respect a per-object face/instance budget table in `stone_form.gd`/`driftwood_form.gd`; `smoke_stone_forms.gd` (210) asserts it.
 - [ ] **208 [P2 S] One tank, one geology.** Stone family parameters (kind, vein direction, strata angle) derive from the tank seed so every stone in a tank agrees, unless the layout explicitly mixes.
 - [ ] **209 [P2 S] Potato keeps boxes.** `form_detail` 0 renders today's box hardscape untouched; verify identical captures at tier 0.
 - [x] **210 [P1 S] Stone smoke.** `scripts/smoke_stone_forms.gd`: builds 6 kinds × 3 sizes × 2 seeds; footprint probe clean, budget (207) held, family coherence (208) asserted.
@@ -384,16 +384,16 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 
 - [x] **211 [P1 M] Eyes become eyes.** Replace the slab eye with a rounded cluster: 3×3 half-voxel arrangement with trimmed corners on the `EyeLeft/EyeRight` pivots (`fish.gd` ≈ 3141) — octahedral, not flat.
 - [x] **212 [P2 S] Iris rings.** Per-species iris ring colour (gold/red/silver) between pupil and socket, from a new `eye_iris` genome field with family defaults.
-- [ ] **213 [P2 S] Pupils respond to light.** Shader-space pupil disc radius shrinks under high `iaq_beam` intensity (albedo trick in `fauna_mm_common` via an eye mask channel — nothing moves).
+- [x] **213 [P2 S] Pupils respond to light.** Shader-space pupil disc radius shrinks under high `iaq_beam` intensity (albedo trick in `fauna_mm_common` via an eye mask channel — nothing moves).
 - [ ] **214 [P2 S] Catchlight knows the key.** The eye highlight cell sits on the key-light side (sample beam direction at build/update), not a fixed offset.
 - [x] **215 [P2 S] Wet eyes.** Fresnel gloss term applied only to eye cells (eye mask in `INSTANCE_CUSTOM` spare bits) — the dead-eye problem is mostly missing gloss.
 - [x] **216 [P3 S] Lips.** Terminal mouths get one half-voxel lighter lip rim above the mouth cell.
 - [ ] **217 [P2 M] Suckers suck.** Plecos/otos get an oval sucker-disc under the head, visible when glass-hanging (the behaviour exists; the mouth doesn't).
 - [ ] **218 [P2 S] Barbels come from somewhere.** Barbel chains root in defined pits (dark half-cells): cory 3 pairs, loach 4 pairs — counts per species in the genome, audited against 020's spec.
 - [x] **219 [P2 S] Gill slit.** Dark crescent line of cells behind the operculum — the single most load-bearing "fish anatomy" line we lack.
-- [ ] **220 [P3 S] Breathing cheeks.** Subtle rhythmic brightness on the operculum cells (shader phase per fish id; amplitude tiny; respects reduced motion).
+- [x] **220 [P3 S] Breathing cheeks.** Subtle rhythmic brightness on the operculum cells (shader phase per fish id; amplitude tiny; respects reduced motion).
 - [ ] **221 [P2 M] Nuchal humps.** Mature male cichlids grow a forehead volume (static cells added at adult + condition gates).
-- [ ] **222 [P3 S] Keels.** Compressed-body species get a ventral keel edge row — the knife-edge belly that makes an angel read side-on.
+- [x] **222 [P3 S] Keels.** Compressed-body species get a ventral keel edge row — the knife-edge belly that makes an angel read side-on.
 - [x] **223 [P2 S] Adipose fins.** Characins and corys get their missing tiny adipose fin nub (static, one cell).
 - [x] **224 [P1 M] Four more tails.** `tail_shape` 6–9: deep-fork lyre, pintail, spade, double-sword — assigned across the shelf so the caudal silhouette stops repeating every third species.
 - [ ] **225 [P2 S] Sailfins.** Tall dorsal ray-fan template for sailfin molly (and any shelf species flagged), distinct from the generic dorsal.
@@ -403,7 +403,7 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [x] **229 [P2 S] Membranes fade out.** `fin_translucency` ramps with distance from fin base (more transparent toward trailing edge) instead of one uniform value.
 - [ ] **230 [P3 S] Gourami feelers.** Pelvic fins on gouramis are single long feeler chains, not fin fans (soft chains exist; the assignment doesn't).
 - [x] **231 [P1 M] Round the hull.** Half-voxel stepped offsets (009) along dorsal and ventral profile rows on the core body plans — the staircase silhouette is the #1 "voxel toy" tell at portrait distance.
-- [ ] **232 [P2 S] Snouts.** Nose-cell offset templates: upturned (hatchet), pointed (pencilfish), blunt (puffer) — three reusable snout profiles keyed from the genome.
+- [x] **232 [P2 S] Snouts.** Nose-cell offset templates: upturned (hatchet), pointed (pencilfish), blunt (puffer) — three reusable snout profiles keyed from the genome.
 - [ ] **233 [P3 S] Hatchet keel.** Deep-chest keel template for hatchetfish (the species *is* that silhouette).
 - [ ] **234 [P3 S] The schnauzenorgan.** Elephantnose gets its curved chin extension as a static chain.
 - [ ] **235 [P2 M] Glass catfish are glass.** Body on `voxel_translucent.gdshader` with visible spine + organ-sac cells inside — a species the engine is uniquely equipped to do justice.
@@ -413,25 +413,25 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [ ] **239 [P2 S] Female depth.** Dimorphic species give females a deeper belly line (not just smaller fins) via a body_depth dimorphism factor.
 - [ ] **240 [P3 S] Old fish.** Elders get a slight spine sag (static rebuild at age threshold) + fin-edge fray notches.
 - [ ] **241 [P3 S] Lateral line.** Faint darker cell row along the flank with pore dots visible at macro radius.
-- [ ] **242 [P2 M] Scales at close range.** Distance-gated scale-lattice shimmer in `fauna_mm_common` (UV-space diamond grid modulating specular) — appears inside macro radius only.
+- [x] **242 [P2 M] Scales at close range.** Distance-gated scale-lattice shimmer in `fauna_mm_common` (UV-space diamond grid modulating specular) — appears inside macro radius only.
 - [x] **243 [P2 S] Mucous sheen.** Soft fresnel band over the body, slightly stronger on healthy fish (hook `health_grade.gdshaderinc`).
 - [ ] **244 [P2 S] Counter-shading audit.** Table-check all 76 species for dorsal-darker/ventral-lighter ramps; fix violators (a handful of shelf species are flat-shaded).
 - [x] **245 [P2 S] Open mouths have insides.** The jaw pivot's open pose reveals a dark mouth-interior cell — feeding strikes currently open onto nothing.
 - [ ] **246 [P3 S] Teeth where due.** Predator species get a bright tooth-row hint inside the open mouth; pea puffer gets its beak plate.
 - [x] **247 [P3 S] Nostrils.** Two tiny dark cells above the lip. Absurdly cheap; faces stop being blank.
 - [ ] **248 [P2 M] Eye-placement audit.** Eye height + snout distance per family checked against 020's spec table; fix the worst offenders (several shelf species have centered cyclops eyes).
-- [ ] **249 [P3 S] Shoulders.** Pectoral fin roots get a shoulder bump cell — fins currently glue onto flat flanks.
+- [x] **249 [P3 S] Shoulders.** Pectoral fin roots get a shoulder bump cell — fins currently glue onto flat flanks.
 - [x] **250 [P2 S] The wrist.** Caudal peduncle narrows before the tail on fusiform species (half-voxel pinch) — the taper that makes a fish look fast.
 - [ ] **251 [P3 S] Betta pelvics.** Long paired ventral streamer chains on bettas (currently underscaled).
-- [ ] **252 [P3 S] Cory armor.** Two staggered scute-row shading lines along the flank (shader-space, pairs with 226).
+- [x] **252 [P3 S] Cory armor.** Two staggered scute-row shading lines along the flank (shader-space, pairs with 226).
 - [ ] **253 [P3 S] Pleco ridges.** Raised dorsal ridge row cells + the omega-iris eye paint plecos are known for.
 - [ ] **254 [P3 M] Puffers puff.** Threat response swaps to an inflated body template (scale on existing voxels, like pregnancy — no new moving parts), rare and brief.
 - [ ] **255 [P3 S] Bottom-huggers flatten.** Flattened disc body template for hillstream-type shelf species (wide pectoral skirt, low profile).
 - [ ] **256 [P2 S] Angels are tall.** Angelfish ratio audit (height ≥ 1.4× length at adult) + 3-link pelvic streamer chains.
-- [ ] **257 [P3 S] Swords.** Swordtail males get the lower-caudal sword extension template.
+- [x] **257 [P3 S] Swords.** Swordtail males get the lower-caudal sword extension template.
 - [ ] **258 [P3 S] Shark profiles.** Rainbow/red-tail shark species get the high triangular dorsal template.
 - [ ] **259 [P1 L] Silhouette dedupe.** Instrument like `smoke_species_identity.gd` but for *shape*: pairwise silhouette distance across all 76; report the 10 most-confusable pairs; fix via 224/232/255 templates. Plan first.
-- [ ] **260 [P1 S] Fish form smoke.** `scripts/smoke_fish_form.gd`: builds all 76 species; asserts eye/mouth/gill/fin part presence per genome, voxel budget unchanged vs a recorded baseline, and 236's stage proportions apply.
+- [x] **260 [P1 S] Fish form smoke.** `scripts/smoke_fish_form.gd`: builds all 76 species; asserts eye/mouth/gill/fin part presence per genome, voxel budget unchanged vs a recorded baseline, and 236's stage proportions apply.
 
 ## §08 Plant architecture (261–300)
 
@@ -465,10 +465,10 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [ ] **281 [P2 M] Emersed tips.** Stems crossing the waterline switch to an emersed leaf form above it (smaller, waxier tint) — pairs with 162/195's wet-dry language.
 - [ ] **282 [P2 M] Lily pads.** Round pad with the radial notch, surface-snapped flat pose, red underside — floats *on* the surface field (001), tilting with it.
 - [ ] **283 [P3 S] Lotus.** Red-brown arrow pads holding mid-column (the tiger lotus look).
-- [ ] **284 [P2 S] Frogbit above, beard below.** Round pads with radial vein paint + dangling root beards wired to `floater_roots.gdshader`.
+- [x] **284 [P2 S] Frogbit above, beard below.** Round pads with radial vein paint + dangling root beards wired to `floater_roots.gdshader`.
 - [ ] **285 [P3 S] Salvinia pairs.** Paired oval leaves with hair-row bright picks.
 - [ ] **286 [P3 S] Lettuce funnels.** Water lettuce rosette funnels with ribbed leaves.
-- [ ] **287 [P2 S] Duckweed clumps.** Duckweed mats cluster into drifting colonies (clump seeds in `floating_plant.gd` placement) — the uniform speck grid is the tell.
+- [x] **287 [P2 S] Duckweed clumps.** Duckweed mats cluster into drifting colonies (clump seeds in `floating_plant.gd` placement) — the uniform speck grid is the tell.
 - [ ] **288 [P3 S] Riccia tufts.** Bright mat tufts flagged as heavy pearlers (the pearling pool already exists; give it the right host).
 - [ ] **289 [P3 S] Node roots.** Mature stems grow aerial root nubs at their lower nodes (static cells).
 - [ ] **290 [P3 S] Holes before the fall.** Senescent leaves get hole cells before shedding (`foliage_senescent_mm.gdshader` already fades; geometry should decay too).

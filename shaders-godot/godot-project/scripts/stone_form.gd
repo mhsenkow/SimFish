@@ -11,21 +11,39 @@ class_name StoneForm
 
 const StoneKinds := preload("res://scripts/stone_kinds.gd")
 
+# VISUAL_TRUTH_500 #207 — per-object cell budgets by form_detail tier.
+const FORM_BUDGETS: Dictionary = {
+	"stone_cluster": {0: 1, 1: 18, 2: 48},
+}
+const MAX_CELLS_BY_DETAIL: Dictionary = FORM_BUDGETS["stone_cluster"]
 const MAX_CELLS_PER_STONE: int = 48
 const HALF_VOXEL: float = 0.5
 const QUARTER_VOXEL: float = 0.25
+const FLAT_TOP_MAX_ASPECT: float = 0.52
+
+
+static func max_cells_for_detail(form_detail: int) -> int:
+	var tier: int = clampi(form_detail, 0, 2)
+	return int(MAX_CELLS_BY_DETAIL.get(tier, MAX_CELLS_PER_STONE))
 
 
 static func generate_cluster(kind: String, size: Vector3, seed_val: int,
 		form_detail: int = 2) -> Array[Dictionary]:
+	return build_cluster(kind, size, seed_val, form_detail)["cells"]
+
+
+# Cluster geometry plus metadata (#205 flat tops for idle surface pickers).
+static func build_cluster(kind: String, size: Vector3, seed_val: int,
+		form_detail: int = 2) -> Dictionary:
 	if form_detail <= 0:
-		return _legacy_potato(size)
+		var legacy: Array[Dictionary] = _legacy_potato(size)
+		return {"cells": legacy, "flat_tops": extract_flat_tops(legacy)}
 	var resolved: String = _resolve_kind(kind)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val
 	var shaped: Vector3 = StoneKinds.apply_shape(resolved, size)
 	var detail: int = clampi(form_detail, 1, 2)
-	var cap: int = _detail_cap(detail)
+	var cap: int = max_cells_for_detail(detail)
 	var out: Array[Dictionary] = []
 	match resolved:
 		"grey_ridge":
@@ -42,7 +60,8 @@ static func generate_cluster(kind: String, size: Vector3, seed_val: int,
 			_build_sandstone(out, rng, shaped, cap)
 		_:
 			_build_grey_ridge(out, rng, shaped, cap)
-	return out
+	_clamp_cells_to_budget(out, cap)
+	return {"cells": out, "flat_tops": extract_flat_tops(out)}
 
 
 # Shared geology for one tank (#208): every stone leans and veins the same way
@@ -71,13 +90,50 @@ static func _resolve_kind(kind: String) -> String:
 
 
 static func _detail_cap(form_detail: int) -> int:
-	if form_detail <= 1:
-		return mini(18, MAX_CELLS_PER_STONE)
-	return MAX_CELLS_PER_STONE
+	return max_cells_for_detail(form_detail)
 
 
-static func _spec(offset: Vector3, scale: Vector3, rot_y: float, role: String) -> Dictionary:
-	return {"offset": offset, "scale": scale, "rot_y": rot_y, "role": role}
+static func _flat_top_center(offset: Vector3, scale: Vector3) -> Vector3:
+	return offset + Vector3(0.0, scale.y * 0.5, 0.0)
+
+
+static func _marks_flat_top(scale: Vector3, role: String) -> bool:
+	if role in ["plate", "ledge", "ridge"]:
+		return scale.y <= maxf(scale.x, scale.z) * FLAT_TOP_MAX_ASPECT
+	return false
+
+
+# VISUAL_TRUTH_500 #205 — honest horizontal surfaces for shrimp idle AI.
+static func extract_flat_tops(cells: Array) -> Array[Vector3]:
+	var tops: Array[Vector3] = []
+	for cell_v in cells:
+		if not (cell_v is Dictionary):
+			continue
+		var cell: Dictionary = cell_v
+		var scale: Vector3 = cell.get("scale", Vector3.ZERO)
+		if scale == Vector3.ZERO:
+			continue
+		var flagged: bool = bool(cell.get("flat_top", false))
+		var role: String = String(cell.get("role", ""))
+		if not flagged and not _marks_flat_top(scale, role):
+			continue
+		var offset: Vector3 = cell.get("offset", Vector3.ZERO)
+		tops.append(_flat_top_center(offset, scale))
+	return tops
+
+
+static func _clamp_cells_to_budget(cells: Array[Dictionary], cap: int) -> void:
+	if cells.size() <= cap:
+		return
+	cells.resize(cap)
+
+
+static func _spec(offset: Vector3, scale: Vector3, rot_y: float, role: String,
+		flat_top: bool = false) -> Dictionary:
+	var spec := {"offset": offset, "scale": scale, "rot_y": rot_y, "role": role}
+	if flat_top or _marks_flat_top(scale, role):
+		spec["flat_top"] = true
+	return spec
 
 
 static func _push(out: Array[Dictionary], offset: Vector3, scale: Vector3,
@@ -85,6 +141,14 @@ static func _push(out: Array[Dictionary], offset: Vector3, scale: Vector3,
 	if out.size() >= cap:
 		return false
 	out.append(_spec(offset, scale, rot_y, role))
+	return true
+
+
+static func _push_flat(out: Array[Dictionary], offset: Vector3, scale: Vector3,
+		rot_y: float, role: String, cap: int, flat_top: bool) -> bool:
+	if out.size() >= cap:
+		return false
+	out.append(_spec(offset, scale, rot_y, role, flat_top))
 	return true
 
 
@@ -252,7 +316,7 @@ static func _build_slate(out: Array[Dictionary], rng: RandomNumberGenerator,
 			hang_z + rng.randf_range(-QUARTER_VOXEL, QUARTER_VOXEL))
 		var thin := Vector3(over_w, maxf(0.05, plate_h * 0.42), over_d)
 		var role: String = "body" if p == 0 else "plate"
-		_push(out, off, thin, rng.randf_range(-0.14, 0.14), role, cap)
+		_push_flat(out, off, thin, rng.randf_range(-0.14, 0.14), role, cap, p > 0)
 	_scatter_chips(out, rng, Vector3(0.0, shaped.y * 0.02, 0.0),
 		shaped * Vector3(0.2, 0.12, 0.2), 2, cap, "chip")
 
@@ -301,6 +365,6 @@ static func _build_sandstone(out: Array[Dictionary], rng: RandomNumberGenerator,
 			rng.randf_range(-HALF_VOXEL, HALF_VOXEL))
 		off += _chip_delta(rng) * 0.35
 		var role: String = "body" if t == 0 else "ledge"
-		_push(out, off, ledge_sz, rng.randf_range(-0.08, 0.08), role, cap)
+		_push_flat(out, off, ledge_sz, rng.randf_range(-0.08, 0.08), role, cap, t > 0)
 	_scatter_chips(out, rng, Vector3(step_x * 0.5, shaped.y * 0.12, 0.0),
 		shaped * Vector3(0.24, 0.14, 0.24), 2, cap, "chip")

@@ -249,6 +249,19 @@ void fragment() {
 	// opaque (no alpha sorting or extra passes), but avoid treating delicate
 	// membranes as shiny body scales. Body voxels with alpha 1 stay identical.
 	float membrane = 1.0 - smoothstep(0.78, 0.98, v_tissue_density);
+	// VISUAL_TRUTH #220 — operculum breathing: tiny brightness pulse on cheek
+	// cells (phase per fish via wave_phase or a coarse world hash).
+	{
+		float head_w = 1.0 - smoothstep(0.16, 0.44, v_bend);
+		float cheek_side = smoothstep(0.38, 0.90, abs(n_ws.x));
+		float cheek_band = smoothstep(-0.14, 0.18, n_ws.y) * (1.0 - smoothstep(0.26, 0.52, n_ws.y));
+		float cheek_w = head_w * cheek_side * cheek_band * (1.0 - fin_w) * (1.0 - membrane);
+		vec3 fish_anchor = floor(v_world_pos * 1.35);
+		float breathe_ph = fauna_wave_phase >= 0.0 ? fauna_wave_phase
+			: dot(fish_anchor, vec3(1.71, 2.33, 1.19));
+		float breathe = sin(TIME * 1.85 + breathe_ph) * 0.5 + 0.5;
+		f *= 1.0 + (breathe - 0.5) * cheek_w * 0.038;
+	}
 	float sheen_keep = v_inst_custom.b >= 0.8 ? 0.3 : 1.0;
 	float tissue_light = mix(0.76, 0.94, abs(dot(n_ws, v_ws)));
 	vec3 col = v_inst_color * mix(f, tissue_light, membrane);
@@ -383,6 +396,7 @@ void fragment() {
 	float gain = min(dot(lit, LUMA) / l_in, FAUNA_CHROMA_GAIN_MAX);
 	col = mix(lit, base_lit * gain, FAUNA_CHROMA_KEEP);
 	// VISUAL_TRUTH #215 / #243 — wet-eye gloss + body mucous sheen (view fresnel).
+	// #213 — pupils respond to beam intensity (albedo contract/brighten, no geometry).
 	{
 		float eye_mask = step(15.5, floor(v_inst_custom.b));
 		float ndv_wet = clamp(dot(n_ws, v_ws), 0.0, 1.0);
@@ -391,6 +405,13 @@ void fragment() {
 		float spec_cell = smoothstep(0.38, 0.74, eye_luma);
 		float eye_gloss = eye_mask * wet_fres * (0.42 + spec_cell * 0.55);
 		col += vec3(0.84, 0.92, 0.98) * eye_gloss * 0.28 * FAUNA_CATCH_OPACITY;
+		vec3 to_eye_lp;
+		float beam_at_eye = fauna_beam_direct(v_world_pos, to_eye_lp);
+		float light_resp = smoothstep(0.20, 0.90, clamp(beam_at_eye * iaq_beam_cone.w, 0.0, 1.2));
+		float pupil_dark = eye_mask * smoothstep(0.50, 0.16, eye_luma);
+		float pupil_ring = eye_mask * smoothstep(0.14, 0.30, eye_luma) * (1.0 - smoothstep(0.30, 0.48, eye_luma));
+		col = mix(col, col + vec3(0.05, 0.06, 0.07), pupil_ring * light_resp * 0.58);
+		col *= 1.0 - pupil_dark * (1.0 - light_resp) * 0.065;
 		float mucous = wet_fres * (1.0 - eye_mask) * (1.0 - fin_w * 0.72);
 		mucous *= smoothstep(0.08, 0.62, abs(n_ws.y));
 		float muc_health = mix(0.55, 1.0, clamp(health_grade, 0.0, 1.0));
@@ -419,6 +440,34 @@ void fragment() {
 			vec3 sheen = base_lit * 1.35 + vec3(0.10, 0.16, 0.18);
 			col = mix(col, max(col, sheen), flash * flank * direct
 				* clamp(irid_f * 1.6, 0.0, 1.0) * FAUNA_CATCH_OPACITY);
+		}
+	}
+	// VISUAL_TRUTH #242 — scale-lattice shimmer inside macro viewing radius.
+	{
+		float macro_k = 1.0 - smoothstep(4.8, 11.5, view_d);
+		if (macro_k > 0.001) {
+			vec2 sc_p = v_voxel_uv * 52.0 + v_world_pos.xz * 3.2;
+			vec2 sc_q = vec2(sc_p.x + sc_p.y, sc_p.x - sc_p.y);
+			float cell = max(abs(fract(sc_q.x) - 0.5), abs(fract(sc_q.y) - 0.5));
+			float lattice = (1.0 - smoothstep(0.34, 0.46, cell)) * macro_k;
+			float flank_body = (1.0 - smoothstep(0.52, 0.82, abs(n_ws.y))) * (1.0 - fin_w) * (1.0 - membrane);
+			float scale_catch = fauna_scale_catch(dot(n_ws, v_ws));
+			float beam_k = max(direct * iaq_beam_cone.w, 0.22);
+			col += vec3(1.0, 0.96, 0.90) * lattice * flank_body * scale_catch * beam_k
+				* 0.10 * FAUNA_CATCH_OPACITY;
+		}
+	}
+	// VISUAL_TRUTH #252 — staggered scute-row shading (mid/close flank read).
+	{
+		float mid_k = smoothstep(16.0, 9.5, view_d) * (1.0 - smoothstep(5.0, 2.6, view_d));
+		if (mid_k > 0.001) {
+			float along = v_voxel_uv.y * 20.0 + dot(floor(v_world_pos * 1.2), vec3(0.11, 0.0, 0.19));
+			float row_a = smoothstep(0.44, 0.49, abs(fract(along) - 0.5));
+			float row_b = smoothstep(0.44, 0.49, abs(fract(along + 0.5) - 0.5));
+			float scute = max(row_a, row_b * 0.88);
+			float flank_armor = (1.0 - smoothstep(0.48, 0.84, abs(n_ws.y))) * (1.0 - fin_w) * (1.0 - membrane);
+			flank_armor *= mix(1.0, smoothstep(-0.42, 0.12, n_ws.y), 0.45);
+			col *= 1.0 - scute * flank_armor * mid_k * 0.11;
 		}
 	}
 	col = fauna_backlight(col, v_world_pos, n_ws, v_ws, fin_w);
