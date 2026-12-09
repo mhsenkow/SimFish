@@ -159,6 +159,17 @@ These rules bind the watercolor look only. The pixel look does not follow them.
 - There is no pure black. The darkest note is still tinted.
 - Highlights are unpainted paper, not a white paint.
 
+## Icon law (UI nav)
+
+HUD and panel chrome use **drawn** marks — not emoji, not IBM Plex placeholders.
+
+- **Grid:** design on a **12×12** pixel grid; ship as **36×36** PNG (`Image.INTERPOLATE_NEAREST`, 3× scale).
+- **Stroke:** **1–2 px** (at 12×12); one weight per icon family; no tapered or filled blobs unless the glyph is intentionally solid.
+- **Corners:** prefer **square** or **single-pixel** radii; avoid round icons that read as a different product.
+- **Color:** white (`#FFFFFF`) on **transparent**; Godot tints via `icon_*_color` — do not bake theme colors into the PNG.
+- **Source of truth:** `assets/ui/nav/*.png` + `scripts/ui_nav_icons.gd` patterns; `UiIcons.apply_rail_button` uses nav assets when present, ASCII/label fallback otherwise.
+- **No emoji in UI chrome:** rail, tabs, and tool marks use this set — not 🐠 ⚙️ or system emoji fonts.
+
 ## Glossary
 
 - **Wash.** A flat or softly graded area of one pigment.

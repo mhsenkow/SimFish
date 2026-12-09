@@ -503,7 +503,7 @@ func _push_visual() -> void:
 	var batch: WasteParticleBatch = _batch()
 	if batch == null:
 		return
-	batch.sync_slot(_batch_slot, _visual_pos(), voxel_size, _vis_color)
+	batch.sync_slot(_batch_slot, _visual_pos(), voxel_size, _vis_color, kind, food_subtype)
 
 
 func has_batch_slot() -> bool:

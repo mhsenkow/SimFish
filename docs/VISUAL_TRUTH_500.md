@@ -499,12 +499,12 @@ Inverts carry disproportionate "it's alive" weight at macro distance.
 - [ ] **308 [P3 S] Ramshorn truth.** Planispiral correctness + translucent young shells with the red body visible through.
 - [ ] **309 [P3 S] Nerite patterns.** Stripe/dot pattern templates on the shell UV (2–3 sets).
 - [ ] **310 [P3 S] Apple snail siphon.** Extended siphon cell visible during surface trips.
-- [ ] **311 [P3 S] Foot ruffle.** Mystery snail foot gets a ruffled edge row where it meets the glass.
+- [x] **311 [P3 S] Foot ruffle.** Mystery snail foot gets a ruffled edge row where it meets the glass.
 - [ ] **312 [P3 S] Limpet domes.** Flattened cone silhouette on glass (distinct from turbo stacks).
-- [ ] **313 [P3 S] Operculum.** Retracted snails show the operculum disc sealing the aperture.
+- [x] **313 [P3 S] Operculum.** Retracted snails show the operculum disc sealing the aperture.
 - [x] **314 [P2 M] Clams that gape.** Growth-ring ridge lines on the shells + open-filtering vs snapped-shut poses (`clam.gd` has the hinge; give it states).
 - [ ] **315 [P3 S] Byssus.** Thread cells anchoring the clam to substrate.
-- [ ] **316 [P3 S] Parapodia.** Bristle worms get bristle pick cells per segment + a tapered tail segment (`bristle_worm.gd`'s 5 equal segments).
+- [x] **316 [P3 S] Parapodia.** Bristle worms get bristle pick cells per segment + a tapered tail segment (`bristle_worm.gd`'s 5 equal segments).
 - [x] **317 [P2 M] Six microfauna.** `microfauna_swarm.gd` 3 → 6 morphs: copepod (teardrop + antennae), ostracod (bean), daphnia (round + dark eye spot) join the existing three, at the same 0.020–0.038 scales.
 - [ ] **318 [P3 S] Seed shrimp scurry.** Flat-oval bottom morph assigned to the substrate-dwelling share of the swarm.
 - [ ] **319 [P3 M] Hydra tentacles.** 4–6 fine chains from the column tip (slow sway; reduced-motion aware; the one §09 motion item).
@@ -513,7 +513,7 @@ Inverts carry disproportionate "it's alive" weight at macro distance.
 - [ ] **322 [P2 S] Egg clutches.** Nerite white dots on wood/glass; mystery-snail pink clutch above the waterline — static props from the existing breeding hooks.
 - [ ] **323 [P3 S] Fry glint.** Fry (236/237 proportions) get a single glint cell — the flash that betrays a fry cloud in a real tank.
 - [ ] **324 [P3 S] Ghost shrimp.** Translucent-body variant on `voxel_translucent.gdshader` with a visible gut line (235's idiom).
-- [ ] **325 [P1 S] Invert form smoke.** `scripts/smoke_invert_form.gd`: builds shrimp/snail/clam/worm/microfauna variants; part presence + budgets.
+- [x] **325 [P1 S] Invert form smoke.** `scripts/smoke_invert_form.gd`: builds shrimp/snail/clam/worm/microfauna variants; part presence + budgets.
 
 ## §10 Particles & debris (326–355)
 
@@ -527,7 +527,7 @@ Debris is where the eye checks whether a tank is *lived in*.
 - [ ] **328 [P2 M] Wafers get rasped.** Wafer subtype sinks flat; when shrimp/pleco feed on it, it shrinks from the rim inward (radius decay, not uniform scale).
 - [ ] **329 [P2 M] Bloodworms.** Worm treat subtype: short red 3-segment chains with a slow wriggle (chain phase, not new bones).
 - [ ] **330 [P3 S] Stringy waste.** Fish occasionally trail a 2–3 segment waste string briefly (rare, tasteful, reduced-motion gated).
-- [ ] **331 [P3 S] Shrimp pellets.** Shrimp waste kind renders as tiny cylinders, not cubes.
+- [x] **331 [P3 S] Shrimp pellets.** Shrimp waste kind renders as tiny cylinders, not cubes.
 - [ ] **332 [P2 M] Floc.** Bacterial-bloom events spawn soft translucent clumps that shear apart in flow (3–5 cell clusters sampling `iaq_flow_tex`).
 - [ ] **333 [P2 S] Floor drift.** Near-floor detritus tumbles slowly along the bed (distinct layer from midwater snow), settling into 143's berm corners.
 - [x] **334 [P2 S] Bubbles wobble by size.** `bubble.gdshader` vertex deform scaled by radius — big bubbles wobble, small ones stay spherical.
@@ -548,10 +548,10 @@ Debris is where the eye checks whether a tank is *lived in*.
 - [ ] **349 [P3 S] The pour.** Water-change refill disturbs a visible swirl + bubble burst at the pour point (048's companion).
 - [ ] **350 [P3 S] Net wake.** Care-action sweeps stir a brief particle wake along the tool path.
 - [ ] **351 [P2 S] Film specks ride.** Surface dust specks slide toward the outflow along surface velocity (033's mask drives them).
-- [ ] **352 [P2 S] One glint budget.** Consolidate 054/091/162/323 glints under one budget constant + the 059 probe — sparkle is a spice, meter it.
-- [ ] **353 [P1 M] Debris LOD.** Beyond a radius, waste chips merge into batch imposters (`WasteParticleBatch` already exists — extend with a far tier) so §10's additions stay free.
+- [x] **352 [P2 S] One glint budget.** Consolidate 054/091/162/323 glints under one budget constant + the 059 probe — sparkle is a spice, meter it.
+- [x] **353 [P1 M] Debris LOD.** Beyond a radius, waste chips merge into batch imposters (`WasteParticleBatch` already exists — extend with a far tier) so §10's additions stay free.
 - [ ] **354 [P1 S] Reduced-motion ledger.** One table in the ledger listing every §02/§09/§10 motion item and its gate; `AccessibilityRuntime` audit confirms each.
-- [ ] **355 [P1 S] Debris smoke.** `scripts/smoke_debris_forms.gd`: spawns each food/waste kind; asserts mesh kind per subtype, LOD switch (353), and budget caps.
+- [x] **355 [P1 S] Debris smoke.** `scripts/smoke_debris_forms.gd`: spawns each food/waste kind; asserts mesh kind per subtype, LOD switch (353), and budget caps.
 
 ## §11 The room behind the glass (356–380)
 
@@ -609,13 +609,13 @@ are HOLISTIC #026–#039.
 - [x] **393 [P2 S] Letterbox is a wall.** Integer-upscale letterbox bars take the room-wall value (`Color(0.04,0.05,0.06)` today) so the frame continues the room instead of amputating it.
 - [x] **394 [P2 S] Sharp only when integer.** `display_sharp` auto-mode engages only when the upscale is an integer ≥2× (`RenderResolutionAudit` exposes the factor).
 - [ ] **395 [P3 S] Gentle fullscreen.** Fullscreen/windowed toggle crossfades 0.2 s instead of snapping (reduced motion: instant).
-- [ ] **396 [P2 S] DPI floor.** `PanelTheme` clamps effective font pixel size on small hiDPI windows so captions never fall under ~9 physical px.
+- [x] **396 [P2 S] DPI floor.** `PanelTheme` clamps effective font pixel size on small hiDPI windows so captions never fall under ~9 physical px.
 - [ ] **397 [P3 S] Multi-view seams.** Multi-view layout gets equal gutters + a themed divider line (token from §13) — currently raw viewport edges.
 - [ ] **398 [P2 M] No half-built first frame.** Hold the display black (or on the menu) until the World's ~200-frame build settles — boot currently flashes an empty tank before plants arrive.
 - [x] **399 [P3 S] Paused looks paused.** Subtle desaturation grade while the sim is paused (distinct from photo mode's grade), reduced-motion safe.
 - [ ] **400 [P2 M] Honest exports.** Photo export writes PNG at 2× internal resolution with a caption strip (scenario, day, look) via the existing photo path.
 - [ ] **401 [P2 M] Cards show your tank.** `tank_menu.tscn` slot cards use a real saved snapshot thumbnail (captured on save) with `tank_preview.gdshader` as the fallback for never-opened slots.
-- [ ] **402 [P1 S] Resize smoke.** `scripts/smoke_hud_resize.gd`: HUD regions (`hud_layout.gd`) non-overlapping and on-screen at 1024×640, 1366×768, 1920×1080, 3440×1440.
+- [x] **402 [P1 S] Resize smoke.** `scripts/smoke_hud_resize.gd`: HUD regions (`hud_layout.gd`) non-overlapping and on-screen at 1024×640, 1366×768, 1920×1080, 3440×1440.
 - [ ] **403 [P3 S] Ultra-wide caps.** Beyond ~21:9, cap world FOV widening and offer room-value side bars (393's idiom) instead of stretching the tank.
 - [ ] **404 [P3 S] Portrait floor.** Minimum supported aspect guard: below it, HUD regions stack vertically rather than colliding (mobile portrait path already half-exists in `MobileHUD`).
 - [x] **405 [P2 S] Finish combos matrix.** `RenderLook` gains an allowed-finish matrix: CRT + painterly combinations that fight each other are blocked (e.g. crt over watercolor finish).
@@ -623,7 +623,7 @@ are HOLISTIC #026–#039.
 - [ ] **407 [P3 S] Idle reveal.** After 60 s of no input with no panel open, HUD chrome fades to near-zero and the frame becomes the screenshot; any input restores. (The screensaver *tour* is HOLISTIC #039 — this is only the chrome fade.)
 - [ ] **408 [P3 S] Focus pulls, not snaps.** Follow-mode DOF parameter changes ease over 0.4 s (`main._update_follow_dof`) — grep BEAUTY 16xx first; if its follow-DOF item covers easing, tick there.
 - [ ] **409 [P1 M] Panel capture harness.** Extend `dev/ui_capture.tscn` to open and capture every panel/modal state — the §13 review instrument.
-- [ ] **410 [P1 S] Display mode smoke.** `scripts/smoke_display_modes.gd`: cycles all 11 looks × display modes; asserts the filter flag (392), letterbox value (393), sharp gating (394), and the combo matrix (405).
+- [x] **410 [P1 S] Display mode smoke.** `scripts/smoke_display_modes.gd`: cycles all 11 looks × display modes; asserts the filter flag (392), letterbox value (393), sharp gating (394), and the combo matrix (405).
 
 ## §13 UI: the token law (411–470)
 
@@ -650,19 +650,19 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [ ] **422 [P2 M] Chrome via one builder.** Migrate the panels above onto `PanelTheme.panel_card()` (015) so chrome drift cannot recur.
 - [ ] **423 [P2 S] Meta audit.** Every themed Control carries `fg_role`/`panel_chrome` meta so paper/high-contrast restyles catch it; add the check to 005's smoke.
 - [ ] **424 [P1 S] Flip the gate.** With 412–423 landed, 005's token smoke graduates from report to failing gate in `run_smokes.sh`.
-- [ ] **425 [P1 M] Bake the nav icons.** Run 006; `assets/ui/nav/` gains the 12×12 PNG set (nearest import). The empty directory has shipped in every build since v0.2.40.
-- [ ] **426 [P1 M] Rail goes drawn.** `UiIcons.apply_rail_button` routes through the baked `UiNavIcons` set; retire the ASCII `≡ ▦ ♪ ⚙` glyphs.
+- [x] **425 [P1 M] Bake the nav icons.** Run 006; `assets/ui/nav/` gains the 12×12 PNG set (nearest import). The empty directory has shipped in every build since v0.2.40.
+- [x] **426 [P1 M] Rail goes drawn.** `UiIcons.apply_rail_button` routes through the baked `UiNavIcons` set; retire the ASCII `≡ ▦ ♪ ⚙` glyphs.
 - [ ] **427 [P2 M] Retire the emoji toggles.** 🧠 📖 📷 👥 (Mind/Chronicle/Camera/Residents) get drawn 12×12 glyphs added to the pattern set, same stroke rules.
 - [ ] **428 [P2 S] No emoji flash.** Clear the emoji defaults baked into `main.tscn` buttons so pre-runtime frames never show them.
 - [ ] **429 [P3 S] Ecosystem micro-icons.** Library ecosystem tab's emoji → drawn micro-icons (8×8, same family).
-- [ ] **430 [P2 S] Icon law in the style guide.** STYLE_GUIDE block: 12×12 grid, stroke weight, corner rules, the no-emoji rule — so the next icon matches without archaeology.
+- [x] **430 [P2 S] Icon law in the style guide.** STYLE_GUIDE block: 12×12 grid, stroke weight, corner rules, the no-emoji rule — so the next icon matches without archaeology.
 - [ ] **431 [P3 S] Chip glyphs.** Status chips swap emoji/unicode dots for 8×8 drawn glyphs where used (content/editorial stays VISUAL_POLISH's).
 - [x] **432 [P1 M] An achievements panel.** `Milestones.rows()` is UI-ready with no UI: list panel with earned/unearned states + dates, reached from the rail or settings. The game has 250+ shipped systems and no trophy room.
 - [ ] **433 [P3 S] Toast → trophy.** Milestone toasts deep-link to 432's panel.
 - [x] **434 [P2 S] Colorblind lives in Accessibility.** Move (or mirror) the protan/deutan/tritan selector from Render → "Pixel-art polish" into Settings → Accessibility, with a link chip back.
 - [x] **435 [P2 M] Search all settings.** Mount `SettingsSearch` (exists only in `render_panel.gd`) across all seven settings tabs.
-- [ ] **436 [P3 S] Sections remember.** Settings fold-sections persist open/closed state per user.
-- [ ] **437 [P3 S] Tab economy.** Settings tab icons + shorter localization-safe labels ("Accessibility" overflows at 1.3× string growth today).
+- [x] **436 [P3 S] Sections remember.** Settings fold-sections persist open/closed state per user.
+- [x] **437 [P3 S] Tab economy.** Settings tab icons + shorter localization-safe labels ("Accessibility" overflows at 1.3× string growth today).
 - [x] **438 [P2 S] Danger reads as danger.** Advanced-tab destructive actions get the danger tokens + a confirm step (currently styled like any button).
 - [x] **439 [P1 M] Focus you can see.** Fill `main.tscn`'s empty focus styleboxes from `PanelTheme`'s focus ring — keyboard focus visible always, not only after couch mode injects it.
 - [ ] **440 [P2 M] Focus walks straight.** Audit Tab/arrow traversal in every panel; `scripts/smoke_ui_focus.gd` walks `focus_next` chains for cycles and dead ends.

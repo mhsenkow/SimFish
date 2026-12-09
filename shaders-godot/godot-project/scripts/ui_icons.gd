@@ -4,6 +4,14 @@
 class_name UiIcons
 extends RefCounted
 
+const UiNavIcons := preload("res://scripts/ui_nav_icons.gd")
+
+## Rail ids that reuse a different baked nav asset (same stroke family).
+const RAIL_NAV_ALIASES: Dictionary = {
+	"render": "appearance",
+	"settings": "system",
+}
+
 const MARKS: Dictionary = {
 	"menu": "🏠",
 	"immersive": "👁️",
@@ -193,6 +201,14 @@ static func rail_tooltip(id: String) -> String:
 	return String(e.get("tip", id))
 
 
+static func rail_nav_icon_id(id: String) -> String:
+	return String(RAIL_NAV_ALIASES.get(id, id))
+
+
+static func rail_uses_drawn_icon(id: String) -> bool:
+	return UiNavIcons.has(rail_nav_icon_id(id))
+
+
 static func mark_font() -> Font:
 	if _mark_font != null:
 		return _mark_font
@@ -255,6 +271,10 @@ static func apply_rail_button(btn: Button, id: String, force_short: bool = false
 	if btn == null:
 		return
 	btn.tooltip_text = rail_tooltip(id)
+	var nav_id := rail_nav_icon_id(id)
+	if UiNavIcons.has(nav_id):
+		UiNavIcons.apply(btn, nav_id)
+		return
 	if mark_text(id) != "":
 		apply_mark(btn, id)
 	else:

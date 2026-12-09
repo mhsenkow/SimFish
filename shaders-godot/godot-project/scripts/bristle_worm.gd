@@ -46,25 +46,40 @@ func _ready() -> void:
 	# so the wriggle wave reads visibly along the length.
 	var body_col := Color8(214, 132, 146)
 	var bristle_col := Color8(248, 248, 244)
+	var z_step: float = VOXEL_SIZE * 0.6
 	for i in BODY_SEGMENTS:
 		var t: float = float(i) / float(maxi(1, BODY_SEGMENTS - 1))
-		# Taper from head to tail.
+		var is_tail: bool = i == BODY_SEGMENTS - 1
+		# Taper from head to tail; the last segment is shorter and slimmer (not a
+		# block duplicate of the mid-body).
 		var thickness: float = lerpf(VOXEL_SIZE * 0.8, VOXEL_SIZE * 0.45, t)
+		if is_tail:
+			thickness *= 0.82
+		var seg_len: float = z_step * (0.52 if is_tail else 1.0)
 		var mi := MeshInstance3D.new()
-		mi.mesh = VoxelMat.get_box(Vector3(thickness, thickness, VOXEL_SIZE * 0.6))
+		mi.mesh = VoxelMat.get_box(Vector3(thickness, thickness, seg_len))
 		mi.material_override = VoxelMat.make_fauna(body_col)
-		mi.position = Vector3(0.0, 0.0, VOXEL_SIZE * 0.6 * float(i))
+		var seg_z: float = z_step * float(i)
+		if is_tail:
+			seg_z -= (z_step - seg_len) * 0.35
+		mi.position = Vector3(0.0, 0.0, seg_z)
 		add_child(mi)
 		_segments.append(mi)
-		# Bristles on the middle 3 segments only — head + tail are clean.
-		if i > 0 and i < BODY_SEGMENTS - 1:
-			for side in [-1.0, 1.0]:
+		# Parapodia — fine lateral bristle picks on every segment (fewer on ends).
+		var pick_count: int = 1 if i == 0 or is_tail else 2
+		for side in [-1.0, 1.0]:
+			for pi in pick_count:
+				var along: float = 0.0
+				if pick_count > 1:
+					along = (float(pi) + 0.5) / float(pick_count) - 0.5
 				var br := MeshInstance3D.new()
 				br.mesh = VoxelMat.get_box(Vector3(
-					VOXEL_SIZE * 0.22, VOXEL_SIZE * 0.12, VOXEL_SIZE * 0.16))
+					VOXEL_SIZE * 0.09, VOXEL_SIZE * 0.055, VOXEL_SIZE * 0.11))
 				br.material_override = VoxelMat.make_fauna(bristle_col)
-				# Parented to the segment so the bristles ride its wriggle.
-				br.position = Vector3(side * thickness * 0.6, 0.0, 0.0)
+				br.position = Vector3(
+					side * thickness * 0.68,
+					along * thickness * 0.28,
+					along * seg_len * 0.22)
 				mi.add_child(br)
 				_bristles.append(br)
 	_phase = randf() * TAU

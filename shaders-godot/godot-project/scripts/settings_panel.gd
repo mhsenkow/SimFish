@@ -17,6 +17,18 @@ const KeeperInput = preload("res://scripts/keeper_input.gd")
 const TankSizing := preload("res://scripts/tank_sizing.gd")
 const FAUNA_MOTION_STEP: float = 0.5
 const FAUNA_VALUE_LABEL_W: float = 108.0
+const UiNavIcons := preload("res://scripts/ui_nav_icons.gd")
+const SETTINGS_SECTIONS_CFG := "user://settings_sections.cfg"
+
+const SETTINGS_TABS: Array[Dictionary] = [
+	{"id": "tank", "title": "Tank", "icon": "world"},
+	{"id": "stock", "title": "Stock", "icon": "residents"},
+	{"id": "environment", "title": "Env", "icon": "object"},
+	{"id": "fauna", "title": "Fauna", "icon": "residents"},
+	{"id": "ai", "title": "AI", "icon": "create"},
+	{"id": "accessibility", "title": "Access", "icon": ""},
+	{"id": "advanced", "title": "Adv", "icon": "system"},
+]
 
 signal apply_requested
 
@@ -133,6 +145,7 @@ var _panel_snapshot: Dictionary = {}
 var _pending_preset: String = "community"
 var _pending_substrate: String = "aquasoil"
 var _search_roots: Array[Control] = []
+var _fold_row: Dictionary = {}
 
 
 func _ready() -> void:
@@ -230,14 +243,14 @@ func _build_ui() -> void:
 	PanelTheme.compact_tabs(_settings_tabs)
 	outer.add_child(_settings_tabs)
 
-	var vbox_tank := _new_settings_tab(_settings_tabs, "Tank")
-	var vbox_stock := _new_settings_tab(_settings_tabs, "Stocking")
-	var vbox_env := _new_settings_tab(_settings_tabs, "Environment")
-	var vbox_fauna := _new_settings_tab(_settings_tabs, "Fauna")
-	var vbox_ai := _new_settings_tab(_settings_tabs, "AI")
-	var vbox_access := _new_settings_tab(_settings_tabs, "Accessibility")
+	var vbox_tank := _new_settings_tab(_settings_tabs, SETTINGS_TABS[0])
+	var vbox_stock := _new_settings_tab(_settings_tabs, SETTINGS_TABS[1])
+	var vbox_env := _new_settings_tab(_settings_tabs, SETTINGS_TABS[2])
+	var vbox_fauna := _new_settings_tab(_settings_tabs, SETTINGS_TABS[3])
+	var vbox_ai := _new_settings_tab(_settings_tabs, SETTINGS_TABS[4])
+	var vbox_access := _new_settings_tab(_settings_tabs, SETTINGS_TABS[5])
 	_accessibility_tab_idx = _settings_tabs.get_tab_count() - 1
-	var vbox_adv := _new_settings_tab(_settings_tabs, "Advanced")
+	var vbox_adv := _new_settings_tab(_settings_tabs, SETTINGS_TABS[6])
 
 	# -- Tank tab --
 	_add_section(vbox_tank, "Shape & size")
@@ -251,17 +264,17 @@ func _build_ui() -> void:
 		var m: Node = _main_node()
 		if m != null and m.has_method("_toggle_vessel_picker"):
 			m.call("_toggle_vessel_picker"))
-	vbox_tank.add_child(browse)
-	_vessel_option = PanelTheme.add_dropdown_row(vbox_tank, tr("Vessel preset"))
+	_row_host(vbox_tank).add_child(browse)
+	_vessel_option = PanelTheme.add_dropdown_row(_row_host(vbox_tank), tr("Vessel preset"))
 	for key in TankConfig.VESSEL_PRESETS.keys():
 		var vlabel: String = TankConfig.VESSEL_PRESETS[key]["label"]
 		_vessel_option.add_item(vlabel)
 		_vessel_option.set_item_metadata(_vessel_option.item_count - 1, key)
 	_vessel_option.item_selected.connect(func(idx): _on_vessel(idx))
 	_vessel_desc = PanelTheme.make_description()
-	vbox_tank.add_child(_vessel_desc)
+	_row_host(vbox_tank).add_child(_vessel_desc)
 
-	_shape_option = PanelTheme.add_dropdown_row(vbox_tank, "Shape")
+	_shape_option = PanelTheme.add_dropdown_row(_row_host(vbox_tank), "Shape")
 	for entry in [
 			{"key": "box",      "label": "Box (rectangle)"},
 			{"key": "cube",     "label": "Cube (square)"},
@@ -277,7 +290,7 @@ func _build_ui() -> void:
 		TankConfig.vessel_preset = "custom"
 		_sync_vessel_dropdown())
 
-	_wood_form_option = PanelTheme.add_dropdown_row(vbox_tank, tr("Driftwood"))
+	_wood_form_option = PanelTheme.add_dropdown_row(_row_host(vbox_tank), tr("Driftwood"))
 	for entry in [
 			{"key": "auto",   "label": "Auto (match the tank style)"},
 			{"key": "log",    "label": "Log - low arc across the floor"},
@@ -297,9 +310,9 @@ func _build_ui() -> void:
 	wood_hint.text = tr(
 		"Shape of the driftwood, not how much of it. Takes effect on Apply, "
 		+ "which rebuilds the hardscape.")
-	vbox_tank.add_child(wood_hint)
+	_row_host(vbox_tank).add_child(wood_hint)
 
-	_new_tank_fit_option = PanelTheme.add_dropdown_row(vbox_tank, "New tank footprint")
+	_new_tank_fit_option = PanelTheme.add_dropdown_row(_row_host(vbox_tank), "New tank footprint")
 	for entry in [
 			{"key": "auto", "label": "Auto (screen + orientation)"},
 			{"key": "rect", "label": "Rectangle (tall/wide box)"},
@@ -311,23 +324,23 @@ func _build_ui() -> void:
 		TankConfig.new_tank_fit = _new_tank_fit_option.get_item_metadata(idx))
 	var fit_hint := PanelTheme.make_description()
 	fit_hint.text = tr("Used when you create a new tank. Auto picks a tall cylinder in portrait and a wide box in landscape; desktop defaults are larger.")
-	vbox_tank.add_child(fit_hint)
+	_row_host(vbox_tank).add_child(fit_hint)
 
 	_w_label = Label.new()
-	_w_slider = PanelTheme.add_slider_row(vbox_tank, "Width", TankSizing.W_MIN, TankSizing.W_MAX, 0.5, _w_label)
+	_w_slider = PanelTheme.add_slider_row(_row_host(vbox_tank), "Width", TankSizing.W_MIN, TankSizing.W_MAX, 0.5, _w_label)
 	_w_slider.value_changed.connect(func(v): _on_w(v); _update_vessel_desc())
 
 	_d_label = Label.new()
-	_d_slider = PanelTheme.add_slider_row(vbox_tank, "Depth", TankSizing.D_MIN, TankSizing.D_MAX, 0.5, _d_label)
+	_d_slider = PanelTheme.add_slider_row(_row_host(vbox_tank), "Depth", TankSizing.D_MIN, TankSizing.D_MAX, 0.5, _d_label)
 	_d_slider.value_changed.connect(func(v): _on_d(v); _update_vessel_desc())
 
 	_h_label = Label.new()
-	_h_slider = PanelTheme.add_slider_row(vbox_tank, "Height", TankSizing.H_MIN, TankSizing.H_MAX, 0.5, _h_label)
+	_h_slider = PanelTheme.add_slider_row(_row_host(vbox_tank), "Height", TankSizing.H_MIN, TankSizing.H_MAX, 0.5, _h_label)
 	_h_slider.value_changed.connect(func(v): _on_h(v); _update_vessel_desc())
 
 	var reload_badge := PanelTheme.make_description()
 	reload_badge.text = tr("Width / depth / height need Apply (reload) to rebuild the tank.")
-	vbox_tank.add_child(reload_badge)
+	_row_host(vbox_tank).add_child(reload_badge)
 
 	# -- Light fixture (tank setup) --
 	# Intensity, warmth, caustics, and the tank-lights toggle live in the
@@ -341,7 +354,7 @@ func _build_ui() -> void:
 	# touch them.)
 
 	# Fixture selection (bar / spotlight / gooseneck).
-	_light_fixture_option = PanelTheme.add_dropdown_row(vbox_tank, "Fixture")
+	_light_fixture_option = PanelTheme.add_dropdown_row(_row_host(vbox_tank), "Fixture")
 	_light_fixture_option.add_item("Bar (long LED)")
 	_light_fixture_option.set_item_metadata(0, "bar")
 	_light_fixture_option.add_item("Spotlight (pendant)")
@@ -351,26 +364,26 @@ func _build_ui() -> void:
 	_light_fixture_option.item_selected.connect(func(idx): _on_fixture(idx))
 
 	_light_height_label = Label.new()
-	_light_height = PanelTheme.add_slider_row(vbox_tank, "Fixture height", 0.5, 4.0, 0.1, _light_height_label)
+	_light_height = PanelTheme.add_slider_row(_row_host(vbox_tank), "Fixture height", 0.5, 4.0, 0.1, _light_height_label)
 	_light_height.value_changed.connect(func(v): _on_light_height(v))
 
 	_light_size_label = Label.new()
-	_light_size = PanelTheme.add_slider_row(vbox_tank, "Fixture size", 0.3, 1.0, 0.05, _light_size_label)
+	_light_size = PanelTheme.add_slider_row(_row_host(vbox_tank), "Fixture size", 0.3, 1.0, 0.05, _light_size_label)
 	_light_size.value_changed.connect(func(v): _on_light_size(v))
 
 	_light_volumetric_check = CheckBox.new()
 	_light_volumetric_check.text = tr("Show light beams (god rays)")
 	_light_volumetric_check.toggled.connect(func(v): _on_volumetric(v))
-	vbox_tank.add_child(_light_volumetric_check)
+	_row_host(vbox_tank).add_child(_light_volumetric_check)
 
 	_equipment_in_frame_check = CheckBox.new()
 	_equipment_in_frame_check.text = tr("Show equipment in frame")
 	_equipment_in_frame_check.toggled.connect(func(v): _on_equipment_in_frame(v))
-	vbox_tank.add_child(_equipment_in_frame_check)
+	_row_host(vbox_tank).add_child(_equipment_in_frame_check)
 
 	var look_hint := PanelTheme.make_description()
 	look_hint.text = tr("Sun, warmth, and post-process live in Look → Lighting on the right rail.")
-	vbox_tank.add_child(look_hint)
+	_row_host(vbox_tank).add_child(look_hint)
 
 	# -- Stocking tab --
 	_add_section(vbox_stock, "Preset")
@@ -383,9 +396,9 @@ func _build_ui() -> void:
 		_preset_option.add_item(label)
 		_preset_option.set_item_metadata(_preset_option.item_count - 1, key)
 	_preset_option.item_selected.connect(func(idx): _on_preset(idx))
-	vbox_stock.add_child(_preset_option)
+	_row_host(vbox_stock).add_child(_preset_option)
 	_preset_desc = PanelTheme.make_description()
-	vbox_stock.add_child(_preset_desc)
+	_row_host(vbox_stock).add_child(_preset_desc)
 
 	_add_section(vbox_stock, "Species & diet")
 	_diet_chart = RichTextLabel.new()
@@ -395,7 +408,7 @@ func _build_ui() -> void:
 	_diet_chart.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_diet_chart.add_theme_color_override("default_color", Color(0.86, 0.90, 0.96, 0.95))
 	_diet_chart.add_theme_font_size_override("normal_font_size", 11)
-	vbox_stock.add_child(_diet_chart)
+	_row_host(vbox_stock).add_child(_diet_chart)
 
 	_build_density_section(vbox_stock)
 
@@ -409,9 +422,9 @@ func _build_ui() -> void:
 		_substrate_option.add_item(label)
 		_substrate_option.set_item_metadata(_substrate_option.item_count - 1, key)
 	_substrate_option.item_selected.connect(func(idx): _on_substrate(idx))
-	vbox_env.add_child(_substrate_option)
+	_row_host(vbox_env).add_child(_substrate_option)
 	_substrate_desc = PanelTheme.make_description()
-	vbox_env.add_child(_substrate_desc)
+	_row_host(vbox_env).add_child(_substrate_desc)
 
 	# -- Aeration --
 	# Picks a fixture type (disk / stick / filter / none) which is rebuilt on
@@ -426,15 +439,15 @@ func _build_ui() -> void:
 		_aeration_option.add_item(label)
 		_aeration_option.set_item_metadata(_aeration_option.item_count - 1, key)
 	_aeration_option.item_selected.connect(func(idx): _on_aeration(idx))
-	vbox_env.add_child(_aeration_option)
+	_row_host(vbox_env).add_child(_aeration_option)
 	_aeration_desc = PanelTheme.make_description()
-	vbox_env.add_child(_aeration_desc)
+	_row_host(vbox_env).add_child(_aeration_desc)
 	_aeration_strength_label = Label.new()
-	_aeration_strength = PanelTheme.add_slider_row(vbox_env, "Air strength", 0.0, 1.0, 0.05,
+	_aeration_strength = PanelTheme.add_slider_row(_row_host(vbox_env), "Air strength", 0.0, 1.0, 0.05,
 		_aeration_strength_label)
 	_aeration_strength.value_changed.connect(func(v): _on_aeration_strength(v))
 	_aeration_x_label = Label.new()
-	_aeration_x = PanelTheme.add_slider_row(vbox_env, "Position (left↔right)", -1.0, 1.0, 0.05,
+	_aeration_x = PanelTheme.add_slider_row(_row_host(vbox_env), "Position (left↔right)", -1.0, 1.0, 0.05,
 		_aeration_x_label)
 	_aeration_x.value_changed.connect(func(v): _on_aeration_x(v))
 
@@ -447,10 +460,10 @@ func _build_ui() -> void:
 	_add_section(vbox_env, "Plants — Aquascape Templates")
 	var aq_desc := PanelTheme.make_description()
 	aq_desc.text = tr("Drop a curated planting from a real aquascape style. Adds plants live — no Apply needed.")
-	vbox_env.add_child(aq_desc)
+	_row_host(vbox_env).add_child(aq_desc)
 	var aq_row1 := HBoxContainer.new()
 	aq_row1.add_theme_constant_override("separation", 6)
-	vbox_env.add_child(aq_row1)
+	_row_host(vbox_env).add_child(aq_row1)
 	for tpl in [["nature", "🌿 Nature"], ["iwagumi", "🪨 Iwagumi"], ["dutch", "🌹 Dutch"]]:
 		var b := PanelTheme.make_secondary_button(tpl[1])
 		var tname: String = tpl[0]
@@ -459,7 +472,7 @@ func _build_ui() -> void:
 		aq_row1.add_child(b)
 	var aq_row2 := HBoxContainer.new()
 	aq_row2.add_theme_constant_override("separation", 6)
-	vbox_env.add_child(aq_row2)
+	_row_host(vbox_env).add_child(aq_row2)
 	for tpl2 in [["jungle", "🌳 Jungle"], ["shrimp_tank", "🦐 Shrimp Tank"]]:
 		var b2 := PanelTheme.make_secondary_button(tpl2[1])
 		var tname2: String = tpl2[0]
@@ -474,7 +487,7 @@ func _build_ui() -> void:
 	_aquascape_feedback.add_theme_color_override("font_color", Color8(180, 195, 220))
 	_aquascape_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_aquascape_feedback.text = ""
-	vbox_env.add_child(_aquascape_feedback)
+	_row_host(vbox_env).add_child(_aquascape_feedback)
 
 	# -- CO2 dosing --
 	# Drives plant growth rate floors, red-pigment intensification, and
@@ -483,28 +496,28 @@ func _build_ui() -> void:
 	# macrandra and HC Cuba.
 	_add_section(vbox_env, "Plants — CO2 dosing")
 	_co2_label = Label.new()
-	_co2_slider = PanelTheme.add_slider_row(vbox_env, "CO2 level", 0.0, 1.0, 0.05, _co2_label)
+	_co2_slider = PanelTheme.add_slider_row(_row_host(vbox_env), "CO2 level", 0.0, 1.0, 0.05, _co2_label)
 	_co2_slider.value_changed.connect(_on_co2_level_changed)
 	var co2_desc := PanelTheme.make_description()
 	co2_desc.text = tr("0 = off · 0.3 = passive · 0.6 = medium · 1.0 = pressurized. Higher CO2 makes red plants redden and stems pearl visibly.")
-	vbox_env.add_child(co2_desc)
+	_row_host(vbox_env).add_child(co2_desc)
 	# Light spectrum slider — cool↔warm LED tuning. Real aquascapers swap
 	# bulbs to bring out reds or greens; we expose the same lever.
 	_spectrum_label = Label.new()
-	_spectrum_slider = PanelTheme.add_slider_row(vbox_env, "Light spectrum",
+	_spectrum_slider = PanelTheme.add_slider_row(_row_host(vbox_env), "Light spectrum",
 		0.0, 1.0, 0.05, _spectrum_label)
 	_spectrum_slider.value_changed.connect(_on_light_spectrum_changed)
 	var sp_desc := PanelTheme.make_description()
 	sp_desc.text = tr("0 = cool / blue (boosts greens) · 0.5 = neutral · 1.0 = warm / red (boosts reds).")
-	vbox_env.add_child(sp_desc)
+	_row_host(vbox_env).add_child(sp_desc)
 	_plant_limit_overlay_check = CheckBox.new()
 	_plant_limit_overlay_check.text = tr("Plant limiting-factor tint (light / CO₂ / nutrient)")
 	_plant_limit_overlay_check.toggled.connect(func(v): TankConfig.plant_limit_overlay = v)
-	vbox_env.add_child(_plant_limit_overlay_check)
+	_row_host(vbox_env).add_child(_plant_limit_overlay_check)
 	_debug_growth_check = CheckBox.new()
 	_debug_growth_check.text = tr("Log growth diagnostics (seconds per voxel, every ~10 s)")
 	_debug_growth_check.toggled.connect(func(v): TankConfig.debug_growth_logging = v)
-	vbox_env.add_child(_debug_growth_check)
+	_row_host(vbox_env).add_child(_debug_growth_check)
 
 	# -- Room --
 	# The "scene" around the tank — desk, wall, lamp, plant. Default is
@@ -519,7 +532,7 @@ func _build_ui() -> void:
 		_environment_option.add_item(label)
 		_environment_option.set_item_metadata(_environment_option.item_count - 1, key)
 	_environment_option.item_selected.connect(func(idx): _on_environment(idx))
-	vbox_env.add_child(_environment_option)
+	_row_host(vbox_env).add_child(_environment_option)
 	var room_cards := HFlowContainer.new()
 	room_cards.add_theme_constant_override("h_separation", 4)
 	room_cards.add_theme_constant_override("v_separation", 4)
@@ -546,7 +559,7 @@ func _build_ui() -> void:
 		var picked_room: String = String(room_key)
 		room_btn.pressed.connect(func() -> void: _select_environment_card(picked_room))
 		room_cards.add_child(room_btn)
-	vbox_env.add_child(room_cards)
+	_row_host(vbox_env).add_child(room_cards)
 	_weather_option = OptionButton.new()
 	_weather_option.custom_minimum_size = Vector2(0, 30)
 	var weather_ids: Array[String] = ["auto", "clear", "cloudy", "rain", "snow", "fog", "storm"]
@@ -557,7 +570,7 @@ func _build_ui() -> void:
 	_weather_option.item_selected.connect(func(idx: int):
 		TankConfig.window_weather = String(_weather_option.get_item_metadata(idx))
 		TankConfig.request_save_to_disk())
-	vbox_env.add_child(_weather_option)
+	_row_host(vbox_env).add_child(_weather_option)
 	_backdrop_option = OptionButton.new()
 	_backdrop_option.custom_minimum_size = Vector2(0, 30)
 	_backdrop_option.tooltip_text = tr("Panel behind the glass. Custom image backgrounds are deferred.")
@@ -569,15 +582,15 @@ func _build_ui() -> void:
 	_backdrop_option.item_selected.connect(func(idx: int):
 		TankConfig.tank_background = String(_backdrop_option.get_item_metadata(idx))
 		TankConfig.request_save_to_disk())
-	vbox_env.add_child(_backdrop_option)
+	_row_host(vbox_env).add_child(_backdrop_option)
 	_environment_desc = PanelTheme.make_description()
-	vbox_env.add_child(_environment_desc)
+	_row_host(vbox_env).add_child(_environment_desc)
 
 	# -- Fauna tab (live swim/grouping — no Apply/reload required) --
 	_add_section(vbox_fauna, "Schooling")
 	var fauna_school_hint := PanelTheme.make_description()
 	fauna_school_hint.text = tr("Adjust how tightly fish school and spread through the tank. Sliders snap to preset steps — changes apply immediately.")
-	vbox_fauna.add_child(fauna_school_hint)
+	_row_host(vbox_fauna).add_child(fauna_school_hint)
 	_fauna_schooling_label = Label.new()
 	_fauna_schooling_slider = PanelTheme.add_slider_row(
 		vbox_fauna, "Schooling intensity", 0.0, 2.0, FAUNA_MOTION_STEP,
@@ -597,7 +610,7 @@ func _build_ui() -> void:
 	_fauna_pulse_check = CheckBox.new()
 	_fauna_pulse_check.text = tr("School breathing pulse (synchronized tighten/loosen)")
 	_fauna_pulse_check.toggled.connect(func(v): TankConfig.fauna_school_pulse_enabled = v)
-	vbox_fauna.add_child(_fauna_pulse_check)
+	_row_host(vbox_fauna).add_child(_fauna_pulse_check)
 	_fauna_pulse_amp_label = Label.new()
 	_fauna_pulse_amp_slider = PanelTheme.add_slider_row(
 		vbox_fauna, "Pulse amplitude", 0.0, 0.3, 0.01, _fauna_pulse_amp_label)
@@ -608,7 +621,7 @@ func _build_ui() -> void:
 	_add_section(vbox_fauna, "Movement")
 	var fauna_move_hint := PanelTheme.make_description()
 	fauna_move_hint.text = tr("Wander and speed use four preset steps each — each notch should look clearly different in the tank.")
-	vbox_fauna.add_child(fauna_move_hint)
+	_row_host(vbox_fauna).add_child(fauna_move_hint)
 	_fauna_wander_label = Label.new()
 	_fauna_wander_slider = PanelTheme.add_slider_row(
 		vbox_fauna, "Wander / roam", 0.0, 2.0, FAUNA_MOTION_STEP,
@@ -629,7 +642,7 @@ func _build_ui() -> void:
 	_add_section(vbox_fauna, "Murmuration tuning")
 	var motion_hint := PanelTheme.make_description()
 	motion_hint.text = tr("Wave speed and flank bias shape how turns travel through schools. Applies live.")
-	vbox_fauna.add_child(motion_hint)
+	_row_host(vbox_fauna).add_child(motion_hint)
 	_motion_wave_label = Label.new()
 	_motion_wave_slider = PanelTheme.add_slider_row(
 		vbox_fauna, "Manoeuvre wave speed", 2.0, 12.0, 0.25, _motion_wave_label)
@@ -653,11 +666,11 @@ func _build_ui() -> void:
 	_fauna_mourning_check = CheckBox.new()
 	_fauna_mourning_check.text = tr("Mourning behavior after deaths (school tightens + slows)")
 	_fauna_mourning_check.toggled.connect(func(v): TankConfig.fauna_mourning_enabled = v)
-	vbox_fauna.add_child(_fauna_mourning_check)
+	_row_host(vbox_fauna).add_child(_fauna_mourning_check)
 	_fauna_glance_check = CheckBox.new()
 	_fauna_glance_check.text = tr("Player attention (bold fish drift toward camera stare)")
 	_fauna_glance_check.toggled.connect(func(v): TankConfig.fauna_player_glance_enabled = v)
-	vbox_fauna.add_child(_fauna_glance_check)
+	_row_host(vbox_fauna).add_child(_fauna_glance_check)
 
 	# -- Accessibility tab --
 	_add_section(vbox_access, "Reading and motion")
@@ -677,7 +690,7 @@ func _build_ui() -> void:
 			TankConfig.reduced_motion = true
 			TankConfig.moments_camera = false
 		TankConfig.request_save_to_disk())
-	vbox_access.add_child(calm)
+	_row_host(vbox_access).add_child(calm)
 	var stir_easy := CheckBox.new()
 	stir_easy.text = tr("Stir without Ctrl")
 	stir_easy.tooltip_text = tr("Drag in open water stirs even without holding Ctrl.")
@@ -685,8 +698,8 @@ func _build_ui() -> void:
 	stir_easy.toggled.connect(func(v: bool) -> void:
 		TankConfig.stir_easy = v
 		TankConfig.request_save_to_disk())
-	vbox_adv.add_child(stir_easy)
-	vbox_access.add_child(_reduced_motion_check)
+	_row_host(vbox_adv).add_child(stir_easy)
+	_row_host(vbox_access).add_child(_reduced_motion_check)
 	_high_contrast_check = CheckBox.new()
 	_high_contrast_check.text = tr("High contrast")
 	_high_contrast_check.tooltip_text = tr("Black panels and white type.")
@@ -695,7 +708,7 @@ func _build_ui() -> void:
 		TankConfig.high_contrast = v
 		PanelTheme.apply_contrast(v, get_tree().root)
 		TankConfig.request_save_to_disk())
-	vbox_access.add_child(_high_contrast_check)
+	_row_host(vbox_access).add_child(_high_contrast_check)
 	_add_section(vbox_access, "Color vision")
 	_colorblind_option = OptionButton.new()
 	_colorblind_option.add_item(tr("Standard palette"), 0)
@@ -705,14 +718,14 @@ func _build_ui() -> void:
 	_colorblind_option.tooltip_text = tr(
 		"Remaps the pixel palette for common color-vision differences.")
 	_colorblind_option.item_selected.connect(_on_colorblind_option_selected)
-	vbox_access.add_child(_colorblind_option)
+	_row_host(vbox_access).add_child(_colorblind_option)
 	var colorblind_desc := PanelTheme.make_description()
 	colorblind_desc.text = tr(
 		"Fish and plants keep their hues relative to each other — only the on-screen palette shifts.")
-	vbox_access.add_child(colorblind_desc)
+	_row_host(vbox_access).add_child(colorblind_desc)
 	var render_polish_link := PanelTheme.make_chip_button(tr("Render → Pixel-art polish"))
 	render_polish_link.pressed.connect(_open_render_polish_link)
-	vbox_access.add_child(render_polish_link)
+	_row_host(vbox_access).add_child(render_polish_link)
 	_minimal_hud_check = CheckBox.new()
 	_minimal_hud_check.text = tr("Minimal HUD")
 	_minimal_hud_check.tooltip_text = tr("Hide the HUD until the pointer is at the screen edge.")
@@ -720,7 +733,7 @@ func _build_ui() -> void:
 	_minimal_hud_check.toggled.connect(func(v: bool) -> void:
 		TankConfig.minimal_hud = v
 		TankConfig.request_save_to_disk())
-	vbox_access.add_child(_minimal_hud_check)
+	_row_host(vbox_access).add_child(_minimal_hud_check)
 	var idle_tour := CheckBox.new()
 	idle_tour.name = "IdleCinemaTour"
 	idle_tour.text = tr("Idle cinema tour")
@@ -729,7 +742,7 @@ func _build_ui() -> void:
 		TankConfig.idle_cinema_tour = v
 		TankConfig.request_save_to_disk())
 	idle_tour.button_pressed = bool(TankConfig.idle_cinema_tour)
-	vbox_adv.add_child(idle_tour)
+	_row_host(vbox_adv).add_child(idle_tour)
 	var stir_drag := CheckBox.new()
 	stir_drag.text = tr("Stir with drag")
 	stir_drag.tooltip_text = tr("Hold Ctrl and drag through open water to push the current. On a touch screen, one finger in open water stirs and the glass edge still orbits.")
@@ -737,7 +750,7 @@ func _build_ui() -> void:
 		TankConfig.stir_with_drag = v
 		TankConfig.request_save_to_disk())
 	stir_drag.button_pressed = bool(TankConfig.stir_with_drag)
-	vbox_adv.add_child(stir_drag)
+	_row_host(vbox_adv).add_child(stir_drag)
 	var moments_cam := CheckBox.new()
 	moments_cam.text = tr("Moment camera")
 	moments_cam.tooltip_text = tr("The first dawn, the first fry, and the first flower may ease the camera. The tour still has its own switch.")
@@ -745,7 +758,7 @@ func _build_ui() -> void:
 		TankConfig.moments_camera = v
 		TankConfig.request_save_to_disk())
 	moments_cam.button_pressed = bool(TankConfig.moments_camera)
-	vbox_adv.add_child(moments_cam)
+	_row_host(vbox_adv).add_child(moments_cam)
 	var season_pin := OptionButton.new()
 	for season_name in ["auto", "winter", "spring", "summer", "autumn"]:
 		season_pin.add_item(season_name)
@@ -756,7 +769,7 @@ func _build_ui() -> void:
 	hemi.toggled.connect(func(v: bool) -> void:
 		TankConfig.season_hemisphere = -1 if v else 1
 		TankConfig.request_save_to_disk())
-	vbox_adv.add_child(hemi)
+	_row_host(vbox_adv).add_child(hemi)
 	var pin_now: String = String(TankConfig.season_pin)
 	for i in season_pin.item_count:
 		if season_pin.get_item_text(i) == pin_now:
@@ -764,7 +777,7 @@ func _build_ui() -> void:
 	season_pin.item_selected.connect(func(idx: int) -> void:
 		TankConfig.season_pin = season_pin.get_item_text(idx)
 		TankConfig.request_save_to_disk())
-	vbox_adv.add_child(season_pin)
+	_row_host(vbox_adv).add_child(season_pin)
 	var calendar_on := CheckBox.new()
 	calendar_on.text = tr("Calendar")
 	calendar_on.tooltip_text = tr("Moons, solstices, a spring week of flowers, and birthdays. Nothing is taken away when a day passes.")
@@ -772,21 +785,21 @@ func _build_ui() -> void:
 	calendar_on.toggled.connect(func(v: bool) -> void:
 		TankConfig.calendar_enabled = v
 		TankConfig.request_save_to_disk())
-	vbox_adv.add_child(calendar_on)
+	_row_host(vbox_adv).add_child(calendar_on)
 	var winter_on := CheckBox.new()
 	winter_on.text = tr("Winter lights")
 	winter_on.button_pressed = bool(TankConfig.winter_lights)
 	winter_on.toggled.connect(func(v: bool) -> void:
 		TankConfig.winter_lights = v
 		TankConfig.request_save_to_disk())
-	vbox_adv.add_child(winter_on)
+	_row_host(vbox_adv).add_child(winter_on)
 	_quiet_magic_check = CheckBox.new()
 	_quiet_magic_check.text = tr("Quiet magic (glimmer, glitter, petals)")
 	_quiet_magic_check.tooltip_text = tr("Small sparks at golden hour, when a school turns, and when fry are born. Stays off if reduced motion is on.")
 	_quiet_magic_check.toggled.connect(func(v):
 		TankConfig.quiet_magic = v
 		TankConfig.request_save_to_disk())
-	vbox_adv.add_child(_quiet_magic_check)
+	_row_host(vbox_adv).add_child(_quiet_magic_check)
 	var particle_label := Label.new()
 	_particle_slider = PanelTheme.add_slider_row(
 		vbox_adv, "Particles", 0.0, 1.5, 0.05, particle_label)
@@ -806,28 +819,28 @@ func _build_ui() -> void:
 	_crystal_glass_check.toggled.connect(func(v):
 		TankConfig.crystal_glass = v
 		TankConfig.request_save_to_disk())
-	vbox_adv.add_child(_crystal_glass_check)
+	_row_host(vbox_adv).add_child(_crystal_glass_check)
 	_acrylic_check = CheckBox.new()
 	_acrylic_check.text = tr("Acrylic tank")
 	_acrylic_check.tooltip_text = tr("The panes bow a little and the edges go warm instead of green.")
 	_acrylic_check.toggled.connect(func(v: bool) -> void:
 		TankConfig.acrylic_tank = v
 		TankConfig.request_save_to_disk())
-	vbox_adv.add_child(_acrylic_check)
+	_row_host(vbox_adv).add_child(_acrylic_check)
 	_lily_pipes_check = CheckBox.new()
 	_lily_pipes_check.text = tr("Lily pipes (clear glass filter)")
 	_lily_pipes_check.tooltip_text = tr("Replaces the dark filter pipes with pale glass. Shows on the next tank build.")
 	_lily_pipes_check.toggled.connect(func(v):
 		TankConfig.lily_pipes = v
 		TankConfig.request_save_to_disk())
-	vbox_adv.add_child(_lily_pipes_check)
+	_row_host(vbox_adv).add_child(_lily_pipes_check)
 	_keeper_reflection_check = CheckBox.new()
 	_keeper_reflection_check.text = tr("Keeper on the glass")
 	_keeper_reflection_check.tooltip_text = tr("A faint dark shape on the front pane when the room is lit. Off by default.")
 	_keeper_reflection_check.toggled.connect(func(v):
 		TankConfig.keeper_reflection = v
 		TankConfig.request_save_to_disk())
-	vbox_adv.add_child(_keeper_reflection_check)
+	_row_host(vbox_adv).add_child(_keeper_reflection_check)
 	_glass_reflection_label = Label.new()
 	_glass_reflection_slider = PanelTheme.add_slider_row(
 		vbox_adv, "Glass reflection", 0.0, 1.5, 0.05, _glass_reflection_label)
@@ -837,7 +850,7 @@ func _build_ui() -> void:
 		TankConfig.request_save_to_disk())
 	var font_desc := PanelTheme.make_description()
 	font_desc.text = tr("Reopen panels after changing font size.")
-	vbox_access.add_child(font_desc)
+	_row_host(vbox_access).add_child(font_desc)
 	_ui_font_scale_label = Label.new()
 	_ui_font_scale_slider = PanelTheme.add_slider_row(
 		vbox_access, "UI font scale", 0.8, 1.5, 0.05, _ui_font_scale_label)
@@ -850,25 +863,25 @@ func _build_ui() -> void:
 	_auto_respawn_check = CheckBox.new()
 	_auto_respawn_check.text = tr("Auto-respawn when tank is empty (~6 fish + cleanup crew)")
 	_auto_respawn_check.toggled.connect(func(v): TankConfig.auto_respawn_fauna = v)
-	vbox_adv.add_child(_auto_respawn_check)
+	_row_host(vbox_adv).add_child(_auto_respawn_check)
 
 	_auto_feed_check = CheckBox.new()
 	_auto_feed_check.text = tr("Auto-feed (screensaver mode — simulates ⌘+click feeding)")
 	_auto_feed_check.toggled.connect(func(v): TankConfig.auto_feed_fauna = v)
-	vbox_adv.add_child(_auto_feed_check)
+	_row_host(vbox_adv).add_child(_auto_feed_check)
 	var _guardian_autofeed_check := CheckBox.new()
 	_guardian_autofeed_check.text = tr("Guardian may turn on auto-feed when starving")
 	_guardian_autofeed_check.button_pressed = TankConfig.guardian_may_enable_autofeed
 	_guardian_autofeed_check.toggled.connect(func(v): TankConfig.guardian_may_enable_autofeed = v)
-	vbox_adv.add_child(_guardian_autofeed_check)
+	_row_host(vbox_adv).add_child(_guardian_autofeed_check)
 
 	_add_section(vbox_adv, "Sound")
 	var sound_hint := PanelTheme.make_description()
 	sound_hint.text = tr("Enable sound and mix layers in Sound Studio (Look → Sound, or M).")
-	vbox_adv.add_child(sound_hint)
+	_row_host(vbox_adv).add_child(sound_hint)
 	_sound_studio_btn = PanelTheme.make_primary_button("Open Sound Studio…")
 	_sound_studio_btn.pressed.connect(_open_sound_studio)
-	vbox_adv.add_child(_sound_studio_btn)
+	_row_host(vbox_adv).add_child(_sound_studio_btn)
 
 	# Performance / battery. Surfaced everywhere but most relevant on mobile.
 	# Battery Saver forces fps_cap to 30 and reduces visual overhead; the
@@ -891,8 +904,8 @@ func _build_ui() -> void:
 		var main: Node = get_tree().current_scene
 		if main != null and main.has_method("_apply_battery_saver_visuals"):
 			main._apply_battery_saver_visuals())
-	vbox_adv.add_child(_battery_saver_check)
-	_fps_cap_option = PanelTheme.add_dropdown_row(vbox_adv, "Frame rate cap")
+	_row_host(vbox_adv).add_child(_battery_saver_check)
+	_fps_cap_option = PanelTheme.add_dropdown_row(_row_host(vbox_adv), "Frame rate cap")
 	for entry in [
 			{"label": "Uncapped", "value": 0},
 			{"label": "30 fps (best battery)", "value": 30},
@@ -926,8 +939,8 @@ func _build_ui() -> void:
 			ConfigCuration.properties_in_tier(ConfigCuration.TIER_ESSENTIAL).size()]
 		+ "first; Expert adds debug knobs. Nothing is removed — only hidden."
 	)
-	vbox_adv.add_child(mode_hint)
-	_settings_mode_option = PanelTheme.add_dropdown_row(vbox_adv, "Detail level")
+	_row_host(vbox_adv).add_child(mode_hint)
+	_settings_mode_option = PanelTheme.add_dropdown_row(_row_host(vbox_adv), "Detail level")
 	for entry in [
 			{"label": "Simple", "value": ConfigCuration.MODE_SIMPLE},
 			{"label": "Advanced", "value": ConfigCuration.MODE_ADVANCED},
@@ -949,8 +962,8 @@ func _build_ui() -> void:
 		+ "Anything still in plain English was never wrapped for translation, "
 		+ "and anything clipped will not survive a real one."
 	)
-	vbox_adv.add_child(lang_hint)
-	_locale_option = PanelTheme.add_dropdown_row(vbox_adv, tr("Language"))
+	_row_host(vbox_adv).add_child(lang_hint)
+	_locale_option = PanelTheme.add_dropdown_row(_row_host(vbox_adv), tr("Language"))
 	var i18n: Node = get_node_or_null("/root/Localization")
 	if i18n != null:
 		for entry in i18n.available_locales():
@@ -974,13 +987,13 @@ func _build_ui() -> void:
 		+ "saved as postcards with the seed burned in, plus a .txt sidecar "
 		+ "holding the code."
 	)
-	vbox_adv.add_child(share_hint)
+	_row_host(vbox_adv).add_child(share_hint)
 	var share_btn := PanelTheme.make_secondary_button("Copy tank code")
 	share_btn.pressed.connect(func():
 		var m: Node = _main_node()
 		if m != null and m.has_method("copy_share_code"):
 			m.copy_share_code())
-	vbox_adv.add_child(share_btn)
+	_row_host(vbox_adv).add_child(share_btn)
 
 	# --- Diagnostics (BROAD_DIRECTIONS #5) ---
 	# A player-facing bug-report path: previously there was none, and the
@@ -992,21 +1005,21 @@ func _build_ui() -> void:
 		+ "your clipboard for a bug report. Nothing is sent anywhere — "
 		+ "the game has no telemetry."
 	)
-	vbox_adv.add_child(diag_hint)
+	_row_host(vbox_adv).add_child(diag_hint)
 	_diag_status = Label.new()
 	_diag_status.add_theme_font_size_override("font_size", 11)
 	_diag_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_diag_status.text = _diag_summary()
-	vbox_adv.add_child(_diag_status)
+	_row_host(vbox_adv).add_child(_diag_status)
 	var diag_btn := PanelTheme.make_secondary_button("Copy diagnostics")
 	diag_btn.pressed.connect(_on_copy_diagnostics)
-	vbox_adv.add_child(diag_btn)
+	_row_host(vbox_adv).add_child(diag_btn)
 
 	_add_section(vbox_adv, "Reset & clear")
 	var reset_clear_hint := PanelTheme.make_description()
 	reset_clear_hint.text = tr(
 		"These actions change or erase the active tank. You will be asked to confirm.")
-	vbox_adv.add_child(reset_clear_hint)
+	_row_host(vbox_adv).add_child(reset_clear_hint)
 	var reset_settings_btn := PanelTheme.make_danger_button(tr("Reset settings to defaults"))
 	PanelTheme.bind_destructive_confirm(
 		reset_settings_btn,
@@ -1014,7 +1027,7 @@ func _build_ui() -> void:
 		tr("Reset all tank settings to their factory defaults?\nThe scene reloads immediately."),
 		tr("Reset"),
 		_on_reset_settings_confirmed)
-	vbox_adv.add_child(reset_settings_btn)
+	_row_host(vbox_adv).add_child(reset_settings_btn)
 	var clear_save_btn := PanelTheme.make_danger_button(tr("Clear active tank save"))
 	PanelTheme.bind_destructive_confirm(
 		clear_save_btn,
@@ -1022,7 +1035,7 @@ func _build_ui() -> void:
 		tr("Clear the saved state for this tank slot?\nFish, plants, and layout will be rebuilt on reload."),
 		tr("Clear save"),
 		_on_clear_active_save_confirmed)
-	vbox_adv.add_child(clear_save_btn)
+	_row_host(vbox_adv).add_child(clear_save_btn)
 
 	# -- AI tab --
 	# Voice first (on-device, private) — separate from optional Ollama names/chronicle.
@@ -1032,14 +1045,14 @@ func _build_ui() -> void:
 		"Fish minds always run in the simulation — moods, memory, behavior. "
 		+ "This section controls optional text: Guardian diary lines and fish thoughts when you follow them. "
 		+ "Nothing leaves your machine.")
-	vbox_ai.add_child(voice_desc)
+	_row_host(vbox_ai).add_child(voice_desc)
 	_sentience_voice_off_check = CheckBox.new()
 	_sentience_voice_off_check.text = tr("Quiet mode — hide voice text and ambient toasts")
 	_sentience_voice_off_check.toggled.connect(_on_sentience_voice_off_toggled)
-	vbox_ai.add_child(_sentience_voice_off_check)
+	_row_host(vbox_ai).add_child(_sentience_voice_off_check)
 	_voice_detail_box = VBoxContainer.new()
 	_voice_detail_box.add_theme_constant_override("separation", 6)
-	vbox_ai.add_child(_voice_detail_box)
+	_row_host(vbox_ai).add_child(_voice_detail_box)
 	_guardian_voice_check = CheckBox.new()
 	_guardian_voice_check.text = tr("Guardian diary lines (built-in model when available)")
 	_guardian_voice_check.toggled.connect(_on_guardian_voice_toggled)
@@ -1053,19 +1066,19 @@ func _build_ui() -> void:
 	keeper_desc.text = (
 		"Your words reach the followed fish as feeling, never commands. "
 		+ "Gaze and cursor are optional social signals. Mic uses volume only — no speech-to-text.")
-	vbox_ai.add_child(keeper_desc)
+	_row_host(vbox_ai).add_child(keeper_desc)
 	_keeper_ears_check = CheckBox.new()
 	_keeper_ears_check.text = tr("Text channel to followed fish")
 	_keeper_ears_check.toggled.connect(_on_keeper_ears_toggled)
-	vbox_ai.add_child(_keeper_ears_check)
+	_row_host(vbox_ai).add_child(_keeper_ears_check)
 	_keeper_gaze_check = CheckBox.new()
 	_keeper_gaze_check.text = tr("Sustained gaze as social signal")
 	_keeper_gaze_check.toggled.connect(_on_keeper_gaze_toggled)
-	vbox_ai.add_child(_keeper_gaze_check)
+	_row_host(vbox_ai).add_child(_keeper_gaze_check)
 	_keeper_mic_check = CheckBox.new()
 	_keeper_mic_check.text = tr("Microphone room presence (opt-in)")
 	_keeper_mic_check.toggled.connect(_on_keeper_mic_toggled)
-	vbox_ai.add_child(_keeper_mic_check)
+	_row_host(vbox_ai).add_child(_keeper_mic_check)
 	var lang_row := HBoxContainer.new()
 	lang_row.add_theme_constant_override("separation", 6)
 	_voice_detail_box.add_child(lang_row)
@@ -1104,23 +1117,23 @@ func _build_ui() -> void:
 	_ai_enabled_check = CheckBox.new()
 	_ai_enabled_check.text = tr("Enable AI (local Ollama)")
 	_ai_enabled_check.toggled.connect(_on_ai_enabled_toggled)
-	vbox_ai.add_child(_ai_enabled_check)
+	_row_host(vbox_ai).add_child(_ai_enabled_check)
 	var ai_desc := PanelTheme.make_description()
 	ai_desc.text = (
 		"Optional generative AI (local only): fish names, moods, and tank "
 		+ "chronicle lines via Ollama and/or the built-in Guardian model. "
 		+ "Nothing is sent to a remote server. Disclosed in the Steam Content Survey."
 	)
-	vbox_ai.add_child(ai_desc)
+	_row_host(vbox_ai).add_child(ai_desc)
 	# Status line — driven by AIDirector.status_summary()
 	_ai_status_label = Label.new()
 	_ai_status_label.add_theme_font_size_override("font_size", 11)
 	_ai_status_label.add_theme_color_override("font_color", Color8(180, 195, 220))
 	_ai_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vbox_ai.add_child(_ai_status_label)
+	_row_host(vbox_ai).add_child(_ai_status_label)
 	var ai_row1 := HBoxContainer.new()
 	ai_row1.add_theme_constant_override("separation", 6)
-	vbox_ai.add_child(ai_row1)
+	_row_host(vbox_ai).add_child(ai_row1)
 	var ep_lbl := Label.new()
 	ep_lbl.text = tr("Endpoint:")
 	ep_lbl.add_theme_font_size_override("font_size", 11)
@@ -1132,7 +1145,7 @@ func _build_ui() -> void:
 	ai_row1.add_child(_ai_endpoint_edit)
 	var ai_row2 := HBoxContainer.new()
 	ai_row2.add_theme_constant_override("separation", 6)
-	vbox_ai.add_child(ai_row2)
+	_row_host(vbox_ai).add_child(ai_row2)
 	var md_lbl := Label.new()
 	md_lbl.text = tr("Model:")
 	md_lbl.add_theme_font_size_override("font_size", 11)
@@ -1145,7 +1158,7 @@ func _build_ui() -> void:
 	# Naming theme
 	var ai_row3 := HBoxContainer.new()
 	ai_row3.add_theme_constant_override("separation", 6)
-	vbox_ai.add_child(ai_row3)
+	_row_host(vbox_ai).add_child(ai_row3)
 	var th_lbl := Label.new()
 	th_lbl.text = tr("Naming theme:")
 	th_lbl.add_theme_font_size_override("font_size", 11)
@@ -1159,18 +1172,18 @@ func _build_ui() -> void:
 	_ai_chronicle_check = CheckBox.new()
 	_ai_chronicle_check.text = tr("Write tank chronicle (ambient sentences)")
 	_ai_chronicle_check.toggled.connect(_on_ai_chronicle_toggled)
-	vbox_ai.add_child(_ai_chronicle_check)
+	_row_host(vbox_ai).add_child(_ai_chronicle_check)
 	_add_section(vbox_ai, "Advanced: HTTP fallback (optional)")
 	var embedded_desc := PanelTheme.make_description()
 	embedded_desc.text = tr("Only if you run a separate /api/generate server. Normal play uses the built-in model above.")
-	vbox_ai.add_child(embedded_desc)
+	_row_host(vbox_ai).add_child(embedded_desc)
 	_ai_embedded_check = CheckBox.new()
 	_ai_embedded_check.text = tr("Enable HTTP embedded fallback")
 	_ai_embedded_check.toggled.connect(_on_ai_embedded_toggled)
-	vbox_ai.add_child(_ai_embedded_check)
+	_row_host(vbox_ai).add_child(_ai_embedded_check)
 	var embedded_row := HBoxContainer.new()
 	embedded_row.add_theme_constant_override("separation", 6)
-	vbox_ai.add_child(embedded_row)
+	_row_host(vbox_ai).add_child(embedded_row)
 	var emb_lbl := Label.new()
 	emb_lbl.text = tr("Embedded endpoint:")
 	emb_lbl.add_theme_font_size_override("font_size", 11)
@@ -1182,7 +1195,7 @@ func _build_ui() -> void:
 	embedded_row.add_child(_ai_embedded_endpoint_edit)
 	var embedded_row2 := HBoxContainer.new()
 	embedded_row2.add_theme_constant_override("separation", 6)
-	vbox_ai.add_child(embedded_row2)
+	_row_host(vbox_ai).add_child(embedded_row2)
 	var emb_md := Label.new()
 	emb_md.text = tr("Embedded model:")
 	emb_md.add_theme_font_size_override("font_size", 11)
@@ -1194,7 +1207,7 @@ func _build_ui() -> void:
 	embedded_row2.add_child(_ai_embedded_model_edit)
 	var ai_btn_row := HBoxContainer.new()
 	ai_btn_row.add_theme_constant_override("separation", 6)
-	vbox_ai.add_child(ai_btn_row)
+	_row_host(vbox_ai).add_child(ai_btn_row)
 	var test_btn := PanelTheme.make_secondary_button("Test connection")
 	test_btn.pressed.connect(_on_ai_test_pressed)
 	ai_btn_row.add_child(test_btn)
@@ -1228,18 +1241,27 @@ func _close_panel() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func _new_settings_tab(tabs: TabContainer, title: String) -> VBoxContainer:
+func _new_settings_tab(tabs: TabContainer, spec: Dictionary) -> VBoxContainer:
+	var tab_id: String = String(spec.get("id", "tab"))
+	var title: String = tr(String(spec.get("title", tab_id)))
+	var icon_id: String = String(spec.get("icon", ""))
 	var host := Control.new()
-	host.name = title
+	host.name = tab_id
 	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	host.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tabs.add_child(host)
+	var tab_idx := tabs.get_tab_count() - 1
+	tabs.set_tab_title(tab_idx, title)
+	tabs.set_tab_metadata(tab_idx, tab_id)
+	if icon_id != "" and UiNavIcons.has(icon_id):
+		tabs.set_tab_icon(tab_idx, UiNavIcons.texture(icon_id))
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	host.add_child(scroll)
 	PanelTheme.attach_list_fades(host)
 	var vbox := VBoxContainer.new()
+	vbox.set_meta("settings_tab_id", tab_id)
 	vbox.add_theme_constant_override("separation", 8)
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(vbox)
@@ -1293,13 +1315,85 @@ func _fauna_speed_caption(v: float) -> String:
 		_: return "Fast · %.1f" % v
 
 
-# Section header with a 4-px spacer above so each group reads as a chunk
-# instead of running into the previous slider row.
+func _row_host(tab: VBoxContainer) -> Node:
+	return _fold_row.get(tab, tab)
+
+
+func _tab_id_for(tab: VBoxContainer) -> String:
+	if tab.has_meta("settings_tab_id"):
+		return String(tab.get_meta("settings_tab_id"))
+	return "settings"
+
+
+func _section_cfg_key(tab: VBoxContainer, title: String) -> String:
+	return "%s/%s" % [_tab_id_for(tab), title]
+
+
+func _load_section_open(key: String, default_open: bool = true) -> bool:
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_SECTIONS_CFG) != OK:
+		return default_open
+	return bool(cfg.get_value("sections", key, default_open))
+
+
+func _save_section_open(key: String, open: bool) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_SECTIONS_CFG)
+	cfg.set_value("sections", key, open)
+	cfg.save(SETTINGS_SECTIONS_CFG)
+
+
+func _make_fold_section(tab: VBoxContainer, title: String) -> VBoxContainer:
+	tab.add_child(PanelTheme.make_spacer(4))
+	var section_root := VBoxContainer.new()
+	section_root.add_theme_constant_override("separation", 6)
+	section_root.set_meta("search_words", title)
+	tab.add_child(section_root)
+	var cfg_key := _section_cfg_key(tab, title)
+	var start_open := _load_section_open(cfg_key, true)
+	var header := Button.new()
+	header.focus_mode = Control.FOCUS_NONE
+	header.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	header.text = ("%s  %s" % ["▼", title]) if start_open else ("%s  %s" % ["▶", title])
+	PanelTheme.as_sans(header, PanelTheme.SIZE_CAPTION, true)
+	header.add_theme_color_override("font_color", PanelTheme.SECTION_FG)
+	var header_normal := StyleBoxFlat.new()
+	header_normal.bg_color = Color(0, 0, 0, 0)
+	header_normal.border_color = PanelTheme.BORDER
+	header_normal.border_width_bottom = 1
+	header_normal.content_margin_left = 8
+	header_normal.content_margin_right = 8
+	header_normal.content_margin_top = 6
+	header_normal.content_margin_bottom = 6
+	var header_hover := header_normal.duplicate()
+	header_hover.bg_color = Color(0.14, 0.18, 0.26, 0.55)
+	header.add_theme_stylebox_override("normal", header_normal)
+	header.add_theme_stylebox_override("hover", header_hover)
+	header.add_theme_stylebox_override("pressed", header_hover)
+	header.set_meta("explore_fold", true)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 6)
+	body.visible = start_open
+	section_root.add_child(header)
+	section_root.add_child(body)
+	header.pressed.connect(func() -> void:
+		body.visible = not body.visible
+		header.text = ("%s  %s" % ["▼", title]) if body.visible else ("%s  %s" % ["▶", title])
+		_save_section_open(cfg_key, body.visible))
+	return body
+
+
+# Fold section header; controls below route through _row_host(tab) until the next section.
 func _add_section(parent: Node, label: String) -> void:
-	parent.add_child(PanelTheme.make_spacer(4))
-	var head := PanelTheme.make_section(label)
-	head.set_meta("search_words", label)
-	parent.add_child(head)
+	if parent is VBoxContainer:
+		var tab := parent as VBoxContainer
+		var body := _make_fold_section(tab, label)
+		_fold_row[tab] = body
+	else:
+		parent.add_child(PanelTheme.make_spacer(4))
+		var head := PanelTheme.make_section(label)
+		head.set_meta("search_words", label)
+		parent.add_child(head)
 
 
 func _apply_settings_search(query: String) -> void:
@@ -1312,6 +1406,32 @@ func _apply_settings_search(query: String) -> void:
 				(child as CanvasItem).visible = true
 			else:
 				(child as CanvasItem).visible = _search_hit(child, q)
+		if q.is_empty():
+			_restore_fold_bodies(root)
+		else:
+			_open_matching_folds(root, q)
+
+
+func _open_matching_folds(node: Node, q: String) -> void:
+	if node is Button and bool(node.get_meta("explore_fold", false)):
+		var parent := node.get_parent()
+		if parent != null and parent.get_child_count() > 1 and _search_hit(parent.get_child(1), q):
+			var body := parent.get_child(1) as CanvasItem
+			if body != null:
+				body.visible = true
+	for child in node.get_children():
+		_open_matching_folds(child, q)
+
+
+func _restore_fold_bodies(node: Node) -> void:
+	if node is Button and bool(node.get_meta("explore_fold", false)):
+		var parent := node.get_parent()
+		if parent != null and parent.get_child_count() > 1:
+			var body := parent.get_child(1) as CanvasItem
+			if body != null:
+				body.visible = String((node as Button).text).begins_with("▼")
+	for child in node.get_children():
+		_restore_fold_bodies(child)
 
 
 func _search_hit(node: Node, q: String) -> bool:
@@ -1380,6 +1500,9 @@ var _pop_cap_caption: Label = null
 
 func _build_density_section(parent: Node) -> void:
 	_add_section(parent, "Density & limits")
+	var body := parent
+	if parent is VBoxContainer:
+		body = _row_host(parent as VBoxContainer)
 
 	var intro := PanelTheme.make_description()
 	intro.text = (
@@ -1387,20 +1510,20 @@ func _build_density_section(parent: Node) -> void:
 		+ "aeration and volume will support. The ceilings below are a hard stop on "
 		+ "how many things can ever exist, so a tank left running overnight can't "
 		+ "breed itself into a slideshow.")
-	parent.add_child(intro)
+	body.add_child(intro)
 
 	_density_label = Label.new()
 	_density_slider = PanelTheme.add_slider_row(
-		parent, "Density budget", 0.35, 1.60, 0.05, _density_label, 0, 64.0)
+		body, "Density budget", 0.35, 1.60, 0.05, _density_label, 0, 64.0)
 	_density_slider.value_changed.connect(func(v: float):
 		TankConfig.density_budget = v
 		_refresh_density_readouts()
 		TankConfig.request_save_to_disk())
 
 	_density_caption = PanelTheme.make_description()
-	parent.add_child(_density_caption)
+	body.add_child(_density_caption)
 
-	parent.add_child(PanelTheme.make_spacer(4))
+	body.add_child(PanelTheme.make_spacer(4))
 	_pop_scale_check = CheckBox.new()
 	_pop_scale_check.text = tr("Scale ceilings with tank size")
 	_pop_scale_check.tooltip_text = (
@@ -1410,14 +1533,14 @@ func _build_density_section(parent: Node) -> void:
 		TankConfig.pop_scale_with_tank = v
 		_refresh_density_readouts()
 		TankConfig.request_save_to_disk())
-	parent.add_child(_pop_scale_check)
+	body.add_child(_pop_scale_check)
 
 	for row in _DENSITY_ROWS:
 		var kind: String = String(row["kind"])
 		var defaults: Dictionary = TankConfig.POP_CAP_DEFAULTS.get(kind, {})
 		var value_label := Label.new()
 		var slider: HSlider = PanelTheme.add_slider_row(
-			parent, "Max " + String(row["label"]).to_lower(),
+			body, "Max " + String(row["label"]).to_lower(),
 			float(defaults.get("slider_min", 1)),
 			float(defaults.get("slider_max", 100)),
 			1.0, value_label, 0, 64.0)
@@ -1429,7 +1552,7 @@ func _build_density_section(parent: Node) -> void:
 		_pop_cap_rows[kind] = {"slider": slider, "value": value_label}
 
 	_pop_cap_caption = PanelTheme.make_description()
-	parent.add_child(_pop_cap_caption)
+	body.add_child(_pop_cap_caption)
 
 	_sync_density_controls()
 
@@ -2661,8 +2784,16 @@ func _main_node() -> Node:
 func focus_settings_tab(tab_title: String) -> void:
 	if _settings_tabs == null:
 		return
+	var legacy := {
+		"Accessibility": "accessibility",
+		"Stocking": "stock",
+		"Environment": "environment",
+		"Advanced": "advanced",
+	}
+	var want_id: String = String(legacy.get(tab_title, tab_title)).to_lower()
 	for i in _settings_tabs.get_tab_count():
-		if _settings_tabs.get_tab_title(i) == tab_title:
+		var meta_id := String(_settings_tabs.get_tab_metadata(i))
+		if meta_id == want_id or _settings_tabs.get_tab_title(i) == tab_title:
 			_settings_tabs.current_tab = i
 			return
 

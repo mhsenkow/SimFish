@@ -265,6 +265,10 @@ const CLAMP_FOOT_Y: float = 0.35       # foot height while clamped
 var _tuck: float = 0.0
 # #565: dark pedal-wave bands scrolling along the glass foot pad / foot sole.
 var _pedal_bands: Array = []
+var _foot_ruffle: Array = []
+const _APERTURE_OPERCULATE_SHAPES: Array[String] = [
+	"turbo", "trochus", "nassarius", "apple", "conch", "tower",
+]
 var _pedal_dir: float = 1.0  # +1 forward (headward); some species reverse
 # #567: shell sits on a spring — rocks with the foot pulse, swings after turns.
 var _shell_rock: float = 0.0
@@ -469,7 +473,9 @@ func bind_body() -> void:
 	_operculum_pivot = op_parent.get_node_or_null("Operculum") as Node3D
 	if _operculum_pivot != null:
 		_operculum_pivot.visible = _operculum_ext > 0.04
+	_ensure_aperture_operculum()
 	_ensure_pedal_bands()
+	_ensure_foot_ruffle()
 	# Nerites / limpets crawl with a reverse pedal wave (tailward bands).
 	_pedal_dir = -1.0 if shell_shape in ["turbo", "limpet", "trochus"] else 1.0
 	_facing_angle_prev = _facing.angle()
@@ -2777,12 +2783,72 @@ func _tick_eye_stalks(dt: float) -> void:
 		_eye_stalks.scale = Vector3(1.0, stalk_scale_y, 1.0)
 
 
-func _tick_operculum(dt: float) -> void:
-	if _operculum_pivot == null or not operculum:
+func _shows_aperture_operculum() -> bool:
+	return operculum or shell_shape in _APERTURE_OPERCULATE_SHAPES
+
+
+func _ensure_aperture_operculum() -> void:
+	if not _shows_aperture_operculum() or _operculum_pivot != null:
 		return
-	# #576: operculum closes last — after tentacles (~0.15 s) and foot (~0.4 s).
-	var want_closed: bool = _clamped and _clamp_age >= 0.4
-	var target: float = 1.0 if want_closed else (0.55 if _fish_hover_freeze else 0.0)
+	var parent: Node3D = _shell_pivot
+	if parent == null:
+		parent = _body if _body != null else self
+	var pivot := Node3D.new()
+	pivot.name = "Operculum"
+	parent.add_child(pivot)
+	var disc := MeshInstance3D.new()
+	var ss: float = maxf(shell_size, 0.35)
+	disc.mesh = VoxelMat.get_box(Vector3(0.11 * ss, 0.028 * ss, 0.09 * ss))
+	disc.material_override = VoxelMat.make_fauna(shell_color.darkened(0.48))
+	disc.position = Vector3(0.07 * ss, -0.04 * ss, 0.0)
+	pivot.add_child(disc)
+	_operculum_pivot = pivot
+	pivot.visible = false
+
+
+# VISUAL_TRUTH #311 — ruffled lip where the apple/mystery foot meets the glass.
+func _ensure_foot_ruffle() -> void:
+	_foot_ruffle.clear()
+	if shell_shape != "apple" or _foot_pivot == null:
+		return
+	var host: Node3D = _foot_pivot.get_node_or_null("GlassFootPad") as Node3D
+	if host == null:
+		host = _foot_pivot
+	for child in host.get_children():
+		if child is MeshInstance3D and String(child.name).begins_with("FootRuffle"):
+			child.queue_free()
+	var ss: float = maxf(shell_size, 0.35)
+	var rim_col: Color = body_color.darkened(0.14)
+	var half_w: float = 0.32 * ss * 1.35 * 0.5
+	var ruffle_n: int = 11
+	for i in ruffle_n:
+		var ang: float = lerpf(-PI * 0.88, PI * 0.88, float(i) / float(maxi(1, ruffle_n - 1)))
+		var lip := MeshInstance3D.new()
+		lip.name = "FootRuffle%d" % i
+		var wobble: float = 1.0 + sin(float(i) * 1.7) * 0.12
+		lip.mesh = VoxelMat.get_box(Vector3(0.013 * ss * wobble, 0.02 * ss, 0.016 * ss))
+		lip.material_override = VoxelMat.make_fauna(rim_col)
+		lip.position = Vector3(
+			sin(ang) * half_w * 1.04,
+			0.006 * ss,
+			cos(ang) * half_w * 0.36)
+		host.add_child(lip)
+		_foot_ruffle.append(lip)
+
+
+func _tick_operculum(dt: float) -> void:
+	_ensure_aperture_operculum()
+	if _operculum_pivot == null or not _shows_aperture_operculum():
+		return
+	# #576 / #313: seal the aperture when retracted; full clamp still closes last.
+	var want_closed: bool = false
+	if _clamped:
+		want_closed = _clamp_age >= 0.4
+	elif _sinking:
+		want_closed = true
+	elif _tuck > 0.52:
+		want_closed = true
+	var target: float = 1.0 if want_closed else (0.5 if _fish_hover_freeze else 0.0)
 	_operculum_ext = lerpf(_operculum_ext, target, clampf(dt * 9.0, 0.0, 1.0))
 	_operculum_pivot.visible = _operculum_ext > 0.04
 	_operculum_pivot.scale = Vector3(

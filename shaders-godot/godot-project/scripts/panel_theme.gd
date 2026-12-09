@@ -419,8 +419,11 @@ const TOAST_STACK_H: float = 160.0
 # 0.28 in ~= 7.1 mm ~= 44 pt at 160 dpi — the common floor across iOS/Android.
 const MIN_TOUCH_INCHES: float = 0.28
 const _TOUCH_SCALE_CAP: float = 2.4
+# VISUAL_TRUTH_500 #396 — captions stay legible on small / hiDPI windows.
+const MIN_PHYSICAL_FONT_PX: int = 9
 
 static var _touch_px_cache: Dictionary = {}
+static var _font_vp_floor_cache: Dictionary = {}
 
 
 static func is_touch_device() -> bool:
@@ -627,8 +630,30 @@ static func font_scale() -> float:
 	return clampf(float(cfg.ui_font_scale), 0.8, 1.5)
 
 
+# Viewport font pixels so MIN_PHYSICAL_FONT_PX survives window/content scale.
+static func _physical_font_viewport_floor() -> int:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml == null:
+		return MIN_PHYSICAL_FONT_PX
+	var st: SceneTree = ml as SceneTree
+	if st == null or st.root == null or not st.root.is_inside_tree():
+		return MIN_PHYSICAL_FONT_PX
+	var view: Vector2 = st.root.get_viewport().get_visible_rect().size
+	var screen: Vector2i = DisplayServer.screen_get_size()
+	if view.x <= 0.0 or screen.x <= 0:
+		return MIN_PHYSICAL_FONT_PX
+	var key: String = "%d/%d" % [int(view.x), screen.x]
+	if _font_vp_floor_cache.has(key):
+		return _font_vp_floor_cache[key]
+	var need_vp: float = float(MIN_PHYSICAL_FONT_PX) * (view.x / float(screen.x))
+	var floor_px: int = maxi(MIN_PHYSICAL_FONT_PX, int(ceil(need_vp)))
+	_font_vp_floor_cache[key] = floor_px
+	return floor_px
+
+
 static func scaled_size(base: int) -> int:
-	return maxi(8, int(round(float(base) * font_scale())))
+	var scaled: int = int(round(float(base) * font_scale()))
+	return maxi(maxi(8, scaled), _physical_font_viewport_floor())
 
 
 # Apply a font family (+ optional size) to any text control. Hides the
