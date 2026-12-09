@@ -3248,6 +3248,20 @@ func _build_body() -> void:
 	_add_voxel_to(head, Vector3(0, mouth_y * 0.22, -2.84 * v),
 		Vector3(v * 0.24 * hp, v * 0.18 * hp, v * 0.16 * hp),
 		VoxelMat.make(Color8(10, 8, 14)))
+	# VISUAL_TRUTH #216 — terminal mouths: lighter half-voxel lip rim above the mouth cell.
+	if mouth_orientation == 0:
+		var lip_hs: float = v * FaunaVoxelBuilder.HALF_STEP
+		var mat_lip := _make_mat(base_color.lightened(0.16).lerp(belly_col, 0.22))
+		_add_voxel_to(head, Vector3(0, mouth_y, -3.0 * v),
+			Vector3(v * 0.22 * hp, v * 0.10 * hp, v * 0.14 * hp), mat_lip,
+			Vector3(0, lip_hs * 0.62 + v * 0.05 * hp, 0))
+	# VISUAL_TRUTH #247 — twin nostril pits above the upper lip.
+	var mat_nostril := VoxelMat.make(Color8(16, 14, 18))
+	var nostril_y: float = mouth_y + v * (0.16 if mouth_orientation == 0 else 0.10) * hp
+	var nostril_z: float = -2.90 * v
+	for side in [-1.0, 1.0]:
+		_add_voxel_to(head, Vector3(side * v * 0.11 * hp, nostril_y, nostril_z),
+			Vector3(v * 0.05 * hp, v * 0.05 * hp, v * 0.05 * hp), mat_nostril)
 	if jaw_claw_size > 0.08:
 		var mat_claw := _make_mat(base_color.darkened(0.35).lerp(accent_color, 0.22))
 		var hook_len: float = v * (0.12 + jaw_claw_size * 0.28) * hp
@@ -3369,6 +3383,12 @@ func _build_body() -> void:
 			Vector3(v * 0.1, v * 0.14 * stage_body_depth, v * 0.85), mat_flank)
 		_add_voxel_to(_body_mid_pivot, Vector3(-bs * 0.42, body_y_offset + body_h * 0.08, bz),
 			Vector3(v * 0.1, v * 0.14 * stage_body_depth, v * 0.85), mat_flank)
+	# VISUAL_TRUTH #237 — yolk-sac bulge while still at newborn scale (~0.22).
+	if maturity == MATURITY_FRY and _maturity_scale() <= FishGrowth.NEWBORN + 0.03:
+		var mat_yolk := _make_mat(Color(1.0, 0.86, 0.50).lerp(belly_col, 0.10))
+		var yolk_drop: float = v * stage_body_depth * (0.44 + ventral_profile * 0.14)
+		_add_voxel_to(_body_mid_pivot, Vector3(0, -yolk_drop, v * 0.38),
+			Vector3(v * 0.36, v * 0.28, v * 0.34), mat_yolk)
 	if birthmark != "":
 		_add_voxel_to(_body_mid_pivot, Vector3(v * 0.48, v * 0.1, v * 0.6),
 			Vector3(v * 0.16, v * 0.16, v * 0.16),
@@ -3656,16 +3676,10 @@ func _build_body() -> void:
 			Vector3(v * 0.11, v * 0.4 * afl, v * 0.65), mat_fin)
 		_add_anal_fin_voxel(Vector3(0, -v * 0.85 * afl, v * 0.65),
 			Vector3(v * 0.10, v * 0.45 * afl, v * 0.5), mat_fin)
-	# Adipose fin: small lobe between dorsal and tail, on the dorsal line.
-	# Defines the tetra silhouette (also present on catfish, salmonids,
-	# corydoras relatives). On its own pivot so it can twitch (#236).
-	if adipose_fin:
-		_adipose_pivot = Node3D.new()
-		_adipose_pivot.name = "Adipose"
-		_adipose_pivot.position = Vector3(0, v * 0.72, v * 2.2)
-		_body_mid_pivot.add_child(_adipose_pivot)
-		_add_voxel_to(_adipose_pivot, Vector3.ZERO,
-			Vector3(v * 0.10, v * 0.25, v * 0.4), mat_fin_accent)
+	# VISUAL_TRUTH #223 — adipose fin nub (static one cell on BodyMid dorsal rear).
+	if adipose_fin or _species_wants_adipose_nub():
+		_add_voxel_to(_body_mid_pivot, Vector3(0, v * 0.72, v * 2.2),
+			Vector3(v * 0.08, v * 0.18, v * 0.22), mat_fin_accent)
 	# Pectoral fins on both sides - each gets its own pivot so they can
 	# flutter independently like a real fish's hovering stroke.
 	var pec_r: float = float(asym["pec_r"])
@@ -10361,6 +10375,14 @@ func _pigment_target() -> Vector4:
 	if stress > 0.35 and not _asleep:
 		maturity_wash = clampf(maturity_wash + 0.12, 0.0, 1.0)
 	return Vector4(maturity_wash, aged, clampf(flare, 0.0, 0.8), pallor)
+
+
+func _species_wants_adipose_nub() -> bool:
+	var n: String = species.to_lower()
+	if n.contains("cory"):
+		return true
+	return _colour_family() == "tetra" or n == "glassdart" \
+		or n.contains("pencil") or n.contains("nannostomus")
 
 
 func _colour_family() -> String:

@@ -622,9 +622,11 @@ func _resolve_lineage_registry() -> PlantLineageRegistry:
 func _resolve_phyllotaxis() -> void:
 	whorl_count = clampi(whorl_count, 2, 6)
 	if phyllotaxis != "":
+		phyllotaxis = _canonical_phyllotaxis(phyllotaxis)
 		return
 	if whorled_leaves:
-		phyllotaxis = PHYLLO_WHORLED
+		# Most stem tanks are opposite pairs; full whorls when whorl_count asks.
+		phyllotaxis = PHYLLO_WHORLED if whorl_count >= 4 else PHYLLO_DECUSSATE
 		return
 	match leaf_form:
 		"ribbon":
@@ -637,6 +639,8 @@ func _resolve_phyllotaxis() -> void:
 			# Rosettes and pads: even radial spacing beats a spiral here.
 			phyllotaxis = PHYLLO_WHORLED
 			whorl_count = 5
+		"lance", "fingered", "column", "downy", "oval", "cordate":
+			phyllotaxis = PHYLLO_SPIRAL
 		_:
 			phyllotaxis = PHYLLO_SPIRAL
 
@@ -2937,25 +2941,27 @@ func _grow_lance_pair(ramp: Array, age_frac: float, rel: float,
 	var stem_pos: Vector3 = stem_mi.position
 	_add_petiole(stem_pos + Vector3(0.0, VOXEL_SIZE * 0.28, 0.0), ramp)
 	_register_stem_voxel(stem_mi)
-	# A pair at every node, each turned a quarter from the last (decussate),
-	# climbing steeper toward the apex. Every-other-node flat pairs on a bare
-	# stem read as a coat rack; this reads as Rotala.
-	var leaf_node := Node3D.new()
-	leaf_node.position = stem_pos
-	# Light plasticity + mid-stem peak: shade pairs larger, sun pairs and
-	# the still-expanding apex / shaded base smaller.
-	leaf_node.scale = Vector3.ONE * clampf(
-		_shade_size_mult() * _node_size_gradient(rel), 0.7, 1.3)
+	# VISUAL_TRUTH #267 / #268 — phyllotaxis + apex clustering per species.
 	var rise: int = 0 if rel < 0.4 else (1 if rel < 0.78 else 2)
-	var template: Array = LeafShapes.get_leaf_template("lance", {
-		"pair_index": current_height,
-		"rise": rise,
-	})
-	_leaf_groups.append(_bake_leaf_template(
-		leaf_node.transform, template, ramp, age_frac, _leaf_mods()))
-	_leaf_ages.append(_t)
-	_register_leaf_age(_t)
-	leaf_node.free()
+	var slot_count: int = _stem_leaf_slot_count(rel)
+	var leaf_scale: float = clampf(
+		_shade_size_mult() * _node_size_gradient(rel), 0.7, 1.3)
+	for slot in slot_count:
+		var leaf_node := Node3D.new()
+		leaf_node.position = stem_pos
+		leaf_node.scale = Vector3.ONE * leaf_scale
+		leaf_node.rotation.y = _stem_leaf_yaw_at_slot(current_height, slot, slot_count)
+		leaf_node.rotation.x = _shade_pitch()
+		var template: Array = LeafShapes.get_leaf_template("lance", {
+			"pair_index": current_height,
+			"rise": rise,
+			"blade_side": -1,
+		})
+		_leaf_groups.append(_bake_leaf_template(
+			leaf_node.transform, template, ramp, age_frac, _leaf_mods()))
+		_leaf_ages.append(_t)
+		_register_leaf_age(_t)
+		leaf_node.free()
 
 
 func _grow_needle_leaf(ramp: Array, age_frac: float, _rel: float,
@@ -6398,7 +6404,7 @@ func _flowers_compatible(other: Plant) -> bool:
 #
 #   spiral / alternate  ~137.5°  the golden angle — most stem plants, swords
 #   distichous           180°    two-ranked (Vallisneria, some cryptocorynes)
-#   decussate             90°    opposite pairs rotating 90° per node (Rotala)
+#   decussate / opposite  90°    opposite pairs rotating 90° per node (Rotala)
 #   whorled            360/n     n leaves at one node (Limnophila, Egeria)
 #
 # The divergence is what produces the packed, non-repeating rosette look, and
@@ -6417,9 +6423,47 @@ var _light_yaw_cache: float = NAN
 const LEAF_MOSAIC_BIAS: float = 0.3
 
 const PHYLLO_SPIRAL: String = "spiral"
+const PHYLLO_ALTERNATE: String = "alternate"
 const PHYLLO_DISTICHOUS: String = "distichous"
 const PHYLLO_DECUSSATE: String = "decussate"
+const PHYLLO_OPPOSITE: String = "opposite"
 const PHYLLO_WHORLED: String = "whorled"
+
+
+# Genome / library may use the hobby names (alternate / opposite / whorled).
+func _canonical_phyllotaxis(mode: String) -> String:
+	match mode:
+		PHYLLO_SPIRAL, PHYLLO_ALTERNATE, "alternate":
+			return PHYLLO_SPIRAL
+		PHYLLO_DECUSSATE, PHYLLO_OPPOSITE, "opposite":
+			return PHYLLO_DECUSSATE
+		PHYLLO_WHORLED, "whorled":
+			return PHYLLO_WHORLED
+		PHYLLO_DISTICHOUS, "distichous":
+			return PHYLLO_DISTICHOUS
+		_:
+			return PHYLLO_SPIRAL
+
+
+# How many blades emerge at this stem node (VISUAL_TRUTH #267).
+func _stem_leaf_slot_count(rel: float) -> int:
+	if is_epiphyte or is_carpet or _is_rosette:
+		return 1
+	var n: int = 1
+	match phyllotaxis:
+		PHYLLO_DECUSSATE:
+			n = 2
+		PHYLLO_WHORLED:
+			n = maxi(2, whorl_count)
+		_:
+			n = 1
+	# VISUAL_TRUTH #268 — tighter packing toward the growing apex on stem tanks.
+	if whorled_leaves and leaf_form == "lance":
+		if rel > 0.74:
+			n += 1
+		elif rel < 0.22:
+			n = maxi(1, n - 1)
+	return clampi(n, 1, 6)
 
 
 # Stable 0..TAU phase so two plants of one species do not present the same
@@ -6441,39 +6485,47 @@ func _rosette_leaf_yaw(leaf_index: int, jitter_spread: float = 0.09) -> float:
 	return yaw + delta * bias
 
 
-# Yaw for the leaf at node index `node`, in radians.
-func _phyllotaxis_yaw(node: int) -> float:
+# Yaw for the first leaf at node index `node`, in radians (stem height step).
+func _phyllotaxis_base_yaw(node: int) -> float:
 	var phase: float = _phyllotaxis_phase()
 	match phyllotaxis:
 		PHYLLO_DISTICHOUS:
 			return phase + float(node % 2) * PI
 		PHYLLO_DECUSSATE:
-			# Opposite pairs, each pair rotated a quarter turn from the last.
 			@warning_ignore("integer_division")
-			var pair: int = node / 2
-			return phase + float(pair) * (PI * 0.5) + float(node % 2) * PI
+			return phase + float(node / 2) * (PI * 0.5)
 		PHYLLO_WHORLED:
 			var n: int = maxi(2, whorl_count)
-			@warning_ignore("integer_division")
-			var ring: int = node / n
-			# Successive whorls half-step so leaves are not stacked in columns.
-			return phase + float(node % n) * (TAU / float(n)) \
-				+ float(ring) * (TAU / float(n)) * 0.5
+			return phase + float(node) * (TAU / float(n)) * 0.5
 		_:
 			return phase + float(node) * GOLDEN_ANGLE
+
+
+func _phyllotaxis_yaw(node: int) -> float:
+	return _phyllotaxis_base_yaw(node)
+
+
+func _apply_leaf_light_bias(yaw: float) -> float:
+	if is_nan(_light_yaw_cache):
+		return yaw
+	var bias: float = LEAF_MOSAIC_BIAS * (0.6 + 0.4 * _shade_leaf_factor())
+	var delta: float = wrapf(_light_yaw_cache - yaw, -PI, PI)
+	return yaw + delta * bias
+
+
+func _stem_leaf_yaw_at_slot(node: int, slot: int, slot_count: int) -> float:
+	var yaw: float = _phyllotaxis_base_yaw(node)
+	if slot_count > 1:
+		yaw += float(slot) * (TAU / float(slot_count))
+	return _apply_leaf_light_bias(yaw + _node_jitter(node * 5 + slot, 0.09))
 
 
 # Final leaf heading: the species' divergence angle, twisted part-way toward
 # the light. Under a strongly side-lit tank the whole plant visibly turns to
 # face the lamp without collapsing into a single plane.
 func _leaf_yaw(node: int, jitter_spread: float = 0.09) -> float:
-	var yaw: float = _phyllotaxis_yaw(node) + _node_jitter(node, jitter_spread)
-	if is_nan(_light_yaw_cache):
-		return yaw
-	# Shaded plants reach harder for what light there is.
-	var bias: float = LEAF_MOSAIC_BIAS * (0.6 + 0.4 * _shade_leaf_factor())
-	var delta: float = wrapf(_light_yaw_cache - yaw, -PI, PI)
-	return yaw + delta * bias
+	return _apply_leaf_light_bias(
+		_phyllotaxis_base_yaw(node) + _node_jitter(node, jitter_spread))
 
 
 # Small deterministic per-node wobble. Perfect divergence angles read as
@@ -7124,7 +7176,9 @@ func _add_petiole(at: Vector3, ramp: Array) -> void:
 	var blade: Color = ramp[mini(3, ramp.size() - 1)]
 	var stalk: Color = blade.lightened(0.2).lerp(Color(0.58, 0.42, 0.24), 0.58)
 	var mi := MeshInstance3D.new()
-	mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.12, VOXEL_SIZE * 0.2, VOXEL_SIZE * 0.12))
+	# VISUAL_TRUTH #278 — half-voxel stalk, thinner than the blade base.
+	mi.mesh = VoxelMat.get_box(Vector3(
+		VOXEL_SIZE * 0.06, VOXEL_SIZE * 0.11, VOXEL_SIZE * 0.06))
 	mi.material_override = VoxelMat.make_foliage(stalk)
 	mi.position = at
 	_register_stem_voxel(mi)

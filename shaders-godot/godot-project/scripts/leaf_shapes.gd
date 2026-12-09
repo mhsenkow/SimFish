@@ -86,6 +86,15 @@ static func _quilt_offset(quilted: bool, idx: int) -> float:
 	return sin(phase) * VOXEL_SIZE * 0.16
 
 
+# VISUAL_TRUTH #278 — stalk cells at the blade base are half the cross-section.
+static func _petiole_size(full: Vector3) -> Vector3:
+	return Vector3(full.x * 0.5, full.y * 0.55, full.z * 0.5)
+
+
+static func _size_at_shade(full: Vector3, shade_t: float) -> Vector3:
+	return _petiole_size(full) if shade_t < 0.08 else full
+
+
 # VISUAL_TRUTH #262 — alternating half-voxel bites along ruffled margins.
 static func _ruffle_margin_offset(dx: int, row: int) -> float:
 	if dx == 0:
@@ -212,8 +221,11 @@ static func normalize_template_params(kind: String, params: Dictionary) -> Dicti
 				"wavy": bool(params.get("wavy", false)),
 			}
 		"lance":
-			return {"pair_index": posmod(int(params.get("pair_index", 0)), 2),
-				"rise": clampi(int(params.get("rise", 0)), 0, LANCE_RISE_STEPS - 1)}
+			return {
+				"pair_index": posmod(int(params.get("pair_index", 0)), 2),
+				"rise": clampi(int(params.get("rise", 0)), 0, LANCE_RISE_STEPS - 1),
+				"blade_side": clampi(int(params.get("blade_side", 0)), -1, 1),
+			}
 		"needle", "lobed":
 			return {"length": _tpl_len(params.get("length", 4))}
 		"spade":
@@ -297,7 +309,8 @@ static func _build_template(kind: String, n: Dictionary) -> Array:
 				float(n["sway_bucket"]) / float(TEMPLATE_SWAY_BUCKETS) * TAU,
 				n["wavy"])
 		"lance":
-			return _template_lance_pair(n["pair_index"], n["rise"])
+			return _template_lance_pair(
+				n["pair_index"], n["rise"], int(n["blade_side"]))
 		"needle":
 			return _template_needle(n["length"])
 		"oval":
@@ -393,7 +406,7 @@ static func _template_paddle(length: int, width: int, flatten: float,
 					# Keep adjacent boxes overlapping so the voxel silhouette is solid.
 					VOXEL_SIZE * (0.16 * absf(float(dx)) - 0.32 * sin(t * PI)) + ridge_z,
 				),
-				Vector3(sx, sy, sz), t, is_midrib))
+				_size_at_shade(Vector3(sx, sy, sz), t), t, is_midrib))
 	return out
 
 
@@ -426,13 +439,16 @@ static func _template_ribbon(length: int, sway_seed: float, wavy: bool) -> Array
 		var twist: float = t * TAU * 0.25
 		var curve_z: float = sin(t * PI + sway_seed) * VOXEL_SIZE * 0.15
 		var pos := Vector3(curve_x, float(i) * VOXEL_SIZE * 0.9, curve_z)
+		var rv_sz := Vector3(
+			VOXEL_SIZE * width_factor,
+			VOXEL_SIZE * 1.0,
+			VOXEL_SIZE * 0.4 * width_factor,
+		)
+		if i == 0:
+			rv_sz = _petiole_size(rv_sz)
 		var lv := LeafVoxel.new(
 			pos,
-			Vector3(
-				VOXEL_SIZE * width_factor,
-				VOXEL_SIZE * 1.0,
-				VOXEL_SIZE * 0.4 * width_factor,
-			),
+			rv_sz,
 			t, i < 2)
 		lv.xform.basis = Basis(Vector3.UP, twist)
 		out.append(lv)
@@ -444,7 +460,7 @@ static func _template_ribbon(length: int, sway_seed: float, wavy: bool) -> Array
 # These come in pairs (decussate phyllotaxis: each pair rotated 90°).
 static func build_lance_pair(ramp: Array, age_frac: float,
 		pair_index: int = 0, mods: Dictionary = {}) -> Array:
-	return _nodes_from_template(_template_lance_pair(pair_index),
+	return _nodes_from_template(_template_lance_pair(pair_index, 0, 0),
 		ramp, age_frac, mods)
 
 
@@ -457,12 +473,14 @@ const LANCE_RISE_STEPS: int = 3
 const LANCE_RISE: Array[float] = [0.22, 0.55, 0.92]
 
 
-static func _template_lance_pair(pair_index: int, rise: int = 0) -> Array:
+static func _template_lance_pair(pair_index: int, rise: int = 0,
+		blade_side: int = 0) -> Array:
 	var out: Array = []
 	var leaf_len: int = 3
 	var yaw_offset: float = float(pair_index % 2) * PI * 0.5
 	var up: float = LANCE_RISE[clampi(rise, 0, LANCE_RISE_STEPS - 1)]
-	for side in [-1, 1]:
+	var sides: Array = [-1, 1] if blade_side == 0 else [blade_side]
+	for side in sides:
 		var angle: float = (0.0 if side < 0 else PI) + yaw_offset
 		var outward := Vector3(cos(angle), 0.0, sin(angle))
 		# The blade leaves the node at `up` and arches back toward level near
@@ -477,11 +495,14 @@ static func _template_lance_pair(pair_index: int, rise: int = 0) -> Array:
 			var width: float = 0.22 if tip else (0.70 if i == 1 else 0.42)
 			var base_pos: Vector3 = outward * (dist * cos(seg_up)) \
 				+ Vector3.UP * (VOXEL_SIZE * 0.08 + dist * sin(seg_up))
+			var lv_sz := Vector3(VOXEL_SIZE * (0.2 if tip else 0.66),
+				VOXEL_SIZE * (0.2 if tip else 0.24),
+				VOXEL_SIZE * width)
+			if i == 0:
+				lv_sz = _petiole_size(lv_sz)
 			var lv := LeafVoxel.new(
 				base_pos,
-				Vector3(VOXEL_SIZE * (0.2 if tip else 0.66),
-					VOXEL_SIZE * (0.2 if tip else 0.24),
-					VOXEL_SIZE * width),
+				lv_sz,
 				t, i == 0)
 			# Long axis (local X) along the blade: pitch it up, then yaw it out.
 			lv.xform.basis = Basis(Vector3.UP, -angle) * Basis(Vector3.BACK, seg_up)
@@ -505,17 +526,27 @@ static func build_needle(length: int, ramp: Array, age_frac: float) -> Array:
 
 static func _template_needle(length: int) -> Array:
 	var out: Array = []
+	# VISUAL_TRUTH #275 — clump fan (not a full ring) with arcing tips.
 	var count: int = 5
+	var fan: float = 0.72
+	var fan_bias: float = -fan * 0.5
 	for k in count:
-		var ang: float = float(k) / float(count) * TAU
+		var ang: float = fan_bias + float(k) / float(maxi(1, count - 1)) * fan * TAU
 		var len_k: int = maxi(2, length + (k % 3) - 1)
 		for i in len_k:
 			var t: float = float(i) / float(maxi(1, len_k - 1))
-			var radius: float = float(i) * VOXEL_SIZE * 0.2
-			out.append(LeafVoxel.new(
-				Vector3(cos(ang) * radius, float(i) * VOXEL_SIZE * 0.68, sin(ang) * radius),
-				Vector3(VOXEL_SIZE * 0.16, VOXEL_SIZE * 0.5, VOXEL_SIZE * 0.16),
-				t, false, false))
+			var radius: float = float(i) * VOXEL_SIZE * 0.22
+			var bow: float = sin(t * PI) * VOXEL_SIZE * 0.42
+			var dir := Vector3(cos(ang), 0.0, sin(ang))
+			var pos: Vector3 = dir * radius \
+				+ Vector3(0.0, float(i) * VOXEL_SIZE * 0.68, 0.0) \
+				+ dir * bow
+			var tile := Vector3(VOXEL_SIZE * 0.16, VOXEL_SIZE * 0.5, VOXEL_SIZE * 0.16)
+			if i == 0:
+				tile = _petiole_size(tile)
+			var lv := LeafVoxel.new(pos, tile, t, false, false)
+			lv.xform.basis = Basis(Vector3.UP, ang) * Basis(Vector3.RIGHT, -bow * 2.2)
+			out.append(lv)
 	return out
 
 
@@ -540,6 +571,13 @@ static func _template_oval() -> Array:
 				continue
 			var t: float = float(row) / float(pattern.size() - 1)
 			var col_centered: int = col - 1
+			var oval_sz := Vector3(
+				VOXEL_SIZE * 0.85,
+				VOXEL_SIZE * 0.72,
+				VOXEL_SIZE * 0.30,
+			)
+			if row == 0 and col == 1:
+				oval_sz = _petiole_size(oval_sz)
 			out.append(LeafVoxel.new(
 				Vector3(
 					(float(col) - 1.0) * VOXEL_SIZE * 0.7
@@ -547,11 +585,7 @@ static func _template_oval() -> Array:
 					float(row) * VOXEL_SIZE * 0.65,
 					VOXEL_SIZE * (0.12 * absf(float(col) - 1.0) - 0.25 * sin(t * PI)),
 				),
-				Vector3(
-					VOXEL_SIZE * 0.85,
-					VOXEL_SIZE * 0.72,
-					VOXEL_SIZE * 0.30,
-				),
+				oval_sz,
 				t, col == 1, false))
 	return out
 
@@ -571,17 +605,20 @@ static func _template_lobed(length: int) -> Array:
 		var row_width: int = maxi(1, int(2.0 * lobe))
 		var row_half: int = int(row_width / 2.0)
 		for dx in range(-row_half, row_half + 1):
+			var lob_sz := Vector3(
+				VOXEL_SIZE * 0.8,
+				VOXEL_SIZE * 0.9,
+				VOXEL_SIZE * 0.45,
+			)
+			if i == 0 and dx == 0:
+				lob_sz = _petiole_size(lob_sz)
 			out.append(LeafVoxel.new(
 				Vector3(
 					float(dx) * VOXEL_SIZE * 0.7,
 					float(i) * VOXEL_SIZE * 0.8,
 					0.0,
 				),
-				Vector3(
-					VOXEL_SIZE * 0.8,
-					VOXEL_SIZE * 0.9,
-					VOXEL_SIZE * 0.45,
-				),
+				lob_sz,
 				t, dx == 0, false))
 	return out
 
@@ -617,7 +654,10 @@ static func _template_spade(length: int, width: int, quilted: bool,
 			var sx: float = VOXEL_SIZE * 0.95
 			var sz: float = VOXEL_SIZE * 0.85
 			if row == 0:
-				sy *= 0.7
+				var pet := _petiole_size(Vector3(sx, sy, sz))
+				sx = pet.x
+				sy = pet.y
+				sz = pet.z
 			if row == length - 1:
 				sy = VOXEL_SIZE * 0.22
 				sx = VOXEL_SIZE * 0.22
@@ -692,10 +732,13 @@ static func _template_pinnate(length: int, quilted: bool) -> Array:
 	for i in length:
 		var t: float = float(i) / float(maxi(1, length - 1))
 		# Central rachis (midrib).
+		var rach_sz := Vector3(VOXEL_SIZE * 0.32, VOXEL_SIZE * 0.85, VOXEL_SIZE * 0.32)
+		if i == 0:
+			rach_sz = _petiole_size(rach_sz)
 		out.append(LeafVoxel.new(
 			Vector3(0.0, float(i) * VOXEL_SIZE * 0.75
 				+ _quilt_offset(quilted, i), 0.0),
-			Vector3(VOXEL_SIZE * 0.32, VOXEL_SIZE * 0.85, VOXEL_SIZE * 0.32),
+			rach_sz,
 			t, true, false))
 		var leaflet_len: int = clampi(int(round(3.0 - t * 2.6)), 1, 3)
 		var side: int = -1 if i % 2 == 0 else 1

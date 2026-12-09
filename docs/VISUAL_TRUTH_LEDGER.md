@@ -6,7 +6,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 117 / 500 (§01 20/20 + 97 visual/form/light/vessel/plant/invert/debris/camera/UI items)
+- **Completed:** 133 / 500 (§01 20/20 + 113 visual/form/light/vessel/substrate/plant/invert/debris/camera/UI items)
 
 ## Entries
 
@@ -57,7 +57,11 @@ records its capture or smoke verification path and a one-line verdict.
 | 064, 080, 085, 094 | Sun shadow offset, 2700–6500K ramp, turbidity shadows, scenario key floor | `e6efafe` | `shader_check.gd` (52/52), `smoke_autoload_contract` (PASS) | ToD shadow direction, Kelvin beam ramp, clarity-scaled shadows, `iaq_key_floor` |
 | 188–190, 194 | Cubic limb taper, stump root wads, spiderwood forks, Manzanita | `e6efafe` | `smoke_driftwood_form.gd` (2195/2195), `check_warnings.sh` (0 warnings) | 5th driftwood form + cubic taper + recursive forks + radial root flares |
 | 446, 448–450 | Edge slide panels, instant scenario grid, 3-line prose clamp, wrapping footer | `e6efafe` | `smoke_panel_motion` + `smoke_menu_ui` (PASS) | Directional 8px panel enter, pre-computed grid cols, 3-line cards, smart wrap footer |
-| 102, 104, 109, 121 | Corner silicone fillet, black/clear silicone, glass thickness, room-lit reflections | pending | `shader_check.gd` (52/52) | 3-step concave fillet, per-vessel silicone tint, double top edge, night/day SSR gate |
-| 177–178, 180–181 | Dragon holes, slate cleavage, lava pitting, sandstone ledges | pending | `smoke_stone_forms.gd` (1070/1070 PASS) | Per-kind geometric carving within `MAX_CELLS_PER_STONE` |
-| 212, 215, 243, 250 | Iris rings, wet eye gloss, mucous sheen, caudal peduncle wrist | pending | `shader_check.gd` (52/52) | Per-family iris color, wet fresnel gloss, healthy mucous band, fusiform wrist pinch |
-| 438, 447, 464 | Danger buttons, unified frost blur, 1px tactile press | pending | `shader_check.gd` (52/52) | `make_danger_button()`, shared 2.2 frost blur, 1px pressed margin nudge |
+| 102, 104, 109, 121 | Corner silicone fillet, black/clear silicone, glass thickness, room-lit reflections | `a73dca4` | `shader_check.gd` (52/52) | 3-step concave fillet, per-vessel silicone tint, double top edge, night/day SSR gate |
+| 177–178, 180–181 | Dragon holes, slate cleavage, lava pitting, sandstone ledges | `a73dca4` | `smoke_stone_forms.gd` (1070/1070 PASS) | Per-kind geometric carving within `MAX_CELLS_PER_STONE` |
+| 212, 215, 243, 250 | Iris rings, wet eye gloss, mucous sheen, caudal peduncle wrist | `a73dca4` | `shader_check.gd` (52/52) | Per-family iris color, wet fresnel gloss, healthy mucous band, fusiform wrist pinch |
+| 438, 447, 464 | Danger buttons, unified frost blur, 1px tactile press | `a73dca4` | `shader_check.gd` (52/52) | `make_danger_button()`, shared 2.2 frost blur, 1px pressed margin nudge |
+| 139, 160–161, 171 | Grain neighborhoods, black diamond, flourite red, depth-gated anoxic | pending | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | Coarse/fine grain mask, 2 new substrate profiles, 3-cell anoxic floor |
+| 216, 223, 237, 247 | Lips, adipose fins, yolk-sac newborns, nostrils | pending | `check_warnings.sh` (0 warnings) | Static micro-anatomy cells on `fish.gd` (0 new moving voxels) |
+| 267–268, 275, 278 | Stem phyllotaxis, apex clusters, hairgrass arcs, tapered petioles | pending | `check_warnings.sh` (0 warnings) | Opposite/alternate/whorled stems, dense apex, arched needles, half-step stalks |
+| 388–389, 399, 406 | Near-glass fade, photo grids, paused desat, Home hero ease | pending | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | Camera glass fade, thirds/golden grids, paused grade, `KEY_HOME` hero ease |

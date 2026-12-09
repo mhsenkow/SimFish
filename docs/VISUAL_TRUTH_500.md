@@ -286,7 +286,7 @@ All density gains gate behind `form_detail` (013).
 - [ ] **136 [P1 M] Slope direction per scenario.** On top of 017's no-flat-beds floor, each of the 18 scenarios names a slope plan (back-high / side bank / island / bowl) in its `terrain_relief`; fill the entries that currently have none.
 - [ ] **137 [P2 S] Open sand foreground.** Scenario flag for a clean foreground sand wedge kept plant-free — the aquascaper's negative space, currently impossible to guarantee.
 - [ ] **138 [P2 M] Terraces hold themselves up.** Where bed height steps more than 2 cells, place a retaining line of small stones/wood along the step face (`terrain_voxel_grid.gd` `apply_relief_preset` terrace mode) — unsupported sand cliffs are a toy tell.
-- [ ] **139 [P2 M] Grain neighborhoods.** Low-frequency mask mixes coarse and fine grain patches across the bed (cell tint + `substrate_grain.gdshaderinc` scale term) instead of one uniform grain everywhere.
+- [x] **139 [P2 M] Grain neighborhoods.** Low-frequency mask mixes coarse and fine grain patches across the bed (cell tint + `substrate_grain.gdshaderinc` scale term) instead of one uniform grain everywhere.
 - [ ] **140 [P3 S] A worn path.** Planted scenarios may carve a lighter, lower path of open sand winding through plant mass (one spline in the relief pass).
 - [ ] **141 [P2 S] Grains climb the glass.** A single-cell row of grain pile-up along the glass line (slightly raised, slightly darker where wet) — the bed currently meets the pane at a machine edge.
 - [ ] **142 [P2 M] Strata are real cells.** A 2-cell band at the glass face actually alternates cap and soil cells (geometry), with `TankFidelityRuntime.strata_from_profile` painting the detail — cross-section stops being pure shader fiction.
@@ -307,8 +307,8 @@ All density gains gate behind `form_detail` (013).
 - [ ] **157 [P2 S] Bank the back.** The rear 20 % of the bed banks higher against the back glass by default (part of 136's plans) — depth-of-field composition for free.
 - [ ] **158 [P2 S] Islands read from all four sides.** The island relief preset verifies through 004's four angles: mound and slope visible from every inspect direction, not just the front.
 - [ ] **159 [P3 S] Oolite variance.** `ocean_sand` profile gets brightness-variance patches (bright coral-sand pockets vs duller zones) via the grain mask (139).
-- [ ] **160 [P3 S] Black diamond.** Sixth `SUBSTRATE_PROFILES` entry: black blasting sand — near-black, sparse single-cell sparkle, crisp grain constants.
-- [ ] **161 [P3 S] Flourite red.** Seventh profile: red-brown flourite — coarse grain, warm tint pair, slight porosity darkening.
+- [x] **160 [P3 S] Black diamond.** Sixth `SUBSTRATE_PROFILES` entry: black blasting sand — near-black, sparse single-cell sparkle, crisp grain constants.
+- [x] **161 [P3 S] Flourite red.** Seventh profile: red-brown flourite — coarse grain, warm tint pair, slight porosity darkening.
 - [ ] **162 [P3 S] Wet above the line.** Low-water scenarios show a wet-dry boundary band on emersed substrate and hardscape (darker, specular below the old waterline; dry matte above).
 - [ ] **163 [P3 S] Tunnels have doors.** Soil tunnels (shader) get actual entrance-hole cells at the glass face where a tunnel meets the pane.
 - [ ] **164 [P3 S] Snail cones.** Malaysian-trumpet tanks grow tiny 1-cell cone piles near the glass over weeks.
@@ -318,7 +318,7 @@ All density gains gate behind `form_detail` (013).
 - [x] **168 [P2 S] Albedo response per profile.** Each profile gets a beam-response curve (bright sand blooms under direct light, aquasoil stays matte) in `substrate_opaque.gdshader`.
 - [ ] **169 [P3 S] The cap matures.** Cap colour deepens slightly over months of tank age (established-tank patina on the bed itself).
 - [ ] **170 [P1 M] Biotope substrate audit.** Walk all 18 scenarios: each names profile + slope plan + litter/pebble flags appropriate to its biotope; fill the gaps and record a capture per scenario in the ledger.
-- [ ] **171 [P3 S] Anoxic needs depth.** Anoxic dark patches (`substrate_opaque.gdshader`) only appear under columns at least 3 cells deep — shallow beds can't go anaerobic.
+- [x] **171 [P3 S] Anoxic needs depth.** Anoxic dark patches (`substrate_opaque.gdshader`) only appear under columns at least 3 cells deep — shallow beds can't go anaerobic.
 - [ ] **172 [P3 L] Angle of repose.** Slopes steeper than ~30° relax: grain cells trickle downhill over minutes with a visible trickle. Plan first (touches `TerrainVoxelGrid` dynamics).
 - [ ] **173 [P3 S] Burrow doors.** Kuhli/burrower scenarios get 1–2 burrow entrance cells at wood bases (dark oval opening; the creature behaviour already exists).
 - [ ] **174 [P2 S] The bed hugs the hardscape.** Grain mounds pile slightly against stone/wood bases (1-cell skirts) — objects currently sit *on* the bed, not *in* it.
@@ -387,14 +387,14 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [ ] **213 [P2 S] Pupils respond to light.** Shader-space pupil disc radius shrinks under high `iaq_beam` intensity (albedo trick in `fauna_mm_common` via an eye mask channel — nothing moves).
 - [ ] **214 [P2 S] Catchlight knows the key.** The eye highlight cell sits on the key-light side (sample beam direction at build/update), not a fixed offset.
 - [x] **215 [P2 S] Wet eyes.** Fresnel gloss term applied only to eye cells (eye mask in `INSTANCE_CUSTOM` spare bits) — the dead-eye problem is mostly missing gloss.
-- [ ] **216 [P3 S] Lips.** Terminal mouths get one half-voxel lighter lip rim above the mouth cell.
+- [x] **216 [P3 S] Lips.** Terminal mouths get one half-voxel lighter lip rim above the mouth cell.
 - [ ] **217 [P2 M] Suckers suck.** Plecos/otos get an oval sucker-disc under the head, visible when glass-hanging (the behaviour exists; the mouth doesn't).
 - [ ] **218 [P2 S] Barbels come from somewhere.** Barbel chains root in defined pits (dark half-cells): cory 3 pairs, loach 4 pairs — counts per species in the genome, audited against 020's spec.
 - [x] **219 [P2 S] Gill slit.** Dark crescent line of cells behind the operculum — the single most load-bearing "fish anatomy" line we lack.
 - [ ] **220 [P3 S] Breathing cheeks.** Subtle rhythmic brightness on the operculum cells (shader phase per fish id; amplitude tiny; respects reduced motion).
 - [ ] **221 [P2 M] Nuchal humps.** Mature male cichlids grow a forehead volume (static cells added at adult + condition gates).
 - [ ] **222 [P3 S] Keels.** Compressed-body species get a ventral keel edge row — the knife-edge belly that makes an angel read side-on.
-- [ ] **223 [P2 S] Adipose fins.** Characins and corys get their missing tiny adipose fin nub (static, one cell).
+- [x] **223 [P2 S] Adipose fins.** Characins and corys get their missing tiny adipose fin nub (static, one cell).
 - [x] **224 [P1 M] Four more tails.** `tail_shape` 6–9: deep-fork lyre, pintail, spade, double-sword — assigned across the shelf so the caudal silhouette stops repeating every third species.
 - [ ] **225 [P2 S] Sailfins.** Tall dorsal ray-fan template for sailfin molly (and any shelf species flagged), distinct from the generic dorsal.
 - [x] **226 [P2 M] Fin rays.** Shader-space ray stripes along fin voxel runs (UV-aligned darkening in `fauna_mm_common`) — fins stop being flat flags at macro distance.
@@ -408,7 +408,7 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [ ] **234 [P3 S] The schnauzenorgan.** Elephantnose gets its curved chin extension as a static chain.
 - [ ] **235 [P2 M] Glass catfish are glass.** Body on `voxel_translucent.gdshader` with visible spine + organ-sac cells inside — a species the engine is uniquely equipped to do justice.
 - [x] **236 [P1 M] Juveniles are not small adults.** `FishGrowth` gains per-stage proportion factors (head_frac, eye_frac, body_depth) consumed by `_build_body`: fry get big eyes, short snouts, thin bodies.
-- [ ] **237 [P2 S] Yolk-sac stage.** Newborn stage (scale 0.22) renders as 2–3 cells + visible yolk-sac bulge before the fry proportions kick in.
+- [x] **237 [P2 S] Yolk-sac stage.** Newborn stage (scale 0.22) renders as 2–3 cells + visible yolk-sac bulge before the fry proportions kick in.
 - [ ] **238 [P2 M] Gravid truth.** Livebearer females: belly arc grows across pregnancy (scale on existing belly voxels) + dark gravid spot cells near the vent.
 - [ ] **239 [P2 S] Female depth.** Dimorphic species give females a deeper belly line (not just smaller fins) via a body_depth dimorphism factor.
 - [ ] **240 [P3 S] Old fish.** Elders get a slight spine sag (static rebuild at age threshold) + fin-edge fray notches.
@@ -418,7 +418,7 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [ ] **244 [P2 S] Counter-shading audit.** Table-check all 76 species for dorsal-darker/ventral-lighter ramps; fix violators (a handful of shelf species are flat-shaded).
 - [x] **245 [P2 S] Open mouths have insides.** The jaw pivot's open pose reveals a dark mouth-interior cell — feeding strikes currently open onto nothing.
 - [ ] **246 [P3 S] Teeth where due.** Predator species get a bright tooth-row hint inside the open mouth; pea puffer gets its beak plate.
-- [ ] **247 [P3 S] Nostrils.** Two tiny dark cells above the lip. Absurdly cheap; faces stop being blank.
+- [x] **247 [P3 S] Nostrils.** Two tiny dark cells above the lip. Absurdly cheap; faces stop being blank.
 - [ ] **248 [P2 M] Eye-placement audit.** Eye height + snout distance per family checked against 020's spec table; fix the worst offenders (several shelf species have centered cyclops eyes).
 - [ ] **249 [P3 S] Shoulders.** Pectoral fin roots get a shoulder bump cell — fins currently glue onto flat flanks.
 - [x] **250 [P2 S] The wrist.** Caudal peduncle narrows before the tail on fusiform species (half-voxel pinch) — the taper that makes a fish look fast.
@@ -448,18 +448,18 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [ ] **264 [P2 M] Java fern truthfully.** Bifurcated leaf tips, black rhizome body cells, and plantlets budding on old leaves (static buds; the shed is lifecycle's job).
 - [ ] **265 [P2 M] Anubias truthfully.** Thick petiole cells, visible creeping rhizome, refined heart-leaf stamp — the hardiest plant in the hobby deserves its own build.
 - [ ] **266 [P3 S] Bucephalandra.** Compact wavy small-leaf template + white fleck cells.
-- [ ] **267 [P2 M] Phyllotaxis at the nodes.** Stem species get a per-species node arrangement constant (opposite / alternate / whorled) used when placing leaf whorls — stems stop being bottle brushes.
-- [ ] **268 [P3 S] Apex clusters.** Rotala-type stems pack leaves denser at the growing tip than at lower nodes.
+- [x] **267 [P2 M] Phyllotaxis at the nodes.** Stem species get a per-species node arrangement constant (opposite / alternate / whorled) used when placing leaf whorls — stems stop being bottle brushes.
+- [x] **268 [P3 S] Apex clusters.** Rotala-type stems pack leaves denser at the growing tip than at lower nodes.
 - [ ] **269 [P3 S] Two-faced leaves.** Ludwigia-type species get distinct top/underside tint pairs (the red underside flash when flow lifts a leaf).
 - [ ] **270 [P3 S] Serration.** Edge-notch cells on large stem leaves (hygrophila and kin).
 - [ ] **271 [P1 L] Mosses get architecture.** Three distinct moss constructors replacing the column/needle fallback: christmas (triangular fronds), weeping (downward arcs), flame (upward twists). Plan first; this is the most-used epiphyte class in the game.
 - [ ] **272 [P3 S] Growth fronts.** Moss shows bright new-tip cells at frond ends only (consumes the existing growth state, paints the tip).
 - [ ] **273 [P2 M] Runners.** Carpet species (monte carlo, glosso) connect crowns with visible stolon stems — the lattice that makes a carpet read as one organism.
 - [ ] **274 [P3 S] Glosso lies flat.** Glossostigma leaf pairs sit horizontal along the ground, not upright.
-- [ ] **275 [P2 S] Hairgrass arcs.** Fine needle template with tip bend + clump fan spread (currently straight pins).
+- [x] **275 [P2 S] Hairgrass arcs.** Fine needle template with tip bend + clump fan spread (currently straight pins).
 - [ ] **276 [P3 S] Sag fans.** Dwarf sagittaria: recurved blade fans + runner spacing.
 - [ ] **277 [P3 S] Crinum.** Tall spiral-ribbon template (the twist is the species).
-- [ ] **278 [P2 S] Petioles taper.** Leaf stalks thinner than blade attachments everywhere (half-voxel stalk cells) — crowns currently meet leaves at equal thickness.
+- [x] **278 [P2 S] Petioles taper.** Leaf stalks thinner than blade attachments everywhere (half-voxel stalk cells) — crowns currently meet leaves at equal thickness.
 - [x] **279 [P2 M] Golden-angle crowns.** Rosette constructors place leaves at the golden angle (137.5°) by age order — fixes the fan-clumping at high leaf counts on crypts/swords.
 - [ ] **280 [P2 M] Fill the juvenile forms.** The species with empty juvenile/heterophylly fields in `real_species_library.gd` get real juvenile templates (at minimum: hygro, sword, crypt, val).
 - [ ] **281 [P2 M] Emersed tips.** Stems crossing the waterline switch to an emersed leaf form above it (smaller, waxier tint) — pairs with 162/195's wet-dry language.
@@ -601,8 +601,8 @@ are HOLISTIC #026–#039.
 - [x] **385 [P2 S] Ortho elevation.** True orthographic front-elevation toggle in the same panel — how aquascapers actually judge a layout.
 - [x] **386 [P1 M] Default framing per scenario.** Apply 012's `hero_cam` table as each scenario's starting camera — closes VD #8's "close-up default still wide". Review all 18 in §14 (483).
 - [x] **387 [P2 S] Steady hands at macro.** Handheld drift amplitude in `camera_controller.gd` scales inversely with zoom — macro shots go near-tripod.
-- [ ] **388 [P2 M] Never clip the glass.** Camera entering a pane fades that pane's `face_veil` instead of clipping through geometry (one near-plane check + glass uniform).
-- [ ] **389 [P3 S] Photo grids.** `pixel_grid.gdshader` gains thirds + golden-ratio overlay modes for photo mode.
+- [x] **388 [P2 M] Never clip the glass.** Camera entering a pane fades that pane's `face_veil` instead of clipping through geometry (one near-plane check + glass uniform).
+- [x] **389 [P3 S] Photo grids.** `pixel_grid.gdshader` gains thirds + golden-ratio overlay modes for photo mode.
 - [ ] **390 [P3 S] Crop guides.** Photo-mode aspect masks: 4:5, 1:1, 16:9 (letterbox preview before export).
 - [ ] **391 [P3 S] Cinema bars.** Optional 2.35:1 bars as a photo-mode toggle (bars take the room-wall value from 393, not pure black).
 - [x] **392 [P1 S] Filter per look.** Display blit filtering becomes a `RenderLook` flag: nearest for pixel, linear for the painterly looks — watercolor currently upscales with pixel-crisp edges on some paths.
@@ -612,14 +612,14 @@ are HOLISTIC #026–#039.
 - [ ] **396 [P2 S] DPI floor.** `PanelTheme` clamps effective font pixel size on small hiDPI windows so captions never fall under ~9 physical px.
 - [ ] **397 [P3 S] Multi-view seams.** Multi-view layout gets equal gutters + a themed divider line (token from §13) — currently raw viewport edges.
 - [ ] **398 [P2 M] No half-built first frame.** Hold the display black (or on the menu) until the World's ~200-frame build settles — boot currently flashes an empty tank before plants arrive.
-- [ ] **399 [P3 S] Paused looks paused.** Subtle desaturation grade while the sim is paused (distinct from photo mode's grade), reduced-motion safe.
+- [x] **399 [P3 S] Paused looks paused.** Subtle desaturation grade while the sim is paused (distinct from photo mode's grade), reduced-motion safe.
 - [ ] **400 [P2 M] Honest exports.** Photo export writes PNG at 2× internal resolution with a caption strip (scenario, day, look) via the existing photo path.
 - [ ] **401 [P2 M] Cards show your tank.** `tank_menu.tscn` slot cards use a real saved snapshot thumbnail (captured on save) with `tank_preview.gdshader` as the fallback for never-opened slots.
 - [ ] **402 [P1 S] Resize smoke.** `scripts/smoke_hud_resize.gd`: HUD regions (`hud_layout.gd`) non-overlapping and on-screen at 1024×640, 1366×768, 1920×1080, 3440×1440.
 - [ ] **403 [P3 S] Ultra-wide caps.** Beyond ~21:9, cap world FOV widening and offer room-value side bars (393's idiom) instead of stretching the tank.
 - [ ] **404 [P3 S] Portrait floor.** Minimum supported aspect guard: below it, HUD regions stack vertically rather than colliding (mobile portrait path already half-exists in `MobileHUD`).
 - [x] **405 [P2 S] Finish combos matrix.** `RenderLook` gains an allowed-finish matrix: CRT + painterly combinations that fight each other are blocked (e.g. crt over watercolor finish).
-- [ ] **406 [P2 S] Home means home.** Double-tap/Home key eases the camera to the scenario hero framing (386) over 0.6 s (reduced motion: cut).
+- [x] **406 [P2 S] Home means home.** Double-tap/Home key eases the camera to the scenario hero framing (386) over 0.6 s (reduced motion: cut).
 - [ ] **407 [P3 S] Idle reveal.** After 60 s of no input with no panel open, HUD chrome fades to near-zero and the frame becomes the screenshot; any input restores. (The screensaver *tour* is HOLISTIC #039 — this is only the chrome fade.)
 - [ ] **408 [P3 S] Focus pulls, not snaps.** Follow-mode DOF parameter changes ease over 0.4 s (`main._update_follow_dof`) — grep BEAUTY 16xx first; if its follow-DOF item covers easing, tick there.
 - [ ] **409 [P1 M] Panel capture harness.** Extend `dev/ui_capture.tscn` to open and capture every panel/modal state — the §13 review instrument.

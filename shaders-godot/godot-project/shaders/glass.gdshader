@@ -456,10 +456,14 @@ void fragment() {
 
 	// Fresnel rim bloom (#60) — glass brightens as you orbit to grazing angles.
 	float fresnel_rim = pow(fresnel, 1.65);
+	// VISUAL_TRUTH_500 #388 — fade face-on haze when the camera hugs a pane.
+	float cam_dist = length(CAMERA_POSITION_WORLD - world_pos);
+	float face_veil_near = 1.0 - smoothstep(0.35, 1.2, cam_dist);
+	float face_veil_live = face_veil * face_veil_near;
 	// What a grazing pane mirrors is the room, and a room lit by the tank is
 	// dim: a white wash here turned both side panes into bright sheets either
 	// side of the scape.
-	col += vec3(0.90, 0.96, 1.0) * fresnel_rim * 0.38 * mix(1.0, 0.45, 1.0 - face_veil);
+	col += vec3(0.90, 0.96, 1.0) * fresnel_rim * 0.38 * mix(1.0, 0.45, 1.0 - face_veil_live);
 
 	float alpha = glass_color.a + fresnel * 0.04 + top_rim * 0.03 + meniscus * 0.02 + ring_above * 0.05;
 	alpha += chrome * 0.08;
@@ -469,7 +473,7 @@ void fragment() {
 	float glass_keep = clamp(max(max(fresnel_rim * 0.7, edge_section * 0.8),
 		max(max(chrome, edge_ink), max(top_rim, dust_keep)))
 		+ meniscus + ring_above, 0.0, 1.0);
-	float veil = mix(face_veil, face_veil * 0.15, iaq_look_flat);
+	float veil = mix(face_veil_live, face_veil_live * 0.15, iaq_look_flat);
 	alpha *= mix(veil, 1.0, glass_keep);
 	// Prism stacks four panes — hold the translucency ceiling a hair lower so
 	// common front views never milk into opaque walls (#055).

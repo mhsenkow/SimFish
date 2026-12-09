@@ -67,16 +67,28 @@ float hash31(vec3 p) {
 vec3 apply_material_grain(vec3 col, vec3 n, int mat_id, vec3 world_pos, float variation) {
 	vec2 xz = world_pos.xz * 3.5;
 	float region_hash = hash21(floor(world_pos.xz * 0.4));
+	float patch = sg_grain_neighborhood(world_pos.xz);
 	float density_mod = mix(1.0, region_hash * 1.4 + 0.3, variation);
+	density_mod *= mix(1.0, 0.86 + patch * 0.28, variation);
+	col *= mix(1.0, mix(0.94, 1.07, patch), variation * 0.38);
 	if (mat_id == 3) {
 		float speck = step(0.78, hash21(floor(xz * 6.0)));
 		col = mix(col, col * 1.18, speck * 0.35 * density_mod);
+		// VISUAL_TRUTH #160 — near-black blasting sand: rare single-cell glints.
+		float luma = dot(col, vec3(0.299, 0.587, 0.114));
+		if (luma < 0.22) {
+			float spark = step(0.986, hash21(floor(world_pos.xz * 11.0) + 5.3));
+			col = mix(col, col + vec3(0.40, 0.43, 0.48), spark * 0.62 * density_mod);
+		}
 	} else if (mat_id == 1) {
 		float chip = step(0.62, hash21(floor(xz * 2.5)));
 		float coarse = step(0.55, hash21(floor(xz * 1.1) + 9.7));
 		float coarse_chip = step(0.74, hash21(floor(xz * 1.1) + 3.4)) * coarse;
 		col = mix(col, col * 0.82 + vec3(0.08, 0.09, 0.12), chip * 0.45 * density_mod);
 		col = mix(col, col * 0.72 + vec3(0.12, 0.13, 0.16), coarse_chip * 0.35 * density_mod);
+		// VISUAL_TRUTH #161 — porous clay gravel: warm gaps darken slightly.
+		float pore = step(0.70, hash21(floor(world_pos.xz * 4.2 + world_pos.y * 1.6) + 1.9));
+		col *= mix(1.0, 0.80, pore * 0.22 * smoothstep(0.18, 0.32, col.r - col.b));
 	} else if (mat_id == 2) {
 		float fleck = step(0.7, hash21(floor(xz * 4.0) + 0.31));
 		col = mix(col, col * 0.88 + vec3(0.06, 0.03, 0.0), fleck * 0.3 * density_mod);
@@ -169,9 +181,12 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 	soil = mix(soil, mix(soil * 0.58, rich, 0.62), bed_age * smoothstep(0.22, 0.85, depth_frac));
 
 	// Anoxic patches: dark grey pockets deep in a thick bed, not a flat shade.
+	// VISUAL_TRUTH #171 — shallow columns (< 3 cells ~0.96 world units) stay aerobic.
+	float column_h = max(local_top - bed_bottom_y, 0.0);
+	float column_deep = smoothstep(0.90, 0.98, column_h);
 	float anoxic_n = sg_vnoise(world_pos.x * 0.55 + world_pos.z * 0.4) * 0.5 + 0.5;
 	float anoxic_patch = smoothstep(0.58, 0.84, anoxic_n);
-	soil *= mix(1.0, 0.36, anoxic_darken * anoxic_patch * smoothstep(0.48, 0.95, depth_frac));
+	soil *= mix(1.0, 0.36, anoxic_darken * anoxic_patch * smoothstep(0.48, 0.95, depth_frac) * column_deep);
 
 	vec3 col = mix(cap, soil, soil_w);
 	float slope_facing = clamp(dot(n, normalize(vec3(0.4, 0.82, 0.28))), 0.0, 1.0);
@@ -189,7 +204,8 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 	vec2 q = abs(n.z) >= abs(n.x) ? vec2(world_pos.x, world_pos.y)
 		: vec2(world_pos.z, world_pos.y);
 	if (side && grain_population > 0.01) {
-		float coarse = mix(0.15, 0.09, smoothstep(0.0, cap_split, depth_frac));
+		float coarse_base = mix(0.15, 0.09, smoothstep(0.0, cap_split, depth_frac));
+		float coarse = sg_grain_patch_size(coarse_base, world_pos.xz, grain_variation);
 		vec3 gap = mix(soil, cap * 0.32, 0.5);
 		vec3 gravel = sg_gravel(q, gap, cap_color.rgb * 1.08,
 			grain_palette_sample(0.25), grain_palette_sample(0.40), coarse);
@@ -302,7 +318,8 @@ void fragment() {
 
 	if (n.y > 0.7) {
 		float depth_z = clamp((world_pos.z + 8.0) / 16.0, 0.0, 1.0);
-		float coarse = mix(1.35, 0.75, depth_z);
+		float patch = sg_grain_neighborhood(world_pos.xz);
+		float coarse = mix(1.35, 0.75, depth_z) * mix(0.76, 1.28, patch * grain_variation + (1.0 - grain_variation));
 		vec2 xz_c = world_pos.xz * (3.5 * coarse);
 		float speck = step(0.88, hash21(floor(xz_c * 6.0)));
 		col = mix(col, col * 1.16, speck * 0.28);

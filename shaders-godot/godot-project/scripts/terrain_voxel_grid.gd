@@ -123,9 +123,9 @@ var _sculpt_touched_columns: Dictionary = {}
 
 static func material_from_substrate_type(substrate_key: String) -> int:
 	match substrate_key:
-		"sand", "ocean_sand":
+		"sand", "ocean_sand", "black_diamond":
 			return CellMaterial.SAND
-		"inert_gravel":
+		"inert_gravel", "flourite_red":
 			return CellMaterial.GRAVEL
 		"eco_complete":
 			return CellMaterial.ECO_SOIL

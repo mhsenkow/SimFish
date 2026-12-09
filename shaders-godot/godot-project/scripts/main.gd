@@ -115,6 +115,7 @@ var _photo_framing: bool = false
 var _photo_measure: bool = false
 var _photo_labels: bool = false
 var _photo_grid: bool = false
+var _photo_grid_mode: int = 0
 var _photo_grid_rect: ColorRect = null
 var _photo_fstop: float = 5.6
 var _photo_focus_dist: float = -1.0
@@ -583,6 +584,18 @@ func _reset_camera_to_default() -> void:
 	_zoom_budget = 0.0
 	var reduced: bool = AccessibilityRuntime.reduced_motion_enabled()
 	_glide_camera_to(d, CameraController.motion_seconds(0.8, reduced))
+
+
+# VISUAL_TRUTH_500 #406 — Home eases to scenario hero framing.
+func _ease_camera_home() -> void:
+	clear_follow()
+	var d: Dictionary = _default_camera_for_tank()
+	_abandon_panel_framing()
+	_auto_orbit = false
+	_cam_zoom_vel = 0.0
+	_zoom_budget = 0.0
+	var reduced: bool = AccessibilityRuntime.reduced_motion_enabled()
+	_glide_camera_to(d, CameraController.motion_seconds(0.6, reduced))
 
 
 # Manual orbit/pan while a side panel is stealing centre: drop the stash so
@@ -3961,6 +3974,7 @@ func _process_mouse_input(dt: float) -> void:
 		_handle_shortcut(KEY_T, _toggle_timelapse)
 		_handle_shortcut(KEY_B, _toggle_aquascape)
 		_handle_shortcut(KEY_H, _toggle_immersive_mode)
+		_handle_shortcut(KEY_HOME, _ease_camera_home)
 		_handle_shortcut(KEY_F, _reset_camera_to_default)
 		_handle_shortcut(KEY_BACKSPACE, _aquascape_undo)
 		_handle_shortcut(KEY_DELETE, _aquascape_undo)
@@ -9403,6 +9417,11 @@ func _input(event: InputEvent) -> void:
 			_key_was_pressed[KEY_F] = true
 			get_viewport().set_input_as_handled()
 			return
+		if fk.keycode == KEY_HOME and not fk.ctrl_pressed and not fk.meta_pressed \
+				and not fk.alt_pressed:
+			_ease_camera_home()
+			get_viewport().set_input_as_handled()
+			return
 		if _opening_active:
 			_skip_opening()
 			get_viewport().set_input_as_handled()
@@ -11008,6 +11027,14 @@ func _write_palette_tint_if_changed(mat: ShaderMaterial, tint: Vector3) -> void:
 		_last_written_palette_tint = tint
 
 
+func _pause_desaturate_tint(t: Vector3) -> Vector3:
+	# VISUAL_TRUTH_500 #399 — paused sim reads calmer than live play.
+	if _photo_framing or not TimeAuthority.is_paused():
+		return t
+	var lum: float = t.dot(Vector3(0.299, 0.587, 0.114))
+	return t.lerp(Vector3(lum, lum, lum), 0.12)
+
+
 func _update_palette_tod_tint() -> void:
 	var mat := _quantize_material()
 	if mat == null:
@@ -11093,12 +11120,12 @@ func _update_palette_tod_tint() -> void:
 				var ar: float = float(tm.get("mood_arousal", 0.2))
 				calm = clampf(0.55 + val * 0.35 - ar * 0.45, 0.15, 1.0)
 		var breath: float = 1.0 + AestheticsRuntime.ambient_breath(_ambient_breath_t, calm)
-		var target_t: Vector3 = t * breath
+		var target_t: Vector3 = _pause_desaturate_tint(t * breath)
 		_step_palette_tint(target_t)
 		_write_palette_tint_if_changed(mat, _palette_tint_smooth)
 	else:
 		var breath_e: float = 1.0 + AestheticsRuntime.ambient_breath(_ambient_breath_t, 0.75)
-		var target_e: Vector3 = t * breath_e
+		var target_e: Vector3 = _pause_desaturate_tint(t * breath_e)
 		_step_palette_tint(target_e)
 		_write_palette_tint_if_changed(mat, _palette_tint_smooth)
 	# Drive the day/night palette blend off the same daylight curve the
@@ -11399,7 +11426,9 @@ func _display_pixel_scale() -> float:
 
 
 func _sync_photo_grid() -> void:
-	var show := _photo_framing and _photo_grid and _display_pixel_scale() >= 4.0
+	var pixel_ok := _display_pixel_scale() >= 4.0
+	var show := _photo_framing and _photo_grid \
+		and (pixel_ok or _photo_grid_mode != 0)
 	if not show:
 		if _photo_grid_rect != null and is_instance_valid(_photo_grid_rect):
 			_photo_grid_rect.visible = false
@@ -11424,6 +11453,7 @@ func _sync_photo_grid() -> void:
 		dst = get_viewport().get_visible_rect().size
 	grid_mat.set_shader_parameter("src_size", Vector2(sub_viewport.size))
 	grid_mat.set_shader_parameter("dst_size", dst)
+	grid_mat.set_shader_parameter("grid_mode", _photo_grid_mode)
 
 
 func _apply_display_layout() -> void:
@@ -15610,8 +15640,13 @@ func _ensure_photo_strip() -> void:
 	tool_row.add_child(label_btn)
 	var grid_btn := CheckBox.new()
 	grid_btn.text = "Grid"
-	grid_btn.tooltip_text = tr("Faint pixel grid when the picture is at least four times the tank")
+	grid_btn.tooltip_text = tr(
+		"Pixel grid at 4× scale · hold Shift while checking for thirds / golden guides")
 	grid_btn.toggled.connect(func(on: bool) -> void:
+		if on and Input.is_key_pressed(KEY_SHIFT):
+			_photo_grid_mode = (_photo_grid_mode + 1) % 3
+		elif on:
+			_photo_grid_mode = 0
 		_photo_grid = on
 		_sync_photo_grid())
 	tool_row.add_child(grid_btn)

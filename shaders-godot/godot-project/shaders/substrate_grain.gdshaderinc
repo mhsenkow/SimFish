@@ -25,6 +25,23 @@ float sg_vnoise(float x) {
 	return mix(sg_hash(vec2(i, 7.1)), sg_hash(vec2(i + 1.0, 7.1)), u) * 2.0 - 1.0;
 }
 
+// VISUAL_TRUTH #139 — low-frequency coarse vs fine patches across the bed (world XZ).
+float sg_grain_neighborhood(vec2 world_xz) {
+	vec2 p = world_xz * vec2(0.26, 0.31);
+	float n = sg_vnoise(p.x + p.y * 1.7) * 0.5 + 0.5;
+	n = mix(n, sg_vnoise(p.x * 2.1 - p.y * 0.8 + 8.5) * 0.5 + 0.5, 0.4);
+	return clamp(n, 0.0, 1.0);
+}
+
+float sg_grain_patch_size(float base_size, vec2 world_xz, float blend) {
+	if (blend < 0.001) {
+		return base_size;
+	}
+	float patch = sg_grain_neighborhood(world_xz);
+	float scale = mix(0.68, 1.42, patch);
+	return base_size * mix(1.0, scale, blend);
+}
+
 // The soil/cap boundary offset along the glass, -1..1: two octaves of smooth
 // noise and a slow sine, so it wanders rather than steps.
 float sg_boundary_wave(vec3 wp) {
