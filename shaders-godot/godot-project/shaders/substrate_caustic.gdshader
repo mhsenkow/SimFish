@@ -100,6 +100,7 @@ uniform int floater_hole_count = 0;
 #include "res://shaders/beam_cone.gdshaderinc"
 #include "res://shaders/backlight.gdshaderinc"
 #include "res://shaders/flow_field.gdshaderinc"
+#include "res://shaders/soft_shadow.gdshaderinc"
 
 float hash21(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -136,7 +137,10 @@ float worley_caustic(vec2 uv, float t) {
 // soften with the fish's height above the bed so a fish near the surface casts
 // a fainter, broader smudge than one hovering just over the sand.
 float compute_blob_shadow(vec3 world_pos) {
-	float shade = 1.0;
+	vec2 xz = world_pos.xz;
+	float occ = 0.0;
+	bool have = false;
+	const float UNION_K = 0.14;
 	int max_i = blob_shadow_tex_count > 0 ? min(blob_shadow_tex_count, 16) : blob_shadow_max;
 	for (int i = 0; i < 32; i++) {
 		if (i >= max_i) {
@@ -151,21 +155,26 @@ float compute_blob_shadow(vec3 world_pos) {
 		if (p.w < 0.001) {
 			continue;
 		}
-		vec2 d = vec2(world_pos.x - p.x, world_pos.z - p.z);
 		float height = max(p.y - world_pos.y, 0.0);
 		float span = max(water_surface_y - world_pos.y, 0.4);
 		float rel_h = height / span;
 		float radius = p.w * (1.0 + height * 0.35);
 		radius *= mix(1.0, 1.45, clamp(rel_h, 0.0, 0.6));
-		float n_d = length(d) / max(radius, 0.001);
-		float disc = 1.0 - smoothstep(0.4, 1.0, n_d);
+		float softness = mix(0.55, 1.0, clamp(rel_h, 0.0, 1.0));
 		float strength = 0.42 * blob_shadow_gain * clamp(1.0 - height * 0.12, 0.25, 1.0);
 		strength *= 1.0 - smoothstep(0.60, 0.85, rel_h);
 		strength *= mix(1.0, 0.35, shadow_calm);
 		strength *= 1.0 + blob_shadow_flash * 0.55;
-		shade *= mix(1.0, 1.0 - strength, disc);
+		float disc = soft_shadow_ellipse(xz, vec2(p.x, p.z), vec2(0.0), 0.0, radius, softness);
+		float local = strength * disc;
+		if (!have) {
+			occ = local;
+			have = true;
+		} else {
+			occ = soft_shadow_union(occ, local, UNION_K);
+		}
 	}
-	return shade;
+	return clamp(1.0 - occ, 0.0, 1.0);
 }
 
 // Soft AO around each registered hardscape contact point. Matches the

@@ -6,7 +6,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 17 / 500 (items 016, 003, 005, 008, 013, 010, 014, 018, 020, 006, 007, 011, 015, 004, 009, 012, 019)
+- **Completed:** 19 / 500 (items 016, 003, 005, 008, 013, 010, 014, 018, 020, 006, 007, 011, 015, 004, 009, 012, 019, 002, 017)
 
 ## Entries
 
@@ -25,7 +25,9 @@ records its capture or smoke verification path and a one-line verdict.
 | 007 | Silhouette budget probe | `31dad33` | `dev/silhouette_probe.gd` (76 species, 46 under 10px) | VD #9 baseline table established |
 | 011 | Fixture beam constants table | `31dad33` | `smoke_autoload_contract` (49/49), `shader_check` (51/51) | `LightingRig.FIXTURE_BEAMS` + `iaq_beam_penumbra` wired |
 | 015 | One panel-chrome builder | `31dad33` | `check_warnings.sh` (0 warnings) | `PanelTheme.panel_card()` + `panel_card_body()` with `panel_chrome` meta |
-| 004 | Form-review camera kit | pending | `check_warnings.sh` (0 warnings) | 4 form shots + `-- ortho` elevation mode in `dev/inspect.gd` |
-| 009 | Half-voxel placement offsets | pending | `check_warnings.sh` (0 warnings) | `HALF_STEP`/`QUARTER_STEP` + `snap_subvoxel()` + `sub_offset` on `FaunaVoxelBuilder` |
-| 012 | Scenario hero-framing table | pending | `check_warnings.sh` (0 warnings) | All 18 `SCENARIOS` carry `hero_cam` + `hero_cam_for()` |
-| 019 | Wood cross-sections | pending | `smoke_driftwood_form.gd` (475/475), `check_warnings.sh` (0 warnings) | Octagonal chamfer shells gated by `form_detail` + tip cutoff |
+| 004 | Form-review camera kit | `a9ecf95` | `check_warnings.sh` (0 warnings) | 4 form shots + `-- ortho` elevation mode in `dev/inspect.gd` |
+| 009 | Half-voxel placement offsets | `a9ecf95` | `check_warnings.sh` (0 warnings) | `HALF_STEP`/`QUARTER_STEP` + `snap_subvoxel()` + `sub_offset` on `FaunaVoxelBuilder` |
+| 012 | Scenario hero-framing table | `a9ecf95` | `check_warnings.sh` (0 warnings) | All 18 `SCENARIOS` carry `hero_cam` + `hero_cam_for()` |
+| 019 | Wood cross-sections | `a9ecf95` | `smoke_driftwood_form.gd` (475/475), `check_warnings.sh` (0 warnings) | Octagonal chamfer shells gated by `form_detail` + tip cutoff |
+| 002 | Analytic soft-shadow include | pending | `shader_check.gd` (51/51), `check_warnings.sh` (0 warnings) | `soft_shadow.gdshaderinc` wired into `substrate_caustic.gdshader` |
+| 017 | No flat beds | pending | `smoke_substrate_bed.gd` (9/9), `check_warnings.sh` (0 warnings) | Default back-high grade from `slope_hint` when no `terrain_relief` preset |

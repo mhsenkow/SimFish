@@ -453,6 +453,69 @@ func dig_pit(x: float, z: float, radius_cells: int) -> bool:
 	return changed
 
 
+# VISUAL_TRUTH_500 #017 — gentle back-high grade when no scenario relief exists.
+# Negative Z is the front glass edge; it stays lowest.
+func apply_back_high_grade(slope_hint: float, cap_mat: int, form_detail: int,
+		voxel_ok: Callable) -> void:
+	var hint: float = clampf(slope_hint, 0.0, 1.35)
+	if hint < 0.02:
+		return
+	var detail: int = clampi(form_detail, 0, 2)
+	if detail <= 0:
+		return
+	var bed_h: float = maxf(y_max - y_origin, CELL_SIZE * 2.0)
+	var strength: float = 0.40 if detail >= 2 else 0.28
+	var rise: float = hint * bed_h * strength
+	var max_rise: float = float(mini(EXTRA_SCULPT_ROWS - 1, base_rows)) * CELL_SIZE
+	rise = minf(rise, max_rise)
+	if rise < CELL_SIZE * 0.35:
+		return
+	var edge: float = CELL_SIZE * 0.55
+	var front_z: float = -half_d + edge
+	var back_z: float = half_d - edge
+	var span: float = maxf(back_z - front_z, CELL_SIZE)
+	var ref_y: float = surface_y_at(0.0, front_z)
+	if ref_y <= y_origin + CELL_SIZE * 0.25:
+		ref_y = y_max
+	var use_mat: int = cap_mat if cap_mat > CellMaterial.EMPTY else CellMaterial.AQUASOIL
+	for cx in cols:
+		for cz in depths:
+			var wx: float = cell_center(cx, 0, cz).x
+			var wz: float = cell_center(cx, 0, cz).z
+			var t: float = clampf((wz - front_z) / span, 0.0, 1.0)
+			t = t * t * (3.0 - 2.0 * t)
+			var target: float = ref_y + rise * t
+			_reshape_column_to_surface(wx, wz, target, use_mat, voxel_ok)
+
+
+func _reshape_column_to_surface(x: float, z: float, target_surface_y: float,
+		cap_mat: int, voxel_ok: Callable) -> void:
+	var guard: int = 0
+	while guard < rows + 4:
+		guard += 1
+		var top: Vector3i = column_top_cell(x, z)
+		if top.x < 0:
+			break
+		var surf: float = cell_center(top.x, top.y, top.z).y + CELL_SIZE * 0.5
+		if surf < target_surface_y - CELL_SIZE * 0.30:
+			var ny: int = top.y + 1
+			if ny >= rows:
+				break
+			var stack_c: Vector3 = cell_center(top.x, ny, top.z)
+			if not voxel_ok.call(stack_c.x, stack_c.y, stack_c.z, CELL_SIZE * 0.12):
+				break
+			var nut: float = float(BASELINE_BY_MATERIAL.get(cap_mat, 0.30))
+			_set_cell(top.x, ny, top.z, cap_mat, nut)
+			_sculpt_touched_columns["%d,%d" % [top.x, top.z]] = true
+		elif surf > target_surface_y + CELL_SIZE * 0.30:
+			var mat: int = get_material(top.x, top.y, top.z)
+			if mat == CellMaterial.GRAVEL:
+				break
+			clear_cell(top.x, top.y, top.z)
+		else:
+			break
+
+
 func apply_relief_preset(mode: String, x: float, z: float, radius_cells: int,
 		mat: int, voxel_ok: Callable) -> void:
 	var r: int = clampi(radius_cells, 1, 6)

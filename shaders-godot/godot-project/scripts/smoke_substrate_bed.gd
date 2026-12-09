@@ -13,6 +13,17 @@ func _initialize() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	grid.populate_initial(ok, TerrainVoxelGrid.CellMaterial.AQUASOIL, rng, "box", {})
+	var front_z: float = -grid.half_d * 0.82
+	var back_z: float = grid.half_d * 0.82
+	var flat_front: float = grid.surface_y_at(0.0, front_z)
+	var flat_back: float = grid.surface_y_at(0.0, back_z)
+	t.approx(flat_front, flat_back, "populate_initial bed is flat", 0.06)
+	grid.apply_back_high_grade(0.35, TerrainVoxelGrid.CellMaterial.AQUASOIL, 2, ok)
+	grid.settle_gravity(ok)
+	t.check(
+		grid.surface_y_at(0.0, back_z) > grid.surface_y_at(0.0, front_z) + 0.12,
+		"back-high grade lifts the rear above the front glass")
+
 	var before: float = grid.surface_y_at(0.0, 0.0)
 	t.check(grid.dig_pit(0.0, 0.0, 2), "pit edits the bed")
 	var center: float = grid.surface_y_at(0.0, 0.0)

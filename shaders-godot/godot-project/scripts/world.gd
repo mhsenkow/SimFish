@@ -3680,10 +3680,11 @@ func _apply_scenario_terrain_relief(default_cap: int) -> void:
 		return
 	var preset: Dictionary = cfg.current_tank_preset()
 	var relief: Array = preset.get("terrain_relief", [])
-	if relief.is_empty():
-		return
 	var voxel_ok: Callable = func(x: float, y: float, z: float, margin: float) -> bool:
 		return _substrate_voxel_ok(x, y, z, margin)
+	if relief.is_empty():
+		_apply_default_substrate_grade(default_cap)
+		return
 	for entry_v in relief:
 		if not (entry_v is Dictionary):
 			continue
@@ -3710,6 +3711,20 @@ func _apply_scenario_terrain_relief(default_cap: int) -> void:
 				default_cap, voxel_ok)
 	# Let any unstable stacked cells settle into a natural slope.
 	terrain_grid.settle_gravity(voxel_ok)
+
+
+# VISUAL_TRUTH_500 #017 — no flat beds when a scenario omits terrain_relief.
+func _apply_default_substrate_grade(default_cap: int) -> void:
+	if terrain_grid == null:
+		return
+	var slope_hint: float = float(_active_substrate_profile.get("slope_hint", 0.25))
+	var form_detail: int = 2
+	var cfg := _cfg_node if _cfg_node != null else get_node_or_null("/root/TankConfig")
+	if cfg != null:
+		form_detail = clampi(int(cfg.form_detail), 0, 2)
+	var sculpt_ok: Callable = _terrain_sculpt_ok()
+	terrain_grid.apply_back_high_grade(slope_hint, default_cap, form_detail, sculpt_ok)
+	terrain_grid.settle_gravity(sculpt_ok)
 
 
 func rebuild_substrate_mesh() -> void:
