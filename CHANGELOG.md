@@ -6,7 +6,10 @@ Format: version → highlights. For full diffs, see git tags and GitHub release 
 Per-version stubs (GitHub Pages): `docs/RELEASE_v0.2.*.md` → anchors below.
 Historical pass measurements: `docs/archive/passes/`.
 
-## [Unreleased] — Visual Truth Pass
+## v0.2.55 — Visual Truth pass
+
+- **Shipped:** 484 of 500 `VISUAL_TRUTH_500` items. The 16 still open (look sweeps, footprint gate, roster/day/aging captures, blind test, final judgment) are listed in [docs/VISUAL_TRUTH_LEDGER.md](docs/VISUAL_TRUTH_LEDGER.md).
+- Binaries: [GitHub Releases](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.55) (macOS / Windows / Linux / Android). Stub: [docs/RELEASE_v0.2.55.md](docs/RELEASE_v0.2.55.md).
 
 - **Water & light:** Caustics and glare follow the live surface; depth fades smoothly instead of in bands; fish and stems bend at the waterline; protein film and bubbles read more like a real tank. Leaves take shadow when fish pass overhead; sun angle, beam warmth, and dusk golden hour track the day; murky water softens shadows instead of contradicting them.
 - **Vessel & hardscape:** Trim kits, silicone, glass thickness, and equipment mounts match the vessel you pick. Substrate beds grade naturally; stones and driftwood use carved geology and wood forms instead of flat boxes.

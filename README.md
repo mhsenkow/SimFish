@@ -4,7 +4,7 @@ A generative pixel-art aquarium running as a 3D voxel scene through a palette-qu
 
 The aesthetic is **pixel art with sim depth underneath**. Internal sim runs continuous; render pass quantizes to chunky pixels + a 48-color palette with region-aware dither, hue-bank palette lock, optional outline + CRT overlay, and time-of-day tinting. Animation emerges from physics, not keyframes.
 
-**Latest release: [v0.2.54](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.54)** · [GitHub Pages](https://mhsenkow.github.io/SimFish/docs/) · [Steam Early Access](https://store.steampowered.com/app/4796460/)
+**Latest release: [v0.2.55](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.55)** · [GitHub Pages](https://mhsenkow.github.io/SimFish/docs/) · [Steam Early Access](https://store.steampowered.com/app/4796460/)
 
 Docs map: [docs/INDEX.md](docs/INDEX.md) · release history: [CHANGELOG.md](CHANGELOG.md)
 
@@ -189,10 +189,16 @@ Substrate nutrients ← waste deposits + reservoir trickle
 
 ## Recent additions
 
-Canon through **v0.2.54**: [CHANGELOG.md](CHANGELOG.md). Per-tag stubs:
+Canon through **v0.2.55**: [CHANGELOG.md](CHANGELOG.md). Per-tag stubs:
 `docs/RELEASE_v0.2.*.md`. Historical pass measurements:
 [docs/archive/passes/](docs/archive/passes/). Full doc map:
 [docs/INDEX.md](docs/INDEX.md).
+
+### v0.2.55 — Visual Truth pass
+
+484 of 500 `VISUAL_TRUTH_500` items shipped: water and light, vessel and hardscape, fish and plant forms, camera and photo mode, UI chrome. Look sweep and footprint gate still open.
+
+[Release notes](docs/RELEASE_v0.2.55.md) · [CHANGELOG](CHANGELOG.md#v0255-visual-truth-pass)
 
 ### v0.2.54 — species shelf, HUD, dance, performance
 

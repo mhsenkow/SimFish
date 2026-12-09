@@ -12,14 +12,14 @@ Default agent work starts from the six pillar idea docs + GOALS (see
 [HOLISTIC_FINISHING_PLAN_400.md](HOLISTIC_FINISHING_PLAN_400.md) + ledger.
 Full backlog map = this file.
 
-## Operational facts (v0.2.54)
+## Operational facts (v0.2.55)
 
 Reconcile these when they drift (Holistic #014). Idea-doc intros dated
 2026-06-28 are historical snapshots — **do not treat those counts as current.**
 
 | Fact | Value | Source |
 |---|---|---|
-| Game version | `0.2.54` | `project.godot` `config/version` |
+| Game version | `0.2.55` | `project.godot` `config/version` |
 | Godot (CI / CONTRIBUTING) | 4.6.3 | `scripts/supply_chain/manifest.env`, `.github/workflows/` |
 | Autoloads | **11** (AppLog … GamepadInput) | `project.godot` `[autoload]`, `smoke_autoload_contract.gd` |
 | Scenario templates | **18** | `scenario_picker.gd` `SCENARIOS` |
@@ -66,7 +66,8 @@ links keep working.
 
 | Stub | Version |
 |---|---|
-| [RELEASE_v0.2.54.md](RELEASE_v0.2.54.md) | Latest — species shelf + HUD + dance |
+| [RELEASE_v0.2.55.md](RELEASE_v0.2.55.md) | Latest — Visual Truth pass (484/500) |
+| [RELEASE_v0.2.54.md](RELEASE_v0.2.54.md) | Species shelf + HUD + dance |
 | [RELEASE_v0.2.53.md](RELEASE_v0.2.53.md) | Smoke + mind wiring |
 | [RELEASE_v0.2.52.md](RELEASE_v0.2.52.md) | Living motion + GPU skinning |
 | [RELEASE_v0.2.51.md](RELEASE_v0.2.51.md) | Room light, fluid, established look |
