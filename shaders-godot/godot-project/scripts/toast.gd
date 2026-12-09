@@ -38,7 +38,7 @@ const LEVEL_ACCENT: Dictionary = {
 	Level.INFO: PanelTheme.ACCENT_INFO,
 	Level.GOOD: PanelTheme.ACCENT_GOOD,
 	Level.WARN: PanelTheme.ACCENT_CARE,
-	Level.CRITICAL: Color(0.92, 0.40, 0.38, 0.95),
+	Level.CRITICAL: PanelTheme.ACCENT_DANGER,
 }
 
 # Reading time. Roughly 12 characters per second is a comfortable skim rate,

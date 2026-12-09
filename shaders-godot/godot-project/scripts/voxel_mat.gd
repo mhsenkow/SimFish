@@ -666,12 +666,22 @@ static var _silicone_shader: Shader = null
 static var _silicone_mat: ShaderMaterial = null
 
 
-static func make_silicone() -> ShaderMaterial:
+static func make_silicone(style: String = "clear") -> ShaderMaterial:
 	if _silicone_mat == null:
 		_silicone_shader = load("res://shaders/silicone.gdshader") as Shader
 		_silicone_mat = ShaderMaterial.new()
 		_silicone_mat.shader = _silicone_shader
-	return _silicone_mat
+		_silicone_mat.set_shader_parameter("bead_color",
+			Color(0.58, 0.60, 0.56, 0.58))
+	if style == "black":
+		var black: ShaderMaterial = _silicone_mat.duplicate() as ShaderMaterial
+		black.set_shader_parameter("bead_color", Color(0.12, 0.13, 0.14, 0.72))
+		return black
+	if style == "clear":
+		return _silicone_mat
+	var tinted: ShaderMaterial = _silicone_mat.duplicate() as ShaderMaterial
+	tinted.set_shader_parameter("bead_color", Color(0.58, 0.60, 0.56, 0.58))
+	return tinted
 
 
 static var _trans_shader: Shader = null
@@ -731,6 +741,17 @@ static func set_dawn_band(amount: float) -> void:
 	for mat in _live_foliage_mm_mats():
 		if is_instance_valid(mat):
 			mat.set_shader_parameter("dawn_top", band)
+
+
+# VISUAL_TRUTH #243 — mucous sheen strength tracks tank health_grade.
+static func update_fauna_health_grade(grade: float) -> void:
+	var hg: float = clampf(grade, 0.0, 1.0)
+	for mat in _live_fauna_mm_mats():
+		if is_instance_valid(mat) and mat.get_shader_parameter("health_grade") != null:
+			mat.set_shader_parameter("health_grade", hg)
+	for mat in _fauna_mat_cache.values():
+		if is_instance_valid(mat) and mat.get_shader_parameter("health_grade") != null:
+			mat.set_shader_parameter("health_grade", hg)
 
 
 static func set_light_response(plant_bounce: float, spectrum: float) -> void:

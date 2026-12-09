@@ -239,14 +239,14 @@ is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 (VISUAL_POLISH #66), watercolor glass policy (BEAUTY 0362–0370).
 
 - [x] **101 [P1 M] Silicone is wet.** New small shader (or `glass.gdshader` variant) for the `SiliconeSeam`/`SiliconeCorner`/`SiliconeBase` boxes: translucent warm grey, fresnel specular catch, slight SSS. The single most photographed detail of a real tank edge.
-- [ ] **102 [P2 M] Fillet, not slab.** Corner beads become a 3-step half-voxel fillet profile (concave run) instead of one box — the bead *curves* into the join.
+- [x] **102 [P2 M] Fillet, not slab.** Corner beads become a 3-step half-voxel fillet profile (concave run) instead of one box — the bead *curves* into the join.
 - [ ] **103 [P3 S] Squeeze-out.** Base bead width varies ±15 % along its run with a seeded noise — hand-applied, not extruded.
-- [ ] **104 [P2 S] Black or clear silicone.** Per-vessel silicone colour (clear-grey vs black) in `TankConfig.VESSEL_PRESETS`; black for the big braced presets, clear for rimless.
+- [x] **104 [P2 S] Black or clear silicone.** Per-vessel silicone colour (clear-grey vs black) in `TankConfig.VESSEL_PRESETS`; black for the big braced presets, clear for rimless.
 - [x] **105 [P2 M] Rimless means polished.** Rimless presets drop the dark strip entirely: a bright polished top-edge highlight line and visible pane tops. The current universal `RIM_H=0.11` strip marks every tank as the same tank.
 - [ ] **106 [P2 M] Braces for the big tanks.** Presets ≥ 90 cm get a center cross-brace (and twin braces at 120 cm) via `_add_braced_rim`; braces occlude light (088).
 - [ ] **107 [P2 L] A real hood.** Vessel style 6 upgrades from flat lid to a hinged hood body: vent slots, feed hatch outline, fixture housed inside (emission through the slot). Plan first.
 - [x] **108 [P1 M] Trim kit.** Three trim profiles — black plastic, oak veneer, aluminium — selected per `VESSEL_PRESETS` entry, replacing the one dark strip for trimmed tanks.
-- [ ] **109 [P2 S] Glass has thickness.** Top pane edges render a double line (inner + outer face edges) — read at every real waterline photo, absent in ours.
+- [x] **109 [P2 S] Glass has thickness.** Top pane edges render a double line (inner + outer face edges) — read at every real waterline photo, absent in ours.
 - [x] **110 [P2 S] Float glass is green on edge.** End faces of panes tint green (classic float-glass cue) in `glass.gdshader`; acrylic presets skip it.
 - [ ] **111 [P2 M] Acrylic is its own material.** Column/cube acrylic presets: warmer tint, seamless (no silicone items), larger corner radii, slight internal glow at edges.
 - [x] **112 [P1 M] Kill the facets.** Double the ring/segment counts in the cylinder/sphere `SurfaceTool` builds and smooth normals — bowls currently read as gems, not glass. Gate higher density behind `form_detail` (013).
@@ -258,7 +258,7 @@ is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 - [x] **118 [P2 S] Heaters hang on something.** Heater gets suction-cup discs against the glass and a cable exiting over the rim — currently it floats.
 - [ ] **119 [P3 S] Thermometer.** A small glass thermometer or stick-on strip prop on the front pane per scenario flag.
 - [ ] **120 [P3 S] Cable drop.** Fixture power cable drops behind the tank to the stand with sag (static path mesh; pairs with 366).
-- [ ] **121 [P2 S] Reflections need a lit room.** Gate `screen_reflection` (driven ≈ `world.gd:8120–8130`) by actual room-light level: dark room at night = strong reflections; bright day = faint. Currently a constant.
+- [x] **121 [P2 S] Reflections need a lit room.** Gate `screen_reflection` (driven ≈ `world.gd:8120–8130`) by actual room-light level: dark room at night = strong reflections; bright day = faint. Currently a constant.
 - [ ] **122 [P2 M] Previews tell the truth.** `tank_preview.gdshader` silhouettes match all 17 `VESSEL_PRESETS` (bowl, column, hex, cube…) — the menu card should show the vessel you own.
 - [ ] **123 [P3 S] Algae magnet.** A magnetic cleaner pair parked on the front pane (inner block + outer handle) as an age-gated prop.
 - [ ] **124 [P3 S] Feeding ring.** Small floating feed ring prop at the feed point; rings (030) and food spawn inside it when present.
@@ -334,11 +334,11 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 `form_detail` (013); `dev/footprint_probe.gd` after every item.
 
 - [x] **176 [P1 L] Stones stop being boxes.** `stone_form.gd` (018) ships its first real output: clustered multi-box composites with half-voxel chipping (009) replacing the single rotated box per stone. Silhouettes gain concavity. Plan first.
-- [ ] **177 [P2 M] Dragon stone has holes.** `dragon` kind carves pits/holes: inset dark cells with brightened rims scattered by seed — the defining feature of the stone.
-- [ ] **178 [P2 M] Slate cleaves.** `slate` kind becomes thin stacked plates with slight overhangs (3–5 plates per stone, offset edges).
+- [x] **177 [P2 M] Dragon stone has holes.** `dragon` kind carves pits/holes: inset dark cells with brightened rims scattered by seed — the defining feature of the stone.
+- [x] **178 [P2 M] Slate cleaves.** `slate` kind becomes thin stacked plates with slight overhangs (3–5 plates per stone, offset edges).
 - [ ] **179 [P2 M] River rounds are round.** `river` kind uses 010's superellipsoid meshes — smooth worn forms (gated by `form_detail`; boxes below tier 1).
-- [ ] **180 [P3 S] Lava is pitted.** `lava` kind gets dense small dark surface cells (high-frequency pitting) over the composite form.
-- [ ] **181 [P3 S] Sandstone is layered.** `sandstone` kind shows horizontal banding as stepped strata ledges, not just colour bands.
+- [x] **180 [P3 S] Lava is pitted.** `lava` kind gets dense small dark surface cells (high-frequency pitting) over the composite form.
+- [x] **181 [P3 S] Sandstone is layered.** `sandstone` kind shows horizontal banding as stepped strata ledges, not just colour bands.
 - [ ] **182 [P3 S] Ridge veins.** `grey_ridge` kind raises diagonal vein lines (single-cell raised runs) across faces.
 - [ ] **183 [P3 S] Seiryu veins.** White calcite vein inlays (bright cells along fracture planes) as an option on grey/ridge kinds.
 - [ ] **184 [P2 M] Stones come in families.** Cluster generator: one parent boulder + 2–5 satellites of the same kind, shared orientation grain and strata direction — geology, not a yard sale.
@@ -383,10 +383,10 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 `smoke_fish_form.gd` (260).
 
 - [x] **211 [P1 M] Eyes become eyes.** Replace the slab eye with a rounded cluster: 3×3 half-voxel arrangement with trimmed corners on the `EyeLeft/EyeRight` pivots (`fish.gd` ≈ 3141) — octahedral, not flat.
-- [ ] **212 [P2 S] Iris rings.** Per-species iris ring colour (gold/red/silver) between pupil and socket, from a new `eye_iris` genome field with family defaults.
+- [x] **212 [P2 S] Iris rings.** Per-species iris ring colour (gold/red/silver) between pupil and socket, from a new `eye_iris` genome field with family defaults.
 - [ ] **213 [P2 S] Pupils respond to light.** Shader-space pupil disc radius shrinks under high `iaq_beam` intensity (albedo trick in `fauna_mm_common` via an eye mask channel — nothing moves).
 - [ ] **214 [P2 S] Catchlight knows the key.** The eye highlight cell sits on the key-light side (sample beam direction at build/update), not a fixed offset.
-- [ ] **215 [P2 S] Wet eyes.** Fresnel gloss term applied only to eye cells (eye mask in `INSTANCE_CUSTOM` spare bits) — the dead-eye problem is mostly missing gloss.
+- [x] **215 [P2 S] Wet eyes.** Fresnel gloss term applied only to eye cells (eye mask in `INSTANCE_CUSTOM` spare bits) — the dead-eye problem is mostly missing gloss.
 - [ ] **216 [P3 S] Lips.** Terminal mouths get one half-voxel lighter lip rim above the mouth cell.
 - [ ] **217 [P2 M] Suckers suck.** Plecos/otos get an oval sucker-disc under the head, visible when glass-hanging (the behaviour exists; the mouth doesn't).
 - [ ] **218 [P2 S] Barbels come from somewhere.** Barbel chains root in defined pits (dark half-cells): cory 3 pairs, loach 4 pairs — counts per species in the genome, audited against 020's spec.
@@ -414,14 +414,14 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [ ] **240 [P3 S] Old fish.** Elders get a slight spine sag (static rebuild at age threshold) + fin-edge fray notches.
 - [ ] **241 [P3 S] Lateral line.** Faint darker cell row along the flank with pore dots visible at macro radius.
 - [ ] **242 [P2 M] Scales at close range.** Distance-gated scale-lattice shimmer in `fauna_mm_common` (UV-space diamond grid modulating specular) — appears inside macro radius only.
-- [ ] **243 [P2 S] Mucous sheen.** Soft fresnel band over the body, slightly stronger on healthy fish (hook `health_grade.gdshaderinc`).
+- [x] **243 [P2 S] Mucous sheen.** Soft fresnel band over the body, slightly stronger on healthy fish (hook `health_grade.gdshaderinc`).
 - [ ] **244 [P2 S] Counter-shading audit.** Table-check all 76 species for dorsal-darker/ventral-lighter ramps; fix violators (a handful of shelf species are flat-shaded).
 - [x] **245 [P2 S] Open mouths have insides.** The jaw pivot's open pose reveals a dark mouth-interior cell — feeding strikes currently open onto nothing.
 - [ ] **246 [P3 S] Teeth where due.** Predator species get a bright tooth-row hint inside the open mouth; pea puffer gets its beak plate.
 - [ ] **247 [P3 S] Nostrils.** Two tiny dark cells above the lip. Absurdly cheap; faces stop being blank.
 - [ ] **248 [P2 M] Eye-placement audit.** Eye height + snout distance per family checked against 020's spec table; fix the worst offenders (several shelf species have centered cyclops eyes).
 - [ ] **249 [P3 S] Shoulders.** Pectoral fin roots get a shoulder bump cell — fins currently glue onto flat flanks.
-- [ ] **250 [P2 S] The wrist.** Caudal peduncle narrows before the tail on fusiform species (half-voxel pinch) — the taper that makes a fish look fast.
+- [x] **250 [P2 S] The wrist.** Caudal peduncle narrows before the tail on fusiform species (half-voxel pinch) — the taper that makes a fish look fast.
 - [ ] **251 [P3 S] Betta pelvics.** Long paired ventral streamer chains on bettas (currently underscaled).
 - [ ] **252 [P3 S] Cory armor.** Two staggered scute-row shading lines along the flank (shader-space, pairs with 226).
 - [ ] **253 [P3 S] Pleco ridges.** Raised dorsal ridge row cells + the omega-iris eye paint plecos are known for.
@@ -663,7 +663,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **435 [P2 M] Search all settings.** Mount `SettingsSearch` (exists only in `render_panel.gd`) across all seven settings tabs.
 - [ ] **436 [P3 S] Sections remember.** Settings fold-sections persist open/closed state per user.
 - [ ] **437 [P3 S] Tab economy.** Settings tab icons + shorter localization-safe labels ("Accessibility" overflows at 1.3× string growth today).
-- [ ] **438 [P2 S] Danger reads as danger.** Advanced-tab destructive actions get the danger tokens + a confirm step (currently styled like any button).
+- [x] **438 [P2 S] Danger reads as danger.** Advanced-tab destructive actions get the danger tokens + a confirm step (currently styled like any button).
 - [x] **439 [P1 M] Focus you can see.** Fill `main.tscn`'s empty focus styleboxes from `PanelTheme`'s focus ring — keyboard focus visible always, not only after couch mode injects it.
 - [ ] **440 [P2 M] Focus walks straight.** Audit Tab/arrow traversal in every panel; `scripts/smoke_ui_focus.gd` walks `focus_next` chains for cycles and dead ends.
 - [ ] **441 [P2 M] One toast region.** Reconcile `TOAST_STACK_H=160` vs the `BOTTOM_LEFT_STACK` min-height 320 — one region owner; multi-line toasts never clip under an open left panel.
@@ -672,7 +672,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [ ] **444 [P2 S] Font scale coverage B.** Same in residents/mind/chronicle/tank_menu; then a smoke asserts no `add_theme_font_size_override` with a literal outside `PanelTheme` helpers.
 - [x] **445 [P1 S] One shadow for text-over-tank.** Single HUD text outline/shadow token applied to hover names (3px outline today), follow symbols (6–8px), and captions (4px) — three dialects become one.
 - [x] **446 [P2 M] Panels enter from their edge.** `PanelTheme.transition_panel` gains a direction: left panels slide +8 px from the left, right from the right, modals stay scale+fade. Reduced motion: fade only, as now.
-- [ ] **447 [P3 S] One frost.** `glass_panel.gdshader` blur radius and `modal_scrim.gdshader` blur share one constant — two frost strengths currently coexist.
+- [x] **447 [P3 S] One frost.** `glass_panel.gdshader` blur radius and `modal_scrim.gdshader` blur share one constant — two frost strengths currently coexist.
 - [x] **448 [P2 S] Scenario grid, no 1-col flash.** Compute `scenario_picker.gd` grid columns before first layout; card min-width becomes a token.
 - [x] **449 [P3 S] Scenario prose clamps.** Card bodies clamp to 3 lines with ellipsis + a "more" expansion — long scenario prose currently stretches cards unevenly.
 - [x] **450 [P2 S] Footer that fits.** `ControlsHint` wraps to two lines on narrow widths with icon + short-verb form; no mid-word `clip_text` truncation.
@@ -689,7 +689,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [ ] **461 [P2 S] Idle dim that dims.** Mobile idle dim deepens (α 0.88 → 0.6) and chrome slides out 4 px; any touch restores instantly. Reduced motion: fade only.
 - [ ] **462 [P2 S] Safe-area honesty.** Move `main.tscn`'s absolute `offset_top=52` / `offset_right=-72` assumptions into the first `_safe_pad()` relayout so notched devices never see the desktop constants.
 - [ ] **463 [P3 S] Slider ticks.** Tick marks at defaults + notable values; value bubble while dragging (one `PanelTheme` slider builder).
-- [ ] **464 [P3 S] The press.** Buttons nudge content 1 px down while pressed (token-driven; pixel-honest tactility).
+- [x] **464 [P3 S] The press.** Buttons nudge content 1 px down while pressed (token-driven; pixel-honest tactility).
 - [ ] **465 [P2 S] One rule.** Section-header rules unify (thickness/alpha) via `PanelTheme.section_header`; panels currently draw three variants.
 - [ ] **466 [P2 S] Width discipline.** Audit every panel against `PANEL_MIN_W=360`/`MAX_W=520` at all breakpoints; fix offenders (library and settings both escape).
 - [ ] **467 [P3 S] Popovers point.** `ChipPopup` stylebox → tokens + an arrow nub pointing at its chip.

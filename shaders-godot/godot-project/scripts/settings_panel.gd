@@ -1002,6 +1002,28 @@ func _build_ui() -> void:
 	diag_btn.pressed.connect(_on_copy_diagnostics)
 	vbox_adv.add_child(diag_btn)
 
+	_add_section(vbox_adv, "Reset & clear")
+	var reset_clear_hint := PanelTheme.make_description()
+	reset_clear_hint.text = tr(
+		"These actions change or erase the active tank. You will be asked to confirm.")
+	vbox_adv.add_child(reset_clear_hint)
+	var reset_settings_btn := PanelTheme.make_danger_button(tr("Reset settings to defaults"))
+	PanelTheme.bind_destructive_confirm(
+		reset_settings_btn,
+		self,
+		tr("Reset all tank settings to their factory defaults?\nThe scene reloads immediately."),
+		tr("Reset"),
+		_on_reset_settings_confirmed)
+	vbox_adv.add_child(reset_settings_btn)
+	var clear_save_btn := PanelTheme.make_danger_button(tr("Clear active tank save"))
+	PanelTheme.bind_destructive_confirm(
+		clear_save_btn,
+		self,
+		tr("Clear the saved state for this tank slot?\nFish, plants, and layout will be rebuilt on reload."),
+		tr("Clear save"),
+		_on_clear_active_save_confirmed)
+	vbox_adv.add_child(clear_save_btn)
+
 	# -- AI tab --
 	# Voice first (on-device, private) — separate from optional Ollama names/chronicle.
 	_add_section(vbox_ai, "Voice & thoughts (on-device)")
@@ -2588,6 +2610,32 @@ func _on_copy_diagnostics() -> void:
 	lg.info("ui", "diagnostics copied to clipboard")
 	if _diag_status != null:
 		_diag_status.text = tr("Copied to clipboard. ") + _diag_summary()
+
+
+func _on_reset_settings_confirmed() -> void:
+	var main: Node = PanelTheme.main_scene(self)
+	if main != null and main.has_method("save_camera_state"):
+		main.save_camera_state()
+	TankConfig.begin_settings_batch()
+	TankConfig.reset_to_defaults()
+	TankConfig.end_settings_batch(true)
+	_panel_snapshot = {}
+	apply_requested.emit()
+	var tree := PanelTheme.main_tree(self)
+	if tree != null:
+		tree.reload_current_scene()
+
+
+func _on_clear_active_save_confirmed() -> void:
+	var saves := get_node_or_null("/root/TankSaves")
+	if saves != null and saves.has_method("clear_active_state"):
+		saves.clear_active_state()
+	TankConfig.rebuild_terrain_on_load = true
+	_panel_snapshot = {}
+	apply_requested.emit()
+	var tree := PanelTheme.main_tree(self)
+	if tree != null:
+		tree.reload_current_scene()
 
 
 # Reflect the saved verbosity mode in the dropdown (BROAD_DIRECTIONS #18).

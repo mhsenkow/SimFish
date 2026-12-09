@@ -7,6 +7,7 @@ shader_type canvas_item;
 //
 // Cosmetic + mouse-ignored: defaults are safe, and a bad uniform can only make
 // the frosting look off, never break the panel content drawn on top.
+// blur default matches modal_scrim.gdshader (VISUAL_TRUTH #447).
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform float blur : hint_range(0.0, 10.0) = 2.2;
 uniform vec4 tint : source_color = vec4(0.07, 0.08, 0.11, 0.72);

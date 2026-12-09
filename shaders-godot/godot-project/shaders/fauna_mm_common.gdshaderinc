@@ -57,6 +57,11 @@ instance uniform float fauna_wave_phase = -1.0;
 #include "res://shaders/palette_tint.gdshaderinc"
 #include "res://shaders/beam_cone.gdshaderinc"
 #include "res://shaders/fauna_reflection.gdshaderinc"
+#include "res://shaders/look_common.gdshaderinc"
+#include "res://shaders/health_grade.gdshaderinc"
+
+// Tank stress grade (VISUAL_TRUTH #243); pushed from main via VoxelMat.
+uniform float health_grade : hint_range(0.0, 1.0) = 1.0;
 
 // Rear backlight, published by world.gd (project.godot declares both):
 //   iaq_backlight      = (x, y, z, energy)       energy 0 = off
@@ -150,7 +155,8 @@ varying float v_biolum;
 //   g  fract = belly flash (writers clamp to 0.68)
 //      floor = bone palette slot (skinned species batches only; 0 elsewhere,
 //              and slot 0 of the palette is pinned to identity)
-//   b  display vibrancy
+//   b  fract = display vibrancy; floor = 16 marks eye voxels (#215/#213)
+//      sick fish add +1.0 to fract via fish.gd (sheen_keep)
 //   a  fract = iridescence (static)
 //      floor = motion quiet level (per fish, fish.gd _set_motion_quiet):
 //              0..7 quiets the body ripple, +8 stills the fin flutter.
@@ -376,6 +382,21 @@ void fragment() {
 	float l_in = max(dot(base_lit, LUMA), 1e-3);
 	float gain = min(dot(lit, LUMA) / l_in, FAUNA_CHROMA_GAIN_MAX);
 	col = mix(lit, base_lit * gain, FAUNA_CHROMA_KEEP);
+	// VISUAL_TRUTH #215 / #243 — wet-eye gloss + body mucous sheen (view fresnel).
+	{
+		float eye_mask = step(15.5, floor(v_inst_custom.b));
+		float ndv_wet = clamp(dot(n_ws, v_ws), 0.0, 1.0);
+		float wet_fres = pow(1.0 - ndv_wet, 3.2);
+		float eye_luma = dot(col, LUMA);
+		float spec_cell = smoothstep(0.38, 0.74, eye_luma);
+		float eye_gloss = eye_mask * wet_fres * (0.42 + spec_cell * 0.55);
+		col += vec3(0.84, 0.92, 0.98) * eye_gloss * 0.28 * FAUNA_CATCH_OPACITY;
+		float mucous = wet_fres * (1.0 - eye_mask) * (1.0 - fin_w * 0.72);
+		mucous *= smoothstep(0.08, 0.62, abs(n_ws.y));
+		float muc_health = mix(0.55, 1.0, clamp(health_grade, 0.0, 1.0));
+		col += mix(col, vec3(0.90, 0.96, 1.0), 0.24) * mucous * muc_health * 0.12
+			* FAUNA_CATCH_OPACITY;
+	}
 	vec3 to_lamp;
 	float direct = fauna_beam_direct(v_world_pos, to_lamp);
 	if (direct > 0.001) {

@@ -2325,6 +2325,12 @@ func _vessel_trim_profile() -> String:
 	return "black_plastic"
 
 
+func _vessel_silicone_style() -> String:
+	if _cfg_node != null and _cfg_node.has_method("resolve_vessel_silicone_style"):
+		return str(_cfg_node.call("resolve_vessel_silicone_style"))
+	return "black"
+
+
 func _vessel_trim_kit_colors(profile: String) -> Dictionary:
 	# VISUAL_TRUTH_500 #108 — trim strip + highlight per kit profile.
 	match profile:
@@ -5293,24 +5299,55 @@ func _add_open_top_rim(parent: Node3D, corners: Array[Vector3]) -> void:
 func _add_glass_silicone_seams(parent: Node3D, corners: Array[Vector3]) -> void:
 	if corners.size() < 3:
 		return
-	var seam_mat := VoxelMat.make_silicone()
+	var seam_mat := VoxelMat.make_silicone(_vessel_silicone_style())
 	const SEAM_W: float = 0.045
 	const SEAM_D: float = 0.055
+	var seam_h: float = TANK_HEIGHT * 0.97
+	const HALF_VOX: float = 0.2
+	var fillet: bool = _render_form_detail() >= 1
 	for i in corners.size():
 		var p: Vector3 = corners[i]
-		var seam := MeshInstance3D.new()
-		seam.name = "SiliconeSeam"
-		var wobble: float = 0.82 + float(i % 3) * 0.12
-		seam.mesh = VoxelMat.get_box(Vector3(SEAM_W * wobble, TANK_HEIGHT * 0.97, SEAM_D * wobble))
-		seam.material_override = seam_mat
-		seam.position = Vector3(p.x, TANK_HEIGHT * 0.5, p.z)
-		parent.add_child(seam)
-		var foot := MeshInstance3D.new()
-		foot.name = "SiliconeCorner"
-		foot.mesh = VoxelMat.get_box(Vector3(SEAM_W * 1.6, 0.22, SEAM_D * 1.5))
-		foot.material_override = seam_mat
-		foot.position = Vector3(p.x, 0.11, p.z)
-		parent.add_child(foot)
+		if fillet:
+			var inward := Vector3(-p.x, 0.0, -p.z)
+			if inward.length_squared() < 0.0001:
+				inward = Vector3(-1.0, 0.0, 0.0)
+			else:
+				inward = inward.normalized()
+			var wobble: float = 0.9 + float(i % 3) * 0.05
+			var base_w: float = SEAM_W * wobble
+			var steps: Array[Vector3] = [
+				Vector3(base_w * 0.78, seam_h, base_w * 0.78),
+				Vector3(base_w * 0.96, seam_h, base_w * 0.96),
+				Vector3(base_w * 1.14, seam_h, base_w * 1.14),
+			]
+			for s in range(3):
+				var seam := MeshInstance3D.new()
+				seam.name = "SiliconeSeam"
+				seam.mesh = VoxelMat.get_box(steps[s])
+				seam.material_override = seam_mat
+				var run: float = HALF_VOX * (0.55 + float(s) * 0.65)
+				seam.position = Vector3(p.x, seam_h * 0.5, p.z) + inward * run
+				parent.add_child(seam)
+			var foot := MeshInstance3D.new()
+			foot.name = "SiliconeCorner"
+			foot.mesh = VoxelMat.get_box(Vector3(base_w * 1.35, 0.22, base_w * 1.28))
+			foot.material_override = seam_mat
+			foot.position = Vector3(p.x, 0.11, p.z) + inward * HALF_VOX * 0.45
+			parent.add_child(foot)
+		else:
+			var seam := MeshInstance3D.new()
+			seam.name = "SiliconeSeam"
+			var wobble_legacy: float = 0.82 + float(i % 3) * 0.12
+			seam.mesh = VoxelMat.get_box(Vector3(SEAM_W * wobble_legacy, seam_h, SEAM_D * wobble_legacy))
+			seam.material_override = seam_mat
+			seam.position = Vector3(p.x, seam_h * 0.5, p.z)
+			parent.add_child(seam)
+			var foot := MeshInstance3D.new()
+			foot.name = "SiliconeCorner"
+			foot.mesh = VoxelMat.get_box(Vector3(SEAM_W * 1.6, 0.22, SEAM_D * 1.5))
+			foot.material_override = seam_mat
+			foot.position = Vector3(p.x, 0.11, p.z)
+			parent.add_child(foot)
 	# Base bead along the floor joint (#26).
 	for i in corners.size():
 		var p1: Vector3 = corners[i]
@@ -8298,7 +8335,17 @@ func _sync_glass_lighting(dl: float, fixture: float, deep_night: float,
 	var glass_cam := _find_tank_camera()
 	if glass_cam != null:
 		yaw = glass_cam.global_rotation.y
-	var screen_refl: float = 0.1 if shape_id < 0.5 else 0.05
+	var base_screen_refl: float = 0.1 if shape_id < 0.5 else 0.05
+	var room_lit: float = 1.0
+	var tank_on: float = 1.0 if master_on and fixture > 0.05 else 0.0
+	if _cfg_node != null:
+		room_lit = 1.0 - clampf(float(_cfg_node.room_darkness), 0.0, 1.0)
+	# VISUAL_TRUTH #121 — dim room / deep night => stronger screen reflection.
+	var room_scene_light: float = clampf(room_lit * dl + tank_on * 0.25, 0.0, 1.25)
+	var night_reflect: float = clampf(deep_night * (1.0 - room_lit * 0.75) + (1.0 - room_lit) * 0.42, 0.0, 1.0)
+	var screen_refl: float = base_screen_refl \
+		* lerpf(0.16, 1.0, night_reflect) \
+		* lerpf(1.0, 0.22, clampf(room_scene_light, 0.0, 1.0))
 	_glass_material_ref.set_shader_parameter("low_iron", low_iron)
 	var acrylic: float = 1.0 if _cfg_node != null and SaveHelpers._flag(_cfg_node.get("acrylic_tank"), false) else 0.0
 	_glass_material_ref.set_shader_parameter("acrylic", acrylic)
@@ -8309,12 +8356,9 @@ func _sync_glass_lighting(dl: float, fixture: float, deep_night: float,
 	_glass_material_ref.set_shader_parameter("topdown_glass", overhead)
 	_glass_material_ref.set_shader_parameter("camera_yaw", yaw)
 	_glass_material_ref.set_shader_parameter("screen_reflection", screen_refl)
-	var room_lit: float = 1.0
-	var tank_on: float = 1.0 if master_on and fixture > 0.05 else 0.0
 	var window_on: float = 0.0
 	var keeper_on: float = 0.0
 	if _cfg_node != null:
-		room_lit = 1.0 - clampf(float(_cfg_node.room_darkness), 0.0, 1.0)
 		var preset_name: String = String(_cfg_node.environment_preset)
 		if preset_name.contains("window"):
 			window_on = 1.0

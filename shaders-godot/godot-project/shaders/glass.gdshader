@@ -366,6 +366,21 @@ void fragment() {
 	col += vec3(0.35, 0.85, 0.78) * edge_section * edge_glow * 0.42 * mix(1.0, 0.12, low_iron);
 	float top_edge = smoothstep(0.78, 0.97, n.y) * smoothstep(0.15, 0.7, fresnel);
 	col += vec3(0.28, 0.72, 0.48) * top_edge * edge_glow * 0.4 * iron;
+	// VISUAL_TRUTH #109 — inner + outer face edges (≈0.1 pane thickness) at the
+	// waterline and along the visible pane top so glass reads as a sheet.
+	if (acrylic < 0.5 && abs(n.y) < 0.42) {
+		float pane_face = pow(max(dot(n, view_dir), 0.0), 0.52);
+		float thick_hi = edge_glow * iron * pane_face;
+		float inner_off = 0.024;
+		float outer_off = 0.056;
+		float pane_top = water_surface_y + 0.15;
+		float top_in = smoothstep(0.011, 0.0, abs(world_pos.y - (pane_top - inner_off)));
+		float top_out = smoothstep(0.011, 0.0, abs(world_pos.y - (pane_top - outer_off)));
+		col += vec3(0.94, 0.98, 1.0) * (top_in + top_out * 0.9) * thick_hi * 0.46;
+		float wl_in = smoothstep(0.011, 0.0, abs(world_pos.y - (water_surface_y - inner_off)));
+		float wl_out = smoothstep(0.011, 0.0, abs(world_pos.y - (water_surface_y - outer_off)));
+		col += vec3(0.91, 0.97, 1.0) * (wl_in + wl_out * 0.88) * thick_hi * 0.38;
+	}
 	if (acrylic > 0.5) {
 		col += vec3(0.62, 0.4, 0.18) * edge_section * edge_glow * 0.38;
 	}

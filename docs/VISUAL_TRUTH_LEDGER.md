@@ -6,7 +6,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 102 / 500 (§01 20/20 + 82 visual/form/light/vessel/plant/invert/debris/camera/UI items)
+- **Completed:** 117 / 500 (§01 20/20 + 97 visual/form/light/vessel/plant/invert/debris/camera/UI items)
 
 ## Entries
 
@@ -53,7 +53,11 @@ records its capture or smoke verification path and a one-line verdict.
 | 224, 229, 231, 245 | Tails 6–9, fin fade, rounded hull, mouth cavity | `c115ef0` | `smoke_species_identity` (157/157), `shader_check` (52/52) | 4 new caudal templates, UV fin fade, sub-voxel hull rounding, mouth cavity |
 | 386, 393, 394, 405 | Hero framing, wall letterbox, integer sharp, finish matrix | `c115ef0` | `check_warnings.sh` (0 warnings) | `hero_cam_for()` default framing, env-wall bars, ≥2× int sharp, CRT-painterly guard |
 | 418, 435, 439, 445 | Adopt house chrome, settings search, focus ring, HUD text shadow | `c115ef0` | `smoke_ui_theme_tokens` (PASS), `check_warnings.sh` (0 warnings) | `panel_card()` adopt cards, 7-tab search, `make_focus_stylebox()`, unified outline |
-| 025, 035, 045, 052 | Stem shear, heater shimmer column, dynamic veil, radial meniscus | pending | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | Foliage waterline shear, local heater shimmer, clarity-driven veil, radial meniscus |
-| 064, 080, 085, 094 | Sun shadow offset, 2700–6500K ramp, turbidity shadows, scenario key floor | pending | `shader_check.gd` (52/52), `smoke_autoload_contract` (PASS) | ToD shadow direction, Kelvin beam ramp, clarity-scaled shadows, `iaq_key_floor` |
-| 188–190, 194 | Cubic limb taper, stump root wads, spiderwood forks, Manzanita | pending | `smoke_driftwood_form.gd` (2195/2195), `check_warnings.sh` (0 warnings) | 5th driftwood form + cubic taper + recursive forks + radial root flares |
-| 446, 448–450 | Edge slide panels, instant scenario grid, 3-line prose clamp, wrapping footer | pending | `smoke_panel_motion` + `smoke_menu_ui` (PASS) | Directional 8px panel enter, pre-computed grid cols, 3-line cards, smart wrap footer |
+| 025, 035, 045, 052 | Stem shear, heater shimmer column, dynamic veil, radial meniscus | `e6efafe` | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | Foliage waterline shear, local heater shimmer, clarity-driven veil, radial meniscus |
+| 064, 080, 085, 094 | Sun shadow offset, 2700–6500K ramp, turbidity shadows, scenario key floor | `e6efafe` | `shader_check.gd` (52/52), `smoke_autoload_contract` (PASS) | ToD shadow direction, Kelvin beam ramp, clarity-scaled shadows, `iaq_key_floor` |
+| 188–190, 194 | Cubic limb taper, stump root wads, spiderwood forks, Manzanita | `e6efafe` | `smoke_driftwood_form.gd` (2195/2195), `check_warnings.sh` (0 warnings) | 5th driftwood form + cubic taper + recursive forks + radial root flares |
+| 446, 448–450 | Edge slide panels, instant scenario grid, 3-line prose clamp, wrapping footer | `e6efafe` | `smoke_panel_motion` + `smoke_menu_ui` (PASS) | Directional 8px panel enter, pre-computed grid cols, 3-line cards, smart wrap footer |
+| 102, 104, 109, 121 | Corner silicone fillet, black/clear silicone, glass thickness, room-lit reflections | pending | `shader_check.gd` (52/52) | 3-step concave fillet, per-vessel silicone tint, double top edge, night/day SSR gate |
+| 177–178, 180–181 | Dragon holes, slate cleavage, lava pitting, sandstone ledges | pending | `smoke_stone_forms.gd` (1070/1070 PASS) | Per-kind geometric carving within `MAX_CELLS_PER_STONE` |
+| 212, 215, 243, 250 | Iris rings, wet eye gloss, mucous sheen, caudal peduncle wrist | pending | `shader_check.gd` (52/52) | Per-family iris color, wet fresnel gloss, healthy mucous band, fusiform wrist pinch |
+| 438, 447, 464 | Danger buttons, unified frost blur, 1px tactile press | pending | `shader_check.gd` (52/52) | `make_danger_button()`, shared 2.2 frost blur, 1px pressed margin nudge |

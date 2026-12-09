@@ -2078,6 +2078,7 @@ var pattern_contrast: float = 0.5
 var pattern_type_b: int = -1         # -1 = no secondary motif
 var pattern_blend: float = 0.0       # 0..1 strength of the secondary motif
 var metallic_scales: bool = false    # hatchetfish / silver flash — metallic shader finish
+var eye_iris: String = ""            # VISUAL_TRUTH #212: gold / red / silver iris ring
 # Ornamentation flags / factors (heritable; render-only beyond the breather).
 var bar_edged: bool = false          # crisp dark-edged vertical bars (clownfish/angelfish)
 var eye_spot: bool = false           # caudal ocellus near the tail base
@@ -2632,6 +2633,7 @@ func init_genome(genome: Dictionary) -> void:
 	pattern_type_b = int(genome.get("pattern_type_b", pattern_type_b))
 	pattern_blend = clampf(float(genome.get("pattern_blend", pattern_blend)), 0.0, 1.0)
 	metallic_scales = not not genome.get("metallic_scales", metallic_scales)
+	eye_iris = String(genome.get("eye_iris", eye_iris))
 	# Ornamentation phenotypes.
 	bar_edged = not not genome.get("bar_edged", bar_edged)
 	eye_spot = not not genome.get("eye_spot", eye_spot)
@@ -3171,28 +3173,9 @@ func _build_body() -> void:
 	_eye_right_pivot.name = "EyeRight"
 	_eye_right_pivot.position = Vector3(eye_x, eye_y, eye_z)
 	head.add_child(_eye_right_pivot)
-	var iris_col: Color = accent_color.lightened(0.2)
 	var species_eye: String = species.to_lower()
-	if species_eye.contains("black_balloon"):
-		iris_col = Color8(212, 168, 48)
-	elif species_eye.contains("ram") or species_eye.contains("krib") or species_eye.contains("firemouth"):
-		iris_col = Color8(210, 64, 42)
-	elif species_eye == "black_neon" or species_eye == "lemon_tetra":
-		iris_col = Color8(176, 32, 28)
-	elif species_eye.contains("discus"):
-		iris_col = Color8(176, 28, 32)
-	elif species_eye.contains("angelfish"):
-		iris_col = Color8(212, 176, 72)
-	elif saltation == "albino":
-		iris_col = Color8(196, 48, 48)
-	elif saltation == "melanistic":
-		iris_col = Color8(20, 18, 22)
-	elif saltation == "leucistic":
-		iris_col = Color8(150, 170, 190)
-	elif metallic_scales:
-		iris_col = Color8(186, 196, 204)
 	_lod_paint_role = "eye"
-	var mat_iris := _make_mat(iris_col)
+	var mat_iris := _make_mat(_eye_iris_color(species_eye))
 	_build_rounded_eye_cluster(_eye_left_pivot, eye_core, mat_eye, mat_iris)
 	_build_rounded_eye_cluster(_eye_right_pivot, eye_core, mat_eye, mat_iris)
 	# Catchlights ride the same pivots so they travel with the pupil. A hair
@@ -3742,8 +3725,18 @@ func _build_body() -> void:
 	# pinch between body and caudal fin is the strongest single cue that the
 	# shape is a fish, so it is narrower than the body's last segment by a
 	# clear step rather than the near-flush 0.6 it was.
+	var ped_lateral: float = v * 0.44
+	var ped_depth: float = v * PEDUNCLE_DEPTH * _peduncle_depth_scale()
+	if body_shape == "fusiform" or body_shape == "sagittiform":
+		# VISUAL_TRUTH #250 — half-voxel vertical taper ("wrist") ahead of the caudal.
+		var wrist_hs: float = v * FaunaVoxelBuilder.HALF_STEP
+		_add_voxel_to(_body_mid_pivot, Vector3(0, 0, 2.22 * v),
+			Vector3(ped_lateral * 1.08, ped_depth * 0.94, v * 0.86), mat_peduncle,
+			Vector3(0, -wrist_hs * 0.42, 0))
+		ped_depth *= 0.84
+		ped_lateral *= 0.96
 	_add_voxel_to(_tail_pivot, Vector3(0, 0, 0),
-		Vector3(v * 0.44, v * PEDUNCLE_DEPTH * _peduncle_depth_scale(), v), mat_peduncle)
+		Vector3(ped_lateral, ped_depth, v), mat_peduncle)
 	# Healed caudal nick — a notch of body-dark punched into one side of the
 	# peduncle on roughly a fifth of individuals. Reads as a survived
 	# encounter rather than a modelling error, and it is the cheapest possible
@@ -4152,8 +4145,7 @@ func _step_soft_chains(dt: float) -> void:
 	FishPhase2Pose.apply_sift_barbels(self, dt)
 
 
-# VISUAL_TRUTH #211: 3×3 half-step pupil cluster with trimmed corners → octahedral
-# eye ball on the EyeLeft/EyeRight pivots (static cells; no motion budget).
+# VISUAL_TRUTH #211 / #212: rounded pupil cluster + coloured iris ring shell.
 func _build_rounded_eye_cluster(pivot: Node3D, eye_core: float,
 		mat_pupil: Material, mat_iris: Material) -> void:
 	var q: float = eye_core * FaunaVoxelBuilder.QUARTER_STEP
@@ -4167,8 +4159,55 @@ func _build_rounded_eye_cluster(pivot: Node3D, eye_core: float,
 	]
 	for c: Vector3 in centers:
 		_add_voxel_to(pivot, c + Vector3(0, 0, pupil_z), pupil_sz, mat_pupil)
+	var ring_z: float = eye_core * 0.14
+	var ring_cell: float = half_cell * 0.52
+	var ring_sz := Vector3(ring_cell, ring_cell, eye_core * 0.34)
+	var ring_r: float = eye_core * 0.46
+	for i in 4:
+		var ang: float = float(i) * TAU / 4.0 + q * 0.4
+		_add_voxel_to(pivot,
+			Vector3(cos(ang) * ring_r, sin(ang) * ring_r, ring_z), ring_sz, mat_iris)
 	_add_voxel_to(pivot, Vector3(0, 0, eye_core * 0.20),
 		Vector3(eye_core * 1.08, eye_core * 1.08, eye_core * 0.38), mat_iris)
+
+
+func _eye_iris_kind(species_eye: String = "") -> String:
+	var kind: String = eye_iris.to_lower().strip_edges()
+	if kind in ["gold", "red", "silver"]:
+		return kind
+	if species_eye == "":
+		species_eye = species.to_lower()
+	if species_eye.contains("black_balloon") or species_eye.contains("angelfish"):
+		return "gold"
+	if species_eye.contains("ram") or species_eye.contains("krib") or species_eye.contains("firemouth"):
+		return "red"
+	if species_eye == "black_neon" or species_eye == "lemon_tetra" or species_eye.contains("discus"):
+		return "red"
+	if saltation == "albino":
+		return "red"
+	if saltation == "melanistic":
+		return "silver"
+	if saltation == "leucistic" or metallic_scales:
+		return "silver"
+	match _colour_family():
+		"cichlid":
+			return "red"
+		"tetra":
+			return "red"
+		"cat":
+			return "gold"
+		_:
+			return "gold"
+
+
+func _eye_iris_color(species_eye: String = "") -> Color:
+	match _eye_iris_kind(species_eye):
+		"red":
+			return Color8(204, 52, 40)
+		"silver":
+			return Color8(186, 196, 204)
+		_:
+			return Color8(212, 168, 48)
 
 
 func _add_voxel_to(parent: Node3D, pos: Vector3, size: Vector3, mat: Material,
@@ -4186,6 +4225,8 @@ func _add_voxel_to(parent: Node3D, pos: Vector3, size: Vector3, mat: Material,
 		var tagged: VoxelBatch.Handle = _voxel_builder.handles[_voxel_builder.handles.size() - 1]
 		if tagged != null:
 			tagged.set_meta("lod_role", _lod_paint_role)
+			if _lod_paint_role == "eye":
+				tagged.set_meta("fauna_eye", true)
 			if _painting_fin_tip:
 				tagged.set_meta("fin_tip", true)
 
@@ -4343,6 +4384,8 @@ func _pulse_school_band(far: bool) -> void:
 const FIN_ALPHA: float = 0.80
 const TAIL_ALPHA: float = 0.86
 const PEDUNCLE_DEPTH: float = 0.38
+# floor(INSTANCE_CUSTOM.b) tag for eye voxels (#215 wet gloss, #213 pupil mask).
+const FAUNA_CUSTOM_EYE_TAG: float = 16.0
 var _taper_v: float = 0.0
 
 
@@ -4665,9 +4708,9 @@ func _push_fauna_inst_custom() -> void:
 		return
 	var cr: float = clampf(_fauna_inst_custom.r, 0.0, 0.72)
 	var cg: float = clampf(_fauna_inst_custom.g, 0.0, 0.68)
-	var cb: float = clampf(_fauna_inst_custom.b, 0.0, 0.42)
+	var cb_base: float = clampf(_fauna_inst_custom.b, 0.0, 0.42)
 	if _sick_sheen:
-		cb += 1.0
+		cb_base += 1.0
 	for child in _cached_meshes:
 		if not (child is VoxelBatch.Handle):
 			continue
@@ -4685,6 +4728,9 @@ func _push_fauna_inst_custom() -> void:
 		# belly flash. Clobbering the floor would re-bone the voxel to the
 		# identity slot and freeze it at the tank origin.
 		var bone_slot: float = floorf(h.custom_data.g)
+		var cb: float = cb_base
+		if h.has_meta("fauna_eye"):
+			cb += FAUNA_CUSTOM_EYE_TAG
 		h.set_custom_data(Color(FaunaVoxelBuilder.pack_custom_r(bend, cr),
 			bone_slot + cg, cb, static_a + float(_motion_quiet_q)))
 
@@ -11753,6 +11799,8 @@ func produce_offspring_genome(partner: Fish) -> Dictionary:
 			else (partner.bar_edged if _behavior_rng().randf() < 0.5 else not bar_edged)),
 		"eye_spot": (eye_spot if _behavior_rng().randf() < 0.97
 			else (partner.eye_spot if _behavior_rng().randf() < 0.5 else not eye_spot)),
+		"eye_iris": (eye_iris if eye_iris != "" and _behavior_rng().randf() < 0.97
+			else (partner.eye_iris if partner.eye_iris != "" else eye_iris)),
 		"ventral_feelers": (ventral_feelers if _behavior_rng().randf() < 0.98
 			else (partner.ventral_feelers if _behavior_rng().randf() < 0.5 else not ventral_feelers)),
 		"finnage": clampf((finnage + partner.finnage) * 0.5

@@ -129,26 +129,34 @@ static func _build_grey_ridge(out: Array[Dictionary], rng: RandomNumberGenerator
 
 static func _build_dragon(out: Array[Dictionary], rng: RandomNumberGenerator,
 		shaped: Vector3, cap: int) -> void:
-	_push(out, Vector3(0.0, -shaped.y * 0.18, 0.0),
-		shaped * Vector3(0.95, 0.68, 0.95), rng.randf_range(-0.2, 0.2), "body", cap)
-	_push(out, Vector3(0.0, shaped.y * 0.22, 0.0),
-		shaped * Vector3(0.78, 0.62, 0.78), rng.randf_range(-0.15, 0.15), "body", cap)
-	for i in 3:
-		var ang: float = rng.randf_range(0.0, TAU)
-		var off: Vector3 = Vector3(cos(ang), rng.randf_range(-0.1, 0.28), sin(ang)) \
-			* shaped.x * rng.randf_range(0.38, 0.55)
-		off += _chip_delta(rng)
-		_push(out, off, shaped * Vector3(0.42, 0.38, 0.42),
-			rng.randf_range(-0.4, 0.4), "body", cap)
-	var pit_n: int = 5 if cap > 18 else 3
+	# VISUAL_TRUTH_500 #177 — chunky mass with seed-scattered hollow pits + bright rims.
+	_push(out, Vector3(0.0, -shaped.y * 0.2, 0.0),
+		shaped * Vector3(0.94, 0.66, 0.94), rng.randf_range(-0.18, 0.18), "body", cap)
+	_push(out, Vector3(0.0, shaped.y * 0.18, 0.0),
+		shaped * Vector3(0.76, 0.58, 0.76), rng.randf_range(-0.12, 0.12), "body", cap)
+	var pit_n: int = 6 if cap > 18 else 4
 	for _j in pit_n:
+		if out.size() + 2 > cap:
+			break
 		var pang: float = rng.randf_range(0.0, TAU)
-		var pit_off: Vector3 = Vector3(cos(pang), rng.randf_range(0.0, shaped.y * 0.35), sin(pang)) \
-			* shaped.x * 0.32
-		pit_off += _chip_delta(rng)
-		_push(out, pit_off, shaped * Vector3(0.26, 0.28, 0.26),
-			rng.randf_range(-0.25, 0.25), "pit", cap)
-	_scatter_chips(out, rng, Vector3(0.0, 0.0, 0.0), shaped * Vector3(0.3, 0.3, 0.3), 4, cap)
+		var elev: float = rng.randf_range(-shaped.y * 0.12, shaped.y * 0.38)
+		var reach: float = shaped.x * rng.randf_range(0.3, 0.5)
+		var surf := Vector3(cos(pang) * reach, elev, sin(pang) * reach)
+		surf += _chip_delta(rng) * 0.35
+		var inset_dir: Vector3 = surf
+		if inset_dir.length_squared() > 0.0001:
+			inset_dir = inset_dir.normalized()
+		else:
+			inset_dir = Vector3.UP
+		var pit_off: Vector3 = surf - inset_dir * rng.randf_range(HALF_VOXEL, HALF_VOXEL * 1.5)
+		if not _push(out, pit_off, shaped * Vector3(0.13, 0.15, 0.13),
+				rng.randf_range(-0.2, 0.2), "pit", cap):
+			break
+		var rim_off: Vector3 = surf + inset_dir * rng.randf_range(HALF_VOXEL, HALF_VOXEL * 1.25)
+		_push(out, rim_off, shaped * Vector3(0.22, 0.1, 0.22),
+			rng.randf_range(-0.35, 0.35), "rim", cap)
+	_scatter_chips(out, rng, Vector3(0.0, shaped.y * 0.05, 0.0),
+		shaped * Vector3(0.26, 0.26, 0.26), 3, cap)
 
 
 static func _build_river(out: Array[Dictionary], rng: RandomNumberGenerator,
@@ -169,55 +177,73 @@ static func _build_river(out: Array[Dictionary], rng: RandomNumberGenerator,
 
 static func _build_slate(out: Array[Dictionary], rng: RandomNumberGenerator,
 		shaped: Vector3, cap: int) -> void:
-	var plates: int = 5 if cap > 18 else 3
+	# VISUAL_TRUTH_500 #178 — 3–5 cleaved plates with alternating horizontal overhangs.
+	var plates: int = clampi(3 + rng.randi() % 3, 3, 5) if cap > 18 else 3
 	var plate_h: float = shaped.y / float(maxi(plates, 1))
-	var stagger_x: float = 0.0
+	var hang_x: float = 0.0
+	var hang_z: float = 0.0
 	for p in plates:
-		var y: float = -shaped.y * 0.42 + float(p) * plate_h * 0.92
-		stagger_x = HALF_VOXEL if p % 2 == 0 else -HALF_VOXEL
-		var off := Vector3(stagger_x + rng.randf_range(-QUARTER_VOXEL, QUARTER_VOXEL),
-			y, rng.randf_range(-HALF_VOXEL, HALF_VOXEL))
-		var thin := Vector3(shaped.x * rng.randf_range(0.92, 1.12), plate_h * 0.85,
-			shaped.z * rng.randf_range(0.92, 1.12))
-		var role: String = "plate" if p > 0 else "body"
-		_push(out, off, thin, rng.randf_range(-0.18, 0.18), role, cap)
-	_scatter_chips(out, rng, Vector3(0.0, shaped.y * 0.05, 0.0),
-		shaped * Vector3(0.22, 0.15, 0.22), 3, cap, "chip")
+		var y: float = -shaped.y * 0.44 + float(p) * plate_h * 0.94
+		var side: float = 1.0 if p % 2 == 0 else -1.0
+		hang_x += side * HALF_VOXEL
+		hang_z += (-side) * QUARTER_VOXEL
+		var over_w: float = shaped.x * (1.02 + float(p) * 0.035)
+		var over_d: float = shaped.z * (1.0 + float(p) * 0.02)
+		var off := Vector3(
+			hang_x + rng.randf_range(-QUARTER_VOXEL, QUARTER_VOXEL),
+			y,
+			hang_z + rng.randf_range(-QUARTER_VOXEL, QUARTER_VOXEL))
+		var thin := Vector3(over_w, maxf(0.05, plate_h * 0.42), over_d)
+		var role: String = "body" if p == 0 else "plate"
+		_push(out, off, thin, rng.randf_range(-0.14, 0.14), role, cap)
+	_scatter_chips(out, rng, Vector3(0.0, shaped.y * 0.02, 0.0),
+		shaped * Vector3(0.2, 0.12, 0.2), 2, cap, "chip")
 
 
 static func _build_lava(out: Array[Dictionary], rng: RandomNumberGenerator,
 		shaped: Vector3, cap: int) -> void:
-	_push(out, Vector3(0.0, -shaped.y * 0.12, 0.0),
-		shaped * Vector3(0.82, 0.72, 0.86), rng.randf_range(-0.12, 0.12), "body", cap)
-	_push(out, Vector3(0.0, shaped.y * 0.28, 0.0),
-		shaped * Vector3(0.62, 0.55, 0.64), rng.randf_range(-0.1, 0.1), "body", cap)
-	var pores: int = 16 if cap > 18 else 9
-	for i in pores:
+	# VISUAL_TRUTH_500 #180 — porous composite with dense small dark pit cells on the shell.
+	_push(out, Vector3(0.0, -shaped.y * 0.14, 0.0),
+		shaped * Vector3(0.84, 0.7, 0.88), rng.randf_range(-0.1, 0.1), "body", cap)
+	_push(out, Vector3(0.0, shaped.y * 0.24, 0.0),
+		shaped * Vector3(0.64, 0.52, 0.66), rng.randf_range(-0.08, 0.08), "body", cap)
+	_push(out, Vector3(HALF_VOXEL, shaped.y * 0.02, -HALF_VOXEL),
+		shaped * Vector3(0.48, 0.44, 0.5), rng.randf_range(-0.15, 0.15), "body", cap)
+	var budget: int = mini(cap - out.size(), 28 if cap > 18 else 14)
+	for _i in budget:
 		var ang: float = rng.randf_range(0.0, TAU)
-		var rad: float = rng.randf_range(0.25, 0.55)
+		var rad: float = rng.randf_range(0.22, 0.58)
 		var off: Vector3 = Vector3(cos(ang) * shaped.x * rad,
-			rng.randf_range(-shaped.y * 0.25, shaped.y * 0.42),
+			rng.randf_range(-shaped.y * 0.32, shaped.y * 0.45),
 			sin(ang) * shaped.z * rad)
-		off += _chip_delta(rng)
-		_push(out, off, shaped * Vector3(0.18, 0.2, 0.18) * rng.randf_range(0.8, 1.2),
-			rng.randf_range(-0.6, 0.6), "pore", cap)
+		off += _chip_delta(rng) * 0.4
+		var pit_sz: float = rng.randf_range(0.09, 0.14)
+		if not _push(out, off, shaped * Vector3(pit_sz, pit_sz * 1.1, pit_sz),
+				rng.randf_range(-0.55, 0.55), "pit", cap):
+			break
 
 
 static func _build_sandstone(out: Array[Dictionary], rng: RandomNumberGenerator,
 		shaped: Vector3, cap: int) -> void:
-	var tiers: int = 6 if cap > 18 else 4
-	var tier_h: float = shaped.y / float(maxi(tiers, 1))
-	for t in tiers:
-		var y: float = -shaped.y * 0.42 + float(t) * tier_h * 0.95
-		var inset: float = float(t) * QUARTER_VOXEL
-		var tier_sz := Vector3(
-			maxf(0.12, shaped.x * rng.randf_range(0.95, 1.08) - inset),
-			maxf(0.08, tier_h * rng.randf_range(0.82, 0.95)),
-			maxf(0.12, shaped.z * rng.randf_range(0.95, 1.08) - inset))
-		var off := Vector3(rng.randf_range(-HALF_VOXEL, HALF_VOXEL), y,
+	# VISUAL_TRUTH_500 #181 — stepped horizontal strata ledges (geometry, not colour alone).
+	var strata: int = 6 if cap > 18 else 4
+	var band_h: float = shaped.y / float(maxi(strata, 1))
+	var base_y: float = -shaped.y * 0.44
+	var step_x: float = 0.0
+	for t in strata:
+		var y: float = base_y + float(t) * band_h * 0.96
+		step_x += HALF_VOXEL * rng.randf_range(0.85, 1.15)
+		var back_shrink: float = float(t) * QUARTER_VOXEL * 0.6
+		var ledge_sz := Vector3(
+			maxf(0.14, shaped.x * rng.randf_range(0.96, 1.06) - back_shrink),
+			maxf(0.06, band_h * rng.randf_range(0.7, 0.88)),
+			maxf(0.14, shaped.z * rng.randf_range(0.94, 1.04) - back_shrink * 0.5))
+		var off := Vector3(
+			step_x + rng.randf_range(-QUARTER_VOXEL, QUARTER_VOXEL),
+			y,
 			rng.randf_range(-HALF_VOXEL, HALF_VOXEL))
-		off += _chip_delta(rng) * 0.5
-		var role: String = "ledge" if t > 0 else "body"
-		_push(out, off, tier_sz, rng.randf_range(-0.12, 0.12), role, cap)
-	_scatter_chips(out, rng, Vector3(0.0, shaped.y * 0.1, 0.0),
-		shaped * Vector3(0.28, 0.2, 0.28), 3, cap, "chip")
+		off += _chip_delta(rng) * 0.35
+		var role: String = "body" if t == 0 else "ledge"
+		_push(out, off, ledge_sz, rng.randf_range(-0.08, 0.08), role, cap)
+	_scatter_chips(out, rng, Vector3(step_x * 0.5, shaped.y * 0.12, 0.0),
+		shaped * Vector3(0.24, 0.14, 0.24), 2, cap, "chip")

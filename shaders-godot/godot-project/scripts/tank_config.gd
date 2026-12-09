@@ -1112,12 +1112,15 @@ const VESSEL_TRIM_PROFILES: Array[String] = [
 	"rimless", "black_plastic", "oak_veneer", "aluminium",
 ]
 
+const VESSEL_SILICONE_STYLES: Array[String] = ["clear", "black"]
+
 
 const VESSEL_PRESETS: Dictionary = {
 	"custom": {
 		"label": "Custom",
 		"description": "Manual shape and size sliders. Pick a preset below to start from a known vessel.",
 		"trim_profile": "black_plastic",
+		"silicone_style": "black",
 	},
 	"nano_5g": {
 		"label": "5 gallon nano",
@@ -1129,6 +1132,7 @@ const VESSEL_PRESETS: Dictionary = {
 		"tank_height": 6.1437,
 		"water_surface_fraction": 0.92,
 		"substrate_depth_fraction": 0.26,
+		"silicone_style": "black",
 	},
 	"standard_10g": {
 		"label": "10 gallon",
@@ -1140,6 +1144,7 @@ const VESSEL_PRESETS: Dictionary = {
 		"tank_height": 7.0471,
 		"water_surface_fraction": 0.92,
 		"substrate_depth_fraction": 0.22,
+		"silicone_style": "black",
 	},
 	"long_20g": {
 		"label": "20 gallon long",
@@ -1151,6 +1156,7 @@ const VESSEL_PRESETS: Dictionary = {
 		"tank_height": 7.0471,
 		"water_surface_fraction": 0.92,
 		"substrate_depth_fraction": 0.22,
+		"silicone_style": "black",
 	},
 	"standard_29g": {
 		"label": "29 gallon",
@@ -1162,6 +1168,7 @@ const VESSEL_PRESETS: Dictionary = {
 		"tank_height": 9.5614,
 		"water_surface_fraction": 0.94,
 		"substrate_depth_fraction": 0.20,
+		"silicone_style": "black",
 	},
 	"breeder_40g": {
 		"label": "40 gallon breeder",
@@ -1173,6 +1180,7 @@ const VESSEL_PRESETS: Dictionary = {
 		"tank_height": 8.7505,
 		"water_surface_fraction": 0.94,
 		"substrate_depth_fraction": 0.22,
+		"silicone_style": "black",
 	},
 	"standard_55g": {
 		"label": "55 gallon",
@@ -1184,6 +1192,7 @@ const VESSEL_PRESETS: Dictionary = {
 		"tank_height": 10.7374,
 		"water_surface_fraction": 0.94,
 		"substrate_depth_fraction": 0.20,
+		"silicone_style": "black",
 	},
 	"standard_75g": {
 		"label": "75 gallon",
@@ -1195,6 +1204,7 @@ const VESSEL_PRESETS: Dictionary = {
 		"tank_height": 10.7374,
 		"water_surface_fraction": 0.94,
 		"substrate_depth_fraction": 0.20,
+		"silicone_style": "black",
 	},
 	"standard_120g": {
 		"label": "120 gallon",
@@ -1206,6 +1216,7 @@ const VESSEL_PRESETS: Dictionary = {
 		"tank_height": 11.8724,
 		"water_surface_fraction": 0.94,
 		"substrate_depth_fraction": 0.20,
+		"silicone_style": "black",
 	},
 	"rimless_60p": {
 		"label": "60P rimless",
@@ -1217,6 +1228,7 @@ const VESSEL_PRESETS: Dictionary = {
 		"tank_height": 7.9989,
 		"water_surface_fraction": 0.94,
 		"substrate_depth_fraction": 0.22,
+		"silicone_style": "clear",
 	},
 	"cube_30c": {
 		"label": "30C cube",
@@ -1228,6 +1240,7 @@ const VESSEL_PRESETS: Dictionary = {
 		"tank_height": 6.9586,
 		"water_surface_fraction": 0.92,
 		"substrate_depth_fraction": 0.26,
+		"silicone_style": "clear",
 	},
 	"reef_cube_20": {
 		"label": "Reef cube",
@@ -1239,6 +1252,7 @@ const VESSEL_PRESETS: Dictionary = {
 		"tank_height": 9.5614,
 		"water_surface_fraction": 0.94,
 		"substrate_depth_fraction": 0.20,
+		"silicone_style": "clear",
 	},
 	"column_blackwater": {
 		"label": "Column",
@@ -1250,6 +1264,7 @@ const VESSEL_PRESETS: Dictionary = {
 		"tank_height": 11.8724,
 		"water_surface_fraction": 0.94,
 		"substrate_depth_fraction": 0.20,
+		"silicone_style": "black",
 	},
 	"breeder_shallow": {
 		"label": "Shallow breeder",
@@ -1261,6 +1276,7 @@ const VESSEL_PRESETS: Dictionary = {
 		"tank_height": 6.1437,
 		"water_surface_fraction": 0.92,
 		"substrate_depth_fraction": 0.26,
+		"silicone_style": "black",
 	},
 	"round_column": {
 		"label": "Round column",
@@ -1272,6 +1288,7 @@ const VESSEL_PRESETS: Dictionary = {
 		"tank_height": 14.0431,
 		"water_surface_fraction": 0.94,
 		"substrate_depth_fraction": 0.20,
+		"silicone_style": "black",
 	},
 	"hex_pan": {
 		"label": "Hex",
@@ -1283,6 +1300,7 @@ const VESSEL_PRESETS: Dictionary = {
 		"tank_height": 7.0471,
 		"water_surface_fraction": 0.92,
 		"substrate_depth_fraction": 0.22,
+		"silicone_style": "black",
 	},
 	"fishbowl": {
 		"label": "Fishbowl",
@@ -1294,6 +1312,7 @@ const VESSEL_PRESETS: Dictionary = {
 		"tank_height": 6.1437,
 		"water_surface_fraction": 0.92,
 		"substrate_depth_fraction": 0.26,
+		"silicone_style": "clear",
 	},
 }
 
@@ -1311,6 +1330,19 @@ func resolve_vessel_trim_profile(preset_slug: String = "") -> String:
 			if profile in VESSEL_TRIM_PROFILES:
 				return profile
 	return "black_plastic"
+
+
+func resolve_vessel_silicone_style(preset_slug: String = "") -> String:
+	var slug: String = preset_slug if preset_slug != "" else vessel_preset
+	if VESSEL_PRESETS.has(slug):
+		var preset: Dictionary = VESSEL_PRESETS[slug]
+		if preset.has("silicone_style"):
+			var style: String = str(preset["silicone_style"])
+			if style in VESSEL_SILICONE_STYLES:
+				return style
+	if resolve_vessel_trim_profile(slug) == "rimless":
+		return "clear"
+	return "black"
 
 
 func apply_vessel_preset(slug: String) -> void:

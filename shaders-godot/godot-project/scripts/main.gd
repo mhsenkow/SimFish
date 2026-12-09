@@ -11217,7 +11217,9 @@ func _update_palette_tod_tint() -> void:
 			var wc: Variant = world.get("_cached_water_column")
 			if wc is Dictionary and not (wc as Dictionary).is_empty():
 				trans = float((wc as Dictionary).get("transmittance", 1.0))
-		_set_post_uniform(mat, &"health_grade", _tank_health_grade(trans))
+		var tank_hg: float = _tank_health_grade(trans)
+		VoxelMat.update_fauna_health_grade(tank_hg)
+		_set_post_uniform(mat, &"health_grade", tank_hg)
 		if bool(cfg.pixel_purity):
 			_set_post_uniform(mat, &"dither_strength", maxf(float(cfg.dither_strength), 0.94))
 			_set_post_uniform(mat, &"palette_bank_lock", 1.0)

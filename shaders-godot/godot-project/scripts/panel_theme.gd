@@ -32,6 +32,7 @@ static func apply_modal_scrim(scrim: ColorRect) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = MODAL_SCRIM_SHADER
 	mat.set_shader_parameter("dim", MODAL_SCRIM.a)
+	mat.set_shader_parameter("blur", FROST_BLUR_RADIUS)
 	scrim.material = mat
 	scrim.color = Color(1, 1, 1, 1)
 
@@ -78,6 +79,16 @@ const PRIMARY_FG: Color = Color(0.98, 0.99, 1.0)
 const ACCENT_INFO: Color = Color(0.42, 0.60, 0.82, 0.85)
 const ACCENT_GOOD: Color = Color(0.42, 0.78, 0.55, 0.85)
 const ACCENT_CARE: Color = Color(0.90, 0.68, 0.32, 0.90)
+# Warm destructive accent (toasts, danger buttons — VISUAL_TRUTH #438).
+const ACCENT_DANGER: Color = Color(0.92, 0.40, 0.38, 0.95)
+const DANGER_BG: Color = Color(0.16, 0.07, 0.08, 0.55)
+const DANGER_BG_HOVER: Color = Color(0.26, 0.10, 0.10, 0.78)
+const DANGER_BG_PRESSED: Color = Color(0.32, 0.12, 0.11, 0.88)
+# Shared frost strength for glass_panel + modal_scrim (VISUAL_TRUTH #447).
+const FROST_BLUR_RADIUS: float = 2.2
+# Pixel-honest pressed-state content shift (VISUAL_TRUTH #464).
+const BUTTON_PRESS_NUDGE_TOP: int = 1
+const BUTTON_PRESS_NUDGE_BOTTOM: int = -1
 const HUD_BG: Color = Color(0.06, 0.07, 0.12, 0.62)
 const HUD_BORDER: Color = Color(0.35, 0.45, 0.6, 0.45)
 # Unified outline for labels drawn over the tank viewport (VISUAL_TRUTH #445).
@@ -1305,7 +1316,7 @@ static func make_header_close_button(on_close: Callable = Callable()) -> Button:
 	b.add_theme_stylebox_override("hover",
 		_icon_button_stylebox(Color(0.22, 0.28, 0.36, 0.7)))
 	b.add_theme_stylebox_override("pressed",
-		_icon_button_stylebox(Color(0.32, 0.38, 0.48, 0.8)))
+		_pressed_icon_stylebox(Color(0.32, 0.38, 0.48, 0.8)))
 	b.add_theme_stylebox_override("focus", make_focus_stylebox())
 	if on_close.is_valid():
 		b.pressed.connect(on_close)
@@ -1972,7 +1983,7 @@ static func make_primary_button(text: String) -> Button:
 	b.add_theme_stylebox_override("normal", _filled_stylebox(PRIMARY_BG))
 	b.add_theme_stylebox_override("hover", _filled_stylebox(PRIMARY_BG_HOVER))
 	b.add_theme_stylebox_override("pressed",
-		_filled_stylebox(PRIMARY_BG.darkened(0.15)))
+		_pressed_filled_stylebox(PRIMARY_BG.darkened(0.15)))
 	b.add_theme_stylebox_override("focus", make_focus_stylebox())
 	b.focus_mode = Control.FOCUS_ALL
 	b.set_meta("couch_was_none", true)
@@ -1989,12 +2000,57 @@ static func make_secondary_button(text: String) -> Button:
 	b.add_theme_color_override("font_color", LABEL_FG)
 	b.add_theme_stylebox_override("normal", _outlined_stylebox())
 	b.add_theme_stylebox_override("hover", _filled_stylebox(Color(0.22, 0.28, 0.36, 0.7)))
-	b.add_theme_stylebox_override("pressed", _filled_stylebox(Color(0.32, 0.38, 0.48, 0.8)))
+	b.add_theme_stylebox_override("pressed",
+		_pressed_filled_stylebox(Color(0.32, 0.38, 0.48, 0.8)))
 	b.add_theme_stylebox_override("focus", make_focus_stylebox())
 	b.focus_mode = Control.FOCUS_ALL
 	b.set_meta("couch_was_none", true)
 	_seal_button(b)
 	return b
+
+
+# Destructive action (reset, clear): warm danger border + confirm at call site.
+static func make_danger_button(text: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(88, _button_min_height())
+	apply_font(b, FONT_SANS_MED, SIZE_BODY)
+	b.add_theme_color_override("font_color", LABEL_FG)
+	b.add_theme_color_override("font_hover_color", TITLE_FG)
+	b.add_theme_color_override("font_pressed_color", TITLE_FG)
+	b.add_theme_stylebox_override("normal", _danger_outlined_stylebox())
+	b.add_theme_stylebox_override("hover", _danger_hover_stylebox())
+	b.add_theme_stylebox_override("pressed", _pressed_danger_stylebox())
+	b.add_theme_stylebox_override("focus", make_focus_stylebox())
+	b.focus_mode = Control.FOCUS_ALL
+	b.set_meta("couch_was_none", true)
+	_seal_button(b)
+	return b
+
+
+static func confirm_destructive(host: Node, message: String, ok_label: String,
+		on_confirm: Callable) -> void:
+	if host == null or not is_instance_valid(host):
+		return
+	var dlg := ConfirmationDialog.new()
+	dlg.dialog_text = message
+	dlg.ok_button_text = ok_label
+	host.add_child(dlg)
+	dlg.confirmed.connect(func() -> void:
+		if on_confirm.is_valid():
+			on_confirm.call()
+		dlg.queue_free())
+	dlg.canceled.connect(func() -> void:
+		dlg.queue_free())
+	dlg.close_requested.connect(func() -> void:
+		dlg.queue_free())
+	dlg.popup_centered()
+
+
+static func bind_destructive_confirm(btn: Button, host: Node, message: String,
+		ok_label: String, action: Callable) -> void:
+	btn.pressed.connect(func() -> void:
+		confirm_destructive(host, message, ok_label, action))
 
 
 # Tertiary / example actions — dim outlined chips (demo tracks, optional links).
@@ -2015,7 +2071,8 @@ static func make_chip_button(text: String) -> Button:
 	normal.content_margin_bottom = 5
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", _filled_stylebox(Color(0.16, 0.20, 0.28, 0.82)))
-	b.add_theme_stylebox_override("pressed", _filled_stylebox(Color(0.20, 0.26, 0.34, 0.9)))
+	b.add_theme_stylebox_override("pressed",
+		_pressed_filled_stylebox(Color(0.20, 0.26, 0.34, 0.9)))
 	b.add_theme_stylebox_override("focus", make_focus_stylebox())
 	b.focus_mode = Control.FOCUS_ALL
 	_seal_button(b)
@@ -2041,7 +2098,7 @@ static func make_icon_button(glyph: String) -> Button:
 	b.add_theme_stylebox_override("hover",
 		_icon_button_stylebox(Color(0.16, 0.20, 0.28, 0.82)))
 	b.add_theme_stylebox_override("pressed",
-		_icon_button_stylebox(Color(0.20, 0.26, 0.34, 0.9)))
+		_pressed_icon_stylebox(Color(0.20, 0.26, 0.34, 0.9)))
 	b.add_theme_stylebox_override("focus", make_focus_stylebox())
 	_seal_button(b)
 	return b
@@ -2096,6 +2153,51 @@ static func _icon_button_stylebox(bg: Color) -> StyleBoxFlat:
 	return s
 
 
+static func _apply_button_press_nudge(s: StyleBoxFlat) -> void:
+	s.content_margin_top += BUTTON_PRESS_NUDGE_TOP
+	s.content_margin_bottom += BUTTON_PRESS_NUDGE_BOTTOM
+
+
+static func _pressed_filled_stylebox(bg: Color) -> StyleBoxFlat:
+	var s := _filled_stylebox(bg)
+	_apply_button_press_nudge(s)
+	return s
+
+
+static func _pressed_icon_stylebox(bg: Color) -> StyleBoxFlat:
+	var s := _icon_button_stylebox(bg)
+	_apply_button_press_nudge(s)
+	return s
+
+
+static func _danger_outlined_stylebox() -> StyleBoxFlat:
+	var s := _outlined_stylebox()
+	s.border_color = Color(ACCENT_DANGER.r, ACCENT_DANGER.g, ACCENT_DANGER.b, 0.72)
+	s.bg_color = Color(DANGER_BG.r, DANGER_BG.g, DANGER_BG.b, 0.42)
+	return s
+
+
+static func _danger_hover_stylebox() -> StyleBoxFlat:
+	var s := _filled_stylebox(DANGER_BG_HOVER)
+	s.border_color = Color(ACCENT_DANGER.r, ACCENT_DANGER.g, ACCENT_DANGER.b, 0.78)
+	s.border_width_left = 1
+	s.border_width_top = 1
+	s.border_width_right = 1
+	s.border_width_bottom = 1
+	return s
+
+
+static func _pressed_danger_stylebox() -> StyleBoxFlat:
+	var s := _filled_stylebox(DANGER_BG_PRESSED)
+	s.border_color = Color(ACCENT_DANGER.r, ACCENT_DANGER.g, ACCENT_DANGER.b, 0.85)
+	s.border_width_left = 1
+	s.border_width_top = 1
+	s.border_width_right = 1
+	s.border_width_bottom = 1
+	_apply_button_press_nudge(s)
+	return s
+
+
 # Left-aligned list entry for menus / flyouts: flat until hovered, full body
 # text, a visible focus ring for pads.
 static func make_menu_item_button(text: String) -> Button:
@@ -2118,6 +2220,8 @@ static func make_menu_item_button(text: String) -> Button:
 		if pair[0] == "focus":
 			b.add_theme_stylebox_override("focus", make_focus_stylebox())
 			continue
+		if pair[0] == "pressed":
+			_apply_button_press_nudge(sb)
 		b.add_theme_stylebox_override(String(pair[0]), sb)
 	b.focus_mode = Control.FOCUS_ALL
 	return b
@@ -2135,7 +2239,8 @@ static func make_ghost_button(text: String) -> Button:
 	var empty := StyleBoxEmpty.new()
 	b.add_theme_stylebox_override("normal", empty)
 	b.add_theme_stylebox_override("hover", _filled_stylebox(Color(0.14, 0.17, 0.24, 0.55)))
-	b.add_theme_stylebox_override("pressed", _filled_stylebox(Color(0.18, 0.22, 0.30, 0.65)))
+	b.add_theme_stylebox_override("pressed",
+		_pressed_filled_stylebox(Color(0.18, 0.22, 0.30, 0.65)))
 	b.add_theme_stylebox_override("focus", empty)
 	return b
 
@@ -2236,6 +2341,12 @@ static func _rail_button_stylebox(bg: Color, radius: int = 8) -> StyleBoxFlat:
 	return s
 
 
+static func _pressed_rail_stylebox(bg: Color, radius: int = 8) -> StyleBoxFlat:
+	var s := _rail_button_stylebox(bg, radius)
+	_apply_button_press_nudge(s)
+	return s
+
+
 # Style a rail icon button. `active` tints the background when its panel/mode
 # is open so the dock communicates state at a glance.
 static func style_rail_button(btn: Button, active: bool = false) -> void:
@@ -2259,7 +2370,7 @@ static func style_rail_button(btn: Button, active: bool = false) -> void:
 	btn.add_theme_stylebox_override("hover",
 		_rail_button_stylebox(Color(0.18, 0.24, 0.34, 0.55)))
 	btn.add_theme_stylebox_override("pressed",
-		_rail_button_stylebox(Color(0.32, 0.46, 0.62, 0.7)))
+		_pressed_rail_stylebox(Color(0.32, 0.46, 0.62, 0.7)))
 	btn.add_theme_stylebox_override("focus", make_focus_stylebox())
 	if active:
 		var active_box := _rail_button_stylebox(RAIL_ACTIVE_BG)
@@ -2296,7 +2407,8 @@ static func style_compact_tool_button(btn: Button, active: bool = false) -> void
 	normal.border_width_bottom = 1
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", _filled_stylebox(Color(0.16, 0.20, 0.28, 0.78)))
-	btn.add_theme_stylebox_override("pressed", _filled_stylebox(Color(0.20, 0.26, 0.34, 0.9)))
+	btn.add_theme_stylebox_override("pressed",
+		_pressed_filled_stylebox(Color(0.20, 0.26, 0.34, 0.9)))
 	btn.add_theme_stylebox_override("focus", make_focus_stylebox())
 
 
@@ -2364,7 +2476,7 @@ static func style_hud_toggle_button(btn: Button, active: bool = false) -> void:
 	btn.add_theme_stylebox_override("hover",
 		_rail_button_stylebox(Color(0.18, 0.24, 0.34, 0.55), 6))
 	btn.add_theme_stylebox_override("pressed",
-		_rail_button_stylebox(Color(0.32, 0.46, 0.62, 0.7), 6))
+		_pressed_rail_stylebox(Color(0.32, 0.46, 0.62, 0.7), 6))
 	btn.add_theme_stylebox_override("focus",
 		_rail_button_stylebox(Color(0, 0, 0, 0), 6))
 	btn.modulate = Color(1, 1, 1, 1) if active else Color(0.92, 0.94, 0.98, 0.95)
