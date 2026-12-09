@@ -124,7 +124,7 @@ shadow include, a camera kit, a token smoke) that dozens of later items read.
 - [ ] **013 [P2 S] Form-detail tier.** `TankConfig.form_detail` (0–2), defaulted from the existing perf tier: gates the denser geometry of §05–§06 so potato devices keep current meshes.
 - [ ] **014 [P2 S] Section baseline rows.** `scripts/visual_truth_row.sh <section>`: captures the fixed shot set for one section of this doc before work starts, so diffs have an anchor.
 - [ ] **015 [P2 M] One panel-chrome builder.** `PanelTheme.panel_card()` — single constructor for the standard card (stylebox, margins, header rule) that §13 sweeps migrate panels onto.
-- [ ] **016 [P1 S] The ledger.** Create `docs/VISUAL_TRUTH_LEDGER.md` (mirrors `HOLISTIC_FINISHING_LEDGER.md` shape): item → capture path → one-line verdict. Evidence, not vibes.
+- [x] **016 [P1 S] The ledger.** Create `docs/VISUAL_TRUTH_LEDGER.md` (mirrors `HOLISTIC_FINISHING_LEDGER.md` shape): item → capture path → one-line verdict. Evidence, not vibes.
 - [ ] **017 [P1 M] No flat beds.** `_build_substrate` (`world.gd:3624`) applies the profile's `slope_hint` even when no scenario `terrain_relief` preset exists — a gentle back-high grade becomes the floor's resting state, not a flat slab.
 - [ ] **018 [P2 M] Stone generator scaffold.** `scripts/stone_form.gd`: takes `stone_kinds.gd` kind + size + seed, returns a voxel cluster spec (multi-box composite with half-voxel chipping). §06 fills in per-kind character.
 - [ ] **019 [P2 M] Wood cross-sections.** `driftwood_form.gd` limbs become octagonal prisms (two extra chamfer boxes per segment) instead of square tubes; taper continues to the tip. Footprint probe gates it.
