@@ -300,7 +300,7 @@ All density gains gate behind `form_detail` (013).
 - [ ] **150 [P3 S] Roots lift the bed.** Mature rosette plants raise a subtle bump ring of cells around their crown (root mass displacing substrate).
 - [ ] **151 [P3 S] Dawn furrows.** Tanks with trumpet snails show faint ridge furrows at dawn that smooth out during the day (tiny height offsets on a few cell rows, time-gated).
 - [ ] **152 [P2 S] Sand ripples under flow.** Strong outflow sculpts a ripple field into sand profiles (periodic half-cell height offsets aligned to flow direction).
-- [ ] **153 [P3 S] Fresh beds are fluffy.** New substrate sits ~4 % taller and settles over the first week of tank time.
+- [x] **153 [P3 S] Fresh beds are fluffy.** New substrate sits ~4 % taller and settles over the first week of tank time.
 - [ ] **154 [P3 S] Planting leaves a mark.** Placing a plant disturbs a small ring of cells (darker, raised) that fades over a day.
 - [ ] **155 [P2 S] Vacuum lanes.** The gravel-vac care action leaves visibly cleaner stripes (film/detritus cleared along swept lanes) that repopulate naturally.
 - [ ] **156 [P3 S] Root tabs go in.** Fert-tab care action shows a small disc pressed in at the glass face for a few minutes before it "dissolves".
@@ -312,7 +312,7 @@ All density gains gate behind `form_detail` (013).
 - [ ] **162 [P3 S] Wet above the line.** Low-water scenarios show a wet-dry boundary band on emersed substrate and hardscape (darker, specular below the old waterline; dry matte above).
 - [ ] **163 [P3 S] Tunnels have doors.** Soil tunnels (shader) get actual entrance-hole cells at the glass face where a tunnel meets the pane.
 - [ ] **164 [P3 S] Snail cones.** Malaysian-trumpet tanks grow tiny 1-cell cone piles near the glass over weeks.
-- [ ] **165 [P2 S] Keep the front low.** Default relief keeps the front-glass edge of the bed lowest (forced perspective) — enforce in 017's grading pass.
+- [x] **165 [P2 S] Keep the front low.** Default relief keeps the front-glass edge of the bed lowest (forced perspective) — enforce in 017's grading pass.
 - [ ] **166 [P2 S] Strata honesty.** The strata shader's implied depth per column matches the actual terrain height there (pass the height field; no more 3-layer fiction over a 1-cell bed).
 - [ ] **167 [P3 S] Old waste sinks in.** Waste chips older than a threshold sink half a cell into the grain gaps before mulm conversion — litter stops floating *on* the bed.
 - [x] **168 [P2 S] Albedo response per profile.** Each profile gets a beam-response curve (bright sand blooms under direct light, aquasoil stays matte) in `substrate_opaque.gdshader`.
@@ -321,7 +321,7 @@ All density gains gate behind `form_detail` (013).
 - [x] **171 [P3 S] Anoxic needs depth.** Anoxic dark patches (`substrate_opaque.gdshader`) only appear under columns at least 3 cells deep — shallow beds can't go anaerobic.
 - [ ] **172 [P3 L] Angle of repose.** Slopes steeper than ~30° relax: grain cells trickle downhill over minutes with a visible trickle. Plan first (touches `TerrainVoxelGrid` dynamics).
 - [ ] **173 [P3 S] Burrow doors.** Kuhli/burrower scenarios get 1–2 burrow entrance cells at wood bases (dark oval opening; the creature behaviour already exists).
-- [ ] **174 [P2 S] The bed hugs the hardscape.** Grain mounds pile slightly against stone/wood bases (1-cell skirts) — objects currently sit *on* the bed, not *in* it.
+- [x] **174 [P2 S] The bed hugs the hardscape.** Grain mounds pile slightly against stone/wood bases (1-cell skirts) — objects currently sit *on* the bed, not *in* it.
 - [x] **175 [P1 S] Relief smoke.** `scripts/smoke_substrate_relief.gd`: no flat default beds (017/136), front edge lowest (165), slope bound (172), strata honesty (166) across all profiles.
 
 ## §06 Hardscape form (176–210)
@@ -360,7 +360,7 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 - [x] **200 [P2 M] Slope-lit faces.** `voxel_mm.gdshader` derives a cheap top-lightening/side-darkening from each cell's position in the object's height field — fake form shading that makes composites read as one mass.
 - [ ] **201 [P2 S] Size classes per layout.** `boulder_field` and `live_rock` layouts draw from ≥3 stone size classes (anchor/mid/scatter) rather than near-uniform sizes.
 - [ ] **202 [P3 M] Composition report.** `dev/footprint_probe.gd` gains a report-only composition readout: midground mass %, largest-stone thirds offset, open-space ratio. Humans judge; nothing auto-moves.
-- [ ] **203 [P2 S] Pairing sets.** Curated wood+stone pairing table per biotope (jungle: spider+river; blackwater: log+none; iwagumi: ridge only…) consumed by `_build_hardscape` layout styles.
+- [x] **203 [P2 S] Pairing sets.** Curated wood+stone pairing table per biotope (jungle: spider+river; blackwater: log+none; iwagumi: ridge only…) consumed by `_build_hardscape` layout styles.
 - [x] **204 [P2 M] Anchor sockets.** Wood forms expose predefined anchor cells where epiphytes snap (visual grip: moss/anubias sit *on* a socket, roots wrapping a half-voxel). §08's 297 consumes this.
 - [x] **205 [P3 S] Flat tops flagged.** Stone generator marks flat top faces as metadata (shrimp idle spots; behaviour already picks surfaces — give it honest geometry to pick).
 - [ ] **206 [P2 M] Caves.** Stone overhang generator: two-stone lean-to with interior darkening term (077's corner AO reused) — a shadowed void that reads as *shelter*.
@@ -564,7 +564,7 @@ room *value ladder* is HOLISTIC. These items are aquarist equipment + structure.
 - [ ] **357 [P3 S] Blackout vinyl.** Matte black backdrop option with a faint vinyl sheen at grazing angles.
 - [ ] **358 [P3 S] Frosted film.** Frosted backdrop option that diffuses the room's window light into a soft gradient.
 - [x] **359 [P2 M] Cabinet joinery.** Stand cabinet gets door seams, hinges, handles, and a kickboard (`_build_tank_stand`, `world.gd:12887`) — boxes become furniture.
-- [ ] **360 [P2 S] Stands match tanks.** Stand style per vessel class: metal frame for big braced tanks, cabinet for mid, desk for nano (one table beside `VESSEL_PRESETS`).
+- [x] **360 [P2 S] Stands match tanks.** Stand style per vessel class: metal frame for big braced tanks, cabinet for mid, desk for nano (one table beside `VESSEL_PRESETS`).
 - [ ] **361 [P3 M] The door ajar.** One cabinet door can sit ajar revealing a dark interior with filter-canister + bottle silhouettes.
 - [ ] **362 [P2 M] Keeper clutter.** Three-prop set: net hanging on the tank side, bucket by the stand, folded towel on the rim corner — per environment-preset flags.
 - [ ] **363 [P3 S] CO2 hardware.** Cylinder + regulator prop beside the stand on high-tech scenarios (338's source).
@@ -584,7 +584,7 @@ room *value ladder* is HOLISTIC. These items are aquarist equipment + structure.
 - [ ] **377 [P3 S] Room dust.** Dust motes in the window shaft only (room-side mote layer, separate budget from tank motes).
 - [ ] **378 [P3 S] Somewhere to sit.** Chair/stool silhouette by the desk presets — a keeper lives here.
 - [ ] **379 [P3 S] Curtains breathe.** Window curtain edge with a very slow sway (reduced-motion: static).
-- [ ] **380 [P1 S] Room prop smoke.** `scripts/smoke_room_props.gd`: builds all 11 `ENVIRONMENT_PRESETS`; prop counts per preset flag table, footprint sanity, no tank-palette contamination.
+- [x] **380 [P1 S] Room prop smoke.** `scripts/smoke_room_props.gd`: builds all 11 `ENVIRONMENT_PRESETS`; prop counts per preset flag table, footprint sanity, no tank-palette contamination.
 
 ## §12 Camera & display (381–410)
 
@@ -603,8 +603,8 @@ are HOLISTIC #026–#039.
 - [x] **387 [P2 S] Steady hands at macro.** Handheld drift amplitude in `camera_controller.gd` scales inversely with zoom — macro shots go near-tripod.
 - [x] **388 [P2 M] Never clip the glass.** Camera entering a pane fades that pane's `face_veil` instead of clipping through geometry (one near-plane check + glass uniform).
 - [x] **389 [P3 S] Photo grids.** `pixel_grid.gdshader` gains thirds + golden-ratio overlay modes for photo mode.
-- [ ] **390 [P3 S] Crop guides.** Photo-mode aspect masks: 4:5, 1:1, 16:9 (letterbox preview before export).
-- [ ] **391 [P3 S] Cinema bars.** Optional 2.35:1 bars as a photo-mode toggle (bars take the room-wall value from 393, not pure black).
+- [x] **390 [P3 S] Crop guides.** Photo-mode aspect masks: 4:5, 1:1, 16:9 (letterbox preview before export).
+- [x] **391 [P3 S] Cinema bars.** Optional 2.35:1 bars as a photo-mode toggle (bars take the room-wall value from 393, not pure black).
 - [x] **392 [P1 S] Filter per look.** Display blit filtering becomes a `RenderLook` flag: nearest for pixel, linear for the painterly looks — watercolor currently upscales with pixel-crisp edges on some paths.
 - [x] **393 [P2 S] Letterbox is a wall.** Integer-upscale letterbox bars take the room-wall value (`Color(0.04,0.05,0.06)` today) so the frame continues the room instead of amputating it.
 - [x] **394 [P2 S] Sharp only when integer.** `display_sharp` auto-mode engages only when the upscale is an integer ≥2× (`RenderResolutionAudit` exposes the factor).
@@ -616,7 +616,7 @@ are HOLISTIC #026–#039.
 - [ ] **400 [P2 M] Honest exports.** Photo export writes PNG at 2× internal resolution with a caption strip (scenario, day, look) via the existing photo path.
 - [ ] **401 [P2 M] Cards show your tank.** `tank_menu.tscn` slot cards use a real saved snapshot thumbnail (captured on save) with `tank_preview.gdshader` as the fallback for never-opened slots.
 - [x] **402 [P1 S] Resize smoke.** `scripts/smoke_hud_resize.gd`: HUD regions (`hud_layout.gd`) non-overlapping and on-screen at 1024×640, 1366×768, 1920×1080, 3440×1440.
-- [ ] **403 [P3 S] Ultra-wide caps.** Beyond ~21:9, cap world FOV widening and offer room-value side bars (393's idiom) instead of stretching the tank.
+- [x] **403 [P3 S] Ultra-wide caps.** Beyond ~21:9, cap world FOV widening and offer room-value side bars (393's idiom) instead of stretching the tank.
 - [ ] **404 [P3 S] Portrait floor.** Minimum supported aspect guard: below it, HUD regions stack vertically rather than colliding (mobile portrait path already half-exists in `MobileHUD`).
 - [x] **405 [P2 S] Finish combos matrix.** `RenderLook` gains an allowed-finish matrix: CRT + painterly combinations that fight each other are blocked (e.g. crt over watercolor finish).
 - [x] **406 [P2 S] Home means home.** Double-tap/Home key eases the camera to the scenario hero framing (386) over 0.6 s (reduced motion: cut).
@@ -645,7 +645,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **417 [P2 S] Token sweep: tank menu.** `tank_menu.gd` thumb/status/delete-hover colors → roles that track paper/high-contrast modes.
 - [x] **418 [P2 M] Adopt joins the house.** Restyle the arcade-cyan adopt cards to house chrome (keep the warmth; lose the IAP-shop glow) + proper hover/pressed states.
 - [x] **419 [P2 S] Token sweep: residents.** `residents_panel.gd` incl. the hardcoded `Color8(255,215,80)` "Now following" gold → an accent role.
-- [ ] **420 [P2 S] Spacing sweep A.** Notifications/adopt/library content margins and separations (observed 6/7/10/14 strays) → nearest SPACE_*.
+- [x] **420 [P2 S] Spacing sweep A.** Notifications/adopt/library content margins and separations (observed 6/7/10/14 strays) → nearest SPACE_*.
 - [ ] **421 [P2 S] Spacing sweep B.** Residents/mind/chronicle/camera panels — same normalization.
 - [ ] **422 [P2 M] Chrome via one builder.** Migrate the panels above onto `PanelTheme.panel_card()` (015) so chrome drift cannot recur.
 - [ ] **423 [P2 S] Meta audit.** Every themed Control carries `fg_role`/`panel_chrome` meta so paper/high-contrast restyles catch it; add the check to 005's smoke.
@@ -665,7 +665,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **437 [P3 S] Tab economy.** Settings tab icons + shorter localization-safe labels ("Accessibility" overflows at 1.3× string growth today).
 - [x] **438 [P2 S] Danger reads as danger.** Advanced-tab destructive actions get the danger tokens + a confirm step (currently styled like any button).
 - [x] **439 [P1 M] Focus you can see.** Fill `main.tscn`'s empty focus styleboxes from `PanelTheme`'s focus ring — keyboard focus visible always, not only after couch mode injects it.
-- [ ] **440 [P2 M] Focus walks straight.** Audit Tab/arrow traversal in every panel; `scripts/smoke_ui_focus.gd` walks `focus_next` chains for cycles and dead ends.
+- [x] **440 [P2 M] Focus walks straight.** Audit Tab/arrow traversal in every panel; `scripts/smoke_ui_focus.gd` walks `focus_next` chains for cycles and dead ends.
 - [ ] **441 [P2 M] One toast region.** Reconcile `TOAST_STACK_H=160` vs the `BOTTOM_LEFT_STACK` min-height 320 — one region owner; multi-line toasts never clip under an open left panel.
 - [ ] **442 [P2 M] Empty states with a face.** Procedural line-art tank sketch (Control `_draw`, token colors) for Mind-empty, Notifications-empty, and the empty shelf hero — dim labels become moments.
 - [x] **443 [P2 S] Font scale coverage A.** Route raw `font_size` 10/11/12 overrides through `PanelTheme.scaled_size` in library/notifications/adopt.

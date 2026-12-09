@@ -51,6 +51,10 @@ const BASELINE_BY_MATERIAL: Dictionary = {
 	CellMaterial.CRUSHED_CORAL: 0.12,
 }
 
+# VISUAL_TRUTH_500 #153 — fresh substrate compacts from ~4 % loft to settled over a week.
+const FRESH_BED_LOFT: float = 1.04
+const FRESH_BED_SETTLE_DAYS: float = 7.0
+
 const LEAK_BY_MATERIAL: Dictionary = {
 	CellMaterial.GRAVEL: 0.0,
 	CellMaterial.AQUASOIL: 0.00015,
@@ -191,6 +195,13 @@ static func tool_from_material(mat: int) -> String:
 
 static func is_fallable(mat: int) -> bool:
 	return mat == CellMaterial.SAND or mat == CellMaterial.GRAVEL
+
+
+static func fresh_bed_settle_scale(tank_age_days: float) -> float:
+	var age: float = maxf(tank_age_days, 0.0)
+	var t: float = clampf(age / FRESH_BED_SETTLE_DAYS, 0.0, 1.0)
+	t = t * t * (3.0 - 2.0 * t)
+	return lerpf(FRESH_BED_LOFT, 1.0, t)
 
 
 func _idx(cx: int, cy: int, cz: int) -> int:
@@ -474,9 +485,19 @@ func apply_back_high_grade(slope_hint: float, cap_mat: int, form_detail: int,
 	var front_z: float = -half_d + edge
 	var back_z: float = half_d - edge
 	var span: float = maxf(back_z - front_z, CELL_SIZE)
-	var ref_y: float = surface_y_at(0.0, front_z)
+	# VISUAL_TRUTH_500 #165 — anchor grade to the lowest front-glass edge, never loft it.
+	var ref_y: float = INF
+	for cx in cols:
+		var wx_f: float = cell_center(cx, 0, 0).x
+		var wz_f: float = cell_center(cx, 0, 0).z
+		var sy_f: float = surface_y_at(wx_f, wz_f)
+		if sy_f > y_origin + CELL_SIZE * 0.2:
+			ref_y = minf(ref_y, sy_f)
+	if ref_y >= INF * 0.5:
+		ref_y = surface_y_at(0.0, front_z)
 	if ref_y <= y_origin + CELL_SIZE * 0.25:
 		ref_y = y_max
+	var front_band: float = front_z + CELL_SIZE * 0.55
 	var use_mat: int = cap_mat if cap_mat > CellMaterial.EMPTY else CellMaterial.AQUASOIL
 	for cx in cols:
 		for cz in depths:
@@ -485,7 +506,49 @@ func apply_back_high_grade(slope_hint: float, cap_mat: int, form_detail: int,
 			var t: float = clampf((wz - front_z) / span, 0.0, 1.0)
 			t = t * t * (3.0 - 2.0 * t)
 			var target: float = ref_y + rise * t
+			if wz <= front_band:
+				target = minf(target, surface_y_at(wx, wz))
 			_reshape_column_to_surface(wx, wz, target, use_mat, voxel_ok)
+
+
+# VISUAL_TRUTH_500 #174 — one-cell grain ring so hardscape bases sit in the bed.
+func add_hardscape_skirt(center_x: float, center_z: float, radius: float, mat: int,
+		sculpt_ok: Callable) -> int:
+	if mat <= CellMaterial.EMPTY or radius < CELL_SIZE * 0.2:
+		return 0
+	var inner_r: float = maxf(radius, CELL_SIZE * 0.35)
+	var outer_r: float = inner_r + CELL_SIZE * 1.02
+	var r2_inner: float = inner_r * inner_r
+	var r2_outer: float = outer_r * outer_r
+	var center_cell: Vector3i = world_to_cell(Vector3(center_x, y_max * 0.5, center_z))
+	var reach: int = int(ceil(outer_r / CELL_SIZE)) + 1
+	var placed: int = 0
+	for dx in range(-reach, reach + 1):
+		for dz in range(-reach, reach + 1):
+			var cx: int = center_cell.x + dx
+			var cz: int = center_cell.z + dz
+			if not _in_bounds(cx, 0, cz):
+				continue
+			var wx: float = cell_center(cx, 0, cz).x
+			var wz: float = cell_center(cx, 0, cz).z
+			var ddx: float = wx - center_x
+			var ddz: float = wz - center_z
+			var d2: float = ddx * ddx + ddz * ddz
+			if d2 < r2_inner or d2 > r2_outer:
+				continue
+			var top_y: int = _column_top_y(cx, cz)
+			if top_y < 0 or top_y + 1 >= rows:
+				continue
+			if get_material(cx, top_y + 1, cz) != CellMaterial.EMPTY:
+				continue
+			var stack_c: Vector3 = cell_center(cx, top_y + 1, cz)
+			if not sculpt_ok.call(stack_c.x, stack_c.y, stack_c.z, CELL_SIZE * 0.12):
+				continue
+			var nut: float = float(BASELINE_BY_MATERIAL.get(mat, 0.30))
+			_set_cell(cx, top_y + 1, cz, mat, nut)
+			_sculpt_touched_columns["%d,%d" % [cx, cz]] = true
+			placed += 1
+	return placed
 
 
 func _reshape_column_to_surface(x: float, z: float, target_surface_y: float,

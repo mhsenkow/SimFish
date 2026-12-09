@@ -361,7 +361,7 @@ func _build_ui() -> void:
 	PanelTheme.apply_modal_chrome(self)
 
 	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 8)
+	outer.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 	outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	outer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(outer)
@@ -369,8 +369,8 @@ func _build_ui() -> void:
 	# ---- Header (house pattern: title + ×), scope tabs on the row below ----
 	outer.add_child(PanelTheme.make_panel_header("Life Library", close))
 	var header := HFlowContainer.new()
-	header.add_theme_constant_override("h_separation", 8)
-	header.add_theme_constant_override("v_separation", 6)
+	header.add_theme_constant_override("h_separation", PanelTheme.SPACE_2)
+	header.add_theme_constant_override("v_separation", PanelTheme.SPACE_2)
 	outer.add_child(header)
 
 	_tab_tank = _make_tab_button("This Tank", true)
@@ -387,7 +387,7 @@ func _build_ui() -> void:
 	header.add_child(_tab_species)
 
 	var traits := HBoxContainer.new()
-	traits.add_theme_constant_override("separation", 6)
+	traits.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 	outer.add_child(traits)
 	for trait_name in ["Warm", "Small", "Calm"]:
 		var chip := PanelTheme.make_secondary_button(trait_name)
@@ -405,7 +405,7 @@ func _build_ui() -> void:
 
 	# ---- Body (three columns) ----
 	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 16)
+	body.add_theme_constant_override("separation", PanelTheme.SPACE_4)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(body)
@@ -423,15 +423,15 @@ func _build_ui() -> void:
 	body.add_child(_detail_scroll)
 	_detail_body = VBoxContainer.new()
 	_detail_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_detail_body.add_theme_constant_override("separation", 12)
+	_detail_body.add_theme_constant_override("separation", PanelTheme.SPACE_3)
 	_detail_scroll.add_child(_detail_body)
 	_detail_body.add_child(_build_detail_column())
 	outer.add_child(PanelTheme.make_rule())
 	var actions := HFlowContainer.new()
 	actions.name = "LibraryActions"
 	actions.alignment = FlowContainer.ALIGNMENT_END
-	actions.add_theme_constant_override("h_separation", 8)
-	actions.add_theme_constant_override("v_separation", 6)
+	actions.add_theme_constant_override("h_separation", PanelTheme.SPACE_2)
+	actions.add_theme_constant_override("v_separation", PanelTheme.SPACE_2)
 	for button in [_share_button, _import_button, _spawn_button, _pin_button]:
 		actions.add_child(button)
 	outer.add_child(actions)
@@ -465,13 +465,13 @@ func _build_list_column() -> Control:
 	var v := VBoxContainer.new()
 	v.custom_minimum_size = Vector2(240, 0)
 	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 
 	v.add_child(PanelTheme.make_section("Discovered"))
 
 	var filter_row := HFlowContainer.new()
-	filter_row.add_theme_constant_override("h_separation", 4)
-	filter_row.add_theme_constant_override("v_separation", 4)
+	filter_row.add_theme_constant_override("h_separation", PanelTheme.SPACE_1)
+	filter_row.add_theme_constant_override("v_separation", PanelTheme.SPACE_1)
 	v.add_child(filter_row)
 	_filter_all = _make_filter_button("All", true)
 	_filter_all.pressed.connect(func(): _set_type_filter(TypeFilter.ALL))
@@ -490,7 +490,7 @@ func _build_list_column() -> Control:
 	filter_row.add_child(_filter_plant)
 
 	var view_row := HBoxContainer.new()
-	view_row.add_theme_constant_override("separation", 4)
+	view_row.add_theme_constant_override("separation", PanelTheme.SPACE_1)
 	v.add_child(view_row)
 	_view_list_btn = _make_filter_button("List", true)
 	_view_list_btn.pressed.connect(func(): _set_view_mode(ViewMode.LIST))
@@ -502,7 +502,7 @@ func _build_list_column() -> Control:
 	_list_panel = VBoxContainer.new()
 	_list_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list_panel.add_theme_constant_override("separation", 6)
+	_list_panel.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 	v.add_child(_list_panel)
 
 	var lineage_hint := Label.new()
@@ -530,7 +530,7 @@ func _build_list_column() -> Control:
 	_list_host.add_child(scroll)
 
 	_list_root = VBoxContainer.new()
-	_list_root.add_theme_constant_override("separation", 4)
+	_list_root.add_theme_constant_override("separation", PanelTheme.SPACE_1)
 	_list_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list_root)
 
@@ -564,7 +564,7 @@ func _build_preview_column() -> Control:
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 
 	var frame := PanelContainer.new()
 	var style := StyleBoxFlat.new()
@@ -605,8 +605,8 @@ func _build_preview_column() -> Control:
 
 	# Controls strip beneath the preview.
 	var controls := HFlowContainer.new()
-	controls.add_theme_constant_override("h_separation", 8)
-	controls.add_theme_constant_override("v_separation", 6)
+	controls.add_theme_constant_override("h_separation", PanelTheme.SPACE_2)
+	controls.add_theme_constant_override("v_separation", PanelTheme.SPACE_2)
 	controls.alignment = FlowContainer.ALIGNMENT_CENTER
 	v.add_child(controls)
 
@@ -638,7 +638,7 @@ func _build_detail_column() -> Control:
 	var v := VBoxContainer.new()
 	v.custom_minimum_size = Vector2(260, 0)
 	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation", 8)
+	v.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 
 	_detail_name = Label.new()
 	_detail_name.text = tr("Select a species")
@@ -655,11 +655,11 @@ func _build_detail_column() -> Control:
 	v.add_child(_detail_source_badge)
 
 	_detail_swatches = HBoxContainer.new()
-	_detail_swatches.add_theme_constant_override("separation", 4)
+	_detail_swatches.add_theme_constant_override("separation", PanelTheme.SPACE_1)
 	v.add_child(_detail_swatches)
 
 	_detail_chips = HBoxContainer.new()
-	_detail_chips.add_theme_constant_override("separation", 6)
+	_detail_chips.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 	v.add_child(_detail_chips)
 
 	_detail_sentence = Label.new()
@@ -675,7 +675,7 @@ func _build_detail_column() -> Control:
 	v.add_child(_detail_genome_label)
 
 	_detail_traits = VBoxContainer.new()
-	_detail_traits.add_theme_constant_override("separation", 2)
+	_detail_traits.add_theme_constant_override("separation", PanelTheme.SPACE_1)
 	v.add_child(_detail_traits)
 
 	v.add_child(PanelTheme.make_rule())
@@ -1346,10 +1346,10 @@ func _make_list_item(entry: Dictionary) -> Control:
 		var sel := StyleBoxFlat.new()
 		sel.bg_color = Color(PanelTheme.PRIMARY_BG.r, PanelTheme.PRIMARY_BG.g, PanelTheme.PRIMARY_BG.b, 0.5)
 		sel.set_corner_radius_all(PanelTheme.CORNER_CHIP)
-		sel.content_margin_left = 8
-		sel.content_margin_right = 8
-		sel.content_margin_top = 4
-		sel.content_margin_bottom = 4
+		sel.content_margin_left = PanelTheme.SPACE_2
+		sel.content_margin_right = PanelTheme.SPACE_2
+		sel.content_margin_top = PanelTheme.SPACE_1
+		sel.content_margin_bottom = PanelTheme.SPACE_1
 		btn.add_theme_stylebox_override("normal", sel)
 	btn.pressed.connect(_on_list_item_pressed.bind(key))
 	return btn
@@ -1550,10 +1550,10 @@ func _chip_label(text: String) -> PanelContainer:
 	var plate := StyleBoxFlat.new()
 	plate.bg_color = Color(PanelTheme.BG.r, PanelTheme.BG.g, PanelTheme.BG.b, 0.92)
 	plate.set_corner_radius_all(PanelTheme.CORNER_CHIP)
-	plate.content_margin_left = 6
-	plate.content_margin_right = 6
-	plate.content_margin_top = 2
-	plate.content_margin_bottom = 2
+	plate.content_margin_left = PanelTheme.SPACE_2
+	plate.content_margin_right = PanelTheme.SPACE_2
+	plate.content_margin_top = PanelTheme.SPACE_1
+	plate.content_margin_bottom = PanelTheme.SPACE_1
 	chip.add_theme_stylebox_override("panel", plate)
 	var label := Label.new()
 	label.text = text
@@ -1660,7 +1660,7 @@ func _add_trait_block(label: String, value: String, serif_value: bool = false) -
 	if _detail_traits == null:
 		return
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 2)
+	v.add_theme_constant_override("separation", PanelTheme.SPACE_1)
 	var l := Label.new()
 	l.text = label
 	l.add_theme_color_override("font_color", PanelTheme.DIM_FG)
@@ -1925,7 +1925,7 @@ func _add_swatch(c: Variant, width: int) -> void:
 
 func _add_trait(label: String, value: String) -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 	var l := Label.new()
 	l.text = label
 	l.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))

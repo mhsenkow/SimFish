@@ -79,7 +79,7 @@ func _build_ui() -> void:
 
 	# Outer layout — title, subtitle, status, cards, footer.
 	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 8)
+	outer.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 	add_child(outer)
 
 	outer.add_child(PanelTheme.make_panel_header(tr("Adopt Fish"), close))
@@ -98,7 +98,7 @@ func _build_ui() -> void:
 	# Generous 10-px row gap so the bordered cards have visual room and
 	# don't look like they're stacked on top of each other.
 	_cards_container = VBoxContainer.new()
-	_cards_container.add_theme_constant_override("separation", 10)
+	_cards_container.add_theme_constant_override("separation", PanelTheme.SPACE_3)
 	var cards_scroll := ScrollContainer.new()
 	cards_scroll.name = "Arrivals"
 	cards_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -151,7 +151,7 @@ func _make_card(idx: int) -> Control:
 	PanelTheme.bind_hud_arrival_card_states(frame)
 	var body := PanelTheme.panel_card_body(frame)
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 12)
+	hb.add_theme_constant_override("separation", PanelTheme.SPACE_3)
 	if body != null:
 		body.add_child(hb)
 	else:
@@ -166,7 +166,7 @@ func _make_card(idx: int) -> Control:
 	# Text block — name on top, trait line beneath with looser leading
 	# (separation 4) so the description doesn't crowd the name.
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 4)
+	vbox.add_theme_constant_override("separation", PanelTheme.SPACE_1)
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hb.add_child(vbox)

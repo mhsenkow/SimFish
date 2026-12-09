@@ -124,7 +124,7 @@ var _photo_saved_phase: float = -1.0
 var _photo_saved_scale: float = -1.0
 var _photo_paused: bool = false
 var _photo_step_frames: int = 0
-var _photo_guide_aspect: float = 0.0
+var _photo_crop_guide: String = "off"
 var _photo_view_restore: Vector2i = Vector2i.ZERO
 var _opening_active: bool = false
 var _opening_overlay: ColorRect = null
@@ -137,6 +137,8 @@ var _first_fish_marked: bool = false
 var _opening_tween: Tween = null
 var _timelapse_until: float = 0.0
 const _PhotoLens = preload("res://scripts/photo_lens.gd")
+const _PhotoMode = preload("res://scripts/photo_mode.gd")
+const _CameraRig = preload("res://scripts/camera_rig.gd")
 var _photo_chrome_on: bool = true
 var _photo_shot_restore_chrome: bool = true
 var _photo_mode_saved: Array = []
@@ -379,6 +381,8 @@ var _guardian_recap_toast: Toast = null
 var _last_guardian_line_shown: String = ""
 var _photo_letterbox_top: ColorRect = null
 var _photo_letterbox_bottom: ColorRect = null
+var _photo_letterbox_left: ColorRect = null
+var _photo_letterbox_right: ColorRect = null
 var _photo_flash: ColorRect = null
 var _palette_debug_label: Label = null
 # Selection reticle ring on the currently-followed creature (distinct from the
@@ -1005,11 +1009,25 @@ func _pigment_life_for_orbit() -> float:
 
 
 func set_camera_fov(v: float) -> void:
-	if camera != null:
-		camera.fov = clampf(v, 20.0, 110.0)
 	var cfg := _cfg()
 	if cfg != null:
-		cfg.camera_fov = float(camera.fov) if camera != null else v
+		cfg.camera_fov = clampf(v, 20.0, 110.0)
+	_sync_camera_fov_for_window()
+
+
+func _sync_camera_fov_for_window() -> void:
+	if camera == null:
+		return
+	var cfg := _cfg()
+	if cfg == null:
+		return
+	var win_aspect: float = 1536.0 / 864.0
+	var win_size: Vector2 = get_viewport().get_visible_rect().size
+	if win_size.y > 1.0:
+		win_aspect = win_size.x / win_size.y
+	var base_fov: float = clampf(float(cfg.camera_fov), 20.0, 110.0)
+	var adjusted: float = RenderResolutionAudit.vertical_fov_for_window(base_fov, win_aspect)
+	camera.fov = _CameraRig.effective_fov_for_aspect(adjusted, win_aspect)
 
 
 # Orthographic-projection world-space "size" — analogue of FOV for ortho
@@ -3037,12 +3055,7 @@ func _apply_render_config() -> void:
 		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 		camera.keep_aspect = Camera3D.KEEP_HEIGHT
 		_current_projection_id = "perspective"
-		var win_aspect: float = 1536.0 / 864.0
-		var win_size: Vector2 = get_viewport().get_visible_rect().size
-		if win_size.y > 1.0:
-			win_aspect = win_size.x / win_size.y
-		camera.fov = RenderResolutionAudit.vertical_fov_for_window(
-			float(cfg.camera_fov), win_aspect)
+		_sync_camera_fov_for_window()
 	# Fog: read from environment if available.
 	if world != null:
 		var we := world.get_node_or_null("WorldEnvironment")
@@ -5880,45 +5893,72 @@ func _fade_photo_control(control: Control, show: bool, target_a: float) -> void:
 		fading.visible = false)
 
 
+func _photo_crop_target_aspect(when_on: bool) -> float:
+	var guide: float = _PhotoMode.aspect_for_crop_guide(_photo_crop_guide)
+	if guide > 0.01:
+		return guide
+	if when_on:
+		return 16.0 / 9.0
+	return 0.0
+
+
 func _set_photo_letterbox(on: bool) -> void:
+	var sides := {
+		"top": _photo_letterbox_top,
+		"bottom": _photo_letterbox_bottom,
+		"left": _photo_letterbox_left,
+		"right": _photo_letterbox_right,
+	}
 	if not on:
-		if _photo_letterbox_top != null and is_instance_valid(_photo_letterbox_top):
-			_photo_letterbox_top.visible = false
-		if _photo_letterbox_bottom != null and is_instance_valid(_photo_letterbox_bottom):
-			_photo_letterbox_bottom.visible = false
+		for key in sides.keys():
+			var bar: ColorRect = sides[key]
+			if bar != null and is_instance_valid(bar):
+				bar.visible = false
 		return
-	if display == null:
-		return
-	var vp: Vector2 = display.get_rect().size
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	if display != null and display.get_rect().size.y > 1.0:
+		vp = display.get_rect().size
 	if vp.y < 1.0:
 		return
-	var target_aspect: float = _photo_guide_aspect if _photo_guide_aspect > 0.05 else 16.0 / 9.0
-	var bar_h: float = maxf(0.0, (vp.y - vp.x / target_aspect) * 0.5)
-	if bar_h < 2.0:
-		if _photo_letterbox_top != null:
-			_photo_letterbox_top.visible = false
-		if _photo_letterbox_bottom != null:
-			_photo_letterbox_bottom.visible = false
+	var target_aspect: float = _photo_crop_target_aspect(true)
+	if target_aspect <= 0.01:
 		return
-	for which in ["top", "bottom"]:
-		var rect: ColorRect = _photo_letterbox_top if which == "top" else _photo_letterbox_bottom
+	var bars: Dictionary = _PhotoMode.crop_mask_bars(vp, target_aspect)
+	var gutter: Color = _integer_letterbox_color()
+	for which in sides.keys():
+		var thickness: float = float(bars.get(which, 0.0))
+		var rect: ColorRect = sides[which]
+		if thickness < 2.0:
+			if rect != null and is_instance_valid(rect):
+				rect.visible = false
+			continue
 		if rect == null or not is_instance_valid(rect):
 			rect = ColorRect.new()
-			rect.name = "PhotoLetterbox" + which.capitalize()
-			rect.color = Color(0.02, 0.02, 0.03, 1.0)
+			rect.name = "PhotoLetterbox" + String(which).capitalize()
 			rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			rect.z_index = 490
 			add_child(rect)
-			if which == "top":
-				_photo_letterbox_top = rect
-			else:
-				_photo_letterbox_bottom = rect
+			match which:
+				"top":
+					_photo_letterbox_top = rect
+				"bottom":
+					_photo_letterbox_bottom = rect
+				"left":
+					_photo_letterbox_left = rect
+				"right":
+					_photo_letterbox_right = rect
+		rect.color = gutter
 		rect.visible = true
 		rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-		if which == "top":
-			rect.offset_bottom = -(vp.y - bar_h)
-		else:
-			rect.offset_top = vp.y - bar_h
+		match which:
+			"top":
+				rect.offset_bottom = -(vp.y - thickness)
+			"bottom":
+				rect.offset_top = vp.y - thickness
+			"left":
+				rect.offset_right = -(vp.x - thickness)
+			"right":
+				rect.offset_left = vp.x - thickness
 
 
 func _update_palette_debug_label(on: bool) -> void:
@@ -8491,7 +8531,10 @@ func _apply_cinema_shot() -> void:
 
 
 func _set_cinema_letterbox_alpha(alpha: float) -> void:
-	for bar in [_photo_letterbox_top, _photo_letterbox_bottom]:
+	for bar in [
+		_photo_letterbox_top, _photo_letterbox_bottom,
+		_photo_letterbox_left, _photo_letterbox_right,
+	]:
 		if bar != null and is_instance_valid(bar):
 			bar.modulate.a = alpha
 
@@ -11473,18 +11516,29 @@ func _apply_display_layout() -> void:
 	var integer := cfg != null and bool(cfg.get("integer_upscale")) \
 		and is_instance_valid(sub_viewport)
 	if not integer:
-		display.offset_left = 0.0
+		var win_free: Vector2 = get_viewport().get_visible_rect().size
+		var pillar_free: Vector2 = _CameraRig.ultrawide_pillar_insets(win_free)
+		display.offset_left = pillar_free.x
 		display.offset_top = 0.0
-		display.offset_right = 0.0
+		display.offset_right = -pillar_free.y
 		display.offset_bottom = 0.0
-		if _letterbox != null and is_instance_valid(_letterbox):
+		if pillar_free.x > 0.5:
+			var gutter_free := _ensure_letterbox()
+			gutter_free.color = _integer_letterbox_color()
+			gutter_free.visible = true
+		elif _letterbox != null and is_instance_valid(_letterbox):
 			_letterbox.visible = false
 		var src_size := Vector2i.ZERO
 		if is_instance_valid(sub_viewport):
 			src_size = sub_viewport.size
-		_push_display_scale(get_viewport().get_visible_rect().size, src_size)
-		_push_finish_resolution(get_viewport().get_visible_rect().size)
+		_push_display_scale(win_free, src_size)
+		_push_finish_resolution(win_free)
 		_sync_photo_grid()
+		if _cinema_active:
+			_set_photo_letterbox(true)
+		elif _photo_framing and _PhotoMode.aspect_for_crop_guide(_photo_crop_guide) > 0.01:
+			_set_photo_letterbox(true)
+		_sync_camera_fov_for_window()
 		return
 	# BEAUTY_2000 #0506. Largest whole multiple of the internal frame, centred.
 	var src: Vector2i = sub_viewport.size
@@ -11497,6 +11551,8 @@ func _apply_display_layout() -> void:
 	var h := float(src.y * scale)
 	var margin_x := (win.x - w) * 0.5
 	var margin_y := (win.y - h) * 0.5
+	var pillar_int: Vector2 = _CameraRig.ultrawide_pillar_insets(win)
+	margin_x += pillar_int.x
 	display.offset_left = margin_x
 	display.offset_top = margin_y
 	display.offset_right = -margin_x
@@ -11507,6 +11563,11 @@ func _apply_display_layout() -> void:
 	_push_display_scale(win, src)
 	_push_finish_resolution(win)
 	_sync_photo_grid()
+	if _cinema_active:
+		_set_photo_letterbox(true)
+	elif _photo_framing and _PhotoMode.aspect_for_crop_guide(_photo_crop_guide) > 0.01:
+		_set_photo_letterbox(true)
+	_sync_camera_fov_for_window()
 
 
 func _sync_pigment_aspect() -> void:
@@ -15756,12 +15817,15 @@ func _ensure_photo_strip() -> void:
 	var aspect_row := HBoxContainer.new()
 	aspect_row.add_theme_constant_override("separation", 4)
 	box.add_child(aspect_row)
-	for aspect_def in [["16:9", 16.0 / 9.0], ["3:2", 1.5], ["1:1", 1.0], ["9:16", 9.0 / 16.0]]:
-		var aspect_label: String = String(aspect_def[0])
-		var aspect_value: float = float(aspect_def[1])
-		var aspect_btn := PanelTheme.make_secondary_button(aspect_label)
-		aspect_btn.pressed.connect(_photo_set_aspect.bind(aspect_value))
-		aspect_row.add_child(aspect_btn)
+	for crop_mode in _PhotoMode.CROP_GUIDE_MODES:
+		var crop_label: String = "Off" if crop_mode == _PhotoMode.CROP_GUIDE_OFF else crop_mode
+		var crop_btn := PanelTheme.make_secondary_button(crop_label)
+		if crop_mode == "2.35:1":
+			crop_btn.tooltip_text = tr("Cinema bars — room-wall gutters, not black")
+		else:
+			crop_btn.tooltip_text = tr("Crop guide preview before export")
+		crop_btn.pressed.connect(_photo_set_crop_guide.bind(crop_mode))
+		aspect_row.add_child(crop_btn)
 	var done := PanelTheme.make_secondary_button("Done")
 	done.tooltip_text = tr("Leave photo mode")
 	done.pressed.connect(_exit_photo_mode)
@@ -15787,7 +15851,7 @@ func _photo_restore_after_shot() -> void:
 	_photo_saved_scale = -1.0
 	_photo_paused = false
 	_photo_exposure = 0.0
-	_photo_guide_aspect = 0.0
+	_photo_crop_guide = _PhotoMode.CROP_GUIDE_OFF
 	_set_photo_letterbox(false)
 	if _follow_cam_attr != null:
 		_follow_cam_attr.exposure_sensitivity = 100.0
@@ -15852,9 +15916,9 @@ func _photo_pose_nudge() -> void:
 	best.set("heading", side.normalized())
 
 
-func _photo_set_aspect(aspect: float) -> void:
-	_photo_guide_aspect = aspect
-	if aspect <= 0.01:
+func _photo_set_crop_guide(mode: String) -> void:
+	_photo_crop_guide = String(mode)
+	if _PhotoMode.aspect_for_crop_guide(_photo_crop_guide) <= 0.01:
 		_set_photo_letterbox(false)
 		return
 	_set_photo_letterbox(true)

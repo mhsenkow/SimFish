@@ -64,8 +64,8 @@ func _build_ui() -> void:
 	# Flow, not a row: three dropdowns side by side need ~560 px and forced
 	# the panel wider than PANEL_MIN_W. They wrap onto a second line instead.
 	var controls := HFlowContainer.new()
-	controls.add_theme_constant_override("h_separation", 6)
-	controls.add_theme_constant_override("v_separation", 6)
+	controls.add_theme_constant_override("h_separation", PanelTheme.SPACE_2)
+	controls.add_theme_constant_override("v_separation", PanelTheme.SPACE_2)
 	root.add_child(controls)
 	root.move_child(controls, 2)
 
@@ -94,7 +94,7 @@ func _build_ui() -> void:
 	controls.add_child(_sort_opt)
 
 	_list = shell.body
-	_list.add_theme_constant_override("separation", 6)
+	_list.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 
 
 # --- Filtering + sorting (pure, so the smoke can check them directly) ------
@@ -194,7 +194,7 @@ func build_row(n: Dictionary) -> Control:
 	row.add_theme_stylebox_override("panel", style)
 
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
+	hb.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 	row.add_child(hb)
 	var thumb: Control = _note_thumb(n)
 	if thumb != null:

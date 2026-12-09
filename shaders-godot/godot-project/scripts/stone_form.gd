@@ -11,6 +11,19 @@ class_name StoneForm
 
 const StoneKinds := preload("res://scripts/stone_kinds.gd")
 
+# VISUAL_TRUTH_500 #203 — curated wood + stone pairings per layout biotope.
+const BIOTOPE_PAIRINGS: Dictionary = {
+	"jungle": {"wood": "spider", "stone": "river"},
+	"blackwater": {"wood": "log", "stone": "none"},
+	"iwagumi": {"wood": "none", "stone": "grey_ridge"},
+	"nature": {"wood": "branch", "stone": "river"},
+	"cichlid": {"wood": "stump", "stone": "lava"},
+	"reef": {"wood": "none", "stone": "lava"},
+	"walstad": {"wood": "branch", "stone": "none"},
+}
+
+const _DEFAULT_BIOTOPE_PAIRING: Dictionary = {"wood": "log", "stone": "grey_ridge"}
+
 # VISUAL_TRUTH_500 #207 — per-object cell budgets by form_detail tier.
 const FORM_BUDGETS: Dictionary = {
 	"stone_cluster": {0: 1, 1: 18, 2: 48},
@@ -25,6 +38,13 @@ const FLAT_TOP_MAX_ASPECT: float = 0.52
 static func max_cells_for_detail(form_detail: int) -> int:
 	var tier: int = clampi(form_detail, 0, 2)
 	return int(MAX_CELLS_BY_DETAIL.get(tier, MAX_CELLS_PER_STONE))
+
+
+static func biotope_pairing(biotope_id: String) -> Dictionary:
+	var key: String = biotope_id.strip_edges().to_lower()
+	if BIOTOPE_PAIRINGS.has(key):
+		return (BIOTOPE_PAIRINGS[key] as Dictionary).duplicate()
+	return _DEFAULT_BIOTOPE_PAIRING.duplicate()
 
 
 static func generate_cluster(kind: String, size: Vector3, seed_val: int,

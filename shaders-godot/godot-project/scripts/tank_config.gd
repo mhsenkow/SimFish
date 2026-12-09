@@ -1316,6 +1316,38 @@ const VESSEL_PRESETS: Dictionary = {
 	},
 }
 
+# VISUAL_TRUTH_500 #360 — stand silhouette matches vessel class (desk /
+# cabinet / braced metal frame). One row per `VESSEL_PRESETS` entry.
+const STAND_STYLES: Array[String] = ["desk", "cabinet", "metal_frame"]
+
+const STAND_STYLE_FOR_VESSEL: Dictionary = {
+	"custom": "cabinet",
+	"nano_5g": "desk",
+	"standard_10g": "cabinet",
+	"long_20g": "cabinet",
+	"standard_29g": "cabinet",
+	"breeder_40g": "metal_frame",
+	"standard_55g": "metal_frame",
+	"standard_75g": "metal_frame",
+	"standard_120g": "metal_frame",
+	"rimless_60p": "cabinet",
+	"cube_30c": "desk",
+	"reef_cube_20": "desk",
+	"column_blackwater": "desk",
+	"breeder_shallow": "cabinet",
+	"round_column": "desk",
+	"hex_pan": "cabinet",
+	"fishbowl": "desk",
+}
+
+
+func stand_style_for_vessel(preset_id: String) -> String:
+	if STAND_STYLE_FOR_VESSEL.has(preset_id):
+		var style: String = str(STAND_STYLE_FOR_VESSEL[preset_id])
+		if style in STAND_STYLES:
+			return style
+	return "cabinet"
+
 
 func current_vessel_profile() -> Dictionary:
 	return VESSEL_PRESETS.get(vessel_preset, VESSEL_PRESETS["custom"])
