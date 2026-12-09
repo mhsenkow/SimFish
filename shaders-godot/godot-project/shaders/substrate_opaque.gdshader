@@ -106,6 +106,23 @@ vec3 apply_material_grain(vec3 col, vec3 n, int mat_id, vec3 world_pos, float va
 
 // Base-corner grounding — analytic darkening where the bed meets the glass floor
 // (VISUAL_TRUTH #077).
+// VISUAL_TRUTH #088 — trim/rim shadow strip on the bed perimeter at high sun.
+float substrate_noon_perimeter_band(vec3 world_pos) {
+	if (iaq_tank_box.x <= 0.001 || iaq_sun_light.w <= 0.001) {
+		return 1.0;
+	}
+	float elev = smoothstep(0.52, 0.90, clamp(-iaq_sun_light.y, 0.0, 1.0));
+	if (elev <= 0.001) {
+		return 1.0;
+	}
+	vec2 half_ext = iaq_tank_box.xy;
+	vec2 inset = half_ext - abs(world_pos.xz);
+	float edge_dist = min(inset.x, inset.y);
+	float band = smoothstep(0.38, 0.12, edge_dist);
+	band *= 1.0 - smoothstep(0.0, 0.055, edge_dist);
+	return 1.0 - elev * band * 0.20;
+}
+
 float tank_corner_ao(vec3 world_pos, vec3 n) {
 	if (iaq_tank_box.x <= 0.001) {
 		return 1.0;
@@ -360,6 +377,7 @@ void fragment() {
 	if (n.y > 0.7) {
 		col = sg_sand_path(col, world_pos, path_strength);
 		col *= compute_contact_ao(world_pos);
+		col *= substrate_noon_perimeter_band(world_pos);
 	}
 	col *= tank_corner_ao(world_pos, n);
 	if (abs(n.y) < 0.72) {

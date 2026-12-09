@@ -216,7 +216,7 @@ func _initialize() -> void:
 		TestSupport.check(failed, ControllerMenu.destination_labels(true)
 					.has(ControllerMenu.AQUASCAPE_EXIT),
 				"pad menu offers Exit Aquascape while aquascaping")
-		TestSupport.check(failed, msrc.contains("ControllerMenu.destination_labels"),
+		TestSupport.check(failed, msrc.contains("ControllerMenu.destination_groups"),
 				"main builds its pad menu from ControllerMenu")
 		TestSupport.check(failed, msrc.contains("_confirm_quit_game") or msrc.contains("Quit game"),
 				"controller menu can quit without keyboard")

@@ -212,11 +212,11 @@ VISUAL_POLISH #72.
 - [x] **081 [P3 S] Clouds pass.** When the room window weather runs overcast, beam energy dips slowly (±8 % over tens of seconds) — the tank answers the sky.
 - [ ] **082 [P2 M] Fixture-off truth.** With the fixture off in daytime, the tank is lit only by room ambient: silhouettes readable, colours muted, glass reflections dominant. Audit the state end-to-end; it currently half-exists.
 - [x] **083 [P3 S] Backlight halo discipline.** `backlight.gdshaderinc` halo tightens so backlit plant glow hugs the leaf tops near the light rather than washing the upper third.
-- [ ] **084 [P3 S] Front fill option.** Scenario-level 10 % front fill term (second faint beam direction) for display-style scenarios; default off.
+- [x] **084 [P3 S] Front fill option.** Scenario-level 10 % front fill term (second faint beam direction) for display-style scenarios; default off.
 - [x] **085 [P2 S] Murky water, weak shadows.** Shadow opacity from 002 scales down with turbidity/veil so shadows and water state never contradict.
 - [x] **086 [P2 S] Caustics conserve energy.** As 021's pattern focuses, total brightness stays constant (bright cells narrow *and* intensify; dim field compensates) — focused caustics stop looking additive-cheap.
 - [x] **087 [P3 S] The bar in the mirror.** Top-down and high camera angles show the fixture's reflection as a defined bar on the surface (surface field specular aligned to fixture geometry), not a generic sheen.
-- [ ] **088 [P3 S] Noon perimeter band.** Rim/trim and center braces cast a thin shadow band onto the substrate perimeter at high sun (one analytic strip from vessel bounds; pairs with 064).
+- [x] **088 [P3 S] Noon perimeter band.** Rim/trim and center braces cast a thin shadow band onto the substrate perimeter at high sun (one analytic strip from vessel bounds; pairs with 064).
 - [x] **089 [P2 S] Inner leaves are darker.** `foliage_mm.gdshader` darkens by leaf index/depth within a plant's own canopy — self-shading that makes a bush read as volume, not a texture.
 - [x] **090 [P2 S] Bellies stay light.** Fauna shading keeps the ventral ramp light even under strong top light (counter-shading response term in `fauna_mm_common.gdshaderinc`), matching how real fish are lit-compensated by their own gradient.
 - [ ] **091 [P3 S] Sand glints at the hotspots.** Single-cell specular winks on sand profiles exactly where 021's caustic peaks land (budget shared with 054/162).
@@ -224,7 +224,7 @@ VISUAL_POLISH #72.
 - [ ] **093 [P3 M] Curved vessels focus light.** Sphere/cylinder vessels add a lens-caustic stripe on the floor offset from the beam axis (analytic, vessel-shape gated).
 - [x] **094 [P2 S] Key floor per scenario.** `IAQ_KEY_FLOOR` (0.62 in `beam_cone.gdshaderinc`) becomes a per-scenario override — blackwater sits dim, iwagumi sits bright, instead of one global floor.
 - [x] **095 [P3 S] Lights-on adaptation.** For ~2 s after lights-on, the frame runs slightly overexposed and settles (exposure-adaptation grade in the post pass; reduced-motion: instant).
-- [ ] **096 [P3 S] Golden hour choreography.** The 20 minutes before lights-off ramp `sunset_warmth` + shadow length (064) together as one scripted curve instead of two uncoupled uniforms.
+- [x] **096 [P3 S] Golden hour choreography.** The 20 minutes before lights-off ramp `sunset_warmth` + shadow length (064) together as one scripted curve instead of two uncoupled uniforms.
 - [ ] **097 [P3 M] The window patch travels.** The room window's sun patch moves across the floor/wall with ToD and can clip the stand — parallax life behind the tank at zero tank cost.
 - [x] **098 [P3 S] Old-tube flicker.** Opt-in fluorescent flicker for retro scenarios: rare 1-frame dips, off by default, hard-gated by reduced motion.
 - [ ] **099 [P1 S] New light under every look.** Audit 061–096 under all 11 looks: `iaq_look_flat` flattening must still suppress what each look flattens. One capture row per look in the ledger.
@@ -669,22 +669,22 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **441 [P2 M] One toast region.** Reconcile `TOAST_STACK_H=160` vs the `BOTTOM_LEFT_STACK` min-height 320 — one region owner; multi-line toasts never clip under an open left panel.
 - [ ] **442 [P2 M] Empty states with a face.** Procedural line-art tank sketch (Control `_draw`, token colors) for Mind-empty, Notifications-empty, and the empty shelf hero — dim labels become moments.
 - [x] **443 [P2 S] Font scale coverage A.** Route raw `font_size` 10/11/12 overrides through `PanelTheme.scaled_size` in library/notifications/adopt.
-- [ ] **444 [P2 S] Font scale coverage B.** Same in residents/mind/chronicle/tank_menu; then a smoke asserts no `add_theme_font_size_override` with a literal outside `PanelTheme` helpers.
+- [x] **444 [P2 S] Font scale coverage B.** Same in residents/mind/chronicle/tank_menu; then a smoke asserts no `add_theme_font_size_override` with a literal outside `PanelTheme` helpers.
 - [x] **445 [P1 S] One shadow for text-over-tank.** Single HUD text outline/shadow token applied to hover names (3px outline today), follow symbols (6–8px), and captions (4px) — three dialects become one.
 - [x] **446 [P2 M] Panels enter from their edge.** `PanelTheme.transition_panel` gains a direction: left panels slide +8 px from the left, right from the right, modals stay scale+fade. Reduced motion: fade only, as now.
 - [x] **447 [P3 S] One frost.** `glass_panel.gdshader` blur radius and `modal_scrim.gdshader` blur share one constant — two frost strengths currently coexist.
 - [x] **448 [P2 S] Scenario grid, no 1-col flash.** Compute `scenario_picker.gd` grid columns before first layout; card min-width becomes a token.
 - [x] **449 [P3 S] Scenario prose clamps.** Card bodies clamp to 3 lines with ellipsis + a "more" expansion — long scenario prose currently stretches cards unevenly.
 - [x] **450 [P2 S] Footer that fits.** `ControlsHint` wraps to two lines on narrow widths with icon + short-verb form; no mid-word `clip_text` truncation.
-- [ ] **451 [P1 M] Pseudo-loc smoke.** `scripts/smoke_ui_overflow.gd`: pseudo-localization at 1.4× length across chips, tabs, footer, buttons via 409's harness; fails on clip/overlap.
+- [x] **451 [P1 M] Pseudo-loc smoke.** `scripts/smoke_ui_overflow.gd`: pseudo-localization at 1.4× length across chips, tabs, footer, buttons via 409's harness; fails on clip/overlap.
 - [ ] **452 [P2 M] Library breathes at 1100.** Below 1100 px the library's 3-pane collapses to list+preview with the genome in a drawer.
-- [ ] **453 [P3 S] Plate captions.** Library preview-plate caption gets a proper token style (today: raw font 11 + local color).
+- [x] **453 [P3 S] Plate captions.** Library preview-plate caption gets a proper token style (today: raw font 11 + local color).
 - [ ] **454 [P2 S] Vessel cards show vessels.** `vessel_picker.gd` cards render silhouettes via `tank_preview.gdshader` (122) instead of text-only size bands.
-- [ ] **455 [P2 S] Disc legend.** Tank-card status discs (0.42/0.76/0.46 greens today) get a hover legend tooltip naming each state.
+- [x] **455 [P2 S] Disc legend.** Tank-card status discs (0.42/0.76/0.46 greens today) get a hover legend tooltip naming each state.
 - [ ] **456 [P3 S] Card actions on hover.** Rename/duplicate/delete become drawn glyph buttons revealed on card hover/focus (full-time text row goes away).
 - [x] **457 [P2 S] One z-index law.** `scripts/ui_layers.gd` constants file for the documented 0–500 bands; every overlay references it (coachmark-490 vs tutorial-500 style collisions end).
-- [ ] **458 [P2 S] One teaching voice.** Walkthrough step cards adopt the TooltipPanel theme — tooltips and coachmarks currently speak two visual languages.
-- [ ] **459 [P2 M] Controller menu mirrors the rail.** `controller_menu.gd` destinations grouped under the rail's five groups (create/world/appearance/system/alerts) with group headers — flat list becomes a map.
+- [x] **458 [P2 S] One teaching voice.** Walkthrough step cards adopt the TooltipPanel theme — tooltips and coachmarks currently speak two visual languages.
+- [x] **459 [P2 M] Controller menu mirrors the rail.** `controller_menu.gd` destinations grouped under the rail's five groups (create/world/appearance/system/alerts) with group headers — flat list becomes a map.
 - [ ] **460 [P3 M] Prompt glyphs.** Drawn gamepad prompt set (A/B/X/Y, dpad, bumpers) in the 430 icon family; used by controller menu + footer hints.
 - [x] **461 [P2 S] Idle dim that dims.** Mobile idle dim deepens (α 0.88 → 0.6) and chrome slides out 4 px; any touch restores instantly. Reduced motion: fade only.
 - [ ] **462 [P2 S] Safe-area honesty.** Move `main.tscn`'s absolute `offset_top=52` / `offset_right=-72` assumptions into the first `_safe_pad()` relayout so notched devices never see the desktop constants.
@@ -693,7 +693,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **465 [P2 S] One rule.** Section-header rules unify (thickness/alpha) via `PanelTheme.section_header`; panels currently draw three variants.
 - [ ] **466 [P2 S] Width discipline.** Audit every panel against `PANEL_MIN_W=360`/`MAX_W=520` at all breakpoints; fix offenders (library and settings both escape).
 - [ ] **467 [P3 S] Popovers point.** `ChipPopup` stylebox → tokens + an arrow nub pointing at its chip.
-- [ ] **468 [P2 S] Multi-view divider.** The 397 divider line + gutters become a `PanelTheme` token pair.
+- [x] **468 [P2 S] Multi-view divider.** The 397 divider line + gutters become a `PanelTheme` token pair.
 - [ ] **469 [P3 S] Hover names everywhere or nowhere.** Audit hover-name outlines across fish/plants/props for the one 445 style; remove the stragglers.
 - [ ] **470 [P1 M] The UI matrix capture.** 409's harness runs every panel × {default, paper, high-contrast, couch} × 2 window sizes; goldens filed in the ledger — the §13 exit exam.
 
@@ -705,15 +705,15 @@ attached (491). Run these after §02–§13, in order.
 
 - [ ] **471 [P1 M] New materials under every look.** Silicone (101), foam (032), shadows (002), surface field consumers: captured under all 11 looks; `iaq_look_flat` flattening verified per look. One ledger row each.
 - [ ] **472 [P1 M] Pixel-look regression gate.** Full `scripts/visual_baseline_matrix.sh` diff after §02–§06: zero drift outside intentionally-touched regions, `tools/look_diff.py` heatmaps filed.
-- [ ] **473 [P1 S] Colorblind pass.** New UI colors (§13) and new status cues run the protan/deutan/tritan check (the `smoke_species_identity.gd` idiom, pointed at UI tokens).
+- [x] **473 [P1 S] Colorblind pass.** New UI colors (§13) and new status cues run the protan/deutan/tritan check (the `smoke_species_identity.gd` idiom, pointed at UI tokens).
 - [ ] **474 [P1 S] Reduced-motion ledger complete.** 354's table covers every motion item in this doc, each naming its gate; spot-check six by running with reduced motion on.
 - [ ] **475 [P1 M] Fish perf unchanged.** `dev/fish_behaviour_probe.tscn` with `FISH_PROBE_SPLIT=1` before/after §07: frame timings within ±5 %.
 - [ ] **476 [P1 M] Look cost table.** `dev/look_cost_probe.gd` per look after §02–§03; ceilings recorded; any look that regressed >10 % gets its new terms tier-gated.
 - [ ] **477 [P1 S] Footprint clean.** `dev/footprint_probe.gd` across all scenarios after §05–§06 — real `mesh.get_faces()` vertices, zero escapes.
 - [ ] **478 [P1 S] Size budget.** Base app measured after icon bakes and props: under 500 MB with margin noted in the ledger.
 - [ ] **479 [P2 M] Style guide addendum.** STYLE_GUIDE sections for: silicone/foam materials, analytic shadow language, the icon law (430), the token law (§13) — so the rules outlive the pass.
-- [ ] **480 [P2 S] AGENTS.md gotchas.** One line each for the new probes (silhouette 007, surface field 060, panel captures 409) in the gotchas list.
-- [ ] **481 [P1 S] INDEX registration.** This doc + its ledger rowed into `docs/INDEX.md` under Look/feel (done at authoring — verify it survived).
+- [x] **480 [P2 S] AGENTS.md gotchas.** One line each for the new probes (silhouette 007, surface field 060, panel captures 409) in the gotchas list.
+- [x] **481 [P1 S] INDEX registration.** This doc + its ledger rowed into `docs/INDEX.md` under Look/feel (done at authoring — verify it survived).
 - [ ] **482 [P2 S] Changelog entry.** CHANGELOG section for the pass, grouped by the §-structure, written as player-visible changes.
 - [ ] **483 [P1 M] Eighteen heroes.** Capture each scenario at its 386 framing; one-line verdict each in the ledger; fix the three weakest framings found.
 - [ ] **484 [P1 M] Seventeen vessels.** Capture each vessel preset with its 108/132 kit; verdicts; fix the three weakest.

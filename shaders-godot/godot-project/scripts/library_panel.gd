@@ -625,7 +625,7 @@ func _build_preview_column() -> Control:
 
 	var hint := Label.new()
 	hint.text = tr("drag preview to rotate")
-	hint.add_theme_font_size_override("font_size", PanelTheme.SIZE_CAPTION)
+	hint.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
 	hint.add_theme_color_override("font_color", PanelTheme.DIM_FG)
 	controls.add_child(hint)
 

@@ -5403,29 +5403,48 @@ func _open_gamepad_menu() -> void:
 		"Rendering": func(): _close_gamepad_menu(); _ui_toggle_side(UiPanelManager.SIDE_RENDER),
 		"Copy tank code": func(): _close_gamepad_menu(); copy_share_code(),
 		"Help": func(): _close_gamepad_menu(); _toggle_cheat_sheet(),
+		"Notifications": func(): _close_gamepad_menu(); _ui_toggle_side(UiPanelManager.SIDE_NOTIFICATIONS),
 		"Pause / Resume": func(): _close_gamepad_menu(); _toggle_pause(),
 		"Tank list": func(): _close_gamepad_menu(); _on_back_to_menu(),
 		"Quit game": func(): _close_gamepad_menu(); _confirm_quit_game(),
 		"Close menu": func(): _close_gamepad_menu(),
 	}
-	var first_btn: Button = null
-	var prev: Button = null
-	for label in ControllerMenu.destination_labels(_aquascape.is_active):
+	var menu_focus: Dictionary = {"first": null, "prev": null}
+	var wire_label := func(label: String) -> void:
 		var cb: Variant = actions.get(label)
 		if cb == null:
 			push_error("[walstad_loom] pad menu has no action for '%s'" % label)
-			continue
+			return
 		var btn := PanelTheme.make_primary_button(label)
 		btn.focus_mode = Control.FOCUS_ALL
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(cb as Callable)
 		vb.add_child(btn)
-		if first_btn == null:
-			first_btn = btn
-		if prev != null:
-			prev.focus_neighbor_bottom = btn.get_path()
-			btn.focus_neighbor_top = prev.get_path()
-		prev = btn
+		if menu_focus["first"] == null:
+			menu_focus["first"] = btn
+		var prev_btn: Button = menu_focus["prev"]
+		if prev_btn != null:
+			prev_btn.focus_neighbor_bottom = btn.get_path()
+			btn.focus_neighbor_top = prev_btn.get_path()
+		menu_focus["prev"] = btn
+	if _aquascape.is_active:
+		wire_label.call(ControllerMenu.AQUASCAPE_EXIT)
+	for group in ControllerMenu.destination_groups(_aquascape.is_active):
+		var section_labels: Array = group["labels"]
+		if section_labels.is_empty():
+			continue
+		var header := String(group["header"])
+		match header:
+			ControllerMenu.GROUP_APPEARANCE:
+				header = tr("Look")
+			ControllerMenu.GROUP_CREATE, ControllerMenu.GROUP_WORLD, \
+					ControllerMenu.GROUP_SYSTEM, ControllerMenu.GROUP_ALERTS:
+				header = tr(header)
+		vb.add_child(PanelTheme.make_section(header))
+		for label in section_labels:
+			wire_label.call(String(label))
+	wire_label.call("Close menu")
+	var first_btn: Button = menu_focus["first"]
 	if first_btn != null:
 		first_btn.call_deferred("grab_focus")
 
@@ -16812,7 +16831,7 @@ func _show_coachmark_step(step: int) -> void:
 	move_child(_coachmark_overlay, get_child_count() - 1)
 	var panel := PanelContainer.new()
 	_place_coachmark(panel, step)
-	PanelTheme.apply_panel_chrome(panel)
+	panel.add_theme_stylebox_override("panel", PanelTheme.tooltip_panel_stylebox())
 	_coachmark_overlay.add_child(panel)
 	if AccessibilityRuntime.reduced_motion_enabled():
 		panel.modulate.a = 1.0

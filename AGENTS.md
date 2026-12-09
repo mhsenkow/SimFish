@@ -76,6 +76,18 @@ All the same project.
   measures generated audio levels per bus (`-- healthy` for a live-tank env,
   `-- fullbed` to force the full synth). Both need a long settle: much of the
   World is built over ~200 frames.
+- **Silhouette budget: `dev/silhouette_probe.gd`.** Headless table of each
+  species' on-screen profile height (px) at the probe camera; flags fish under
+  the readable minimum (VISUAL_TRUTH #007 / VD #9).
+- **Surface field smoke: `scripts/smoke_water_surface_field.gd`.** Headless
+  gate for `iaq_surface_tex` publish, value ranges, floater damping, and the
+  filter outflow wedge (VISUAL_TRUTH #060); publisher is `surface_field.gd` in
+  `world.gd`.
+- **Visual truth captures: `scripts/visual_item_diff.sh` and
+  `scripts/visual_truth_row.sh`.** Per-item `visual_capture` output under
+  `output/visual_truth/<n>/` with optional `tools/look_diff.py` heatmap (#008);
+  `visual_truth_row.sh <section>` runs the fixed §01–§14 shot sets (§13 →
+  `dev/ui_capture.tscn`, the #409 panel matrix instrument).
 - **Fish behaviour as numbers: `dev/fish_behaviour_probe.tscn`.** Headless;
   drives the real main scene and prints per-species depth p10/50/90, speed
   cv, hover/dart %, turn rate, speed lockstep between neighbours, shoal count,

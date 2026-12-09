@@ -61,8 +61,6 @@ static func _list_edge_fade(top: bool) -> ColorRect:
 
 
 const SPACE_1: int = 4
-# Equal gutters between split tank viewports (VISUAL_TRUTH #397 / #468).
-const MULTIVIEW_GUTTER_PX: int = SPACE_1
 const SPACE_2: int = 8
 const SPACE_3: int = 12
 const SPACE_4: int = 16
@@ -95,6 +93,9 @@ const BUTTON_PRESS_NUDGE_TOP: int = 1
 const BUTTON_PRESS_NUDGE_BOTTOM: int = -1
 const HUD_BG: Color = Color(0.06, 0.07, 0.12, 0.62)
 const HUD_BORDER: Color = Color(0.35, 0.45, 0.6, 0.45)
+# Multi-view seam between split tank viewports (VISUAL_TRUTH #397 / #468).
+const MULTIVIEW_GUTTER_PX: int = SPACE_1
+const MULTIVIEW_DIVIDER_COLOR: Color = HUD_BORDER
 # Unified outline for labels drawn over the tank viewport (VISUAL_TRUTH #445).
 const HUD_TEXT_OUTLINE_SIZE: int = 3
 const HUD_TEXT_OUTLINE_COLOR: Color = Color(0, 0, 0, 0.65)
@@ -2322,11 +2323,11 @@ static func _outlined_stylebox() -> StyleBoxFlat:
 
 # ---- HUD / rail chrome -------------------------------------------------------
 
-# Vertical seam between multi-view subports — gutters match MULTIVIEW_GUTTER_PX (#397).
+# Vertical seam between multi-view subports — MULTIVIEW_DIVIDER_COLOR + MULTIVIEW_GUTTER_PX (#468).
 static func multiview_divider_stylebox() -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = HUD_BG
-	s.border_color = HUD_BORDER
+	s.border_color = MULTIVIEW_DIVIDER_COLOR
 	s.border_width_left = RULE_THICKNESS
 	s.border_width_right = RULE_THICKNESS
 	s.content_margin_left = MULTIVIEW_GUTTER_PX
@@ -2495,13 +2496,9 @@ static func make_hud_chip_group_spacer() -> Control:
 	return sp
 
 
-# Hover tips use the same panel language as the HUD. The project theme
-# otherwise leaves TooltipPanel on the engine default, which reads as a
-# stray OS popup next to these buttons.
-static func install_hover_tooltips() -> void:
-	var theme := ThemeDB.get_project_theme()
-	if theme == null:
-		return
+# Shared TooltipPanel chrome — hover tips, walkthrough steps, coachmarks
+# (VISUAL_TRUTH #458).
+static func tooltip_panel_stylebox() -> StyleBoxFlat:
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = Color(HUD_BG.r, HUD_BG.g, HUD_BG.b, 0.96)
 	panel.border_color = Color(0.55, 0.72, 0.92, 0.9)
@@ -2511,6 +2508,17 @@ static func install_hover_tooltips() -> void:
 	panel.content_margin_right = 10
 	panel.content_margin_top = 6
 	panel.content_margin_bottom = 6
+	return panel
+
+
+# Hover tips use the same panel language as the HUD. The project theme
+# otherwise leaves TooltipPanel on the engine default, which reads as a
+# stray OS popup next to these buttons.
+static func install_hover_tooltips() -> void:
+	var theme := ThemeDB.get_project_theme()
+	if theme == null:
+		return
+	var panel: StyleBoxFlat = tooltip_panel_stylebox()
 	theme.set_stylebox("panel", "TooltipPanel", panel)
 	theme.set_color("font_color", "TooltipLabel", TITLE_FG)
 	theme.set_font("font", "TooltipLabel", FONT_SANS)

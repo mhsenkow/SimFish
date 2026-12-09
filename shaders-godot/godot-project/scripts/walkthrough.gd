@@ -95,7 +95,7 @@ func _build_ui() -> void:
 	_card.set_anchors_preset(Control.PRESET_CENTER)
 	_card.custom_minimum_size = Vector2(560, 0)
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
-	_card.add_theme_stylebox_override("panel", PanelTheme.make_toast_style())
+	_card.add_theme_stylebox_override("panel", PanelTheme.tooltip_panel_stylebox())
 	add_child(_card)
 	_card.anchor_left = 0.5
 	_card.anchor_right = 0.5

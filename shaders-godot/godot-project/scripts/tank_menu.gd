@@ -550,7 +550,7 @@ func _make_card(entry: Dictionary) -> Control:
 	var sub := Label.new()
 	sub.text = _format_subtitle(entry)
 	sub.add_theme_color_override("font_color", PanelTheme.DIM_FG)
-	sub.add_theme_font_size_override("font_size", PanelTheme.SIZE_CAPTION)
+	sub.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	meta_box.add_child(sub)
 
@@ -837,6 +837,16 @@ func _delete_action_fg(strength: float) -> Color:
 		1.0)
 
 
+# Hover legend for tank-card status discs (VISUAL_TRUTH #455).
+func _health_disc_legend_tooltip() -> String:
+	return tr(
+		"Tank health disc:\n"
+		+ "• Doing well — water is steady\n"
+		+ "• Needs a look — worth checking soon\n"
+		+ "• Struggling — intervene now"
+	)
+
+
 # A health dot once a save has measured the water, then the first species by
 # name. Age is already on the status line below, so it is not repeated here.
 func _card_facts(entry: Dictionary) -> HBoxContainer:
@@ -851,15 +861,17 @@ func _card_facts(entry: Dictionary) -> HBoxContainer:
 		var disc := StyleBoxFlat.new()
 		disc.set_corner_radius_all(PanelTheme.CORNER_CHIP)
 		disc.anti_aliasing = true
+		var state_label: String
 		if health >= 0.75:
 			disc.bg_color = PanelTheme.ACCENT_GOOD
-			dot.tooltip_text = tr("Doing well")
+			state_label = tr("Doing well")
 		elif health >= 0.4:
 			disc.bg_color = PanelTheme.ACCENT_CARE
-			dot.tooltip_text = tr("Needs a look")
+			state_label = tr("Needs a look")
 		else:
 			disc.bg_color = Color(1.0, 0.45, 0.45, 0.92)
-			dot.tooltip_text = tr("Struggling")
+			state_label = tr("Struggling")
+		dot.tooltip_text = "%s\n%s" % [state_label, _health_disc_legend_tooltip()]
 		dot.add_theme_stylebox_override("panel", disc)
 		row.add_child(dot)
 	var names: PackedStringArray = PackedStringArray()
@@ -871,7 +883,7 @@ func _card_facts(entry: Dictionary) -> HBoxContainer:
 		var who := Label.new()
 		PanelTheme.ellipsize(who, " · ".join(names))
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		who.add_theme_font_size_override("font_size", PanelTheme.SIZE_CAPTION)
+		who.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
 		PanelTheme.paint_fg(who, "dim")
 		row.add_child(who)
 	row.visible = row.get_child_count() > 0
@@ -906,7 +918,7 @@ func _make_new_tank_card() -> Control:
 	caption.text = tr("New tank")
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	caption.add_theme_font_size_override("font_size", PanelTheme.SIZE_SMALL)
+	caption.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL))
 	PanelTheme.paint_fg(caption, "dim")
 	stack.add_child(caption)
 	card.mouse_entered.connect(func() -> void:

@@ -10,7 +10,8 @@ extends RefCounted
 # `smoke_controller_coverage.gd` can assert the contract headlessly and CI
 # catches a regression before the next resubmission does.
 #
-# main.gd owns the Callables; this owns the labels and their order.
+# main.gd owns the Callables; this owns the labels, rail-aligned groups, and
+# their order (VISUAL_TRUTH #459).
 
 # Destinations Valve's checklist walks. Removing any of these from the pad
 # menu re-breaks Full Controller Support, so the smoke treats it as fatal.
@@ -30,42 +31,83 @@ const REQUIRED_DESTINATIONS: Array[String] = [
 const AQUASCAPE_ENTER := "Aquascape"
 const AQUASCAPE_EXIT := "Exit Aquascape"
 
-# Everything before the aquascape toggle.
-const _HEAD: Array[String] = [
-	"Settings",
+const GROUP_CREATE := "Create"
+const GROUP_WORLD := "World"
+const GROUP_APPEARANCE := "Appearance"
+const GROUP_SYSTEM := "System"
+const GROUP_ALERTS := "Alerts"
+
+const GROUP_ORDER: Array[String] = [
+	GROUP_CREATE,
+	GROUP_WORLD,
+	GROUP_APPEARANCE,
+	GROUP_SYSTEM,
+	GROUP_ALERTS,
+]
+
+const _CREATE: Array[String] = [
+	"Adopt fish",
+	"Library",
+]
+
+const _WORLD: Array[String] = [
 	"Choose tank",
 	"Residents",
 	"Mind",
 	"Chronicle",
 	"Camera views",
-	"Adopt fish",
-	"Library",
+]
+
+const _APPEARANCE: Array[String] = [
 	"Sound",
 	"Rendering",
 ]
 
-# Everything after it.
-const _TAIL: Array[String] = [
+const _SYSTEM: Array[String] = [
+	"Settings",
 	"Copy tank code",
 	"Help",
 	"Pause / Resume",
 	"Tank list",
 	"Quit game",
-	"Close menu",
 ]
 
+const _ALERTS: Array[String] = [
+	"Notifications",
+]
 
-# Ordered pad-menu labels. When aquascape is active its toggle is hoisted to
+const _CLOSE_MENU := "Close menu"
+
+
+# Rail-aligned sections for the pad menu. Each entry: {header, labels}.
+static func destination_groups(aquascape_active: bool) -> Array[Dictionary]:
+	var world: Array[String] = _WORLD.duplicate()
+	if not aquascape_active:
+		world.append(AQUASCAPE_ENTER)
+	var by_header: Dictionary = {
+		GROUP_CREATE: _CREATE.duplicate(),
+		GROUP_WORLD: world,
+		GROUP_APPEARANCE: _APPEARANCE.duplicate(),
+		GROUP_SYSTEM: _SYSTEM.duplicate(),
+		GROUP_ALERTS: _ALERTS.duplicate(),
+	}
+	var out: Array[Dictionary] = []
+	for header in GROUP_ORDER:
+		out.append({"header": header, "labels": by_header[header]})
+	return out
+
+
+# Flat pad-menu labels. When aquascape is active its toggle is hoisted to
 # the top — it is the easiest couch escape after ○ / △.
 static func destination_labels(aquascape_active: bool) -> PackedStringArray:
 	var out := PackedStringArray()
 	var aqua: String = AQUASCAPE_EXIT if aquascape_active else AQUASCAPE_ENTER
 	if aquascape_active:
 		out.append(aqua)
-	out.append_array(_HEAD)
-	if not aquascape_active:
-		out.append(aqua)
-	out.append_array(_TAIL)
+	for group in destination_groups(aquascape_active):
+		for label in group["labels"]:
+			out.append(String(label))
+	out.append(_CLOSE_MENU)
 	return out
 
 

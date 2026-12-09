@@ -319,6 +319,27 @@ vec4 iaq_beam_at(vec3 world_pos) {
 	return vec4(L, cone);
 }
 
+// VISUAL_TRUTH #084 — optional front fill for display scenarios (shop rows).
+// fill_strength 0 disables; 1.0 adds a subtle ~10% wrap from the front glass.
+float iaq_front_fill_term(vec3 wpos, vec3 nrm, float fill_strength) {
+	if (fill_strength <= 0.001) {
+		return 0.0;
+	}
+	float n_len2 = dot(nrm, nrm);
+	if (n_len2 <= 1e-6) {
+		return 0.0;
+	}
+	vec3 n = nrm * inversesqrt(n_len2);
+	vec3 L = normalize(vec3(0.0, 0.14, 1.0));
+	float wrap = clamp((dot(n, L) + 0.30) / 1.30, 0.0, 1.0);
+	float cone_e = max(iaq_beam_cone.w, 0.0);
+	if (cone_e <= 0.001) {
+		return 0.0;
+	}
+	float inside = iaq_tank_inside(wpos);
+	return wrap * fill_strength * 0.10 * cone_e * inside;
+}
+
 // Diffuse reflection preserves the surface pigment. Normalizing the normal
 // with a guarded reciprocal avoids NaNs on billboard/point callers.
 vec3 iaq_directional_light(vec3 pigment, vec3 n, vec4 source, vec3 tint) {
@@ -352,8 +373,8 @@ vec3 iaq_point_light(vec3 pigment, vec3 world_pos, vec3 n, vec4 source, vec4 tin
 // difference between a lit object and a tinted one.
 //
 // `world_normal` need not be normalised. Pass vec3(0.0) to skip the key.
-vec3 iaq_beam_light_surface_n(vec3 world_pos, vec3 world_normal, vec3 base_col,
-		float catch_opacity) {
+vec3 iaq_beam_light_surface_n_fill(vec3 world_pos, vec3 world_normal, vec3 base_col,
+		float catch_opacity, float front_fill_strength) {
 	float energy = max(iaq_beam_cone.w, 0.0);
 	vec4 sample_light = iaq_beam_at(world_pos);
 	float cone = sample_light.w;
@@ -401,7 +422,15 @@ vec3 iaq_beam_light_surface_n(vec3 world_pos, vec3 world_normal, vec3 base_col,
 	lit += iaq_point_light(pigment, world_pos, n, iaq_accent1, iaq_accent1_tint);
 	lit += iaq_point_light(pigment, world_pos, n, iaq_accent2, iaq_accent2_tint);
 	lit += iaq_tank_spill(world_pos, world_normal, pigment);
+	float front_fill = iaq_front_fill_term(world_pos, world_normal, front_fill_strength);
+	lit += pigment * beam_rgb * direct * front_fill;
 	return lit;
+}
+
+
+vec3 iaq_beam_light_surface_n(vec3 world_pos, vec3 world_normal, vec3 base_col,
+		float catch_opacity) {
+	return iaq_beam_light_surface_n_fill(world_pos, world_normal, base_col, catch_opacity, 0.0);
 }
 
 

@@ -635,6 +635,28 @@ static func day_ease(daylight: float) -> float:
 	return 0.5 - 0.5 * cos(u * PI)
 
 
+# VISUAL_TRUTH #096 — golden hour before scheduled lights-off: warmth and
+# shadow stretch (064) share one ease curve over the final 20 minutes.
+const GOLDEN_HOUR_PRE_LIGHTS_H: float = 20.0 / 60.0
+
+
+static func golden_hour_curve(tod_hours: float, lights_off_hour: float = 20.0) -> Dictionary:
+	var span: float = GOLDEN_HOUR_PRE_LIGHTS_H
+	var start: float = lights_off_hour - span
+	var h: float = fposmod(tod_hours, 24.0)
+	var active: bool = h >= start and h < lights_off_hour
+	var t: float = 0.0
+	if active:
+		t = clampf((h - start) / span, 0.0, 1.0)
+	var gh_ease: float = t * t * (3.0 - 2.0 * t)
+	return {
+		"active": active,
+		"t": t,
+		"sunset_warmth": gh_ease,
+		"shadow_length_mul": lerpf(1.0, 1.50, gh_ease),
+	}
+
+
 # VISUAL_TRUTH #081 — beam energy breathes with passing cloud cover.
 const OVERCAST_CLOUD_PERIOD_S: float = 36.0
 

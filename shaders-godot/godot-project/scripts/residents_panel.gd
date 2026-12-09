@@ -540,7 +540,7 @@ func _make_card(c: Node) -> Control:
 	glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	glyph.add_theme_font_size_override("font_size", 16)
+	glyph.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_ITEM))
 	swatch.add_child(glyph)
 	row.add_child(swatch)
 
@@ -597,7 +597,7 @@ func _make_card(c: Node) -> Control:
 	star.focus_mode = Control.FOCUS_NONE
 	star.custom_minimum_size = Vector2(34, 34)
 	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	star.add_theme_font_size_override("font_size", 16)
+	star.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_ITEM))
 	star.text = "★" if _is_favorite(c) else "☆"
 	star.tooltip_text = tr("Favorite")
 	star.pressed.connect(func(): _on_star_pressed(cref))
