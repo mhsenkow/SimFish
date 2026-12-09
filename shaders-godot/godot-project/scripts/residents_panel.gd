@@ -83,7 +83,7 @@ func _build_ui() -> void:
 	_now_lbl = Label.new()
 	_now_lbl.text = tr("Tap a creature to follow")
 	PanelTheme.as_serif(_now_lbl, PanelTheme.SIZE_BODY)
-	_now_lbl.add_theme_color_override("font_color", Color8(255, 215, 80))
+	_now_lbl.add_theme_color_override("font_color", PanelTheme.ACCENT_CARE)
 	_now_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_now_lbl.clip_text = true
 	outer.add_child(_now_lbl)
@@ -250,7 +250,7 @@ func _add_filter_chip(parent: Node, f: int, label: String) -> void:
 func _sync_chip_state() -> void:
 	for f in _filter_buttons:
 		var b: Button = _filter_buttons[f]
-		b.modulate = Color(1, 1, 1, 1) if f == _filter else Color(0.7, 0.74, 0.82, 0.8)
+		b.modulate = Color.WHITE if f == _filter else Color(PanelTheme.DIM_FG, 0.85)
 
 
 func _tools_btn(label: String, tip: String, method: String) -> Button:
@@ -268,7 +268,7 @@ func _sync_tool_buttons() -> void:
 	if _lock_btn != null and main_ref.has_method("is_follow_lock"):
 		_lock_btn.text = tr("🔒 Lock") if bool(main_ref.is_follow_lock()) else "⤢ Lead"
 	if _cinema_btn != null and main_ref.has_method("is_cinema_active"):
-		_cinema_btn.modulate = Color(0.5, 1.0, 0.6) if bool(main_ref.is_cinema_active()) else Color(1, 1, 1)
+		_cinema_btn.modulate = PanelTheme.ACCENT_GOOD if bool(main_ref.is_cinema_active()) else Color.WHITE
 
 
 # Called by main when the panel becomes visible.
@@ -511,10 +511,10 @@ func _make_card(c: Node) -> Control:
 	card.focus_mode = Control.FOCUS_ALL
 	card.custom_minimum_size = Vector2(0, 46)
 	var fs := StyleBoxFlat.new()
-	fs.bg_color = Color(0.18, 0.26, 0.36, 0.5)
+	fs.bg_color = Color(PanelTheme.PRIMARY_BG.r, PanelTheme.PRIMARY_BG.g, PanelTheme.PRIMARY_BG.b, 0.5)
 	fs.border_color = PanelTheme.SECTION_FG
 	fs.set_border_width_all(2)
-	fs.set_corner_radius_all(6)
+	fs.set_corner_radius_all(PanelTheme.CORNER_CHIP)
 	card.add_theme_stylebox_override("focus", fs)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var cref := c
@@ -823,7 +823,7 @@ func _color_of(c: Node) -> Color:
 		var v: Variant = c.get(k)
 		if v is Color:
 			return (v as Color)
-	return Color(0.45, 0.6, 0.8)
+	return PanelTheme.ACCENT_INFO
 
 
 # 0 = critical (starving / near death), 1 = thriving. Uses whichever of
@@ -843,10 +843,10 @@ func _condition_score(c: Node) -> float:
 func _condition_color(c: Node) -> Color:
 	var s := _condition_score(c)
 	if s >= 0.6:
-		return Color(0.40, 0.85, 0.45)   # thriving
+		return PanelTheme.ACCENT_GOOD
 	if s >= 0.3:
-		return Color(0.95, 0.80, 0.35)   # peckish
-	return Color(0.95, 0.40, 0.40)       # needs attention
+		return PanelTheme.ACCENT_CARE
+	return Color(1.0, 0.45, 0.45, 0.92)
 
 
 func _make_dot(color: Color) -> Panel:
@@ -855,7 +855,7 @@ func _make_dot(color: Color) -> Panel:
 	dot.custom_minimum_size = Vector2(10, 10)
 	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var disc := StyleBoxFlat.new()
-	disc.set_corner_radius_all(5)
+	disc.set_corner_radius_all(PanelTheme.CORNER_CHIP)
 	disc.anti_aliasing = true
 	dot.add_theme_stylebox_override("panel", disc)
 	_paint_dot(dot, color)
@@ -872,13 +872,13 @@ func _paint_dot(dot: Panel, color: Color) -> void:
 
 func _mood_color(c: Node) -> Color:
 	if c == null or not is_instance_valid(c) or c.get("mood") == null:
-		return Color(0.75, 0.78, 0.82)
+		return PanelTheme.DIM_FG
 	var mood := clampf(float(c.mood), -1.0, 1.0)
 	if mood >= 0.25:
-		return Color(0.45, 0.82, 0.95)
+		return PanelTheme.ACCENT_INFO
 	if mood >= -0.15:
-		return Color(0.75, 0.78, 0.82)
-	return Color(0.55, 0.48, 0.85)
+		return PanelTheme.DIM_FG
+	return PanelTheme.SECTION_FG.lerp(PanelTheme.ACCENT_INFO, 0.35)
 
 
 func _make_section_divider(text: String) -> Control:
@@ -890,7 +890,7 @@ func _show_fish_journal(f: Fish) -> void:
 		return
 	_dismiss_fish_journal()
 	var layer := ColorRect.new()
-	layer.color = Color(0.0, 0.0, 0.0, 0.45)
+	layer.color = Color(PanelTheme.MODAL_SCRIM.r, PanelTheme.MODAL_SCRIM.g, PanelTheme.MODAL_SCRIM.b, 0.45)
 	layer.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if main_ref != null:

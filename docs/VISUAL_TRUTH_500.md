@@ -139,13 +139,13 @@ surface. These items make the water *optically* coherent without screen reads.
 **Dodge:** chemistry tints/turbidity (BEAUTY 0677–0680), waterline *legibility*
 (HOLISTIC 058), watercolor pigment physics (BEAUTY 02) are owned elsewhere.
 
-- [ ] **021 [P1 M] Caustics focus from the real surface.** `caustics.gdshader` samples `iaq_surface_tex` (001): brightness concentrates where slope converges, instead of free-running Worley. Keep the baked-texture path as the potato fallback.
-- [ ] **022 [P1 S] One surface, one floor.** `substrate_caustic.gdshader` reads the same field so floor and hardscape caustics agree with the cap's wave phase — no more two uncorrelated patterns.
+- [x] **021 [P1 M] Caustics focus from the real surface.** `caustics.gdshader` samples `iaq_surface_tex` (001): brightness concentrates where slope converges, instead of free-running Worley. Keep the baked-texture path as the potato fallback.
+- [x] **022 [P1 S] One surface, one floor.** `substrate_caustic.gdshader` reads the same field so floor and hardscape caustics agree with the cap's wave phase — no more two uncorrelated patterns.
 - [ ] **023 [P2 M] Snell's window.** Under-surface camera: bright circular window overhead (~97° cone), total-internal-reflection darkening beyond it. Computed in `water.gdshader`'s underside path from view angle; no screen texture.
 - [ ] **024 [P1 M] Waterline shear.** `fauna_mm_common.gdshaderinc` vertex stage: body parts above the waterline shift laterally ~0.3 voxel relative to submerged parts — the classic "pencil bent at the surface" cue, free of refraction tech.
 - [ ] **025 [P2 M] Stems double at the surface.** Same shear for plant stems crossing the waterline (`foliage_mm.gdshader` vertex), with a 1-cell ghost offset band right at the line.
-- [ ] **026 [P1 M] Continuous depth fog.** Replace the posterized fog bands in `water.gdshader` with a smooth exponential falloff + per-channel extinction, dithered so the palette still holds. The bands read as a *toy* tell at every distance.
-- [ ] **027 [P2 S] Red dies first.** Tune the extinction constants in `palette_tint.gdshaderinc`'s water-column path so red attenuates ~3× faster than blue-green with depth — the single strongest "real water" colour cue.
+- [x] **026 [P1 M] Continuous depth fog.** Replace the posterized fog bands in `water.gdshader` with a smooth exponential falloff + per-channel extinction, dithered so the palette still holds. The bands read as a *toy* tell at every distance.
+- [x] **027 [P2 S] Red dies first.** Tune the extinction constants in `palette_tint.gdshaderinc`'s water-column path so red attenuates ~3× faster than blue-green with depth — the single strongest "real water" colour cue.
 - [ ] **028 [P1 M] Wave spectrum.** `water.gdshader`'s two analytic waves become a 4-term sum with amplitudes on a spectrum and direction biased by the filter-outflow vector. Feed the same terms into 001 so everything agrees.
 - [ ] **029 [P2 S] Floaters damp ripples.** Ripple/wave amplitude in the surface field multiplied down under floater cover (cover fraction already drives caustic holes — reuse that mask).
 - [ ] **030 [P2 S] Rings start where the pellet lands.** `surface_ripple.gdshader` ring origins come from actual feed entry points instead of generic centers; decay by floater cover (029).
@@ -202,7 +202,7 @@ VISUAL_POLISH #72.
 - [ ] **071 [P3 S] LED dots at macro.** Within macro radius, the fixture's emissive panel resolves into discrete LED dots (shader-space grid on the emissive quad), invisible at normal distance.
 - [ ] **072 [P2 M] Retire the gradient fake.** `voxel.gdshader` (≈ line 16) fakes night fixture light as a vertical gradient; replace with an analytic distance term from the actual bar position so hardscape near the light is lit, far is not.
 - [ ] **073 [P2 M] Moonlight is a pool, night is grey.** Tighten the `moonlight` path: a cool narrow pool under the moon beam; everything outside falls toward scotopic desaturation (tune `_ENV_AMBIENT_NIGHT=0.04` companions in `world.gd` ≈ 580).
-- [ ] **074 [P1 M] A shoulder, not a ceiling.** Tonemap is Linear (`main.tscn` Environment); `highlight_rolloff` becomes a proper filmic shoulder curve in `look_common.gdshaderinc` so speculars roll instead of clip — the painterly looks inherit it too.
+- [x] **074 [P1 M] A shoulder, not a ceiling.** Tonemap is Linear (`main.tscn` Environment); `highlight_rolloff` becomes a proper filmic shoulder curve in `look_common.gdshaderinc` so speculars roll instead of clip — the painterly looks inherit it too.
 - [ ] **075 [P2 S] Sun catch rides the day.** `FAUNA_CATCH_OPACITY` (0.22 in `fauna_reflection.gdshaderinc`) modulates with sun elevation: fish backs flash at midday angles, go matte at dusk.
 - [ ] **076 [P3 S] Rim light at night.** Top glass edges catch a thin bright line from the fixture after dark (glass shader term gated by night + fixture state).
 - [ ] **077 [P2 S] Corner AO.** Darken the water column + substrate junction in the base corners (analytic corner term in `water.gdshader` / `substrate_opaque.gdshader`) — boxes of water read hollow without it.
@@ -637,14 +637,14 @@ token *sketches* (1701–1800 — if one names the same control, implement once,
 tick both). Verify via 409's capture harness + 005's smoke.
 
 - [ ] **411 [P1 M] The theme resource tells the truth.** Generator script populates `assets/theme/walstad_theme.tres` (today: font-only) from `PanelTheme` tokens — StyleBoxes, colors, font sizes — so any new Control inherits the system by default.
-- [ ] **412 [P2 S] Token sweep: notifications.** `notifications_panel.gd`: card radius 8 → tokens, margins 10/8 → SPACE_*, local `Color(0.10,0.12,0.18,0.78)` → theme roles.
-- [ ] **413 [P2 S] Token sweep: adopt.** `adopt_panel.gd`: card radius 6, CTA radius 4 → tokens; fonts 12/11 → `scaled_size`.
-- [ ] **414 [P2 S] Token sweep: library.** `library_panel.gd`: plate radius 8, fonts 10/11/12, `Color(0.04…)` locals → tokens.
+- [x] **412 [P2 S] Token sweep: notifications.** `notifications_panel.gd`: card radius 8 → tokens, margins 10/8 → SPACE_*, local `Color(0.10,0.12,0.18,0.78)` → theme roles.
+- [x] **413 [P2 S] Token sweep: adopt.** `adopt_panel.gd`: card radius 6, CTA radius 4 → tokens; fonts 12/11 → `scaled_size`.
+- [x] **414 [P2 S] Token sweep: library.** `library_panel.gd`: plate radius 8, fonts 10/11/12, `Color(0.04…)` locals → tokens.
 - [ ] **415 [P2 S] Token sweep: HUD cluster.** `main.tscn` cluster radius 10/6 mix + rail styleboxes 8 → `PanelTheme` constants (via 411's resource where possible).
 - [ ] **416 [P3 S] Token sweep: tooltips.** Tooltip stylebox (radius 4, `Color(0.07,0.08,0.13,0.96)`, 0.3 s delay) → CORNER_CHIP + BG tokens + one delay constant.
 - [ ] **417 [P2 S] Token sweep: tank menu.** `tank_menu.gd` thumb/status/delete-hover colors → roles that track paper/high-contrast modes.
 - [ ] **418 [P2 M] Adopt joins the house.** Restyle the arcade-cyan adopt cards to house chrome (keep the warmth; lose the IAP-shop glow) + proper hover/pressed states.
-- [ ] **419 [P2 S] Token sweep: residents.** `residents_panel.gd` incl. the hardcoded `Color8(255,215,80)` "Now following" gold → an accent role.
+- [x] **419 [P2 S] Token sweep: residents.** `residents_panel.gd` incl. the hardcoded `Color8(255,215,80)` "Now following" gold → an accent role.
 - [ ] **420 [P2 S] Spacing sweep A.** Notifications/adopt/library content margins and separations (observed 6/7/10/14 strays) → nearest SPACE_*.
 - [ ] **421 [P2 S] Spacing sweep B.** Residents/mind/chronicle/camera panels — same normalization.
 - [ ] **422 [P2 M] Chrome via one builder.** Migrate the panels above onto `PanelTheme.panel_card()` (015) so chrome drift cannot recur.

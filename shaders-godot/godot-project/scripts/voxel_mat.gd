@@ -1148,7 +1148,7 @@ static func _push_palette_globals(fauna_p: Dictionary, foliage_p: Dictionary,
 # tuned for a tank-sized path so a near fish loses ~8% of its red and the
 # substrate ~20%, rather than the whole scene going cyan. See
 # smoke_water_column.gd, which pins the resulting curve.
-const WATER_ABSORB_CLEAR: Vector3 = Vector3(0.0300, 0.0095, 0.0050)
+const WATER_ABSORB_CLEAR: Vector3 = Vector3(0.0350, 0.0117, 0.0105)
 # Tannin-stained water flips the curve: blue and green are absorbed hardest,
 # and what survives is amber. That is blackwater.
 const WATER_ABSORB_TANNIN: Vector3 = Vector3(0.0160, 0.0270, 0.0480)

@@ -35,11 +35,9 @@ uniform float depth_fog : hint_range(0.0, 1.0) = 0.45;
 // every shadow to mid-grey and was most of why the tank read as flat. The
 // surface cap keeps its full alpha. 1 = legacy.
 uniform float side_veil : hint_range(0.0, 1.0) = 0.42;
-// Posterize the depth fog into discrete bands instead of a smooth
-// gradient — keeps the look consistent with the 48-color palette and
-// makes the depth dropoff read as a chunky pixel-art lineweight
-// rather than blended ramp. 0 = smooth (legacy); 1 = fully posterized.
-uniform float depth_fog_bands : hint_range(0.0, 1.0) = 0.75;
+// Legacy pixel knobs (render panel / #053): continuous exponential fog is
+// always used now; bands only bias dither strength when > 0.
+uniform float depth_fog_bands : hint_range(0.0, 1.0) = 0.0;
 uniform int depth_fog_band_count : hint_range(2, 12) = 6;
 uniform float depth_fog_band_soft : hint_range(0.0, 1.0) = 0.0;
 uniform float day_phase_offset = 0.0;
@@ -408,32 +406,25 @@ void fragment() {
 	float direct_share = direct_response / max(light_response, 0.001);
 	float depth_span = max(water_surface_y - water_floor_y, 0.15);
 	float depth_norm = clamp((water_surface_y - world_pos.y) / depth_span, 0.0, 1.0);
-	// Quantize depth_norm into N discrete bands for the posterized
-	// look, then blend back toward the smooth value by (1 - bands).
-	// Result: smooth gradient when depth_fog_bands == 0, hard step
-	// terraces when == 1. depth_fog_band_count controls the visible
-	// step count; 6 is calibrated so each band is roughly one chunky
-	// pixel-art tonal step in a 1.5 m-tall water column.
-	float band_count = float(depth_fog_band_count);
-	float depth_quant = floor(depth_norm * band_count + 0.5) / band_count;
-	if (depth_fog_band_soft > 0.001) {
-		float band_f = depth_norm * band_count;
-		float edge = clamp(depth_fog_band_soft, 0.02, 0.49);
-		float step_soft = smoothstep(0.5 - edge, 0.5 + edge, fract(band_f));
-		float depth_soft = (floor(band_f) + step_soft) / max(band_count, 1.0);
-		depth_quant = mix(depth_quant, depth_soft, clamp(depth_fog_band_soft, 0.0, 1.0));
-	}
-	float ign = fract(52.9829189 * fract(0.06711056 * world_pos.x + 0.00583715 * world_pos.z));
-	depth_quant += (ign - 0.5) * (0.85 / band_count) * depth_fog_bands;
-	depth_quant = clamp(depth_quant, 0.0, 1.0);
-	float depth_used = mix(depth_norm, depth_quant, depth_fog_bands);
-	vec3 col = mix(shallow_color.rgb, deep_color.rgb, depth_used * depth_used);
+	float depth_wu = depth_norm * depth_span;
+	float fog_ign = fract(52.9829189 * fract(0.06711056 * world_pos.x + 0.00583715 * world_pos.z
+		+ 0.02417 * world_pos.y));
+	// VISUAL_TRUTH #026 — Beer-Lambert-style fog: 1 - exp(-depth * density),
+	// per-channel extinction (red ~3× blue-green), lightly dithered.
+	float fog_density = max(depth_fog, 0.001) * 2.65 / depth_span;
+	float fog_amt = 1.0 - exp(-depth_wu * fog_density);
+	float dither_gain = 0.013 + depth_fog_bands * 0.85 / max(float(depth_fog_band_count), 2.0);
+	fog_amt = clamp(fog_amt + (fog_ign - 0.5) * dither_gain * depth_fog, 0.0, 1.0);
+	vec3 fog_extinct = vec3(3.0, 1.0, 0.92);
+	vec3 fog_transmit = exp(-depth_wu * fog_density * 0.52 * fog_extinct);
+	fog_transmit = clamp(fog_transmit + (fog_ign - 0.5) * 0.011, 0.0, 1.0);
+	float depth_used = clamp(depth_norm + (fog_ign - 0.5) * 0.006, 0.0, 1.0);
+	vec3 col = mix(shallow_color.rgb, deep_color.rgb, fog_amt);
+	col *= fog_transmit;
 	col = apply_category_palette_tint(col, iaq_palette_water,
 		palette_hue_shift, palette_saturation, palette_warmth, palette_value);
 
-	// Depth fog toward deep color — also uses the quantized depth so
-	// the fog density steps in the same bands as the depth gradient.
-	col = mix(col, deep_color.rgb, depth_used * depth_fog * 0.35);
+	col = mix(col, deep_color.rgb, fog_amt * depth_fog * 0.35);
 
 	// Depth absorption: red goes first, then green, leaving the deep column
 	// blue-shifted. Stronger than before so "this is water" reads at a glance (#32).

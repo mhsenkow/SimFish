@@ -91,8 +91,8 @@ func _build_ui() -> void:
 
 	_status_label = Label.new()
 	_status_label.text = ""
-	_status_label.add_theme_font_size_override("font_size", 12)
-	_status_label.add_theme_color_override("font_color", Color8(140, 240, 140))
+	_status_label.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL))
+	_status_label.add_theme_color_override("font_color", PanelTheme.ACCENT_GOOD)
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	outer.add_child(_status_label)
 
@@ -144,7 +144,7 @@ func _swatch(color: Color, width: float) -> Panel:
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = color
-	fill.set_corner_radius_all(3)
+	fill.set_corner_radius_all(PanelTheme.CORNER_CHIP)
 	chip.add_theme_stylebox_override("panel", fill)
 	return chip
 
@@ -156,16 +156,13 @@ func _make_card(idx: int) -> Control:
 	# read as arrivals rather than form rows.
 	var frame := PanelContainer.new()
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.10, 0.16, 0.92)
-	style.border_color = Color8(60, 200, 255)
+	style.bg_color = Color(PanelTheme.BG.r, PanelTheme.BG.g, PanelTheme.BG.b, 0.92)
+	style.border_color = PanelTheme.PRIMARY_BG
 	style.border_width_left = 2
 	style.border_width_right = 2
 	style.border_width_top = 2
 	style.border_width_bottom = 2
-	style.corner_radius_top_left = 6
-	style.corner_radius_top_right = 6
-	style.corner_radius_bottom_left = 6
-	style.corner_radius_bottom_right = 6
+	style.set_corner_radius_all(PanelTheme.CORNER_CHIP)
 	style.content_margin_left = 12
 	style.content_margin_right = 12
 	style.content_margin_top = 10
@@ -193,12 +190,12 @@ func _make_card(idx: int) -> Control:
 	name_label.text = String(g.get("_display_name", "fish"))
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	PanelTheme.as_serif(name_label, PanelTheme.SIZE_ITEM)
-	name_label.add_theme_color_override("font_color", Color8(255, 220, 80))
+	name_label.add_theme_color_override("font_color", PanelTheme.ACCENT_CARE)
 	vbox.add_child(name_label)
 	var desc := Label.new()
 	desc.text = _describe(g)
-	desc.add_theme_font_size_override("font_size", 11)
-	desc.add_theme_color_override("font_color", Color8(200, 210, 225))
+	desc.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
+	desc.add_theme_color_override("font_color", PanelTheme.LABEL_FG)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(desc)
 
@@ -207,25 +204,22 @@ func _make_card(idx: int) -> Control:
 	adopt.text = tr("ADOPT")
 	adopt.custom_minimum_size = Vector2(64, 32)
 	adopt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	adopt.add_theme_color_override("font_color", Color8(20, 28, 36))
-	adopt.add_theme_color_override("font_hover_color", Color8(20, 28, 36))
-	adopt.add_theme_color_override("font_pressed_color", Color8(20, 28, 36))
+	adopt.add_theme_color_override("font_color", PanelTheme.PRIMARY_FG)
+	adopt.add_theme_color_override("font_hover_color", PanelTheme.PRIMARY_FG)
+	adopt.add_theme_color_override("font_pressed_color", PanelTheme.PRIMARY_FG)
 	var adopt_normal := StyleBoxFlat.new()
-	adopt_normal.bg_color = Color8(60, 200, 255)
-	adopt_normal.corner_radius_top_left = 4
-	adopt_normal.corner_radius_top_right = 4
-	adopt_normal.corner_radius_bottom_left = 4
-	adopt_normal.corner_radius_bottom_right = 4
-	adopt_normal.content_margin_left = 12
-	adopt_normal.content_margin_right = 12
+	adopt_normal.bg_color = PanelTheme.PRIMARY_BG
+	adopt_normal.set_corner_radius_all(PanelTheme.CORNER_CHIP)
+	adopt_normal.content_margin_left = PanelTheme.SPACE_3
+	adopt_normal.content_margin_right = PanelTheme.SPACE_3
 	adopt_normal.content_margin_top = 6
 	adopt_normal.content_margin_bottom = 6
 	adopt.add_theme_stylebox_override("normal", adopt_normal)
 	var adopt_hover := adopt_normal.duplicate() as StyleBoxFlat
-	adopt_hover.bg_color = Color8(120, 230, 255)
+	adopt_hover.bg_color = PanelTheme.PRIMARY_BG_HOVER
 	adopt.add_theme_stylebox_override("hover", adopt_hover)
 	var adopt_pressed := adopt_normal.duplicate() as StyleBoxFlat
-	adopt_pressed.bg_color = Color8(40, 170, 220)
+	adopt_pressed.bg_color = PanelTheme.PRIMARY_BG.darkened(0.15)
 	adopt.add_theme_stylebox_override("pressed", adopt_pressed)
 	adopt.pressed.connect(_on_adopt.bind(idx))
 	hb.add_child(adopt)
@@ -384,7 +378,7 @@ func _on_adopt(idx: int) -> void:
 	var card_frame: PanelContainer = _cards_container.get_child(idx) as PanelContainer
 	if card_frame == null:
 		return
-	card_frame.modulate = Color(0.6, 0.6, 0.6, 1.0)
+	card_frame.modulate = Color(PanelTheme.DIM_FG, 0.55)
 	var adopt_btn: Button = _find_adopt_button(card_frame)
 	if adopt_btn != null:
 		adopt_btn.disabled = true

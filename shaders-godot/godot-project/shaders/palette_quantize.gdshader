@@ -20,6 +20,8 @@
 shader_type canvas_item;
 render_mode unshaded;
 
+#include "res://shaders/highlight_shoulder.gdshaderinc"
+
 uniform sampler2D palette_tex : source_color, filter_nearest, repeat_disable;
 // Night palette LUT. Same 48 indices, same hue banks; just darker/cooler
 // per slot so the quantize result at night is a true moonlit palette
@@ -893,14 +895,8 @@ void fragment() {
 		float grain = ign(grain_px * 1.3 + vec2(17.0, 31.0)) * film_grain_strength * 0.08;
 		result = clamp(result + vec3(grain), 0.0, 1.0);
 	}
-	// #191 — highlight rolloff rather than clipping (warm shoulder).
-	if (highlight_rolloff > 0.001) {
-		float hi = max(max(result.r, result.g), result.b);
-		float soft = smoothstep(0.72, 1.05, hi);
-		vec3 warm = result * vec3(1.05, 0.98, 0.88);
-		result = mix(result, warm * (0.92 + soft * 0.08), soft * highlight_rolloff);
-		result = min(result, vec3(0.98, 0.96, 0.92));
-	}
+	// #191 / VISUAL_TRUTH #074 — filmic shoulder instead of a hard ceiling.
+	result = apply_highlight_rolloff(result, highlight_rolloff);
 	// #192 — sensor noise in the shadows (phone-camera scaled).
 	if (sensor_noise > 0.001) {
 		float luma = dot(result, vec3(0.299, 0.587, 0.114));

@@ -100,6 +100,7 @@ uniform int floater_hole_count = 0;
 #include "res://shaders/beam_cone.gdshaderinc"
 #include "res://shaders/backlight.gdshaderinc"
 #include "res://shaders/flow_field.gdshaderinc"
+#include "res://shaders/surface_field.gdshaderinc"
 #include "res://shaders/soft_shadow.gdshaderinc"
 
 float hash21(vec2 p) {
@@ -454,12 +455,16 @@ void fragment() {
     // than only modulating in brightness.
     vec2 surf_uv = world_pos.xz * wave_scale;
     float ts = TIME * wave_speed + caustic_phase;
-    vec2 surf_grad = vec2(
+    vec2 surf_grad_proc = vec2(
         cos(surf_uv.x + ts) * cos(surf_uv.y * 0.91 - ts * 0.74)
         + cos(surf_uv.x * 1.55 - ts * 1.05) * sin(surf_uv.y * 1.35 + ts * 0.88) * 1.55,
         -sin(surf_uv.x + ts) * sin(surf_uv.y * 0.91 - ts * 0.74) * 0.91
         + sin(surf_uv.x * 1.55 - ts * 1.05) * cos(surf_uv.y * 1.35 + ts * 0.88) * 1.35);
-    uv += surf_grad * wave_amplitude * wave_coupling * 6.0;
+    vec4 surf_field = iaq_surface_caustic_field(world_pos.xz);
+    vec2 surf_grad = mix(surf_grad_proc * wave_amplitude,
+        surf_field.rg, surf_field.a);
+    float grad_scale = wave_coupling * 6.0;
+    uv += surf_grad * grad_scale;
     if (caustic_baked > 0.5) {
         float ca = texture(baked_caustics_tex, uv * 0.21 + vec2(t * 0.031, -t * 0.019)).r;
         float cb = texture(baked_caustics_tex, uv * 0.26 + vec2(-t * 0.022, -t * 0.027)).g;
@@ -467,12 +472,14 @@ void fragment() {
         float cblue = texture(baked_caustics_tex, uv * 0.26 + vec2(-t * 0.022 - 0.004, -t * 0.027)).g;
         float tight = min(ca, cb);
         float cweb = tight * 0.75 + ca * cb * 0.7;
+        cweb *= mix(1.0, surf_field.b, surf_field.a);
         caustics = smoothstep(0.10, 0.80, cweb) * 0.46;
         caust_tint = mix(vec3(1.0), vec3(cr, cweb, cblue) / max(cweb, 0.05), 0.35);
     } else {
     float cc1 = worley_caustic(uv * 0.85, t * 0.6);
     float cc2 = worley_caustic(uv * 1.7 + vec2(13.0, 7.0), -t * 0.45 + 2.0);
     float cweb = cc1 * 0.65 + cc1 * cc2 * 0.9;
+    cweb *= mix(1.0, surf_field.b, surf_field.a);
     caustics = smoothstep(0.15, 0.85, cweb) * 0.46;
     }
 
@@ -487,7 +494,9 @@ void fragment() {
 		* cos(world_pos.z * wave_scale * 0.91 - TIME * wave_speed * 0.74);
 	float sw2 = sin(world_pos.x * wave_scale * 1.55 - TIME * wave_speed * 1.05)
 		* sin(world_pos.z * wave_scale * 1.35 + TIME * wave_speed * 0.88);
-	float surface_lift = wave_amplitude * (sw1 * 0.52 + sw2 * 0.33);
+	float surface_lift_proc = wave_amplitude * (sw1 * 0.52 + sw2 * 0.33);
+	float surf_h = texture(iaq_surface_tex, iaq_surface_uv(world_pos.xz)).b;
+	float surface_lift = mix(surface_lift_proc, surf_h, surf_field.a);
 	float lift_n = clamp(0.5 + surface_lift / max(wave_amplitude * 0.85, 0.001), 0.0, 1.0);
 	float wave_mod = mix(1.0 - wave_coupling * 0.65,
 		1.0 + wave_coupling * 0.65, lift_n);

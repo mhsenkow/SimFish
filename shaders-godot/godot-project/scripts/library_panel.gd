@@ -552,7 +552,7 @@ func _build_list_column() -> Control:
 	var placeholder := Label.new()
 	placeholder.text = tr("Loading…")
 	placeholder.add_theme_color_override("font_color", PanelTheme.DIM_FG)
-	placeholder.add_theme_font_size_override("font_size", 11)
+	placeholder.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
 	_list_root.add_child(placeholder)
 
 	return v
@@ -568,16 +568,13 @@ func _build_preview_column() -> Control:
 
 	var frame := PanelContainer.new()
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.05, 0.09, 0.95)
+	style.bg_color = Color(PanelTheme.SHELF_CARD_BG.r, PanelTheme.SHELF_CARD_BG.g, PanelTheme.SHELF_CARD_BG.b, 0.95)
 	style.border_color = PanelTheme.BORDER
 	style.border_width_left = 1
 	style.border_width_right = 1
 	style.border_width_top = 1
 	style.border_width_bottom = 1
-	style.corner_radius_top_left = 8
-	style.corner_radius_top_right = 8
-	style.corner_radius_bottom_left = 8
-	style.corner_radius_bottom_right = 8
+	style.set_corner_radius_all(PanelTheme.CORNER_PANEL)
 	frame.add_theme_stylebox_override("panel", style)
 	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -685,7 +682,7 @@ func _build_detail_column() -> Control:
 
 	_detail_meta = Label.new()
 	_detail_meta.text = ""
-	_detail_meta.add_theme_font_size_override("font_size", 11)
+	_detail_meta.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
 	_detail_meta.add_theme_color_override("font_color", PanelTheme.DIM_FG)
 	_detail_meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_detail_meta)
@@ -719,9 +716,9 @@ func _build_preview_world() -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.03, 0.04, 0.08, 1.0)
+	e.background_color = PanelTheme.SHELF_CARD_BG
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.55, 0.62, 0.58, 1.0)
+	e.ambient_light_color = Color(PanelTheme.DIM_FG.r, PanelTheme.DIM_FG.g, PanelTheme.DIM_FG.b, 1.0)
 	e.ambient_light_energy = 0.45
 	e.glow_enabled = false
 	env.environment = e
@@ -738,14 +735,14 @@ func _build_preview_world() -> void:
 	_preview_root.add_child(key)
 
 	var fill := DirectionalLight3D.new()
-	fill.light_color = Color(0.62, 0.72, 0.66, 1.0)
+	fill.light_color = Color(PanelTheme.ACCENT_GOOD.r, PanelTheme.ACCENT_GOOD.g, PanelTheme.ACCENT_GOOD.b, 1.0)
 	fill.light_energy = 0.22
 	fill.transform = Transform3D(Basis().rotated(Vector3.RIGHT, 0.4).rotated(Vector3.UP, 2.6), Vector3.ZERO)
 	_preview_root.add_child(fill)
 
 	var rim := DirectionalLight3D.new()
 	rim.name = "PortraitRim"
-	rim.light_color = Color(0.72, 0.84, 1.0)
+	rim.light_color = PanelTheme.SECTION_FG
 	rim.light_energy = 0.42
 	rim.transform = Transform3D(Basis().rotated(Vector3.RIGHT, -0.15).rotated(Vector3.UP, 2.4), Vector3.ZERO)
 	_preview_root.add_child(rim)
@@ -753,12 +750,12 @@ func _build_preview_world() -> void:
 	# Containment sphere — translucent, faint emission rim so it reads as a
 	# physical glass orb rather than a flat overlay. The fish floats inside.
 	var sphere_mat := StandardMaterial3D.new()
-	sphere_mat.albedo_color = Color(0.45, 0.65, 0.95, 0.10)
+	sphere_mat.albedo_color = Color(PanelTheme.PRIMARY_BG.r, PanelTheme.PRIMARY_BG.g, PanelTheme.PRIMARY_BG.b, 0.10)
 	sphere_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sphere_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sphere_mat.cull_mode = BaseMaterial3D.CULL_FRONT
 	sphere_mat.emission_enabled = true
-	sphere_mat.emission = Color(0.35, 0.55, 0.85, 1.0)
+	sphere_mat.emission = Color(PanelTheme.PRIMARY_BG.r, PanelTheme.PRIMARY_BG.g, PanelTheme.PRIMARY_BG.b, 1.0)
 	sphere_mat.emission_energy_multiplier = 0.4
 	var sphere := MeshInstance3D.new()
 	var sphere_mesh := SphereMesh.new()
@@ -962,7 +959,7 @@ func _make_filter_button(text: String, active: bool) -> Button:
 	b.text = text
 	b.toggle_mode = true
 	b.button_pressed = active
-	b.add_theme_font_size_override("font_size", 10)
+	b.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
 	b.add_theme_color_override("font_color", PanelTheme.LABEL_FG)
 	b.add_theme_color_override("font_pressed_color", PanelTheme.TITLE_FG)
 	return b
@@ -1017,7 +1014,7 @@ func _refresh_list() -> void:
 		)
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty.add_theme_color_override("font_color", PanelTheme.DIM_FG)
-		empty.add_theme_font_size_override("font_size", 11)
+		empty.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
 		_list_root.add_child(empty)
 		var next := PanelTheme.make_secondary_button(
 			tr("Close and watch the tank") if _scope == Scope.TANK else tr("Show this tank"))
@@ -1292,7 +1289,7 @@ func _sync_lineage_overlay() -> void:
 func _draw_lineage_overlay() -> void:
 	if _lineage_layer == null or _lineage_edges.is_empty():
 		return
-	var line_col := Color(0.45, 0.72, 0.95, 0.55)
+	var line_col := Color(PanelTheme.PRIMARY_BG.r, PanelTheme.PRIMARY_BG.g, PanelTheme.PRIMARY_BG.b, 0.55)
 	for edge in _lineage_edges:
 		var from_key: String = String(edge.get("from", ""))
 		var to_key: String = String(edge.get("to", ""))
@@ -1305,7 +1302,7 @@ func _draw_lineage_overlay() -> void:
 		var p_from: Vector2 = _control_center_in_layer(from_ctrl)
 		var p_to: Vector2 = _control_center_in_layer(to_ctrl)
 		_lineage_layer.draw_line(p_from, p_to, line_col, 2.0, true)
-		_lineage_layer.draw_circle(p_from, 3.0, Color(0.55, 0.85, 1.0, 0.75))
+		_lineage_layer.draw_circle(p_from, 3.0, Color(PanelTheme.SECTION_FG.r, PanelTheme.SECTION_FG.g, PanelTheme.SECTION_FG.b, 0.75))
 
 
 func _control_center_in_layer(ctrl: Control) -> Vector2:
@@ -1347,11 +1344,8 @@ func _make_list_item(entry: Dictionary) -> Control:
 	# Highlight the selected one.
 	if key == _selected_key:
 		var sel := StyleBoxFlat.new()
-		sel.bg_color = Color(0.18, 0.32, 0.55, 0.5)
-		sel.corner_radius_top_left = 4
-		sel.corner_radius_top_right = 4
-		sel.corner_radius_bottom_left = 4
-		sel.corner_radius_bottom_right = 4
+		sel.bg_color = Color(PanelTheme.PRIMARY_BG.r, PanelTheme.PRIMARY_BG.g, PanelTheme.PRIMARY_BG.b, 0.5)
+		sel.set_corner_radius_all(PanelTheme.CORNER_CHIP)
 		sel.content_margin_left = 8
 		sel.content_margin_right = 8
 		sel.content_margin_top = 4
@@ -1554,7 +1548,7 @@ func _plant_form_mark(form: String) -> String:
 func _chip_label(text: String) -> PanelContainer:
 	var chip := PanelContainer.new()
 	var plate := StyleBoxFlat.new()
-	plate.bg_color = Color(0.16, 0.22, 0.30, 0.92)
+	plate.bg_color = Color(PanelTheme.BG.r, PanelTheme.BG.g, PanelTheme.BG.b, 0.92)
 	plate.set_corner_radius_all(PanelTheme.CORNER_CHIP)
 	plate.content_margin_left = 6
 	plate.content_margin_right = 6
@@ -1670,7 +1664,7 @@ func _add_trait_block(label: String, value: String, serif_value: bool = false) -
 	var l := Label.new()
 	l.text = label
 	l.add_theme_color_override("font_color", PanelTheme.DIM_FG)
-	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
 	v.add_child(l)
 	var t := Label.new()
 	t.text = value
@@ -1678,7 +1672,7 @@ func _add_trait_block(label: String, value: String, serif_value: bool = false) -
 	if serif_value:
 		PanelTheme.as_serif(t, PanelTheme.SIZE_BODY)
 	else:
-		t.add_theme_font_size_override("font_size", 12)
+		t.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL))
 	v.add_child(t)
 	_detail_traits.add_child(v)
 
@@ -1934,13 +1928,13 @@ func _add_trait(label: String, value: String) -> void:
 	row.add_theme_constant_override("separation", 8)
 	var l := Label.new()
 	l.text = label
-	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
 	l.add_theme_color_override("font_color", PanelTheme.SECTION_FG)
 	l.custom_minimum_size = Vector2(96, 0)
 	row.add_child(l)
 	var v := Label.new()
 	v.text = value
-	v.add_theme_font_size_override("font_size", 11)
+	v.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
 	v.add_theme_color_override("font_color", PanelTheme.VALUE_FG)
 	v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL

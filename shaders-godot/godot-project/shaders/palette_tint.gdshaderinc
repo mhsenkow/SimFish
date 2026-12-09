@@ -31,12 +31,11 @@ global uniform vec4 iaq_water_body;
 // y = in-water view-path gain, z/w = tank half extents X/Z. When z == 0 the
 // view term falls back to the legacy camera-distance approximation.
 //
-// The extinction below is physically shaped and, at aquarium scale, almost
-// invisible: measured against the shipped constants, the whole water column
-// removes about 9% of red and 1.5% of blue between the surface and the
-// substrate. That is the entire sense of depth the medium contributes, while
-// the room haze it competes with was moving the background by 60 luminance
-// levels. Correct physics, an order of magnitude under the noise.
+// VISUAL_TRUTH #027 — clear freshwater extinction per world unit at strength 1.
+// Red attenuates ~3× faster than blue-green; magnitudes keep near subjects
+// warm while the substrate shifts teal without crushing luminance.
+const vec3 IAQ_WATER_EXTINCT_CLEAR = vec3(0.0350, 0.0117, 0.0105);
+const vec3 IAQ_WATER_EXTINCT_REF = vec3(0.0300, 0.0095, 0.0050);
 //
 // This gain scales the DEPTH half of the light path only. Scaling the whole
 // path — i.e. raising `strength` — deepens the vertical gradient and the
@@ -138,6 +137,17 @@ float water_view_path(vec3 wpos, vec3 cam_pos, float surface_y) {
 	return clamp(t1 - t0, 0.0, 64.0);
 }
 
+// Tannin blackwater inverts the curve; only remap clear/murky freshwater packs.
+vec3 iaq_water_extinction_rgb(vec3 packed_rgb) {
+	if (packed_rgb.x < packed_rgb.y || packed_rgb.z > packed_rgb.x * 1.05) {
+		return packed_rgb;
+	}
+	float ref_lum = dot(IAQ_WATER_EXTINCT_REF, vec3(0.299, 0.587, 0.114));
+	float pack_lum = dot(packed_rgb, vec3(0.299, 0.587, 0.114));
+	float balance = pack_lum / max(ref_lum, 0.0001);
+	return IAQ_WATER_EXTINCT_CLEAR * balance;
+}
+
 // World-space variant: `wpos` the fragment's world position, `cam_pos` the
 // camera's (CAMERA_POSITION_WORLD). Uses the in-water path above when the tank
 // extents are published, the legacy approximation otherwise.
@@ -167,10 +177,14 @@ vec3 apply_water_column_ws(vec3 col, vec3 wpos, vec3 cam_pos) {
 		return col;
 	}
 	float path = depth * depth_gain + view_term;
-	vec3 transmit = exp(-iaq_water_absorb.rgb * path * strength);
+	vec3 absorb_k = iaq_water_extinction_rgb(iaq_water_absorb.rgb);
+	vec3 transmit = exp(-absorb_k * path * strength);
 	float haze = 1.0 - exp(-(view_term * IAQ_HAZE_VIEW_RATE + depth * IAQ_HAZE_DEPTH_RATE)
 		* strength);
-	return mix(col * transmit, iaq_scatter_body() * IAQ_HAZE_LIT_GAIN, haze);
+	vec3 out_col = col * transmit;
+	float ext_lum = dot(transmit, vec3(0.299, 0.587, 0.114));
+	out_col *= mix(1.0, 1.0 / max(ext_lum, 0.68), clamp(path * strength * 0.028, 0.0, 0.14));
+	return mix(out_col, iaq_scatter_body() * IAQ_HAZE_LIT_GAIN, haze);
 }
 
 // `world_y` is the fragment's world height, `view_dist` its distance from the
@@ -193,11 +207,15 @@ vec3 apply_water_column(vec3 col, float world_y, float view_dist) {
 	// tank cyan at the default camera radius.
 	float depth_gain = max(iaq_water_depth.x, 0.01);
 	float path = depth * depth_gain + view_dist * 0.35;
-	vec3 transmit = exp(-iaq_water_absorb.rgb * path * strength);
+	vec3 absorb_k = iaq_water_extinction_rgb(iaq_water_absorb.rgb);
+	vec3 transmit = exp(-absorb_k * path * strength);
 	// In-scatter saturates with path length: distant water tends toward its own
 	// colour rather than toward black. Kept gentle — this is a wash, not fog.
 	float haze = 1.0 - exp(-path * strength * 0.020);
-	return col * transmit + iaq_scatter_body() * haze;
+	vec3 out_col = col * transmit;
+	float ext_lum = dot(transmit, vec3(0.299, 0.587, 0.114));
+	out_col *= mix(1.0, 1.0 / max(ext_lum, 0.68), clamp(path * strength * 0.028, 0.0, 0.14));
+	return out_col + iaq_scatter_body() * haze;
 }
 
 // Keep red / blue / yellow / green leadership after a tint stack so stacked

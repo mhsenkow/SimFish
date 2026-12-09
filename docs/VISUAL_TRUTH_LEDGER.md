@@ -6,7 +6,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 21 / 500 (§01 Foundations 20/20 complete + #060)
+- **Completed:** 30 / 500 (§01 20/20 + #021/#022/#026/#027/#060/#074/#412–#414/#419)
 
 ## Entries
 
@@ -31,5 +31,9 @@ records its capture or smoke verification path and a one-line verdict.
 | 019 | Wood cross-sections | `a9ecf95` | `smoke_driftwood_form.gd` (475/475), `check_warnings.sh` (0 warnings) | Octagonal chamfer shells gated by `form_detail` + tip cutoff |
 | 002 | Analytic soft-shadow include | `5256027` | `shader_check.gd` (51/51), `check_warnings.sh` (0 warnings) | `soft_shadow.gdshaderinc` wired into `substrate_caustic.gdshader` |
 | 017 | No flat beds | `5256027` | `smoke_substrate_bed.gd` (9/9), `check_warnings.sh` (0 warnings) | Default back-high grade from `slope_hint` when no `terrain_relief` preset |
-| 001 | Surface slope field | pending | `smoke_water_surface_field.gd` (PASS), `smoke_autoload_contract` (PASS) | `SurfaceField` 128×72 RGBAF published as `iaq_surface_tex` at 10 Hz |
-| 060 | Surface-field smoke | pending | `smoke_water_surface_field.gd` (PASS), `check_warnings.sh` (0 warnings) | Verifies publish, ranges, floater damping, outflow wedge |
+| 001 | Surface slope field | `275aa06` | `smoke_water_surface_field.gd` (PASS), `smoke_autoload_contract` (PASS) | `SurfaceField` 128×72 RGBAF published as `iaq_surface_tex` at 10 Hz |
+| 060 | Surface-field smoke | `275aa06` | `smoke_water_surface_field.gd` (PASS), `check_warnings.sh` (0 warnings) | Verifies publish, ranges, floater damping, outflow wedge |
+| 021–022 | Surface-focused caustics | pending | `shader_check.gd` (51/51), `check_warnings.sh` (0 warnings) | `surface_field.gdshaderinc` drives floor + hardscape caustics from `iaq_surface_tex` |
+| 026–027 | Continuous fog + red extinction | pending | `shader_check.gd` (51/51), `smoke_water_column.gd` (PASS) | Exponential per-channel depth fog + ~3× red attenuation in clear water |
+| 074 | Filmic highlight shoulder | pending | `shader_check.gd` (51/51), `check_warnings.sh` (0 warnings) | Hue-preserving shoulder above 0.78 in `look_common` + `palette_quantize` |
+| 412–414, 419 | UI token sweeps (4 panels) | pending | `smoke_ui_theme_tokens.gd` (PASS), `check_warnings.sh` (0 warnings) | Notifications/Adopt/Library/Residents cleared of literal radii & colors |

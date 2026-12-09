@@ -26,6 +26,9 @@ uniform float day_phase_offset = 0.0;
 uniform sampler2D baked_caustics_tex : filter_linear, repeat_enable;
 uniform float caustic_baked = 0.0;
 
+global uniform vec4 iaq_tank_box;
+#include "res://shaders/surface_field.gdshaderinc"
+
 // ---- Organic caustics ----
 // Real caustics are sharp, branching light filaments that drift and morph, not
 // a smooth sine grid. We approximate them with a two-layer Worley (cellular)
@@ -89,15 +92,16 @@ void fragment() {
     // of holding its shape and only flickering brighter/dimmer.
     vec2 surf_uv = world_pos.xz * wave_scale;
     float ts = TIME * wave_speed + caustic_phase;
-    vec2 surf_grad = vec2(
+    vec2 surf_grad_proc = vec2(
         cos(surf_uv.x + ts) * cos(surf_uv.y * 0.91 - ts * 0.74)
         + cos(surf_uv.x * 1.55 - ts * 1.05) * sin(surf_uv.y * 1.35 + ts * 0.88) * 1.55,
         -sin(surf_uv.x + ts) * sin(surf_uv.y * 0.91 - ts * 0.74) * 0.91
         + sin(surf_uv.x * 1.55 - ts * 1.05) * cos(surf_uv.y * 1.35 + ts * 0.88) * 1.35);
-    // Scale the distortion by amplitude * coupling so a calm surface
-    // (low amp / coupling) gives nearly-stationary caustics, while an
-    // agitated surface visibly drags the pattern around.
-    uv += surf_grad * wave_amplitude * wave_coupling * 6.0;
+    vec4 surf_field = iaq_surface_caustic_field(world_pos.xz);
+    vec2 surf_grad = mix(surf_grad_proc * wave_amplitude,
+        surf_field.rg, surf_field.a);
+    float grad_scale = wave_coupling * 6.0;
+    uv += surf_grad * grad_scale;
 
     // Two Worley layers at different scales + drift directions, multiplied so
     // only where both overlap do we get the brightest convergence points —
@@ -133,6 +137,11 @@ void fragment() {
             web += c2 * c3 * 0.42;
         }
     }
+    // Slope convergence from the live surface field — bright cores where the
+    // cap focuses light; Worley / baked tile stays as the potato fallback when
+    // iaq_surface_tex is still flat.
+    float surf_focus = mix(1.0, surf_field.b, surf_field.a);
+    web *= surf_focus;
     // Keep transitions gentle for the palette quantizer/dither.
     float caustics = smoothstep(0.15, 0.85, web) * 0.46;
 
@@ -154,7 +163,9 @@ void fragment() {
         * cos(world_pos.z * wave_scale * 0.91 - TIME * wave_speed * 0.74);
     float sw2 = sin(world_pos.x * wave_scale * 1.55 - TIME * wave_speed * 1.05)
         * sin(world_pos.z * wave_scale * 1.35 + TIME * wave_speed * 0.88);
-    float surface_lift = wave_amplitude * (sw1 * 0.52 + sw2 * 0.33);
+    float surface_lift_proc = wave_amplitude * (sw1 * 0.52 + sw2 * 0.33);
+    float surf_h = texture(iaq_surface_tex, iaq_surface_uv(world_pos.xz)).b;
+    float surface_lift = mix(surface_lift_proc, surf_h, surf_field.a);
     // surface_lift ≈ -wave_amplitude .. +wave_amplitude. Map to [0..1] then
     // lerp the caustic intensity between (1 - coupling) and (1 + coupling).
     float lift_n = clamp(0.5 + surface_lift / max(wave_amplitude * 0.85, 0.001), 0.0, 1.0);

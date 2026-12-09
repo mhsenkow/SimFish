@@ -158,7 +158,7 @@ func refresh(source: Array) -> void:
 		# the same message for both is how a filter gets left on by accident.
 		empty.text = tr("No notifications yet.") if source.is_empty() \
 			else tr("No notifications match this filter.")
-		empty.add_theme_color_override("font_color", Color(0.70, 0.76, 0.86, 0.9))
+		empty.add_theme_color_override("font_color", PanelTheme.DIM_FG)
 		_list.add_child(empty)
 		return
 	var last_day := ""
@@ -174,18 +174,18 @@ func refresh(source: Array) -> void:
 func build_row(n: Dictionary) -> Control:
 	var row := PanelContainer.new()
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.10, 0.12, 0.18, 0.78)
+	style.bg_color = Color(PanelTheme.HUD_BG.r, PanelTheme.HUD_BG.g, PanelTheme.HUD_BG.b, 0.78)
 	# A severity stripe, matching the toast accents so a message looks the
 	# same urgency wherever it is read.
 	var lvl: int = Toast.level_for_severity(
 		String(n.get("severity", SEV_INFO)), String(n.get("kind", "")))
 	style.border_color = Toast.LEVEL_ACCENT.get(lvl, Toast.LEVEL_ACCENT[Toast.Level.INFO])
 	style.border_width_left = 3
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 10
-	style.content_margin_top = 8
-	style.content_margin_right = 10
-	style.content_margin_bottom = 8
+	style.set_corner_radius_all(PanelTheme.CORNER_PANEL)
+	style.content_margin_left = PanelTheme.SPACE_3
+	style.content_margin_top = PanelTheme.SPACE_2
+	style.content_margin_right = PanelTheme.SPACE_3
+	style.content_margin_bottom = PanelTheme.SPACE_2
 	row.add_theme_stylebox_override("panel", style)
 
 	var hb := HBoxContainer.new()
@@ -210,15 +210,15 @@ func build_row(n: Dictionary) -> Control:
 	# (VISUAL_DIRECTIONS #19).
 	title.text = "%s · %s" % [CommsInbox.display_title(n),
 		format_age(int(n.get("ts", 0)))]
-	title.add_theme_color_override("font_color", Color(0.92, 0.95, 0.99))
-	title.add_theme_font_size_override("font_size", 12)
+	title.add_theme_color_override("font_color", PanelTheme.LABEL_FG)
+	title.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL))
 	vb.add_child(title)
 
 	var body := Label.new()
 	body.text = String(n.get("body", ""))
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_theme_color_override("font_color", Color(0.80, 0.86, 0.94, 0.95))
-	body.add_theme_font_size_override("font_size", 11)
+	body.add_theme_color_override("font_color", PanelTheme.DIM_FG)
+	body.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
 	vb.add_child(body)
 	return row
 
