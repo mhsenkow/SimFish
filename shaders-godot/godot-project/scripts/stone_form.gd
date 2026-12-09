@@ -34,6 +34,36 @@ const HALF_VOXEL: float = 0.5
 const QUARTER_VOXEL: float = 0.25
 const FLAT_TOP_MAX_ASPECT: float = 0.52
 
+# VISUAL_TRUTH_500 #201 — stone size tiers per hardscape layout style.
+const SIZE_CLASSES_BY_LAYOUT: Dictionary = {
+	"boulder_field": [
+		{"id": "anchor", "weight": 0.9, "size_mul": 1.38},
+		{"id": "mid", "weight": 1.35, "size_mul": 0.94},
+		{"id": "scatter", "weight": 2.4, "size_mul": 0.36},
+	],
+	"live_rock": [
+		{"id": "anchor", "weight": 1.0, "size_mul": 1.42},
+		{"id": "mid", "weight": 1.25, "size_mul": 0.86},
+		{"id": "scatter", "weight": 2.0, "size_mul": 0.32},
+	],
+	"predator_corners": [
+		{"id": "anchor", "weight": 1.0, "size_mul": 1.22},
+		{"id": "mid", "weight": 0.8, "size_mul": 0.78},
+	],
+}
+
+const _DEFAULT_LAYOUT_SIZE_CLASSES: Array = [
+	{"id": "mid", "weight": 1.0, "size_mul": 1.0},
+]
+
+
+static func size_classes_for_layout(layout: String) -> Array:
+	var key: String = layout.strip_edges().to_lower()
+	if SIZE_CLASSES_BY_LAYOUT.has(key):
+		var listed: Array = SIZE_CLASSES_BY_LAYOUT[key]
+		return listed.duplicate(true)
+	return _DEFAULT_LAYOUT_SIZE_CLASSES.duplicate(true)
+
 
 static func max_cells_for_detail(form_detail: int) -> int:
 	var tier: int = clampi(form_detail, 0, 2)
@@ -513,3 +543,63 @@ static func _build_sandstone(out: Array[Dictionary], rng: RandomNumberGenerator,
 		_push_flat(out, off, ledge_sz, rng.randf_range(-0.08, 0.08), role, cap, t > 0)
 	_scatter_chips(out, rng, Vector3(step_x * 0.5, shaped.y * 0.12, 0.0),
 		shaped * Vector3(0.24, 0.14, 0.24), 2, cap, "chip")
+
+
+# VISUAL_TRUTH_500 #206 — two-stone lean-to overhang with a shadowed shelter void.
+static func generate_cave_overhang(
+		rng: RandomNumberGenerator,
+		span: float,
+		height: float,
+		kind: String,
+		form_detail: int,
+	) -> Dictionary:
+	var resolved: String = _resolve_kind(kind)
+	var detail: int = clampi(form_detail, 0, 2)
+	var cap: int = max_cells_for_detail(maxi(detail, 1))
+	var cells: Array[Dictionary] = []
+	span = maxf(span, 0.5)
+	height = maxf(height, 0.3)
+	var base_y: float = -height * 0.36
+	var stone_h: float = height * rng.randf_range(0.84, 0.96)
+	var stone_w: float = span * rng.randf_range(0.20, 0.26)
+	var half_span: float = span * 0.5
+	var lean: float = rng.randf_range(0.30, 0.44)
+	var steps: int = 4 if detail < 2 else 6
+	for side_i in 2:
+		var side: float = -1.0 if side_i == 0 else 1.0
+		var foot_x: float = side * (half_span - stone_w * 0.45)
+		for i in steps:
+			if cells.size() >= cap:
+				break
+			var frac: float = float(i) / float(maxi(steps - 1, 1))
+			var lift: float = base_y + stone_h * frac
+			var inset: float = frac * span * lean * (-side)
+			var layer_h: float = stone_h / float(steps) * rng.randf_range(0.88, 1.08)
+			var sz := Vector3(
+				stone_w * rng.randf_range(0.9, 1.06),
+				maxf(QUARTER_VOXEL * 2.0, layer_h),
+				stone_w * rng.randf_range(0.86, 1.02))
+			var off := Vector3(
+				foot_x + inset,
+				lift + layer_h * 0.5,
+				rng.randf_range(-stone_w * 0.18, stone_w * 0.18))
+			var role: String = "body" if i < steps - 1 else "ridge"
+			_push(cells, off, sz, rng.randf_range(-0.14, 0.14) * side, role, cap)
+	var meeting_y: float = base_y + stone_h * 0.94
+	var lintel_w: float = span * rng.randf_range(0.48, 0.58)
+	var lintel_h: float = maxf(height * 0.11, QUARTER_VOXEL * 3.0)
+	_push_flat(cells, Vector3(0.0, meeting_y + lintel_h * 0.5, 0.0),
+		Vector3(lintel_w, lintel_h * 0.82, stone_w * 1.08),
+		rng.randf_range(-0.06, 0.06), "keystone", cap, true)
+	var shelter_center := Vector3(0.0, base_y + stone_h * 0.38, 0.0)
+	if detail >= 2 and cells.size() + 2 <= cap:
+		_scatter_chips(cells, rng, shelter_center,
+			Vector3(stone_w * 0.55, stone_h * 0.16, stone_w * 0.55), 2, cap, "chip")
+	_clamp_cells_to_budget(cells, cap)
+	return {
+		"kind": resolved,
+		"cells": cells,
+		"flat_tops": extract_flat_tops(cells),
+		"interior_ao": 0.45,
+		"shelter_center": shelter_center,
+	}

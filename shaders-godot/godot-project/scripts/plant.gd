@@ -495,6 +495,9 @@ var _runner_active: bool = false
 var _runner_progress: float = 0.0           # voxels placed along the chain
 var _runner_voxels: Array[MeshInstance3D] = []
 var _runner_cooldown: float = 0.0            # ticks down to 0 then a runner can start
+# VISUAL_TRUTH #273 — static crown-to-crown stolon links (not daughter runners).
+var _carpet_stolon_voxels: Array[MeshInstance3D] = []
+var _carpet_stolon_peers: Array[int] = []
 const RUNNER_VOXEL_COUNT: int = 6
 const RUNNER_SEGMENT_TIME: float = 0.6        # seconds per voxel placed
 const RUNNER_COOLDOWN_MIN: float = 120.0
@@ -599,6 +602,9 @@ func init(initial_height: int = 1, params: Dictionary = {}) -> void:
 	_ribbon_bulk = false
 	if _uses_ribbon_blades():
 		_rebuild_ribbon_blades(current_height)
+	if is_carpet and _carpet_stolon_runner_species():
+		var link_ramp: Array = ramp_override if ramp_override.size() == 6 else PLANT_RAMP
+		_refresh_carpet_stolon_links(link_ramp)
 	_warm_start_growth_vitals()
 	_apply_sway_personality()
 	_apply_rooted_visibility_ranges()
@@ -1354,7 +1360,7 @@ func _build_holdfast_anchor() -> void:
 	var dir_angle: float = randf() * TAU
 	var dir: Vector3 = Vector3(cos(dir_angle), 0.0, sin(dir_angle))
 	_rhizome_dir = dir
-	var rhizome_color: Color = (ramp[1] as Color).lerp(Color(0.4, 0.3, 0.16), 0.5) if ramp.size() > 1 else (ramp[0] as Color).darkened(0.1)
+	var rhizome_color: Color = _rhizome_trunk_color(ramp)
 	# Pale root-hair color — slightly cream-tinted off-white, the visible
 	# signal that "this plant has rhizome roots on display."
 	var hair_color: Color = Color(0.86, 0.84, 0.74)
@@ -1368,6 +1374,8 @@ func _build_holdfast_anchor() -> void:
 		seg.position = seg_pos
 		var seg_handle: VoxelBatch.Handle = _bake_root_voxel(seg)
 		_rhizome_voxels.append(seg_handle)
+		if _is_anubias_species():
+			_add_anubias_rhizome_scale_cells(seg_pos, dir, rhizome_color)
 		# Leaf attachment point — store for the leaf-spawn path.
 		_rhizome_attach_points.append(seg_pos)
 		# Root hairs underneath each segment — 2 tiny pale voxels splayed
@@ -1429,7 +1437,7 @@ func _extend_rhizome() -> bool:
 	if _rhizome_segments >= RHIZOME_MAX_SEGMENTS:
 		return false
 	var ramp: Array = ramp_override if ramp_override.size() == 6 else PLANT_RAMP
-	var rhizome_color: Color = (ramp[1] as Color).lerp(Color(0.4, 0.3, 0.16), 0.5) if ramp.size() > 1 else (ramp[0] as Color).darkened(0.1)
+	var rhizome_color: Color = _rhizome_trunk_color(ramp)
 	var hair_color: Color = Color(0.86, 0.84, 0.74)
 	# Curve the runner. A symmetric jitter alone can land on ~0 for a given
 	# seed, which produces a rhizome marching in a dead-straight line — the
@@ -1449,6 +1457,8 @@ func _extend_rhizome() -> bool:
 	var seg_handle: VoxelBatch.Handle = _bake_root_voxel(seg)
 	_rhizome_voxels.append(seg_handle)
 	_rhizome_attach_points.append(seg_pos)
+	if _is_anubias_species():
+		_add_anubias_rhizome_scale_cells(seg_pos, _rhizome_dir, rhizome_color)
 	var cross: Vector3 = Vector3(-_rhizome_dir.z, 0.0, _rhizome_dir.x)
 	for side in [-1.0, 1.0]:
 		var hair := MeshInstance3D.new()
@@ -2077,6 +2087,8 @@ func _grow_one() -> bool:
 			float(current_height) * VOXEL_SIZE * 0.82 + _internode_extension_y,
 			lean_nr.y),
 			_phyllotaxis_base_yaw(current_height))
+	if is_carpet:
+		_refresh_carpet_stolon_links(effective_ramp)
 	current_height += 1
 	_peak_biomass = maxi(_peak_biomass, biomass())
 	if _damage_episode_active and biomass() >= int(float(_peak_biomass) * 0.9):
@@ -2387,6 +2399,9 @@ func _bake_leaf_template(leaf_xform: Transform3D, template: Array,
 			lv.base_color(ramp, age_frac, mods), inst_xform.origin)
 		if mods.get("two_faced", false):
 			color = _two_faced_voxel_color(color, lv, mods)
+		if mods.get("emersed_waxy", false):
+			color = color.lightened(0.11)
+			color.s = minf(color.s * 0.78, 1.0)
 		color = _apply_baked_self_occlusion(color, inst_xform.origin)
 		var handle: VoxelBatch.Handle = batch.add_deferred(scaled, color) if defer_upload \
 			else batch.add(scaled, color)
@@ -2502,12 +2517,15 @@ func _grow_paddle_leaf(ramp: Array, age_frac: float, rel: float,
 		leaf_node.position = _rosette_crown_pos()
 		leaf_node.rotation.x = _rosette_pitch()
 		span = _shade_size_mult() * _rosette_leaf_scale()
+	span *= _emersed_scale_factor(leaf_node.position.y)
+	var leaf_ramp: Array = _emersed_waxy_ramp(ramp, leaf_node.position.y)
 	var template: Array = LeafShapes.get_leaf_template("paddle", {
 		"length": clampi(int(round(float(leaf_length) * span)), 2, 6),
 		"width": 2, "flatten": 0.5, "quilted": quilted, "wavy": wavy_edges,
 	})
 	_leaf_groups.append(_bake_leaf_template(
-		leaf_node.transform, template, ramp, age_frac, _leaf_mods()))
+		leaf_node.transform, template, leaf_ramp, age_frac,
+		_leaf_mods_emersed(leaf_node.position.y, _leaf_mods())))
 	_leaf_ages.append(_t)
 	_register_leaf_age(_t)
 	leaf_node.free()
@@ -2963,6 +2981,235 @@ func _species_sid() -> String:
 	return species_id.to_lower()
 
 
+func _is_java_fern_species() -> bool:
+	var sid: String = _species_sid()
+	return sid.contains("java_fern") or sid.contains("microsorum")
+
+
+func _is_anubias_species() -> bool:
+	return _species_sid().contains("anubias")
+
+
+func _carpet_stolon_runner_species() -> bool:
+	var sid: String = _species_sid()
+	return sid.contains("monte_carlo") or sid.contains("glosso") \
+		or sid.contains("hc_cuba") or sid.contains("hairgrass")
+
+
+# VISUAL_TRUTH #281 — stems crossing the waterline get emersed foliage.
+func _is_emersed_node(node_y: float, water_y: float) -> bool:
+	return node_y > water_y - 0.05
+
+
+func _emersed_scale_factor(local_y: float) -> float:
+	if _is_emersed_node(global_position.y + local_y, water_surface_y):
+		return 0.68
+	return 1.0
+
+
+func _emersed_waxy_ramp(base: Array, local_y: float) -> Array:
+	if _emersed_scale_factor(local_y) >= 1.0:
+		return base
+	var out: Array = []
+	for c in base:
+		var w: Color = c as Color
+		w = w.lightened(0.09)
+		w.s = minf(w.s * 0.80, 1.0)
+		out.append(w)
+	return out
+
+
+func _leaf_mods_emersed(local_y: float, mods: Dictionary) -> Dictionary:
+	var out: Dictionary = mods.duplicate()
+	if _emersed_scale_factor(local_y) < 1.0:
+		out["emersed_waxy"] = true
+	return out
+
+
+func _rhizome_trunk_color(ramp: Array) -> Color:
+	if _is_java_fern_species():
+		return Color(0.06, 0.07, 0.08)
+	if _is_anubias_species() and ramp.size() > 0:
+		return (ramp[0] as Color).lerp(Color(0.14, 0.11, 0.08), 0.78).darkened(0.22)
+	if ramp.size() > 1:
+		return (ramp[1] as Color).lerp(Color(0.4, 0.3, 0.16), 0.5)
+	return (ramp[0] as Color).darkened(0.1)
+
+
+func _add_anubias_rhizome_scale_cells(seg_pos: Vector3, dir: Vector3, body_col: Color) -> void:
+	var cross: Vector3 = Vector3(-dir.z, 0.0, dir.x)
+	var scale_col: Color = body_col.lightened(0.18)
+	for side in [-1.0, 1.0]:
+		var scale_mi := MeshInstance3D.new()
+		scale_mi.mesh = VoxelMat.get_box(Vector3(
+			VOXEL_SIZE * 0.22, VOXEL_SIZE * 0.14, VOXEL_SIZE * 0.18))
+		scale_mi.material_override = VoxelMat.make_foliage(scale_col)
+		scale_mi.position = seg_pos + cross * side * VOXEL_SIZE * 0.22 \
+			+ Vector3(0.0, VOXEL_SIZE * 0.06, 0.0)
+		_rhizome_voxels.append(_bake_root_voxel(scale_mi))
+
+
+func _java_fern_bifurcated_tip_extras(base: Array) -> Array:
+	var extra: Array = []
+	var best_t: float = -1.0
+	var tip_lv: LeafShapes.LeafVoxel = null
+	for v in base:
+		var lv: LeafShapes.LeafVoxel = v
+		if lv.shade_t > best_t:
+			best_t = lv.shade_t
+			tip_lv = lv
+	if tip_lv == null:
+		return extra
+	var forward: Vector3 = tip_lv.xform.basis.x.normalized()
+	var up: Vector3 = tip_lv.xform.basis.y.normalized()
+	for side in [-1.0, 1.0]:
+		var fork := LeafShapes.LeafVoxel.new(
+			tip_lv.xform.origin + forward * VOXEL_SIZE * 0.34 \
+				+ up * VOXEL_SIZE * 0.14 + tip_lv.xform.basis.z * side * VOXEL_SIZE * 0.16,
+			Vector3(VOXEL_SIZE * 0.18, VOXEL_SIZE * 0.14, VOXEL_SIZE * 0.20),
+			1.0, false)
+		fork.xform.basis = tip_lv.xform.basis
+		extra.append(fork)
+	return extra
+
+
+func _template_java_fern_frond(pair_index: int, rise: int) -> Array:
+	var merged: Array = LeafShapes.get_leaf_template("lance", {
+		"pair_index": pair_index,
+		"rise": rise,
+		"blade_side": -1,
+	})
+	merged.append_array(_java_fern_bifurcated_tip_extras(merged))
+	return merged
+
+
+func _append_java_fern_plantlet_buds(group: Array, leaf_xform: Transform3D, ramp: Array) -> void:
+	if not _is_java_fern_species() or growth_progress < 0.75:
+		return
+	if (asymmetry_seed ^ current_height) % 4 != 0:
+		return
+	var batch := _ensure_foliage_batch()
+	var bud_col: Color = Color(0.38, 0.64, 0.34)
+	if ramp.size() > 2:
+		bud_col = (ramp[2] as Color).lightened(0.18)
+	var bud_xf: Transform3D = leaf_xform * Transform3D(
+		Basis.from_scale(Vector3(VOXEL_SIZE * 0.14, VOXEL_SIZE * 0.12, VOXEL_SIZE * 0.14)),
+		Vector3(VOXEL_SIZE * 1.45, VOXEL_SIZE * 0.42, VOXEL_SIZE * 0.06))
+	var handle: VoxelBatch.Handle = batch.add(bud_xf, bud_col)
+	handle.set_custom_data(Color(0.42, 0.0, 0.0, 0.0))
+	group.append(handle)
+	batch.flush()
+
+
+# VISUAL_TRUTH #265 — anubias heart-blade stamp (cordate oval hybrid).
+func _template_anubias_heart_leaf(leaf_scale: float) -> Array:
+	var out: Array = []
+	var ls: float = clampf(leaf_scale, 0.55, 1.5)
+	var pattern: Array = [
+		[0, 1, 1, 0],
+		[1, 1, 1, 1],
+		[1, 1, 1, 1],
+		[0, 0, 1, 0],
+	]
+	for row in pattern.size():
+		var row_width: int = 0
+		for cell in pattern[row]:
+			if int(cell) != 0:
+				row_width += 1
+		var start_dx: int = -int(floor(float(row_width) * 0.5))
+		var placed: int = 0
+		for col in pattern[row].size():
+			if pattern[row][col] == 0:
+				continue
+			var dx: int = start_dx + placed
+			placed += 1
+			var t: float = float(row) / float(maxi(1, pattern.size() - 1))
+			var indent: float = 0.0
+			if row == 0:
+				indent = absf(float(dx)) * VOXEL_SIZE * 0.10
+			var sz := Vector3(
+				VOXEL_SIZE * 0.74 * ls,
+				VOXEL_SIZE * 0.62 * ls,
+				VOXEL_SIZE * 0.28 * ls,
+			)
+			if row >= pattern.size() - 1:
+				sz.x *= 0.72
+				sz.z *= 0.78
+			if row == pattern.size() - 1 and dx == 0:
+				sz = LeafShapes._petiole_size(sz)
+			out.append(LeafShapes.LeafVoxel.new(
+				Vector3(
+					float(dx) * VOXEL_SIZE * 0.54 * ls + indent,
+					float(row) * VOXEL_SIZE * 0.56 * ls,
+					VOXEL_SIZE * 0.08 * absf(float(dx)),
+				),
+				sz, t, dx == 0 and row > 0 and row < pattern.size() - 1, false))
+	return out
+
+
+func _add_anubias_thick_petiole(at: Vector3, ramp: Array) -> void:
+	var blade: Color = ramp[mini(2, ramp.size() - 1)] if ramp.size() > 0 else Color8(40, 80, 44)
+	var stalk: Color = blade.lightened(0.08).lerp(Color(0.50, 0.38, 0.22), 0.62)
+	for seg_i in 3:
+		var mi := MeshInstance3D.new()
+		mi.mesh = VoxelMat.get_box(Vector3(
+			VOXEL_SIZE * lerpf(0.11, 0.08, float(seg_i) / 2.0),
+			VOXEL_SIZE * 0.13,
+			VOXEL_SIZE * lerpf(0.11, 0.08, float(seg_i) / 2.0),
+		))
+		mi.material_override = VoxelMat.make_foliage(stalk.darkened(float(seg_i) * 0.04))
+		mi.position = at + Vector3(0.0, -VOXEL_SIZE * 0.11 * float(seg_i + 1), 0.0)
+		_register_stem_voxel(mi)
+
+
+func _add_carpet_stolon_runner(peer_world: Vector3, ramp: Array) -> void:
+	var end_local: Vector3 = peer_world - global_position
+	end_local.y = lerpf(VOXEL_SIZE * 0.05, end_local.y, 0.14)
+	var start_local := Vector3(0.0, VOXEL_SIZE * 0.06, 0.0)
+	var dist: float = start_local.distance_to(end_local)
+	if dist < VOXEL_SIZE * 0.55 or dist > VOXEL_SIZE * 6.5:
+		return
+	var steps: int = clampi(int(dist / (VOXEL_SIZE * 0.38)), 2, 7)
+	var runner_col: Color = ramp[1].darkened(0.10) if ramp.size() > 1 else Color8(48, 72, 38)
+	for step_i in range(1, steps):
+		var t: float = float(step_i) / float(steps)
+		var pos: Vector3 = start_local.lerp(end_local, t)
+		pos.y = lerpf(start_local.y, end_local.y, t) - sin(t * PI) * VOXEL_SIZE * 0.02
+		var rv := MeshInstance3D.new()
+		rv.mesh = VoxelMat.get_box(Vector3(
+			VOXEL_SIZE * 0.11, VOXEL_SIZE * 0.07, VOXEL_SIZE * 0.11))
+		rv.material_override = VoxelMat.make_foliage(
+			runner_col.lerp(runner_col.lightened(0.06), t * 0.35))
+		rv.position = pos
+		add_child(rv)
+		_carpet_stolon_voxels.append(rv)
+
+
+func _refresh_carpet_stolon_links(ramp: Array) -> void:
+	if not _carpet_stolon_runner_species() or current_height < 1:
+		return
+	var sim_driver: Node = _find_sim()
+	if sim_driver == null or not sim_driver.has_method("query_plants_in_radius"):
+		return
+	for candidate in sim_driver.query_plants_in_radius(_world_pos, 1.75):
+		if not is_instance_valid(candidate) or candidate == self:
+			continue
+		if not (candidate is Plant):
+			continue
+		var peer: Plant = candidate
+		if peer.species_id != species_id:
+			continue
+		if not peer._carpet_stolon_runner_species():
+			continue
+		var peer_id: int = peer.get_instance_id()
+		if peer_id in _carpet_stolon_peers:
+			continue
+		if get_instance_id() > peer_id:
+			continue
+		_add_carpet_stolon_runner(peer.global_position, ramp)
+		_carpet_stolon_peers.append(peer_id)
+
+
 func _is_bucephalandra() -> bool:
 	var sid: String = _species_sid()
 	return sid.contains("buce") or sid.contains("bucephalandra")
@@ -3152,27 +3399,36 @@ func _grow_lance_pair(ramp: Array, age_frac: float, rel: float,
 	# VISUAL_TRUTH #267 / #268 — phyllotaxis + apex clustering per species.
 	var rise: int = 0 if rel < 0.4 else (1 if rel < 0.78 else 2)
 	var slot_count: int = _stem_leaf_slot_count(rel)
+	var em_k: float = _emersed_scale_factor(stem_pos.y)
 	var leaf_scale: float = clampf(
-		_shade_size_mult() * _node_size_gradient(rel), 0.7, 1.3)
+		_shade_size_mult() * _node_size_gradient(rel) * em_k, 0.7, 1.3)
+	var leaf_ramp: Array = _emersed_waxy_ramp(ramp, stem_pos.y)
 	for slot in slot_count:
 		var leaf_node := Node3D.new()
 		leaf_node.position = stem_pos
 		leaf_node.scale = Vector3.ONE * leaf_scale
 		leaf_node.rotation.y = _stem_leaf_yaw_at_slot(current_height, slot, slot_count)
 		leaf_node.rotation.x = _shade_pitch()
-		var mods: Dictionary = _leaf_mods()
+		var mods: Dictionary = _leaf_mods_emersed(stem_pos.y, _leaf_mods())
 		if _is_bucephalandra():
 			_leaf_groups.append(_bake_buce_leaf(
-				leaf_node.transform, ramp, age_frac, mods))
+				leaf_node.transform, leaf_ramp, age_frac, mods))
 		else:
-			var template: Array = _serrated_lance_template(current_height, rise) \
-				if _stem_leaf_serration_applies(rel) else LeafShapes.get_leaf_template("lance", {
+			var template: Array
+			if _is_java_fern_species():
+				template = _template_java_fern_frond(current_height, rise)
+			elif _stem_leaf_serration_applies(rel):
+				template = _serrated_lance_template(current_height, rise)
+			else:
+				template = LeafShapes.get_leaf_template("lance", {
 					"pair_index": current_height,
 					"rise": rise,
 					"blade_side": -1,
 				})
-			_leaf_groups.append(_bake_leaf_template(
-				leaf_node.transform, template, ramp, age_frac, mods))
+			var grp: Array = _bake_leaf_template(
+				leaf_node.transform, template, leaf_ramp, age_frac, mods)
+			_append_java_fern_plantlet_buds(grp, leaf_node.transform, leaf_ramp)
+			_leaf_groups.append(grp)
 		_leaf_ages.append(_t)
 		_register_leaf_age(_t)
 		leaf_node.free()
@@ -3192,12 +3448,16 @@ func _grow_needle_leaf(ramp: Array, age_frac: float, _rel: float,
 		photo_offset.y + randf_range(-spread, spread),
 	))
 	leaf_node.rotation.y = randf() * TAU
+	var em_k: float = _emersed_scale_factor(leaf_node.position.y)
+	leaf_node.scale = Vector3.ONE * em_k
 	var needle_len: int = clampi(leaf_length, 2, 6)
 	var template: Array = LeafShapes.get_leaf_template("needle", {
 		"length": needle_len,
 	})
 	_leaf_groups.append(_bake_leaf_template(
-		leaf_node.transform, template, ramp, age_frac, {}))
+		leaf_node.transform, template,
+		_emersed_waxy_ramp(ramp, leaf_node.position.y), age_frac,
+		_leaf_mods_emersed(leaf_node.position.y, {})))
 	_leaf_ages.append(_t)
 	_register_leaf_age(_t)
 	leaf_node.free()
@@ -3442,11 +3702,14 @@ func _grow_shaped_leaf(ramp: Array, age_frac: float, rel: float,
 	# Apply emersed-form size boost when the plant is still in its first
 	# minute. Linear fade so the transition reads as growth changing form.
 	var emersed_k: float = clampf(_emersed_remaining / EMERSED_DURATION_S, 0.0, 1.0)
+	var node_local_y: float = leaf_node.position.y
 	var lsm: float = clampf(leaf_size_mult * _visual_youth_scale()
 		* (1.0 + emersed_k * 0.15) * _shade_size_mult()
-		* (_rosette_leaf_scale() if _is_rosette else _node_size_gradient(rel)),
+		* (_rosette_leaf_scale() if _is_rosette else _node_size_gradient(rel))
+		* _emersed_scale_factor(node_local_y),
 		0.5, 1.8)
-	var mods: Dictionary = _leaf_mods()
+	var leaf_ramp: Array = _emersed_waxy_ramp(ramp, node_local_y)
+	var mods: Dictionary = _leaf_mods_emersed(node_local_y, _leaf_mods())
 	# Stem internode — visible thin stem segment for whorled-leaf plants
 	# (Rotala, Limnophila). Without this they read as a stack of leaves
 	# with no stem connecting them. Skipped for epiphytes (the rhizome IS
@@ -3473,12 +3736,16 @@ func _grow_shaped_leaf(ramp: Array, age_frac: float, rel: float,
 				_grow_glossostigma_pair(ramp, age_frac, photo_offset, yaw, lsm, mods)
 				leaf_node.free()
 				return
-			var sl: int = clampi(int(leaf_length * lsm), 3, 8)
-			var sw: int = clampi(int(3.0 * lsm + 0.5), 2, 5)
-			template = LeafShapes.get_leaf_template("spade", {
-				"length": sl, "width": sw,
-				"quilted": quilted, "wavy": wavy_edges,
-			})
+			if _is_anubias_species():
+				_add_anubias_thick_petiole(leaf_node.position, leaf_ramp)
+				template = _template_anubias_heart_leaf(lsm)
+			else:
+				var sl: int = clampi(int(leaf_length * lsm), 3, 8)
+				var sw: int = clampi(int(3.0 * lsm + 0.5), 2, 5)
+				template = LeafShapes.get_leaf_template("spade", {
+					"length": sl, "width": sw,
+					"quilted": quilted, "wavy": wavy_edges,
+				})
 		"cordate":
 			# Cordate leaves stay flat-ish, but still spaced by divergence.
 			leaf_node.rotation.y = yaw
@@ -3524,14 +3791,18 @@ func _grow_shaped_leaf(ramp: Array, age_frac: float, rel: float,
 			var radius: int = clampi(int(2.0 * lsm), 2, 4)
 			leaf_voxels = LeafShapes.build_round_pad(radius, ramp, age_frac, mods)
 		"oval":
-			if _is_bucephalandra():
+			if _is_anubias_species():
+				_add_anubias_thick_petiole(leaf_node.position, leaf_ramp)
+				template = _template_anubias_heart_leaf(lsm)
+			elif _is_bucephalandra():
 				_leaf_groups.append(_bake_buce_leaf(
-					leaf_node.transform, ramp, age_frac, mods))
+					leaf_node.transform, leaf_ramp, age_frac, mods))
 				_leaf_ages.append(_t)
 				_register_leaf_age(_t)
 				leaf_node.free()
 				return
-			template = LeafShapes.get_leaf_template("oval")
+			else:
+				template = LeafShapes.get_leaf_template("oval")
 		"lobed":
 			var ll: int = clampi(int(leaf_length * lsm), 3, 8)
 			template = LeafShapes.get_leaf_template("lobed", {"length": ll})
@@ -3541,7 +3812,7 @@ func _grow_shaped_leaf(ramp: Array, age_frac: float, rel: float,
 			return
 	if not template.is_empty():
 		_leaf_groups.append(_bake_leaf_template(
-			leaf_node.transform, template, ramp, age_frac, mods))
+			leaf_node.transform, template, leaf_ramp, age_frac, mods))
 		_leaf_ages.append(_t)
 		_register_leaf_age(_t)
 		leaf_node.free()

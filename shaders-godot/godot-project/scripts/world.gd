@@ -4747,7 +4747,7 @@ func _build_glass_cloche(parent: Node3D) -> void:
 	var height: float = clampf(room * 0.22, 1.2, radius * 3.6)
 	var fit: Vector2 = _fit_xz_inside_tank(-TANK_HALF_W * 0.34, TANK_HALF_D * 0.28, radius + 0.3)
 	var base := Vector3(fit.x, column_surface_y(fit.x, fit.y) - 0.04, fit.y)
-	var cloche: Node3D = GlassClocheScript.build(radius, height)
+	var cloche: Node3D = GlassClocheScript.build(radius, height, WATER_HEIGHT)
 	cloche.name = "GlassCloche"
 	cloche.position = base
 	parent.add_child(cloche)

@@ -240,7 +240,7 @@ is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 
 - [x] **101 [P1 M] Silicone is wet.** New small shader (or `glass.gdshader` variant) for the `SiliconeSeam`/`SiliconeCorner`/`SiliconeBase` boxes: translucent warm grey, fresnel specular catch, slight SSS. The single most photographed detail of a real tank edge.
 - [x] **102 [P2 M] Fillet, not slab.** Corner beads become a 3-step half-voxel fillet profile (concave run) instead of one box — the bead *curves* into the join.
-- [ ] **103 [P3 S] Squeeze-out.** Base bead width varies ±15 % along its run with a seeded noise — hand-applied, not extruded.
+- [x] **103 [P3 S] Squeeze-out.** Base bead width varies ±15 % along its run with a seeded noise — hand-applied, not extruded.
 - [x] **104 [P2 S] Black or clear silicone.** Per-vessel silicone colour (clear-grey vs black) in `TankConfig.VESSEL_PRESETS`; black for the big braced presets, clear for rimless.
 - [x] **105 [P2 M] Rimless means polished.** Rimless presets drop the dark strip entirely: a bright polished top-edge highlight line and visible pane tops. The current universal `RIM_H=0.11` strip marks every tank as the same tank.
 - [ ] **106 [P2 M] Braces for the big tanks.** Presets ≥ 90 cm get a center cross-brace (and twin braces at 120 cm) via `_add_braced_rim`; braces occlude light (088).
@@ -271,7 +271,7 @@ is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 - [ ] **131 [P3 S] Corner caps.** Trimmed presets get small plastic corner-cap moldings where trim runs meet.
 - [x] **132 [P2 S] How the light sits.** Fixture mounting differs by vessel: clamp arms over rimless, resting feet on trim, housed in hood (107) — one table in `lighting_rig.gd`.
 - [x] **133 [P3 S] Two panes, twice the tint.** Looking through a corner (both panes), content picks up doubled glass tint + slight edge doubling — one view-angle term in `glass.gdshader`.
-- [ ] **134 [P2 S] Cloche speaks glass.** `glass_cloche.gd` adopts the same edge-highlight/green-edge/meniscus language as the tank panes (currently its own dialect).
+- [x] **134 [P2 S] Cloche speaks glass.** `glass_cloche.gd` adopts the same edge-highlight/green-edge/meniscus language as the tank panes (currently its own dialect).
 - [x] **135 [P1 S] Vessel kit smoke.** `scripts/smoke_vessel_trim_kit.gd`: builds all 17 presets; asserts the trim/silicone/fixture-mount selection table resolves for each, footprint probe clean.
 
 ## §05 The substrate bed (136–175)
@@ -350,7 +350,7 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 - [x] **190 [P2 M] Spiderwood forks.** `SPIDER` form adds recursive 2-way tip splits (two generations of finer branches) — the signature spiderwood lattice.
 - [x] **191 [P3 S] Bark ridges.** Lengthwise raised ridge lines (single-cell runs) along thick limbs.
 - [x] **192 [P3 S] Knots.** Dark knot discs where a branch was shed, 1–2 per thick limb, seeded.
-- [ ] **193 [P3 M] The hollow log.** `LOG` variant with a bore hole through it (swim-through) — interior darkened, rim worn bright.
+- [x] **193 [P3 M] The hollow log.** `LOG` variant with a bore hole through it (swim-through) — interior darkened, rim worn bright.
 - [x] **194 [P2 M] Manzanita.** Fifth driftwood form: wide fan angles, smooth bark (no ridges), fine multi-tip ends. Named in `driftwood_form.gd` beside the existing four.
 - [ ] **195 [P3 S] Wood wears the waterline.** Tall emergent wood shows 162's wet-dry band at the surface line.
 - [ ] **196 [P3 S] Wood sits in the bed too.** Same base-burial rule as 186 for all wood forms.
@@ -358,12 +358,12 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 - [ ] **198 [P2 M] Prop silhouette pass.** `aquascape_object_library.gd` (~15 props): round towers become octagonal, masts taper, arch undersides clear the footprint probe — one cleanup commit per 5 props.
 - [ ] **199 [P3 S] Ornaments chip.** Old ornaments (tank age) show edge-chipping cells (bright exposed material at corners).
 - [x] **200 [P2 M] Slope-lit faces.** `voxel_mm.gdshader` derives a cheap top-lightening/side-darkening from each cell's position in the object's height field — fake form shading that makes composites read as one mass.
-- [ ] **201 [P2 S] Size classes per layout.** `boulder_field` and `live_rock` layouts draw from ≥3 stone size classes (anchor/mid/scatter) rather than near-uniform sizes.
+- [x] **201 [P2 S] Size classes per layout.** `boulder_field` and `live_rock` layouts draw from ≥3 stone size classes (anchor/mid/scatter) rather than near-uniform sizes.
 - [ ] **202 [P3 M] Composition report.** `dev/footprint_probe.gd` gains a report-only composition readout: midground mass %, largest-stone thirds offset, open-space ratio. Humans judge; nothing auto-moves.
 - [x] **203 [P2 S] Pairing sets.** Curated wood+stone pairing table per biotope (jungle: spider+river; blackwater: log+none; iwagumi: ridge only…) consumed by `_build_hardscape` layout styles.
 - [x] **204 [P2 M] Anchor sockets.** Wood forms expose predefined anchor cells where epiphytes snap (visual grip: moss/anubias sit *on* a socket, roots wrapping a half-voxel). §08's 297 consumes this.
 - [x] **205 [P3 S] Flat tops flagged.** Stone generator marks flat top faces as metadata (shrimp idle spots; behaviour already picks surfaces — give it honest geometry to pick).
-- [ ] **206 [P2 M] Caves.** Stone overhang generator: two-stone lean-to with interior darkening term (077's corner AO reused) — a shadowed void that reads as *shelter*.
+- [x] **206 [P2 M] Caves.** Stone overhang generator: two-stone lean-to with interior darkening term (077's corner AO reused) — a shadowed void that reads as *shelter*.
 - [x] **207 [P1 S] Form budget guard.** All new generators respect a per-object face/instance budget table in `stone_form.gd`/`driftwood_form.gd`; `smoke_stone_forms.gd` (210) asserts it.
 - [x] **208 [P2 S] One tank, one geology.** Stone family parameters (kind, vein direction, strata angle) derive from the tank seed so every stone in a tank agrees, unless the layout explicitly mixes.
 - [ ] **209 [P2 S] Potato keeps boxes.** `form_detail` 0 renders today's box hardscape untouched; verify identical captures at tier 0.
@@ -388,7 +388,7 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [ ] **214 [P2 S] Catchlight knows the key.** The eye highlight cell sits on the key-light side (sample beam direction at build/update), not a fixed offset.
 - [x] **215 [P2 S] Wet eyes.** Fresnel gloss term applied only to eye cells (eye mask in `INSTANCE_CUSTOM` spare bits) — the dead-eye problem is mostly missing gloss.
 - [x] **216 [P3 S] Lips.** Terminal mouths get one half-voxel lighter lip rim above the mouth cell.
-- [ ] **217 [P2 M] Suckers suck.** Plecos/otos get an oval sucker-disc under the head, visible when glass-hanging (the behaviour exists; the mouth doesn't).
+- [x] **217 [P2 M] Suckers suck.** Plecos/otos get an oval sucker-disc under the head, visible when glass-hanging (the behaviour exists; the mouth doesn't).
 - [x] **218 [P2 S] Barbels come from somewhere.** Barbel chains root in defined pits (dark half-cells): cory 3 pairs, loach 4 pairs — counts per species in the genome, audited against 020's spec.
 - [x] **219 [P2 S] Gill slit.** Dark crescent line of cells behind the operculum — the single most load-bearing "fish anatomy" line we lack.
 - [x] **220 [P3 S] Breathing cheeks.** Subtle rhythmic brightness on the operculum cells (shader phase per fish id; amplitude tiny; respects reduced motion).
@@ -409,22 +409,22 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [ ] **235 [P2 M] Glass catfish are glass.** Body on `voxel_translucent.gdshader` with visible spine + organ-sac cells inside — a species the engine is uniquely equipped to do justice.
 - [x] **236 [P1 M] Juveniles are not small adults.** `FishGrowth` gains per-stage proportion factors (head_frac, eye_frac, body_depth) consumed by `_build_body`: fry get big eyes, short snouts, thin bodies.
 - [x] **237 [P2 S] Yolk-sac stage.** Newborn stage (scale 0.22) renders as 2–3 cells + visible yolk-sac bulge before the fry proportions kick in.
-- [ ] **238 [P2 M] Gravid truth.** Livebearer females: belly arc grows across pregnancy (scale on existing belly voxels) + dark gravid spot cells near the vent.
+- [x] **238 [P2 M] Gravid truth.** Livebearer females: belly arc grows across pregnancy (scale on existing belly voxels) + dark gravid spot cells near the vent.
 - [x] **239 [P2 S] Female depth.** Dimorphic species give females a deeper belly line (not just smaller fins) via a body_depth dimorphism factor.
-- [ ] **240 [P3 S] Old fish.** Elders get a slight spine sag (static rebuild at age threshold) + fin-edge fray notches.
+- [x] **240 [P3 S] Old fish.** Elders get a slight spine sag (static rebuild at age threshold) + fin-edge fray notches.
 - [x] **241 [P3 S] Lateral line.** Faint darker cell row along the flank with pore dots visible at macro radius.
 - [x] **242 [P2 M] Scales at close range.** Distance-gated scale-lattice shimmer in `fauna_mm_common` (UV-space diamond grid modulating specular) — appears inside macro radius only.
 - [x] **243 [P2 S] Mucous sheen.** Soft fresnel band over the body, slightly stronger on healthy fish (hook `health_grade.gdshaderinc`).
 - [ ] **244 [P2 S] Counter-shading audit.** Table-check all 76 species for dorsal-darker/ventral-lighter ramps; fix violators (a handful of shelf species are flat-shaded).
 - [x] **245 [P2 S] Open mouths have insides.** The jaw pivot's open pose reveals a dark mouth-interior cell — feeding strikes currently open onto nothing.
-- [ ] **246 [P3 S] Teeth where due.** Predator species get a bright tooth-row hint inside the open mouth; pea puffer gets its beak plate.
+- [x] **246 [P3 S] Teeth where due.** Predator species get a bright tooth-row hint inside the open mouth; pea puffer gets its beak plate.
 - [x] **247 [P3 S] Nostrils.** Two tiny dark cells above the lip. Absurdly cheap; faces stop being blank.
 - [ ] **248 [P2 M] Eye-placement audit.** Eye height + snout distance per family checked against 020's spec table; fix the worst offenders (several shelf species have centered cyclops eyes).
 - [x] **249 [P3 S] Shoulders.** Pectoral fin roots get a shoulder bump cell — fins currently glue onto flat flanks.
 - [x] **250 [P2 S] The wrist.** Caudal peduncle narrows before the tail on fusiform species (half-voxel pinch) — the taper that makes a fish look fast.
 - [x] **251 [P3 S] Betta pelvics.** Long paired ventral streamer chains on bettas (currently underscaled).
 - [x] **252 [P3 S] Cory armor.** Two staggered scute-row shading lines along the flank (shader-space, pairs with 226).
-- [ ] **253 [P3 S] Pleco ridges.** Raised dorsal ridge row cells + the omega-iris eye paint plecos are known for.
+- [x] **253 [P3 S] Pleco ridges.** Raised dorsal ridge row cells + the omega-iris eye paint plecos are known for.
 - [ ] **254 [P3 M] Puffers puff.** Threat response swaps to an inflated body template (scale on existing voxels, like pregnancy — no new moving parts), rare and brief.
 - [x] **255 [P3 S] Bottom-huggers flatten.** Flattened disc body template for hillstream-type shelf species (wide pectoral skirt, low profile).
 - [x] **256 [P2 S] Angels are tall.** Angelfish ratio audit (height ≥ 1.4× length at adult) + 3-link pelvic streamer chains.
@@ -445,8 +445,8 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [x] **261 [P1 M] Sword blades.** Lance leaves for swords get a midrib ridge row + arched droop profile (bend the stamp, not the sim) — the Amazon sword silhouette.
 - [x] **262 [P2 S] Crypt ruffles.** Alternating half-voxel edge offsets along crypt leaf margins — the wavy edge that says Cryptocoryne.
 - [x] **263 [P2 S] Vallisneria twists.** Ribbon template gets a gentle quarter-twist down its length + tip taper.
-- [ ] **264 [P2 M] Java fern truthfully.** Bifurcated leaf tips, black rhizome body cells, and plantlets budding on old leaves (static buds; the shed is lifecycle's job).
-- [ ] **265 [P2 M] Anubias truthfully.** Thick petiole cells, visible creeping rhizome, refined heart-leaf stamp — the hardiest plant in the hobby deserves its own build.
+- [x] **264 [P2 M] Java fern truthfully.** Bifurcated leaf tips, black rhizome body cells, and plantlets budding on old leaves (static buds; the shed is lifecycle's job).
+- [x] **265 [P2 M] Anubias truthfully.** Thick petiole cells, visible creeping rhizome, refined heart-leaf stamp — the hardiest plant in the hobby deserves its own build.
 - [x] **266 [P3 S] Bucephalandra.** Compact wavy small-leaf template + white fleck cells.
 - [x] **267 [P2 M] Phyllotaxis at the nodes.** Stem species get a per-species node arrangement constant (opposite / alternate / whorled) used when placing leaf whorls — stems stop being bottle brushes.
 - [x] **268 [P3 S] Apex clusters.** Rotala-type stems pack leaves denser at the growing tip than at lower nodes.
@@ -454,7 +454,7 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [x] **270 [P3 S] Serration.** Edge-notch cells on large stem leaves (hygrophila and kin).
 - [ ] **271 [P1 L] Mosses get architecture.** Three distinct moss constructors replacing the column/needle fallback: christmas (triangular fronds), weeping (downward arcs), flame (upward twists). Plan first; this is the most-used epiphyte class in the game.
 - [x] **272 [P3 S] Growth fronts.** Moss shows bright new-tip cells at frond ends only (consumes the existing growth state, paints the tip).
-- [ ] **273 [P2 M] Runners.** Carpet species (monte carlo, glosso) connect crowns with visible stolon stems — the lattice that makes a carpet read as one organism.
+- [x] **273 [P2 M] Runners.** Carpet species (monte carlo, glosso) connect crowns with visible stolon stems — the lattice that makes a carpet read as one organism.
 - [x] **274 [P3 S] Glosso lies flat.** Glossostigma leaf pairs sit horizontal along the ground, not upright.
 - [x] **275 [P2 S] Hairgrass arcs.** Fine needle template with tip bend + clump fan spread (currently straight pins).
 - [x] **276 [P3 S] Sag fans.** Dwarf sagittaria: recurved blade fans + runner spacing.
@@ -462,7 +462,7 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [x] **278 [P2 S] Petioles taper.** Leaf stalks thinner than blade attachments everywhere (half-voxel stalk cells) — crowns currently meet leaves at equal thickness.
 - [x] **279 [P2 M] Golden-angle crowns.** Rosette constructors place leaves at the golden angle (137.5°) by age order — fixes the fan-clumping at high leaf counts on crypts/swords.
 - [ ] **280 [P2 M] Fill the juvenile forms.** The species with empty juvenile/heterophylly fields in `real_species_library.gd` get real juvenile templates (at minimum: hygro, sword, crypt, val).
-- [ ] **281 [P2 M] Emersed tips.** Stems crossing the waterline switch to an emersed leaf form above it (smaller, waxier tint) — pairs with 162/195's wet-dry language.
+- [x] **281 [P2 M] Emersed tips.** Stems crossing the waterline switch to an emersed leaf form above it (smaller, waxier tint) — pairs with 162/195's wet-dry language.
 - [x] **282 [P2 M] Lily pads.** Round pad with the radial notch, surface-snapped flat pose, red underside — floats *on* the surface field (001), tilting with it.
 - [x] **283 [P3 S] Lotus.** Red-brown arrow pads holding mid-column (the tiger lotus look).
 - [x] **284 [P2 S] Frogbit above, beard below.** Round pads with radial vein paint + dangling root beards wired to `floater_roots.gdshader`.
@@ -652,7 +652,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [ ] **424 [P1 S] Flip the gate.** With 412–423 landed, 005's token smoke graduates from report to failing gate in `run_smokes.sh`.
 - [x] **425 [P1 M] Bake the nav icons.** Run 006; `assets/ui/nav/` gains the 12×12 PNG set (nearest import). The empty directory has shipped in every build since v0.2.40.
 - [x] **426 [P1 M] Rail goes drawn.** `UiIcons.apply_rail_button` routes through the baked `UiNavIcons` set; retire the ASCII `≡ ▦ ♪ ⚙` glyphs.
-- [ ] **427 [P2 M] Retire the emoji toggles.** 🧠 📖 📷 👥 (Mind/Chronicle/Camera/Residents) get drawn 12×12 glyphs added to the pattern set, same stroke rules.
+- [x] **427 [P2 M] Retire the emoji toggles.** 🧠 📖 📷 👥 (Mind/Chronicle/Camera/Residents) get drawn 12×12 glyphs added to the pattern set, same stroke rules.
 - [x] **428 [P2 S] No emoji flash.** Clear the emoji defaults baked into `main.tscn` buttons so pre-runtime frames never show them.
 - [ ] **429 [P3 S] Ecosystem micro-icons.** Library ecosystem tab's emoji → drawn micro-icons (8×8, same family).
 - [x] **430 [P2 S] Icon law in the style guide.** STYLE_GUIDE block: 12×12 grid, stroke weight, corner rules, the no-emoji rule — so the next icon matches without archaeology.

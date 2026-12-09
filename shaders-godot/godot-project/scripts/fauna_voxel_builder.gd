@@ -1,11 +1,12 @@
 # Batches fauna voxels into per-pivot MultiMesh draw calls (same pattern as plants).
 #
-# Fish silhouette stamps (VISUAL_TRUTH_500 #218, #221, #222, #225, #227, #232, #230,
-# #233, #234, #239, #241, #249, #251, #255, #256, #257, #258): barbel root pits,
-# nuchal humps, ventral keels, female belly depth, lateral line, flattened discs,
-# sailfin + shark dorsal templates, crowntail fin-edge notches, snout templates,
-# gourami feelers, hatchet keel, elephantnose schnauzenorgan, pectoral bumps,
-# angel + betta pelvic streamers, and swordtail swords — static cells via
+# Fish silhouette stamps (VISUAL_TRUTH_500 #217–#218, #221, #222, #225, #227, #232,
+# #230, #233, #234, #238–#241, #246, #249, #251, #253, #255–#258): sucker discs,
+# gravid belly + spot, elder sag + fin fray, mouth teeth/beak, pleco ridges,
+# barbel root pits, nuchal humps, ventral keels, female belly depth, lateral line,
+# flattened discs, sailfin + shark dorsal templates, crowntail fin-edge notches,
+# snout templates, gourami feelers, hatchet keel, elephantnose schnauzenorgan,
+# pectoral bumps, angel + betta pelvic streamers, and swordtail swords — static cells via
 # add_voxel(); fish.gd calls the stamp_* helpers (wired from fish.gd _build_body
 # in the same VISUAL_TRUTH wave).
 #
@@ -1046,3 +1047,289 @@ static func flattened_disc_scale(species: String) -> Vector3:
 		vert = 0.64
 		along = 1.04
 	return Vector3(lat, vert, along)
+
+
+static func species_wants_sucker_disc(species: String) -> bool:
+	var sp: String = species.to_lower()
+	if sp.contains("pleco"):
+		return true
+	if sp.contains("otocinclus") or sp == "oto":
+		return true
+	if sp.contains("garra"):
+		return true
+	return false
+
+
+func stamp_sucker_disc(
+		head: Node3D,
+		v: float,
+		hp: float,
+		ventral_profile: float,
+		species: String,
+		mat_disc: Material,
+		mat_rim: Material = null,
+) -> void:
+	if head == null or mat_disc == null or v <= 0.0:
+		return
+	if not species_wants_sucker_disc(species):
+		return
+	var rim_mat: Material = mat_rim if mat_rim != null else mat_disc
+	var vp: float = maxf(ventral_profile, 0.85)
+	var hs: float = v * HALF_STEP
+	var qs: float = v * QUARTER_STEP
+	var disc_y: float = -v * 0.36 * hp * vp
+	var disc_z: float = -2.68 * v
+	add_voxel(head,
+		Vector3(0.0, disc_y, disc_z),
+		Vector3(v * 0.78 * hp, v * 0.11, v * 0.62 * hp),
+		mat_disc,
+		Vector3(0.0, -qs * 0.22, -qs * 0.08))
+	add_voxel(head,
+		Vector3(0.0, disc_y - v * 0.05 * hp, disc_z + v * 0.06),
+		Vector3(v * 0.56 * hp, v * 0.08, v * 0.46 * hp),
+		rim_mat,
+		Vector3(0.0, -hs * 0.18, qs * 0.12))
+	for x_side in [-1.0, 1.0]:
+		add_voxel(head,
+			Vector3(x_side * v * 0.34 * hp, disc_y - v * 0.02 * hp, disc_z),
+			Vector3(v * 0.14 * hp, v * 0.06, v * 0.38 * hp),
+			rim_mat,
+			Vector3(x_side * qs * 0.18, -qs * 0.14, 0.0))
+
+
+static func gravid_belly_scale(pregnancy_frac: float) -> Vector3:
+	var t: float = clampf(pregnancy_frac, 0.0, 1.0)
+	if t <= 0.05:
+		return Vector3.ONE
+	var curve: float = smoothstep(0.05, 1.0, t)
+	return Vector3(
+		lerpf(1.0, 1.14, curve),
+		lerpf(1.0, 1.30, curve),
+		lerpf(1.0, 1.16, curve),
+	)
+
+
+func stamp_gravid_spot(
+		body_mid: Node3D,
+		v: float,
+		seg_count: int,
+		body_width_factor: float,
+		ventral_profile: float,
+		pregnancy_frac: float,
+		sex: int,
+		is_livebearer: bool,
+		has_gravid_mark: bool,
+		mat_spot: Material,
+) -> void:
+	if body_mid == null or mat_spot == null or v <= 0.0 or seg_count < 1:
+		return
+	if not is_livebearer or sex != 1 or not has_gravid_mark:
+		return
+	if pregnancy_frac <= 0.05:
+		return
+	var t: float = smoothstep(0.05, 1.0, clampf(pregnancy_frac, 0.0, 1.0))
+	var bw: float = maxf(body_width_factor, 0.85)
+	var vp: float = maxf(ventral_profile, 0.85)
+	var gz: float = float(maxi(1, seg_count - 1)) * v * 0.72
+	var spot_y: float = -v * lerpf(0.22, 0.30, t) * vp
+	var qs: float = v * QUARTER_STEP
+	for x_side in [-1.0, 1.0]:
+		add_voxel(body_mid,
+			Vector3(x_side * v * 0.50 * bw, spot_y, gz),
+			Vector3(v * lerpf(0.09, 0.12, t), v * lerpf(0.26, 0.34, t), v * 0.40),
+			mat_spot,
+			Vector3(x_side * qs * 0.16, -qs * 0.12, qs * 0.08))
+	add_voxel(body_mid,
+		Vector3(0.0, spot_y - v * 0.04 * vp, gz + v * 0.08),
+		Vector3(v * 0.08, v * 0.14, v * 0.22),
+		mat_spot,
+		Vector3(0.0, -qs * 0.1, qs * 0.14))
+
+
+# seg_t is 0 at the snout shoulder and 1 at the peduncle; sag droops the mid-back.
+static func elder_spine_sag_offset(age_frac: float, seg_t: float) -> float:
+	if age_frac < 0.80:
+		return 0.0
+	var elder: float = clampf((age_frac - 0.80) / 0.20, 0.0, 1.0)
+	var along: float = clampf(seg_t, 0.0, 1.0)
+	return -elder * sin(along * PI) * 0.10
+
+
+func stamp_elder_fin_fray(
+		tail_pivot: Node3D,
+		dorsal_pivot: Node3D,
+		anal_pivot: Node3D,
+		v: float,
+		age_frac: float,
+		fin_length: float,
+		dorsal_height_factor: float,
+		mat_fin_edge: Material,
+		mat_fray_gap: Material,
+) -> void:
+	if v <= 0.0 or age_frac < 0.80:
+		return
+	if mat_fin_edge == null or mat_fray_gap == null:
+		return
+	var elder: float = clampf((age_frac - 0.80) / 0.20, 0.0, 1.0)
+	if elder <= 0.02:
+		return
+	var fl: float = maxf(fin_length, 1.0)
+	var dh: float = maxf(dorsal_height_factor, 1.0)
+	var qs: float = v * QUARTER_STEP
+	var fray_n: int = clampi(2 + int(elder * 3.0), 2, 5)
+	if tail_pivot != null:
+		var tail_samples: Array = []
+		for i in fray_n:
+			var t: float = float(i) / float(maxi(1, fray_n - 1))
+			var fork_y: float = lerpf(0.68, 1.22, t) * fl
+			var fork_z: float = lerpf(0.95, 1.42, t) * fl
+			for y_sign in [-1.0, 1.0]:
+				tail_samples.append({
+					"pos": Vector3(0.0, y_sign * v * fork_y, v * fork_z),
+					"size": Vector3(v * 0.07, v * 0.12, v * 0.24),
+					"gap_y": y_sign * 0.16 * elder,
+				})
+		_stamp_crowntail_edge_alternate(tail_pivot, tail_samples, mat_fin_edge, mat_fray_gap, qs)
+	if dorsal_pivot != null:
+		var dorsal_samples: Array = []
+		for i in fray_n:
+			var t: float = float(i) / float(maxi(1, fray_n - 1))
+			dorsal_samples.append({
+				"pos": Vector3(0.0, v * lerpf(0.48, 1.05, t) * dh, v * lerpf(0.28, 0.86, t)),
+				"size": Vector3(v * 0.07, v * 0.11, v * 0.18),
+				"gap_y": 0.12 * elder,
+			})
+		_stamp_crowntail_edge_alternate(dorsal_pivot, dorsal_samples, mat_fin_edge, mat_fray_gap, qs)
+	if anal_pivot != null and elder > 0.35:
+		var anal_samples: Array = []
+		for i in mini(fray_n, 3):
+			var t: float = float(i) / 2.0
+			anal_samples.append({
+				"pos": Vector3(0.0, -v * lerpf(0.36, 0.92, t), v * lerpf(0.26, 0.78, t)),
+				"size": Vector3(v * 0.07, v * 0.10, v * 0.16),
+				"gap_y": -0.1 * elder,
+			})
+		_stamp_crowntail_edge_alternate(anal_pivot, anal_samples, mat_fin_edge, mat_fray_gap, qs)
+
+
+static func species_wants_teeth_or_beak(species: String) -> String:
+	var sp: String = species.to_lower()
+	if sp.contains("pea_puffer") or sp.contains("pea_puff"):
+		return "beak"
+	if sp.contains("puffer"):
+		return "beak"
+	if sp.contains("snakehead") or sp.contains("pike") or sp.contains("oscar"):
+		return "teeth"
+	if sp.contains("cichlid") or sp.contains("flowerhorn") or sp.contains("frontosa") \
+			or sp.contains("severum") or sp.contains("discus") or sp.contains("firemouth") \
+			or sp.contains("convict") or sp.contains("jaguar") or sp.contains("wolf") \
+			or sp.contains("ram") or sp.contains("krib") or sp.contains("peacock"):
+		return "teeth"
+	if sp.contains("arowana") or sp.contains("barracuda"):
+		return "teeth"
+	if sp.contains("gar") and not sp.contains("garra"):
+		return "teeth"
+	return ""
+
+
+func stamp_mouth_dentition(
+		head: Node3D,
+		jaw: Node3D,
+		v: float,
+		hp: float,
+		mouth_y: float,
+		species: String,
+		mat_teeth: Material,
+		mat_beak: Material,
+) -> void:
+	if head == null or v <= 0.0:
+		return
+	var kind: String = species_wants_teeth_or_beak(species)
+	if kind.is_empty():
+		return
+	var qs: float = v * QUARTER_STEP
+	var hs: float = v * HALF_STEP
+	if kind == "beak":
+		if mat_beak == null:
+			return
+		var beak_y: float = mouth_y + v * 0.02 * hp
+		var beak_z: float = -2.92 * v
+		add_voxel(head,
+			Vector3(0.0, beak_y, beak_z),
+			Vector3(v * 0.26 * hp, v * 0.10 * hp, v * 0.14 * hp),
+			mat_beak,
+			Vector3(0.0, qs * 0.22, -qs * 0.18))
+		add_voxel(head,
+			Vector3(0.0, beak_y - v * 0.08 * hp, beak_z - v * 0.04),
+			Vector3(v * 0.22 * hp, v * 0.08 * hp, v * 0.12 * hp),
+			mat_beak,
+			Vector3(0.0, -qs * 0.12, -qs * 0.14))
+		return
+	if mat_teeth == null:
+		return
+	var cavity_y: float = mouth_y * 0.28
+	var cavity_z: float = -2.80 * v
+	for i in 4:
+		var t: float = (float(i) + 0.5) / 4.0
+		add_voxel(head,
+			Vector3(lerpf(-v * 0.12 * hp, v * 0.12 * hp, t), cavity_y, cavity_z),
+			Vector3(v * 0.035 * hp, v * 0.05 * hp, v * 0.06 * hp),
+			mat_teeth,
+			Vector3(0.0, qs * 0.08, qs * 0.06))
+	if jaw != null:
+		add_voxel(jaw,
+			Vector3(0.0, -v * 0.02 * hp, -v * 0.08),
+			Vector3(v * 0.30 * hp, v * 0.05 * hp, v * 0.14 * hp),
+			mat_teeth,
+			Vector3(0.0, -hs * 0.1, qs * 0.12))
+
+
+static func species_wants_pleco_ridges(species: String) -> bool:
+	return species.to_lower().contains("pleco")
+
+
+func stamp_pleco_dorsal_ridges(
+		body_mid: Node3D,
+		eye_left: Node3D,
+		eye_right: Node3D,
+		v: float,
+		seg_widths: Array[float],
+		species: String,
+		mat_ridge: Material,
+		mat_omega: Material,
+) -> void:
+	if v <= 0.0 or not species_wants_pleco_ridges(species):
+		return
+	if mat_ridge == null:
+		return
+	if body_mid == null:
+		return
+	var qs: float = v * QUARTER_STEP
+	var hs: float = v * HALF_STEP
+	for i in seg_widths.size():
+		var bw: float = seg_widths[i]
+		var bz: float = float(i) * v
+		var ridge_h: float = v * (0.10 + 0.03 * sin(float(i) * 1.7))
+		add_voxel(body_mid,
+			Vector3(0.0, v * bw * 0.56, bz),
+			Vector3(v * 0.10 * bw, ridge_h, v * 0.62),
+			mat_ridge,
+			Vector3(0.0, hs * 0.24, qs * 0.1))
+	if mat_omega != null:
+		for eye_pivot in [eye_left, eye_right]:
+			if eye_pivot == null:
+				continue
+			var side: float = 1.0 if eye_pivot == eye_right else -1.0
+			var ring_r: float = v * 0.34
+			for arc_i in 3:
+				var ang: float = side * lerpf(0.85, 2.35, float(arc_i) / 2.0)
+				add_voxel(eye_pivot,
+					Vector3(cos(ang) * ring_r * 0.55, sin(ang) * ring_r * 0.42, v * 0.12),
+					Vector3(v * 0.07, v * 0.07, v * 0.08),
+					mat_omega,
+					Vector3(0.0, qs * 0.12, qs * 0.08))
+			add_voxel(eye_pivot,
+				Vector3(side * v * 0.20, -v * 0.10, v * 0.14),
+				Vector3(v * 0.06, v * 0.05, v * 0.07),
+				mat_omega,
+				Vector3(side * qs * 0.1, -qs * 0.08, qs * 0.06))

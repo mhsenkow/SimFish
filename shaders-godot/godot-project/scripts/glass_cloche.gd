@@ -7,21 +7,16 @@ extends RefCounted
 # grid, and tags the "LidTop" marker as a hair-mound host. Origin is the base
 # of the foot, so the caller places it straight on the substrate surface.
 #
-# Glass in water barely refracts, so what the eye actually reads is the EDGES:
-# the foot ring, the lip and the lid rim catch light as bright lines while the
-# walls stay nearly clear. Two materials do that - a faint body and a denser
-# edge - instead of one uniform alpha that either vanishes or reads as plastic.
+# VISUAL_TRUTH #134 — same float-glass edge language as the tank panes
+# (glass.gdshader via VoxelMat), not a separate StandardMaterial dialect.
 
-const BODY_ALPHA := 0.13
-const EDGE_ALPHA := 0.42
-const GLASS_TINT := Color(0.78, 0.94, 0.88)
 const RADIAL_SEGMENTS := 20
 
 
-static func build(radius: float, height: float) -> Node3D:
+static func build(radius: float, height: float, water_y: float = 6.5) -> Node3D:
 	var root := Node3D.new()
-	var body_mat := _glass_material(BODY_ALPHA, 0.10)
-	var edge_mat := _glass_material(EDGE_ALPHA, 0.22)
+	var body_mat := _pane_glass(water_y, 0.55, 0.35)
+	var edge_mat := _pane_glass(water_y, 0.78, 0.48)
 
 	var foot_h: float = maxf(0.06, height * 0.04)
 	var body_h: float = height * 0.56
@@ -84,6 +79,18 @@ static func build(radius: float, height: float) -> Node3D:
 	return root
 
 
+static func _pane_glass(water_y: float, edge_glow: float, rim: float) -> ShaderMaterial:
+	var m: ShaderMaterial = VoxelMat.make_glass(0.0, water_y).duplicate() as ShaderMaterial
+	m.set_shader_parameter("edge_glow", edge_glow)
+	m.set_shader_parameter("rim_brightness", rim)
+	m.set_shader_parameter("rim_chrome", 0.55)
+	m.set_shader_parameter("low_iron", 0.0)
+	m.set_shader_parameter("acrylic", 0.0)
+	m.set_shader_parameter("green_dust", 0.0)
+	m.set_shader_parameter("biofilm", 0.0)
+	return m
+
+
 static func _add_ring(root: Node3D, node_name: String, top_r: float, bottom_r: float,
 		h: float, y0: float, mat: Material, capped: bool) -> void:
 	var mi := MeshInstance3D.new()
@@ -101,18 +108,3 @@ static func _add_ring(root: Node3D, node_name: String, top_r: float, bottom_r: f
 	mi.position = Vector3(0.0, y0 + h * 0.5, 0.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
-
-
-static func _glass_material(alpha: float, rim: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(GLASS_TINT.r, GLASS_TINT.g, GLASS_TINT.b, alpha)
-	m.roughness = 0.05
-	m.metallic_specular = 0.9
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.rim_enabled = true
-	m.rim = rim * 3.0
-	m.rim_tint = 0.4
-	m.emission_enabled = true
-	m.emission = GLASS_TINT * 0.12
-	return m

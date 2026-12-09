@@ -19,6 +19,8 @@ const ICON_IDS: Array[String] = [
 	"photo",
 	"undo",
 	"camera",
+	"mind",
+	"chronicle",
 	"residents",
 	"block",
 	"eraser",

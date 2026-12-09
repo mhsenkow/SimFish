@@ -350,6 +350,8 @@ const KNOT_FACE_PULL: float = 0.36
 const KNOT_DISC_SCALE: Vector3 = Vector3(0.30, 0.09, 0.30)
 
 const ANCHOR_SOCKET_MIN_REACH: float = 0.18
+const HOLLOW_LOG_BORE_FRAC: float = 0.46
+const HOLLOW_LOG_RIM_FRAC: float = 0.09
 
 
 static func section_binormal(tangent: Vector3, normal: Vector3) -> Vector3:
@@ -508,6 +510,83 @@ static func knot_disc_offsets(rng: RandomNumberGenerator, radius: float,
 		var disc_scale: Vector3 = KNOT_DISC_SCALE * radius
 		out.append(_section_shell(off, disc_scale, "knot"))
 	return out
+
+
+# VISUAL_TRUTH_500 #193 — hollow swim-through log tube (dark bore, bright worn rims).
+static func hollow_log_specs(rng: RandomNumberGenerator, length: float,
+		radius: float, form_detail: int) -> Dictionary:
+	length = maxf(length, 0.6)
+	radius = maxf(radius, SHELL_MIN_RADIUS)
+	var budget: int = max_cells_for_detail(form_detail)
+	var bore_r: float = radius * rng.randf_range(
+		HOLLOW_LOG_BORE_FRAC * 0.94, HOLLOW_LOG_BORE_FRAC * 1.12)
+	var pack := {
+		"form": LOG,
+		"variant": "hollow",
+		"limbs": _hollow_log_limb_specs(length, radius),
+		"cells": [] as Array[Dictionary],
+		"bore_radius": bore_r,
+	}
+	if form_detail <= 0 or budget <= 0:
+		return pack
+	var cells: Array[Dictionary] = []
+	var axis_yaw: float = rng.randf_range(-0.35, 0.35)
+	var axis := Vector3(cos(axis_yaw), rng.randf_range(-0.06, 0.06), sin(axis_yaw))
+	if axis.length_squared() < 0.0001:
+		axis = Vector3.RIGHT
+	else:
+		axis = axis.normalized()
+	var normal: Vector3 = axis.cross(Vector3.UP)
+	if normal.length_squared() < 0.01:
+		normal = axis.cross(Vector3.FORWARD)
+	normal = normal.normalized()
+	var wood_binormal: Vector3 = section_binormal(axis, normal)
+	var ring_n: int = 6 if form_detail < 2 else 8
+	var per_station: int = maxi(ring_n * 2, 1)
+	var steps: int = clampi(int(round(length / maxf(radius, 0.2) * 10.0)), 6, 36)
+	steps = mini(steps, maxi(1, int(floor(float(budget) / float(per_station)))))
+	for s in range(steps + 1):
+		if cells.size() >= budget:
+			break
+		var t: float = float(s) / float(maxi(steps, 1))
+		var center: Vector3 = axis * (t - 0.5) * length
+		var at_rim: bool = t <= HOLLOW_LOG_RIM_FRAC or t >= 1.0 - HOLLOW_LOG_RIM_FRAC
+		var thick: float = lerpf(radius, radius * 0.88, t)
+		for i in ring_n:
+			if cells.size() >= budget:
+				break
+			var ang: float = TAU * float(i) / float(ring_n)
+			var radial: Vector3 = (normal * cos(ang) + wood_binormal * sin(ang)).normalized()
+			var inner_pos: Vector3 = center + radial * bore_r
+			var inner_scale: Vector3 = Vector3(thick * 0.14, thick * 0.12, thick * 0.14)
+			_append_cell(cells, budget, inner_pos, inner_scale, "hollow_interior")
+			var outer_pos: Vector3 = center + radial * thick * 0.92
+			var outer_role: String = "hollow_rim" if at_rim else "core"
+			var outer_scale: Vector3 = Vector3(thick * 0.22, thick * 0.20, thick * 0.22)
+			_append_cell(cells, budget, outer_pos, outer_scale, outer_role)
+		if form_detail >= 2:
+			for shell_spec in octagonal_section_offsets(
+					thick, normal, wood_binormal, axis, form_detail, t, false):
+				if cells.size() >= budget:
+					break
+				var sh_off: Vector3 = shell_spec["offset"]
+				var sh_scale: Vector3 = shell_spec["scale"]
+				var shell_role: String = String(shell_spec.get("role", "face"))
+				if at_rim:
+					shell_role = "hollow_rim"
+				_append_cell(cells, budget, center + sh_off, sh_scale, shell_role)
+	if cells.size() > budget:
+		cells.resize(budget)
+	pack["cells"] = cells
+	pack["axis"] = axis
+	return pack
+
+
+static func _hollow_log_limb_specs(length: float, radius: float) -> Array:
+	var half: float = length * 0.5
+	var a := Vector3(-half, 0.0, 0.0)
+	var b := Vector3(half, 0.0, 0.0)
+	return [_limb(a, a.lerp(b, 0.33), a.lerp(b, 0.66), b, radius, radius * 0.88, 0)]
 
 
 # Budget-aware voxel spec builder (cells + anchor sockets) for world/smoke consumers.

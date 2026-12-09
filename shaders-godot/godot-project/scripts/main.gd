@@ -36,6 +36,7 @@ const _PigmentFieldScript := preload("res://scripts/pigment_field.gd")
 const _Moments = preload("res://scripts/tank_moments.gd")
 const _FlowScreenShader := preload("res://shaders/flow_screen.gdshader")
 const _FlowScreenCpu := preload("res://scripts/flow_screen_cpu.gd")
+const _UiNavIcons := preload("res://scripts/ui_nav_icons.gd")
 
 const GLOBAL_PREFS_PATH := "user://global_prefs.cfg"
 const VOICE_BODY_FIRST_DELAY_S: float = 0.75
@@ -1374,12 +1375,12 @@ func _install_camera_views_rail_button() -> void:
 		return
 	var btn := Button.new()
 	btn.name = "CameraViewsToggle"
-	btn.text = "📷"
 	btn.tooltip_text = "Camera views — presets, projection, FOV (V)"
 	btn.custom_minimum_size = Vector2(48, 48)
 	btn.flat = true
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.pressed.connect(_toggle_camera_views_panel)
+	_UiNavIcons.apply(btn, "camera")
 	cluster_vbox.add_child(btn)
 	# Place it just above the divider so it groups with the view-tool
 	# cluster (Render / Sound / Settings). If the divider isn't found
@@ -1424,12 +1425,12 @@ func _install_mind_rail_button() -> void:
 		return
 	var btn := Button.new()
 	btn.name = "MindToggle"
-	btn.text = "🧠"
 	btn.tooltip_text = "Mind — what the followed creature is thinking (J)"
 	btn.custom_minimum_size = Vector2(48, 48)
 	btn.flat = true
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.pressed.connect(_toggle_mind_panel)
+	_UiNavIcons.apply(btn, "mind")
 	cluster_vbox.add_child(btn)
 	var divider: Node = cluster_vbox.get_node_or_null("RailDivider")
 	if divider != null:
@@ -1469,12 +1470,12 @@ func _install_chronicle_rail_button() -> void:
 		return
 	var btn := Button.new()
 	btn.name = "ChronicleToggle"
-	btn.text = "📖"
 	btn.tooltip_text = tr("Chronicle — the tank's story in chapters (L)")
 	btn.custom_minimum_size = Vector2(48, 48)
 	btn.flat = true
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.pressed.connect(_toggle_chronicle_panel)
+	_UiNavIcons.apply(btn, "chronicle")
 	cluster_vbox.add_child(btn)
 	var divider: Node = cluster_vbox.get_node_or_null("RailDivider")
 	if divider != null:
@@ -1507,12 +1508,12 @@ func _install_residents_rail_button() -> void:
 		return
 	var btn := Button.new()
 	btn.name = "ResidentsToggle"
-	btn.text = "👥"
 	btn.tooltip_text = "Residents — follow & favorite your creatures (K)"
 	btn.custom_minimum_size = Vector2(48, 48)
 	btn.flat = true
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.pressed.connect(_toggle_residents_panel)
+	_UiNavIcons.apply(btn, "residents")
 	cluster_vbox.add_child(btn)
 	var divider: Node = cluster_vbox.get_node_or_null("RailDivider")
 	if divider != null:
