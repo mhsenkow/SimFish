@@ -8,7 +8,7 @@
 class_name SaveHelpers
 
 
-# ---- Scalar coercion (avoid float()/String() constructors — shadowed in GDScript 4.6) ----
+# ---- Scalar coercion (avoid float()/String()/bool() constructors — shadowed in GDScript 4.6) ----
 
 static func _num(v: Variant, fallback: float = 0.0) -> float:
 	if v is float:
@@ -17,6 +17,16 @@ static func _num(v: Variant, fallback: float = 0.0) -> float:
 		var n: float = v
 		return n
 	return fallback
+
+
+static func _flag(v: Variant, fallback: bool = false) -> bool:
+	if v is bool:
+		return v
+	if v == null:
+		return fallback
+	if v is int or v is float:
+		return _num(v) != 0.0
+	return fallback if v == false else true
 
 
 static func sanitize_vec3(v: Vector3, fallback: Vector3 = Vector3.ZERO) -> Vector3:

@@ -799,8 +799,8 @@ func _plink_bed_active() -> bool:
 func silence_immediately() -> void:
 	_synth_mutex.lock()
 	_pending.clear()
-	_synth_mutex.unlock()
 	_bubble_bursts.clear()
+	_synth_mutex.unlock()
 	if _voices != null:
 		_voices.stop_all()
 	_kick_env = 0.0
@@ -1854,6 +1854,15 @@ func play_note(freq: float, amp: float, dur: float, mod_ratio: float = 2.01,
 	_synth_mutex.unlock()
 
 
+func _push_bubble_burst(spec: Dictionary) -> void:
+	if _bubble_bursts.size() >= BUBBLE_MAX:
+		return
+	_synth_mutex.lock()
+	if _bubble_bursts.size() < BUBBLE_MAX:
+		_bubble_bursts.append(spec)
+	_synth_mutex.unlock()
+
+
 func play_supersaw(freq: float, amp: float, dur: float, is_event: bool = false) -> void:
 	play_note(freq * 0.996, amp * 0.32, dur, 1.0, 0.0, 1.4, 0.018, is_event)
 	play_note(freq * 1.004, amp * 0.32, dur, 1.0, 0.0, 1.4, 0.018, is_event)
@@ -1984,16 +1993,15 @@ func play_eat_sfx(intensity: float = 0.5, species: String = "") -> void:
 
 func play_startle_sfx(intensity: float = 0.5) -> void:
 	# A soft breath of water, not a bell. The pitch falls through the burst.
-	if _bubble_bursts.size() < BUBBLE_MAX:
-		_bubble_bursts.append({
-			"phase": 0.0,
-			"pitch_hz": lerpf(520.0, 200.0, clampf(intensity, 0.0, 1.0)),
-			"env": 1.0,
-			"life": 0.08,
-			"amp": 0.004 + intensity * 0.003,
-			"pan": _event_pan,
-			"whoosh": true,
-		})
+	_push_bubble_burst({
+		"phase": 0.0,
+		"pitch_hz": lerpf(520.0, 200.0, clampf(intensity, 0.0, 1.0)),
+		"env": 1.0,
+		"life": 0.08,
+		"amp": 0.004 + intensity * 0.003,
+		"pan": _event_pan,
+		"whoosh": true,
+	})
 	_event_pan = lerpf(_event_pan, 0.0, 0.35)
 
 
@@ -2010,8 +2018,6 @@ func play_plant_sfx(intensity: float = 0.4) -> void:
 func play_bubble_sfx(intensity: float = 0.35, pan: float = 99.0) -> void:
 	if not _environment_enabled():
 		return
-	if _bubble_bursts.size() >= BUBBLE_MAX:
-		return
 	var aer: float = float(_smooth.get("aeration", 0.0))
 	var flow: float = float(_smooth.get("flow", 0.0))
 	var o2: float = clampf(float(_smooth.get("o2", 0.85)), 0.0, 1.2)
@@ -2024,7 +2030,7 @@ func play_bubble_sfx(intensity: float = 0.35, pan: float = 99.0) -> void:
 	# A passed pan wins. Otherwise the pop sits where set_event_world_pos left it.
 	# intensity is the bubble's size: bigger pops start higher and last longer.
 	var bubble_pan: float = pan if pan < 90.0 else _event_pan
-	_bubble_bursts.append({
+	_push_bubble_burst({
 		"phase": _seed_mix(int(_bubble_bursts.size() + 7)),
 		"pitch_hz": start_hz,
 		"env": 1.0,
@@ -2113,11 +2119,9 @@ func play_care_chime(action: String = "") -> void:
 
 
 func play_swish(speed: float, pos: Vector3 = Vector3.ZERO) -> void:
-	if _bubble_bursts.size() >= BUBBLE_MAX:
-		return
 	set_event_world_pos(pos)
 	var amp: float = clampf(speed * 0.0016, 0.001, 0.005)
-	_bubble_bursts.append({
+	_push_bubble_burst({
 		"phase": 0.0,
 		"pitch_hz": lerpf(260.0, 140.0, clampf(speed / 2.4, 0.0, 1.0)),
 		"env": 1.0,
@@ -2669,6 +2673,8 @@ func _apply_tape_wow(in_l: float, in_r: float) -> Vector2:
 	if _cached_tape_wow <= 0.001:
 		return Vector2(in_l, in_r)
 	var buf_len: int = _wow_buf.size()
+	if buf_len < 2:
+		return Vector2(in_l, in_r)
 	_wow_buf[_wow_pos] = in_l
 	_wow_buf_r[_wow_pos] = in_r
 	_wow_pos = (_wow_pos + 1) % buf_len
@@ -2701,10 +2707,15 @@ func _apply_tape_wow(in_l: float, in_r: float) -> Vector2:
 func _mix_bubble_bursts() -> Vector2:
 	var out_l: float = 0.0
 	var out_r: float = 0.0
-	var n: int = _bubble_bursts.size()
-	for i in range(n - 1, -1, -1):
-		var b: Dictionary = _bubble_bursts[i]
-		var life: float = float(b["life"])
+	for i in range(_bubble_bursts.size() - 1, -1, -1):
+		if i >= _bubble_bursts.size():
+			continue
+		var raw: Variant = _bubble_bursts[i]
+		if not (raw is Dictionary):
+			_bubble_bursts.remove_at(i)
+			continue
+		var b: Dictionary = raw
+		var life: float = SaveHelpers._num(b.get("life", 0.0))
 		if life <= INV_SAMPLE_RATE:
 			_bubble_bursts.remove_at(i)
 			continue
@@ -2722,7 +2733,7 @@ func _mix_bubble_bursts() -> Vector2:
 		airy_lpf += (airy_raw - airy_lpf) * 0.42   # ~2.2 kHz one-pole: fizz, not hiss
 		b["lpf"] = airy_lpf
 		var airy: float = airy_lpf
-		var whoosh: bool = bool(b.get("whoosh", false))
+		var whoosh: bool = SaveHelpers._flag(b.get("whoosh", false), false)
 		if whoosh:
 			pitch_hz = maxf(70.0, pitch_hz * 0.99)
 		var sample: float = (airy * 4.0 if whoosh else chirp * 0.16 + airy) * amp
@@ -3094,7 +3105,6 @@ func _fill_playback_buffers(batch: int) -> void:
 	var delay_amt: float = _cached_delay_amount
 	var delay_fb: float = lerpf(0.14, 0.28, _cached_energy) if trance_on else 0.0
 	var delay_mix: float = lerpf(0.06, 0.16, _cached_energy) * delay_amt if trance_on else 0.0
-	var pending_n: int = _pending.size()
 	var vinyl_active: bool = _cached_vinyl > 0.001
 	var wow_active: bool = _cached_tape_wow > 0.001
 	var bitcrush_active: bool = _cached_bitcrush > 0.001
@@ -3122,8 +3132,13 @@ func _fill_playback_buffers(batch: int) -> void:
 
 		# ---- Pending event notes (plinks) ----
 		var plinks: float = 0.0
-		for j in range(pending_n - 1, -1, -1):
+		for j in range(_pending.size() - 1, -1, -1):
+			if j >= _pending.size():
+				continue
 			var note = _pending[j]
+			if not (note is Array) or note.size() < 10:
+				_pending.remove_at(j)
+				continue
 			var dur: float = note[1]
 			if dur <= INV_SAMPLE_RATE:
 				continue
@@ -3378,7 +3393,13 @@ func _fill_playback_buffers(batch: int) -> void:
 		_SynthRingBuffer.push_stereo(ring_l, ring_r)
 
 	for j in range(_pending.size() - 1, -1, -1):
-		if float(_pending[j][1]) <= INV_SAMPLE_RATE:
+		if j >= _pending.size():
+			continue
+		var note_done = _pending[j]
+		if not (note_done is Array) or note_done.size() < 2:
+			_pending.remove_at(j)
+			continue
+		if float(note_done[1]) <= INV_SAMPLE_RATE:
 			_pending.remove_at(j)
 
 

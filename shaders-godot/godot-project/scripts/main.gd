@@ -1547,8 +1547,7 @@ const _AQUASCAPE_BUILD_PLANE_TOOLS: Array[String] = [
 	"block", "eraser", "object", "eyedropper", "line", "box", "paste",
 ]
 const INVALID_HIT: Vector3 = Vector3(INF, INF, INF)
-# Saved sim speed while the guided walkthrough holds the sim paused.
-var _wt_saved_time_scale: float = 1.0
+# Walkthrough pause uses TimeAuthority reason "walkthrough" (REFINEMENT_II #73).
 # Screen-space pick radius in SubViewport pixels (what you click on screen).
 const PICK_RADIUS_PX: float = 48.0
 # Desktop LMB: tight radius so open-water clicks feed instead of snapping to fish.
@@ -2495,6 +2494,10 @@ func _ensure_pigment_field(look_id: String) -> void:
 	var pigment_cfg := _cfg()
 	if pigment_cfg != null:
 		pigment_tier = int(pigment_cfg.get("shader_perf_tier"))
+	# Adaptive ladder step 2 and battery saver park the field at tier 2
+	# (Node has no .visible — that assignment used to error every frame).
+	if _adaptive_shader_cost >= 2 or (pigment_cfg != null and bool(pigment_cfg.get("battery_saver"))):
+		pigment_tier = 2
 	_pigment_field.call("apply_tier", pigment_tier)
 	if world != null and world.has_method("bind_pigment_field"):
 		world.bind_pigment_field(_pigment_field)
@@ -2598,6 +2601,12 @@ func _pigment_plane_point(_cam: Camera3D) -> Vector3:
 func _tick_pigment() -> void:
 	if _pigment_field == null or not is_instance_valid(_pigment_field):
 		return
+	var sm := _quantize_material()
+	# Tier 2 parks the field (adaptive ladder / battery saver). Stop feeding
+	# the look a stub buffer at full gain — that washed watercolor looks wrong.
+	if int(_pigment_field.call("tier")) >= 2:
+		_set_post_uniform(sm, &"pigment_gain", 0.0)
+		return
 	var flow_tex: Texture2D = null
 	if _use_flow_cpu:
 		_refresh_flow_cpu()
@@ -2629,7 +2638,6 @@ func _tick_pigment() -> void:
 			bloom = clampf(float((column as Dictionary).get("bacterial_bloom", 0.0)), 0.0, 1.0)
 	_pigment_field.call("set_bacterial_bloom", bloom)
 	_pigment_field.call("step", flow_tex, dt)
-	var sm := _quantize_material()
 	_set_post_uniform(sm, &"pigment_tex", _pigment_field.call("texture"))
 	_set_post_uniform(sm, &"pigment_gain", 0.85)
 	var pixel_amt := 0.0
@@ -5236,7 +5244,7 @@ func _cycle_sim_speed(dir: int) -> void:
 	if _aquascape.is_active:
 		return
 	var scales: Array[float] = [1.0, 2.0, 4.0]
-	var cur: float = _saved_time_scale
+	var cur: float = TimeAuthority.base_scale()
 	var idx: int = 0
 	for i in range(scales.size()):
 		if absf(scales[i] - cur) < 0.05:
@@ -5593,6 +5601,10 @@ func _set_time_scale(s: float) -> void:
 		return
 	TimeAuthority.set_base_scale(s)
 	_saved_time_scale = s
+	if s > 0.0:
+		# A speed choice is an explicit "run" — don't leave a soft pause latched.
+		TimeAuthority.pop_pause(_sim, "player")
+		TimeAuthority.pop_pause(_sim, "walkthrough")
 	if not TimeAuthority.is_paused():
 		_sim.time_scale = s
 	_sync_viewport_update_mode(_aquascape.is_active)
@@ -9190,11 +9202,11 @@ func wt_pause_sim(on: bool) -> void:
 	if _sim == null:
 		return
 	if on:
-		var cur: float = float(_sim.time_scale)
-		_wt_saved_time_scale = cur if cur > 0.0 else 1.0
-		_sim.time_scale = 0.0
+		if float(_sim.time_scale) > 0.0:
+			TimeAuthority.set_base_scale(float(_sim.time_scale))
+		TimeAuthority.push_pause(_sim, "walkthrough")
 	else:
-		_sim.time_scale = _wt_saved_time_scale
+		TimeAuthority.pop_pause(_sim, "walkthrough")
 	_sync_viewport_update_mode(_aquascape.is_active)
 	_sync_speed_hud()
 
@@ -9801,7 +9813,8 @@ func _setup_speed_hud() -> void:
 
 func _sync_speed_hud() -> void:
 	if _mobile_hud != null and _sim != null and _mobile_hud.has_method("sync_time_scale"):
-		_mobile_hud.sync_time_scale(float(_sim.time_scale))
+		var ts: float = float(_sim.time_scale)
+		_mobile_hud.sync_time_scale(ts, TimeAuthority.base_scale())
 	_refresh_pause_chrome()
 
 
@@ -10069,8 +10082,11 @@ func _refresh_state_chip() -> void:
 	var state_warn: bool = false
 	if _sim != null:
 		var ts: float = float(_sim.time_scale)
+		var pace: float = ts if ts > 0.0 else TimeAuthority.base_scale()
 		if ts == 0.0:
 			state_value = "⏸"
+			if not is_equal_approx(pace, 1.0):
+				state_value = "⏸ %s×" % pace
 			state_warn = true
 		elif is_equal_approx(ts, 1.0):
 			state_value = "1×"
@@ -10762,10 +10778,18 @@ func _apply_adaptive_shader_cost() -> void:
 		sm.set_shader_parameter("outline_strength", 0.0)
 		sm.set_shader_parameter("crt_strength", 0.0)
 		sm.set_shader_parameter("bloom_strength", 0.0)
-	if _adaptive_shader_cost >= 2 and _pigment_field != null and is_instance_valid(_pigment_field):
-		_pigment_field.visible = false
-	elif _pigment_field != null and is_instance_valid(_pigment_field):
-		_pigment_field.visible = true
+	# PigmentField is a plain Node (no CanvasItem.visible). Tier 2 is the
+	# existing "buffer off / do not step" path — use that to drop the field.
+	if _pigment_field != null and is_instance_valid(_pigment_field):
+		if _adaptive_shader_cost >= 2:
+			_pigment_field.call("apply_tier", 2)
+		else:
+			var restore_tier := 0
+			if cfg != null:
+				restore_tier = int(cfg.get("shader_perf_tier"))
+				if bool(cfg.get("battery_saver")):
+					restore_tier = 2
+			_pigment_field.call("apply_tier", restore_tier)
 	if _adaptive_shader_cost >= 3:
 		sm.set_shader_parameter("region_aware_dither", 0.0)
 		sm.set_shader_parameter("palette_bank_lock", 0.0)
@@ -14402,7 +14426,7 @@ func _refresh_light_panel_live() -> void:
 	if not is_instance_valid(_light_day_phase_slider) or not is_instance_valid(_sim):
 		return
 	var cfg := _cfg()
-	if cfg == null or not bool(cfg.day_cycle_enabled):
+	if cfg == null or not SaveHelpers._flag(cfg.day_cycle_enabled, true):
 		return
 	if _light_day_phase_dragging:
 		return
@@ -16127,8 +16151,13 @@ func _apply_battery_saver_visuals() -> void:
 		sm.set_shader_parameter("bloom_strength", 0.0)
 		sm.set_shader_parameter("outline_strength", 0.0)
 		sm.set_shader_parameter("crt_strength", 0.0)
-		if _pigment_field != null and is_instance_valid(_pigment_field):
-			_pigment_field.visible = false
+	# PigmentField extends Node — no .visible. Tier 2 parks the ping-pong
+	# buffers; restore respects the adaptive ladder if it already dropped us.
+	if _pigment_field != null and is_instance_valid(_pigment_field):
+		if saver or _adaptive_shader_cost >= 2:
+			_pigment_field.call("apply_tier", 2)
+		else:
+			_pigment_field.call("apply_tier", int(cfg.get("shader_perf_tier")))
 	if world != null and world.has_method("apply_particle_budget"):
 		world.apply_particle_budget((0.5 if saver else 1.0) * float(cfg.get("particle_scale")))
 	var look_id := _RenderLook.resolve_id(String(cfg.get("render_look")))
@@ -16157,6 +16186,12 @@ func _apply_battery_saver_visuals() -> void:
 		sm.set_shader_parameter("creature_outline_strength", float(cfg.get("creature_outline_strength")))
 		sm.set_shader_parameter("crt_strength", float(cfg.get("crt_strength")))
 		sm.set_shader_parameter("dither_strength", float(cfg.get("dither_strength")))
+		if is_instance_valid(_flow_view):
+			_flow_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		# Saver's non-pixel path binds the lite look and returns early — put the
+		# full pass back unless the adaptive ladder has already stepped to lite.
+		var look_tier := 2 if _adaptive_shader_cost >= 3 else 0
+		_bind_look_pass(look_id, look_tier)
 
 
 # ---- Welcome-back toast ----

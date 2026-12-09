@@ -279,6 +279,13 @@ static func menu_label(id: String) -> String:
 	return _pick(MENU.get(id, {}))
 
 
+# Always the compact glyph — for square icon buttons on shelf cards where the
+# full word ("Rename" / "Duplicate") eats the title row.
+static func menu_glyph(id: String) -> String:
+	var e: Dictionary = MENU.get(id, {})
+	return String(e.get("emoji", e.get("text", "?")))
+
+
 static func menu_tooltip(id: String) -> String:
 	var e: Dictionary = MENU.get(id, {})
 	return String(e.get("tip", id))

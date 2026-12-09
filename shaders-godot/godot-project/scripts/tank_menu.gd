@@ -130,7 +130,8 @@ func _setup_top_bar() -> void:
 	_select_all.text = tr("Select all")
 	_select_all.toggled.connect(_on_select_all_toggled)
 
-	_delete_selected_btn = PanelTheme.make_secondary_button("Delete selected")
+	_delete_selected_btn = PanelTheme.make_secondary_button(
+		"%s  %s" % [UiIcons.menu_glyph("delete"), tr("Delete selected")])
 	_delete_selected_btn.disabled = true
 	_delete_selected_btn.pressed.connect(_on_delete_selected_confirm)
 
@@ -447,13 +448,78 @@ func _make_card(entry: Dictionary) -> Control:
 	title_row.add_child(select_cb)
 	_slot_checkboxes[slot] = select_cb
 
-	var name_lbl := Label.new()
 	var tank_name: String = String(entry.get("name", "Tank %d" % slot))
+	var name_lbl := Label.new()
 	PanelTheme.ellipsize(name_lbl, tank_name)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+	name_lbl.mouse_default_cursor_shape = Control.CURSOR_IBEAM
+	name_lbl.tooltip_text = tr("Click to rename")
 	PanelTheme.as_serif(name_lbl, PanelTheme.SIZE_ITEM, true)
 	name_lbl.add_theme_color_override("font_color", PanelTheme.TITLE_FG)
 	title_row.add_child(name_lbl)
+
+	var name_edit := LineEdit.new()
+	name_edit.text = tank_name
+	name_edit.visible = false
+	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_edit.placeholder_text = tr("Tank name")
+	name_edit.caret_blink = true
+	title_row.add_child(name_edit)
+
+	# Pencil stays quiet until the card is hovered (always soft on touch).
+	# Clicking the title or the pencil swaps the label for an inline field.
+	# Desktop: hide entirely when idle — modulate.a=0 still hit-tests.
+	var edit_hint := PanelTheme.make_icon_button(UiIcons.menu_glyph("edit"))
+	edit_hint.tooltip_text = UiIcons.menu_tooltip("edit")
+	edit_hint.focus_mode = Control.FOCUS_NONE
+	title_row.add_child(edit_hint)
+	card.set_meta("rename_hint", edit_hint)
+	card.set_meta("rename_label", name_lbl)
+	card.set_meta("renaming", false)
+	_sync_rename_hint(card, false)
+
+	var begin_rename := func() -> void:
+		if name_edit.visible:
+			return
+		card.set_meta("renaming", true)
+		name_lbl.visible = false
+		edit_hint.visible = false
+		name_edit.visible = true
+		name_edit.text = name_lbl.text
+		name_edit.grab_focus()
+		name_edit.select_all()
+	var end_rename := func(commit: bool) -> void:
+		if not name_edit.visible:
+			return
+		# Hide first so a focus_exited from blur cannot re-enter and commit
+		# after Escape has already cancelled.
+		var typed: String = name_edit.text
+		name_edit.visible = false
+		name_lbl.visible = true
+		card.set_meta("renaming", false)
+		_sync_rename_hint(card, bool(card.get_meta("hovered", false)))
+		if commit:
+			_commit_tank_rename(slot, typed, name_edit, name_lbl)
+		else:
+			name_edit.text = name_lbl.text
+	name_edit.text_submitted.connect(func(_new_name: String):
+		end_rename.call(true))
+	name_edit.focus_exited.connect(func():
+		if name_edit.visible:
+			end_rename.call(true))
+	name_edit.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventKey and ev.pressed and not ev.echo \
+				and (ev as InputEventKey).keycode == KEY_ESCAPE:
+			end_rename.call(false)
+			name_edit.accept_event())
+	name_lbl.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed \
+				and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			begin_rename.call()
+			name_lbl.accept_event())
+	edit_hint.pressed.connect(begin_rename)
+
 	vb.add_child(_card_facts(entry))
 	var lived: float = float(entry.get("tank_age_s", 0.0)) / 864.0
 	if lived >= 100.0:
@@ -463,35 +529,7 @@ func _make_card(entry: Dictionary) -> Control:
 		PanelTheme.as_serif_italic(badge, PanelTheme.SIZE_CAPTION)
 		badge.add_theme_color_override("font_color", Color(0.72, 0.62, 0.42, 0.9))
 		title_row.add_child(badge)
-
-	var name_edit := LineEdit.new()
-	name_edit.text = tank_name
-	name_edit.visible = false
-	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_edit.text_submitted.connect(func(new_name: String):
-		_commit_tank_rename(slot, new_name, name_edit, name_lbl))
-	name_edit.focus_exited.connect(func():
-		_commit_tank_rename(slot, name_edit.text, name_edit, name_lbl))
-	title_row.add_child(name_edit)
-
-	var edit_btn := PanelTheme.make_ghost_button(UiIcons.menu_label("edit"))
-	edit_btn.tooltip_text = UiIcons.menu_tooltip("edit")
-	edit_btn.pressed.connect(func():
-		name_lbl.visible = false
-		name_edit.visible = true
-		name_edit.grab_focus()
-		name_edit.select_all())
-	title_row.add_child(edit_btn)
-
-	var dup_btn := PanelTheme.make_ghost_button(UiIcons.menu_label("duplicate"))
-	dup_btn.tooltip_text = UiIcons.menu_tooltip("duplicate")
-	dup_btn.pressed.connect(func(): _on_duplicate(slot))
-
-	var del_btn := PanelTheme.make_ghost_button(UiIcons.menu_label("delete"))
-	del_btn.tooltip_text = UiIcons.menu_tooltip("delete")
-	del_btn.pressed.connect(func():
-		_on_delete_confirm([slot], [tank_name]))
-
+		title_row.move_child(badge, edit_hint.get_index())
 
 	# Meta block: tighter rhythm than the rest of the card so the cycle/day
 	# glance and the run-history line read as one paragraph, not two bands.
@@ -517,13 +555,30 @@ func _make_card(entry: Dictionary) -> Control:
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	meta_box.add_child(sub)
 
+	# Breath between the status paragraph and the CTA row.
+	var action_gap := Control.new()
+	action_gap.custom_minimum_size = Vector2(0, 4)
+	vb.add_child(action_gap)
+
 	var open_btn := PanelTheme.make_primary_button("Open tank")
 	open_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	open_btn.focus_mode = Control.FOCUS_ALL
 	open_btn.pressed.connect(func(): _on_open(slot))
 	open_btn.set_meta("tank_open_slot", slot)
+
+	var dup_btn := PanelTheme.make_icon_button(UiIcons.menu_glyph("duplicate"))
+	dup_btn.tooltip_text = UiIcons.menu_tooltip("duplicate")
+	dup_btn.pressed.connect(func(): _on_duplicate(slot))
+
+	var del_btn := PanelTheme.make_icon_button(UiIcons.menu_glyph("delete"))
+	del_btn.tooltip_text = UiIcons.menu_tooltip("delete")
+	del_btn.add_theme_color_override("font_hover_color", Color(0.92, 0.55, 0.48))
+	del_btn.add_theme_color_override("font_pressed_color", Color(0.95, 0.42, 0.38))
+	del_btn.pressed.connect(func():
+		_on_delete_confirm([slot], [tank_name]))
+
 	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 8)
+	actions.add_theme_constant_override("separation", 6)
 	actions.add_child(open_btn)
 	actions.add_child(dup_btn)
 	actions.add_child(del_btn)
@@ -666,6 +721,10 @@ func _commit_tank_rename(slot: int, new_name: String, field: LineEdit, label: La
 		trimmed = "Tank %d" % slot
 	field.visible = false
 	label.visible = true
+	var card: Control = _card_for_rename_field(field)
+	if card != null:
+		card.set_meta("renaming", false)
+		_sync_rename_hint(card, bool(card.get_meta("hovered", false)))
 	if trimmed == old_name:
 		field.text = old_name if old_name != "" else trimmed
 		label.text = field.text
@@ -673,6 +732,38 @@ func _commit_tank_rename(slot: int, new_name: String, field: LineEdit, label: La
 	var saved: String = saves.rename_tank(slot, trimmed)
 	field.text = saved
 	label.text = saved
+
+
+func _card_for_rename_field(field: Control) -> Control:
+	var n: Node = field
+	while n != null:
+		if n is Control and (n as Control).has_meta("tank_slot"):
+			return n as Control
+		n = n.get_parent()
+	return null
+
+
+func _sync_rename_hint(card: Control, hovered: bool) -> void:
+	var hint: Control = card.get_meta("rename_hint", null) as Control
+	if hint == null or not is_instance_valid(hint):
+		return
+	if bool(card.get_meta("renaming", false)):
+		hint.visible = false
+		hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return
+	if PanelTheme.is_touch_device():
+		hint.visible = true
+		hint.mouse_filter = Control.MOUSE_FILTER_STOP
+		hint.modulate.a = 0.7 if hovered else 0.55
+	else:
+		# Hidden controls do not hit-test or reserve a dead click strip.
+		hint.visible = hovered
+		hint.mouse_filter = Control.MOUSE_FILTER_STOP if hovered else Control.MOUSE_FILTER_IGNORE
+		hint.modulate.a = 0.85 if hovered else 0.0
+	var label: Label = card.get_meta("rename_label", null) as Label
+	if label != null and is_instance_valid(label) and label.visible:
+		label.add_theme_color_override("font_color",
+			Color(0.92, 0.95, 1.0) if hovered else PanelTheme.TITLE_FG)
 
 
 func _set_slot_selected(slot: int, selected: bool) -> void:
@@ -715,7 +806,21 @@ func _sync_select_all_checkbox() -> void:
 func _update_bulk_delete_ui() -> void:
 	var n: int = _selected_slots.size()
 	_delete_selected_btn.disabled = n <= 0
-	_delete_selected_btn.text = tr("Delete selected") if n <= 1 else "Delete selected (%d)" % n
+	var glyph := UiIcons.menu_glyph("delete")
+	if n <= 0:
+		_delete_selected_btn.text = "%s  %s" % [glyph, tr("Delete selected")]
+	elif n == 1:
+		_delete_selected_btn.text = "%s  %s" % [glyph, tr("Delete selected")]
+	else:
+		_delete_selected_btn.text = "%s  Delete selected (%d)" % [glyph, n]
+	# Warm the label when there is something to destroy so the action reads
+	# as armed, not just another quiet chrome button.
+	if n > 0:
+		_delete_selected_btn.add_theme_color_override("font_color", Color(0.92, 0.62, 0.55))
+		_delete_selected_btn.add_theme_color_override("font_hover_color", Color(0.98, 0.72, 0.64))
+	else:
+		_delete_selected_btn.remove_theme_color_override("font_color")
+		_delete_selected_btn.remove_theme_color_override("font_hover_color")
 
 
 func _prune_stale_selection() -> void:
@@ -938,7 +1043,7 @@ func _walkthrough_offer_seen() -> bool:
 	var path := "user://global_prefs.cfg"
 	var file := ConfigFile.new()
 	if file.load(path) == OK:
-		return bool(file.get_value("app", "walkthrough_offer_seen", false))
+		return SaveHelpers._flag(file.get_value("app", "walkthrough_offer_seen", false), false)
 	return false
 
 
@@ -1041,6 +1146,7 @@ func _apply_card_hover(card: Control, on: bool) -> void:
 		elif on:
 			rate = 1.65
 		shimmer.set_shader_parameter("shimmer_speed", rate)
+	_sync_rename_hint(card, on)
 	if AccessibilityRuntime.reduced_motion_enabled():
 		card.position.y = goal_y
 		card.modulate = bright
@@ -1210,7 +1316,7 @@ func _transition_to_main(slot: int = -1) -> void:
 func _maybe_first_launch_flow() -> void:
 	var file := ConfigFile.new()
 	file.load("user://global_prefs.cfg")
-	if bool(file.get_value("app", "first_launch_done", false)):
+	if SaveHelpers._flag(file.get_value("app", "first_launch_done", false), false):
 		return
 	var saves := get_node_or_null("/root/TankSaves")
 	if saves == null or not saves.list_tanks().is_empty():

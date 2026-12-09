@@ -249,7 +249,7 @@ func _place_card() -> void:
 func _apply_live_pause(s: Dictionary) -> void:
 	if _main == null or not _main.has_method("wt_pause_sim"):
 		return
-	if bool(s.get("live", false)):
+	if SaveHelpers._flag(s.get("live", false), false):
 		_main.wt_pause_sim(false)
 	else:
 		_main.wt_pause_sim(true)
@@ -361,7 +361,7 @@ func _process(_dt: float) -> void:
 	var still_open: bool = false
 	if _active_tool == "aquascape":
 		var aq: Variant = _main.get("_aquascape")
-		still_open = aq != null and bool(aq.is_active)
+		still_open = aq != null and SaveHelpers._flag(aq.is_active, false)
 	else:
 		var creator: Node = _main.get("creature_creator_panel")
 		still_open = creator != null and is_instance_valid(creator) and (creator as CanvasItem).visible

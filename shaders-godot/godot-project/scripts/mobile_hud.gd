@@ -125,22 +125,24 @@ func set_immersive_mode(on: bool) -> void:
 
 
 # Keep button highlights in sync when speed changes via keyboard or code.
-func sync_time_scale(ts: float) -> void:
+func sync_time_scale(ts: float, selected_scale: float = -1.0) -> void:
 	if _pause_btn == null:
 		return
+	var pick: float = ts if ts > 0.0 else selected_scale
+	if pick <= 0.0:
+		pick = 1.0
 	if ts <= 0.0:
 		UiIcons.apply_mark(_pause_btn, "play")
-		_paint_segments(1.0, true)
-		return
-	UiIcons.apply_mark(_pause_btn, "pause")
+	else:
+		UiIcons.apply_mark(_pause_btn, "pause")
 	var best_key: float = 1.0
 	var best_diff: float = INF
 	for s in _speed_btns.keys():
-		var diff: float = absf(float(s) - ts)
+		var diff: float = absf(float(s) - pick)
 		if diff < best_diff:
 			best_diff = diff
 			best_key = float(s)
-	_paint_segments(best_key, false)
+	_paint_segments(best_key, ts <= 0.0)
 
 
 # Button size is driven by PanelTheme.min_touch_px(), which converts a ~7 mm
@@ -360,7 +362,7 @@ func _paint_segments(active: float, paused: bool) -> void:
 		i += 1
 		var btn: Button = _speed_btns[s]
 		var edge := "right" if i == n else "mid"
-		var on := (not paused) and is_equal_approx(float(s), active)
+		var on := is_equal_approx(float(s), active)
 		_style_segment(btn, edge, on)
 
 

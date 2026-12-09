@@ -378,7 +378,7 @@ func _tick_tank_talk_prompt(dt: float) -> void:
 	var d: int = TankTalkPrompt.decide({
 		"spoken": _tt_spoken,
 		"prompted": _tt_prompted,
-		"voice_off": cfg != null and bool(cfg.get("sentience_voice_off")),
+		"voice_off": cfg != null and SaveHelpers._flag(cfg.get("sentience_voice_off"), false),
 		"channel_available": _main.has_method("_tank_channel_available")
 			and bool(_main.call("_tank_channel_available"))
 			and _main.has_method("_keeper_say_available")
@@ -536,7 +536,7 @@ func _show_nudge(id: String, text: String, action: Callable) -> void:
 		return
 	if _main == null:
 		return
-	if bool(_main.get("_photo_framing")):
+	if SaveHelpers._flag(_main.get("_photo_framing"), false):
 		return
 	if _active_nudge_id == id and _nudge_panel != null:
 		return
@@ -685,16 +685,16 @@ func _refresh_controls_hint(stats: Dictionary = {}) -> void:
 	if hint == null:
 		return
 	var ctx: String = "default"
-	if bool(_main.get("_immersive_mode")):
+	if SaveHelpers._flag(_main.get("_immersive_mode"), false):
 		ctx = "immersive"
-	elif _main.get("_aquascape") != null and bool(_main.get("_aquascape").is_active):
+	elif _main.get("_aquascape") != null and SaveHelpers._flag(_main.get("_aquascape").is_active, false):
 		ctx = "aquascape"
 	elif _main.has_method("_is_mobile") and bool(_main.call("_is_mobile")):
 		ctx = "mobile"
 	var world: Node = _main.get("world") as Node
 	if world != null:
 		var md: Variant = world.get("motion_debug")
-		if md != null and bool(md.get("enabled")):
+		if md != null and SaveHelpers._flag(md.get("enabled"), false):
 			hint.text = "Motion debug ON (Shift+M)"
 			hint.visible = true
 			return
@@ -710,7 +710,7 @@ func _refresh_controls_hint(stats: Dictionary = {}) -> void:
 			return
 	hint.text = OnboardingLegibility.control_hint_for_context(ctx)
 	hint.add_theme_color_override("font_color", PanelTheme.DIM_FG)
-	hint.visible = not bool(_main.get("_immersive_mode")) or ctx == "immersive"
+	hint.visible = not SaveHelpers._flag(_main.get("_immersive_mode"), false) or ctx == "immersive"
 
 
 func _show_caption(text: String) -> void:

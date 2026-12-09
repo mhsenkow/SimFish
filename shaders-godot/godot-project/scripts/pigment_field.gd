@@ -67,8 +67,12 @@ func _ready() -> void:
 	_solid_view = _make_solid_view()
 
 
-func apply_tier(tier: int) -> void:
-	_tier = tier
+func tier() -> int:
+	return _tier
+
+
+func apply_tier(next_tier: int) -> void:
+	_tier = next_tier
 	_apply_buffer_size()
 	_set_maccormack()
 

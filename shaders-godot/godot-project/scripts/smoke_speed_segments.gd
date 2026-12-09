@@ -22,5 +22,16 @@ func _initialize() -> void:
 		t.check(row.get_theme_constant("separation") == 0, "the segments sit together")
 	var pause_btn: Button = hud.get("_pause_btn")
 	t.check(pause_btn != null and String(pause_btn.get_meta("segment_edge")) == "left", "pause is the first segment")
+	var main_src: String = FileAccess.get_file_as_string("res://scripts/main.gd")
+	t.check(main_src.contains("TimeAuthority.push_pause(_sim, \"walkthrough\")"),
+		"guided setup pauses through TimeAuthority")
+	var resume_i: int = main_src.find("func wt_pause_sim")
+	t.check(resume_i >= 0 and main_src.substr(resume_i, 400).contains(
+			"TimeAuthority.pop_pause(_sim, \"walkthrough\")"),
+		"guided setup resume clears the walkthrough pause latch")
+	var scale_i: int = main_src.find("func _set_time_scale")
+	t.check(scale_i >= 0 and main_src.substr(scale_i, 500).contains(
+			"TimeAuthority.pop_pause(_sim, \"walkthrough\")"),
+		"choosing a speed clears a walkthrough pause")
 	hud.free()
 	quit(t.finish())

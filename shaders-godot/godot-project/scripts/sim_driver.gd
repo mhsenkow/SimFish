@@ -3241,11 +3241,11 @@ func _physics_process(dt: float) -> void:
 	# length is also slider-driven (TankConfig.day_length_s); the constant
 	# DAY_LENGTH_S is now just a fallback when no cfg is mounted (tests).
 	var cfg_tc: Node = _cfg()
-	if cfg_tc != null and bool(cfg_tc.get("day_follows_clock")):
+	if cfg_tc != null and SaveHelpers._flag(cfg_tc.get("day_follows_clock"), false):
 		var clock: Dictionary = Time.get_datetime_dict_from_system()
 		var hour: float = float(clock.get("hour", 12)) + float(clock.get("minute", 0)) / 60.0
 		day_phase = fposmod(hour / 24.0, 1.0)
-	elif cfg_tc == null or bool(cfg_tc.day_cycle_enabled):
+	elif cfg_tc == null or SaveHelpers._flag(cfg_tc.day_cycle_enabled, true):
 		var cycle_len: float = DAY_LENGTH_S
 		if cfg_tc != null:
 			cycle_len = maxf(15.0, float(cfg_tc.day_length_s))
@@ -5794,25 +5794,26 @@ func _lay_eggs(a: Fish, b: Fish) -> void:
 
 
 func _hatch(e: FishEgg) -> void:
-	if fauna_root == null:
+	if fauna_root == null or e == null or not is_instance_valid(e):
 		return
 	# The egg itself still counts in _fish_birth_room, so add it back.
 	if _fish_birth_room() + 1 <= 0:
 		return
+	var hatch_pos: Vector3 = e.global_position if e.is_inside_tree() else e.position
 	var fry := Fish.new()
 	fry.species = e.species
 	fauna_root.add_child(fry)
-	fry.global_position = e.global_position + Vector3(0, 0.1, 0)
+	fry.global_position = hatch_pos + Vector3(0, 0.1, 0)
 	fry.init_genome(e.genome)
 	fry.maturity = Fish.MATURITY_FRY
 	fry.hunger = 0.3
 	fry.energy = 1.0
-	fry.begin_fry_spawn(e.global_position.y)
+	fry.begin_fry_spawn(hatch_pos.y)
 	var pop := MeshInstance3D.new()
 	pop.mesh = VoxelMat.get_box(Vector3(0.05, 0.02, 0.07))
 	pop.material_override = VoxelMat.make_translucent(Color(0.86, 0.9, 0.82, 0.5))
-	pop.global_position = e.global_position
 	fauna_root.add_child(pop)
+	pop.global_position = hatch_pos
 	var pop_tw := pop.create_tween()
 	pop_tw.tween_property(pop, "scale", Vector3(1.6, 1.6, 1.6), 0.28)
 	pop_tw.tween_callback(pop.queue_free)

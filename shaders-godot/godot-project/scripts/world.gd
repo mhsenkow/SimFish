@@ -1730,7 +1730,7 @@ func _apply_equipment_in_frame() -> void:
 	var visible_now: bool = true
 	var cfg := _cfg_node if _cfg_node != null else get_node_or_null("/root/TankConfig")
 	if cfg != null:
-		visible_now = bool(cfg.get("equipment_in_frame"))
+		visible_now = SaveHelpers._flag(cfg.get("equipment_in_frame"), false)
 	if bool(get_meta("photo_hide_gear", false)):
 		visible_now = false
 	for node_name: String in ["Aeration", "Heater"]:
@@ -2048,7 +2048,7 @@ func _drift_floaters(adt: float) -> void:
 		var mc: Node = get_node("/root/MusicContext")
 		if mc.has_method("get_context"):
 			var ctx: Dictionary = mc.get_context()
-			if bool(ctx.get("active", false)) and float(ctx.get("energy", 0.0)) > 0.35:
+			if SaveHelpers._flag(ctx.get("active", false), false) and float(ctx.get("energy", 0.0)) > 0.35:
 				dance_strength = clampf(float(ctx.get("energy", 0.0)) * 0.42, 0.0, 0.55)
 				if sim != null and sim.has_method("_school_centroid_xz"):
 					dance_pull = sim._school_centroid_xz()
@@ -4766,7 +4766,7 @@ func _settle_overgrowth() -> void:
 	for p in plants_root.get_children():
 		if not is_instance_valid(p):
 			continue
-		if bool(p.get("trimmed")):
+		if SaveHelpers._flag(p.get("trimmed"), false):
 			continue
 		p.scale = p.scale * (1.0 + extra)
 
@@ -6166,7 +6166,7 @@ func _spawn_plants_for_layout(mode: String, specs: Array, palette: Dictionary,
 				maxi(0, int(round(8.0 * m_fern * _epiphyte_spawn_scalar()))))
 		"ridge_strip":
 			var bg_band2: Vector2 = _spawn_z_band("background")
-			var passage_clear: bool = bool(layout.get("passage_clear", false))
+			var passage_clear: bool = SaveHelpers._flag(layout.get("passage_clear", false), false)
 			var mass_side: float = float(_focal_side())
 			var valli_rows: int = maxi(0, int(round(7.0 * m_valli)))
 			for row_i in valli_rows:
@@ -7027,7 +7027,8 @@ func _spawn_plant(spec: Dictionary, pos: Vector3, initial_height: int) -> void:
 	var p := Plant.new()
 	plants_root.add_child(p)
 	p.global_position = pos
-	if bool(spec.get("player_placed")) and not AccessibilityRuntime.reduced_motion_enabled():
+	if SaveHelpers._flag(spec.get("player_placed"), false) \
+			and not AccessibilityRuntime.reduced_motion_enabled():
 		var rest_y: float = p.position.y
 		p.position.y = rest_y + 0.18
 		p.rotation.z = 0.07
@@ -7048,7 +7049,7 @@ func _spawn_plant(spec: Dictionary, pos: Vector3, initial_height: int) -> void:
 	# finished growing a metre short and the whole surface-layover path was
 	# unreachable. See PlantEstablish.surface_height.
 	var pools: bool = not not spec.get("surface_pooling", false)
-	if bool(spec.get("reaches_surface", false)):
+	if SaveHelpers._flag(spec.get("reaches_surface", false), false):
 		mature_h = PlantEstablish.surface_height(
 			pos.y, WATER_HEIGHT, VOXEL_SIZE, mature_h,
 			PlantEstablish.POOL_SURPLUS_VOXELS if pools else 0)
@@ -7056,7 +7057,7 @@ func _spawn_plant(spec: Dictionary, pos: Vector3, initial_height: int) -> void:
 	# See PlantEstablish - previously valli was planted at 2-5 voxels
 	# against a mature height of 14-22, so a cycled tank opened with stubs.
 	var est_roll: float = PlantEstablish.roll_for_position(pos.x, pos.z)
-	if bool(spec.get("reaches_surface", false)) and _plants_established():
+	if SaveHelpers._flag(spec.get("reaches_surface", false), false) and _plants_established():
 		# A tank that has been running long enough to be "established" has
 		# had time for its vallisneria to reach the top, whatever size it
 		# is. The generic 72%-of-mature rule only happened to clear the
@@ -7247,7 +7248,7 @@ func spawn_seedling(pos: Vector3, ramp: Array, generation: int, seed_config: Dic
 	# ceiling. Deliberate spawns — initial stocking, save-restore, the
 	# Creature Creator — deliberately do NOT, so loading a saved tank never
 	# silently drops plants the player planted.
-	if (bool(seed_config.get("autonomous_spread", false)) or bool(seed_config.get("from_seed_bank", false))) and plants_at_capacity():
+	if (SaveHelpers._flag(seed_config.get("autonomous_spread", false), false) or SaveHelpers._flag(seed_config.get("from_seed_bank", false), false)) and plants_at_capacity():
 		return
 	var is_saltwater: bool = not not _active_substrate_profile.get("is_saltwater", false)
 	var seed_reach: float = float(seed_config.get("leaf_length", 4)) * VOXEL_SIZE * 0.55
@@ -7256,7 +7257,7 @@ func spawn_seedling(pos: Vector3, ramp: Array, generation: int, seed_config: Dic
 	var fit: Vector2 = clamp_plant_site(pos.x, pos.z, seed_reach, 0.25)
 	var sp: Vector3 = spawn_position_on_floor(fit.x, fit.y)
 	var epiphyte_attached: bool = false
-	if bool(seed_config.get("is_epiphyte", false)):
+	if SaveHelpers._flag(seed_config.get("is_epiphyte", false), false):
 		var anchor: Vector3 = _find_nearest_hardscape_anchor(pos)
 		if anchor != Vector3.ZERO:
 			sp = anchor
@@ -7269,7 +7270,7 @@ func spawn_seedling(pos: Vector3, ramp: Array, generation: int, seed_config: Dic
 		# Autonomous runner spread self-limits: a crowded target simply yields no
 		# daughter, so carpets stop once their zone is full instead of scattering
 		# new plants across open substrate (the old behavior that walled the tank).
-		if bool(seed_config.get("autonomous_spread", false)):
+		if SaveHelpers._flag(seed_config.get("autonomous_spread", false), false):
 			return
 		var alt_band: Vector2 = _spawn_z_band("scatter")
 		var alt: Vector2 = _pick_ecology_site(
@@ -7299,9 +7300,9 @@ func spawn_seedling(pos: Vector3, ramp: Array, generation: int, seed_config: Dic
 	# preset reads exactly — emergent seedlings go through PlantGenome.mutate
 	# (Naturalism #361) so generations actually drift.
 	var child_cfg: Dictionary = PlantGenome.enrich(seed_config.duplicate())
-	if not bool(seed_config.get("no_mutate", false)):
+	if not SaveHelpers._flag(seed_config.get("no_mutate", false), false):
 		var mode: String = String(seed_config.get("repro_mode", PlantGenome.REPRO_SEED))
-		if bool(seed_config.get("autonomous_spread", false)) \
+		if SaveHelpers._flag(seed_config.get("autonomous_spread", false), false) \
 				and mode != PlantGenome.REPRO_SEED and mode != PlantGenome.REPRO_SPORE:
 			mode = PlantGenome.REPRO_FRAGMENT
 		child_cfg = PlantGenome.mutate(child_cfg, mode)
@@ -7310,7 +7311,7 @@ func spawn_seedling(pos: Vector3, ramp: Array, generation: int, seed_config: Dic
 	var lineage_cell: String = ""
 	if sim != null and sim.substrate != null:
 		lineage_cell = sim.substrate.cell_key_at(sp)
-	if bool(seed_config.get("from_seed_bank", false)):
+	if SaveHelpers._flag(seed_config.get("from_seed_bank", false), false):
 		plant_lineages.record_germination(child_cfg, lineage_cell)
 		child_cfg["lineage_cell"] = lineage_cell
 	# Subclass geometry must be configured before init lays its first voxels.
@@ -7354,8 +7355,8 @@ func spawn_seedling(pos: Vector3, ramp: Array, generation: int, seed_config: Dic
 		p._parent_keys = pk.duplicate()
 
 	sim.register_plant(p)
-	if not bool(seed_config.get("autonomous_spread", false)) \
-			and not bool(seed_config.get("from_seed_bank", false)) \
+	if not SaveHelpers._flag(seed_config.get("autonomous_spread", false), false) \
+			and not SaveHelpers._flag(seed_config.get("from_seed_bank", false), false) \
 			and not epiphyte_attached:
 		_spawn_plant_dust_ring(sp)
 
@@ -7884,7 +7885,7 @@ func _update_accent_lights(cfg2: Node, deep_night: float, master_on: bool) -> vo
 		_moonlight.rotation = Vector3(deg_to_rad(-52.0), deg_to_rad(-18.0), 0.0)
 		var moon_ramp: float = smoothstep(0.05, 0.85, deep_night)
 		var phase: float = _moon_phase_01()
-		var calendar_on: bool = bool(cfg2.get("calendar_enabled"))
+		var calendar_on: bool = SaveHelpers._flag(cfg2.get("calendar_enabled"), false)
 		var illum: float = WorldAtmosphere.moon_illumination(phase, calendar_on)
 		_moonlight.light_energy = float(cfg2.moonlight_intensity) * moon_ramp * illum * 0.92
 		if calendar_on and WorldAtmosphere.is_full_moon(phase) and sim != null:
@@ -7912,7 +7913,7 @@ func _update_accent_lights(cfg2: Node, deep_night: float, master_on: bool) -> vo
 		_accent_tint(cfg2, 2, deep_night),
 		2)
 	# REAL_TANK_FIDELITY #164/#165 — warm rear backlight for jungle translucency.
-	var bl_on: bool = cfg2 != null and master_on and bool(cfg2.get("backlight_enabled"))
+	var bl_on: bool = cfg2 != null and master_on and SaveHelpers._flag(cfg2.get("backlight_enabled"), false)
 	if bl_on:
 		if _backlight == null or not is_instance_valid(_backlight):
 			_backlight = OmniLight3D.new()
@@ -8104,7 +8105,7 @@ func _sync_glass_lighting(dl: float, fixture: float, deep_night: float,
 	if _cfg_node != null:
 		user_refl = clampf(float(_cfg_node.get("glass_reflection")), 0.0, 1.5)
 	reflection *= user_refl
-	var low_iron: float = 1.0 if _cfg_node != null and bool(_cfg_node.get("crystal_glass")) else 0.0
+	var low_iron: float = 1.0 if _cfg_node != null and SaveHelpers._flag(_cfg_node.get("crystal_glass"), false) else 0.0
 	var tier: float = float(_cfg_node.shader_perf_tier) if _cfg_node != null else 0.0
 	var scratch: float = 0.0
 	if sim != null:
@@ -8118,7 +8119,7 @@ func _sync_glass_lighting(dl: float, fixture: float, deep_night: float,
 		yaw = glass_cam.global_rotation.y
 	var screen_refl: float = 0.1 if shape_id < 0.5 else 0.05
 	_glass_material_ref.set_shader_parameter("low_iron", low_iron)
-	var acrylic: float = 1.0 if _cfg_node != null and bool(_cfg_node.get("acrylic_tank")) else 0.0
+	var acrylic: float = 1.0 if _cfg_node != null and SaveHelpers._flag(_cfg_node.get("acrylic_tank"), false) else 0.0
 	_glass_material_ref.set_shader_parameter("acrylic", acrylic)
 	if _vessel_style() == 6.0:
 		_glass_material_ref.set_shader_parameter("condensation", 0.48)
@@ -8145,7 +8146,7 @@ func _sync_glass_lighting(dl: float, fixture: float, deep_night: float,
 			_glass_material_ref.set_shader_parameter("window_sun", sun)
 		else:
 			_glass_material_ref.set_shader_parameter("window_sun", 0.0)
-		if bool(_cfg_node.get("keeper_reflection")):
+		if SaveHelpers._flag(_cfg_node.get("keeper_reflection"), false):
 			keeper_on = 1.0
 	var flip: float = clampf(room_lit * (1.0 - tank_on * 0.9), 0.0, 1.0)
 	_glass_material_ref.set_shader_parameter("room_lit", room_lit)
@@ -9342,7 +9343,7 @@ func play_care_feedback(action: String, magnitude: float,
 	var at: Vector3 = origin
 	if at == Vector3.INF:
 		at = Vector3(0.0, WATER_HEIGHT - 0.25, 0.0)
-	if bool(evt.get("at_surface", false)):
+	if SaveHelpers._flag(evt.get("at_surface", false), false):
 		at.y = WATER_HEIGHT - 0.18
 	at = clamp_xyz_in_tank(at, 0.35)
 	var spread: float = maxf(TANK_HALF_W * 0.35, 0.6)
@@ -11366,7 +11367,7 @@ func _tick_seed_drifts(dt: float) -> void:
 		var catch: float = 0.92 + 0.16 * sin(float(state.get("life", 1.0)) * 7.0)
 		n.scale = Vector3.ONE * catch
 		if settled:
-			var shoreline_ok: bool = not bool(state.get("surface_only", false)) \
+			var shoreline_ok: bool = not SaveHelpers._flag(state.get("surface_only", false), false) \
 				or _valid_shoreline_seed_cell(state.position)
 			if substrate_grid != null and shoreline_ok:
 				substrate_grid.add_seed_lot_at(
@@ -11716,7 +11717,7 @@ func _build_filter_aerator(parent: Node, anchor_x: float, flow_rate: float) -> v
 	if not _is_inside_tank(anchor_x, sz, 0.4):
 		sz = -TANK_HALF_D * 0.3
 	var gear := Color8(46, 48, 52)
-	var lily: bool = _cfg_node != null and bool(_cfg_node.get("lily_pipes"))
+	var lily: bool = _cfg_node != null and SaveHelpers._flag(_cfg_node.get("lily_pipes"), false)
 	var tube_color: Color = Color(0.78, 0.86, 0.82, 0.28) if lily else gear
 	var trim: Color = tube_color
 	var spout_color: Color = tube_color
@@ -13410,7 +13411,7 @@ func _note_room_tone(sim_node: Node) -> void:
 	var phase: float = 0.25
 	if sim_node != null and sim_node.get("day_phase") != null:
 		phase = fposmod(float(sim_node.day_phase), 1.0)
-	var fixture_on: bool = bool(_cfg_node.get("tank_lights_on"))
+	var fixture_on: bool = SaveHelpers._flag(_cfg_node.get("tank_lights_on"), false)
 	var lighting_id: String = String(_cfg_node.get("lighting_preset"))
 	audio.note_room(
 		preset_id,
@@ -13420,7 +13421,7 @@ func _note_room_tone(sim_node: Node) -> void:
 		weather == "storm" or lighting_id.contains("storm"),
 		bool(profile.get("include_window", false)),
 		phase,
-		bool(_cfg_node.get("room_tone_enabled")))
+		SaveHelpers._flag(_cfg_node.get("room_tone_enabled"), false))
 
 
 func _build_food_tin(parent: Node3D, at: Vector3) -> void:
@@ -14099,7 +14100,7 @@ func spawn_substrate_dust(pos: Vector3) -> void:
 		rise_h = 0.16
 		up_t = 0.32
 		down_t = 0.5
-	if _cfg_node != null and bool(_cfg_node.get("tank_lights_on")):
+	if _cfg_node != null and SaveHelpers._flag(_cfg_node.get("tank_lights_on"), false):
 		dust_col = dust_col.lightened(0.28)
 	if sim != null:
 		var phase: float = fposmod(float(sim.day_phase), 1.0)
@@ -14148,7 +14149,7 @@ func _spawn_plant_dust_ring(pos: Vector3) -> void:
 func quiet_magic_enabled() -> bool:
 	if AccessibilityRuntime.reduced_motion_enabled():
 		return false
-	if _cfg_node != null and not bool(_cfg_node.get("quiet_magic")):
+	if _cfg_node != null and not SaveHelpers._flag(_cfg_node.get("quiet_magic"), false):
 		return false
 	return true
 
@@ -14246,7 +14247,7 @@ func spawn_floating_petal(pos: Vector3) -> void:
 
 
 func _tick_calendar_decor() -> void:
-	if _cfg_node == null or not bool(_cfg_node.get("calendar_enabled")):
+	if _cfg_node == null or not SaveHelpers._flag(_cfg_node.get("calendar_enabled"), false):
 		return
 	var season: Dictionary = WorldAtmosphere.seasonal_light_for(_cfg_node)
 	var season_name: String = String(season.get("name", ""))
@@ -14260,7 +14261,7 @@ func _tick_calendar_decor() -> void:
 		var tw := leaf.create_tween()
 		tw.tween_property(leaf, "position", leaf.position + Vector3(0.2, -0.8, 0.1), 6.0)
 		tw.tween_callback(leaf.queue_free)
-	if season_name == "winter" and bool(_cfg_node.get("winter_lights")) and not has_meta("_winter_lights"):
+	if season_name == "winter" and SaveHelpers._flag(_cfg_node.get("winter_lights"), false) and not has_meta("_winter_lights"):
 		set_meta("_winter_lights", true)
 		for i in 5:
 			var bulb := MeshInstance3D.new()
@@ -14271,7 +14272,7 @@ func _tick_calendar_decor() -> void:
 
 
 func _maybe_anniversary() -> void:
-	if _cfg_node != null and not bool(_cfg_node.get("calendar_enabled")):
+	if _cfg_node != null and not SaveHelpers._flag(_cfg_node.get("calendar_enabled"), false):
 		return
 	if not quiet_magic_enabled() or sim == null or has_meta("_anniversary_shown"):
 		return

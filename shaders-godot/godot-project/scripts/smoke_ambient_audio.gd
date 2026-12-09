@@ -76,6 +76,11 @@ func _init() -> void:
 		t.check(src.contains(bus), "the %s bus is wired" % bus)
 	t.check(src.contains("p.play()"), "the generator players are started")
 
+	t.check(src.contains("func _push_bubble_burst"),
+		"bubble bursts are pushed under the synth mutex")
+	t.check(src.contains("_bubble_bursts.clear()") and src.contains("_synth_mutex.lock()"),
+		"bubble clear shares the pending-note mutex")
+
 	quit(t.finish())
 
 
