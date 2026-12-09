@@ -62,6 +62,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"body": "Nothing here will crash on you — aquasoil, filter aeration, a small hardy community, and an already-cycled tank. The safest place to learn feed, chips, and watch the loop.",
 		"accent_color": Color8(130, 210, 160),
 		"silhouette": "🌱🐟",
+		"hero_cam": {"yaw": -0.38, "pitch": 0.14, "radius": 20.5, "height": 4.3},
 		# HOLISTIC #019 — composition / water intent (not a universal density score).
 		"visual_intent": {
 			"focal_subject": "small mid-water school near soft plant clumps",
@@ -101,6 +102,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"body": "Standard rectangular box, aquasoil + hang-on-back filter. Cardinal tetras school the back wall, harlequin rasbora shoal mid-water, corydoras shuffle the bottom, and a dwarf gourami pair guard their territory + carry fry visibly in their throats. Cherry-shrimp cleanup crew includes amano-style cleaners that station near stressed fish.",
 		"accent_color": Color8(120, 195, 110),
 		"silhouette": "🌿🐠",
+		"hero_cam": {"yaw": -0.58, "pitch": 0.10, "radius": 26.5, "height": 4.6},
 		"config": {
 			"tank_preset": "classic_community",
 			"cycle_start_mode": "established",
@@ -132,6 +134,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"tagline": "Wide shallow box · sand · single tetra school · bright sun",
 		"body": "Long shallow rectangle (11×3 with low ceiling) so the negative space dominates. Bright cool lighting + sand floor + a hidden sponge filter for gentle surface turnover. Three asymmetric stones, no driftwood, almost no plants. A single tight cardinal tetra school is the only living motion. Sunlit-window room.",
 		"accent_color": Color8(220, 215, 200),
+		"hero_cam": {"yaw": -0.08, "pitch": 0.02, "radius": 30.5, "height": 3.3},
 		"visual_intent": {
 			"focal_subject": "asymmetric stone triad with tight tetra school",
 			"quiet_region": "wide empty sand plane (negative space is the hero)",
@@ -178,6 +181,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"tagline": "Tall narrow column · driftwood-stained water · dim warm",
 		"body": "Tall narrow column tank (6×3 with a 9-unit ceiling) so the vertical driftwood and column dimness read. Aquasoil floor, filter intake, warm dim pendant. Killifish dart at the surface, corydoras shuffle the leaf litter, guppies hold mid-water. Tannins lerp the water tea-brown over real-time hours. Dark-cabinet room.",
 		"accent_color": Color8(135, 95, 60),
+		"hero_cam": {"yaw": -0.82, "pitch": -0.08, "radius": 22.0, "height": 6.0},
 		"visual_intent": {
 			"focal_subject": "vertical driftwood silhouette against tea-stained water",
 			"quiet_region": "lower leaf-litter pocket and shadowed corners",
@@ -216,6 +220,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"tagline": "Cube tank · ocean sand · corals + clams · bleaching + night biolum",
 		"body": "Saltwater rimless cube (7×7 footprint, 7 tall — equal sides for a proper coral-cube aesthetic). Ocean-sand substrate spawns corals, anemones, clams, sponges instead of plants. Coral tips pulse + bleach under heat stress + glow in sync at night; anemones ribbon-wave. Mixed reef fish — each individual rolls a unique tropical morph (clownfish, tangs, chromis, anthias).",
 		"accent_color": Color8(255, 150, 110),
+		"hero_cam": {"yaw": -0.75, "pitch": 0.18, "radius": 19.5, "height": 4.3},
 		"visual_intent": {
 			"focal_subject": "coral mound + host anemone with reef fish",
 			"quiet_region": "open blue mid-water above sand apron",
@@ -254,6 +259,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"tagline": "Hexagonal show · sand + stones · two territorial pairs",
 		"body": "A hexagonal show tank (six glass walls) so each territorial pair claims a wedge of the floor. Sand substrate, heavy stone arrangement, filter return for current. Angelfish + dwarf gourami pairs both defend their patches (alpha chases conspecific intruders) and incubate fry in their throats. Cory team patrols the centre.",
 		"accent_color": Color8(220, 180, 220),
+		"hero_cam": {"yaw": -1.02, "pitch": 0.30, "radius": 24.5, "height": 5.0},
 		"config": {
 			"tank_preset": "cichlid_pairs",
 			"substrate_type": "sand",
@@ -285,6 +291,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"tagline": "Spherical bowl · NO fish · hydra colonies + clams + shrimp",
 		"body": "Speculative dome biosphere — a literal sphere tank, no fish at all. The detrital loop IS the entertainment: dense cherry shrimp colony, filter-feeding clams in the substrate, and freshwater hydra polyps (real Hydra viridis-style organisms) seeded as the sessile centerpiece. Eco-complete floor, one gentle airline and nothing else, neutral light. Watch the bloom-and-crash cycles instead of the fauna drama.",
 		"accent_color": Color8(180, 230, 140),
+		"hero_cam": {"yaw": 0.28, "pitch": 0.08, "radius": 15.0, "height": 4.1},
 		"config": {
 			"tank_preset": "polyp_lab",
 			"substrate_type": "eco_complete",
@@ -319,6 +326,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"tagline": "Cylindrical column · lush plants · every behavior on display",
 		"body": "Cylindrical column tank (rounded glass, no corners). Aquasoil + filter + bright neutral light. Curated stocking puts the simulation's full vocabulary on screen at once: angelfish + dwarf gourami pairs (territorial mouthbrooders), killifish surface darts, guppy parallel-display courtship, corydoras substrate-shuffle. Amano-style cleaners station with stressed fish. Lush plants + java fern epiphytes on driftwood.",
 		"accent_color": Color8(160, 220, 200),
+		"hero_cam": {"yaw": -0.48, "pitch": -0.04, "radius": 22.5, "height": 5.8},
 		"config": {
 			"tank_preset": "showcase",
 			"cycle_start_mode": "established",
@@ -350,6 +358,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"tagline": "Cozy box · eco-rich · betta vs. puffer territories",
 		"body": "Small dim box (6×4×6) — the cramped footprint forces the betta and dwarf puffer to actually contest corners. Eco-complete substrate so plants stay sparse and the fish silhouettes dominate. Filter for flow. Dark-cabinet room, warm dim light. Glassdart school and a few guppies try to stay in the middle where neither apex can reach.",
 		"accent_color": Color8(220, 100, 100),
+		"hero_cam": {"yaw": -0.28, "pitch": -0.08, "radius": 19.5, "height": 3.9},
 		"config": {
 			"tank_preset": "apex_tank",
 			"substrate_type": "eco_complete",
@@ -382,6 +391,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"tagline": "Small planted box · cherry colony · no fish predators",
 		"body": "Nano shrimp-focused tank — small footprint (5×4×5), dense Monte Carlo carpet + bucephalandra on small stones, Christmas moss on a tiny driftwood branch. No predator fish, just a heavy cherry shrimp colony with amano cleaners + a few snails. Eco-complete fertile substrate, gentle disk aeration, planted-spectrum LED for the carpet.",
 		"accent_color": Color8(220, 90, 110),
+		"hero_cam": {"yaw": -0.42, "pitch": 0.04, "radius": 13.5, "height": 3.0},
 		"config": {
 			"tank_preset": "shrimp_sanctuary",
 			"substrate_type": "eco_complete",
@@ -413,6 +423,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"tagline": "Wide tank · pressurized CO2 · red-plant heaven",
 		"body": "Aquascaping-competition Dutch street. Wide footprint (10×4×8) showcases parallel rows of red plants — Rotala H'ra, Ludwigia Super Red, Alternanthera reineckii — vivid against deep green Crypts. High CO2 + warm-spectrum bulb push the reds. Filter for flow, aquasoil substrate. Centerpiece fish: a small cardinal tetra school + corydoras team to keep the carpet clean.",
 		"accent_color": Color8(230, 110, 90),
+		"hero_cam": {"yaw": 0.02, "pitch": 0.08, "radius": 31.5, "height": 4.9},
 		"config": {
 			"tank_preset": "tetra_school",
 			"substrate_type": "aquasoil",
@@ -444,6 +455,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"tagline": "Tiny cube · high warmth · bleaching tutorial tank",
 		"body": "Pico-reef cube (4×4×5). Warm LEDs + minimal aeration — corals glow at night but heat stress can bleach colonies if you don't manage warmth. One clownfish hosts in anemones. Turn the heater off in the lights panel to watch warmth drop near the rod.",
 		"accent_color": Color8(255, 175, 95),
+		"hero_cam": {"yaw": -0.88, "pitch": 0.22, "radius": 14.5, "height": 3.5},
 		"config": {
 			"tank_preset": "nano_reef",
 			"substrate_type": "ocean_sand",
@@ -492,6 +504,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"body": "A working tank, not a showpiece. Mixed pea gravel banks against a single layered ochre stone, a fine-bubble airstone runs a visible column up the back glass, and the water carries a faint haze. Big pond snails graze the glass, Malaysian trumpets plough the gravel at night, three guppies pass through. The front glass shows the substrate in cross-section — dark soil under a gravel cap — which is half the reason the photo reads as real.",
 		"accent_color": Color8(196, 174, 118),
 		"silhouette": "🐌🪨",
+		"hero_cam": {"yaw": -0.52, "pitch": -0.02, "radius": 18.5, "height": 5.0},
 		"config": {
 			"tank_preset": "snail_bar",
 			"cycle_start_mode": "established",
@@ -525,6 +538,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"body": "Vallisneria has taken the whole tank — runners floor to surface, then bending over and lying along it, so the light comes through a green wall rather than down onto a scape. A ramshorn colony works the soil line and empty shells drift into the low spot at the front. Guppy fry hide in the blades. Hair algae on the older leaves. Driftwood is in there somewhere, mostly buried.",
 		"accent_color": Color8(126, 186, 84),
 		"silhouette": "🌾🐌",
+		"hero_cam": {"yaw": -0.45, "pitch": -0.06, "radius": 25.0, "height": 5.0},
 		# HOLISTIC #019/#021 — dense wall-of-blades identity; composition
 		# expects a soft focal offset, not an open-garden power point.
 		"visual_intent": {
@@ -568,6 +582,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"body": "The keeper's own tank: a tall hexagonal column in the corner of a green room. Vallisneria floor to surface, a floating mat trailing long root curtains, a glass cloche on the gravel wearing a hair-algae mound, and red ramshorns on every pane. Endlers and guppies crowd the top third; rummy-nose and ember tetras hold lower. A pink LED bar on top and a warm lamp glowing through the blades from behind.",
 		"accent_color": Color8(214, 120, 170),
 		"silhouette": "🌾🐌",
+		"hero_cam": {"yaw": -0.50, "pitch": -0.02, "radius": 28.5, "height": 7.8},
 		"visual_intent": {
 			"focal_subject": "upper-third crowd + glass cloche with hair algae",
 			"quiet_region": "lower hex wedge away from the cloche",
@@ -617,6 +632,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"body": "The small cube that lives on a bathroom counter under a clip-on gooseneck LED, airline arcing in over the rim. One upright stone, one wood branch, moss over both — and a thick floating mat of duckweed and salvinia with a hyacinth rosette trailing roots down the column. Green dust on the glass. Deliberately understocked: shrimp, a couple of guppies, and the surface doing the work.",
 		"accent_color": Color8(140, 200, 170),
 		"silhouette": "🪴🫧",
+		"hero_cam": {"yaw": -0.38, "pitch": 0.26, "radius": 11.8, "height": 4.5},
 		"config": {
 			"tank_preset": "counter_nano",
 			"cycle_start_mode": "established",
@@ -650,6 +666,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"body": "The room light is off and the window behind is night. One clip-on gooseneck lamp is clamped over the back right corner, throwing a hard warm cone down and across the tank. Tall vallisneria catches it edge-on and glows; catappa leaves gone soft and amber sit in the lit pool on the gravel. Everything the beam misses falls to black. The lamp head itself is the brightest thing in the frame.",
 		"accent_color": Color8(255, 206, 110),
 		"silhouette": "🔦🌾",
+		"hero_cam": {"yaw": -0.50, "pitch": -0.08, "radius": 19.5, "height": 6.5},
 		"config": {
 			"tank_preset": "night_lamp",
 			"cycle_start_mode": "established",
@@ -692,6 +709,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"body": "Roll the dice on a fresh tank. If you have AI enabled, this asks Ollama to design a coherent tank around a short prompt you type in ('zen carpet only', 'chaotic alien biosphere', 'red plant showcase'). Otherwise it picks a valid combination at random — substrate, shape, dimensions, stocking, lighting — that won't crash but might surprise you.",
 		"accent_color": Color8(220, 200, 255),
 		"is_wildcard": true,
+		"hero_cam": {"yaw": -0.40, "pitch": 0.15, "radius": 21.0, "height": 4.6},
 		"config": {
 			"tank_preset": "community",
 			"substrate_type": "aquasoil",
@@ -716,6 +734,26 @@ const SCENARIOS: Array[Dictionary] = [
 		},
 	},
 ]
+
+
+const _DEFAULT_HERO_CAM: Dictionary = {
+	"yaw": -0.42,
+	"pitch": 0.12,
+	"radius": 20.0,
+	"height": 4.5,
+}
+
+
+# VISUAL_TRUTH_500 #012 — per-scenario hero framing for captures and default
+# camera seed (applied by #386). `height` is the orbit target Y (world units).
+static func hero_cam_for(scenario_id: String) -> Dictionary:
+	for sc in SCENARIOS:
+		if String(sc.get("id", "")) == scenario_id:
+			var cam: Variant = sc.get("hero_cam", _DEFAULT_HERO_CAM)
+			if cam is Dictionary:
+				return (cam as Dictionary).duplicate()
+			break
+	return _DEFAULT_HERO_CAM.duplicate()
 
 
 # Pool of valid options the wildcard random path samples from. Tuned so

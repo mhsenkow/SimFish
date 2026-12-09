@@ -101,6 +101,19 @@ func _init() -> void:
 		"deeper limbs use fewer voxels")
 	t.check(D.limb_steps({"depth": 4}, 80) >= 4, "but never zero")
 
+	# --- octagonal cross-section (#019) -------------------------------------
+	t.equals(D.octagonal_section_offsets(0.5, Vector3.RIGHT, Vector3.FORWARD,
+		Vector3.UP, 0).size(), 0, "form_detail 0 is legacy core-only")
+	var oct: Array = D.octagonal_section_offsets(0.5, Vector3.RIGHT,
+		Vector3.FORWARD, Vector3.UP, 2)
+	t.equals(oct.size(), 4, "octagonal tier adds face + chamfer shells")
+	for spec in oct:
+		t.check(spec.has("offset") and spec.has("scale") and spec.has("role"),
+			"shell spec has offset, scale, role")
+	t.check(D.octagonal_section_offsets(0.1, Vector3.RIGHT, Vector3.FORWARD,
+		Vector3.UP, 2).is_empty(),
+		"fine tips skip shells so taper reads to the point")
+
 	# --- every form must be reachable ---------------------------------------
 	# `spider` shipped as dead code: the form existed but no style or preset
 	# selected it, so the only way to see it was to read the source.
@@ -133,6 +146,10 @@ func _init() -> void:
 	var w: String = _read("res://scripts/world.gd")
 	t.check(w.contains("DriftwoodForm.limbs("),
 		"world.gd builds wood from the form vocabulary")
+	t.check(w.contains("DriftwoodForm.octagonal_section_offsets("),
+		"world.gd builds octagonal wood shells from form_detail")
+	t.check(w.contains("wood_form_detail"),
+		"wood shell density follows TankConfig.form_detail")
 	t.check(w.contains("hs_wood_form"),
 		"hardscape styles pick a shape, not just a count")
 	t.check(w.contains("preset_form"),

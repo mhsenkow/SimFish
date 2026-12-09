@@ -3988,8 +3988,10 @@ func _build_hardscape(populate: bool = true) -> void:
 	# was designed with", which is what every tank did before the setting
 	# existed.
 	var hs_wood_form: String = "log"
+	var wood_form_detail: int = 2
 	var preset_form: String = ""
 	if cfg_hs != null:
+		wood_form_detail = clampi(int(cfg_hs.get("form_detail")), 0, 2)
 		var pw: Dictionary = cfg_hs.current_tank_preset()
 		preset_form = String(pw.get("wood_form", ""))
 	match hs_style:
@@ -4195,10 +4197,12 @@ func _build_hardscape(populate: bool = true) -> void:
 					Vector3(size * 0.34, size * 0.22, size * 0.34), mat_moss)
 			if hollow_end:
 				continue
-			for dx in [-1, 1]:
-				var offset: Vector3 = normal * float(dx) * size * 0.38 + tangent * (band - 0.5) * size * 0.2
-				var mi_l: MeshInstance3D = add_driftwood_cube.call(
-					p + offset, Vector3(size * 0.42, size * 0.28, size * 0.58), shell)
+			var wood_binormal: Vector3 = DriftwoodForm.section_binormal(tangent, normal)
+			for shell_spec in DriftwoodForm.octagonal_section_offsets(
+					size, normal, wood_binormal, tangent, wood_form_detail, band):
+				var sh_off: Vector3 = shell_spec["offset"]
+				var sh_scale: Vector3 = shell_spec["scale"]
+				var mi_l: MeshInstance3D = add_driftwood_cube.call(p + sh_off, sh_scale, shell)
 				if mi_l != null:
 					_driftwood_voxels.append(mi_l)
 

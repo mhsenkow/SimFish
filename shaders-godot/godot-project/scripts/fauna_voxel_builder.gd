@@ -1,5 +1,12 @@
 # Batches fauna voxels into per-pivot MultiMesh draw calls (same pattern as plants).
 #
+# Sub-voxel placement (VISUAL_TRUTH_500 #009): pivot-local `pos` values are free
+# floats where 1.0 is one full cell. HALF_STEP and QUARTER_STEP name the usual
+# nudges for stepped silhouettes (rounded eyes, fillets, shell layers) at zero
+# extra instance cost. snap_subvoxel() quantizes computed coordinates to that
+# grid; add_voxel(..., sub_offset) adds a fine offset on top of integer-lattice
+# `pos` when callers prefer not to fold fractions into the base cell.
+#
 # class_name intentionally omitted — fish.gd / shrimp.gd preload this via
 # `const FaunaVoxelBuilder = preload(...)` and use the const as a type
 # annotation. Keeping a class_name on top of that fires SHADOWED_GLOBAL_IDENTIFIER
@@ -8,6 +15,9 @@
 extends RefCounted
 
 const _FaunaSpeciesBatchScript = preload("res://scripts/fauna_species_batch.gd")
+
+const HALF_STEP: float = 0.5
+const QUARTER_STEP: float = 0.25
 
 var _batches: Dictionary = {}
 var _pivot_seq: Dictionary = {}
@@ -29,12 +39,14 @@ func enable_species_batch(world_parent: Node3D, species: String, subspecies: Str
 	_subspecies = subspecies
 
 
-func add_voxel(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -> void:
+func add_voxel(parent: Node3D, pos: Vector3, size: Vector3, mat: Material,
+		sub_offset: Vector3 = Vector3.ZERO) -> void:
 	if parent == null:
 		return
-	if not pos.is_finite() or not size.is_finite():
-		push_warning("FaunaVoxelBuilder.add_voxel: non-finite pos=%s or size=%s on %s, skipping voxel." \
-			% [pos, size, String(parent.name) if parent != null else "?"])
+	var place: Vector3 = pos + sub_offset
+	if not place.is_finite() or not size.is_finite():
+		push_warning("FaunaVoxelBuilder.add_voxel: non-finite place=%s or size=%s on %s, skipping voxel." \
+			% [place, size, String(parent.name) if parent != null else "?"])
 		return
 	var albedo: Color = VoxelMat.fauna_color_from_material(mat)
 	var bend_w: float = _bone_bend_weight(parent) if lateral_body_wave else 0.0
@@ -52,7 +64,7 @@ func add_voxel(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -> vo
 		var irid_v: Variant = (mat as ShaderMaterial).get_shader_parameter("irid_strength")
 		if irid_v != null:
 			inst_custom.a = clampf(float(irid_v), 0.0, 0.99)
-	var xform := Transform3D(Basis.from_scale(size), pos)
+	var xform := Transform3D(Basis.from_scale(size), place)
 	if _species_batch and _world_parent != null and _species != "" \
 			and _FaunaSpeciesBatchScript.active():
 		var h: VoxelBatch.Handle = _FaunaSpeciesBatchScript.register_instance(
@@ -125,6 +137,13 @@ func pivot_instances() -> Array[GeometryInstance3D]:
 
 static func pack_custom_r(bend: float, biolum: float) -> float:
 	return floorf(clampf(biolum, 0.0, 1.0) * 32.0 + 0.5) + clampf(bend, 0.0, 0.995)
+
+
+# Quantize pivot-local placement to quarter- or half-cell steps (#009).
+static func snap_subvoxel(pos: Vector3, step: float = QUARTER_STEP) -> Vector3:
+	if step <= 0.0 or not is_finite(step):
+		return pos
+	return Vector3(snappedf(pos.x, step), snappedf(pos.y, step), snappedf(pos.z, step))
 
 
 static func _bone_bend_weight(parent: Node3D) -> float:

@@ -200,3 +200,51 @@ static func _stump(rng: RandomNumberGenerator, hw: float, hd: float,
 static func limb_steps(limb: Dictionary, base_steps: int) -> int:
 	var d: int = int(limb.get("depth", 0))
 	return maxi(4, int(round(float(base_steps) * pow(0.62, float(d)))))
+
+
+# VISUAL_TRUTH_500 #019 — octagonal cross-section shell boxes around the core
+# cube. `form_detail` 0 keeps the legacy single-box profile (empty here: the
+# caller places only the core). 1+ adds face shells on ±normal plus chamfer
+# shells on the two diagonals so thick limbs read as octagonal prisms; `radius`
+# is the limb thickness at this station and should follow the bezier taper.
+
+const SHELL_MIN_RADIUS: float = 0.14
+const SHELL_FACE_ALONG_NORMAL: float = 0.38
+const SHELL_FACE_ALONG_TANGENT: float = 0.20
+const SHELL_FACE_SCALE: Vector3 = Vector3(0.42, 0.28, 0.58)
+const SHELL_CHAMFER_ALONG_DIAG: float = 0.27
+const SHELL_CHAMFER_SCALE: Vector3 = Vector3(0.34, 0.24, 0.44)
+
+
+static func section_binormal(tangent: Vector3, normal: Vector3) -> Vector3:
+	var b := tangent.cross(normal)
+	if b.length_squared() < 0.0001:
+		return Vector3.FORWARD
+	return b.normalized()
+
+
+static func octagonal_section_offsets(radius: float, normal: Vector3,
+		binormal: Vector3, tangent: Vector3, form_detail: int = 2,
+		band: float = 0.5) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if form_detail <= 0 or radius < SHELL_MIN_RADIUS:
+		return out
+	normal = normal.normalized()
+	binormal = binormal.normalized()
+	tangent = tangent.normalized()
+	var along_t: Vector3 = tangent * (band - 0.5) * radius * SHELL_FACE_ALONG_TANGENT
+	for dx in [-1, 1]:
+		var off: Vector3 = normal * float(dx) * radius * SHELL_FACE_ALONG_NORMAL + along_t
+		out.append(_section_shell(off, radius * SHELL_FACE_SCALE, "face"))
+	var chamfer_dirs: Array[Vector3] = [
+		(normal + binormal).normalized(),
+		(normal - binormal).normalized(),
+	]
+	for d in chamfer_dirs:
+		var off: Vector3 = d * radius * SHELL_CHAMFER_ALONG_DIAG + along_t
+		out.append(_section_shell(off, radius * SHELL_CHAMFER_SCALE, "chamfer"))
+	return out
+
+
+static func _section_shell(offset: Vector3, scale: Vector3, role: String) -> Dictionary:
+	return {"offset": offset, "scale": scale, "role": role}

@@ -4,6 +4,10 @@ extends Node
 # a resolution high enough to judge shapes, so visual work can be checked
 # by looking rather than by assertion.
 #
+# User args: settle=N, out=/path/prefix_, look=<id>, hide=Name1,Name2,
+# lightdrag=fixture,ox,oz,ax,az, and ortho (orthographic projection for
+# elevation/plan form review — VISUAL_TRUTH §01 #004).
+#
 # NB this builds a real World, which reads TankSaves. Always run it against
 # a scratch slot with the real ones backed up.
 
@@ -19,13 +23,20 @@ var _out_prefix: String = "res://inspect_"
 # *_dragged.png - a before/after of what touching the light does.
 var _light_drag: PackedStringArray = []
 var _light_dragged: bool = false
+# VISUAL_TRUTH #004 — orthographic plan/elevation review (user arg: ortho).
+var _ortho: bool = false
 
-# name, position, look-at target, fov
+# name, position, look-at target, fov (or ortho size when -- ortho is set)
 const SHOTS: Array = [
 	["wide",  Vector3(0.0, 7.0, 19.0),   Vector3(0.0, 5.0, 0.0), 52.0],
 	["front", Vector3(2.0, 4.5, 12.0),   Vector3(0.0, 4.2, 0.0), 46.0],
 	["macro", Vector3(-1.5, 3.4, 6.2),   Vector3(0.0, 3.2, 0.0), 40.0],
 	["top",   Vector3(0.0, 15.0, 7.0),   Vector3(0.0, 3.0, 0.0), 55.0],
+	# Form-review kit (VISUAL_TRUTH §01 #004) — tuned for the default footprint.
+	["glass_corner", Vector3(8.35, 3.85, 5.05), Vector3(7.92, 3.28, 3.92), 28.0],
+	["substrate_section", Vector3(0.0, 2.38, 5.18), Vector3(0.0, 1.88, 3.55), 32.0],
+	["under_surface", Vector3(-0.35, 2.12, -0.55), Vector3(0.0, 6.55, 0.15), 48.0],
+	["top_down", Vector3(0.0, 24.0, 0.0), Vector3(0.0, 3.2, 0.0), 42.0],
 ]
 
 
@@ -52,6 +63,8 @@ func _ready() -> void:
 			var look_cfg := get_node_or_null("/root/TankConfig")
 			if look_cfg != null:
 				look_cfg.set("render_look", a.substr(5))
+		if a == "ortho":
+			_ortho = true
 	if arg_settle > 0:
 		_settle = arg_settle
 	_aim(0)
@@ -70,10 +83,37 @@ func _find(n: Node, want: String) -> Node:
 func _aim(i: int) -> void:
 	var cam: Camera3D = $SubViewport/World/Camera3D
 	var s: Array = SHOTS[i]
+	var shot_name: String = String(s[0])
 	cam.position = s[1]
-	cam.look_at(s[2], Vector3.UP)
-	cam.fov = float(s[3])
+	var up: Vector3 = Vector3(0.0, 0.0, -1.0) if shot_name == "top_down" else Vector3.UP
+	cam.look_at(s[2], up)
+	if _ortho:
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.size = _ortho_size_for_shot(shot_name, float(s[3]))
+	else:
+		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+		cam.fov = float(s[3])
 	cam.make_current()
+
+
+func _ortho_size_for_shot(shot_name: String, fov_or_size: float) -> float:
+	match shot_name:
+		"glass_corner":
+			return 1.35
+		"substrate_section":
+			return 2.05
+		"under_surface":
+			return 5.0
+		"top_down":
+			var w: Node = get_node_or_null("SubViewport/World")
+			if w != null and w.get("TANK_HALF_W") != null:
+				var hw: float = float(w.get("TANK_HALF_W"))
+				var hd: float = float(w.get("TANK_HALF_D"))
+				return clampf(maxf(hw, hd) * 2.16, 6.0, 60.0)
+			return 18.0
+		_:
+			# Wide elevation reads: approximate ortho height from the old perspective fov.
+			return clampf(fov_or_size * 0.36, 6.0, 60.0)
 
 
 func _process(_dt: float) -> void:

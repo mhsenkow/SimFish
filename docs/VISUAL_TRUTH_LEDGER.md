@@ -6,7 +6,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 13 / 500 (items 016, 003, 005, 008, 013, 010, 014, 018, 020, 006, 007, 011, 015)
+- **Completed:** 17 / 500 (items 016, 003, 005, 008, 013, 010, 014, 018, 020, 006, 007, 011, 015, 004, 009, 012, 019)
 
 ## Entries
 
@@ -21,7 +21,11 @@ records its capture or smoke verification path and a one-line verdict.
 | 014 | Section baseline rows | `a862571` | `bash -n scripts/visual_truth_row.sh` | Fixed shot sets for §01–§14 via `dev_run.sh` |
 | 018 | Stone generator scaffold | `a862571` | `check_warnings.sh` (0 warnings) | `StoneForm` 6-kind composite clusters + tank-seeded `family_params()` |
 | 020 | Fish form spec sheet | `a862571` | `docs/FISH_FORM_SPEC.md` | 16-family silhouette proportion table tied to `fish.gd` fields |
-| 006 | Nav icon bake path | pending | `dev/bake_nav_icons.gd` (20 PNGs), `check_warnings.sh` (0 warnings) | 20 36×36 white-on-transparent PNGs baked to `assets/ui/nav/` |
-| 007 | Silhouette budget probe | pending | `dev/silhouette_probe.gd` (76 species, 46 under 10px) | VD #9 baseline table established |
-| 011 | Fixture beam constants table | pending | `smoke_autoload_contract` (49/49), `shader_check` (51/51) | `LightingRig.FIXTURE_BEAMS` + `iaq_beam_penumbra` wired |
-| 015 | One panel-chrome builder | pending | `check_warnings.sh` (0 warnings) | `PanelTheme.panel_card()` + `panel_card_body()` with `panel_chrome` meta |
+| 006 | Nav icon bake path | `31dad33` | `dev/bake_nav_icons.gd` (20 PNGs), `check_warnings.sh` (0 warnings) | 20 36×36 white-on-transparent PNGs baked to `assets/ui/nav/` |
+| 007 | Silhouette budget probe | `31dad33` | `dev/silhouette_probe.gd` (76 species, 46 under 10px) | VD #9 baseline table established |
+| 011 | Fixture beam constants table | `31dad33` | `smoke_autoload_contract` (49/49), `shader_check` (51/51) | `LightingRig.FIXTURE_BEAMS` + `iaq_beam_penumbra` wired |
+| 015 | One panel-chrome builder | `31dad33` | `check_warnings.sh` (0 warnings) | `PanelTheme.panel_card()` + `panel_card_body()` with `panel_chrome` meta |
+| 004 | Form-review camera kit | pending | `check_warnings.sh` (0 warnings) | 4 form shots + `-- ortho` elevation mode in `dev/inspect.gd` |
+| 009 | Half-voxel placement offsets | pending | `check_warnings.sh` (0 warnings) | `HALF_STEP`/`QUARTER_STEP` + `snap_subvoxel()` + `sub_offset` on `FaunaVoxelBuilder` |
+| 012 | Scenario hero-framing table | pending | `check_warnings.sh` (0 warnings) | All 18 `SCENARIOS` carry `hero_cam` + `hero_cam_for()` |
+| 019 | Wood cross-sections | pending | `smoke_driftwood_form.gd` (475/475), `check_warnings.sh` (0 warnings) | Octagonal chamfer shells gated by `form_detail` + tip cutoff |
