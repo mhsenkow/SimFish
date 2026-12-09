@@ -1,7 +1,8 @@
 # Batches fauna voxels into per-pivot MultiMesh draw calls (same pattern as plants).
 #
-# Fish silhouette stamps (VISUAL_TRUTH_500 #218, #222, #225, #227, #232, #230,
-# #233, #234, #249, #251, #256, #257, #258): barbel root pits, ventral keels,
+# Fish silhouette stamps (VISUAL_TRUTH_500 #218, #221, #222, #225, #227, #232, #230,
+# #233, #234, #239, #241, #249, #251, #255, #256, #257, #258): barbel root pits,
+# nuchal humps, ventral keels, female belly depth, lateral line, flattened discs,
 # sailfin + shark dorsal templates, crowntail fin-edge notches, snout templates,
 # gourami feelers, hatchet keel, elephantnose schnauzenorgan, pectoral bumps,
 # angel + betta pelvic streamers, and swordtail swords — static cells via
@@ -891,3 +892,157 @@ func stamp_shark_triangular_dorsal(
 		Vector3(v * 0.09, v * 0.12 * dh, v * 0.32),
 		mat_fin,
 		Vector3(0.0, -qs * 0.1, qs * 0.22))
+
+
+static func species_wants_nuchal_hump(species: String, sex: int, maturity: int) -> bool:
+	if maturity < 2 or sex != 0:
+		return false
+	var sp: String = species.to_lower()
+	return sp.contains("flowerhorn") or sp.contains("frontosa") or sp.contains("severum") \
+		or sp.contains("discus") or sp.contains("cichlid")
+
+
+func stamp_nuchal_hump(
+		head: Node3D,
+		v: float,
+		hp: float,
+		species: String,
+		sex: int,
+		maturity: int,
+		nuchal_strength: float,
+		mat_hump: Material,
+		mat_body: Material,
+) -> void:
+	if head == null or v <= 0.0 or nuchal_strength <= 0.05:
+		return
+	if mat_hump == null and mat_body == null:
+		return
+	if not species_wants_nuchal_hump(species, sex, maturity):
+		return
+	var hump: float = clampf(nuchal_strength, 0.0, 1.6)
+	var crest_mat: Material = mat_hump if mat_hump != null else mat_body
+	var body_mat: Material = mat_body if mat_body != null else mat_hump
+	var qs: float = v * QUARTER_STEP
+	add_voxel(head,
+		Vector3(0.0, v * (0.7 + 0.5 * hump) * hp, -2.55 * v),
+		Vector3(v * 0.55 * hp, v * (0.4 + 0.6 * hump) * hp, v * 0.85 * hp),
+		crest_mat,
+		Vector3(0.0, qs * 0.22, -qs * 0.08))
+	add_voxel(head,
+		Vector3(0.0, v * (0.55 + 0.45 * hump) * hp, -2.95 * v),
+		Vector3(v * 0.4 * hp, v * (0.3 + 0.45 * hump) * hp, v * 0.5 * hp),
+		body_mat,
+		Vector3(0.0, qs * 0.14, -qs * 0.12))
+
+
+static func _species_body_depth_dimorphic(species: String) -> bool:
+	var sp: String = species.to_lower()
+	if sp.contains("guppy") or sp.contains("molly") or sp.contains("platy") \
+			or sp.contains("endler") or sp.contains("swordtail"):
+		return true
+	if sp.contains("betta") or sp.contains("gourami"):
+		return true
+	if sp.contains("flowerhorn") or sp.contains("frontosa") or sp.contains("severum") \
+			or sp.contains("discus") or sp.contains("cichlid") or sp.contains("ram") \
+			or sp.contains("krib") or sp.contains("peacock") or sp.contains("angelfish"):
+		return true
+	return false
+
+
+static func _female_belly_depth_mul(species: String) -> float:
+	var sp: String = species.to_lower()
+	if sp.contains("guppy") or sp.contains("endler") or sp.contains("molly") or sp.contains("platy"):
+		return 1.12
+	if sp.contains("betta") or sp.contains("gourami"):
+		return 1.10
+	if sp.contains("flowerhorn") or sp.contains("frontosa") or sp.contains("discus"):
+		return 1.11
+	if sp.contains("severum") or sp.contains("cichlid") or sp.contains("ram") \
+			or sp.contains("krib") or sp.contains("peacock"):
+		return 1.09
+	if sp.contains("angelfish") or sp.contains("swordtail"):
+		return 1.08
+	var h: int = sp.hash() & 0x7FFFFFFF
+	return lerpf(1.08, 1.14, float(h % 7) / 6.0)
+
+
+static func dimorphic_body_depth_factor(species: String, sex: int, base_depth: float) -> float:
+	if sex != 1 or not _species_body_depth_dimorphic(species):
+		return base_depth
+	if base_depth <= 0.0 or not is_finite(base_depth):
+		return base_depth
+	return base_depth * _female_belly_depth_mul(species)
+
+
+func stamp_lateral_line(
+		body_mid: Node3D,
+		v: float,
+		seg_widths: Array[float],
+		stage_body_depth: float,
+		mat_line: Material,
+		mat_pore: Material = null,
+) -> void:
+	if body_mid == null or mat_line == null or v <= 0.0 or seg_widths.is_empty():
+		return
+	var pore_mat: Material = mat_pore if mat_pore != null else mat_line
+	var hs: float = v * HALF_STEP
+	var qs: float = v * QUARTER_STEP
+	for i in seg_widths.size():
+		var bw: float = seg_widths[i]
+		var bz: float = float(i) * v
+		var line_y: float = v * 0.02 * stage_body_depth - float(i) * v * 0.035
+		for x_side in [-1.0, 1.0]:
+			add_voxel(body_mid,
+				Vector3(x_side * v * 0.52 * bw, line_y, bz),
+				Vector3(v * 0.06, v * 0.11 * stage_body_depth, v * 0.88),
+				mat_line,
+				Vector3(x_side * hs * 0.18, -qs * 0.08, qs * 0.06))
+			if i % 2 == 0:
+				add_voxel(body_mid,
+					Vector3(x_side * v * 0.54 * bw, line_y, bz + v * 0.22),
+					Vector3(v * 0.045, v * 0.06 * stage_body_depth, v * 0.12),
+					pore_mat,
+					Vector3(x_side * qs * 0.22, 0.0, qs * 0.1))
+
+
+static func species_wants_flattened_disc(species: String) -> bool:
+	var sp: String = species.to_lower()
+	if sp.contains("hillstream"):
+		return true
+	if sp.contains("pleco") or sp.contains("otocinclus") or sp == "oto":
+		return true
+	if sp.contains("garra") or sp.contains("mudsifter"):
+		return true
+	if sp.contains("loach"):
+		return sp.contains("hill") or sp.contains("stream") or sp.contains("butterfly")
+	return false
+
+
+static func flattened_disc_scale(species: String) -> Vector3:
+	if not species_wants_flattened_disc(species):
+		return Vector3.ONE
+	var sp: String = species.to_lower()
+	var lat: float = 1.46
+	var vert: float = 0.70
+	var along: float = 1.0
+	if sp.contains("hillstream"):
+		lat = 1.58
+		vert = 0.62
+		along = 1.05
+	elif sp.contains("pleco"):
+		lat = 1.44
+		vert = 0.72
+		along = 1.08
+	elif sp.contains("otocinclus") or sp == "oto":
+		lat = 1.30
+		vert = 0.78
+		along = 0.96
+	elif sp.contains("garra"):
+		lat = 1.38
+		vert = 0.68
+		along = 1.02
+	elif sp.contains("loach"):
+		lat = 1.52
+		vert = 0.64
+		along = 1.04
+	return Vector3(lat, vert, along)

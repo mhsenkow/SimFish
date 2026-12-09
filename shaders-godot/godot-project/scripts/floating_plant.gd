@@ -9,7 +9,7 @@ class_name FloatingPlant
 
 const MORPHS: Array[String] = [
 	"duckweed", "frogbit", "salvinia", "water_lettuce", "red_root",
-	"azolla", "water_hyacinth", "water_spangle",
+	"azolla", "water_hyacinth", "water_spangle", "lily_pad",
 ]
 
 enum BudStage { NONE, SWELL, DETACH }
@@ -91,6 +91,11 @@ func init_genome(g: Dictionary) -> void:
 		root_length = clampf(maxf(root_length, 0.6), 0.1, 1.4)
 	if morph in ["frogbit", "water_lettuce", "water_hyacinth"]:
 		spin_rate = randf_range(0.15, 0.45)
+	if morph == "lily_pad":
+		base_color = Color8(92, 148, 72)
+		tip_color = Color8(118, 178, 88)
+		underside_tone = Color8(186, 52, 44)
+		spin_rate = randf_range(0.06, 0.18)
 	root_length_current = root_length
 	vitality = float(e.get("vitality_max", 1.0))
 	age_s = float(g.get("age_s", 0.0))
@@ -588,6 +593,8 @@ func canopy_radius() -> float:
 			k = 1.05
 		"duckweed", "azolla":
 			k = 0.65
+		"lily_pad":
+			k = 1.35
 	return leaf_size * k * maxf(scale.x, 0.1)
 
 
@@ -679,6 +686,7 @@ func _build() -> void:
 			"azolla": _build_azolla()
 			"water_hyacinth": _build_water_hyacinth()
 			"water_spangle": _build_water_spangle()
+			"lily_pad": _build_lily_pad()
 			_: _build_duckweed()
 		if flower_stage != FlowerStage.NONE:
 			_add_flower_voxel()
@@ -918,6 +926,40 @@ func _build_duckweed() -> void:
 	_root_strands(1, root_length_current * 0.5, 0.4)
 	if bud_stage == BudStage.SWELL:
 		_leaf(Vector3(leaf_size * 0.3, 0.04, 0.0), Vector3(s * 0.5, 0.05, s * 0.5), tip_color)
+
+
+# VISUAL_TRUTH #282 — round surface pad with radial notch + red underside.
+func _build_lily_pad() -> void:
+	var pad: float = leaf_size * 0.58
+	var hub_col: Color = Color8(108, 162, 78)
+	_lily_pad_radial_disc(Vector3.ZERO, pad, hub_col)
+	var n: int = clampi(maxi(leaf_count - 1, 0), 0, 2)
+	for i in n:
+		var ang: float = float(i + 1) / float(n + 1) * TAU + 0.35
+		var r: float = leaf_size * 0.68
+		var col: Color = _ring_color(i, maxi(n, 1))
+		var off := Vector3(cos(ang) * r, 0.015, sin(ang) * r)
+		_lily_pad_radial_disc(off, pad * 0.88, col)
+	_root_strands(1, root_length_current * 0.32, 0.35)
+
+
+func _lily_pad_radial_disc(center: Vector3, radius: float, col: Color) -> void:
+	var cell: float = leaf_size * 0.20
+	var notch_ang: float = 0.0
+	var cols: int = int(ceil(radius / cell)) + 1
+	for dx in range(-cols, cols + 1):
+		for dz in range(-cols, cols + 1):
+			var lx: float = float(dx) * cell
+			var lz: float = float(dz) * cell
+			if Vector2(lx, lz).length() > radius:
+				continue
+			var ang: float = atan2(lx, lz)
+			if absf(wrapf(ang - notch_ang, -PI, PI)) < 0.42 and lz > cell * 0.15:
+				continue
+			var vox := _leaf(center + Vector3(lx, 0.0, lz),
+				Vector3(cell * 0.88, 0.055, cell * 0.88), col,
+				Vector3.ZERO, true)
+			_apply_frogbit_pad_paint(vox, col, 0.86, true)
 
 
 func _build_frogbit() -> void:

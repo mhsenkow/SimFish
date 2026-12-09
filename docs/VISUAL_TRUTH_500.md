@@ -154,7 +154,7 @@ surface. These items make the water *optically* coherent without screen reads.
 - [ ] **033 [P2 M] Scum drifts to the dead corner.** Protein-film intensity (uniform exists, driven from `world.gd:1694`) becomes spatial: film accumulates where `iaq_flow_tex` surface velocity is lowest, visibly collecting in one corner.
 - [ ] **034 [P2 S] Film breaks in a wake.** A surfacing fish clears a trailing gap through the film (stamp into the film mask; heals over minutes).
 - [x] **035 [P2 S] Heater shimmer is a column.** The existing heater-shimmer term localizes to a vertical wobble column above the heater's actual position (pass `heater_pos` uniform) instead of acting tank-wide.
-- [ ] **036 [P2 M] Micro-bubble haze after a water change.** In-volume fine bubble fog (shader density term, not particles) that clears over ~10 minutes — the thing every real tank does and no screenshot of ours has ever shown.
+- [x] **036 [P2 M] Micro-bubble haze after a water change.** In-volume fine bubble fog (shader density term, not particles) that clears over ~10 minutes — the thing every real tank does and no screenshot of ours has ever shown.
 - [x] **037 [P2 S] Bubbles are lenses.** `bubble.gdshader`: rim darkening + bright center from sphere normals (fake refraction), one bright specular point opposite the key light.
 - [ ] **038 [P2 M] Bubbles linger and raft.** Risen bubbles survive 1–3 s at the surface, slide along the surface flow, merge into small rafts, then pop (mesh sprites at the surface plane; cap ~24).
 - [ ] **039 [P3 S] Dorsal wake.** A fish breaking the surface drags a V-ripple (two ring spawns offset behind motion dir into 030's system).
@@ -162,7 +162,7 @@ surface. These items make the water *optically* coherent without screen reads.
 - [ ] **041 [P3 S] Drip rings under the lid.** Lidded vessels (style 6): occasional condensation drop falls and rings the surface. (The *lid droplets themselves* are VISUAL_POLISH #66 — only the fall + ring live here.)
 - [ ] **042 [P2 M] Evaporation line.** The waterline level drops ~1 mm/day of tank time; water-change care restores it. Old level leaves a faint ghost line on the glass until wiped (distinct from the static mineral/scum uniforms already in `glass.gdshader`).
 - [ ] **043 [P3 S] Floater dimples.** Water-surface tension dimple (slight dark ring) under each floater cluster in the surface field.
-- [ ] **044 [P2 M] Under-surface mirror fallback.** The `under_screen_tex` mirror in `water.gdshader` is Metal-fragile; add an analytic fallback (mirror of beam/fixture highlights only) selected when the texture path is unavailable.
+- [x] **044 [P2 M] Under-surface mirror fallback.** The `under_screen_tex` mirror in `water.gdshader` is Metal-fragile; add an analytic fallback (mirror of beam/fixture highlights only) selected when the texture path is unavailable.
 - [x] **045 [P2 S] Side veil earns its value.** `side_veil` (default 0.42) becomes dynamic: clearer in an established, filtered tank; veiled when new or disturbed. One curve in `world.gd`'s water param push.
 - [ ] **046 [P3 S] Flow lanes.** At high suspended-particle load, fine motes align into faint streaks along `iaq_flow_tex` — flow becomes *visible* exactly when the water is dirty enough to show it.
 - [x] **047 [P2 S] Glare stretches along waves.** The fixture's specular streak on the surface elongates along the dominant wave direction (field 001), not a static blob.
@@ -306,7 +306,7 @@ All density gains gate behind `form_detail` (013).
 - [ ] **156 [P3 S] Root tabs go in.** Fert-tab care action shows a small disc pressed in at the glass face for a few minutes before it "dissolves".
 - [ ] **157 [P2 S] Bank the back.** The rear 20 % of the bed banks higher against the back glass by default (part of 136's plans) — depth-of-field composition for free.
 - [ ] **158 [P2 S] Islands read from all four sides.** The island relief preset verifies through 004's four angles: mound and slope visible from every inspect direction, not just the front.
-- [ ] **159 [P3 S] Oolite variance.** `ocean_sand` profile gets brightness-variance patches (bright coral-sand pockets vs duller zones) via the grain mask (139).
+- [x] **159 [P3 S] Oolite variance.** `ocean_sand` profile gets brightness-variance patches (bright coral-sand pockets vs duller zones) via the grain mask (139).
 - [x] **160 [P3 S] Black diamond.** Sixth `SUBSTRATE_PROFILES` entry: black blasting sand — near-black, sparse single-cell sparkle, crisp grain constants.
 - [x] **161 [P3 S] Flourite red.** Seventh profile: red-brown flourite — coarse grain, warm tint pair, slight porosity darkening.
 - [ ] **162 [P3 S] Wet above the line.** Low-water scenarios show a wet-dry boundary band on emersed substrate and hardscape (darker, specular below the old waterline; dry matte above).
@@ -316,7 +316,7 @@ All density gains gate behind `form_detail` (013).
 - [ ] **166 [P2 S] Strata honesty.** The strata shader's implied depth per column matches the actual terrain height there (pass the height field; no more 3-layer fiction over a 1-cell bed).
 - [ ] **167 [P3 S] Old waste sinks in.** Waste chips older than a threshold sink half a cell into the grain gaps before mulm conversion — litter stops floating *on* the bed.
 - [x] **168 [P2 S] Albedo response per profile.** Each profile gets a beam-response curve (bright sand blooms under direct light, aquasoil stays matte) in `substrate_opaque.gdshader`.
-- [ ] **169 [P3 S] The cap matures.** Cap colour deepens slightly over months of tank age (established-tank patina on the bed itself).
+- [x] **169 [P3 S] The cap matures.** Cap colour deepens slightly over months of tank age (established-tank patina on the bed itself).
 - [ ] **170 [P1 M] Biotope substrate audit.** Walk all 18 scenarios: each names profile + slope plan + litter/pebble flags appropriate to its biotope; fill the gaps and record a capture per scenario in the ledger.
 - [x] **171 [P3 S] Anoxic needs depth.** Anoxic dark patches (`substrate_opaque.gdshader`) only appear under columns at least 3 cells deep — shallow beds can't go anaerobic.
 - [ ] **172 [P3 L] Angle of repose.** Slopes steeper than ~30° relax: grain cells trickle downhill over minutes with a visible trickle. Plan first (touches `TerrainVoxelGrid` dynamics).
@@ -336,12 +336,12 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 - [x] **176 [P1 L] Stones stop being boxes.** `stone_form.gd` (018) ships its first real output: clustered multi-box composites with half-voxel chipping (009) replacing the single rotated box per stone. Silhouettes gain concavity. Plan first.
 - [x] **177 [P2 M] Dragon stone has holes.** `dragon` kind carves pits/holes: inset dark cells with brightened rims scattered by seed — the defining feature of the stone.
 - [x] **178 [P2 M] Slate cleaves.** `slate` kind becomes thin stacked plates with slight overhangs (3–5 plates per stone, offset edges).
-- [ ] **179 [P2 M] River rounds are round.** `river` kind uses 010's superellipsoid meshes — smooth worn forms (gated by `form_detail`; boxes below tier 1).
+- [x] **179 [P2 M] River rounds are round.** `river` kind uses 010's superellipsoid meshes — smooth worn forms (gated by `form_detail`; boxes below tier 1).
 - [x] **180 [P3 S] Lava is pitted.** `lava` kind gets dense small dark surface cells (high-frequency pitting) over the composite form.
 - [x] **181 [P3 S] Sandstone is layered.** `sandstone` kind shows horizontal banding as stepped strata ledges, not just colour bands.
 - [x] **182 [P3 S] Ridge veins.** `grey_ridge` kind raises diagonal vein lines (single-cell raised runs) across faces.
 - [x] **183 [P3 S] Seiryu veins.** White calcite vein inlays (bright cells along fracture planes) as an option on grey/ridge kinds.
-- [ ] **184 [P2 M] Stones come in families.** Cluster generator: one parent boulder + 2–5 satellites of the same kind, shared orientation grain and strata direction — geology, not a yard sale.
+- [x] **184 [P2 M] Stones come in families.** Cluster generator: one parent boulder + 2–5 satellites of the same kind, shared orientation grain and strata direction — geology, not a yard sale.
 - [ ] **185 [P1 L] Generative iwagumi.** Replace the fixed `_build_iwagumi_clusters` (`world.gd:4855`) recipe with a placement solver: oyaishi at a thirds point, fukuishi/soeishi by size ratio, all strata parallel, flow-facing lean. Seed-deterministic. Plan first.
 - [x] **186 [P2 S] Stones sit in the bed.** Every stone's base cells sink below the substrate line (clip or bury the bottom row) — nothing floats on the sand. Pairs with 174's skirts.
 - [ ] **187 [P2 M] Wood is octagonal.** Land 019 across all 4 driftwood forms; verify no silhouette regressions at the four inspect angles.
@@ -354,7 +354,7 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 - [x] **194 [P2 M] Manzanita.** Fifth driftwood form: wide fan angles, smooth bark (no ridges), fine multi-tip ends. Named in `driftwood_form.gd` beside the existing four.
 - [ ] **195 [P3 S] Wood wears the waterline.** Tall emergent wood shows 162's wet-dry band at the surface line.
 - [ ] **196 [P3 S] Wood sits in the bed too.** Same base-burial rule as 186 for all wood forms.
-- [ ] **197 [P3 S] Arches have keystones.** Stone arches place a visible keystone contact (touching cells, slight mutual flattening) — no floating spans.
+- [x] **197 [P3 S] Arches have keystones.** Stone arches place a visible keystone contact (touching cells, slight mutual flattening) — no floating spans.
 - [ ] **198 [P2 M] Prop silhouette pass.** `aquascape_object_library.gd` (~15 props): round towers become octagonal, masts taper, arch undersides clear the footprint probe — one cleanup commit per 5 props.
 - [ ] **199 [P3 S] Ornaments chip.** Old ornaments (tank age) show edge-chipping cells (bright exposed material at corners).
 - [x] **200 [P2 M] Slope-lit faces.** `voxel_mm.gdshader` derives a cheap top-lightening/side-darkening from each cell's position in the object's height field — fake form shading that makes composites read as one mass.
@@ -365,7 +365,7 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 - [x] **205 [P3 S] Flat tops flagged.** Stone generator marks flat top faces as metadata (shrimp idle spots; behaviour already picks surfaces — give it honest geometry to pick).
 - [ ] **206 [P2 M] Caves.** Stone overhang generator: two-stone lean-to with interior darkening term (077's corner AO reused) — a shadowed void that reads as *shelter*.
 - [x] **207 [P1 S] Form budget guard.** All new generators respect a per-object face/instance budget table in `stone_form.gd`/`driftwood_form.gd`; `smoke_stone_forms.gd` (210) asserts it.
-- [ ] **208 [P2 S] One tank, one geology.** Stone family parameters (kind, vein direction, strata angle) derive from the tank seed so every stone in a tank agrees, unless the layout explicitly mixes.
+- [x] **208 [P2 S] One tank, one geology.** Stone family parameters (kind, vein direction, strata angle) derive from the tank seed so every stone in a tank agrees, unless the layout explicitly mixes.
 - [ ] **209 [P2 S] Potato keeps boxes.** `form_detail` 0 renders today's box hardscape untouched; verify identical captures at tier 0.
 - [x] **210 [P1 S] Stone smoke.** `scripts/smoke_stone_forms.gd`: builds 6 kinds × 3 sizes × 2 seeds; footprint probe clean, budget (207) held, family coherence (208) asserted.
 
@@ -392,7 +392,7 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [x] **218 [P2 S] Barbels come from somewhere.** Barbel chains root in defined pits (dark half-cells): cory 3 pairs, loach 4 pairs — counts per species in the genome, audited against 020's spec.
 - [x] **219 [P2 S] Gill slit.** Dark crescent line of cells behind the operculum — the single most load-bearing "fish anatomy" line we lack.
 - [x] **220 [P3 S] Breathing cheeks.** Subtle rhythmic brightness on the operculum cells (shader phase per fish id; amplitude tiny; respects reduced motion).
-- [ ] **221 [P2 M] Nuchal humps.** Mature male cichlids grow a forehead volume (static cells added at adult + condition gates).
+- [x] **221 [P2 M] Nuchal humps.** Mature male cichlids grow a forehead volume (static cells added at adult + condition gates).
 - [x] **222 [P3 S] Keels.** Compressed-body species get a ventral keel edge row — the knife-edge belly that makes an angel read side-on.
 - [x] **223 [P2 S] Adipose fins.** Characins and corys get their missing tiny adipose fin nub (static, one cell).
 - [x] **224 [P1 M] Four more tails.** `tail_shape` 6–9: deep-fork lyre, pintail, spade, double-sword — assigned across the shelf so the caudal silhouette stops repeating every third species.
@@ -410,9 +410,9 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [x] **236 [P1 M] Juveniles are not small adults.** `FishGrowth` gains per-stage proportion factors (head_frac, eye_frac, body_depth) consumed by `_build_body`: fry get big eyes, short snouts, thin bodies.
 - [x] **237 [P2 S] Yolk-sac stage.** Newborn stage (scale 0.22) renders as 2–3 cells + visible yolk-sac bulge before the fry proportions kick in.
 - [ ] **238 [P2 M] Gravid truth.** Livebearer females: belly arc grows across pregnancy (scale on existing belly voxels) + dark gravid spot cells near the vent.
-- [ ] **239 [P2 S] Female depth.** Dimorphic species give females a deeper belly line (not just smaller fins) via a body_depth dimorphism factor.
+- [x] **239 [P2 S] Female depth.** Dimorphic species give females a deeper belly line (not just smaller fins) via a body_depth dimorphism factor.
 - [ ] **240 [P3 S] Old fish.** Elders get a slight spine sag (static rebuild at age threshold) + fin-edge fray notches.
-- [ ] **241 [P3 S] Lateral line.** Faint darker cell row along the flank with pore dots visible at macro radius.
+- [x] **241 [P3 S] Lateral line.** Faint darker cell row along the flank with pore dots visible at macro radius.
 - [x] **242 [P2 M] Scales at close range.** Distance-gated scale-lattice shimmer in `fauna_mm_common` (UV-space diamond grid modulating specular) — appears inside macro radius only.
 - [x] **243 [P2 S] Mucous sheen.** Soft fresnel band over the body, slightly stronger on healthy fish (hook `health_grade.gdshaderinc`).
 - [ ] **244 [P2 S] Counter-shading audit.** Table-check all 76 species for dorsal-darker/ventral-lighter ramps; fix violators (a handful of shelf species are flat-shaded).
@@ -426,7 +426,7 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [x] **252 [P3 S] Cory armor.** Two staggered scute-row shading lines along the flank (shader-space, pairs with 226).
 - [ ] **253 [P3 S] Pleco ridges.** Raised dorsal ridge row cells + the omega-iris eye paint plecos are known for.
 - [ ] **254 [P3 M] Puffers puff.** Threat response swaps to an inflated body template (scale on existing voxels, like pregnancy — no new moving parts), rare and brief.
-- [ ] **255 [P3 S] Bottom-huggers flatten.** Flattened disc body template for hillstream-type shelf species (wide pectoral skirt, low profile).
+- [x] **255 [P3 S] Bottom-huggers flatten.** Flattened disc body template for hillstream-type shelf species (wide pectoral skirt, low profile).
 - [x] **256 [P2 S] Angels are tall.** Angelfish ratio audit (height ≥ 1.4× length at adult) + 3-link pelvic streamer chains.
 - [x] **257 [P3 S] Swords.** Swordtail males get the lower-caudal sword extension template.
 - [x] **258 [P3 S] Shark profiles.** Rainbow/red-tail shark species get the high triangular dorsal template.
@@ -463,8 +463,8 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [x] **279 [P2 M] Golden-angle crowns.** Rosette constructors place leaves at the golden angle (137.5°) by age order — fixes the fan-clumping at high leaf counts on crypts/swords.
 - [ ] **280 [P2 M] Fill the juvenile forms.** The species with empty juvenile/heterophylly fields in `real_species_library.gd` get real juvenile templates (at minimum: hygro, sword, crypt, val).
 - [ ] **281 [P2 M] Emersed tips.** Stems crossing the waterline switch to an emersed leaf form above it (smaller, waxier tint) — pairs with 162/195's wet-dry language.
-- [ ] **282 [P2 M] Lily pads.** Round pad with the radial notch, surface-snapped flat pose, red underside — floats *on* the surface field (001), tilting with it.
-- [ ] **283 [P3 S] Lotus.** Red-brown arrow pads holding mid-column (the tiger lotus look).
+- [x] **282 [P2 M] Lily pads.** Round pad with the radial notch, surface-snapped flat pose, red underside — floats *on* the surface field (001), tilting with it.
+- [x] **283 [P3 S] Lotus.** Red-brown arrow pads holding mid-column (the tiger lotus look).
 - [x] **284 [P2 S] Frogbit above, beard below.** Round pads with radial vein paint + dangling root beards wired to `floater_roots.gdshader`.
 - [x] **285 [P3 S] Salvinia pairs.** Paired oval leaves with hair-row bright picks.
 - [x] **286 [P3 S] Lettuce funnels.** Water lettuce rosette funnels with ribbed leaves.
@@ -506,10 +506,10 @@ Inverts carry disproportionate "it's alive" weight at macro distance.
 - [x] **315 [P3 S] Byssus.** Thread cells anchoring the clam to substrate.
 - [x] **316 [P3 S] Parapodia.** Bristle worms get bristle pick cells per segment + a tapered tail segment (`bristle_worm.gd`'s 5 equal segments).
 - [x] **317 [P2 M] Six microfauna.** `microfauna_swarm.gd` 3 → 6 morphs: copepod (teardrop + antennae), ostracod (bean), daphnia (round + dark eye spot) join the existing three, at the same 0.020–0.038 scales.
-- [ ] **318 [P3 S] Seed shrimp scurry.** Flat-oval bottom morph assigned to the substrate-dwelling share of the swarm.
+- [x] **318 [P3 S] Seed shrimp scurry.** Flat-oval bottom morph assigned to the substrate-dwelling share of the swarm.
 - [ ] **319 [P3 M] Hydra tentacles.** 4–6 fine chains from the column tip (slow sway; reduced-motion aware; the one §09 motion item).
 - [ ] **320 [P3 S] Planaria.** Flat arrow-head glider on glass (rare pest visual, scenario-gated).
-- [ ] **321 [P3 S] Scuds.** Side-swimming comma form for amphipod scenarios.
+- [x] **321 [P3 S] Scuds.** Side-swimming comma form for amphipod scenarios.
 - [ ] **322 [P2 S] Egg clutches.** Nerite white dots on wood/glass; mystery-snail pink clutch above the waterline — static props from the existing breeding hooks.
 - [ ] **323 [P3 S] Fry glint.** Fry (236/237 proportions) get a single glint cell — the flash that betrays a fry cloud in a real tank.
 - [ ] **324 [P3 S] Ghost shrimp.** Translucent-body variant on `voxel_translucent.gdshader` with a visible gut line (235's idiom).

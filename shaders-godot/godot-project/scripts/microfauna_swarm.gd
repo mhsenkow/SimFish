@@ -26,8 +26,13 @@ const FILTER_PULL_RADIUS: float = 0.6
 const FILTER_PULL_STRENGTH: float = 0.55
 const FILTER_CONSUME_DIST: float = 0.10
 const STEP: float = 1.0 / 30.0
-const MORPHS: int = 6
+const MORPHS: int = 8
 const INSTANCE_CAP: int = 320
+const SEED_SHRIMP_MORPH: int = 6
+const SCUD_MORPH: int = 7
+const SUBSTRATE_DWELL_FRAC: float = 0.32
+const SEED_SHRIMP_SUBSTRATE_SHARE: float = 0.42
+const SCUD_PLANTED_SHARE: float = 0.10
 
 
 class Plankton:
@@ -59,10 +64,12 @@ var _mmi: Array = []          # Array[MultiMeshInstance3D]
 var MORPH_BODY: Array = [
 	Color8(232, 228, 215), Color8(198, 188, 168), Color8(190, 215, 225),
 	Color8(228, 224, 210), Color8(208, 226, 196), Color8(216, 210, 198),
+	Color8(210, 206, 188), Color8(196, 178, 142),
 ]
 var MORPH_GLOW: Array = [
 	Color8(200, 200, 180), Color8(165, 155, 138), Color8(150, 180, 200),
 	Color8(188, 184, 168), Color8(176, 206, 160), Color8(182, 176, 162),
+	Color8(178, 172, 148), Color8(168, 150, 118),
 ]
 
 
@@ -102,7 +109,7 @@ func seed(n: int) -> void:
 # shape-aware sampler (and tests) can drive it; morph -1 = random.
 func spawn_at(pos: Vector3, morph: int = -1) -> void:
 	var p: Plankton = _free_slot()
-	p.morph = (randi() % MORPHS) if morph < 0 else (morph % MORPHS)
+	p.morph = _roll_spawn_morph(pos) if morph < 0 else (morph % MORPHS)
 	p.scale = randf_range(SCALE_MIN, SCALE_MAX)
 	p.pos = pos
 	p.bob = randf() * TAU
@@ -219,6 +226,22 @@ func _step(dt: float) -> void:
 			p.pos.x += sin(p.bob * 7.0) * 0.04 * dt
 			p.pos.z += cos(p.bob * 5.5) * 0.03 * dt
 			p.pos.y += sin(p.bob * 3.0) * BOB_AMP * dt * 2.0
+		elif p.morph == SEED_SHRIMP_MORPH:
+			# VISUAL_TRUTH #318 — flat-oval bottom scurry along the substrate.
+			var bed_y: float = _substrate_y()
+			var floor_y: float = bed_y + 0.07
+			p.pos.y = lerpf(p.pos.y, floor_y, dt * 3.4)
+			if p.hop_cd <= 0.0 and randf() < dt * 0.14:
+				p.hop_t = 0.09
+				p.hop_cd = randf_range(0.45, 1.6)
+				p.drift = Vector3(randf_range(-1, 1), 0.0, randf_range(-1, 1)).normalized() * 0.34
+			p.pos.x += sin(p.bob * 5.5 + float(p.age) * 0.02) * 0.028 * dt
+			p.pos.z += cos(p.bob * 4.8) * 0.024 * dt
+		elif p.morph == SCUD_MORPH:
+			# VISUAL_TRUTH #321 — amphipod comma: side-swimming arcs among plants.
+			p.pos.x += cos(p.bob * 2.4) * 0.05 * dt
+			p.pos.z += sin(p.bob * 2.4) * 0.04 * dt
+			p.pos.y += sin(p.bob * 1.6) * BOB_AMP * dt * 3.5
 		else:
 			p.pos.y += sin(p.bob) * BOB_AMP * dt * 6.0
 		if w != null:
@@ -347,6 +370,42 @@ func _seed_drift() -> Vector3:
 	return base.normalized() * DRIFT_SPEED * randf_range(0.7, 1.3)
 
 
+func _substrate_y() -> float:
+	var world: Node = get_parent()
+	if world != null and world.get("SUBSTRATE_DEPTH") != null:
+		return float(world.SUBSTRATE_DEPTH)
+	return 0.0
+
+
+func _water_column_span() -> float:
+	var world: Node = get_parent()
+	if world == null:
+		return 3.5
+	var surface_y: float = float(world.get("WATER_HEIGHT")) \
+		if world.get("WATER_HEIGHT") != null else 4.0
+	return maxf(0.35, surface_y - _substrate_y())
+
+
+func _substrate_depth_frac(pos: Vector3) -> float:
+	return clampf((pos.y - _substrate_y()) / _water_column_span(), 0.0, 1.0)
+
+
+func _tank_has_plants() -> bool:
+	if sim == null or sim.get("plants") == null:
+		return false
+	return sim.plants.size() > 0
+
+
+func _roll_spawn_morph(pos: Vector3) -> int:
+	var depth_frac: float = _substrate_depth_frac(pos)
+	if depth_frac < SUBSTRATE_DWELL_FRAC and randf() < SEED_SHRIMP_SUBSTRATE_SHARE:
+		return SEED_SHRIMP_MORPH
+	if _tank_has_plants() and depth_frac > 0.18 and depth_frac < 0.72 \
+			and randf() < SCUD_PLANTED_SHARE:
+		return SCUD_MORPH
+	return randi() % 6
+
+
 func _free_slot() -> Plankton:
 	for p: Plankton in _plankton:
 		if not p.alive:
@@ -370,7 +429,17 @@ func _write_instances() -> void:
 		if not p.pos.is_finite():
 			continue
 		var s: float = p.scale * presence
-		var b := Basis().scaled(Vector3(s, s, s)).rotated(Vector3.UP, sin(p.bob * 0.6) * 0.30)
+		var b := Basis().scaled(Vector3(s, s, s))
+		var swim_yaw: float = sin(p.bob * 0.6) * 0.30
+		match p.morph:
+			SEED_SHRIMP_MORPH:
+				b = b.rotated(Vector3.RIGHT, PI * 0.5) \
+					.rotated(Vector3.UP, atan2(p.drift.z, p.drift.x + 0.001))
+			SCUD_MORPH:
+				b = b.rotated(Vector3.FORWARD, PI * 0.5) \
+					.rotated(Vector3.UP, swim_yaw + PI * 0.25)
+			_:
+				b = b.rotated(Vector3.UP, swim_yaw)
 		var xform := Transform3D(b, p.pos)
 		if not xform.is_finite():
 			continue
@@ -432,6 +501,13 @@ func _bake_morph_mesh(morph: int) -> ArrayMesh:
 				_append_box(st, Vector3(xs * s * 0.42, 0, s * 0.02),
 					Vector3(s * 0.25, s * 0.58, s * 0.72))
 			_append_box(st, Vector3(0, -s * 0.08, s * 0.62), Vector3(s * 0.14, s * 0.12, s * 0.5))
+		6:  # seed shrimp / ostracod scurry: flat-oval carapace on the glass line
+			_append_box(st, Vector3.ZERO, Vector3(s * 1.05, s * 0.20, s * 0.58))
+			_append_box(st, Vector3(s * 0.36, 0.0, 0.0), Vector3(s * 0.28, s * 0.16, s * 0.36))
+		7:  # scud: side-swimming comma (thorax + hooked abdomen)
+			_append_box(st, Vector3(s * 0.14, 0.0, 0.0), Vector3(s * 0.58, s * 0.34, s * 0.40))
+			_append_box(st, Vector3(-s * 0.34, s * 0.05, 0.0), Vector3(s * 0.42, s * 0.24, s * 0.30))
+			_append_box(st, Vector3(-s * 0.52, s * 0.12, s * 0.06), Vector3(s * 0.22, s * 0.14, s * 0.18))
 		_:  # legacy larval: segmented chain + side fins
 			_append_box(st, Vector3.ZERO, Vector3.ONE * s * 0.88)
 			for i in 3:

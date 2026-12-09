@@ -35,6 +35,8 @@ uniform float root_density : hint_range(0.0, 1.0) = 0.0;
 uniform float tunnel_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float detritus_amount : hint_range(0.0, 1.0) = 0.25;
 uniform float bed_age : hint_range(0.0, 1.0) = 0.35;
+// VISUAL_TRUTH #169 — cap patina deepens over established months.
+uniform float tank_age_months : hint_range(0.0, 24.0) = 0.0;
 uniform float wet_line_y = 99.0;
 uniform float glass_contact : hint_range(0.0, 1.0) = 0.7;
 uniform float gas_pocket : hint_range(0.0, 1.0) = 0.15;
@@ -175,8 +177,20 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 	// albedo showed through as a block.
 	vec3 cap = mix(cap_color.rgb, base_col, 0.12);
 
+	// VISUAL_TRUTH #159 — oolite / bright aragonite: patchy pockets via #139 mask.
+	float cap_luma = dot(cap_color.rgb, vec3(0.299, 0.587, 0.114));
+	if (cap_luma > 0.58) {
+		float oolite_patch = sg_grain_neighborhood(world_pos.xz);
+		float bright_pocket = smoothstep(0.50, 0.82, oolite_patch);
+		float dull_zone = 1.0 - smoothstep(0.20, 0.46, oolite_patch);
+		cap *= mix(1.0, 1.10, bright_pocket * 0.34);
+		cap *= mix(1.0, 0.90, dull_zone * 0.20);
+	}
+
 	// Age olives the cap and enriches the lower layer toward a warm dark brown.
 	cap = mix(cap, cap * vec3(0.78, 0.82, 0.68), bed_age * 0.55);
+	float cap_patina = clamp(tank_age_months / 24.0, 0.0, 1.0);
+	cap = mix(cap, cap * vec3(0.86, 0.82, 0.76) + vec3(0.025, 0.012, 0.0), cap_patina * 0.48);
 	vec3 rich = vec3(0.18, 0.10, 0.05);
 	soil = mix(soil, mix(soil * 0.58, rich, 0.62), bed_age * smoothstep(0.22, 0.85, depth_frac));
 
@@ -317,6 +331,14 @@ void fragment() {
 	col = stratified_bed_color(world_pos, n, col);
 
 	if (n.y > 0.7) {
+		float cap_luma = dot(cap_color.rgb, vec3(0.299, 0.587, 0.114));
+		if (cap_luma > 0.58 && material_id == 3) {
+			float oolite_patch = sg_grain_neighborhood(world_pos.xz);
+			float bright_pocket = smoothstep(0.48, 0.80, oolite_patch);
+			float dull_zone = 1.0 - smoothstep(0.22, 0.48, oolite_patch);
+			col *= mix(1.0, 1.08, bright_pocket * 0.30);
+			col *= mix(1.0, 0.91, dull_zone * 0.16);
+		}
 		float depth_z = clamp((world_pos.z + 8.0) / 16.0, 0.0, 1.0);
 		float patch = sg_grain_neighborhood(world_pos.xz);
 		float coarse = mix(1.35, 0.75, depth_z) * mix(0.76, 1.28, patch * grain_variation + (1.0 - grain_variation));

@@ -65,6 +65,7 @@ var sway_amplitude: float = 0.25
 # "fingered"   = branched-tip lance (Java Fern Windelov, Trident)
 # "downy"      = crinkled mini rosette (Pogostemon helferi)
 # "round"      = circular pad (lily pads)
+# "lotus"      = mid-column red-brown arrow pads (tiger lotus)
 # "lobed"      = irregular Java Fern broad blades
 var leaf_form: String = "column"
 # How many voxels make up each leaf structure.
@@ -635,7 +636,7 @@ func _resolve_phyllotaxis() -> void:
 		"needle", "pinnate":
 			phyllotaxis = PHYLLO_WHORLED
 			whorl_count = 4
-		"round", "four_leaf", "starburst":
+		"round", "lotus", "four_leaf", "starburst":
 			# Rosettes and pads: even radial spacing beats a spiral here.
 			phyllotaxis = PHYLLO_WHORLED
 			whorl_count = 5
@@ -2044,7 +2045,12 @@ func _grow_one() -> bool:
 		"downy":
 			_grow_shaped_leaf(effective_ramp, age_frac, rel, photo_offset, "downy")
 		"round":
-			_grow_shaped_leaf(effective_ramp, age_frac, rel, photo_offset, "round")
+			if _is_lotus_species():
+				_grow_lotus_leaf(effective_ramp, age_frac, rel, photo_offset)
+			else:
+				_grow_shaped_leaf(effective_ramp, age_frac, rel, photo_offset, "round")
+		"lotus":
+			_grow_lotus_leaf(effective_ramp, age_frac, rel, photo_offset)
 		"oval":
 			_grow_shaped_leaf(effective_ramp, age_frac, rel, photo_offset, "oval")
 		"lobed":
@@ -2272,7 +2278,9 @@ func _ensure_foliage_batch() -> VoxelBatch:
 			_foliage_mat.set_shader_parameter("sway_phase_offset", _phase)
 			_foliage_mat.set_shader_parameter("red_potential", red_potential)
 			VoxelMat.register_foliage_mm(_foliage_mat)
-			var broad_leaf: bool = leaf_form in ["paddle", "oval", "round", "spade", "cordate", "lobed", "fingered"]
+			var broad_leaf: bool = leaf_form in [
+				"paddle", "oval", "round", "lotus", "spade", "cordate", "lobed", "fingered",
+			]
 			_foliage_mat.set_shader_parameter("caustic_leaf", 1.0 if broad_leaf else 0.12)
 			if leaf_thickness > 0.62 or leaf_form in ["paddle", "oval", "spade", "cordate"]:
 				_foliage_mat.set_shader_parameter("edge_bias", 0.75)
@@ -3196,6 +3204,96 @@ func _grow_needle_leaf(ramp: Array, age_frac: float, _rel: float,
 
 
 # VISUAL_TRUTH #269 — Ludwigia-type and other red-underside stem species.
+func _is_lotus_species() -> bool:
+	var sid: String = species_id.to_lower()
+	return sid.contains("lotus") or sid == "tiger_lotus" or sid.contains("nymphaea")
+
+
+# VISUAL_TRUTH #283 — red-brown mottled arrow pads on long stalks.
+func _lotus_pad_mods(ramp: Array, _age_frac: float) -> Dictionary:
+	var mods: Dictionary = _leaf_mods()
+	var under: Color = Color8(112, 48, 34)
+	if ramp.size() > 2:
+		under = (ramp[2] as Color).darkened(0.18)
+	mods["tone_under"] = under.lerp(Color8(88, 36, 28), clampf(red_potential, 0.0, 1.0) * 0.45)
+	return mods
+
+
+func _lotus_arrow_pad_voxels(radius: int, ramp: Array, age_frac: float,
+		mods: Dictionary) -> Array:
+	var nodes: Array = []
+	var varieg: float = float(mods.get("variegation", 0.0))
+	var lotus_irid: float = float(mods.get("iridescence", 0.0))
+	var tone_under_v: Variant = mods.get("tone_under", null)
+	var tip_z: int = radius + 1
+	for dz in range(-radius, tip_z + 1):
+		for dx in range(-radius, radius + 1):
+			var nz: float = float(dz) / float(maxi(1, radius))
+			var nx: float = float(dx) / float(maxi(1, radius))
+			var squash: float = 1.0 - absf(nx) * 0.18
+			if float(dx * dx) + float(dz * dz) * squash > float(radius * radius):
+				continue
+			if dz > radius and absi(dx) > maxi(1, radius - dz + radius):
+				continue
+			var t: float = clampf(Vector2(nx, nz).length(), 0.0, 1.0)
+			var color: Color = LeafShapes._modify_color(
+				LeafShapes._leaf_color(ramp, 1.0 - t, age_frac, dz == 0 and dx == 0),
+				1.0 - t, varieg, tone_under_v, lotus_irid)
+			var mi := MeshInstance3D.new()
+			mi.mesh = VoxelMat.get_box(Vector3(
+				VOXEL_SIZE * 0.82, VOXEL_SIZE * 0.17, VOXEL_SIZE * 0.82))
+			mi.material_override = VoxelMat.make_foliage(color)
+			mi.position = Vector3(
+				float(dx) * VOXEL_SIZE * 0.72,
+				0.0,
+				float(dz) * VOXEL_SIZE * 0.72,
+			)
+			nodes.append(mi)
+	return nodes
+
+
+func _grow_lotus_leaf(ramp: Array, age_frac: float, rel: float,
+		photo_offset: Vector2) -> void:
+	var leaf_node := Node3D.new()
+	var yaw: float = _rosette_leaf_yaw(current_height) if _is_rosette \
+		else _leaf_yaw(current_height)
+	var lean_s: Vector2 = _stem_lean_offset(rel) * 0.75
+	var crown := Vector3(lean_s.x + photo_offset.x, VOXEL_SIZE * 0.35,
+		lean_s.y + photo_offset.y)
+	if _is_rosette:
+		crown = _rosette_crown_pos()
+	var emersed_k: float = clampf(_emersed_remaining / EMERSED_DURATION_S, 0.0, 1.0)
+	var lsm: float = clampf(leaf_size_mult * _visual_youth_scale()
+		* (1.0 + emersed_k * 0.15) * _shade_size_mult()
+		* (_rosette_leaf_scale() if _is_rosette else _node_size_gradient(rel)),
+		0.5, 1.8)
+	var stalk_segs: int = clampi(int(leaf_length * lsm * 1.1), 3, 7)
+	var stalk_col: Color = (ramp[1] as Color).darkened(0.22) if ramp.size() > 1 \
+		else Color8(62, 88, 42)
+	stalk_col = stalk_col.lerp(Color8(118, 72, 48), 0.28)
+	var stalk_top: Vector3 = crown
+	for seg_i in stalk_segs:
+		var seg_y: float = float(seg_i + 1) * VOXEL_SIZE * 0.82
+		var seg := MeshInstance3D.new()
+		seg.mesh = VoxelMat.get_box(Vector3(
+			VOXEL_SIZE * 0.14, VOXEL_SIZE * 0.78, VOXEL_SIZE * 0.14))
+		seg.material_override = VoxelMat.make_foliage(
+			stalk_col.lerp(stalk_col.lightened(0.12), float(seg_i) / float(stalk_segs)))
+		seg.position = crown + Vector3(0.0, seg_y, 0.0)
+		_register_stem_voxel(seg)
+		stalk_top = seg.position
+	leaf_node.position = stalk_top + Vector3(0.0, VOXEL_SIZE * 0.25, 0.0)
+	# Hold the pad out in the mid-column, not flat on the substrate plane.
+	leaf_node.rotation = Vector3(lerpf(0.22, 0.48, rel), yaw, 0.0)
+	var radius: int = clampi(int(2.0 * lsm), 2, 4)
+	var mods: Dictionary = _lotus_pad_mods(ramp, age_frac)
+	var leaf_voxels: Array = _lotus_arrow_pad_voxels(radius, ramp, age_frac, mods)
+	_leaf_groups.append(_bake_leaf(leaf_node, leaf_voxels))
+	_leaf_ages.append(_t)
+	_register_leaf_age(_t)
+	leaf_node.free()
+
+
 func _two_faced_leaf_tints() -> Dictionary:
 	if is_carpet or _is_rosette:
 		return {}

@@ -106,6 +106,8 @@ uniform float tank_half_depth : hint_range(1.0, 24.0) = 4.0;
 uniform float tank_half_width : hint_range(1.0, 24.0) = 4.0;
 uniform float flow_distortion : hint_range(0.0, 1.0) = 0.0;
 uniform float turbidity_haze : hint_range(0.0, 1.0) = 0.0;
+// VISUAL_TRUTH #036 — fine in-volume micro-bubble scatter after a water change.
+uniform float water_change_haze : hint_range(0.0, 1.0) = 0.0;
 uniform float floor_bounce : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 floor_bounce_tint = vec3(1.08, 1.03, 0.94);
 // REAL_TANK_FIDELITY water-as-medium leftovers.
@@ -318,6 +320,26 @@ float iaq_fixture_bar_mirror(vec2 xz, float top_cam) {
 	return bar * top_cam;
 }
 
+// VISUAL_TRUTH #044 — analytic underside mirror when screen read is black.
+vec3 iaq_under_mirror_fallback(vec3 wpos, vec3 fixture_pos, vec3 lamp, vec3 sheet,
+		vec2 rgrad, float glint_w, float top_cam, vec4 beam_sample) {
+	vec3 mpos = wpos;
+	mpos.x = fixture_pos.x + (fixture_pos.x - wpos.x);
+	mpos.z = fixture_pos.z + (fixture_pos.z - wpos.z);
+	vec2 lamp_rel = mpos.xz - fixture_pos.xz;
+	float gw = max(glint_w * 0.65, 0.14);
+	float fixture_ellipse = exp(-dot(lamp_rel, lamp_rel) / (gw * gw));
+	float bar = iaq_fixture_bar_mirror(mpos.xz, top_cam);
+	float beam_hot = clamp(beam_sample.w * iaq_beam_cone.w * 2.0, 0.0, 1.0);
+	vec4 beam_m = iaq_beam_at(mpos);
+	beam_hot = max(beam_hot, clamp(beam_m.w * iaq_beam_cone.w * 2.0, 0.0, 1.0));
+	vec3 copy = sheet;
+	float hot = fixture_ellipse * 0.92 + bar * 0.58;
+	copy += lamp * hot * (0.38 + beam_hot * 0.45);
+	copy += mix(vec3(0.92, 0.96, 1.0), lamp, 0.35) * beam_hot * fixture_ellipse * 0.22;
+	return copy;
+}
+
 // Organic caustics web (matches caustics.gdshader) — drifting Worley cells.
 vec2 caustic_hash(vec2 p) {
 	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
@@ -500,6 +522,15 @@ void fragment() {
 	vec3 fog_extinct = vec3(3.0, 1.0, 0.92);
 	vec3 fog_transmit = exp(-depth_wu * fog_density * 0.52 * fog_extinct);
 	fog_transmit = clamp(fog_transmit + (fog_ign - 0.5) * 0.011, 0.0, 1.0);
+	if (water_change_haze > 0.001) {
+		vec2 micro_p = world_pos.xz * 24.0 + world_pos.y * 19.0 + TIME * 0.035;
+		float micro = caustic_hash(floor(micro_p)).x;
+		micro = mix(micro, caustic_hash(floor(micro_p * 1.7 + 11.0)).x, 0.45);
+		float up_col = clamp(1.0 - depth_norm, 0.0, 1.0);
+		float bubble_d = water_change_haze * up_col * smoothstep(0.58, 0.9, micro);
+		fog_transmit *= mix(1.0, 0.90, bubble_d * 0.55);
+		fog_amt = clamp(fog_amt + bubble_d * 0.14, 0.0, 1.0);
+	}
 	float depth_used = clamp(depth_norm + (fog_ign - 0.5) * 0.006, 0.0, 1.0);
 	vec3 col = mix(shallow_color.rgb, deep_color.rgb, fog_amt);
 	col *= fog_transmit;
@@ -548,6 +579,18 @@ void fragment() {
 			float att = clamp(iaq_backlight.w / (1.0 + iaq_backlight_tint.a * dot(bd, bd)), 0.0, 1.0);
 			col += iaq_backlight_tint.rgb * att * (0.06 + aerial_haze * 0.10 + turbidity_haze * 0.10);
 		}
+	}
+	if (water_change_haze > 0.001) {
+		vec3 lamp_m = lamp_rgb(light_color, incident_rgb);
+		float up = clamp(1.0 - depth_used, 0.0, 1.0);
+		vec2 micro_p = world_pos.xz * 26.0 + world_pos.y * 21.0 + TIME * 0.04;
+		float micro = caustic_hash(floor(micro_p)).y;
+		micro = mix(micro, caustic_hash(floor(micro_p * 1.9 + 5.0)).y, 0.5);
+		float fine = smoothstep(0.55, 0.88, micro);
+		float haze_k = water_change_haze * up * up * (0.42 + fine * 0.58);
+		col = mix(col, col * 0.68 + lamp_m * 0.42 + vec3(0.96, 0.98, 1.0) * 0.14,
+			clamp(haze_k * 0.36, 0.0, 0.32));
+		col += lamp_m * haze_k * 0.07;
 	}
 	// Turbidity milky read (#40 / REAL_TANK_FIDELITY #39–47).
 	if (turbidity_haze > 0.01) {
@@ -785,11 +828,19 @@ void fragment() {
 				float inb = smoothstep(0.0, 0.05, suv.x) * smoothstep(1.0, 0.95, suv.x)
 					* smoothstep(0.0, 0.05, suv.y) * smoothstep(1.0, 0.95, suv.y);
 				vec3 scene = textureLod(under_screen_tex, clamp(suv, vec2(0.002), vec2(0.998)), 0.0).rgb;
+				float scene_luma = max(max(scene.r, scene.g), scene.b);
+				float tex_ok = smoothstep(0.018, 0.065, scene_luma);
+				float top_under = iaq_topdown_cam(world_pos, CAMERA_POSITION_WORLD);
+				vec3 analytic = iaq_under_mirror_fallback(world_pos, fixture_world_pos,
+					lamp, sheet, rgrad, fixture_glint_width, top_under, fixture_sample);
+				vec3 scene_use = mix(analytic, scene, tex_ok);
 				// Seen through the same bright upper water, so the copy keeps
 				// its silhouettes but sits inside the sheet's glow.
-				vec3 copy_c = scene * mix(vec3(0.92, 0.98, 1.0), lamp, 0.25) * 1.05
+				vec3 copy_c = scene_use * mix(vec3(0.92, 0.98, 1.0), lamp, 0.25) * 1.05
 					+ sheet * 0.06;
-				refl = mix(sheet, copy_c, min(under_reflect, 0.25) * inb * tir);
+				float refl_mix = min(under_reflect, 0.25) * inb * tir;
+				refl_mix = max(refl_mix, (1.0 - tex_ok) * tir * min(under_reflect, 0.42) * inb);
+				refl = mix(sheet, copy_c, refl_mix);
 			}
 		}
 		// Film and trapped bubbles, clustered where the surface is still.

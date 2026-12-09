@@ -84,17 +84,142 @@ static func build_cluster(kind: String, size: Vector3, seed_val: int,
 	return {"cells": out, "flat_tops": extract_flat_tops(out)}
 
 
-# Shared geology for one tank (#208): every stone leans and veins the same way
-# unless a layout deliberately mixes kinds.
-static func family_params(tank_seed: int, kind: String) -> Dictionary:
+# VISUAL_TRUTH_500 #208 — one tank, one geology (kind + vein + strata from seed).
+static func tank_geology(tank_seed: int) -> Dictionary:
 	var ts: float = float(tank_seed)
-	var strata := Vector3(sin(ts * 0.13) * 0.28, 0.0, cos(ts * 0.17) * 0.22)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tank_seed ^ 0x5A170E0F
+	var kinds: Array = StoneKinds.KINDS.keys()
+	kinds.sort()
+	var kind: String = str(kinds[rng.randi() % kinds.size()])
 	var yaw: float = ts * 0.093 + 0.31
+	var strata := Vector3(sin(ts * 0.13) * 0.28, 0.0, cos(ts * 0.17) * 0.22)
 	return {
-		"kind": _resolve_kind(kind),
+		"kind": kind,
 		"strata_angle": strata,
 		"vein_dir": Vector3(cos(yaw), 0.12, sin(yaw)).normalized(),
+		"grain_y": yaw,
 	}
+
+
+# Shared geology for one tank (#208): vein/strata from seed; kind from layout unless mixed.
+static func family_params(tank_seed: int, kind: String) -> Dictionary:
+	var geo: Dictionary = tank_geology(tank_seed)
+	geo["kind"] = _resolve_kind(kind)
+	return geo
+
+
+# VISUAL_TRUTH_500 #179 — smooth worn river stone mesh (tier 0 stays box voxels).
+static func river_round_mesh(size: Vector3, form_detail: int) -> ArrayMesh:
+	if form_detail < 1:
+		return null
+	var shaped: Vector3 = StoneKinds.apply_shape("river", size)
+	var radii: Vector3 = shaped * 0.5
+	var stacks: int = 6 if form_detail < 2 else 8
+	var slices: int = 10 if form_detail < 2 else 12
+	return FormMesh.superellipsoid(radii, 2.35, 2.15, stacks, slices)
+
+
+# VISUAL_TRUTH_500 #184 — parent boulder + 2–5 same-kind satellites, shared grain.
+static func generate_family_cluster(
+		rng: RandomNumberGenerator,
+		kind: String,
+		parent_size: Vector3,
+		form_detail: int,
+		tank_seed: int,
+	) -> Array:
+	var resolved: String = _resolve_kind(kind)
+	var geo: Dictionary = family_params(tank_seed, resolved)
+	var grain_y: float = float(geo["grain_y"])
+	var strata: Vector3 = geo["strata_angle"]
+	var vein_dir: Vector3 = geo["vein_dir"]
+	var detail: int = clampi(form_detail, 0, 2)
+	var out: Array = []
+	var parent_seed: int = int(rng.randi())
+	var parent_pack: Dictionary = build_cluster(resolved, parent_size, parent_seed, detail)
+	out.append({
+		"role": "parent",
+		"kind": resolved,
+		"offset": Vector3.ZERO,
+		"size": parent_size,
+		"seed": parent_seed,
+		"grain_y": grain_y,
+		"strata_angle": strata,
+		"vein_dir": vein_dir,
+		"cells": parent_pack["cells"],
+		"flat_tops": parent_pack["flat_tops"],
+	})
+	var sat_n: int = rng.randi_range(2, 5)
+	for i in sat_n:
+		var ang: float = TAU * float(i) / float(sat_n) + rng.randf_range(-0.22, 0.22)
+		var reach: float = parent_size.x * rng.randf_range(0.52, 0.92)
+		var sat_size: Vector3 = parent_size * rng.randf_range(0.26, 0.46)
+		sat_size.y *= rng.randf_range(0.82, 1.0)
+		var off := Vector3(
+			cos(ang) * reach,
+			rng.randf_range(-0.05, 0.04) * parent_size.y,
+			sin(ang) * reach)
+		var sat_seed: int = int(rng.randi()) ^ (i * 0x9E37)
+		var sat_pack: Dictionary = build_cluster(resolved, sat_size, sat_seed, detail)
+		out.append({
+			"role": "satellite",
+			"kind": resolved,
+			"offset": off,
+			"size": sat_size,
+			"seed": sat_seed,
+			"grain_y": grain_y,
+			"strata_angle": strata,
+			"vein_dir": vein_dir,
+			"cells": sat_pack["cells"],
+			"flat_tops": sat_pack["flat_tops"],
+		})
+	return out
+
+
+# VISUAL_TRUTH_500 #197 — two pillars + keystone contact block (touching, flattened).
+static func generate_arch_with_keystone(
+		rng: RandomNumberGenerator,
+		span: float,
+		height: float,
+		kind: String,
+		form_detail: int,
+	) -> Array:
+	var resolved: String = _resolve_kind(kind)
+	var detail: int = clampi(form_detail, 0, 2)
+	var cap: int = max_cells_for_detail(maxi(detail, 1))
+	var out: Array[Dictionary] = []
+	span = maxf(span, 0.4)
+	height = maxf(height, 0.25)
+	var pillar_w: float = span * 0.2
+	var pillar_d: float = span * 0.16
+	var base_y: float = -height * 0.42
+	var pillar_h: float = height * 0.88
+	var left_x: float = -span * 0.5 + pillar_w * 0.5
+	var right_x: float = span * 0.5 - pillar_w * 0.5
+	_push(out, Vector3(left_x, base_y + pillar_h * 0.5, 0.0),
+		Vector3(pillar_w, pillar_h, pillar_d), rng.randf_range(-0.05, 0.05), "pillar", cap)
+	_push(out, Vector3(right_x, base_y + pillar_h * 0.5, 0.0),
+		Vector3(pillar_w, pillar_h, pillar_d), rng.randf_range(-0.05, 0.05), "pillar", cap)
+	var contact_y: float = base_y + pillar_h - QUARTER_VOXEL
+	var cap_h: float = maxf(height * 0.07, QUARTER_VOXEL * 2.0)
+	_push_flat(out, Vector3(left_x, contact_y, 0.0),
+		Vector3(pillar_w * 0.94, cap_h * 0.85, pillar_d * 0.94), 0.0, "pillar_cap", cap, true)
+	_push_flat(out, Vector3(right_x, contact_y, 0.0),
+		Vector3(pillar_w * 0.94, cap_h * 0.85, pillar_d * 0.94), 0.0, "pillar_cap", cap, true)
+	var gap_inner: float = right_x - left_x - pillar_w * 0.94
+	var key_w: float = gap_inner + pillar_w * 0.42
+	var key_h: float = maxf(height * 0.13, cap_h * 1.2)
+	var key_y: float = contact_y + cap_h * 0.42 + key_h * 0.42
+	_push_flat(out, Vector3(0.0, key_y, 0.0),
+		Vector3(key_w, key_h * 0.76, pillar_d * 1.04), 0.0, "keystone", cap, true)
+	if detail >= 2 and out.size() + 1 <= cap:
+		_push(out, Vector3(0.0, key_y + key_h * 0.38, 0.0),
+			Vector3(key_w * 0.52, key_h * 0.32, pillar_d * 0.72), 0.0, "keystone_crown", cap)
+	if detail >= 2 and resolved != "river" and out.size() + 2 <= cap:
+		_scatter_chips(out, rng, Vector3(left_x, base_y + pillar_h * 0.35, 0.0),
+			Vector3(pillar_w, pillar_h * 0.35, pillar_d), 2, cap, "chip")
+	_clamp_cells_to_budget(out, cap)
+	return out
 
 
 static func _legacy_potato(size: Vector3) -> Array[Dictionary]:
