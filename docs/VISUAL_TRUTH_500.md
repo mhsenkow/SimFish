@@ -189,9 +189,9 @@ shadow language analytically on 002. **Dodge:** hardscape *contact* shading is
 HOLISTIC #067; night *biological legibility* is HOLISTIC #053; night LUT is
 VISUAL_POLISH #72.
 
-- [ ] **061 [P1 M] Fish shadows are capsules.** First 002 consumer beyond the floor swap: per-fish soft ellipse/capsule shadows on the substrate, elongated along heading, sized by species scale. Replaces the circular blobs that make every fish read as a marble.
+- [x] **061 [P1 M] Fish shadows are capsules.** First 002 consumer beyond the floor swap: per-fish soft ellipse/capsule shadows on the substrate, elongated along heading, sized by species scale. Replaces the circular blobs that make every fish read as a marble.
 - [x] **062 [P1 M] Shadows land on leaves.** `foliage.gdshader` / `foliage_mm.gdshader` sample `soft_shadow.gdshaderinc` too: a fish passing over a sword leaf darkens it. The single cheapest "things exist in one space" cue we don't have.
-- [ ] **063 [P1 M] Hardscape shadows have footprints.** Wood/stone shadow shapes come from projected corner sets (soft-union of 2–4 capsules per piece) instead of one disk per object. Upload path beside the existing point list in `world.gd`.
+- [x] **063 [P1 M] Hardscape shadows have footprints.** Wood/stone shadow shapes come from projected corner sets (soft-union of 2–4 capsules per piece) instead of one disk per object. Upload path beside the existing point list in `world.gd`.
 - [x] **064 [P2 M] Shadows follow the sun.** Shadow offset direction + length track the day cycle's sun elevation (long west at dawn, tight at noon, long east at dusk) via one shared uniform from the ToD anchors in `main.gd`.
 - [x] **065 [P2 S] Penumbra per fixture.** `beam_cone.gdshaderinc` edge softness becomes per-fixture-type penumbra width from 011's table (bar soft, spotlight crisp, gooseneck mid).
 - [x] **066 [P2 S] Beam matches the bar.** Bar-fixture beam length equals the actual bar mesh length per vessel (currently one size); `_build_light_fixture` (`world.gd:7575`) passes it through 011.
@@ -344,7 +344,7 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 - [x] **184 [P2 M] Stones come in families.** Cluster generator: one parent boulder + 2–5 satellites of the same kind, shared orientation grain and strata direction — geology, not a yard sale.
 - [ ] **185 [P1 L] Generative iwagumi.** Replace the fixed `_build_iwagumi_clusters` (`world.gd:4855`) recipe with a placement solver: oyaishi at a thirds point, fukuishi/soeishi by size ratio, all strata parallel, flow-facing lean. Seed-deterministic. Plan first.
 - [x] **186 [P2 S] Stones sit in the bed.** Every stone's base cells sink below the substrate line (clip or bury the bottom row) — nothing floats on the sand. Pairs with 174's skirts.
-- [ ] **187 [P2 M] Wood is octagonal.** Land 019 across all 4 driftwood forms; verify no silhouette regressions at the four inspect angles.
+- [x] **187 [P2 M] Wood is octagonal.** Land 019 across all 4 driftwood forms; verify no silhouette regressions at the four inspect angles.
 - [x] **188 [P2 S] Taper to the tip.** Limb radius tapers continuously along each bezier (thick base → fine tip), replacing the current stepped size lerp.
 - [x] **189 [P2 M] Root wads.** `STUMP` form grows a radial root flare at its base, roots running into the substrate (joins 174/186).
 - [x] **190 [P2 M] Spiderwood forks.** `SPIDER` form adds recursive 2-way tip splits (two generations of finer branches) — the signature spiderwood lattice.
@@ -366,7 +366,7 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 - [x] **206 [P2 M] Caves.** Stone overhang generator: two-stone lean-to with interior darkening term (077's corner AO reused) — a shadowed void that reads as *shelter*.
 - [x] **207 [P1 S] Form budget guard.** All new generators respect a per-object face/instance budget table in `stone_form.gd`/`driftwood_form.gd`; `smoke_stone_forms.gd` (210) asserts it.
 - [x] **208 [P2 S] One tank, one geology.** Stone family parameters (kind, vein direction, strata angle) derive from the tank seed so every stone in a tank agrees, unless the layout explicitly mixes.
-- [ ] **209 [P2 S] Potato keeps boxes.** `form_detail` 0 renders today's box hardscape untouched; verify identical captures at tier 0.
+- [x] **209 [P2 S] Potato keeps boxes.** `form_detail` 0 renders today's box hardscape untouched; verify identical captures at tier 0.
 - [x] **210 [P1 S] Stone smoke.** `scripts/smoke_stone_forms.gd`: builds 6 kinds × 3 sizes × 2 seeds; footprint probe clean, budget (207) held, family coherence (208) asserted.
 
 ## §07 Fish form (211–260)
@@ -430,7 +430,7 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [x] **256 [P2 S] Angels are tall.** Angelfish ratio audit (height ≥ 1.4× length at adult) + 3-link pelvic streamer chains.
 - [x] **257 [P3 S] Swords.** Swordtail males get the lower-caudal sword extension template.
 - [x] **258 [P3 S] Shark profiles.** Rainbow/red-tail shark species get the high triangular dorsal template.
-- [ ] **259 [P1 L] Silhouette dedupe.** Instrument like `smoke_species_identity.gd` but for *shape*: pairwise silhouette distance across all 76; report the 10 most-confusable pairs; fix via 224/232/255 templates. Plan first.
+- [x] **259 [P1 L] Silhouette dedupe.** Instrument like `smoke_species_identity.gd` but for *shape*: pairwise silhouette distance across all 76; report the 10 most-confusable pairs; fix via 224/232/255 templates. Plan first.
 - [x] **260 [P1 S] Fish form smoke.** `scripts/smoke_fish_form.gd`: builds all 76 species; asserts eye/mouth/gill/fin part presence per genome, voxel budget unchanged vs a recorded baseline, and 236's stage proportions apply.
 
 ## §08 Plant architecture (261–300)
@@ -452,7 +452,7 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [x] **268 [P3 S] Apex clusters.** Rotala-type stems pack leaves denser at the growing tip than at lower nodes.
 - [x] **269 [P3 S] Two-faced leaves.** Ludwigia-type species get distinct top/underside tint pairs (the red underside flash when flow lifts a leaf).
 - [x] **270 [P3 S] Serration.** Edge-notch cells on large stem leaves (hygrophila and kin).
-- [ ] **271 [P1 L] Mosses get architecture.** Three distinct moss constructors replacing the column/needle fallback: christmas (triangular fronds), weeping (downward arcs), flame (upward twists). Plan first; this is the most-used epiphyte class in the game.
+- [x] **271 [P1 L] Mosses get architecture.** Three distinct moss constructors replacing the column/needle fallback: christmas (triangular fronds), weeping (downward arcs), flame (upward twists). Plan first; this is the most-used epiphyte class in the game.
 - [x] **272 [P3 S] Growth fronts.** Moss shows bright new-tip cells at frond ends only (consumes the existing growth state, paints the tip).
 - [x] **273 [P2 M] Runners.** Carpet species (monte carlo, glosso) connect crowns with visible stolon stems — the lattice that makes a carpet read as one organism.
 - [x] **274 [P3 S] Glosso lies flat.** Glossostigma leaf pairs sit horizontal along the ground, not upright.
@@ -611,10 +611,10 @@ are HOLISTIC #026–#039.
 - [x] **395 [P3 S] Gentle fullscreen.** Fullscreen/windowed toggle crossfades 0.2 s instead of snapping (reduced motion: instant).
 - [x] **396 [P2 S] DPI floor.** `PanelTheme` clamps effective font pixel size on small hiDPI windows so captions never fall under ~9 physical px.
 - [x] **397 [P3 S] Multi-view seams.** Multi-view layout gets equal gutters + a themed divider line (token from §13) — currently raw viewport edges.
-- [ ] **398 [P2 M] No half-built first frame.** Hold the display black (or on the menu) until the World's ~200-frame build settles — boot currently flashes an empty tank before plants arrive.
+- [x] **398 [P2 M] No half-built first frame.** Hold the display black (or on the menu) until the World's ~200-frame build settles — boot currently flashes an empty tank before plants arrive.
 - [x] **399 [P3 S] Paused looks paused.** Subtle desaturation grade while the sim is paused (distinct from photo mode's grade), reduced-motion safe.
-- [ ] **400 [P2 M] Honest exports.** Photo export writes PNG at 2× internal resolution with a caption strip (scenario, day, look) via the existing photo path.
-- [ ] **401 [P2 M] Cards show your tank.** `tank_menu.tscn` slot cards use a real saved snapshot thumbnail (captured on save) with `tank_preview.gdshader` as the fallback for never-opened slots.
+- [x] **400 [P2 M] Honest exports.** Photo export writes PNG at 2× internal resolution with a caption strip (scenario, day, look) via the existing photo path.
+- [x] **401 [P2 M] Cards show your tank.** `tank_menu.tscn` slot cards use a real saved snapshot thumbnail (captured on save) with `tank_preview.gdshader` as the fallback for never-opened slots.
 - [x] **402 [P1 S] Resize smoke.** `scripts/smoke_hud_resize.gd`: HUD regions (`hud_layout.gd`) non-overlapping and on-screen at 1024×640, 1366×768, 1920×1080, 3440×1440.
 - [x] **403 [P3 S] Ultra-wide caps.** Beyond ~21:9, cap world FOV widening and offer room-value side bars (393's idiom) instead of stretching the tank.
 - [x] **404 [P3 S] Portrait floor.** Minimum supported aspect guard: below it, HUD regions stack vertically rather than colliding (mobile portrait path already half-exists in `MobileHUD`).
@@ -649,7 +649,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **421 [P2 S] Spacing sweep B.** Residents/mind/chronicle/camera panels — same normalization.
 - [x] **422 [P2 M] Chrome via one builder.** Migrate the panels above onto `PanelTheme.panel_card()` (015) so chrome drift cannot recur.
 - [x] **423 [P2 S] Meta audit.** Every themed Control carries `fg_role`/`panel_chrome` meta so paper/high-contrast restyles catch it; add the check to 005's smoke.
-- [ ] **424 [P1 S] Flip the gate.** With 412–423 landed, 005's token smoke graduates from report to failing gate in `run_smokes.sh`.
+- [x] **424 [P1 S] Flip the gate.** With 412–423 landed, 005's token smoke graduates from report to failing gate in `run_smokes.sh`.
 - [x] **425 [P1 M] Bake the nav icons.** Run 006; `assets/ui/nav/` gains the 12×12 PNG set (nearest import). The empty directory has shipped in every build since v0.2.40.
 - [x] **426 [P1 M] Rail goes drawn.** `UiIcons.apply_rail_button` routes through the baked `UiNavIcons` set; retire the ASCII `≡ ▦ ♪ ⚙` glyphs.
 - [x] **427 [P2 M] Retire the emoji toggles.** 🧠 📖 📷 👥 (Mind/Chronicle/Camera/Residents) get drawn 12×12 glyphs added to the pattern set, same stroke rules.
@@ -718,7 +718,7 @@ attached (491). Run these after §02–§13, in order.
 - [ ] **483 [P1 M] Eighteen heroes.** Capture each scenario at its 386 framing; one-line verdict each in the ledger; fix the three weakest framings found.
 - [ ] **484 [P1 M] Seventeen vessels.** Capture each vessel preset with its 108/132 kit; verdicts; fix the three weakest.
 - [ ] **485 [P1 M] Roster re-shoot.** `scripts/fish_portrait_roster.sh` full batches after §07; confirm 259's worst-ten pairs now separate; file the sheets.
-- [ ] **486 [P1 S] Plant coverage 100 %.** 299's constructor table shows no catalog species on a generic fallback (or documents the accepted exceptions).
+- [x] **486 [P1 S] Plant coverage 100 %.** 299's constructor table shows no catalog species on a generic fallback (or documents the accepted exceptions).
 - [ ] **487 [P2 M] The day strip.** Dawn/noon/dusk/night captures of one rich scenario with §03 landed; verdicts on shadow direction (064), temperature ramp (080), golden hour (096).
 - [ ] **488 [P2 M] Day 90 vs day 1.** Simulate an aged tank (existing long-run tooling): scratches, cap maturity (169), mulm berms (143), film wear all present in the day-90 capture and absent at day 1.
 - [ ] **489 [P2 S] Fresh means fresh.** Day-0 capture audit: no aging effects leak into a new tank (the inverse of 488).

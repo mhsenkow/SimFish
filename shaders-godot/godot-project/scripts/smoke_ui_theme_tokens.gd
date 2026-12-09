@@ -1,10 +1,6 @@
 extends SceneTree
 
-# VISUAL_TRUTH_500 #005 — UI token smoke.
-# Scans panel scripts for hardcoded corner radii and raw Color(...) literals
-# outside panel_theme.gd. Starts in report mode; flips to a failing gate in #424.
-
-const _TS = preload("res://scripts/test_support.gd")
+# VISUAL_TRUTH_500 #005 / #424 — UI token smoke (failing gate on violations).
 
 const _PANEL_SCRIPTS: Array[String] = [
 	"res://scripts/notifications_panel.gd",
@@ -22,7 +18,7 @@ const _PANEL_SCRIPTS: Array[String] = [
 
 
 func _init() -> void:
-	var t := _TS.Suite.new("smoke_ui_theme_tokens")
+	var t := TestSupport.Suite.new("smoke_ui_theme_tokens")
 	var re_radius := RegEx.new()
 	re_radius.compile("set_corner_radius_all\\s*\\(\\s*\\d+\\s*\\)")
 	var re_color := RegEx.new()
@@ -43,15 +39,19 @@ func _init() -> void:
 			print("  [token-audit] %s: literal_radii=%d literal_colors=%d" % [
 				path.get_file(), r_matches.size(), c_matches.size()
 			])
-	print("[smoke_ui_theme_tokens] scanned=%d literal_radii=%d literal_colors=%d (report mode until #424)" % [
+	print("[smoke_ui_theme_tokens] scanned=%d literal_radii=%d literal_colors=%d" % [
 		scanned, radius_hits, color_hits
 	])
 	t.check(scanned >= 8, "scanned at least 8 panel scripts (got %d)" % scanned)
+	t.check(radius_hits == 0,
+		"no hardcoded set_corner_radius_all literals (%d hits)" % radius_hits)
+	t.check(color_hits == 0,
+		"no raw Color(0.* literals in panel scripts (%d hits)" % color_hits)
 	_audit_panel_theme_meta(t)
 	quit(t.finish())
 
 
-func _audit_panel_theme_meta(t: _TS.Suite) -> void:
+func _audit_panel_theme_meta(t: TestSupport.Suite) -> void:
 	var card := PanelTheme.panel_card("Audit")
 	t.check(card.has_meta(&"panel_chrome"), "panel_card() sets panel_chrome meta (#423)")
 	var sub := PanelTheme.make_subtitle("Context")

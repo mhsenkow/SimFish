@@ -37,8 +37,13 @@ const _Moments = preload("res://scripts/tank_moments.gd")
 const _FlowScreenShader := preload("res://shaders/flow_screen.gdshader")
 const _FlowScreenCpu := preload("res://scripts/flow_screen_cpu.gd")
 const _UiNavIcons := preload("res://scripts/ui_nav_icons.gd")
+const _CaptureReadiness := preload("res://scripts/capture_readiness.gd")
+const _TankConfigScript := preload("res://scripts/tank_config.gd")
 
 const GLOBAL_PREFS_PATH := "user://global_prefs.cfg"
+# VISUAL_TRUTH_500 #398 — hide the first incomplete world frame behind the curtain.
+const BUILD_SETTLE_CURTAIN_TIMEOUT_S: float = 12.0
+const PHOTO_EXPORT_SCALE: int = 2
 const VOICE_BODY_FIRST_DELAY_S: float = 0.75
 const VOICE_TEMPLATE_DELAY_S: float = 0.35
 const TANK_COLONY_FIRST_S: float = 2.4
@@ -4721,7 +4726,8 @@ func _fade_in_from_black() -> void:
 	var overlay := ColorRect.new()
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	overlay.color = Color.BLACK
+	overlay.color = _integer_letterbox_color()
+	overlay.z_index = 1000
 	var thumb: Texture2D = _opening_thumbnail()
 	if thumb != null:
 		var plate := TextureRect.new()
@@ -4730,6 +4736,7 @@ func _fade_in_from_black() -> void:
 		plate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		plate.texture = thumb
 		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		plate.z_index = 999
 		add_child(plate)
 		_opening_plate = plate
 	add_child(overlay)
@@ -4741,11 +4748,14 @@ func _fade_in_from_black() -> void:
 	settling.offset_top = -64.0
 	settling.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	settling.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	settling.z_index = 1001
 	PanelTheme.as_serif_italic(settling, PanelTheme.SIZE_BODY)
 	settling.add_theme_color_override("font_color", Color(0.95, 0.93, 0.86))
 	add_child(settling)
 	_opening_hint = settling
 	var pull_s: float = _maybe_play_opening_camera()
+	await _CaptureReadiness.await_world(
+		get_tree(), self, BUILD_SETTLE_CURTAIN_TIMEOUT_S)
 	var reduced: bool = AccessibilityRuntime.reduced_motion_enabled()
 	# _finish_opening ends the pull-back, so the fade must outlast it.
 	var fade_s: float = 0.4 if reduced else maxf(4.0, pull_s)
@@ -6041,8 +6051,9 @@ func _finish_photo(img: Image) -> void:
 	var dir: String = OS.get_user_data_dir() + "/captures"
 	DirAccess.make_dir_recursive_absolute(dir)
 	var tank_seed: int = _tank_seed()
-	var caption: String = TankShare.caption(_share_info())
-	var out: Image = TankShare.add_caption_strip(img, caption)
+	var caption: String = _photo_export_caption()
+	var out: Image = _photo_export_upscale(img)
+	out = TankShare.add_caption_strip(out, caption)
 	# MUST await: _burn_caption_text yields a frame for the text viewport to
 	# render, so calling it bare would save the PNG before the blit landed.
 	await _burn_caption_text(out, caption)
@@ -6164,6 +6175,64 @@ func _tank_seed() -> int:
 	if _sim != null and _sim.get("tank_seed") != null:
 		return int(_sim.tank_seed)
 	return 0
+
+
+# VISUAL_TRUTH_500 #400 — scenario, sim day, and look burned into exports.
+func _photo_export_caption() -> String:
+	var parts: Array[String] = []
+	var scenario: String = _photo_scenario_name()
+	if not scenario.is_empty():
+		parts.append(scenario)
+	if _sim != null and _sim.has_method("sim_day_label"):
+		var day: String = String(_sim.sim_day_label()).strip_edges()
+		if not day.is_empty():
+			parts.append(day)
+	var look: String = _photo_look_name()
+	if not look.is_empty():
+		parts.append(look)
+	if parts.is_empty():
+		return TankShare.caption(_share_info())
+	return " · ".join(parts)
+
+
+func _photo_scenario_name() -> String:
+	var cfg := _cfg()
+	if cfg == null:
+		return ""
+	var sid: String = String(cfg.scenario_template_id).strip_edges()
+	if not sid.is_empty():
+		for sc: Dictionary in ScenarioPicker.SCENARIOS:
+			if String(sc.get("id", "")) == sid:
+				return String(sc.get("name", "")).strip_edges()
+	var preset_key: String = String(cfg.tank_preset)
+	var preset: Dictionary = _TankConfigScript.TANK_PRESETS.get(preset_key, {})
+	return String(preset.get("label", "")).strip_edges()
+
+
+func _photo_look_name() -> String:
+	var cfg := _cfg()
+	if cfg == null or cfg.get("render_look") == null:
+		return ""
+	var look_id: String = _RenderLook.resolve_id(String(cfg.render_look))
+	var look: Dictionary = _RenderLook.LOOKS.get(look_id, {})
+	var label: String = String(look.get("label", look_id)).strip_edges()
+	return label if not label.is_empty() else look_id
+
+
+func _photo_export_upscale(img: Image) -> Image:
+	if img == null or img.is_empty():
+		return img
+	var look_id: String = "pixel"
+	var cfg := _cfg()
+	if cfg != null and cfg.get("render_look") != null:
+		look_id = _RenderLook.resolve_id(String(cfg.render_look))
+	var mode := Image.INTERPOLATE_NEAREST \
+		if look_id == "pixel" else Image.INTERPOLATE_BILINEAR
+	var out: Image = img.duplicate()
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	out.resize(w * PHOTO_EXPORT_SCALE, h * PHOTO_EXPORT_SCALE, mode)
+	return out
 
 
 # Facts for the postcard caption + share code.

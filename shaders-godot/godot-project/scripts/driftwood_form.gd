@@ -323,11 +323,13 @@ static func limb_steps(limb: Dictionary, base_steps: int) -> int:
 	return maxi(4, int(round(float(base_steps) * pow(0.62, float(d)))))
 
 
-# VISUAL_TRUTH_500 #019 — octagonal cross-section shell boxes around the core
-# cube. `form_detail` 0 keeps the legacy single-box profile (empty here: the
-# caller places only the core). 1+ adds face shells on ±normal plus chamfer
-# shells on the two diagonals so thick limbs read as octagonal prisms; `radius`
-# is the limb thickness at this station and should follow the bezier taper.
+# VISUAL_TRUTH_500 #019 / #187 — octagonal cross-section shell boxes around
+# the core cube for LOG, BRANCH, SPIDER, and STUMP (and MANZANITA). 1+ adds
+# face shells on ±normal plus chamfer shells on the two diagonals so thick
+# limbs read as octagonal prisms; `radius` is the limb thickness at this
+# station and should follow the bezier taper.
+# VISUAL_TRUTH_500 #209 — tier 0 (Potato) skips all shells; callers keep
+# legacy core-only boxes unchanged.
 
 const SHELL_MIN_RADIUS: float = 0.14
 const SHELL_FACE_ALONG_NORMAL: float = 0.38
@@ -448,11 +450,16 @@ static func section_binormal(tangent: Vector3, normal: Vector3) -> Vector3:
 	return b.normalized()
 
 
+# True when chamfered octagonal shells should wrap each limb station (#209).
+static func octagonal_profile_enabled(form_detail: int) -> bool:
+	return form_detail > 0
+
+
 static func octagonal_section_offsets(radius: float, normal: Vector3,
 		binormal: Vector3, tangent: Vector3, form_detail: int = 2,
 		band: float = 0.5, smooth_bark: bool = false) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if form_detail <= 0 or radius < SHELL_MIN_RADIUS:
+	if not octagonal_profile_enabled(form_detail) or radius < SHELL_MIN_RADIUS:
 		return out
 	normal = normal.normalized()
 	binormal = binormal.normalized()
@@ -614,7 +621,7 @@ static func hollow_log_specs(rng: RandomNumberGenerator, length: float,
 		"cells": [] as Array[Dictionary],
 		"bore_radius": bore_r,
 	}
-	if form_detail <= 0 or budget <= 0:
+	if not octagonal_profile_enabled(form_detail) or budget <= 0:
 		return pack
 	var cells: Array[Dictionary] = []
 	var axis_yaw: float = rng.randf_range(-0.35, 0.35)
@@ -651,7 +658,7 @@ static func hollow_log_specs(rng: RandomNumberGenerator, length: float,
 			var outer_role: String = "hollow_rim" if at_rim else "core"
 			var outer_scale: Vector3 = Vector3(thick * 0.22, thick * 0.20, thick * 0.22)
 			_append_cell(cells, budget, outer_pos, outer_scale, outer_role)
-		if form_detail >= 2:
+		if octagonal_profile_enabled(form_detail):
 			for shell_spec in octagonal_section_offsets(
 					thick, normal, wood_binormal, axis, form_detail, t, false):
 				if cells.size() >= budget:
@@ -685,7 +692,7 @@ static func build_voxel_specs(form: int, rng: RandomNumberGenerator,
 		half_w, half_d, substrate_y, water_y)
 	var budget: int = max_cells_for_detail(form_detail)
 	var cells: Array[Dictionary] = []
-	if form_detail <= 0 or budget <= 0:
+	if not octagonal_profile_enabled(form_detail) or budget <= 0:
 		return {"cells": cells, "anchor_sockets": sockets}
 	var base_steps: int = maxi(4, int(round(80.0 * maxf(step_scale, 0.001))))
 	var smooth_bark: bool = form == MANZANITA

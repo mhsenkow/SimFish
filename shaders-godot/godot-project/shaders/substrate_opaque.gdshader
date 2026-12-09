@@ -9,9 +9,21 @@ uniform int material_id = 0;
 // See substrate_caustic.gdshader — lowered with the palette lock so grain
 // stays sub-rung (VISUAL_DIRECTIONS #5/#7).
 uniform float grain_variation : hint_range(0.0, 1.0) = 0.22;
-// Hardscape contact-shadow AO. Up to 8 hardscape feet (driftwood roots,
-// rock bases) — xyz = footprint center, w = radius.
+// Hardscape contact-shadow AO. Legacy point proxies (occluder merge + fallback).
+// xyz = footprint center, w = radius.
 uniform vec4 contact_ao_points[12];
+// VISUAL_TRUTH #063 — projected hardscape footprints (2–4 capsules per piece).
+uniform vec4 hardscape_shadow_pos[32];
+uniform vec4 hardscape_shadow_dir_len[32];
+uniform int hardscape_shadow_count = 0;
+// VISUAL_TRUTH #061 — fish substrate shadows (capsules along heading).
+uniform vec4 blob_shadow_points[32];
+uniform vec4 blob_shadow_dir_len[32];
+uniform int blob_shadow_count = 0;
+uniform float blob_shadow_gain : hint_range(0.0, 1.5) = 1.0;
+uniform vec2 sun_shadow_offset = vec2(0.0);
+uniform float shadow_clarity : hint_range(0.0, 1.0) = 1.0;
+uniform float shadow_dusk : hint_range(0.0, 1.0) = 0.0;
 uniform float palette_hue_shift : hint_range(-0.5, 0.5) = 0.0;
 uniform float palette_saturation : hint_range(0.5, 1.5) = 1.0;
 uniform float palette_warmth : hint_range(-1.0, 1.0) = 0.0;
@@ -62,6 +74,7 @@ uniform float canopy_shade : hint_range(0.0, 1.0) = 0.0;
 #include "res://shaders/beam_cone.gdshaderinc"
 #include "res://shaders/surface_field.gdshaderinc"
 #include "res://shaders/backlight.gdshaderinc"
+#include "res://shaders/soft_shadow.gdshaderinc"
 
 // VISUAL_TRUTH #352 / GlintBudget — same sparse threshold as water.gdshader #054.
 const float IAQ_OPEN_GLINT_THRESHOLD = 0.9962;
@@ -147,7 +160,7 @@ float tank_corner_ao(vec3 world_pos, vec3 n) {
 	return 1.0 - at_corner * near_floor * junction * 0.26;
 }
 
-float compute_contact_ao(vec3 world_pos) {
+float compute_contact_ao_disks(vec3 world_pos) {
 	float ao = 1.0;
 	for (int i = 0; i < 12; i++) {
 		vec4 p = contact_ao_points[i];
@@ -160,6 +173,58 @@ float compute_contact_ao(vec3 world_pos) {
 		ao = min(ao, mix(0.60, 1.0, clamp(n_d2, 0.0, 1.0)));
 	}
 	return ao;
+}
+
+float compute_hardscape_footprint_ao(vec3 world_pos) {
+	if (hardscape_shadow_count <= 0) {
+		return compute_contact_ao_disks(world_pos);
+	}
+	float occ = soft_shadow_capsules(
+		world_pos.xz, hardscape_shadow_pos, hardscape_shadow_dir_len,
+		hardscape_shadow_count, 0.68);
+	return clamp(1.0 - occ * 0.42, 0.55, 1.0);
+}
+
+float compute_substrate_fish_blob_shadow(vec3 world_pos) {
+	if (blob_shadow_count <= 0 || blob_shadow_gain <= 0.001) {
+		return 1.0;
+	}
+	vec2 xz = world_pos.xz;
+	float occ = 0.0;
+	bool have = false;
+	const float UNION_K = 0.14;
+	int max_i = min(blob_shadow_count, 32);
+	for (int i = 0; i < 32; i++) {
+		if (i >= max_i) {
+			break;
+		}
+		vec4 p = blob_shadow_points[i];
+		if (p.w < 0.001) {
+			continue;
+		}
+		vec4 dl = blob_shadow_dir_len[i];
+		float height = max(p.y - world_pos.y, 0.0);
+		float span = max(water_surface_y - world_pos.y, 0.4);
+		float rel_h = height / span;
+		float radius = p.w * (1.0 + height * 0.35);
+		radius *= mix(1.0, 1.45, clamp(rel_h, 0.0, 0.6));
+		float softness = mix(0.55, 1.0, clamp(rel_h, 0.0, 1.0));
+		float strength = 0.42 * blob_shadow_gain * clamp(1.0 - height * 0.12, 0.25, 1.0);
+		strength *= 1.0 - smoothstep(0.60, 0.85, rel_h);
+		strength *= shadow_clarity;
+		vec2 shadow_ctr = vec2(p.x, p.z) + sun_shadow_offset * clamp(rel_h, 0.0, 1.0);
+		vec2 heading = dl.xy;
+		float half_len = dl.z;
+		float cap = soft_shadow_ellipse(xz, shadow_ctr, heading, half_len, radius, softness);
+		float local = strength * cap;
+		if (!have) {
+			occ = local;
+			have = true;
+		} else {
+			occ = soft_shadow_union(occ, local, UNION_K);
+		}
+	}
+	return clamp(1.0 - occ, 0.0, 1.0);
 }
 
 // Discrete pebble palette for Tank-A-style gravel (cream/tan/slate/rust/black/quartz).
@@ -453,7 +518,10 @@ void fragment() {
 	}
 	if (n.y > 0.7) {
 		col = sg_sand_path(col, world_pos, path_strength);
-		col *= compute_contact_ao(world_pos);
+		col *= compute_hardscape_footprint_ao(world_pos);
+		float blob_shade = compute_substrate_fish_blob_shadow(world_pos);
+		col *= blob_shade;
+		col = mix(col, col * vec3(1.15, 0.86, 0.62), (1.0 - blob_shade) * shadow_dusk);
 		col *= substrate_noon_perimeter_band(world_pos);
 	}
 	col *= tank_corner_ao(world_pos, n);

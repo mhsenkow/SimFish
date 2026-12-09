@@ -19,6 +19,9 @@
 #   four_leaf   — Marsilea-style four-leaf clover
 #   fingered    — branched / trident-lobed (Java Fern Windelov, Trident)
 #   downy       — crinkled-curly mini-rosette (Pogostemon helferi)
+#   christmas_moss — tiered triangular fronds (Vesicularia montagnei)
+#   weeping_moss   — downward arching shoots (V. ferriei)
+#   flame_moss     — upward helical twists (Taxiphyllum sp.)
 #
 # === Textural modifiers ===
 # All builders accept an optional `modifiers` Dictionary with:
@@ -48,6 +51,7 @@ const TEMPLATE_CACHE_LIMIT: int = 192
 const TEMPLATE_KINDS := [
 	"paddle", "ribbon", "lance", "needle", "oval", "lobed",
 	"spade", "cordate", "pinnate", "bolbitis", "fingered", "four_leaf",
+	"christmas_moss", "weeping_moss", "flame_moss",
 ]
 
 static var _template_cache: Dictionary = {}
@@ -260,6 +264,8 @@ static func normalize_template_params(kind: String, params: Dictionary) -> Dicti
 				"fingers": clampi(int(params.get("fingers", 3)), 1, TEMPLATE_MAX_FINGERS),
 				"quilted": bool(params.get("quilted", false)),
 			}
+		"christmas_moss", "weeping_moss", "flame_moss":
+			return {"length": _tpl_len(params.get("length", 4))}
 	# "oval" and "four_leaf" are fixed forms with no geometry parameters.
 	return {}
 
@@ -338,6 +344,12 @@ static func _build_template(kind: String, n: Dictionary) -> Array:
 			return _template_fingered(n["length"], n["fingers"], n["quilted"])
 		"four_leaf":
 			return _template_four_leaf()
+		"christmas_moss":
+			return _template_christmas_moss(n["length"])
+		"weeping_moss":
+			return _template_weeping_moss(n["length"])
+		"flame_moss":
+			return _template_flame_moss(n["length"])
 	return []
 
 
@@ -922,6 +934,100 @@ static func _template_fingered(length: int, fingers: int, quilted: bool) -> Arra
 				),
 				Vector3(VOXEL_SIZE * 0.32, VOXEL_SIZE * 0.7, VOXEL_SIZE * 0.32),
 				t2, false))
+	return out
+
+
+# ---- Moss architectures (VISUAL_TRUTH #271) ----
+
+static func build_christmas_moss(length: int, ramp: Array, age_frac: float,
+		mods: Dictionary = {}) -> Array:
+	return _nodes_from_template(_template_christmas_moss(length), ramp, age_frac, mods)
+
+
+static func _template_christmas_moss(length: int) -> Array:
+	var out: Array = []
+	var tiers: int = clampi(length, 3, 6)
+	for tier in tiers:
+		var t: float = float(tier) / float(maxi(1, tiers - 1))
+		var tier_y: float = float(tier) * VOXEL_SIZE * 0.50
+		out.append(LeafVoxel.new(
+			Vector3(0.0, tier_y, 0.0),
+			Vector3(VOXEL_SIZE * 0.20, VOXEL_SIZE * 0.46, VOXEL_SIZE * 0.20),
+			t, true, false))
+		var branch_n: int = clampi(1 + tier, 1, 3)
+		for b in branch_n:
+			var yaw: float = TAU * float(b) / float(branch_n) + float(tier) * 0.38
+			var branch_len: int = maxi(2, 4 - int(t * 2.0))
+			for j in branch_len:
+				var bt: float = float(j) / float(maxi(1, branch_len - 1))
+				var along: float = float(j) * VOXEL_SIZE * 0.36
+				var droop: float = bt * VOXEL_SIZE * 0.18
+				var dir := Vector3(cos(yaw), 0.0, sin(yaw))
+				var tri: float = (1.0 - bt * 0.72) * VOXEL_SIZE * 0.30
+				out.append(LeafVoxel.new(
+					dir * along + Vector3(0.0, tier_y - droop, 0.0),
+					Vector3(tri, VOXEL_SIZE * 0.20, tri * 0.82),
+					clampf(t + bt * 0.25, 0.0, 1.0), j == 0))
+	return out
+
+
+static func build_weeping_moss(length: int, ramp: Array, age_frac: float,
+		mods: Dictionary = {}) -> Array:
+	return _nodes_from_template(_template_weeping_moss(length), ramp, age_frac, mods)
+
+
+static func _template_weeping_moss(length: int) -> Array:
+	var out: Array = []
+	var strands: int = 5
+	var strand_len: int = clampi(length, 3, 8)
+	for s in strands:
+		var ang: float = TAU * float(s) / float(strands)
+		var len_s: int = maxi(3, strand_len + (s % 2) - 1)
+		for i in len_s:
+			var t: float = float(i) / float(maxi(1, len_s - 1))
+			var hang: float = -float(i) * VOXEL_SIZE * 0.44
+			var arch: float = sin(t * PI) * VOXEL_SIZE * 0.62
+			var reach: float = float(i) * VOXEL_SIZE * 0.30
+			var pos := Vector3(
+				cos(ang) * reach,
+				hang - arch + VOXEL_SIZE * 0.24,
+				sin(ang) * reach,
+			)
+			var w: float = VOXEL_SIZE * (0.24 - t * 0.07)
+			out.append(LeafVoxel.new(
+				pos,
+				Vector3(w, VOXEL_SIZE * 0.36, w),
+				t, i == 0))
+	return out
+
+
+static func build_flame_moss(length: int, ramp: Array, age_frac: float,
+		mods: Dictionary = {}) -> Array:
+	return _nodes_from_template(_template_flame_moss(length), ramp, age_frac, mods)
+
+
+static func _template_flame_moss(length: int) -> Array:
+	var out: Array = []
+	var strands: int = 4
+	var steps: int = clampi(length, 3, 7)
+	for s in strands:
+		var phase: float = TAU * float(s) / float(strands)
+		for i in steps:
+			var t: float = float(i) / float(maxi(1, steps - 1))
+			var helix: float = phase + t * TAU * 1.4
+			var radius: float = VOXEL_SIZE * (0.20 + (1.0 - t) * 0.10)
+			var pos := Vector3(
+				cos(helix) * radius,
+				float(i) * VOXEL_SIZE * 0.46,
+				sin(helix) * radius,
+			)
+			var w: float = VOXEL_SIZE * (0.22 - t * 0.06)
+			var lv := LeafVoxel.new(
+				pos,
+				Vector3(w, VOXEL_SIZE * 0.38, w),
+				t, i == 0)
+			lv.xform.basis = Basis(Vector3.UP, helix)
+			out.append(lv)
 	return out
 
 

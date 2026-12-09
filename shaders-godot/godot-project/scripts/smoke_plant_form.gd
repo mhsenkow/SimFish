@@ -46,6 +46,16 @@ func _initialize() -> void:
 		"coverage maps every catalog id (%d/%d)"
 			% [coverage.size(), catalog.size()])
 
+	# VISUAL_TRUTH_500 #486 — no catalog id on generic column-voxel fallback.
+	var non_generic: int = 0
+	for e in catalog:
+		var sid_486: String = String(e.get("id", ""))
+		if String(coverage.get(sid_486, "")) != "":
+			non_generic += 1
+	suite.check(non_generic == catalog.size(),
+		"100%% catalog species use non-generic constructors (%d/%d)"
+			% [non_generic, catalog.size()])
+
 	var by_category: Dictionary = {}
 	for e in catalog:
 		var sid: String = String(e.get("id", ""))

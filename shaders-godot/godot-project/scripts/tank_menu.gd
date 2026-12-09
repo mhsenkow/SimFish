@@ -365,6 +365,25 @@ func _slot_water_colors(slot: int) -> Dictionary:
 	return preload("res://scripts/tank_thumbnail.gd").water_colors_from_config(path)
 
 
+# VISUAL_TRUTH_500 #401 — saved shelf photo, with legacy thumb.png fallback.
+func _slot_thumbnail_path(slot: int, entry: Dictionary) -> String:
+	var from_meta: String = String(entry.get("thumbnail_path", "")).strip_edges()
+	if from_meta != "" and FileAccess.file_exists(from_meta):
+		return from_meta
+	var saves: Node = get_node_or_null("/root/TankSaves")
+	if saves == null:
+		return ""
+	if saves.has_method("thumbnail_path"):
+		var canonical: String = String(saves.thumbnail_path(slot))
+		if FileAccess.file_exists(canonical):
+			return canonical
+	if saves.has_method("slot_dir"):
+		var legacy: String = String(saves.slot_dir(slot)) + "/thumb.png"
+		if FileAccess.file_exists(legacy):
+			return legacy
+	return ""
+
+
 func _make_card(entry: Dictionary) -> Control:
 	var slot: int = int(entry["slot"])
 	var card := PanelContainer.new()
@@ -398,8 +417,8 @@ func _make_card(entry: Dictionary) -> Control:
 	thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var thumb_path: String = String(entry.get("thumbnail_path", ""))
-	if thumb_path != "" and FileAccess.file_exists(thumb_path):
+	var thumb_path: String = _slot_thumbnail_path(slot, entry)
+	if thumb_path != "":
 		var img: Image = preload("res://scripts/tank_thumbnail.gd").load_image(thumb_path)
 		if img != null:
 			thumb.texture = ImageTexture.create_from_image(img)

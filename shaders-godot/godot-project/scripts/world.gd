@@ -52,6 +52,10 @@ var clams_root: Node3D = null
 # as bacteria balance out and shrimp / otos graze it.
 var _driftwood_voxels: Array[MeshInstance3D] = []
 var _last_contact_ao_points: Array = []
+var _last_hardscape_footprint_pos: Array = []
+var _last_hardscape_footprint_dir_len: Array = []
+const _HARDSCAPE_FOOTPRINT_SLOTS: int = 16
+const _OPAQUE_BLOB_SHADOW_SLOTS: int = 32
 # Which side of the tank the focal mass leans to, -1 or +1. Drawn once from
 # the seeded RNG so a tank is asymmetric the same way every time it is built
 # (VISUAL_DIRECTIONS #17). 0 = not yet drawn.
@@ -4727,6 +4731,145 @@ func _build_hardscape_occluders(parent: Node3D) -> void:
 		parent, candidates, quality_tier)
 
 
+# VISUAL_TRUTH #061 / #063 — push shadow uniforms into substrate_opaque only
+# (floor swap path). Materials are shared from VoxelMat; unique instances
+# are reached via the live Substrate container.
+func _each_substrate_opaque_material(handler: Callable) -> void:
+	if _substrate_container == null:
+		return
+	var seen: Dictionary = {}
+	for child in _substrate_container.get_children():
+		if not (child is MeshInstance3D):
+			continue
+		var mo: Material = (child as MeshInstance3D).material_override
+		if mo == null or not (mo is ShaderMaterial):
+			continue
+		var sm: ShaderMaterial = mo as ShaderMaterial
+		var sid: int = sm.get_instance_id()
+		if seen.has(sid):
+			continue
+		seen[sid] = true
+		handler.call(sm)
+
+
+func _sun_shadow_offset_from_phase(phase: float) -> Vector2:
+	var arc: float = (phase - 0.25) * TAU
+	var elev: float = cos(arc)
+	var stretch: float = (1.0 - elev) * 0.42
+	return Vector2(sin(arc) * stretch, cos(arc) * stretch * 0.15)
+
+
+func _fish_blob_dir_len_for(node: Node3D, radius: float) -> Vector4:
+	var dir := Vector2.ZERO
+	var half_len: float = 0.0
+	if node != null:
+		var hv: Variant = node.get("heading")
+		if hv is Vector3:
+			var h: Vector3 = hv as Vector3
+			h.y = 0.0
+			if h.length_squared() > 1e-6:
+				dir = Vector2(h.x, h.z).normalized()
+				var scale_v: Variant = node.get("adult_voxel_scale")
+				var av: float = 0.18
+				if scale_v != null:
+					av = float(scale_v)
+				half_len = clampf(av * 1.75, 0.08, radius * 1.4)
+		if half_len < 0.05 and node is Fish:
+			var bf: Vector3 = -(node as Node3D).global_basis.z
+			bf.y = 0.0
+			if bf.length_squared() > 1e-6:
+				dir = Vector2(bf.x, bf.z).normalized()
+				half_len = clampf(radius * 0.95, 0.1, 0.52)
+	return Vector4(dir.x, dir.y, half_len, 0.0)
+
+
+func _hardscape_footprint_capsules(mi: MeshInstance3D) -> Array:
+	var out: Array = []
+	var bm := mi.mesh as BoxMesh
+	if bm == null:
+		return out
+	var sz: Vector3 = bm.size
+	var t: Transform3D = mi.global_transform
+	var origin: Vector3 = t.origin
+	var bx: Vector3 = t.basis.x
+	var bz: Vector3 = t.basis.z
+	bx.y = 0.0
+	bz.y = 0.0
+	var hx_world: float = bx.length() * sz.x * 0.5
+	var hz_world: float = bz.length() * sz.z * 0.5
+	if hx_world < 1e-4 and hz_world < 1e-4:
+		return out
+	if bx.length_squared() > 1e-6:
+		bx = bx.normalized()
+	else:
+		bx = Vector3.RIGHT
+	if bz.length_squared() > 1e-6:
+		bz = bz.normalized()
+	else:
+		bz = Vector3.FORWARD
+	var center := Vector2(origin.x, origin.z)
+
+	var along_x: bool = hx_world >= hz_world
+	var primary_dir: Vector3 = bx if along_x else bz
+	var cross_dir: Vector3 = bz if along_x else bx
+	var primary_half: float = hx_world if along_x else hz_world
+	var cross_half: float = hz_world if along_x else hx_world
+	var primary_r: float = maxf(cross_half * 0.9, 0.06)
+	out.append({
+		"pos": Vector4(center.x, center.y, 0.0, primary_r),
+		"dir": Vector4(primary_dir.x, primary_dir.z, primary_half, 0.0),
+	})
+	if cross_half > 0.11:
+		out.append({
+			"pos": Vector4(center.x, center.y, 0.0, maxf(primary_half * 0.26, 0.05)),
+			"dir": Vector4(cross_dir.x, cross_dir.z, cross_half * 0.72, 0.0),
+		})
+	return out
+
+
+func _push_substrate_opaque_hardscape_footprints(pos: Array, dir_len: Array, live: int) -> void:
+	_last_hardscape_footprint_pos = pos
+	_last_hardscape_footprint_dir_len = dir_len
+	var count: int = clampi(live, 0, _HARDSCAPE_FOOTPRINT_SLOTS)
+	_each_substrate_opaque_material(func(mat: ShaderMaterial) -> void:
+		mat.set_shader_parameter("hardscape_shadow_pos", pos)
+		mat.set_shader_parameter("hardscape_shadow_dir_len", dir_len)
+		mat.set_shader_parameter("hardscape_shadow_count", count))
+
+
+func _push_substrate_opaque_blob_shadows(
+		points: Array,
+		dir_len: Array,
+		dusk: float,
+		gain: float,
+		sun_offset: Vector2) -> void:
+	var packed_pos: Array[Vector4] = []
+	var packed_dir: Array[Vector4] = []
+	packed_pos.resize(_OPAQUE_BLOB_SHADOW_SLOTS)
+	packed_dir.resize(_OPAQUE_BLOB_SHADOW_SLOTS)
+	var live: int = 0
+	for i in _OPAQUE_BLOB_SHADOW_SLOTS:
+		var p: Vector4 = Vector4.ZERO
+		var d: Vector4 = Vector4.ZERO
+		if i < points.size() and points[i] is Vector4:
+			p = points[i] as Vector4
+		if i < dir_len.size() and dir_len[i] is Vector4:
+			d = dir_len[i] as Vector4
+		packed_pos[i] = p
+		packed_dir[i] = d
+		if p.w > 0.001:
+			live = i + 1
+	var dusk_k: float = clampf(dusk, 0.0, 1.0)
+	var gain_k: float = clampf(gain, 0.0, 1.5)
+	_each_substrate_opaque_material(func(mat: ShaderMaterial) -> void:
+		mat.set_shader_parameter("blob_shadow_points", packed_pos)
+		mat.set_shader_parameter("blob_shadow_dir_len", packed_dir)
+		mat.set_shader_parameter("blob_shadow_count", live)
+		mat.set_shader_parameter("blob_shadow_gain", gain_k)
+		mat.set_shader_parameter("shadow_dusk", dusk_k)
+		mat.set_shader_parameter("sun_shadow_offset", sun_offset))
+
+
 # Pick up to 8 hardscape voxels closest to the substrate surface and
 # publish their xz positions + a radius as contact-AO footprints. Called
 # at end of _build_hardscape; safe to call again if hardscape changes.
@@ -4745,7 +4888,7 @@ func _publish_substrate_contact_ao() -> void:
 		var size: float = 0.5
 		if bm != null:
 			size = (bm.size.x + bm.size.z) * 0.5
-		pool.append({"y": p.y, "x": p.x, "z": p.z, "r": clampf(size * 1.05, 0.08, 0.85)})
+		pool.append({"y": p.y, "x": p.x, "z": p.z, "r": clampf(size * 1.05, 0.08, 0.85), "mi": mi})
 	for mi in _rock_voxels:
 		if not is_instance_valid(mi):
 			continue
@@ -4756,9 +4899,17 @@ func _publish_substrate_contact_ao() -> void:
 		var size: float = 0.6
 		if bm != null:
 			size = (bm.size.x + bm.size.z) * 0.5
-		pool.append({"y": p.y, "x": p.x, "z": p.z, "r": maxf(size * 1.5, 0.55)})
+		pool.append({"y": p.y, "x": p.x, "z": p.z, "r": maxf(size * 1.5, 0.55), "mi": mi})
 	pool.sort_custom(func(a, b): return a["y"] < b["y"])
 	var pts: Array = []
+	var footprint_pos: Array[Vector4] = []
+	var footprint_dir: Array[Vector4] = []
+	footprint_pos.resize(_HARDSCAPE_FOOTPRINT_SLOTS)
+	footprint_dir.resize(_HARDSCAPE_FOOTPRINT_SLOTS)
+	for i in _HARDSCAPE_FOOTPRINT_SLOTS:
+		footprint_pos[i] = Vector4.ZERO
+		footprint_dir[i] = Vector4.ZERO
+	var footprint_i: int = 0
 	for e in pool:
 		var far: bool = true
 		for kept in pts:
@@ -4770,6 +4921,14 @@ func _publish_substrate_contact_ao() -> void:
 		if not far:
 			continue
 		pts.append(Vector4(e["x"], e["y"], e["z"], e["r"]))
+		var src_mi: MeshInstance3D = e.get("mi") as MeshInstance3D
+		if src_mi != null and is_instance_valid(src_mi) and footprint_i < _HARDSCAPE_FOOTPRINT_SLOTS:
+			for seg in _hardscape_footprint_capsules(src_mi):
+				if footprint_i >= _HARDSCAPE_FOOTPRINT_SLOTS:
+					break
+				footprint_pos[footprint_i] = seg["pos"] as Vector4
+				footprint_dir[footprint_i] = seg["dir"] as Vector4
+				footprint_i += 1
 		if pts.size() >= 12:
 			break
 	if pts.size() < 12:
@@ -4782,6 +4941,7 @@ func _publish_substrate_contact_ao() -> void:
 				break
 	_last_contact_ao_points = pts
 	VoxelMat.update_substrate_contact_ao(pts)
+	_push_substrate_opaque_hardscape_footprints(footprint_pos, footprint_dir, footprint_i)
 	if _substrate_container != null and not pts.is_empty():
 		SubstrateAoBake.apply_to_container(_substrate_container, pts, SUBSTRATE_DEPTH)
 
@@ -8598,7 +8758,10 @@ func _push_substrate_shadow_clarity() -> void:
 	var aerial: float = float(_water_material_ref.get_shader_parameter("aerial_haze"))
 	var bloom_h: float = float(_water_material_ref.get_shader_parameter("bacterial_bloom"))
 	var murk: float = clampf(turb + aerial * 0.42 + bloom_h * 0.28, 0.0, 1.0)
-	VoxelMat.update_substrate_shadow_clarity(lerpf(1.0, 0.18, murk))
+	var clarity: float = lerpf(1.0, 0.18, murk)
+	VoxelMat.update_substrate_shadow_clarity(clarity)
+	_each_substrate_opaque_material(func(mat: ShaderMaterial) -> void:
+		mat.set_shader_parameter("shadow_clarity", clarity))
 
 
 func _sync_moon_night_water(moon_scotopic: float, fixture_active: bool) -> void:
@@ -9608,16 +9771,28 @@ func _tick_topdown_surface(_sdt: float) -> void:
 
 
 func _merge_school_shadow(points: Array, bed_y: float) -> Array:
+	var merged: Dictionary = _merge_school_shadow_pair(points, [], bed_y)
+	return merged["points"] as Array
+
+
+func _merge_school_shadow_pair(points: Array, dirs: Array, bed_y: float) -> Dictionary:
 	var school: Array[Vector4] = []
+	var school_dirs: Array[Vector4] = []
 	var rest: Array[Vector4] = []
-	for p in points:
-		var v: Vector4 = p
+	var rest_dirs: Array[Vector4] = []
+	for i in points.size():
+		var v: Vector4 = points[i]
+		var d: Vector4 = Vector4.ZERO
+		if i < dirs.size() and dirs[i] is Vector4:
+			d = dirs[i] as Vector4
 		if v.w > 0.15 and v.y > bed_y + 0.35:
 			school.append(v)
+			school_dirs.append(d)
 		else:
 			rest.append(v)
+			rest_dirs.append(d)
 	if school.size() < 5:
-		return points
+		return {"points": points, "dirs": dirs}
 	var center := Vector2.ZERO
 	for s in school:
 		center += Vector2(s.x, s.z)
@@ -9630,14 +9805,17 @@ func _merge_school_shadow(points: Array, bed_y: float) -> Array:
 		radius = maxf(radius, s.w)
 		height += s.y
 	if spread > 2.4:
-		return points
+		return {"points": points, "dirs": dirs}
 	height /= float(school.size())
 	rest.append(Vector4(center.x, height, center.y, radius * 1.8 + spread * 0.35))
+	rest_dirs.append(Vector4.ZERO)
 	while rest.size() < points.size():
 		rest.append(Vector4.ZERO)
+		rest_dirs.append(Vector4.ZERO)
 	if rest.size() > points.size():
 		rest.resize(points.size())
-	return rest
+		rest_dirs.resize(points.size())
+	return {"points": rest, "dirs": rest_dirs}
 
 
 func _is_bed_dweller(n: Node) -> bool:
@@ -9768,6 +9946,7 @@ func _update_fish_lighting_contributors() -> void:
 				mat.set_shader_parameter("occluders", smooth_packed)
 	if need_blobs:
 		var blob_packed: Array[Vector4] = []
+		var blob_dir_packed: Array[Vector4] = []
 		# #181: contact shadows first (tight, bed-pinned), then mid-water fish, then plants.
 		for entry in contact_buf:
 			if blob_packed.size() >= _BLOB_SHADOW_SLOTS:
@@ -9777,6 +9956,7 @@ func _update_fish_lighting_contributors() -> void:
 			var cp: Vector4 = MotionStaging.contact_shadow_point(cn, bed_y, cr)
 			if cp.w > 0.001:
 				blob_packed.append(cp)
+				blob_dir_packed.append(_fish_blob_dir_len_for(cn, cr))
 		var sunset_k: float = 0.0
 		if not _cached_lighting.is_empty():
 			sunset_k = clampf(float(_cached_lighting.get("sunset_hour", 0.0)), 0.0, 1.0)
@@ -9810,11 +9990,13 @@ func _update_fish_lighting_contributors() -> void:
 				fish_node.global_position.y,
 				fish_node.global_position.z + (pitch_k - 0.3) * reach * 0.65,
 				radius))
+			blob_dir_packed.append(_fish_blob_dir_len_for(fish_node, radius))
 		for i in _plant_blob_buf.size():
 			if blob_packed.size() >= _BLOB_SHADOW_SLOTS:
 				break
 			var plant_node: Node = _plant_blob_buf[i][0]
 			blob_packed.append(plant_node.canopy_shadow_sphere())
+			blob_dir_packed.append(Vector4.ZERO)
 		if _topdown_surface_active() and _visuals != null:
 			var leaves: Variant = _visuals.get("_floater_mask_pts")
 			if leaves is PackedVector4Array:
@@ -9830,11 +10012,23 @@ func _update_fish_lighting_contributors() -> void:
 						continue
 					blob_packed.append(Vector4(
 						leaf.x + shade.x, bed_y + 0.02, leaf.y + shade.y, maxf(leaf.z, 0.2)))
+					blob_dir_packed.append(Vector4.ZERO)
 					leaf_n += 1
 		while blob_packed.size() < _BLOB_SHADOW_SLOTS:
 			blob_packed.append(Vector4.ZERO)
-		blob_packed = _merge_school_shadow(blob_packed, bed_y)
+			blob_dir_packed.append(Vector4.ZERO)
+		var school_merge: Dictionary = _merge_school_shadow_pair(blob_packed, blob_dir_packed, bed_y)
+		blob_packed = school_merge["points"] as Array
+		blob_dir_packed = school_merge["dirs"] as Array
 		VoxelMat.update_substrate_blob_shadows(blob_packed, sunset_k)
+		var shadow_gain: float = 1.0
+		if sim != null and sim.has_method("topdown_motion_energy") and _topdown_surface_active():
+			shadow_gain = lerpf(0.84, 1.16, float(sim.topdown_motion_energy()))
+		var sun_off: Vector2 = Vector2.ZERO
+		if sim != null:
+			sun_off = _sun_shadow_offset_from_phase(float(sim.day_phase))
+		_push_substrate_opaque_blob_shadows(
+			blob_packed, blob_dir_packed, sunset_k, shadow_gain, sun_off)
 		_publish_occluder_field(blob_packed)
 		_stamp_sand_tracks(contact_buf)
 

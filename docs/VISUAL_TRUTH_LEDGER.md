@@ -6,7 +6,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 454 / 500 (§01 20/20 + 336 visual/form/light/vessel/substrate/plant/invert/debris/room/camera/UI items)
+- **Completed:** 465 / 500 (§01 20/20 + 336 visual/form/light/vessel/substrate/plant/invert/debris/room/camera/UI items)
 
 ## Entries
 
@@ -93,3 +93,5 @@ Cross-section motion items and their `AccessibilityRuntime` gates (audit: `smoke
 - **Wave 24 (`#032`, `#038`, `#041`, `#055`, `#056`, `#069`, `#070`, `#073`, `#082`, `#129`, `#137`, `#144`, `#147`, `#156`, `#167`, `#173`, `#335`, `#336`, `#337`, `#340`, `#343`)** — 21 items shipped (`437 / 500`): persistent outflow foam + surface bubble rafts/merge/pop + lid drip rings (`surface_wake_fx.gd`), open sand foreground + leaf litter + gas burp + glass root tabs + aged waste sink + burrow doors (`terrain_voxel_grid.gd`), 32×16 smoothed canopy + live floater dapple + scotopic moonlight + fixture-off truth + brace shadow bands (`world.gd`), pearling physics/releases + bubble-column entrainment + hardscape eddy orbits + pellet crumb clouds (`particle_micro_fx.gd`, `mote.gdshader`). Verified: 53/53 shaders PASS, 944 scripts / 0 warnings, `smoke_substrate_relief` 73/73 PASS.
 
 - **Wave 25 (`#042`, `#051`, `#097`, `#125`, `#297`, `#298`, `#332`, `#338`, `#344`, `#345`, `#346`, `#349`, `#350`, `#351`, `#375`, `#376`, `#377`)** — 17 items shipped (`454 / 500` — past 90%!): floc clumps + CO2 mist + grazing dots + leaf fragments + tannin wisps + pour swirl + tool wake + film specks (`particle_micro_fx.gd`), evaporation ghost line + squeegee wipe clear + followed-fish ceiling ghost (`glass.gdshader`, `surface_wake_fx.gd`), epiphyte anchor grip + fern plantlet drift (`plant.gd`), traveling window sun patch + visible sponge/HOB/canister filtration + glass lily pipes + window-shaft room dust (`world.gd`). Verified: 53/53 shaders PASS, 944 scripts / 0 warnings.
+
+- **Wave 26 (`#061`, `#063`, `#187`, `#209`, `#259`, `#271`, `#398`, `#400`, `#401`, `#424`, `#486`)** — 11 items shipped (`465 / 500`): capsule fish + hardscape footprint shadows (`substrate_opaque.gdshader`, `world.gd`), boot settle curtain + 2× captioned photo export (`main.gd`), saved slot card thumbnails (`tank_menu.gd`), christmas/weeping/flame moss constructors (`leaf_shapes.gd`), octagonal driftwood + Potato tier box gate (`driftwood_form.gd`), 76-species silhouette dedupe smoke (`smoke_species_silhouette.gd`), 100% plant coverage assertion (`smoke_plant_form.gd`), and failing UI token gate (`smoke_ui_theme_tokens.gd`). Verified: 53/53 shaders PASS, 945 scripts / 0 warnings, `smoke_plant_form` 234/234 PASS, `smoke_species_silhouette` 3/3 PASS.
