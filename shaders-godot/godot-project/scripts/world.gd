@@ -111,6 +111,7 @@ var _heater_led: MeshInstance3D = null
 var _filter_standby_led: MeshInstance3D = null
 var _strip_standby_led: MeshInstance3D = null
 var _thermo_fluid: MeshInstance3D = null
+var _feeding_ring_center: Vector3 = Vector3.ZERO
 # Biofilm progress 0..1. Climbs slowly over the first few real-time
 # minutes, peaks around 0.65, then decays back toward a balanced level
 # as the "biofilm gets grazed" — the visible bloom-and-settle that all
@@ -5302,8 +5303,14 @@ func _build_glass() -> void:
 	_add_glass_silicone_seams(c, corners)
 	_add_black_base_trim(c, corners)
 	_add_open_top_rim(c, corners)
-	if _vessel_style() == 6.0:
-		_add_braced_rim(c, corners)
+	if TANK_SHAPE == "box" or TANK_SHAPE == "cube":
+		if _vessel_style() == 6.0 or TANK_HALF_W >= 6.0:
+			_add_braced_rim(c, corners)
+	if _scenario_show_thermometer_prop():
+		_build_thermometer_prop(c)
+	if _hardscape_age_days() >= 14.0:
+		_build_algae_magnet_prop(c)
+	_build_feeding_ring_prop(c)
 	_add_glass_lid(c, corners)
 
 
@@ -5474,23 +5481,154 @@ func _add_black_base_trim(parent: Node3D, corners: Array[Vector3]) -> void:
 		lip_hi.rotation.y = strip.rotation.y
 
 
+func _rectangular_vessel_footprint() -> bool:
+	return TANK_SHAPE == "box" or TANK_SHAPE == "cube"
+
+
+func _scenario_show_thermometer_prop() -> bool:
+	if not _rectangular_vessel_footprint():
+		return false
+	if _cfg_node == null:
+		return true
+	var scen: Dictionary = _cfg_node.current_tank_preset()
+	if bool(scen.get("no_glass_thermometer", false)):
+		return false
+	return true
+
+
+func _add_brace_bar(parent: Node3D, bar_name: String, size: Vector3, pos: Vector3,
+		mat: Material) -> void:
+	var bar := MeshInstance3D.new()
+	bar.name = bar_name
+	bar.mesh = VoxelMat.get_box(size)
+	bar.material_override = mat
+	bar.position = pos
+	parent.add_child(bar)
+
+
 func _add_braced_rim(parent: Node3D, corners: Array[Vector3]) -> void:
 	var brace := VoxelMat.make(Color8(12, 12, 14))
-	for i in corners.size():
-		var p1: Vector3 = corners[i]
-		var p2: Vector3 = corners[(i + 1) % corners.size()]
-		var length: float = p1.distance_to(p2)
-		if length < 0.05:
-			continue
-		var mid: Vector3 = (p1 + p2) * 0.5
-		mid.y = TANK_HEIGHT - 0.06
-		var bar := MeshInstance3D.new()
-		bar.name = "BracedRim"
-		bar.mesh = VoxelMat.get_box(Vector3(length * 1.02, 0.16, 0.18))
-		bar.material_override = brace
-		parent.add_child(bar)
-		bar.global_position = mid
-		bar.rotation.y = -atan2(p2.z - p1.z, p2.x - p1.x)
+	if _vessel_style() == 6.0:
+		for i in corners.size():
+			var p1: Vector3 = corners[i]
+			var p2: Vector3 = corners[(i + 1) % corners.size()]
+			var length: float = p1.distance_to(p2)
+			if length < 0.05:
+				continue
+			var mid: Vector3 = (p1 + p2) * 0.5
+			mid.y = TANK_HEIGHT - 0.06
+			var bar := MeshInstance3D.new()
+			bar.name = "BracedRim"
+			bar.mesh = VoxelMat.get_box(Vector3(length * 1.02, 0.16, 0.18))
+			bar.material_override = brace
+			parent.add_child(bar)
+			bar.global_position = mid
+			bar.rotation.y = -atan2(p2.z - p1.z, p2.x - p1.x)
+	if not _rectangular_vessel_footprint() or TANK_HALF_W < 6.0:
+		return
+	# VISUAL_TRUTH_500 #106 — center cross-brace on wide rectangular lids (≥ 90 cm).
+	var brace_y: float = TANK_HEIGHT - 0.06
+	var span_w: float = TANK_HALF_W * 2.0 * 0.98
+	var span_d: float = TANK_HALF_D * 2.0 * 0.98
+	_add_brace_bar(parent, "TopCrossBraceX",
+		Vector3(span_w, 0.14, 0.16), Vector3(0.0, brace_y, 0.0), brace)
+	_add_brace_bar(parent, "TopCrossBraceZ",
+		Vector3(0.16, 0.14, span_d), Vector3(0.0, brace_y, 0.0), brace)
+	if TANK_HALF_W >= 7.5:
+		var twin_x: float = TANK_HALF_W * 0.34
+		for side in [-1.0, 1.0]:
+			_add_brace_bar(parent, "TopTwinBrace",
+				Vector3(0.16, 0.14, span_d * 0.94),
+				Vector3(twin_x * side, brace_y, 0.0), brace)
+
+
+func _build_thermometer_prop(parent: Node3D) -> void:
+	# VISUAL_TRUTH_500 #119 — stick-on glass thermometer at the front-left corner.
+	var glass_z: float = TANK_HALF_D - 0.07
+	var x: float = -TANK_HALF_W + 0.42
+	var base_y: float = SUBSTRATE_DEPTH + 0.55
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glass.albedo_color = Color(0.78, 0.88, 0.92, 0.42)
+	var strip := MeshInstance3D.new()
+	strip.name = "GlassThermometerProp"
+	strip.mesh = VoxelMat.get_box(Vector3(0.05, 0.82, 0.04))
+	strip.material_override = glass
+	strip.position = Vector3(x, base_y + 0.38, glass_z)
+	parent.add_child(strip)
+	var bulb := MeshInstance3D.new()
+	bulb.name = "ThermometerBulb"
+	bulb.mesh = VoxelMat.get_box(Vector3(0.07, 0.07, 0.05))
+	bulb.material_override = VoxelMat.make(Color8(200, 42, 36))
+	bulb.position = Vector3(x, base_y + 0.02, glass_z)
+	parent.add_child(bulb)
+	var tick := MeshInstance3D.new()
+	tick.name = "ThermometerScaleMark"
+	tick.mesh = VoxelMat.get_box(Vector3(0.08, 0.012, 0.012))
+	tick.material_override = VoxelMat.make(Color8(38, 42, 48))
+	tick.position = Vector3(x + 0.05, base_y + 0.62, glass_z)
+	parent.add_child(tick)
+
+
+func _build_algae_magnet_prop(parent: Node3D) -> void:
+	# VISUAL_TRUTH_500 #123 — magnetic cleaner parked on a front-pane edge (≥ 14 d).
+	var glass_z: float = TANK_HALF_D - 0.06
+	var x: float = clampf(TANK_HALF_W * 0.38, 0.8, TANK_HALF_W - 0.55)
+	var y: float = clampf(WATER_HEIGHT * 0.58, SUBSTRATE_DEPTH + 0.45, WATER_HEIGHT - 0.35)
+	var pad := MeshInstance3D.new()
+	pad.name = "AlgaeMagnetPad"
+	pad.mesh = VoxelMat.get_box(Vector3(0.34, 0.22, 0.06))
+	pad.material_override = VoxelMat.make(Color8(24, 28, 30))
+	pad.position = Vector3(x, y, glass_z - 0.04)
+	parent.add_child(pad)
+	var handle := MeshInstance3D.new()
+	handle.name = "AlgaeMagnetHandle"
+	handle.mesh = VoxelMat.get_box(Vector3(0.38, 0.16, 0.1))
+	handle.material_override = VoxelMat.make(Color8(54, 108, 158))
+	handle.position = Vector3(x, y, glass_z + 0.08)
+	parent.add_child(handle)
+	var grip := MeshInstance3D.new()
+	grip.name = "AlgaeMagnetGrip"
+	grip.mesh = VoxelMat.get_box(Vector3(0.22, 0.06, 0.06))
+	grip.material_override = VoxelMat.make(Color8(18, 20, 24))
+	grip.position = Vector3(x, y + 0.1, glass_z + 0.09)
+	parent.add_child(grip)
+
+
+func _build_feeding_ring_prop(parent: Node3D) -> void:
+	# VISUAL_TRUTH_500 #124 — floating feed ring at the usual front feed zone.
+	if TANK_SHAPE == "sphere" or TANK_SHAPE == "cylinder":
+		return
+	var ring_r: float = clampf(minf(TANK_HALF_W, TANK_HALF_D) * 0.11, 0.22, 0.42)
+	var rz: float = clampf(TANK_HALF_D * 0.58, 0.35, TANK_HALF_D - 0.45)
+	_feeding_ring_center = Vector3(0.0, WATER_HEIGHT - 0.028, rz)
+	var ring_mat := VoxelMat.make(Color8(168, 176, 184))
+	var tube: float = 0.045
+	var side: float = ring_r * 2.0
+	var ring_parts: Array = [
+		[Vector3(side, tube, tube), Vector3(0.0, 0.0, -ring_r)],
+		[Vector3(side, tube, tube), Vector3(0.0, 0.0, ring_r)],
+		[Vector3(tube, tube, side), Vector3(-ring_r, 0.0, 0.0)],
+		[Vector3(tube, tube, side), Vector3(ring_r, 0.0, 0.0)],
+	]
+	for part in ring_parts:
+		var piece := MeshInstance3D.new()
+		piece.name = "FeedingRing"
+		piece.mesh = VoxelMat.get_box(part[0])
+		piece.material_override = ring_mat
+		piece.position = _feeding_ring_center + part[1]
+		parent.add_child(piece)
+	var float_hi := MeshInstance3D.new()
+	float_hi.name = "FeedingRingFloat"
+	float_hi.mesh = VoxelMat.get_box(Vector3(side, 0.02, tube))
+	float_hi.material_override = VoxelMat.make(Color8(196, 204, 212))
+	float_hi.position = _feeding_ring_center + Vector3(0.0, 0.03, 0.0)
+	parent.add_child(float_hi)
+
+
+func feeding_ring_center() -> Vector3:
+	return _feeding_ring_center
 
 
 func _add_glass_lid(parent: Node3D, corners: Array[Vector3]) -> void:

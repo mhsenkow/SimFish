@@ -1842,6 +1842,11 @@ func _ready() -> void:
 	_DartTrailPoolScript.reset_for_test()
 	PanelTheme.install_check_icons()
 	MainUiRefs.bind_from(self)
+	_ui_panels.setup(self)
+	_apply_safe_area()
+	_apply_footer_layout()
+	_apply_rail_dock_layout()
+	_apply_panel_layout()
 	ShaderUniformLedger.set_debug(OS.is_debug_build())
 	# Apply render-config values BEFORE the SubViewport assigns its texture
 	# so the resolution change takes effect.
@@ -1899,7 +1904,6 @@ func _ready() -> void:
 	if glm != null and glm.has_signal("consent_required"):
 		if not glm.consent_required.is_connected(_on_guardian_consent_required):
 			glm.consent_required.connect(_on_guardian_consent_required)
-	_ui_panels.setup(self)
 	# Hook rail buttons through the panel manager (exclusivity + modal backdrop).
 	if settings_toggle != null:
 		settings_toggle.pressed.connect(func(): _ui_toggle_side(UiPanelManager.SIDE_SETTINGS))
@@ -11684,6 +11688,37 @@ func _safe_pad() -> Vector4:
 	return SafeArea.insets(get_viewport())
 
 
+# VISUAL_TRUTH #462 — replace main.tscn's desktop offset_top≈52 /
+# offset_right≈−72 literals with live safe-area insets before the first paint.
+func _apply_safe_area() -> void:
+	var pad: Vector4 = _safe_pad()
+	if left_cluster != null:
+		left_cluster.offset_left = 8.0 + pad.x
+		left_cluster.offset_top = 6.0 + pad.y
+	if top_hud != null:
+		top_hud.offset_bottom = PanelTheme.HUD_TOP + pad.y
+	if stats_bar != null:
+		var w: float = get_viewport().get_visible_rect().size.x
+		if left_cluster != null:
+			left_cluster.reset_size()
+		var cluster_w: float = 0.0
+		if left_cluster != null:
+			cluster_w = maxf(left_cluster.size.x,
+				left_cluster.get_combined_minimum_size().x)
+		var left_inset: float = HudLayout.stats_left_inset(
+			8.0 + pad.x, cluster_w, pad.x, w)
+		if _aquascape != null and _aquascape.is_active:
+			left_inset = _aquascape_workbench_left() + _aquascape_workbench_width() + 8.0
+		var portal_open: bool = portal_container != null and portal_container.visible
+		var above_layout: bool = _portal_layout == PortalLayout.ABOVE
+		var right_cap: float = PanelTheme.portal_chrome_inset(portal_open, above_layout)
+		stats_bar.offset_left = left_inset
+		stats_bar.offset_right = -(right_cap + pad.z)
+		stats_bar.offset_top = 4.0 + pad.y
+		stats_bar.offset_bottom = stats_bar.offset_top + 46.0
+		stats_bar.clip_contents = true
+
+
 func _rail_edge_inset() -> float:
 	var pad: Vector4 = _safe_pad()
 	if _rail_dock == "bottom":
@@ -12312,45 +12347,11 @@ func _apply_hud_layout() -> void:
 		elif k != "alert":
 			chip.visible = true
 
-	var pad: Vector4 = _safe_pad()
-	# Derive the stats bar's left edge from where the menu cluster ACTUALLY
-	# ends, not from a literal. The cluster sizes to its own contents, so a
-	# longer label, a bigger UI scale or a translated string used to slide
-	# the stats chips straight over the Menu and fullscreen buttons.
+	_apply_safe_area()
 	if left_cluster != null:
-		left_cluster.reset_size()
-	var cluster_w: float = 0.0
-	if left_cluster != null:
-		cluster_w = maxf(left_cluster.size.x,
-			left_cluster.get_combined_minimum_size().x)
-	var left_inset: float = HudLayout.stats_left_inset(
-		8.0 + pad.x, cluster_w, pad.x, w)
-	if aqua_build:
-		left_inset = _aquascape_workbench_left() + _aquascape_workbench_width() + 8.0
-	# Menu cluster rides the same top/left inset as the stats bar so the two
-	# stay on one baseline under a notch.
-	if left_cluster != null:
-		left_cluster.offset_left = 8.0 + pad.x
-		left_cluster.offset_top = 6.0 + pad.y
 		# The cluster is not inside a container, so a zero rect never grows to
 		# fit Menu and Focus. Clicks miss them until the rect matches the buttons.
 		left_cluster.reset_size()
-	if top_hud != null:
-		top_hud.offset_bottom = PanelTheme.HUD_TOP + pad.y
-	if stats_bar != null:
-		# Shrink the top bar footprint — don't span the full tank width (#169, #171).
-		# When the creature card is open, leave a clear gutter so morph/snail
-		# chips don't slide under Squish / the follow portal.
-		var portal_open: bool = portal_container != null and portal_container.visible
-		var above_layout: bool = _portal_layout == PortalLayout.ABOVE
-		var right_cap: float = PanelTheme.portal_chrome_inset(portal_open, above_layout)
-		stats_bar.offset_left = left_inset
-		stats_bar.offset_right = -(right_cap + pad.z)
-		stats_bar.offset_top = 4.0 + pad.y
-		# One row. A full set of subtitles used to grow this rect and drop the
-		# day strip onto a second, misaligned line.
-		stats_bar.offset_bottom = stats_bar.offset_top + 46.0
-		stats_bar.clip_contents = true
 
 	if layout_changed:
 		_render_header()

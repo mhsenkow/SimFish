@@ -243,12 +243,12 @@ is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 - [x] **103 [P3 S] Squeeze-out.** Base bead width varies ±15 % along its run with a seeded noise — hand-applied, not extruded.
 - [x] **104 [P2 S] Black or clear silicone.** Per-vessel silicone colour (clear-grey vs black) in `TankConfig.VESSEL_PRESETS`; black for the big braced presets, clear for rimless.
 - [x] **105 [P2 M] Rimless means polished.** Rimless presets drop the dark strip entirely: a bright polished top-edge highlight line and visible pane tops. The current universal `RIM_H=0.11` strip marks every tank as the same tank.
-- [ ] **106 [P2 M] Braces for the big tanks.** Presets ≥ 90 cm get a center cross-brace (and twin braces at 120 cm) via `_add_braced_rim`; braces occlude light (088).
+- [x] **106 [P2 M] Braces for the big tanks.** Presets ≥ 90 cm get a center cross-brace (and twin braces at 120 cm) via `_add_braced_rim`; braces occlude light (088).
 - [ ] **107 [P2 L] A real hood.** Vessel style 6 upgrades from flat lid to a hinged hood body: vent slots, feed hatch outline, fixture housed inside (emission through the slot). Plan first.
 - [x] **108 [P1 M] Trim kit.** Three trim profiles — black plastic, oak veneer, aluminium — selected per `VESSEL_PRESETS` entry, replacing the one dark strip for trimmed tanks.
 - [x] **109 [P2 S] Glass has thickness.** Top pane edges render a double line (inner + outer face edges) — read at every real waterline photo, absent in ours.
 - [x] **110 [P2 S] Float glass is green on edge.** End faces of panes tint green (classic float-glass cue) in `glass.gdshader`; acrylic presets skip it.
-- [ ] **111 [P2 M] Acrylic is its own material.** Column/cube acrylic presets: warmer tint, seamless (no silicone items), larger corner radii, slight internal glow at edges.
+- [x] **111 [P2 M] Acrylic is its own material.** Column/cube acrylic presets: warmer tint, seamless (no silicone items), larger corner radii, slight internal glow at edges.
 - [x] **112 [P1 M] Kill the facets.** Double the ring/segment counts in the cylinder/sphere `SurfaceTool` builds and smooth normals — bowls currently read as gems, not glass. Gate higher density behind `form_detail` (013).
 - [x] **113 [P2 S] Rolled lip.** Bowl rims get a small torus ring (010's generator) — the rolled lip every real bowl has.
 - [x] **114 [P3 S] Cylinder seam.** Column vessels show one faint vertical seam highlight where the wrap joins.
@@ -256,12 +256,12 @@ is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 - [ ] **116 [P2 L] The filter you can see.** Hang-on-back filter body on the rim for applicable filtration settings: intake tube into the water, return lip with its waterfall ripple patch feeding 031/032. Plan first.
 - [ ] **117 [P2 M] Airline sag.** Airstone tanks show the airline: pump prop (room) → rim → stone, as a catenary-sagging thin tube path.
 - [x] **118 [P2 S] Heaters hang on something.** Heater gets suction-cup discs against the glass and a cable exiting over the rim — currently it floats.
-- [ ] **119 [P3 S] Thermometer.** A small glass thermometer or stick-on strip prop on the front pane per scenario flag.
+- [x] **119 [P3 S] Thermometer.** A small glass thermometer or stick-on strip prop on the front pane per scenario flag.
 - [ ] **120 [P3 S] Cable drop.** Fixture power cable drops behind the tank to the stand with sag (static path mesh; pairs with 366).
 - [x] **121 [P2 S] Reflections need a lit room.** Gate `screen_reflection` (driven ≈ `world.gd:8120–8130`) by actual room-light level: dark room at night = strong reflections; bright day = faint. Currently a constant.
-- [ ] **122 [P2 M] Previews tell the truth.** `tank_preview.gdshader` silhouettes match all 17 `VESSEL_PRESETS` (bowl, column, hex, cube…) — the menu card should show the vessel you own.
-- [ ] **123 [P3 S] Algae magnet.** A magnetic cleaner pair parked on the front pane (inner block + outer handle) as an age-gated prop.
-- [ ] **124 [P3 S] Feeding ring.** Small floating feed ring prop at the feed point; rings (030) and food spawn inside it when present.
+- [x] **122 [P2 M] Previews tell the truth.** `tank_preview.gdshader` silhouettes match all 17 `VESSEL_PRESETS` (bowl, column, hex, cube…) — the menu card should show the vessel you own.
+- [x] **123 [P3 S] Algae magnet.** A magnetic cleaner pair parked on the front pane (inner block + outer handle) as an age-gated prop.
+- [x] **124 [P3 S] Feeding ring.** Small floating feed ring prop at the feed point; rings (030) and food spawn inside it when present.
 - [ ] **125 [P2 S] Wipe the glass.** The glass-wipe care action visibly clears 115's dust arcs, 042's ghost line, and the film patches in squeegee strokes over ~1 s.
 - [x] **126 [P3 S] Corners are darker.** Vertical corner joins show the darker double-glass line (two panes seen edge-on through each other).
 - [x] **127 [P3 S] One honest chip.** Tanks older than ~60 days may show a single tiny bright chip on the rim (same age-gating idiom as `glass.gdshader` scratches).
@@ -654,9 +654,9 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **426 [P1 M] Rail goes drawn.** `UiIcons.apply_rail_button` routes through the baked `UiNavIcons` set; retire the ASCII `≡ ▦ ♪ ⚙` glyphs.
 - [x] **427 [P2 M] Retire the emoji toggles.** 🧠 📖 📷 👥 (Mind/Chronicle/Camera/Residents) get drawn 12×12 glyphs added to the pattern set, same stroke rules.
 - [x] **428 [P2 S] No emoji flash.** Clear the emoji defaults baked into `main.tscn` buttons so pre-runtime frames never show them.
-- [ ] **429 [P3 S] Ecosystem micro-icons.** Library ecosystem tab's emoji → drawn micro-icons (8×8, same family).
+- [x] **429 [P3 S] Ecosystem micro-icons.** Library ecosystem tab's emoji → drawn micro-icons (8×8, same family).
 - [x] **430 [P2 S] Icon law in the style guide.** STYLE_GUIDE block: 12×12 grid, stroke weight, corner rules, the no-emoji rule — so the next icon matches without archaeology.
-- [ ] **431 [P3 S] Chip glyphs.** Status chips swap emoji/unicode dots for 8×8 drawn glyphs where used (content/editorial stays VISUAL_POLISH's).
+- [x] **431 [P3 S] Chip glyphs.** Status chips swap emoji/unicode dots for 8×8 drawn glyphs where used (content/editorial stays VISUAL_POLISH's).
 - [x] **432 [P1 M] An achievements panel.** `Milestones.rows()` is UI-ready with no UI: list panel with earned/unearned states + dates, reached from the rail or settings. The game has 250+ shipped systems and no trophy room.
 - [x] **433 [P3 S] Toast → trophy.** Milestone toasts deep-link to 432's panel.
 - [x] **434 [P2 S] Colorblind lives in Accessibility.** Move (or mirror) the protan/deutan/tritan selector from Render → "Pixel-art polish" into Settings → Accessibility, with a link chip back.
@@ -687,7 +687,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **459 [P2 M] Controller menu mirrors the rail.** `controller_menu.gd` destinations grouped under the rail's five groups (create/world/appearance/system/alerts) with group headers — flat list becomes a map.
 - [x] **460 [P3 M] Prompt glyphs.** Drawn gamepad prompt set (A/B/X/Y, dpad, bumpers) in the 430 icon family; used by controller menu + footer hints.
 - [x] **461 [P2 S] Idle dim that dims.** Mobile idle dim deepens (α 0.88 → 0.6) and chrome slides out 4 px; any touch restores instantly. Reduced motion: fade only.
-- [ ] **462 [P2 S] Safe-area honesty.** Move `main.tscn`'s absolute `offset_top=52` / `offset_right=-72` assumptions into the first `_safe_pad()` relayout so notched devices never see the desktop constants.
+- [x] **462 [P2 S] Safe-area honesty.** Move `main.tscn`'s absolute `offset_top=52` / `offset_right=-72` assumptions into the first `_safe_pad()` relayout so notched devices never see the desktop constants.
 - [x] **463 [P3 S] Slider ticks.** Tick marks at defaults + notable values; value bubble while dragging (one `PanelTheme` slider builder).
 - [x] **464 [P3 S] The press.** Buttons nudge content 1 px down while pressed (token-driven; pixel-honest tactility).
 - [x] **465 [P2 S] One rule.** Section-header rules unify (thickness/alpha) via `PanelTheme.section_header`; panels currently draw three variants.
@@ -714,7 +714,7 @@ attached (491). Run these after §02–§13, in order.
 - [x] **479 [P2 M] Style guide addendum.** STYLE_GUIDE sections for: silicone/foam materials, analytic shadow language, the icon law (430), the token law (§13) — so the rules outlive the pass.
 - [x] **480 [P2 S] AGENTS.md gotchas.** One line each for the new probes (silhouette 007, surface field 060, panel captures 409) in the gotchas list.
 - [x] **481 [P1 S] INDEX registration.** This doc + its ledger rowed into `docs/INDEX.md` under Look/feel (done at authoring — verify it survived).
-- [ ] **482 [P2 S] Changelog entry.** CHANGELOG section for the pass, grouped by the §-structure, written as player-visible changes.
+- [x] **482 [P2 S] Changelog entry.** CHANGELOG section for the pass, grouped by the §-structure, written as player-visible changes.
 - [ ] **483 [P1 M] Eighteen heroes.** Capture each scenario at its 386 framing; one-line verdict each in the ledger; fix the three weakest framings found.
 - [ ] **484 [P1 M] Seventeen vessels.** Capture each vessel preset with its 108/132 kit; verdicts; fix the three weakest.
 - [ ] **485 [P1 M] Roster re-shoot.** `scripts/fish_portrait_roster.sh` full batches after §07; confirm 259's worst-ten pairs now separate; file the sheets.
@@ -724,13 +724,13 @@ attached (491). Run these after §02–§13, in order.
 - [ ] **489 [P2 S] Fresh means fresh.** Day-0 capture audit: no aging effects leak into a new tank (the inverse of 488).
 - [ ] **490 [P2 M] Photo-mode portfolio.** Ten photo-mode exports across scenarios judged against the reference shots in `marketing/sources/`; verdicts per frame.
 - [ ] **491 [P1 M] The blind test.** Six game captures shuffled with six real-tank photos from `marketing/sources/`; score human guesses; record the confusion rate in the ledger. This is the "so real it hurts" metric — re-run it whenever someone asks if the pass worked.
-- [ ] **492 [P1 S] No baseline hiding.** Any guard failure from this pass is fixed or its item reverted; `scripts/smoke_baseline.txt` stays empty.
+- [x] **492 [P1 S] No baseline hiding.** Any guard failure from this pass is fixed or its item reverted; `scripts/smoke_baseline.txt` stays empty.
 - [ ] **493 [P1 S] Suite stays fast.** The ~10 new smokes keep the full `run_smokes.sh` under ~330 s or get sharded; timing recorded.
 - [ ] **494 [P1 S] Overlap reconciliation.** Every item ticked as `(already shipped: …)` or `(owned by: …)` is re-verified against the named doc; counts in this doc's header updated.
 - [ ] **495 [P1 S] BEAUTY handshake.** §13 items that collided with BEAUTY 1701–1800 are ticked in both docs pointing at one implementation.
 - [ ] **496 [P1 S] HOLISTIC handshake.** §05/§06 collisions with HOLISTIC #063–#079 resolved the same way.
 - [ ] **497 [P1 S] Close the directions.** `VISUAL_DIRECTIONS_20.md` statuses for #8/#9/#10 updated with dates and pointers to 386/381/383.
-- [ ] **498 [P1 S] Ledger completeness.** Every ticked item has a capture path + verdict line; a script counts ticked-without-evidence and reports zero.
+- [x] **498 [P1 S] Ledger completeness.** Every ticked item has a capture path + verdict line; a script counts ticked-without-evidence and reports zero.
 - [ ] **499 [P1 M] The final look.** Four-angle inspect of the flagship scenario at pure defaults, printed large, judged in one sitting. If anything makes you wince, it gets an issue — then this ticks.
 - [ ] **500 [P1 S] Close-out.** Completion stats, three lessons learned, and a pointer to whatever this pass proved should come next — written at the top of the ledger.
 

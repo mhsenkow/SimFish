@@ -110,6 +110,9 @@ void fragment() {
 	vec3 view_dir = normalize(VIEW);
 	float fresnel = pow(1.0 - abs(dot(n, view_dir)), 2.5);
 	vec3 col = glass_color.rgb;
+	float is_acrylic = step(0.5, acrylic);
+	// VISUAL_TRUTH #111 — cast acrylic reads warmer than float glass overall.
+	col = mix(col, col * vec3(1.05, 1.01, 0.93) + vec3(0.03, 0.01, 0.0), is_acrylic * 0.62);
 
 	// Top rim catch-light (bevel read).
 	float top_rim = smoothstep(0.55, 0.95, n.y) * rim_brightness;
@@ -389,9 +392,10 @@ void fragment() {
 		col = mix(col, vec3(0.72, 0.94, 0.84), float_edge * 0.50);
 	}
 	// Low-iron edge glow — blue-green luminous rim (REAL_TANK_FIDELITY #25).
-	col += vec3(0.35, 0.85, 0.78) * edge_section * edge_glow * 0.42 * mix(1.0, 0.12, low_iron);
+	col += vec3(0.35, 0.85, 0.78) * edge_section * edge_glow * 0.42 * mix(1.0, 0.12, low_iron)
+		* (1.0 - is_acrylic);
 	float top_edge = smoothstep(0.78, 0.97, n.y) * smoothstep(0.15, 0.7, fresnel);
-	col += vec3(0.28, 0.72, 0.48) * top_edge * edge_glow * 0.4 * iron;
+	col += vec3(0.28, 0.72, 0.48) * top_edge * edge_glow * 0.4 * iron * (1.0 - is_acrylic);
 	// VISUAL_TRUTH #109 — inner + outer face edges (≈0.1 pane thickness) at the
 	// waterline and along the visible pane top so glass reads as a sheet.
 	if (acrylic < 0.5 && abs(n.y) < 0.42) {
@@ -408,6 +412,9 @@ void fragment() {
 		col += vec3(0.91, 0.97, 1.0) * (wl_in + wl_out * 0.88) * thick_hi * 0.38;
 	}
 	if (acrylic > 0.5) {
+		float inner_face = pow(max(dot(n, view_dir), 0.0), 0.48);
+		float inner_glow = edge_section * (0.32 + 0.68 * (1.0 - fresnel)) * inner_face;
+		col += vec3(0.90, 0.74, 0.50) * inner_glow * edge_glow * 0.42;
 		col += vec3(0.62, 0.4, 0.18) * edge_section * edge_glow * 0.38;
 	}
 
@@ -516,6 +523,7 @@ void fragment() {
 	float corner_z = abs(world_pos.z);
 	float corner_in = smoothstep(0.48, 0.90, min(corner_x, corner_z))
 		* smoothstep(0.42, 0.86, max(corner_x, corner_z));
+	float corner_seam = 1.0 - is_acrylic * 0.82;
 	if (corner_in > 0.02 && abs(n.y) < 0.48) {
 		float edge_on = smoothstep(0.40, 0.78, abs(abs(n.x) - abs(n.z)));
 		float corner_line = corner_in * (0.38 + edge_on * 0.62)
@@ -524,11 +532,12 @@ void fragment() {
 			(1.0 - smoothstep(0.0, 0.10, abs(world_pos.y - water_surface_y))) * 0.55,
 			(1.0 - smoothstep(0.0, 0.11, abs(world_pos.y - tank_top_y))) * 0.45);
 		corner_line *= horiz_join + 0.42;
-		col = mix(col, col * 0.70 + vec3(0.02, 0.04, 0.07), corner_line * 0.38);
+		col = mix(col, col * 0.70 + vec3(0.02, 0.04, 0.07), corner_line * 0.38 * corner_seam);
 	}
 	// VISUAL_TRUTH #133 — corner grazing doubles glass tint + faint edge pair.
 	float two_pane = smoothstep(0.62, 0.94, fresnel) * corner_in
 		* step(abs(n.y), 0.46) * smoothstep(0.22, 0.68, 1.0 - abs(dot(n, view_dir)));
+	two_pane *= corner_seam;
 	if (two_pane > 0.02) {
 		col = mix(col, mix(col, glass_color.rgb * 1.75, 0.42), two_pane * 0.26);
 		float edge_double = two_pane * smoothstep(0.70, 0.94, fresnel);

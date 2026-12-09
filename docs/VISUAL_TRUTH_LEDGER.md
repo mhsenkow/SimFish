@@ -6,7 +6,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 332 / 500 (§01 20/20 + 312 visual/form/light/vessel/substrate/plant/invert/debris/room/camera/UI items)
+- **Completed:** 344 / 500 (§01 20/20 + 324 visual/form/light/vessel/substrate/plant/invert/debris/room/camera/UI items)
 
 ## Entries
 

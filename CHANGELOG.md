@@ -6,6 +6,14 @@ Format: version → highlights. For full diffs, see git tags and GitHub release 
 Per-version stubs (GitHub Pages): `docs/RELEASE_v0.2.*.md` → anchors below.
 Historical pass measurements: `docs/archive/passes/`.
 
+## [Unreleased] — Visual Truth Pass
+
+- **Water & light:** Caustics and glare follow the live surface; depth fades smoothly instead of in bands; fish and stems bend at the waterline; protein film and bubbles read more like a real tank. Leaves take shadow when fish pass overhead; sun angle, beam warmth, and dusk golden hour track the day; murky water softens shadows instead of contradicting them.
+- **Vessel & hardscape:** Trim kits, silicone, glass thickness, and equipment mounts match the vessel you pick. Substrate beds grade naturally; stones and driftwood use carved geology and wood forms instead of flat boxes.
+- **Fish, plants & inverts:** Species silhouettes, fins, eyes, and plant leaf shapes are easier to name at a glance; shrimp, snails, and tiny tankmates got the same form pass.
+- **Camera & photo mode:** Scenario hero framing, layout elevation, macro limits, photo grids, and near-glass fade make screenshots and reviews look intentional.
+- **UI & accessibility:** Panels share one chrome and token set; focus rings, colour-blind checks, and reduced-motion gates keep new cues readable.
+
 ## Unreleased
 
 - Fish signatures: livebearers, cichlids, tetras, bottom dwellers, and centrepiece oddballs each keep the colour and pattern that names them. Morph palettes carry tail pattern, neon arrangement, and value separation. Females keep their hue. At night tetras pale and cichlids darken.

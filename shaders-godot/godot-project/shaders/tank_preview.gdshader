@@ -9,13 +9,60 @@ uniform vec4 fish_color : source_color = vec4(0.85, 0.62, 0.30, 1.0);
 uniform float seed = 0.0;
 uniform float shimmer_speed = 1.0;
 uniform float photo_mix = 0.0;
+// VISUAL_TRUTH #122 — 0=box, 1=cylinder/column, 2=bowl/sphere, 3=hex.
+uniform int vessel_shape = 0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 
+float preview_box_mask(vec2 p) {
+	vec2 q = abs(p * 2.0);
+	return 1.0 - smoothstep(0.96, 1.02, max(q.x, q.y));
+}
+
+float preview_cylinder_mask(vec2 p) {
+	float cap = 0.22;
+	vec2 q = vec2(max(abs(p.x * 2.0) - (1.0 - cap), 0.0), p.y * 2.0);
+	float d = length(q);
+	return 1.0 - smoothstep(0.0, 0.03, d - cap);
+}
+
+float preview_bowl_mask(vec2 p) {
+	vec2 c = vec2(p.x * 2.0, (p.y + 0.06) * 2.15);
+	float rad = length(c);
+	float dome = 1.0 - smoothstep(0.90, 1.02, rad);
+	float base = smoothstep(0.72, 0.66, p.y + 0.5);
+	return dome * base;
+}
+
+float preview_hex_mask(vec2 p) {
+	vec2 q = p * 2.0;
+	float a = abs(atan(q.y, q.x));
+	float sect = 1.047197551;
+	a = min(a, sect - a);
+	float bound = 0.90 * cos(sect * 0.5) / max(cos(a), 0.08);
+	float rad = length(q);
+	return 1.0 - smoothstep(bound - 0.04, bound + 0.025, rad);
+}
+
+float preview_vessel_mask(vec2 uv, int shape_id) {
+	vec2 p = uv - 0.5;
+	if (shape_id == 1) {
+		return preview_cylinder_mask(p);
+	}
+	if (shape_id == 2) {
+		return preview_bowl_mask(p);
+	}
+	if (shape_id == 3) {
+		return preview_hex_mask(p);
+	}
+	return preview_box_mask(p);
+}
+
 void fragment() {
 	vec2 uv = UV;
+	float vessel_mask = preview_vessel_mask(uv, vessel_shape);
 	// Depth gradient.
 	vec3 col = mix(top_color.rgb, bottom_color.rgb, smoothstep(0.0, 1.0, uv.y));
 	float t = TIME * 0.6 * max(shimmer_speed, 0.0) + seed * 7.0;
@@ -52,5 +99,12 @@ void fragment() {
 	vec3 photo = texture(TEXTURE, UV).rgb;
 	col = mix(col, photo, use_photo);
 	col += vec3(0.72, 0.86, 0.95) * caust * use_photo * 0.45;
-	COLOR = vec4(col, 1.0);
+
+	// Thin glass rim at the silhouette edge.
+	float rim = smoothstep(0.72, 0.95, vessel_mask) * (1.0 - smoothstep(0.95, 1.01, vessel_mask));
+	col += vec3(0.78, 0.90, 0.98) * rim * mix(0.14, 0.08, use_photo);
+
+	col *= vessel_mask;
+	float out_a = vessel_mask * mix(1.0, 0.96, use_photo);
+	COLOR = vec4(col, out_a);
 }
