@@ -1557,6 +1557,9 @@ func _process(dt: float) -> void:
 		var ray_color := Color(ray_tint.r, ray_tint.g, ray_tint.b, ray_alpha)
 		# Slightly higher exponent → softer cylinder edges (less "solid cone").
 		var exponent: float = lerp(1.35, 2.65, (anisotropy + 0.9) / 1.8)
+		var filter_neglect: float = 0.0
+		if sim != null and sim.has_method("get_filter_clog"):
+			filter_neglect = clampf(float(sim.get_filter_clog()) / 0.5, 0.0, 1.0)
 
 		for mat in _god_ray_materials:
 			if mat != null:
@@ -1573,7 +1576,12 @@ func _process(dt: float) -> void:
 				mat.set_shader_parameter("sunset_warmth", clampf(sunset_w, 0.0, 1.0))
 				var mulm_extra: float = clampf((float(_mulm_voxels.size()) - 40.0) / 80.0, 0.0, 1.0) * 0.16
 				var mature_motes: float = clampf((_hardscape_age_days() - 30.0) / 220.0, 0.0, 1.0)
-				mat.set_shader_parameter("dust_mote_density", clampf(dl * 0.22 + mulm_extra + mature_motes * 0.08, 0.04, 0.5))
+				# VISUAL_TRUTH #342 — neglected filter media lets fines slip through.
+				var shaft_motes: float = clampf(
+					dl * 0.22 + mulm_extra + mature_motes * 0.08 + filter_neglect * 0.13, 0.04, 0.5)
+				mat.set_shader_parameter("dust_mote_density", shaft_motes)
+				mat.set_shader_parameter("mote_density",
+					clampf(0.62 + shaft_motes * 0.38 + filter_neglect * 0.08, 0.55, 0.92))
 				var streak_night := float(_cached_lighting.get("deep_night", 0.0))
 				var streak_lights := bool(_cached_lighting.get("tank_lights_on", true))
 				var streak_wave := WorldAtmosphere.surface_wave_speed(streak_lights, streak_night)
@@ -4011,6 +4019,7 @@ func terrain_dig(x: float, z: float) -> Dictionary:
 	var undo: Dictionary = terrain_grid.dig_at_column(x, z)
 	if not undo.is_empty():
 		terrain_grid.settle_gravity(_terrain_sculpt_ok())
+		spawn_substrate_dust(Vector3(x, column_surface_y(x, z), z))
 	return undo
 
 
@@ -12209,6 +12218,7 @@ func spawn_cut_stem_stream(pos: Vector3) -> void:
 func _emit_rising_bubbles(parent: Node, base_pos: Vector3, extents: Vector3,
 		rise_distance: float, amount: int, bubble_radius: float) -> void:
 	bubble_radius = maxf(bubble_radius, min_pixel_world())
+	var fine_r: float = minf(bubble_radius, 0.034)
 	var p := GPUParticles3D.new()
 	p.amount = amount
 	p.lifetime = clampf(rise_distance / 1.1, 2.8, 7.0)
@@ -12224,22 +12234,26 @@ func _emit_rising_bubbles(parent: Node, base_pos: Vector3, extents: Vector3,
 	pm.set_shader_parameter("emission_extents", extents)
 	pm.set_shader_parameter("surface_y", WATER_HEIGHT - 0.04)
 	pm.set_shader_parameter("rise_speed", clampf(rise_distance / p.lifetime * 1.15, 0.8, 1.6))
+	# VISUAL_TRUTH #339 — mostly fine millimetre pops, rare coarse spheres.
+	pm.set_shader_parameter("scale_min", 0.44)
+	pm.set_shader_parameter("scale_max", 1.22)
+	pm.set_shader_parameter("wobble", 0.2)
 	p.process_material = pm
 	p.position = Vector3.ZERO
 	p.visibility_aabb = AABB(Vector3(base_pos.x - 3.0, base_pos.y - 0.5, base_pos.z - 3.0),
 		Vector3(6.0, rise_distance + 1.0, 6.0))
 	var bm := SphereMesh.new()
-	bm.radius = bubble_radius
-	bm.height = bubble_radius * 2.0
+	bm.radius = fine_r
+	bm.height = fine_r * 2.0
 	bm.radial_segments = 5
 	bm.rings = 3
 	bm.material = VoxelMat.make_bubble(Color(0.92, 0.98, 1.05, 0.48), 1.22)
 	if bm.material is ShaderMaterial:
-		(bm.material as ShaderMaterial).set_shader_parameter("bubble_radius", bubble_radius)
-		if bubble_radius >= 0.035:
-			(bm.material as ShaderMaterial).set_shader_parameter("shadow_strength", 0.48)
+		(bm.material as ShaderMaterial).set_shader_parameter("bubble_radius", fine_r)
+		if fine_r >= 0.03:
+			(bm.material as ShaderMaterial).set_shader_parameter("shadow_strength", 0.42)
 	p.draw_pass_1 = bm
-	if bubble_radius >= 0.035:
+	if fine_r >= 0.03:
 		var shade := MeshInstance3D.new()
 		var qm := QuadMesh.new()
 		qm.size = Vector2(0.28, 0.28)
@@ -12256,17 +12270,48 @@ func _emit_rising_bubbles(parent: Node, base_pos: Vector3, extents: Vector3,
 	if rise_distance > 4.2:
 		pm.set_shader_parameter("rise_grow", 1.0)
 	pm.set_shader_parameter("can_merge", 1.0)
-	if bubble_radius >= 0.035:
-		var bm2 := SphereMesh.new()
-		bm2.radius = bubble_radius * 1.85
-		bm2.height = bubble_radius * 3.7
-		bm2.radial_segments = 4
-		bm2.rings = 2
-		bm2.material = VoxelMat.make_bubble(Color(0.94, 0.99, 1.06, 0.38), 1.26)
-		(bm2.material as ShaderMaterial).set_shader_parameter("bubble_radius", bubble_radius * 1.85)
-		p.draw_passes = 2
-		p.draw_pass_2 = bm2
+	var bm2 := SphereMesh.new()
+	var coarse_r: float = maxf(bubble_radius, fine_r * 1.95)
+	bm2.radius = coarse_r
+	bm2.height = coarse_r * 3.7
+	bm2.radial_segments = 4
+	bm2.rings = 2
+	bm2.material = VoxelMat.make_bubble(Color(0.94, 0.99, 1.06, 0.36), 1.26)
+	(bm2.material as ShaderMaterial).set_shader_parameter("bubble_radius", coarse_r)
+	(bm2.material as ShaderMaterial).set_shader_parameter("shadow_strength", 0.5)
+	p.draw_passes = 2
+	p.draw_pass_2 = bm2
 	parent.add_child(p)
+	var coarse_n: int = maxi(2, int(round(float(amount) * 0.11)))
+	var coarse := GPUParticles3D.new()
+	coarse.amount = coarse_n
+	coarse.lifetime = p.lifetime
+	coarse.preprocess = p.preprocess
+	coarse.local_coords = false
+	coarse.position = base_pos
+	var cpm := ShaderMaterial.new()
+	cpm.shader = pm.shader
+	cpm.set_shader_parameter("emission_center", base_pos)
+	cpm.set_shader_parameter("emission_extents", extents * 0.82)
+	cpm.set_shader_parameter("surface_y", WATER_HEIGHT - 0.04)
+	cpm.set_shader_parameter("rise_speed", clampf(rise_distance / coarse.lifetime * 1.05, 0.95, 1.75))
+	cpm.set_shader_parameter("scale_min", 1.05)
+	cpm.set_shader_parameter("scale_max", 1.62)
+	cpm.set_shader_parameter("wobble", 0.32)
+	cpm.set_shader_parameter("can_merge", 0.0)
+	coarse.process_material = cpm
+	coarse.position = Vector3.ZERO
+	coarse.visibility_aabb = p.visibility_aabb
+	var cbm := SphereMesh.new()
+	cbm.radius = coarse_r
+	cbm.height = coarse_r * 2.0
+	cbm.radial_segments = 4
+	cbm.rings = 2
+	cbm.material = VoxelMat.make_bubble(Color(0.94, 0.99, 1.06, 0.34), 1.28)
+	(cbm.material as ShaderMaterial).set_shader_parameter("bubble_radius", coarse_r)
+	(cbm.material as ShaderMaterial).set_shader_parameter("shadow_strength", 0.52)
+	coarse.draw_pass_1 = cbm
+	parent.add_child(coarse)
 	_arm_bubble_column(base_pos)
 
 
@@ -14543,13 +14588,6 @@ func _kick_bristle_worms_near(pos: Vector3) -> void:
 
 
 func spawn_substrate_dust(pos: Vector3) -> void:
-	var container := get_node_or_null("Mulm")
-	if container == null:
-		return
-	# Cap per-burst at 5 voxels and global concurrent dust at ~30 to keep
-	# the scene clean during a school of cory all sifting at once.
-	if container.get_child_count() > 175:
-		return
 	var mat_id: int = TerrainVoxelGrid.CellMaterial.AQUASOIL
 	if terrain_grid != null:
 		mat_id = terrain_grid.surface_material_at(pos.x, pos.z)
@@ -14557,35 +14595,57 @@ func spawn_substrate_dust(pos: Vector3) -> void:
 	if not ramp.is_empty():
 		stamp_pigment(pos, 0.62, ramp[0], 0.06, -0.4)
 	var dust_col := Color8(42, 30, 22)
-	var rise_h: float = 0.38
-	var up_t: float = 0.7
-	var down_t: float = 1.45
 	if mat_id == TerrainVoxelGrid.CellMaterial.SAND \
 			or mat_id == TerrainVoxelGrid.CellMaterial.WHITE_SAND \
 			or mat_id == TerrainVoxelGrid.CellMaterial.CRUSHED_CORAL:
 		dust_col = Color8(214, 196, 156)
-		rise_h = 0.12
-		up_t = 0.28
-		down_t = 0.38
 	elif mat_id == TerrainVoxelGrid.CellMaterial.GRAVEL \
 			or mat_id == TerrainVoxelGrid.CellMaterial.LAVA_ROCK:
 		dust_col = Color8(132, 118, 98)
-		rise_h = 0.16
-		up_t = 0.32
-		down_t = 0.5
 	if _cfg_node != null and SaveHelpers._flag(_cfg_node.get("tank_lights_on"), false):
 		dust_col = dust_col.lightened(0.28)
 	if sim != null:
 		var phase: float = fposmod(float(sim.day_phase), 1.0)
 		if quiet_magic_enabled() and (phase < 0.06 or phase > 0.96):
 			dust_col = dust_col.lerp(Color8(255, 196, 110), 0.55)
-	var n: int = randi_range(3, 5)
-	for i in n:
+	spawn_dig_cloud(pos, dust_col, mat_id)
+	_kick_bristle_worms_near(pos)
+
+
+# VISUAL_TRUTH #347 — brief substrate puff carried by the local flow column.
+func spawn_dig_cloud(world_pos: Vector3, substrate_color: Color,
+		substrate_mat: int = TerrainVoxelGrid.CellMaterial.AQUASOIL) -> void:
+	var container := get_node_or_null("Mulm")
+	if container == null:
+		return
+	# Cap per-burst at 5 voxels and global concurrent dust at ~30 to keep
+	# the scene clean during a school of cory all sifting at once.
+	if container.get_child_count() > 175:
+		return
+	var rise_h: float = 0.38
+	var up_t: float = 0.7
+	var down_t: float = 1.45
+	var speck: float = 0.07
+	if substrate_mat == TerrainVoxelGrid.CellMaterial.SAND \
+			or substrate_mat == TerrainVoxelGrid.CellMaterial.WHITE_SAND \
+			or substrate_mat == TerrainVoxelGrid.CellMaterial.CRUSHED_CORAL:
+		rise_h = 0.12
+		up_t = 0.28
+		down_t = 0.38
+		speck = 0.055
+	elif substrate_mat == TerrainVoxelGrid.CellMaterial.GRAVEL \
+			or substrate_mat == TerrainVoxelGrid.CellMaterial.LAVA_ROCK:
+		rise_h = 0.16
+		up_t = 0.32
+		down_t = 0.5
+		speck = 0.06
+	var n: int = randi_range(2, 3) if rise_h < 0.2 else randi_range(3, 5)
+	for _unused in n:
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		bm.size = Vector3(0.07, 0.07, 0.07)
+		bm.size = Vector3(speck, speck, speck)
 		mi.mesh = bm
-		mi.material_override = VoxelMat.make(dust_col)
+		mi.material_override = VoxelMat.make(substrate_color)
 		# Random spread around the dig point. Slight upward bias so the
 		# burst reads as "puffing up" not "spilling sideways."
 		var spread := Vector3(
@@ -14593,7 +14653,7 @@ func spawn_substrate_dust(pos: Vector3) -> void:
 			randf_range(0.02, 0.10),
 			randf_range(-0.18, 0.18),
 		)
-		mi.position = clamp_xyz_in_tank(pos + spread, 0.25, 0.06)
+		mi.position = clamp_xyz_in_tank(world_pos + spread, 0.25, 0.06)
 		container.add_child(mi)
 		var home_y: float = mi.position.y
 		var flow_v: Vector3 = sample_flow(mi.position)
@@ -14608,9 +14668,8 @@ func spawn_substrate_dust(pos: Vector3) -> void:
 		tw.tween_property(mi, "position", settle_at, down_t) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_callback(mi.queue_free)
-	_kick_bristle_worms_near(pos)
 	if rise_h > 0.3:
-		_settle_dust_on_leaves(pos)
+		_settle_dust_on_leaves(world_pos)
 
 
 func _spawn_plant_dust_ring(pos: Vector3) -> void:

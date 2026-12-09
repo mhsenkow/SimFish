@@ -2607,6 +2607,54 @@ static func chip_popover_stylebox(accent: Color = HUD_BORDER) -> StyleBoxFlat:
 	return style
 
 
+# Populate a Theme resource from PanelTheme tokens (VISUAL_TRUTH #411) so
+# controls created without explicit overrides still inherit house chrome.
+static func apply_to_theme(theme: Theme) -> void:
+	if theme == null:
+		return
+	var body_px: int = scaled_size(SIZE_BODY)
+	var small_px: int = scaled_size(SIZE_SMALL)
+	theme.default_font = FONT_SANS
+	theme.default_font_size = body_px
+
+	theme.set_font("font", "Label", FONT_SANS)
+	theme.set_font_size("font_size", "Label", body_px)
+	theme.set_color("font_color", "Label", fg_for("label"))
+
+	theme.set_font("font", "Button", FONT_SANS_MED)
+	theme.set_font_size("font_size", "Button", body_px)
+	theme.set_color("font_color", "Button", LABEL_FG)
+	theme.set_color("font_hover_color", "Button", TITLE_FG)
+	theme.set_color("font_pressed_color", "Button", TITLE_FG)
+	theme.set_color("font_disabled_color", "Button", DIM_FG)
+	theme.set_color("font_focus_color", "Button", TITLE_FG)
+	theme.set_stylebox("normal", "Button", _outlined_stylebox())
+	theme.set_stylebox("hover", "Button", _filled_stylebox(Color(0.22, 0.28, 0.36, 0.7)))
+	theme.set_stylebox("pressed", "Button", _pressed_filled_stylebox(Color(0.32, 0.38, 0.48, 0.8)))
+	var disabled_btn := _outlined_stylebox()
+	disabled_btn.bg_color = Color(0.08, 0.10, 0.14, 0.35)
+	disabled_btn.border_color = Color(BORDER.r, BORDER.g, BORDER.b, 0.28)
+	theme.set_stylebox("disabled", "Button", disabled_btn)
+	theme.set_stylebox("focus", "Button", make_focus_stylebox())
+
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = token_bg()
+	panel_style.border_color = token_border()
+	panel_style.set_border_width_all(1)
+	panel_style.set_corner_radius_all(CORNER_PANEL)
+	panel_style.content_margin_left = SPACE_4
+	panel_style.content_margin_right = SPACE_4
+	panel_style.content_margin_top = SPACE_4
+	panel_style.content_margin_bottom = SPACE_3
+	apply_elevation(panel_style, ELEVATION_PANEL)
+	theme.set_stylebox("panel", "PanelContainer", panel_style)
+
+	theme.set_stylebox("panel", "TooltipPanel", tooltip_panel_stylebox())
+	theme.set_color("font_color", "TooltipLabel", TITLE_FG)
+	theme.set_font("font", "TooltipLabel", FONT_SANS)
+	theme.set_font_size("font_size", "TooltipLabel", small_px)
+
+
 # Hover tips use the same panel language as the HUD. The project theme
 # otherwise leaves TooltipPanel on the engine default, which reads as a
 # stray OS popup next to these buttons.
@@ -2614,11 +2662,7 @@ static func install_hover_tooltips() -> void:
 	var theme := ThemeDB.get_project_theme()
 	if theme == null:
 		return
-	var panel: StyleBoxFlat = tooltip_panel_stylebox()
-	theme.set_stylebox("panel", "TooltipPanel", panel)
-	theme.set_color("font_color", "TooltipLabel", TITLE_FG)
-	theme.set_font("font", "TooltipLabel", FONT_SANS)
-	theme.set_font_size("font_size", "TooltipLabel", scaled_size(SIZE_SMALL))
+	apply_to_theme(theme)
 	ProjectSettings.set_setting("gui/timers/tooltip_delay_sec", TOOLTIP_DELAY_S)
 
 

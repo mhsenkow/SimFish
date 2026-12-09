@@ -47,4 +47,14 @@ func _init() -> void:
 		scanned, radius_hits, color_hits
 	])
 	t.check(scanned >= 8, "scanned at least 8 panel scripts (got %d)" % scanned)
+	_audit_panel_theme_meta(t)
 	quit(t.finish())
+
+
+func _audit_panel_theme_meta(t: _TS.Suite) -> void:
+	var card := PanelTheme.panel_card("Audit")
+	t.check(card.has_meta(&"panel_chrome"), "panel_card() sets panel_chrome meta (#423)")
+	var sub := PanelTheme.make_subtitle("Context")
+	t.check(sub.has_meta(&"fg_role"), "make_subtitle() sets fg_role meta (#423)")
+	var sec := PanelTheme.make_section("Section")
+	t.check(sec.has_meta(&"fg_role"), "make_section() sets fg_role meta (#423)")

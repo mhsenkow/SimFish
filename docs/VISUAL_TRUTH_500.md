@@ -355,8 +355,8 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 - [ ] **195 [P3 S] Wood wears the waterline.** Tall emergent wood shows 162's wet-dry band at the surface line.
 - [ ] **196 [P3 S] Wood sits in the bed too.** Same base-burial rule as 186 for all wood forms.
 - [x] **197 [P3 S] Arches have keystones.** Stone arches place a visible keystone contact (touching cells, slight mutual flattening) — no floating spans.
-- [ ] **198 [P2 M] Prop silhouette pass.** `aquascape_object_library.gd` (~15 props): round towers become octagonal, masts taper, arch undersides clear the footprint probe — one cleanup commit per 5 props.
-- [ ] **199 [P3 S] Ornaments chip.** Old ornaments (tank age) show edge-chipping cells (bright exposed material at corners).
+- [x] **198 [P2 M] Prop silhouette pass.** `aquascape_object_library.gd` (~15 props): round towers become octagonal, masts taper, arch undersides clear the footprint probe — one cleanup commit per 5 props.
+- [x] **199 [P3 S] Ornaments chip.** Old ornaments (tank age) show edge-chipping cells (bright exposed material at corners).
 - [x] **200 [P2 M] Slope-lit faces.** `voxel_mm.gdshader` derives a cheap top-lightening/side-darkening from each cell's position in the object's height field — fake form shading that makes composites read as one mass.
 - [x] **201 [P2 S] Size classes per layout.** `boulder_field` and `live_rock` layouts draw from ≥3 stone size classes (anchor/mid/scatter) rather than near-uniform sizes.
 - [ ] **202 [P3 M] Composition report.** `dev/footprint_probe.gd` gains a report-only composition readout: midground mass %, largest-stone thirds offset, open-space ratio. Humans judge; nothing auto-moves.
@@ -535,22 +535,22 @@ Debris is where the eye checks whether a tank is *lived in*.
 - [ ] **336 [P3 S] Pop rings.** A popping raft bubble leaves a ring (030) + a 1-frame droplet speck.
 - [ ] **337 [P2 S] Pearling releases.** Leaf pearling bubbles grow in place, then detach on flow gusts (the pooled particles get a hold-then-release phase; pairs 055).
 - [ ] **338 [P2 M] CO2 mist.** Diffuser prop emits a micro-bubble stream that visibly dissolves mid-column (shrinking particles), for high-tech scenarios (pairs 376).
-- [ ] **339 [P2 S] Mixed bubble spectrum.** Airstone emits a size mix (fine + occasional coarse), not uniform spheres.
+- [x] **339 [P2 S] Mixed bubble spectrum.** Airstone emits a size mix (fine + occasional coarse), not uniform spheres.
 - [ ] **340 [P3 S] Crumb clouds.** A feeding strike on a pellet breaks off 2–3 crumb specks that nearby fish chase — the frenzy multiplier.
 - [x] **341 [P2 S] Near motes are bigger.** Mote size + glint scale with camera distance band (parallax depth cue in `mote.gdshader`).
-- [ ] **342 [P2 S] Dirty filter, dirty water.** Suspended mote density follows filter maintenance state — the water itself reports neglect.
+- [x] **342 [P2 S] Dirty filter, dirty water.** Suspended mote density follows filter maintenance state — the water itself reports neglect.
 - [ ] **343 [P3 S] Eddy orbits.** Motes behind hardscape orbit briefly in the wake (sample flow curl) — the tell-tale eddy behind every real rock.
 - [ ] **344 [P3 S] Grazing dots.** Snail paths leave faint dotted waste trails on glass film (clears with the film).
 - [ ] **345 [P3 S] Leaf fragments.** Shed senescent leaves (290) break into 2–3 drifting fragments that settle as litter.
 - [ ] **346 [P3 S] Tannin wisps.** New wood emits faint dark tendril wisps for its first days (shader tendrils near the wood, not pigment).
-- [ ] **347 [P2 S] Dig clouds.** Digging fish kick a sand puff that drifts with flow and settles (puff density by substrate profile).
+- [x] **347 [P2 S] Dig clouds.** Digging fish kick a sand puff that drifts with flow and settles (puff density by substrate profile).
 - [x] **348 [P3 S] Mold whiskers.** Uneaten food older than a day grows white whisker cells before it converts to waste — neglect made visible.
 - [ ] **349 [P3 S] The pour.** Water-change refill disturbs a visible swirl + bubble burst at the pour point (048's companion).
 - [ ] **350 [P3 S] Net wake.** Care-action sweeps stir a brief particle wake along the tool path.
 - [ ] **351 [P2 S] Film specks ride.** Surface dust specks slide toward the outflow along surface velocity (033's mask drives them).
 - [x] **352 [P2 S] One glint budget.** Consolidate 054/091/162/323 glints under one budget constant + the 059 probe — sparkle is a spice, meter it.
 - [x] **353 [P1 M] Debris LOD.** Beyond a radius, waste chips merge into batch imposters (`WasteParticleBatch` already exists — extend with a far tier) so §10's additions stay free.
-- [ ] **354 [P1 S] Reduced-motion ledger.** One table in the ledger listing every §02/§09/§10 motion item and its gate; `AccessibilityRuntime` audit confirms each.
+- [x] **354 [P1 S] Reduced-motion ledger.** One table in the ledger listing every §02/§09/§10 motion item and its gate; `AccessibilityRuntime` audit confirms each.
 - [x] **355 [P1 S] Debris smoke.** `scripts/smoke_debris_forms.gd`: spawns each food/waste kind; asserts mesh kind per subtype, LOD switch (353), and budget caps.
 
 ## §11 The room behind the glass (356–380)
@@ -608,7 +608,7 @@ are HOLISTIC #026–#039.
 - [x] **392 [P1 S] Filter per look.** Display blit filtering becomes a `RenderLook` flag: nearest for pixel, linear for the painterly looks — watercolor currently upscales with pixel-crisp edges on some paths.
 - [x] **393 [P2 S] Letterbox is a wall.** Integer-upscale letterbox bars take the room-wall value (`Color(0.04,0.05,0.06)` today) so the frame continues the room instead of amputating it.
 - [x] **394 [P2 S] Sharp only when integer.** `display_sharp` auto-mode engages only when the upscale is an integer ≥2× (`RenderResolutionAudit` exposes the factor).
-- [ ] **395 [P3 S] Gentle fullscreen.** Fullscreen/windowed toggle crossfades 0.2 s instead of snapping (reduced motion: instant).
+- [x] **395 [P3 S] Gentle fullscreen.** Fullscreen/windowed toggle crossfades 0.2 s instead of snapping (reduced motion: instant).
 - [x] **396 [P2 S] DPI floor.** `PanelTheme` clamps effective font pixel size on small hiDPI windows so captions never fall under ~9 physical px.
 - [x] **397 [P3 S] Multi-view seams.** Multi-view layout gets equal gutters + a themed divider line (token from §13) — currently raw viewport edges.
 - [ ] **398 [P2 M] No half-built first frame.** Hold the display black (or on the menu) until the World's ~200-frame build settles — boot currently flashes an empty tank before plants arrive.
@@ -620,8 +620,8 @@ are HOLISTIC #026–#039.
 - [x] **404 [P3 S] Portrait floor.** Minimum supported aspect guard: below it, HUD regions stack vertically rather than colliding (mobile portrait path already half-exists in `MobileHUD`).
 - [x] **405 [P2 S] Finish combos matrix.** `RenderLook` gains an allowed-finish matrix: CRT + painterly combinations that fight each other are blocked (e.g. crt over watercolor finish).
 - [x] **406 [P2 S] Home means home.** Double-tap/Home key eases the camera to the scenario hero framing (386) over 0.6 s (reduced motion: cut).
-- [ ] **407 [P3 S] Idle reveal.** After 60 s of no input with no panel open, HUD chrome fades to near-zero and the frame becomes the screenshot; any input restores. (The screensaver *tour* is HOLISTIC #039 — this is only the chrome fade.)
-- [ ] **408 [P3 S] Focus pulls, not snaps.** Follow-mode DOF parameter changes ease over 0.4 s (`main._update_follow_dof`) — grep BEAUTY 16xx first; if its follow-DOF item covers easing, tick there.
+- [x] **407 [P3 S] Idle reveal.** After 60 s of no input with no panel open, HUD chrome fades to near-zero and the frame becomes the screenshot; any input restores. (The screensaver *tour* is HOLISTIC #039 — this is only the chrome fade.)
+- [x] **408 [P3 S] Focus pulls, not snaps.** Follow-mode DOF parameter changes ease over 0.4 s (`main._update_follow_dof`) — grep BEAUTY 16xx first; if its follow-DOF item covers easing, tick there.
 - [ ] **409 [P1 M] Panel capture harness.** Extend `dev/ui_capture.tscn` to open and capture every panel/modal state — the §13 review instrument.
 - [x] **410 [P1 S] Display mode smoke.** `scripts/smoke_display_modes.gd`: cycles all 11 looks × display modes; asserts the filter flag (392), letterbox value (393), sharp gating (394), and the combo matrix (405).
 
@@ -636,7 +636,7 @@ styleboxes. This section is the enforcement pass plus the missing surfaces.
 token *sketches* (1701–1800 — if one names the same control, implement once,
 tick both). Verify via 409's capture harness + 005's smoke.
 
-- [ ] **411 [P1 M] The theme resource tells the truth.** Generator script populates `assets/theme/walstad_theme.tres` (today: font-only) from `PanelTheme` tokens — StyleBoxes, colors, font sizes — so any new Control inherits the system by default.
+- [x] **411 [P1 M] The theme resource tells the truth.** Generator script populates `assets/theme/walstad_theme.tres` (today: font-only) from `PanelTheme` tokens — StyleBoxes, colors, font sizes — so any new Control inherits the system by default.
 - [x] **412 [P2 S] Token sweep: notifications.** `notifications_panel.gd`: card radius 8 → tokens, margins 10/8 → SPACE_*, local `Color(0.10,0.12,0.18,0.78)` → theme roles.
 - [x] **413 [P2 S] Token sweep: adopt.** `adopt_panel.gd`: card radius 6, CTA radius 4 → tokens; fonts 12/11 → `scaled_size`.
 - [x] **414 [P2 S] Token sweep: library.** `library_panel.gd`: plate radius 8, fonts 10/11/12, `Color(0.04…)` locals → tokens.
@@ -648,7 +648,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **420 [P2 S] Spacing sweep A.** Notifications/adopt/library content margins and separations (observed 6/7/10/14 strays) → nearest SPACE_*.
 - [x] **421 [P2 S] Spacing sweep B.** Residents/mind/chronicle/camera panels — same normalization.
 - [ ] **422 [P2 M] Chrome via one builder.** Migrate the panels above onto `PanelTheme.panel_card()` (015) so chrome drift cannot recur.
-- [ ] **423 [P2 S] Meta audit.** Every themed Control carries `fg_role`/`panel_chrome` meta so paper/high-contrast restyles catch it; add the check to 005's smoke.
+- [x] **423 [P2 S] Meta audit.** Every themed Control carries `fg_role`/`panel_chrome` meta so paper/high-contrast restyles catch it; add the check to 005's smoke.
 - [ ] **424 [P1 S] Flip the gate.** With 412–423 landed, 005's token smoke graduates from report to failing gate in `run_smokes.sh`.
 - [x] **425 [P1 M] Bake the nav icons.** Run 006; `assets/ui/nav/` gains the 12×12 PNG set (nearest import). The empty directory has shipped in every build since v0.2.40.
 - [x] **426 [P1 M] Rail goes drawn.** `UiIcons.apply_rail_button` routes through the baked `UiNavIcons` set; retire the ASCII `≡ ▦ ♪ ⚙` glyphs.
@@ -706,7 +706,7 @@ attached (491). Run these after §02–§13, in order.
 - [ ] **471 [P1 M] New materials under every look.** Silicone (101), foam (032), shadows (002), surface field consumers: captured under all 11 looks; `iaq_look_flat` flattening verified per look. One ledger row each.
 - [ ] **472 [P1 M] Pixel-look regression gate.** Full `scripts/visual_baseline_matrix.sh` diff after §02–§06: zero drift outside intentionally-touched regions, `tools/look_diff.py` heatmaps filed.
 - [x] **473 [P1 S] Colorblind pass.** New UI colors (§13) and new status cues run the protan/deutan/tritan check (the `smoke_species_identity.gd` idiom, pointed at UI tokens).
-- [ ] **474 [P1 S] Reduced-motion ledger complete.** 354's table covers every motion item in this doc, each naming its gate; spot-check six by running with reduced motion on.
+- [x] **474 [P1 S] Reduced-motion ledger complete.** 354's table covers every motion item in this doc, each naming its gate; spot-check six by running with reduced motion on.
 - [ ] **475 [P1 M] Fish perf unchanged.** `dev/fish_behaviour_probe.tscn` with `FISH_PROBE_SPLIT=1` before/after §07: frame timings within ±5 %.
 - [ ] **476 [P1 M] Look cost table.** `dev/look_cost_probe.gd` per look after §02–§03; ceilings recorded; any look that regressed >10 % gets its new terms tier-gated.
 - [ ] **477 [P1 S] Footprint clean.** `dev/footprint_probe.gd` across all scenarios after §05–§06 — real `mesh.get_faces()` vertices, zero escapes.

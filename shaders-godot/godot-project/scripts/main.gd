@@ -269,6 +269,12 @@ const SCREENSAVER_DIM_MODULATE: Color = Color(1, 1, 1, 0.08)
 const NIGHT_WATCHSCREENSAVER_S: float = 120.0
 var _moonlight_suggested: bool = false
 const HUD_LIT_MODULATE: Color = Color(1, 1, 1, 1)
+# VISUAL_TRUTH_500 #407 — long idle hides chrome for a clean frame.
+const IDLE_REVEAL_TIMEOUT_S: float = 60.0
+const IDLE_REVEAL_BLEND_S: float = 4.0
+const IDLE_REVEAL_MODULATE: Color = Color(1, 1, 1, 0.03)
+# VISUAL_TRUTH_500 #395 — focus/fullscreen chrome crossfade duration.
+const IMMERSIVE_CROSSFADE_S: float = 0.2
 
 @onready var portal_container: Control = $PortalContainer
 @onready var portal_display: TextureRect = $PortalContainer/PortalDisplay
@@ -3432,6 +3438,10 @@ func _process(dt: float) -> void:
 	var hud_dim: Color = Color.WHITE
 	if screensaver:
 		hud_dim = SCREENSAVER_DIM_MODULATE
+	elif _hud_idle_seconds >= IDLE_REVEAL_TIMEOUT_S and _idle_reveal_allowed():
+		var reveal_w: float = clampf(
+			(_hud_idle_seconds - IDLE_REVEAL_TIMEOUT_S) / IDLE_REVEAL_BLEND_S, 0.0, 1.0)
+		hud_dim = HUD_DIM_MODULATE.lerp(IDLE_REVEAL_MODULATE, reveal_w)
 	elif _hud_idle_seconds > HUD_IDLE_DIM_SECONDS:
 		hud_dim = HUD_DIM_MODULATE
 	# Wish #262 — night softens HUD emissives without hiding them.
@@ -3637,7 +3647,7 @@ func _process(dt: float) -> void:
 	_tick_follow_inner_thoughts(dt)
 	_tick_workspace_inspector(dt)
 	_tick_perf_hud(dt)
-	_update_follow_dof()
+	_update_follow_dof(dt)
 	if _cinema_active:
 		_tick_cinema_tour(dt)
 	elif _follow_mode == FollowMode.OFF and _hud_idle_seconds > SCREENSAVER_IDLE_S \
@@ -8211,9 +8221,15 @@ func _find_creature_by_id(cid: String) -> Node:
 # Disabled (and the blur eased off) when not following.
 var _follow_cam_attr: CameraAttributesPractical = null
 var _follow_dof_amount: float = 0.0
+# VISUAL_TRUTH_500 #408 — eased DOF distance/softness (not snapped).
+const FOLLOW_DOF_EASE_S: float = 0.4
+var _follow_dof_far_dist: float = 7.2
+var _follow_dof_far_trans: float = 2.0
+var _follow_dof_near_dist: float = 0.2
+var _follow_dof_near_trans: float = 1.6
 
 
-func _update_follow_dof() -> void:
+func _update_follow_dof(dt: float) -> void:
 	if camera == null:
 		return
 	# DOF is cinematic-only: a plain click-select (PIP) must leave the main
@@ -8276,12 +8292,19 @@ func _update_follow_dof() -> void:
 			near_soft = 2.4
 			focus_margin = 2.0
 			near_on = false
+	var goal_far: float = dist + focus_margin
+	var goal_near: float = maxf(dist - focus_margin * 1.15, 0.2)
+	var dof_step: float = clampf(dt / FOLLOW_DOF_EASE_S, 0.0, 1.0)
+	_follow_dof_far_dist = lerpf(_follow_dof_far_dist, goal_far, dof_step)
+	_follow_dof_far_trans = lerpf(_follow_dof_far_trans, far_soft, dof_step)
+	_follow_dof_near_dist = lerpf(_follow_dof_near_dist, goal_near, dof_step)
+	_follow_dof_near_trans = lerpf(_follow_dof_near_trans, near_soft, dof_step)
 	_follow_cam_attr.dof_blur_far_enabled = true
-	_follow_cam_attr.dof_blur_far_distance = dist + focus_margin
-	_follow_cam_attr.dof_blur_far_transition = far_soft
+	_follow_cam_attr.dof_blur_far_distance = _follow_dof_far_dist
+	_follow_cam_attr.dof_blur_far_transition = _follow_dof_far_trans
 	_follow_cam_attr.dof_blur_near_enabled = near_on
-	_follow_cam_attr.dof_blur_near_distance = maxf(dist - focus_margin * 1.15, 0.2)
-	_follow_cam_attr.dof_blur_near_transition = near_soft
+	_follow_cam_attr.dof_blur_near_distance = _follow_dof_near_dist
+	_follow_cam_attr.dof_blur_near_transition = _follow_dof_near_trans
 	_follow_cam_attr.dof_blur_amount = blur_strength * _follow_dof_amount
 
 	# Per-fish audio presence: pan the aquatic ambience toward where the
@@ -13721,6 +13744,18 @@ func _minimal_hud_hidden() -> bool:
 	return not near_edge
 
 
+func _idle_reveal_allowed() -> bool:
+	if _immersive_mode or _photo_framing:
+		return false
+	if _aquascape != null and _aquascape.is_active:
+		return false
+	if _ui_panels != null and _ui_panels.is_any_panel_open():
+		return false
+	if _gamepad_menu != null and is_instance_valid(_gamepad_menu):
+		return false
+	return true
+
+
 func _notify_hud_input() -> void:
 	_hud_idle_seconds = 0.0
 	_sync_cinema_cursor()
@@ -15380,6 +15415,37 @@ func _on_lighting_preset_selected(idx: int) -> void:
 # ---- Focus / immersive mode ----
 # Hides top HUD, bottom hints, mobile controls, and open panels so the tank
 # fills the screen. Press H or the ⛶ button to toggle; a small pill restores UI.
+# VISUAL_TRUTH_500 #395 — chrome crossfades instead of popping (reduced motion: instant).
+func _fade_chrome_control(control: Control, show: bool, target_a: float) -> void:
+	if not is_instance_valid(control):
+		return
+	if control.has_meta(&"chrome_fade"):
+		var prev: Variant = control.get_meta(&"chrome_fade")
+		if prev is Tween and (prev as Tween).is_valid():
+			(prev as Tween).kill()
+	if AccessibilityRuntime.reduced_motion_enabled():
+		control.visible = show
+		control.modulate.a = target_a if show else 0.0
+		if not show:
+			control.visible = false
+		return
+	var fading: Control = control
+	var tw: Tween = fading.create_tween()
+	fading.set_meta(&"chrome_fade", tw)
+	if show:
+		fading.visible = true
+		fading.modulate.a = 0.0
+		tw.tween_property(fading, "modulate:a", target_a, IMMERSIVE_CROSSFADE_S)
+		return
+	tw.tween_property(fading, "modulate:a", 0.0, IMMERSIVE_CROSSFADE_S)
+	tw.tween_callback(func() -> void:
+		if not is_instance_valid(fading):
+			return
+		if fading.modulate.a > 0.05:
+			return
+		fading.visible = false)
+
+
 func _add_immersive_toggle_button() -> void:
 	if menu_button == null:
 		return
@@ -15402,11 +15468,13 @@ func _toggle_immersive_mode() -> void:
 	_apply_immersive_mode()
 
 
-func _apply_immersive_mode() -> void:
+func _apply_immersive_mode_immediate() -> void:
 	if top_hud != null:
 		top_hud.visible = not _immersive_mode
+		top_hud.modulate.a = 1.0
 	if right_rail != null:
 		right_rail.visible = not _immersive_mode
+		right_rail.modulate.a = 1.0
 	if controls_hint != null:
 		controls_hint.visible = false
 	if footer_hint_spacer != null:
@@ -15417,21 +15485,54 @@ func _apply_immersive_mode() -> void:
 		if _mobile_hud.has_method("set_immersive_mode"):
 			_mobile_hud.set_immersive_mode(_immersive_mode)
 		_mobile_hud.visible = true
+		_mobile_hud.modulate.a = 1.0
 	if aquascape_palette != null:
 		if _immersive_mode:
 			aquascape_palette.visible = false
 		elif _aquascape.is_active:
 			aquascape_palette.visible = true
 	_sync_aquascape_view_bar()
-	if portal_container != null and _immersive_mode:
-		portal_container.visible = false
+	if portal_container != null:
+		if _immersive_mode:
+			portal_container.visible = false
+		elif _follow_mode != FollowMode.OFF:
+			portal_container.visible = true
 	if _immersive_mode:
 		_close_panels_for_immersive()
 	_ensure_immersive_exit_button()
 	if _immersive_exit_btn != null:
 		_immersive_exit_btn.visible = _immersive_mode
-	if not _immersive_mode and _follow_mode != FollowMode.OFF and portal_container != null:
-		portal_container.visible = true
+		_immersive_exit_btn.modulate.a = 1.0 if _immersive_mode else 0.0
+
+
+func _apply_immersive_mode() -> void:
+	if AccessibilityRuntime.reduced_motion_enabled():
+		_apply_immersive_mode_immediate()
+		return
+	if _immersive_mode:
+		_close_panels_for_immersive()
+	_sync_aquascape_view_bar()
+	if _mobile_hud != null:
+		if _mobile_hud.has_method("set_immersive_mode"):
+			_mobile_hud.set_immersive_mode(_immersive_mode)
+		_mobile_hud.visible = true
+	if footer_bar != null:
+		footer_bar.visible = true
+	if controls_hint != null:
+		controls_hint.visible = false
+	_ensure_immersive_exit_button()
+	var chrome_on: bool = not _immersive_mode
+	for node in [top_hud, right_rail, footer_hint_spacer, _mobile_hud]:
+		if node is Control and is_instance_valid(node):
+			_fade_chrome_control(node as Control, chrome_on, 1.0)
+	if aquascape_palette != null and is_instance_valid(aquascape_palette):
+		var pal_on: bool = chrome_on and _aquascape.is_active
+		_fade_chrome_control(aquascape_palette, pal_on, 1.0)
+	if portal_container != null and is_instance_valid(portal_container):
+		var portal_on: bool = chrome_on and _follow_mode != FollowMode.OFF
+		_fade_chrome_control(portal_container, portal_on, 1.0)
+	if _immersive_exit_btn != null:
+		_fade_chrome_control(_immersive_exit_btn, _immersive_mode, 1.0)
 
 
 func _close_panels_for_immersive() -> void:

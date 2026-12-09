@@ -6,7 +6,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 320 / 500 (§01 20/20 + 300 visual/form/light/vessel/substrate/plant/invert/debris/room/camera/UI items)
+- **Completed:** 332 / 500 (§01 20/20 + 312 visual/form/light/vessel/substrate/plant/invert/debris/room/camera/UI items)
 
 ## Entries
 
@@ -65,3 +65,19 @@ records its capture or smoke verification path and a one-line verdict.
 | 216, 223, 237, 247 | Lips, adipose fins, yolk-sac newborns, nostrils | pending | `check_warnings.sh` (0 warnings) | Static micro-anatomy cells on `fish.gd` (0 new moving voxels) |
 | 267–268, 275, 278 | Stem phyllotaxis, apex clusters, hairgrass arcs, tapered petioles | pending | `check_warnings.sh` (0 warnings) | Opposite/alternate/whorled stems, dense apex, arched needles, half-step stalks |
 | 388–389, 399, 406 | Near-glass fade, photo grids, paused desat, Home hero ease | pending | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | Camera glass fade, thirds/golden grids, paused grade, `KEY_HOME` hero ease |
+
+## Reduced-Motion Gate Ledger (#354 / #474)
+
+Cross-section motion items and their `AccessibilityRuntime` gates (audit: `smoke_motion_audit.gd` plus per-feature smokes).
+
+| Item | § | Motion | Gate |
+|------|---|--------|------|
+| 040 | §02 | Feed splash beads (0.3 s droplets) | Skip spawn when `AccessibilityRuntime.reduced_motion_enabled()` (backlog — not wired) |
+| 095 | §03 | Lights-on exposure adaptation (~2 s) | `AccessibilityRuntime.reduced_motion_enabled()` → instant grade (`lights_on_adapt` stays 0; shader in `palette_quantize.gdshader`) |
+| 098 | §03 | Opt-in fluorescent tube flicker | `LightingRig.fluorescent_flicker_gain(..., AccessibilityRuntime.reduced_motion_enabled())` |
+| 220 | §07 | Operculum breathing cheek pulse | Shader phase in `fauna_mm_common.gdshaderinc` (#220); amplitude fixed tiny (no separate RM uniform) |
+| 330 | §10 | Stringy fish-waste trail | `WasteParticle.stringy_trail_scale(AccessibilityRuntime.reduced_motion_enabled())` + `_stringy_active()` |
+| 395 | §12 | Fullscreen/window crossfade (0.2 s) | `AccessibilityRuntime.reduced_motion_enabled()` → instant toggle (backlog — not wired) |
+| 407 | §12 | Idle HUD chrome fade (60 s) | Instant `modulate` assign in `main.gd` (no slide tween); backlog item |
+| 446 | §13 | Panel edge slide enter/exit | `PanelTheme.transition_panel` → `AccessibilityRuntime.reduced_motion_enabled()` (fade-only, no slide/scale) |
+| 461 | §13 | Mobile idle dim + chrome nudge | `mobile_hud.gd` `_tween_dim`: `AccessibilityRuntime.reduced_motion_enabled()` → 0.08 s fade, no 4 px slide |

@@ -31,10 +31,80 @@ static func get_object(id: String) -> Dictionary:
 
 
 static func voxels_for(id: String, params: Dictionary = {}) -> Array:
-	if id == "castle" and not params.is_empty():
-		return _castle_voxels_parametric(params)
-	var o: Dictionary = get_object(id)
-	return o.get("voxels", [])
+	var v: Array = []
+	if id == "castle" and (params.has("towers") or params.has("height")):
+		v = _castle_voxels_parametric(params)
+	else:
+		var o: Dictionary = get_object(id)
+		v = o.get("voxels", [])
+	if v.is_empty():
+		return v
+	var age: float = float(params.get("tank_age_days", 0.0))
+	if age > 0.0:
+		var meta: Dictionary = get_object(id)
+		if String(meta.get("category", "")) == "Ornaments":
+			var chip_seed: int = int(params.get("rng_seed", hash(id)))
+			v = apply_ornament_edge_chips(v, age, chip_seed)
+	return v
+
+
+const ORNAMENT_CHIP_MIN_DAYS: float = 60.0
+
+
+# VISUAL_TRUTH_500 #199 — bright exposed material on worn ornament corners (tank age).
+static func apply_ornament_edge_chips(cells: Array, tank_age_days: float, rng_seed: int) -> Array:
+	if tank_age_days < ORNAMENT_CHIP_MIN_DAYS or cells.is_empty():
+		return cells
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	var wear: float = clampf((tank_age_days - ORNAMENT_CHIP_MIN_DAYS) / 120.0, 0.0, 1.0)
+	var out: Array = []
+	var min_o := Vector3i(999999, 999999, 999999)
+	var max_o := Vector3i(-999999, -999999, -999999)
+	var occupied: Dictionary = {}
+	for raw in cells:
+		if not (raw is Dictionary):
+			continue
+		out.append(raw.duplicate(true))
+		if not raw.get("offset_i") is Vector3i:
+			continue
+		var off: Vector3i = raw.offset_i
+		occupied[off] = true
+		min_o.x = mini(min_o.x, off.x)
+		min_o.y = mini(min_o.y, off.y)
+		min_o.z = mini(min_o.z, off.z)
+		max_o.x = maxi(max_o.x, off.x)
+		max_o.y = maxi(max_o.y, off.y)
+		max_o.z = maxi(max_o.z, off.z)
+	for i in out.size():
+		var d: Dictionary = out[i]
+		if not d.get("offset_i") is Vector3i:
+			continue
+		var off: Vector3i = d.offset_i
+		var on_bounds: int = 0
+		if off.x == min_o.x or off.x == max_o.x:
+			on_bounds += 1
+		if off.y == min_o.y or off.y == max_o.y:
+			on_bounds += 1
+		if off.z == min_o.z or off.z == max_o.z:
+			on_bounds += 1
+		if on_bounds < 2:
+			continue
+		if rng.randf() > wear * 0.55 + 0.12:
+			continue
+		var base: Color = d.get("color", Color.WHITE)
+		d["color"] = base.lightened(0.18 + wear * 0.14)
+		var chip_dir := Vector3i(
+			1 if off.x == max_o.x else (-1 if off.x == min_o.x else 0),
+			1 if off.y == max_o.y else (-1 if off.y == min_o.y else 0),
+			1 if off.z == max_o.z else (-1 if off.z == min_o.z else 0),
+		)
+		var chip_pos: Vector3i = off + chip_dir
+		if chip_dir != Vector3i.ZERO and not occupied.has(chip_pos):
+			out.append(_v(chip_pos.x, chip_pos.y, chip_pos.z,
+				base.lightened(0.28 + wear * 0.16), String(d.get("finish", "matte"))))
+			occupied[chip_pos] = true
+	return out
 
 
 static func list_by_category(cat: String) -> Array[Dictionary]:
@@ -67,6 +137,54 @@ static func _v(ix: int, iy: int, iz: int, color: Color, finish: String = "matte"
 	return {"offset_i": Vector3i(ix, iy, iz), "color": color, "finish": finish}
 
 
+# VISUAL_TRUTH_500 #198 — inscribed octagon disk (no outer-corner boxes on towers).
+static func _oct_disk(dx: int, dz: int, radius: int) -> bool:
+	if radius <= 0:
+		return dx == 0 and dz == 0
+	if absi(dx) > radius or absi(dz) > radius:
+		return false
+	return not (absi(dx) == radius and absi(dz) == radius)
+
+
+static func _append_oct_prism(v: Array, cx: int, cz: int, y_min: int, y_max: int,
+		base_radius: int, color: Color, finish: String = "matte",
+		taper_per_y: float = 0.0) -> void:
+	for y in range(y_min, y_max + 1):
+		var shrink: int = int(floor(float(y - y_min) * taper_per_y))
+		var r: int = maxi(0, base_radius - shrink)
+		for dx in range(-base_radius, base_radius + 1):
+			for dz in range(-base_radius, base_radius + 1):
+				if _oct_disk(dx, dz, r):
+					v.append(_v(cx + dx, y, cz + dz, color, finish))
+
+
+static func _append_corner_oct_tower(v: Array, anchor_x: int, anchor_z: int,
+		y_min: int, y_max: int, color: Color, finish: String = "matte",
+		taper_per_y: float = 0.35) -> void:
+	var sx: int = -1 if anchor_x < 0 else 1
+	var sz: int = -1 if anchor_z < 0 else 1
+	if anchor_x == 0:
+		sx = 1
+	if anchor_z == 0:
+		sz = 1
+	_append_oct_prism(v, anchor_x + sx, anchor_z + sz, y_min, y_max, 1, color, finish, taper_per_y)
+
+
+static func _append_tapered_mast(v: Array, base_x: int, base_z: int, y_min: int, y_max: int,
+		color: Color, finish: String = "matte") -> void:
+	var height: int = maxi(1, y_max - y_min)
+	for y in range(y_min, y_max + 1):
+		var t: float = float(y - y_min) / float(height)
+		var r: int = 0 if t > 0.58 else 1
+		if r <= 0:
+			v.append(_v(base_x, y, base_z, color, finish))
+		else:
+			for dx in range(-1, 2):
+				for dz in range(-1, 2):
+					if _oct_disk(dx, dz, r):
+						v.append(_v(base_x + dx, y, base_z + dz, color, finish))
+
+
 static func _castle_voxels() -> Array:
 	var stone := Color8(130, 125, 135)
 	var dark := Color8(75, 70, 78)
@@ -79,9 +197,9 @@ static func _castle_voxels() -> Array:
 					v.append(_v(x, y, z, stone if y > 0 else dark))
 	for tx in [-2, 2]:
 		for tz in [-2, 2]:
-			for y in range(4, 7):
-				v.append(_v(tx, y, tz, stone))
-			v.append(_v(tx, 7, tz, gold, "glow"))
+			_append_corner_oct_tower(v, tx, tz, 4, 6, stone, "matte", 0.32)
+			_append_oct_prism(v, tx + (-1 if tx < 0 else 1), tz + (-1 if tz < 0 else 1),
+				7, 7, 0, gold, "glow", 0.0)
 	v.append(_v(0, 1, 2, Color8(40, 35, 45), "glass"))
 	return v
 
@@ -106,9 +224,10 @@ static func _castle_voxels_parametric(params: Dictionary) -> Array:
 			var ang: float = TAU * float(a) / float(towers)
 			tower_positions.append(Vector3i(int(round(cos(ang) * 2.0)), 0, int(round(sin(ang) * 2.0))))
 	for tp in tower_positions:
-		for y in range(4, height):
-			v.append(_v(tp.x, y, tp.z, stone))
-		v.append(_v(tp.x, height, tp.z, gold, "glow"))
+		_append_corner_oct_tower(v, tp.x, tp.z, 4, height - 1, stone, "matte", 0.28)
+		var sx: int = -1 if tp.x < 0 else 1
+		var sz: int = -1 if tp.z < 0 else 1
+		_append_oct_prism(v, tp.x + sx, tp.z + sz, height, height, 0, gold, "glow", 0.0)
 	return v
 
 
@@ -122,19 +241,20 @@ static func _shipwreck_voxels() -> Array:
 	for z in range(1, 3):
 		for x in range(-2, 3):
 			v.append(_v(x, 0, z, hull))
-	v.append(_v(-3, 2, 0, hull))
+	_append_tapered_mast(v, -2, 0, 0, 3, hull)
 	v.append(_v(3, 1, 1, hull))
 	return v
 
 
 static func _arch_voxels() -> Array:
 	var rock := Color8(110, 105, 115)
+	var moss := Color8(62, 112, 58)
 	var v: Array = []
-	for y in range(0, 5):
-		v.append(_v(-2, y, 0, rock))
-		v.append(_v(2, y, 0, rock))
+	_append_oct_prism(v, -2, 0, 0, 4, 0, rock)
+	_append_oct_prism(v, 2, 0, 0, 4, 0, rock)
 	for x in range(-1, 2):
-		v.append(_v(x, 4, 0, rock))
+		v.append(_v(x, 4, 0, rock.lightened(0.04)))
+	v.append(_v(0, 3, 0, moss))
 	return v
 
 
@@ -152,9 +272,8 @@ static func _torii_voxels() -> Array:
 	var red := Color8(180, 50, 45)
 	var dark := Color8(50, 35, 25)
 	var v: Array = []
-	for y in range(0, 4):
-		v.append(_v(-2, y, 0, red))
-		v.append(_v(2, y, 0, red))
+	_append_oct_prism(v, -2, 0, 0, 3, 0, red)
+	_append_oct_prism(v, 2, 0, 0, 3, 0, red)
 	v.append(_v(-2, 4, 0, dark))
 	v.append(_v(2, 4, 0, dark))
 	for x in range(-3, 4):
@@ -164,11 +283,15 @@ static func _torii_voxels() -> Array:
 
 static func _ruin_column_voxels() -> Array:
 	var stone := Color8(165, 160, 150)
+	var algae := Color8(58, 110, 62)
 	var v: Array = []
-	for y in range(0, 5):
-		v.append(_v(0, y, 0, stone))
-	v.append(_v(0, 5, 0, stone.lightened(0.1)))
+	_append_oct_prism(v, 0, 0, 0, 4, 1, stone, "matte", 0.12)
+	_append_oct_prism(v, 0, 0, 5, 5, 0, stone.lightened(0.1))
 	v.append(_v(1, 3, 0, stone.darkened(0.15)))
+	for dz in [-1, 1]:
+		v.append(_v(0, 0, dz, algae))
+	for dx in [-1, 1]:
+		v.append(_v(dx, 0, 0, algae))
 	return v
 
 
@@ -192,22 +315,24 @@ static func _cave_mouth_voxels() -> Array:
 	var rock := Color8(95, 90, 100)
 	var dark := Color8(45, 40, 48)
 	var v: Array = []
-	for y in range(0, 4):
-		v.append(_v(-2, y, 0, rock))
-		v.append(_v(2, y, 0, rock))
+	_append_oct_prism(v, -2, 0, 0, 3, 0, rock)
+	_append_oct_prism(v, 2, 0, 0, 3, 0, rock)
 	for x in range(-1, 2):
 		v.append(_v(x, 4, 0, rock))
+	for x in range(-1, 2):
 		v.append(_v(x, 0, 0, dark, "glass"))
 	return v
 
 
 static func _amphora_voxels() -> Array:
 	var clay := Color8(140, 100, 70)
-	return [
-		_v(0, 0, 0, clay), _v(-1, 0, 0, clay), _v(1, 0, 0, clay),
-		_v(0, 1, 0, clay.lightened(0.05)), _v(0, 2, 0, clay),
-		_v(0, 3, 0, clay.darkened(0.1)),
-	]
+	var band := Color8(214, 196, 168)
+	var v: Array = []
+	_append_oct_prism(v, 0, 0, 0, 0, 1, clay.darkened(0.06))
+	_append_oct_prism(v, 0, 0, 1, 1, 1, clay.lightened(0.05))
+	v.append(_v(0, 2, 0, band))
+	_append_oct_prism(v, 0, 0, 3, 3, 0, clay.darkened(0.1))
+	return v
 
 
 static func _crystal_spire_voxels() -> Array:
@@ -215,7 +340,9 @@ static func _crystal_spire_voxels() -> Array:
 	var tip := Color8(180, 140, 255)
 	var v: Array = []
 	for y in range(0, 5):
-		v.append(_v(0, y, 0, base.lightened(float(y) * 0.06)))
+		var r: int = maxi(0, 2 - (y >> 1))
+		var col: Color = base.lightened(float(y) * 0.06)
+		_append_oct_prism(v, 0, 0, y, y, r, col, "matte", 0.0)
 	v.append(_v(0, 5, 0, tip, "glow"))
 	v.append(_v(1, 2, 0, tip, "glass"))
 	return v
@@ -224,10 +351,13 @@ static func _crystal_spire_voxels() -> Array:
 static func _anchor_voxels() -> Array:
 	var iron := Color8(90, 95, 105)
 	var rust := Color8(120, 70, 45)
-	return [
-		_v(0, 0, 0, iron), _v(0, 1, 0, iron), _v(0, 2, 0, rust),
-		_v(-1, 0, 0, rust), _v(1, 0, 0, rust), _v(0, 0, -1, iron),
-	]
+	var v: Array = []
+	_append_oct_prism(v, 0, 0, 0, 2, 0, iron, "metal")
+	_append_oct_prism(v, 0, 0, 0, 0, 1, rust, "metal")
+	_append_oct_prism(v, -1, 0, 0, 0, 0, rust, "metal")
+	_append_oct_prism(v, 1, 0, 0, 0, 0, rust, "metal")
+	v.append(_v(0, 0, -1, iron, "metal"))
+	return v
 
 
 static func _seasonal_pumpkin_voxels() -> Array:
