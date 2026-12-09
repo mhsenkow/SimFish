@@ -176,6 +176,8 @@ static func apply_look(id: String, root: Node = null) -> void:
 		_paint_check_icons()
 	if changed and root != null:
 		_restyle_look(root)
+	if changed:
+		_ui_pixel_scale_cache.clear()
 
 
 static func look_is_paper() -> bool:
@@ -427,6 +429,14 @@ const MIN_PHYSICAL_FONT_PX: int = 9
 
 static var _touch_px_cache: Dictionary = {}
 static var _font_vp_floor_cache: Dictionary = {}
+static var _ui_pixel_scale_cache: Dictionary = {}
+
+# VISUAL_TRUTH_500 #383 — align HUD px to the upscaled internal pixel grid.
+enum UiPixelSnap {
+	OFF,
+	AUTO,
+	ON,
+}
 
 
 static func is_touch_device() -> bool:
@@ -663,9 +673,71 @@ static func _physical_font_viewport_floor() -> int:
 	return floor_px
 
 
-static func scaled_size(base: int) -> int:
+# Viewport pixels per internal render pixel (min axis, matches display upscale).
+static func ui_pixel_scale() -> float:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml == null:
+		return 1.0
+	var st: SceneTree = ml as SceneTree
+	if st == null or st.root == null or not st.root.is_inside_tree():
+		return 1.0
+	var cfg: Node = st.root.get_node_or_null("TankConfig")
+	var rw: int = 1024
+	var rh: int = 576
+	var aspect: float = 1.0
+	if cfg != null:
+		rw = maxi(int(cfg.get("render_width")), 1)
+		rh = maxi(int(cfg.get("render_height")), 1)
+		aspect = clampf(float(cfg.get("pixel_aspect")), 1.0, 1.2)
+	var view: Vector2 = st.root.get_viewport().get_visible_rect().size
+	if view.x <= 0.0 or view.y <= 0.0:
+		return 1.0
+	var key: String = "%d/%d/%d/%d/%s" % [int(view.x), int(view.y), rw, rh, _look_id]
+	if _ui_pixel_scale_cache.has(key):
+		return float(_ui_pixel_scale_cache[key])
+	var ps: float = minf(view.x / (float(rw) * aspect), view.y / float(rh))
+	ps = maxf(ps, 1.0)
+	_ui_pixel_scale_cache[key] = ps
+	return ps
+
+
+static func _ui_snap_enabled(mode: UiPixelSnap) -> bool:
+	match mode:
+		UiPixelSnap.OFF:
+			return false
+		UiPixelSnap.ON:
+			return true
+		_:
+			return look_is_pixel()
+
+
+static func _snap_ui_scalar(value: float, pixel_scale: float) -> float:
+	if pixel_scale <= 1.001:
+		return value
+	var snapped_val: float = snappedf(value, pixel_scale)
+	if snapped_val < pixel_scale:
+		snapped_val = pixel_scale
+	return snapped_val
+
+
+static func snap_ui_pos(pos: Vector2, pixel_scale: float) -> Vector2:
+	if pixel_scale <= 1.001:
+		return pos
+	return Vector2(
+		snappedf(pos.x, pixel_scale),
+		snappedf(pos.y, pixel_scale))
+
+
+static func scaled_size(base: int, pixel_snap: UiPixelSnap = UiPixelSnap.AUTO) -> int:
 	var scaled: int = int(round(float(base) * font_scale()))
-	return maxi(maxi(8, scaled), _physical_font_viewport_floor())
+	scaled = maxi(maxi(8, scaled), _physical_font_viewport_floor())
+	if not _ui_snap_enabled(pixel_snap):
+		return scaled
+	var ps: float = ui_pixel_scale()
+	if ps <= 1.001:
+		return scaled
+	var snapped_px: int = int(round(_snap_ui_scalar(float(scaled), ps)))
+	return maxi(maxi(8, snapped_px), _physical_font_viewport_floor())
 
 
 # Apply a font family (+ optional size) to any text control. Hides the

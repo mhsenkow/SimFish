@@ -100,6 +100,9 @@ uniform float film_grain_size : hint_range(1.0, 2.0) = 1.0;
 uniform float dither_shadows_only : hint_range(0.0, 1.0) = 0.0;
 uniform float display_scale = 4.0;
 uniform float vignette_letterbox : hint_range(0.0, 1.0) = 0.0;
+// VISUAL_TRUTH #128 — sphere-vessel lens in post (region = ellipse in UV).
+uniform vec4 bowl_bounds = vec4(0.0);
+uniform float bowl_bend_strength : hint_range(0.0, 0.12) = 0.0;
 // REAL_TANK_FIDELITY #191–192 — warm highlight rolloff + shadow sensor noise.
 uniform float highlight_rolloff : hint_range(0.0, 1.0) = 0.0;
 uniform float sensor_noise : hint_range(0.0, 1.0) = 0.0;
@@ -371,10 +374,32 @@ vec3 duotone_project(vec3 c) {
 
 #include "res://shaders/region_classify.gdshaderinc"
 
+// Subtle radial edge-stretch inside an ellipse (fishbowl silhouette). No-op when
+// disabled or outside the mask; main.gd will drive bounds + strength per vessel.
+vec2 iaq_bowl_radial_uv(vec2 uv, vec4 bounds, float strength) {
+	if (strength <= 0.001 || bounds.z <= 0.001) {
+		return uv;
+	}
+	vec2 center = bounds.xy;
+	float rx = bounds.z;
+	float ry = max(bounds.w, 0.001);
+	vec2 delta = uv - center;
+	vec2 norm = vec2(delta.x / rx, delta.y / ry);
+	float er = length(norm);
+	if (er >= 1.0) {
+		return uv;
+	}
+	float t = er * er;
+	float edge_stretch = 1.0 + strength * t;
+	vec2 bent = center + delta * edge_stretch;
+	float mask = 1.0 - smoothstep(0.92, 1.0, er);
+	return mix(uv, bent, mask);
+}
+
 void fragment() {
-	vec3 src = texture(TEXTURE, UV).rgb;
+	vec3 src = texture(TEXTURE, iaq_bowl_radial_uv(UV, bowl_bounds, bowl_bend_strength)).rgb;
 	if (pixel_pigment > 0.001) {
-		src += texture(pigment_tex, UV).rgb * pixel_pigment;
+		src += texture(pigment_tex, iaq_bowl_radial_uv(UV, bowl_bounds, bowl_bend_strength)).rgb * pixel_pigment;
 		src = clamp(src, vec3(0.0), vec3(1.0));
 	}
 	if (lights_on_adapt > 0.001) {
@@ -467,10 +492,10 @@ void fragment() {
 	// Flat-area clustering (#6): when neighbours share luma, keep terraces flat.
 	vec2 step_uv_cluster = 1.0 / internal_resolution;
 	float lc_pre = luma;
-	float ln_c = luma_of(texture(TEXTURE, UV + vec2(0.0, -step_uv_cluster.y)).rgb * palette_tint);
-	float ls_c = luma_of(texture(TEXTURE, UV + vec2(0.0,  step_uv_cluster.y)).rgb * palette_tint);
-	float le_c = luma_of(texture(TEXTURE, UV + vec2( step_uv_cluster.x, 0.0)).rgb * palette_tint);
-	float lw_c = luma_of(texture(TEXTURE, UV + vec2(-step_uv_cluster.x, 0.0)).rgb * palette_tint);
+	float ln_c = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(0.0, -step_uv_cluster.y), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
+	float ls_c = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(0.0,  step_uv_cluster.y), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
+	float le_c = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2( step_uv_cluster.x, 0.0), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
+	float lw_c = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(-step_uv_cluster.x, 0.0), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
 	float lvar = abs(lc_pre - ln_c) + abs(lc_pre - ls_c) + abs(lc_pre - le_c) + abs(lc_pre - lw_c);
 	float flat_factor = 1.0 - smoothstep(0.02, 0.14, lvar);
 	eff_dither *= mix(1.0, 0.38, flat_factor * low_sat_factor);
@@ -695,14 +720,14 @@ void fragment() {
 	if (bloom_strength > 0.001) {
 		vec2 px = 1.0 / internal_resolution;
 		float ring = 0.0;
-		ring += luma_of(texture(TEXTURE, UV + vec2(px.x, px.y) * 1.7 * bloom_spread).rgb);
-		ring += luma_of(texture(TEXTURE, UV + vec2(-px.x, px.y) * 1.7 * bloom_spread).rgb);
-		ring += luma_of(texture(TEXTURE, UV + vec2(px.x, -px.y) * 1.7 * bloom_spread).rgb);
-		ring += luma_of(texture(TEXTURE, UV + vec2(-px.x, -px.y) * 1.7 * bloom_spread).rgb);
-		ring += luma_of(texture(TEXTURE, UV + vec2(px.x, 0.0) * 3.3 * bloom_spread).rgb);
-		ring += luma_of(texture(TEXTURE, UV + vec2(-px.x, 0.0) * 3.3 * bloom_spread).rgb);
-		ring += luma_of(texture(TEXTURE, UV + vec2(0.0, px.y) * 3.3 * bloom_spread).rgb);
-		ring += luma_of(texture(TEXTURE, UV + vec2(0.0, -px.y) * 3.3 * bloom_spread).rgb);
+		ring += luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(px.x, px.y) * 1.7 * bloom_spread, bowl_bounds, bowl_bend_strength)).rgb);
+		ring += luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(-px.x, px.y) * 1.7 * bloom_spread, bowl_bounds, bowl_bend_strength)).rgb);
+		ring += luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(px.x, -px.y) * 1.7 * bloom_spread, bowl_bounds, bowl_bend_strength)).rgb);
+		ring += luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(-px.x, -px.y) * 1.7 * bloom_spread, bowl_bounds, bowl_bend_strength)).rgb);
+		ring += luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(px.x, 0.0) * 3.3 * bloom_spread, bowl_bounds, bowl_bend_strength)).rgb);
+		ring += luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(-px.x, 0.0) * 3.3 * bloom_spread, bowl_bounds, bowl_bend_strength)).rgb);
+		ring += luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(0.0, px.y) * 3.3 * bloom_spread, bowl_bounds, bowl_bend_strength)).rgb);
+		ring += luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(0.0, -px.y) * 3.3 * bloom_spread, bowl_bounds, bowl_bend_strength)).rgb);
 		float halo = max(ring * 0.125 - bloom_threshold, 0.0) * bloom_strength * 0.28;
 		float chroma = max(src.r, max(src.g, src.b)) - min(src.r, min(src.g, src.b));
 		if (src_luma > 0.72 && chroma < 0.08) {
@@ -723,11 +748,11 @@ void fragment() {
 	if (shader_perf_tier < 1.95 && outline_strength > 0.001) {
 		vec2 step_uv = 1.0 / internal_resolution;
 		float lc = luma_of(src);
-		float ln1 = luma_of(texture(TEXTURE, UV + vec2(0.0, -step_uv.y)).rgb * palette_tint);
-		float ls1 = luma_of(texture(TEXTURE, UV + vec2(0.0,  step_uv.y)).rgb * palette_tint);
-		vec3 ce1 = texture(TEXTURE, UV + vec2(step_uv.x, 0.0)).rgb * palette_tint;
+		float ln1 = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(0.0, -step_uv.y), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
+		float ls1 = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(0.0,  step_uv.y), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
+		vec3 ce1 = texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(step_uv.x, 0.0), bowl_bounds, bowl_bend_strength)).rgb * palette_tint;
 		float le1 = luma_of(ce1);
-		float lw1 = luma_of(texture(TEXTURE, UV + vec2(-step_uv.x, 0.0)).rgb * palette_tint);
+		float lw1 = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(-step_uv.x, 0.0), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
 		float dmax_near = max(max(abs(lc - ln1), abs(lc - ls1)),
 		                     max(abs(lc - le1), abs(lc - lw1)));
 		// Threshold raised from 0.10 → 0.18 so dither-pattern luma jitter
@@ -737,10 +762,10 @@ void fragment() {
 		float edge_near = smoothstep(0.18, 0.38, dmax_near);
 
 		// Wider-baseline tap to catch silhouettes that survive 2 px out.
-		float ln2 = luma_of(texture(TEXTURE, UV + vec2(0.0, -step_uv.y * 2.0)).rgb * palette_tint);
-		float ls2 = luma_of(texture(TEXTURE, UV + vec2(0.0,  step_uv.y * 2.0)).rgb * palette_tint);
-		float le2 = luma_of(texture(TEXTURE, UV + vec2( step_uv.x * 2.0, 0.0)).rgb * palette_tint);
-		float lw2 = luma_of(texture(TEXTURE, UV + vec2(-step_uv.x * 2.0, 0.0)).rgb * palette_tint);
+		float ln2 = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(0.0, -step_uv.y * 2.0), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
+		float ls2 = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(0.0,  step_uv.y * 2.0), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
+		float le2 = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2( step_uv.x * 2.0, 0.0), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
+		float lw2 = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(-step_uv.x * 2.0, 0.0), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
 		float dmax_far = max(max(abs(lc - ln2), abs(lc - ls2)),
 		                    max(abs(lc - le2), abs(lc - lw2)));
 		// Far tap threshold also raised (0.18 → 0.26) — only strong
@@ -796,7 +821,7 @@ void fragment() {
 	if (day_phase > 0.78) {
 		night_k = (day_phase - 0.78) / 0.22;
 	}
-	float side_l = luma_of(texture(TEXTURE, UV + vec2(1.0 / max(internal_resolution.x, 1.0), 0.0)).rgb);
+	float side_l = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(1.0 / max(internal_resolution.x, 1.0), 0.0), bowl_bounds, bowl_bend_strength)).rgb);
 	float glow_edge = fauna_like * smoothstep(0.55, 0.85, luma) * smoothstep(0.08, 0.22, abs(luma - side_l));
 	glow_edge *= clamp(night_k, 0.0, 1.0) * glow_outline;
 	result += vec3(0.45, 0.92, 0.62) * glow_edge;
@@ -806,17 +831,17 @@ void fragment() {
 	if (creature_outline_strength > 0.001) {
 		vec2 step_uv = 1.0 / internal_resolution;
 		float lc = luma_of(src);
-		float ln1 = luma_of(texture(TEXTURE, UV + vec2(0.0, -step_uv.y)).rgb * palette_tint);
-		float ls1 = luma_of(texture(TEXTURE, UV + vec2(0.0,  step_uv.y)).rgb * palette_tint);
-		float le1 = luma_of(texture(TEXTURE, UV + vec2( step_uv.x, 0.0)).rgb * palette_tint);
-		float lw1 = luma_of(texture(TEXTURE, UV + vec2(-step_uv.x, 0.0)).rgb * palette_tint);
+		float ln1 = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(0.0, -step_uv.y), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
+		float ls1 = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(0.0,  step_uv.y), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
+		float le1 = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2( step_uv.x, 0.0), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
+		float lw1 = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(-step_uv.x, 0.0), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
 		float dmax_near = max(max(abs(lc - ln1), abs(lc - ls1)),
 		                     max(abs(lc - le1), abs(lc - lw1)));
 		float edge_creature = smoothstep(0.10, 0.28, dmax_near);
-		float ln2 = luma_of(texture(TEXTURE, UV + vec2(0.0, -step_uv.y * 2.0)).rgb * palette_tint);
-		float ls2 = luma_of(texture(TEXTURE, UV + vec2(0.0,  step_uv.y * 2.0)).rgb * palette_tint);
-		float le2 = luma_of(texture(TEXTURE, UV + vec2( step_uv.x * 2.0, 0.0)).rgb * palette_tint);
-		float lw2 = luma_of(texture(TEXTURE, UV + vec2(-step_uv.x * 2.0, 0.0)).rgb * palette_tint);
+		float ln2 = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(0.0, -step_uv.y * 2.0), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
+		float ls2 = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(0.0,  step_uv.y * 2.0), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
+		float le2 = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2( step_uv.x * 2.0, 0.0), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
+		float lw2 = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(-step_uv.x * 2.0, 0.0), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
 		float dmax_far = max(max(abs(lc - ln2), abs(lc - ls2)),
 		                    max(abs(lc - le2), abs(lc - lw2)));
 		float edge_creature_thick = smoothstep(0.18, 0.38, dmax_far);
@@ -829,10 +854,10 @@ void fragment() {
 	if (plant_outline_strength > 0.001 || hardscape_outline_strength > 0.001) {
 		vec2 step_p = 1.0 / internal_resolution;
 		float lp = luma_of(src);
-		float lpn = luma_of(texture(TEXTURE, UV + vec2(0.0, -step_p.y)).rgb * palette_tint);
-		float lps = luma_of(texture(TEXTURE, UV + vec2(0.0, step_p.y)).rgb * palette_tint);
-		float lpe = luma_of(texture(TEXTURE, UV + vec2(step_p.x, 0.0)).rgb * palette_tint);
-		float lpw = luma_of(texture(TEXTURE, UV + vec2(-step_p.x, 0.0)).rgb * palette_tint);
+		float lpn = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(0.0, -step_p.y), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
+		float lps = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(0.0, step_p.y), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
+		float lpe = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(step_p.x, 0.0), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
+		float lpw = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(-step_p.x, 0.0), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
 		float dmax_p = max(max(abs(lp - lpn), abs(lp - lps)), max(abs(lp - lpe), abs(lp - lpw)));
 		float edge_p = smoothstep(0.18, 0.38, dmax_p);
 		float hard_w = is_substrate ? 1.0 : 0.0;
@@ -843,7 +868,7 @@ void fragment() {
 	if (outline_drop > 0.001) {
 		vec2 step_d = 1.0 / internal_resolution;
 		float ld = luma_of(src);
-		float up_l = luma_of(texture(TEXTURE, UV + vec2(-step_d.x, -step_d.y)).rgb * palette_tint);
+		float up_l = luma_of(texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(-step_d.x, -step_d.y), bowl_bounds, bowl_bend_strength)).rgb * palette_tint);
 		float drop_e = smoothstep(0.18, 0.4, abs(ld - up_l));
 		result *= mix(1.0, 0.62, outline_drop * drop_e);
 		outline_mask = max(outline_mask, outline_drop * drop_e);
@@ -920,10 +945,10 @@ void fragment() {
 	// Softens stair-steps when SubViewport MSAA is Off (Mac Metal path).
 	if (fxaa_strength > 0.001) {
 		vec2 step_uv = 1.0 / internal_resolution;
-		vec3 c_n = texture(TEXTURE, UV + vec2(0.0, -step_uv.y)).rgb;
-		vec3 c_s = texture(TEXTURE, UV + vec2(0.0,  step_uv.y)).rgb;
-		vec3 c_e = texture(TEXTURE, UV + vec2( step_uv.x, 0.0)).rgb;
-		vec3 c_w = texture(TEXTURE, UV + vec2(-step_uv.x, 0.0)).rgb;
+		vec3 c_n = texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(0.0, -step_uv.y), bowl_bounds, bowl_bend_strength)).rgb;
+		vec3 c_s = texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(0.0,  step_uv.y), bowl_bounds, bowl_bend_strength)).rgb;
+		vec3 c_e = texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2( step_uv.x, 0.0), bowl_bounds, bowl_bend_strength)).rgb;
+		vec3 c_w = texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(-step_uv.x, 0.0), bowl_bounds, bowl_bend_strength)).rgb;
 		vec3 blur = (c_n + c_s + c_e + c_w) * 0.25;
 		float lc = luma_of(result);
 		float edge = max(max(abs(lc - luma_of(c_n)), abs(lc - luma_of(c_s))),
@@ -971,16 +996,16 @@ void fragment() {
 	}
 	if (tilt_shift > 0.001 && shader_perf_tier < 1.5) {
 		float band = smoothstep(0.16, 0.34, abs(UV.y - 0.5));
-		vec3 soft = texture(TEXTURE, UV + vec2(0.0, 0.012)).rgb;
-		soft += texture(TEXTURE, UV - vec2(0.0, 0.012)).rgb;
+		vec3 soft = texture(TEXTURE, iaq_bowl_radial_uv(UV + vec2(0.0, 0.012), bowl_bounds, bowl_bend_strength)).rgb;
+		soft += texture(TEXTURE, iaq_bowl_radial_uv(UV - vec2(0.0, 0.012), bowl_bounds, bowl_bend_strength)).rgb;
 		result = mix(result, soft * 0.5, band * tilt_shift);
 	}
 	if (photo_fringe > 0.001 && shader_perf_tier < 0.5) {
 		vec2 from_mid = UV - vec2(0.5);
 		float corner = smoothstep(0.28, 0.5, length(from_mid));
 		vec2 px = 1.0 / max(internal_resolution, vec2(1.0));
-		float fringe_r = texture(TEXTURE, UV + px).r;
-		float fringe_b = texture(TEXTURE, UV - px).b;
+		float fringe_r = texture(TEXTURE, iaq_bowl_radial_uv(UV + px, bowl_bounds, bowl_bend_strength)).r;
+		float fringe_b = texture(TEXTURE, iaq_bowl_radial_uv(UV - px, bowl_bounds, bowl_bend_strength)).b;
 		result.r = mix(result.r, fringe_r, corner * photo_fringe);
 		result.b = mix(result.b, fringe_b, corner * photo_fringe);
 	}

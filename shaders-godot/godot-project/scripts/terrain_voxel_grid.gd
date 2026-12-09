@@ -103,6 +103,9 @@ const AGED_WASTE_SINK_THRESHOLD_DAYS: float = 2.4
 const AGED_WASTE_SINK_DEPTH: float = CELL_SIZE * 0.5
 # VISUAL_TRUTH_500 #173 — burrow entrance ovals at driftwood bases.
 const BURROW_DOOR_MAX: int = 2
+# VISUAL_TRUTH_500 #172 — loose grain slips when a neighbor is >1 cell lower (~30°).
+const REPOSE_MAX_STEP_CELLS: int = 1
+const REPOSE_TRICKLE_PER_DAY: float = 2.8
 
 const LEAK_BY_MATERIAL: Dictionary = {
 	CellMaterial.GRAVEL: 0.0,
@@ -1364,8 +1367,106 @@ func _repose_neighbor_ok(cx: int, cz: int, target_top_y: int) -> bool:
 		var ny: int = _column_top_y(nx, nz)
 		if ny < 0:
 			continue
-		if absi(ny - target_top_y) > 1:
+		if absi(ny - target_top_y) > REPOSE_MAX_STEP_CELLS:
 			return false
+	return true
+
+
+func _column_top_fallable_y(cx: int, cz: int) -> int:
+	var top_y: int = _column_top_y(cx, cz)
+	if top_y < 0:
+		return -1
+	if is_fallable(get_material(cx, top_y, cz)):
+		return top_y
+	for cy in range(top_y - 1, -1, -1):
+		var mat: int = get_material(cx, cy, cz)
+		if mat == CellMaterial.EMPTY or mat == CellMaterial.GRAVEL:
+			break
+		if is_fallable(mat):
+			return cy
+	return -1
+
+
+func _repose_downhill_neighbor(cx: int, cz: int) -> Vector2i:
+	var top_y: int = _column_top_y(cx, cz)
+	if top_y < 0:
+		return Vector2i(-1, -1)
+	var fall_y: int = _column_top_fallable_y(cx, cz)
+	if fall_y < 0:
+		return Vector2i(-1, -1)
+	var best: Vector2i = Vector2i(-1, -1)
+	var best_ny: int = top_y
+	for off: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var nx: int = cx + off.x
+		var nz: int = cz + off.y
+		if not _in_bounds(nx, 0, nz):
+			continue
+		var ny: int = _column_top_y(nx, nz)
+		if ny < 0:
+			continue
+		if top_y - ny <= REPOSE_MAX_STEP_CELLS:
+			continue
+		if ny < best_ny:
+			best_ny = ny
+			best = Vector2i(nx, nz)
+	return best
+
+
+# VISUAL_TRUTH_500 #172 — relax slopes steeper than one cell; emit trickle specs.
+func tick_angle_of_repose(dt_days: float, voxel_ok: Callable) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	if dt_days <= 0.0:
+		return events
+	var budget: int = maxi(0, int(floor(dt_days * REPOSE_TRICKLE_PER_DAY)))
+	if budget <= 0:
+		return events
+	for _pass in budget:
+		var moved: bool = false
+		for cx in cols:
+			for cz in depths:
+				if _repose_trickle_one(cx, cz, voxel_ok, events):
+					moved = true
+					break
+			if moved:
+				break
+		if not moved:
+			break
+	return events
+
+
+func _repose_trickle_one(cx: int, cz: int, voxel_ok: Callable,
+		events: Array[Dictionary]) -> bool:
+	var fall_y: int = _column_top_fallable_y(cx, cz)
+	if fall_y < 0:
+		return false
+	var downhill: Vector2i = _repose_downhill_neighbor(cx, cz)
+	if downhill.x < 0:
+		return false
+	var nx: int = downhill.x
+	var nz: int = downhill.y
+	var dest_top: int = _column_top_y(nx, nz)
+	if dest_top < 0:
+		return false
+	var dest_y: int = dest_top + 1
+	if dest_y >= rows:
+		return false
+	if get_material(nx, dest_y, nz) != CellMaterial.EMPTY:
+		return false
+	var mat: int = get_material(cx, fall_y, cz)
+	var nut: float = get_nutrient(cx, fall_y, cz)
+	var dest_c: Vector3 = cell_center(nx, dest_y, nz)
+	if not voxel_ok.call(dest_c.x, dest_c.y, dest_c.z, CELL_SIZE * 0.12):
+		return false
+	var from_c: Vector3 = cell_center(cx, fall_y, cz)
+	_set_cell(cx, fall_y, cz, CellMaterial.EMPTY, 0.0)
+	_set_cell(nx, dest_y, nz, mat, nut)
+	_sculpt_touched_columns[_column_key(cx, cz)] = true
+	_sculpt_touched_columns[_column_key(nx, nz)] = true
+	events.append({
+		"from_pos": from_c,
+		"to_pos": dest_c,
+		"mat": mat,
+	})
 	return true
 
 

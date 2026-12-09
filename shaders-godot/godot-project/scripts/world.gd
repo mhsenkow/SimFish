@@ -5204,75 +5204,108 @@ func _place_hardscape_stone(center: Vector3, size: Vector3, tilt: Vector3, seed_
 		add_rock_voxel.call(center, off, cell_scale, is_dark, rot, detailed, true)
 
 
+func _iwagumi_flow_direction() -> Vector2:
+	var anchor_x: float = 0.0
+	if _cfg_node != null:
+		anchor_x = clampf(float(_cfg_node.aeration_x_frac), -1.0, 1.0) * (TANK_HALF_W - 1.2)
+	var intake_z: float = _filter_mount_z(anchor_x)
+	var spout_z: float = intake_z + 0.32 + 3.5 * 0.32
+	var flow: Dictionary = WorldAtmosphere.substrate_flow_from_jet(
+		Vector3(anchor_x, SUBSTRATE_DEPTH + 0.2, intake_z),
+		Vector3(anchor_x, WATER_HEIGHT - 0.05, spout_z), 0.5)
+	return flow["dir"]
+
+
+func _iwagumi_base_tilt(flow: Vector2) -> Vector3:
+	var lean_x: float = flow.y * 0.26 + 0.08
+	var lean_z: float = -flow.x * 0.20
+	return _stone_strata + Vector3(lean_x, 0.0, lean_z)
+
+
+func _iwagumi_scaled_size(oya_size: Vector3, ratio: float) -> Vector3:
+	var out: Vector3 = oya_size * ratio
+	out.y *= lerpf(0.86, 0.94, ratio)
+	return out
+
+
+func _iwagumi_scatter_suteishi(layout_rng: RandomNumberGenerator,
+		center: Vector3, oya_unit: float, lateral: Vector3, upstream: Vector3,
+		pebbles_mult: float, add_hardscape_cube: Callable,
+		stone_mat: Material, stone_dark: Material) -> void:
+	var offsets: Array[Vector3] = [
+		center + lateral * oya_unit * 0.62 + Vector3(0.0, -0.08, 0.0),
+		center + upstream * oya_unit * 0.55 + lateral * oya_unit * 0.22 + Vector3(0.0, -0.08, 0.0),
+		center - lateral * oya_unit * 0.38 + Vector3(0.0, -0.08, 0.0),
+	]
+	var sizes: Array[float] = [0.45, 0.38, 0.42]
+	var pebble_n: int = clampi(int(round(offsets.size() * pebbles_mult)), 0, offsets.size())
+	for i in pebble_n:
+		var sz: float = sizes[i] * layout_rng.randf_range(0.92, 1.06)
+		var mi: MeshInstance3D = add_hardscape_cube.call(
+			offsets[i], Vector3(sz, sz, sz),
+			stone_dark if (i & 1) == 0 else stone_mat)
+		if mi != null:
+			mi.rotation = Vector3(
+				layout_rng.randf_range(-0.3, 0.3), layout_rng.randf() * TAU,
+				layout_rng.randf_range(-0.3, 0.3))
+
+
+func _iwagumi_place_group(layout_rng: RandomNumberGenerator, flow: Vector2,
+		base_tilt: Vector3, side_sign: float, oya_unit: float, group_scale: float,
+		salt_base: int, form_detail: int, add_rock_voxel: Callable,
+		add_hardscape_cube: Callable, stone_mat: Material, stone_dark: Material,
+		pebbles_mult: float, include_oya: bool = true) -> void:
+	const FUKU_RATIO: float = 0.692
+	const SOEI_RATIO: float = 0.523
+	var third_x: float = (TANK_HALF_W / 3.0) * side_sign
+	var third_z: float = (TANK_HALF_D / 3.0) * layout_rng.randf_range(-0.42, 0.62)
+	var anchor := Vector3(
+		third_x * layout_rng.randf_range(0.90, 1.10),
+		SUBSTRATE_DEPTH,
+		third_z * layout_rng.randf_range(0.88, 1.08))
+	var oya_size: Vector3 = _iwagumi_scaled_size(
+		Vector3(oya_unit * 1.05, oya_unit * 0.62, oya_unit * 1.05), group_scale)
+	var flow_xz := Vector3(flow.x, 0.0, flow.y)
+	var flow_len: float = flow_xz.length()
+	if flow_len < 0.01:
+		flow_xz = Vector3(0.0, 0.0, 1.0)
+	else:
+		flow_xz /= flow_len
+	var upstream: Vector3 = -flow_xz
+	var lateral: Vector3 = Vector3(-flow_xz.z, 0.0, flow_xz.x) * side_sign
+	if include_oya:
+		_place_hardscape_stone(anchor, oya_size, base_tilt,
+			_hardscape_stone_seed(salt_base | 0x0A41), form_detail, add_rock_voxel)
+	var fuku_center: Vector3 = anchor + upstream * oya_unit * 0.40 + lateral * oya_unit * 0.34
+	if not include_oya:
+		fuku_center = anchor
+	var soei_center: Vector3 = anchor + upstream * oya_unit * 0.18 - lateral * oya_unit * 0.44
+	_place_hardscape_stone(fuku_center, _iwagumi_scaled_size(oya_size, FUKU_RATIO),
+		base_tilt * 0.90, _hardscape_stone_seed(salt_base | 0xF0C0), form_detail, add_rock_voxel)
+	_place_hardscape_stone(soei_center, _iwagumi_scaled_size(oya_size, SOEI_RATIO),
+		base_tilt * 0.76, _hardscape_stone_seed(salt_base | 0x5015), form_detail, add_rock_voxel)
+	_iwagumi_scatter_suteishi(layout_rng, anchor, oya_unit * group_scale,
+		lateral, upstream, pebbles_mult, add_hardscape_cube, stone_mat, stone_dark)
+
+
 func _build_iwagumi_clusters(add_rock_voxel: Callable,
 		add_hardscape_cube: Callable,
 		stone_mat: Material, stone_dark: Material, pebbles_mult: float,
 		form_detail: int = 2) -> void:
-	# --- Main Island (Right side, off-center) ---
-	var right_center := Vector3(TANK_HALF_W * 0.45, SUBSTRATE_DEPTH, TANK_HALF_D * 0.10)
-	var right_tilt := Vector3(0.2, -0.3, 0.35)
-	# Oyaishi (Main Stone)
-	_place_hardscape_stone(right_center, Vector3(1.3, 0.8, 1.3), right_tilt,
-		_hardscape_stone_seed(0x0A41), form_detail, add_rock_voxel)
-
-	# Fukuishi (Secondary Stone)
-	var fuku_center := Vector3(TANK_HALF_W * 0.60, SUBSTRATE_DEPTH, TANK_HALF_D * 0.01)
-	var fuku_tilt := right_tilt * 0.82
-	_place_hardscape_stone(fuku_center, Vector3(0.9, 0.7, 0.9), fuku_tilt,
-		_hardscape_stone_seed(0xF0C0), form_detail, add_rock_voxel)
-
-	# Soishi (Tertiary Stone)
-	var soishi_center := Vector3(TANK_HALF_W * 0.31, SUBSTRATE_DEPTH, TANK_HALF_D * 0.19)
-	var soishi_tilt := right_tilt * 0.64
-	_place_hardscape_stone(soishi_center, Vector3(0.68, 0.58, 0.68), soishi_tilt,
-		_hardscape_stone_seed(0x5015), form_detail, add_rock_voxel)
-
-	# Suteishi (Accents)
-	var pebble_positions := [
-		Vector3(TANK_HALF_W * 0.24, SUBSTRATE_DEPTH - 0.08, TANK_HALF_D * 0.29),
-		Vector3(TANK_HALF_W * 0.39, SUBSTRATE_DEPTH - 0.08, -TANK_HALF_D * 0.11),
-		Vector3(TANK_HALF_W * 0.64, SUBSTRATE_DEPTH - 0.08, TANK_HALF_D * 0.21),
-	]
-	var pebble_sizes := [0.45, 0.38, 0.42]
-	var pebble_rots := [Vector3(0.12, 1.4, -0.15), Vector3(-0.25, 0.4, 0.18), Vector3(0.3, -0.8, -0.22)]
-	var pebble_n: int = clampi(int(round(pebble_positions.size() * pebbles_mult)),
-		0, pebble_positions.size())
-	for i in pebble_n:
-		var mi: MeshInstance3D = add_hardscape_cube.call(
-			pebble_positions[i], Vector3(pebble_sizes[i], pebble_sizes[i], pebble_sizes[i]),
-			stone_dark if (i & 1) == 0 else stone_mat)
-		if mi != null:
-			mi.rotation = pebble_rots[i]
-
-	# --- Secondary Island (Left side, balancing) ---
-	var left_center := Vector3(-TANK_HALF_W * 0.69, SUBSTRATE_DEPTH, TANK_HALF_D * 0.15)
-	var left_tilt := Vector3(0.12, 0.3, -0.28)
-	# Left Fukuishi
-	_place_hardscape_stone(left_center, Vector3(0.85, 0.68, 0.85), left_tilt,
-		_hardscape_stone_seed(0x1E77), form_detail, add_rock_voxel)
-
-	# Left Soishi
-	var left_soishi := Vector3(-TANK_HALF_W * 0.55, SUBSTRATE_DEPTH, TANK_HALF_D * 0.06)
-	var left_soishi_tilt := left_tilt * 0.75
-	_place_hardscape_stone(left_soishi, Vector3(0.62, 0.52, 0.62), left_soishi_tilt,
-		_hardscape_stone_seed(0x1501), form_detail, add_rock_voxel)
-
-	# Left Suteishi (Accents)
-	var left_pebbles := [
-		Vector3(-TANK_HALF_W * 0.77, SUBSTRATE_DEPTH - 0.08, TANK_HALF_D * 0.24),
-		Vector3(-TANK_HALF_W * 0.48, SUBSTRATE_DEPTH - 0.08, TANK_HALF_D * 0.11),
-		Vector3(-TANK_HALF_W * 0.61, SUBSTRATE_DEPTH - 0.08, -TANK_HALF_D * 0.09),
-	]
-	var left_pebble_n: int = clampi(int(round(left_pebbles.size() * pebbles_mult)),
-		0, left_pebbles.size())
-	for i in left_pebble_n:
-		var mi: MeshInstance3D = add_hardscape_cube.call(
-			left_pebbles[i], Vector3(0.40, 0.40, 0.40),
-			stone_mat if (i & 1) == 0 else stone_dark)
-		if mi != null:
-			mi.rotation = Vector3(
-				_rng.randf_range(-0.3, 0.3), _rng.randf_range(0, PI),
-				_rng.randf_range(-0.3, 0.3))
+	# VISUAL_TRUTH_500 #185 — seed-deterministic sanmonji-style placement.
+	var layout_rng := RandomNumberGenerator.new()
+	layout_rng.seed = _hardscape_stone_seed(0x1A6F) & 0xFFFFFFFF
+	var flow: Vector2 = _iwagumi_flow_direction()
+	var base_tilt: Vector3 = _iwagumi_base_tilt(flow)
+	var oya_unit: float = clampf(minf(TANK_HALF_W, TANK_HALF_D) * 0.24, 1.0, 1.5)
+	var primary_sign: float = 1.0 if layout_rng.randf() > 0.45 else -1.0
+	_iwagumi_place_group(layout_rng, flow, base_tilt, primary_sign, oya_unit, 1.0,
+		0x0000, form_detail, add_rock_voxel, add_hardscape_cube,
+		stone_mat, stone_dark, pebbles_mult)
+	var balance_sign: float = -primary_sign
+	_iwagumi_place_group(layout_rng, flow, base_tilt * 0.92, balance_sign,
+		oya_unit * 0.88, 0.88, 0x1E00, form_detail, add_rock_voxel,
+		add_hardscape_cube, stone_mat, stone_dark, pebbles_mult * 0.75, false)
 
 
 func _build_water_volume() -> void:
@@ -5892,31 +5925,99 @@ func feeding_ring_center() -> Vector3:
 	return _feeding_ring_center
 
 
-func _add_glass_lid(parent: Node3D, corners: Array[Vector3]) -> void:
-	if _vessel_style() != 6.0 or corners.size() < 3:
-		return
-	var lid := MeshInstance3D.new()
-	lid.name = "GlassLid"
-	lid.mesh = VoxelMat.get_box(Vector3(TANK_HALF_W * 1.85, 0.03, TANK_HALF_D * 1.85))
-	var lid_mat: ShaderMaterial = _glass_material_ref.duplicate() as ShaderMaterial
-	lid_mat.set_shader_parameter("condensation", 0.45)
-	lid.material_override = lid_mat
-	lid.position = Vector3(0.0, TANK_HEIGHT + 0.18, 0.0)
-	parent.add_child(lid)
+func _hood_register_fixture_emit(mat: ShaderMaterial) -> ShaderMaterial:
+	if mat != null:
+		_hood_fixture_emit_mats.append(mat)
+	return mat
+
+
+func _hood_cavity_y() -> float:
+	return TANK_HEIGHT + 0.20
+
+
+func _hood_add_feed_hatch_frame(parent: Node, center: Vector3, width: float,
+		depth: float, mat: Material) -> void:
+	var band: float = 0.026
+	_add_cube(parent, center + Vector3(0.0, 0.0, -depth * 0.5),
+		Vector3(width, band, band), mat).name = "HoodFeedHatch"
+	_add_cube(parent, center + Vector3(0.0, 0.0, depth * 0.5),
+		Vector3(width, band, band), mat).name = "HoodFeedHatch"
+	_add_cube(parent, center + Vector3(-width * 0.5, 0.0, 0.0),
+		Vector3(band, band, depth), mat).name = "HoodFeedHatch"
+	_add_cube(parent, center + Vector3(width * 0.5, 0.0, 0.0),
+		Vector3(band, band, depth), mat).name = "HoodFeedHatch"
+
+
+func _add_vessel_hood(parent: Node3D) -> void:
+	# VISUAL_TRUTH_500 #107 — hinged hood shell with vents, hatch, fixture slot.
+	_hood_fixture_emit_mats.clear()
+	var hood_root := Node3D.new()
+	hood_root.name = "TankHood"
+	parent.add_child(hood_root)
+	var shell := VoxelMat.make(Color8(22, 24, 28))
+	var shell_hi := VoxelMat.make(Color8(38, 42, 48))
+	var slot_dark := VoxelMat.make(Color8(10, 11, 14))
+	var hatch_trim := VoxelMat.make(Color8(54, 58, 64))
+	var span_x: float = TANK_HALF_W * 2.0 * 0.96
+	var span_z: float = TANK_HALF_D * 2.0 * 0.96
+	var rim_y: float = TANK_HEIGHT + 0.04
+	var back_z: float = -TANK_HALF_D * 0.94
+	var front_z: float = TANK_HALF_D * 0.82
 	var hinge := MeshInstance3D.new()
-	hinge.name = "LidHinge"
-	hinge.mesh = VoxelMat.get_box(Vector3(TANK_HALF_W * 1.7, 0.04, 0.06))
-	hinge.material_override = VoxelMat.make(Color8(28, 30, 32))
-	hinge.position = Vector3(0.0, TANK_HEIGHT + 0.2, -TANK_HALF_D * 0.82)
-	parent.add_child(hinge)
+	hinge.name = "HoodHinge"
+	hinge.mesh = VoxelMat.get_box(Vector3(span_x * 0.98, 0.08, 0.12))
+	hinge.material_override = shell_hi
+	hinge.position = Vector3(0.0, rim_y + 0.14, back_z)
+	hood_root.add_child(hinge)
+	_add_cube(hood_root, Vector3(0.0, rim_y + 0.22, back_z + 0.06),
+		Vector3(span_x * 0.97, 0.26, 0.10), shell).name = "HoodBack"
+	_add_cube(hood_root, Vector3(0.0, rim_y + 0.34, back_z * 0.35),
+		Vector3(span_x * 0.95, 0.08, span_z * 0.55), shell).name = "HoodDeck"
+	_add_cube(hood_root, Vector3(0.0, rim_y + 0.26, front_z * 0.25),
+		Vector3(span_x * 0.94, 0.06, span_z * 0.42), shell).name = "HoodDeckFront"
+	for side in [-1.0, 1.0]:
+		var cheek := MeshInstance3D.new()
+		cheek.name = "HoodSide"
+		cheek.mesh = VoxelMat.get_box(Vector3(0.10, 0.22, span_z * 0.88))
+		cheek.material_override = shell
+		cheek.position = Vector3(TANK_HALF_W * 0.93 * side, rim_y + 0.18, 0.0)
+		hood_root.add_child(cheek)
+	_add_cube(hood_root, Vector3(0.0, rim_y + 0.12, front_z),
+		Vector3(span_x * 0.92, 0.18, 0.08), shell).name = "HoodFront"
+	const VENT_N: int = 5
+	for vi in VENT_N:
+		var vtx: float = lerpf(-span_x * 0.38, span_x * 0.38, float(vi) / float(VENT_N - 1))
+		_add_cube(hood_root, Vector3(vtx, rim_y + 0.35, back_z + 0.12),
+			Vector3(0.06, 0.045, 0.14), slot_dark).name = "HoodVentSlot"
+	var hatch_c := Vector3(0.0, rim_y + 0.33, front_z * 0.12)
+	var hatch_w: float = span_x * 0.22
+	var hatch_d: float = span_z * 0.14
+	_hood_add_feed_hatch_frame(hood_root, hatch_c, hatch_w, hatch_d, hatch_trim)
+	var recess_z: float = back_z * 0.2
+	_add_cube(hood_root, Vector3(0.0, rim_y + 0.08, recess_z),
+		Vector3(span_x * 0.72, 0.12, span_z * 0.38), slot_dark).name = "HoodFixtureRecess"
+	var emit_panel := _hood_register_fixture_emit(
+		VoxelMat.make_emissive(Color(1.48, 1.38, 1.12)))
+	_add_cube(hood_root, Vector3(0.0, rim_y + 0.02, recess_z + span_z * 0.06),
+		Vector3(span_x * 0.58, 0.04, span_z * 0.22), emit_panel).name = "HoodFixtureSlot"
+	var emit_lip := _hood_register_fixture_emit(
+		VoxelMat.make_emissive(Color(0.72, 0.66, 0.52)))
+	_add_cube(hood_root, Vector3(0.0, rim_y + 0.01, front_z - 0.04),
+		Vector3(span_x * 0.50, 0.025, 0.05), emit_lip).name = "HoodEmissionSlot"
 	for i in 5:
 		var bead := MeshInstance3D.new()
-		bead.name = "LidCondensation"
+		bead.name = "HoodCondensation"
 		bead.mesh = VoxelMat.get_box(Vector3(0.05, 0.03, 0.05))
 		bead.material_override = VoxelMat.make(Color8(210, 224, 232))
 		bead.position = Vector3(lerpf(-TANK_HALF_W * 0.5, TANK_HALF_W * 0.5, float(i) / 4.0),
-			TANK_HEIGHT + 0.14, TANK_HALF_D * 0.2)
-		parent.add_child(bead)
+			rim_y + 0.10, front_z - 0.02)
+		hood_root.add_child(bead)
+
+
+func _add_glass_lid(parent: Node3D, corners: Array[Vector3]) -> void:
+	if _vessel_style() != 6.0 or corners.size() < 3:
+		return
+	_add_vessel_hood(parent)
 
 
 func _tank_footprint_corners() -> Array[Vector3]:
@@ -8198,6 +8299,7 @@ func _spawn_initial_fish() -> void:
 var _light_fixture_root: Node3D = null
 var _light_fixture_spots: Array[SpotLight3D] = []
 var _fixture_emit_mats: Array[ShaderMaterial] = []
+var _hood_fixture_emit_mats: Array[ShaderMaterial] = []
 var _sphere_fill_light: OmniLight3D = null
 var _god_ray_materials: Array[ShaderMaterial] = []
 var _fixture_config_key: Array = []
@@ -8271,6 +8373,7 @@ func _build_light_fixture() -> void:
 		_fixture_placement_key = [cfg.spot_offset_x, cfg.spot_offset_z, cfg.spot_aim_x, cfg.spot_aim_z]
 	_god_ray_materials.clear()
 	_fixture_emit_mats.clear()
+	var hooded: bool = int(_vessel_style()) == 6
 
 	_light_fixture_root = Node3D.new()
 	_light_fixture_root.name = "LightFixture"
@@ -8316,10 +8419,14 @@ func _build_light_fixture() -> void:
 			_apply_sphere_aquarium_lighting()
 		if cfg != null:
 			_add_god_ray_beam(_light_fixture_root, spot, spot.spot_angle)
+		_merge_hood_fixture_emit_mats()
 		return
 
-	_light_fixture_root.position = _light_head_target(
-		fixture_type, height_above, rig_off_x, rig_off_z)
+	if hooded:
+		_light_fixture_root.position = Vector3(0.0, _hood_cavity_y(), -TANK_HALF_D * 0.05)
+	else:
+		_light_fixture_root.position = _light_head_target(
+			fixture_type, height_above, rig_off_x, rig_off_z)
 
 	var dark := VoxelMat.make(Color8(28, 28, 32))
 	var panel := VoxelMat.make(Color8(255, 248, 228))   # warm panel face
@@ -8364,6 +8471,9 @@ func _build_light_fixture() -> void:
 		# Bar - long thin housing across the tank width.
 		var bar_length: float = size_frac * TANK_HALF_W * 2.0
 		var bar_width: float = minf(0.8, TANK_HALF_D * 0.3)
+		if hooded:
+			bar_length *= 0.82
+			bar_width = minf(bar_width, 0.55)
 		# Main bar body.
 		_add_cube(_light_fixture_root, Vector3(0, 0.0, 0),
 			Vector3(bar_length, 0.22, bar_width), dark)
@@ -8382,11 +8492,12 @@ func _build_light_fixture() -> void:
 		_add_cube(_light_fixture_root, Vector3(0, -0.2, 0),
 			Vector3(bar_length * 0.42, 0.02, bar_width * 0.55),
 			_register_fixture_emit(VoxelMat.make_emissive(Color(0.62, 0.58, 0.46))))
-		# Suspension cords at both ends.
-		_add_cube(_light_fixture_root, Vector3(bar_length * 0.35, 0.4, 0),
-			Vector3(0.05, 0.6, 0.05), dark)
-		_add_cube(_light_fixture_root, Vector3(-bar_length * 0.35, 0.4, 0),
-			Vector3(0.05, 0.6, 0.05), dark)
+		if not hooded:
+			# Suspension cords at both ends.
+			_add_cube(_light_fixture_root, Vector3(bar_length * 0.35, 0.4, 0),
+				Vector3(0.05, 0.6, 0.05), dark)
+			_add_cube(_light_fixture_root, Vector3(-bar_length * 0.35, 0.4, 0),
+				Vector3(0.05, 0.6, 0.05), dark)
 		# Multiple SpotLights spaced along the bar for even illumination.
 		var bar_row: Dictionary = LightingRig.fixture_beam("bar")
 		var n_spots: int = int(bar_row.get("spot_count", 4))
@@ -8416,6 +8527,14 @@ func _build_light_fixture() -> void:
 
 	if TANK_SHAPE == "sphere":
 		_apply_sphere_aquarium_lighting()
+
+	_merge_hood_fixture_emit_mats()
+
+
+func _merge_hood_fixture_emit_mats() -> void:
+	for hood_emit in _hood_fixture_emit_mats:
+		if hood_emit != null:
+			_fixture_emit_mats.append(hood_emit)
 
 
 func _register_fixture_emit(mat: ShaderMaterial) -> ShaderMaterial:

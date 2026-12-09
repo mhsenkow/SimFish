@@ -260,6 +260,53 @@ static func evaporation_drop_y(days_since_change: float) -> float:
 	return mm * _EVAP_Y_PER_MM
 
 
+## VISUAL_TRUTH #048 — water-change choreography (pure timing; wiring is separate).
+class WaterChangeVisual:
+	const MAX_SURFACE_DROP_Y: float = 0.22
+	const DRAIN_END: float = 0.38
+	const HOLD_END: float = 0.48
+	const SHEEN_LINGER: float = 0.72
+
+	## Normalized care-action time 0..1 → surface/glass/stem reads (offsets vs nominal surface).
+	static func water_change_phase(t_norm: float) -> Dictionary:
+		var t: float = clampf(t_norm, 0.0, 1.0)
+		var drain_k: float = 0.0
+		if t < DRAIN_END:
+			drain_k = smoothstep(0.0, 1.0, t / DRAIN_END)
+		elif t < HOLD_END:
+			drain_k = 1.0
+		else:
+			var refill_span: float = maxf(1.0 - HOLD_END, 0.001)
+			drain_k = 1.0 - smoothstep(0.0, 1.0, (t - HOLD_END) / refill_span)
+		var descent_y: float = drain_k * MAX_SURFACE_DROP_Y
+		var refill_k: float = 0.0
+		if t >= HOLD_END:
+			var refill_span: float = maxf(1.0 - HOLD_END, 0.001)
+			refill_k = smoothstep(0.0, 1.0, (t - HOLD_END) / refill_span)
+		var refill_offset_y: float = descent_y if t >= HOLD_END else 0.0
+		var waterline_y_offset: float = -descent_y
+		var sheen_strength: float = 0.0
+		if descent_y > 0.001:
+			sheen_strength = clampf(drain_k, 0.0, 1.0)
+			if t >= HOLD_END:
+				sheen_strength *= lerpf(1.0, SHEEN_LINGER, refill_k)
+		var slump: float = 0.0
+		if drain_k > 0.04:
+			slump = drain_k * (0.40 + 0.60 * smoothstep(0.15, 0.90, drain_k))
+			if t >= HOLD_END:
+				slump *= 1.0 - refill_k
+		slump = clampf(slump, 0.0, 1.0)
+		return {
+			"waterline_y_offset": waterline_y_offset,
+			"waterline_descent_y": descent_y,
+			"refill_offset_y": refill_offset_y,
+			"glass_sheen_top_y": 0.0,
+			"glass_sheen_bottom_y": waterline_y_offset,
+			"glass_sheen_strength": clampf(sheen_strength, 0.0, 1.0),
+			"stem_slump": slump,
+		}
+
+
 ## VISUAL_TRUTH #051 — dim inverted ghost quad mirrored above the surface (follow + near surface).
 static func update_ceiling_ghost(ghost_node: Node3D, fish_pos: Vector3, surface_y: float,
 		is_followed: bool) -> void:

@@ -11,12 +11,34 @@ func _initialize() -> void:
 		var relief_v: Variant = sc.get("terrain_relief", null)
 		t.check(relief_v is Dictionary, "%s terrain_relief dict" % scenario_id)
 		if relief_v is Dictionary:
-			var plan: String = String((relief_v as Dictionary).get("slope_plan", ""))
+			var relief: Dictionary = relief_v as Dictionary
+			var plan: String = String(relief.get("slope_plan", ""))
 			t.check(plan in ScenarioPicker.SLOPE_PLAN_IDS,
 				"%s slope_plan %s valid" % [scenario_id, plan])
 			t.check(
 				ScenarioPicker.terrain_slope_plan_for(scenario_id) == plan,
 				"%s terrain_slope_plan_for matches authored plan" % scenario_id)
+			for meta_key: String in ScenarioPicker.TERRAIN_BIOTOPE_KEYS:
+				t.check(relief.has(meta_key), "%s terrain_relief has %s (#170)" % [scenario_id, meta_key])
+			var profile_key: String = String(relief.get("substrate_profile", ""))
+			t.check(TankConfig.SUBSTRATE_PROFILES.has(profile_key),
+				"%s substrate_profile %s known (#170)" % [scenario_id, profile_key])
+			var cfg_sub: String = String(sc.get("config", {}).get("substrate_type", ""))
+			t.check(profile_key == cfg_sub,
+				"%s substrate_profile matches config substrate_type (#170)" % scenario_id)
+			var preset_mode: String = String(relief.get("relief_preset", ""))
+			t.check(preset_mode in ScenarioPicker.RELIEF_PRESET_IDS,
+				"%s relief_preset %s valid (#170)" % [scenario_id, preset_mode])
+			if plan == "island":
+				t.check(preset_mode == "island",
+					"%s island slope_plan uses island relief_preset (#170)" % scenario_id)
+			t.check(relief.get("leaf_litter") is bool,
+				"%s leaf_litter bool (#170)" % scenario_id)
+			t.check(relief.get("pebble_scatter") is bool,
+				"%s pebble_scatter bool (#170)" % scenario_id)
+			t.check(
+				ScenarioPicker.terrain_substrate_profile_for(scenario_id) == profile_key,
+				"%s terrain_substrate_profile_for (#170)" % scenario_id)
 
 	var grid := TerrainVoxelGrid.new()
 	grid.configure(4.0, 4.0, 4.0, 4.0, 4.0, 0.0)
@@ -53,6 +75,35 @@ func _initialize() -> void:
 	t.check(max_step <= repose_cap + 0.001,
 		"#172 slope step bounded (max %.3f)" % max_step)
 
+	var island := TerrainVoxelGrid.new()
+	island.configure(4.0, 4.0, 4.0, 4.0, 4.0, 0.0)
+	var island_rng := RandomNumberGenerator.new()
+	island_rng.seed = 19
+	var sand_mat: int = TerrainVoxelGrid.CellMaterial.SAND
+	island.populate_initial(sculpt_ok, sand_mat, island_rng, "box", {})
+	island.apply_relief_preset("island", 0.0, 0.0, 3, sand_mat, sculpt_ok)
+	island.settle_gravity(sculpt_ok)
+	var mound_y: float = island.surface_y_at(0.0, 0.0)
+	t.check(mound_y > island.surface_y_at(0.0, -island.half_d * 0.72) + 0.12,
+		"#158 island mound rises above front glass edge")
+	_check_island_cardinal_slope(island, t, "front", false, -island.half_d * 0.72, 0.0, 0.0)
+	_check_island_cardinal_slope(island, t, "back", false, island.half_d * 0.72, 0.0, 0.0)
+	_check_island_cardinal_slope(island, t, "left", true, -island.half_w * 0.72, 0.0, 0.0)
+	_check_island_cardinal_slope(island, t, "right", true, island.half_w * 0.72, 0.0, 0.0)
+
+	var cliff := TerrainVoxelGrid.new()
+	cliff.configure(4.0, 4.0, 4.0, 4.0, 4.0, 0.0)
+	cliff.populate_initial(sculpt_ok, sand_mat, island_rng, "box", {})
+	cliff.apply_relief_preset("terrace", 0.0, 0.0, 4, sand_mat, sculpt_ok)
+	var trickles: Array[Dictionary] = cliff.tick_angle_of_repose(1.0, sculpt_ok)
+	t.check(trickles.size() > 0, "#172 tick_angle_of_repose emits trickle events")
+	if not trickles.is_empty():
+		var ev: Dictionary = trickles[0]
+		t.has_keys(ev, ["from_pos", "to_pos", "mat"], "#172 trickle event keys")
+	for _relax in 20:
+		cliff.tick_angle_of_repose(1.0, sculpt_ok)
+	t.check(cliff.surface_y_at(0.0, 0.0) >= 0.0, "#172 repose keeps bed valid")
+
 	for profile_key: String in TankConfig.SUBSTRATE_PROFILES.keys():
 		var profile: Dictionary = TankConfig.SUBSTRATE_PROFILES[profile_key]
 		var bed_top: float = 1.75
@@ -64,3 +115,32 @@ func _initialize() -> void:
 		t.in_range(cap_frac, 0.0, 1.0, "%s cap_fraction sane" % profile_key)
 
 	quit(t.finish())
+
+
+func _check_island_cardinal_slope(grid: TerrainVoxelGrid, t: TestSupport.Suite,
+		label: String, along_x: bool, edge: float, center: float, fixed: float) -> void:
+	var edge_y: float
+	var peak_y: float
+	if along_x:
+		edge_y = grid.surface_y_at(edge, fixed)
+		peak_y = grid.surface_y_at(center, fixed)
+	else:
+		edge_y = grid.surface_y_at(fixed, edge)
+		peak_y = grid.surface_y_at(fixed, center)
+	t.check(peak_y > edge_y + 0.10,
+		"#158 %s uphill: mound above rim (%.2f > %.2f)" % [label, peak_y, edge_y])
+	var steps: int = 5
+	var prev_y: float = edge_y
+	var slip: float = TerrainVoxelGrid.CELL_SIZE * 1.05
+	for step_i in range(1, steps + 1):
+		var t_lin: float = float(step_i) / float(steps)
+		var sample_y: float
+		if along_x:
+			var at_x: float = lerpf(edge, center, t_lin)
+			sample_y = grid.surface_y_at(at_x, fixed)
+		else:
+			var at_z: float = lerpf(edge, center, t_lin)
+			sample_y = grid.surface_y_at(fixed, at_z)
+		t.check(sample_y >= prev_y - slip,
+			"#158 %s slope readable step %d" % [label, step_i])
+		prev_y = sample_y
