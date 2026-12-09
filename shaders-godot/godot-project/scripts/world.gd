@@ -23,6 +23,7 @@ const ScapeCompositionScript = preload("res://scripts/scape_composition.gd")
 const CareFeedbackScript = preload("res://scripts/care_feedback.gd")
 const MicrofaunaSwarm = preload("res://scripts/microfauna_swarm.gd")
 const TankFlowFieldScript = preload("res://scripts/tank_flow_field.gd")
+const SurfaceFieldScript = preload("res://scripts/surface_field.gd")
 const HardscapeOccludersScript = preload("res://scripts/hardscape_occluders.gd")
 const PlantEcologyAdapterScript = preload("res://scripts/plant_ecology_adapter.gd")
 const SeedMoteDynamics = preload("res://scripts/seed_mote_dynamics.gd")
@@ -158,6 +159,8 @@ var _env_warmth: Dictionary = {}
 var _env_field_ready: bool = false
 # Coarse tank velocity grid — aeration seed + creature wakes (#37).
 var _flow_field: TankFlowField = null
+var _surface_field: SurfaceField = null
+var _surface_field_time_s: float = 0.0
 var _flow_tick_accum: float = 0.0
 const FLOW_TICK_INTERVAL: float = 0.10
 var _filter_jet_pos: Vector3 = Vector3.ZERO
@@ -782,6 +785,8 @@ func _process(dt: float) -> void:
 		if _flow_field != null:
 			_flow_field.tick(minf(_flow_tick_accum, 0.2))
 			_publish_flow_texture()
+			_surface_field_time_s += minf(_flow_tick_accum, 0.2)
+			_publish_surface_texture()
 		_flow_tick_accum = 0.0
 	_flow_refresh_t -= dt
 	if _flow_refresh_t <= 0.0 and _flow_field != null:
@@ -13764,6 +13769,10 @@ func _init_flow_field() -> void:
 	_flow_field.prewarm(12.0, 0.3)
 	_flow_tex_serial = -1
 	_publish_flow_texture()
+	if _surface_field == null:
+		_surface_field = SurfaceFieldScript.new(TANK_HALF_W, TANK_HALF_D)
+	_surface_field_time_s = 0.0
+	_publish_surface_texture()
 
 
 # Water is not where the substrate, the glass or a curved wall is.
@@ -13896,6 +13905,20 @@ func _publish_flow_texture() -> void:
 		Vector4(org.x, org.y, org.z, cell))
 	RenderingServer.global_shader_parameter_set("iaq_flow_dims",
 		Vector4(float(dims.x), float(dims.y), float(dims.z), 1.0))
+
+
+func _publish_surface_texture() -> void:
+	if _surface_field == null:
+		return
+	var outlet := Vector2(999.0, 999.0)
+	var outflow_strength := 0.0
+	var outlet_v: Variant = _flow_equipment.get("outlet", null)
+	if outlet_v is Vector3:
+		var spout: Vector3 = outlet_v
+		outlet = Vector2(spout.x, spout.z)
+		outflow_strength = 1.0
+	_surface_field.step(_surface_field_time_s, outlet, outflow_strength, floater_coverage())
+	RenderingServer.global_shader_parameter_set("iaq_surface_tex", _surface_field.texture())
 
 
 func sample_flow(pos: Vector3) -> Vector3:

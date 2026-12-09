@@ -109,7 +109,7 @@ scripts/run_smokes.sh --include form   # §05–§09 smokes adopt the word "form
 The enablers. Several publish new shared state (a surface-slope texture, a
 shadow include, a camera kit, a token smoke) that dozens of later items read.
 
-- [ ] **001 [P1 L] Surface slope field.** Publish a 128×72 RG16F texture of the water-surface height + slope (`iaq_surface_tex`, global like `iaq_flow_tex`), generated on GPU from the same wave terms `water.gdshader` uses, in a new `scripts/surface_field.gd` ticked by `world.gd` beside `_publish_flow_texture`. Caustics, Snell's window, foam, meniscus, and specular items all read it. Plan first.
+- [x] **001 [P1 L] Surface slope field.** Publish a 128×72 RG16F texture of the water-surface height + slope (`iaq_surface_tex`, global like `iaq_flow_tex`), generated on GPU from the same wave terms `water.gdshader` uses, in a new `scripts/surface_field.gd` ticked by `world.gd` beside `_publish_flow_texture`. Caustics, Snell's window, foam, meniscus, and specular items all read it. Plan first.
 - [x] **002 [P1 L] Analytic soft-shadow include.** New `shaders/soft_shadow.gdshaderinc`: capsule/ellipse projections from a small uniform array (positions + radii + lengths), soft-union combined. Replace the 12/32-point blob-disk lists in `substrate_caustic.gdshader` as the first consumer; keep the uniform upload path in `world.gd`. Plan first.
 - [x] **003 [P1 M] Palette bypass pass.** The TODO at `main.gd` `_apply_render_config` (≈ line 2964): a true no-quantize shader variant for `PostDisplay` so a "photo" grading path exists. Dither 0 must mean *no palette search*, not a hidden snap.
 - [x] **004 [P1 M] Form-review camera kit.** `dev/inspect.gd` gains four shots: glass-corner macro, substrate cross-section face-on, under-surface tilt, and top-down; plus an `-- ortho` flag (orthographic elevation). All form items verify through these.
@@ -178,7 +178,7 @@ surface. These items make the water *optically* coherent without screen reads.
 - [ ] **057 [P2 S] TIR side brightening.** Steep-angle views through side panes brighten with the existing TIR term — audit it against the new surface field so grazing shots stop looking like air.
 - [ ] **058 [P3 S] Dusty vs clean surface.** A surface-cleanliness scalar (driven by agitation + skim state) scales film, dust lanes (033), and glare sharpness (047) together.
 - [ ] **059 [P3 S] Open-water glint cap probe.** `dev/` probe prints glint counts per frame so 054's budget is measurable, not vibes.
-- [ ] **060 [P1 S] Surface-field smoke.** `scripts/smoke_water_surface_field.gd`: asserts `iaq_surface_tex` publishes, values in range, damping under floaters (029), and the wedge (031) appears when a filter is set.
+- [x] **060 [P1 S] Surface-field smoke.** `scripts/smoke_water_surface_field.gd`: asserts `iaq_surface_tex` publishes, values in range, damping under floaters (029), and the wedge (031) appears when a filter is set.
 
 ## §03 Light & shadow (061–100)
 

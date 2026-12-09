@@ -6,7 +6,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 19 / 500 (items 016, 003, 005, 008, 013, 010, 014, 018, 020, 006, 007, 011, 015, 004, 009, 012, 019, 002, 017)
+- **Completed:** 21 / 500 (§01 Foundations 20/20 complete + #060)
 
 ## Entries
 
@@ -29,5 +29,7 @@ records its capture or smoke verification path and a one-line verdict.
 | 009 | Half-voxel placement offsets | `a9ecf95` | `check_warnings.sh` (0 warnings) | `HALF_STEP`/`QUARTER_STEP` + `snap_subvoxel()` + `sub_offset` on `FaunaVoxelBuilder` |
 | 012 | Scenario hero-framing table | `a9ecf95` | `check_warnings.sh` (0 warnings) | All 18 `SCENARIOS` carry `hero_cam` + `hero_cam_for()` |
 | 019 | Wood cross-sections | `a9ecf95` | `smoke_driftwood_form.gd` (475/475), `check_warnings.sh` (0 warnings) | Octagonal chamfer shells gated by `form_detail` + tip cutoff |
-| 002 | Analytic soft-shadow include | pending | `shader_check.gd` (51/51), `check_warnings.sh` (0 warnings) | `soft_shadow.gdshaderinc` wired into `substrate_caustic.gdshader` |
-| 017 | No flat beds | pending | `smoke_substrate_bed.gd` (9/9), `check_warnings.sh` (0 warnings) | Default back-high grade from `slope_hint` when no `terrain_relief` preset |
+| 002 | Analytic soft-shadow include | `5256027` | `shader_check.gd` (51/51), `check_warnings.sh` (0 warnings) | `soft_shadow.gdshaderinc` wired into `substrate_caustic.gdshader` |
+| 017 | No flat beds | `5256027` | `smoke_substrate_bed.gd` (9/9), `check_warnings.sh` (0 warnings) | Default back-high grade from `slope_hint` when no `terrain_relief` preset |
+| 001 | Surface slope field | pending | `smoke_water_surface_field.gd` (PASS), `smoke_autoload_contract` (PASS) | `SurfaceField` 128×72 RGBAF published as `iaq_surface_tex` at 10 Hz |
+| 060 | Surface-field smoke | pending | `smoke_water_surface_field.gd` (PASS), `check_warnings.sh` (0 warnings) | Verifies publish, ranges, floater damping, outflow wedge |

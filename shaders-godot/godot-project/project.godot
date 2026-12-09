@@ -188,6 +188,10 @@ iaq_flow_tex={
 "type": "sampler3D",
 "value": ""
 }
+iaq_surface_tex={
+"type": "sampler2D",
+"value": ""
+}
 iaq_flow_box={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 1)
