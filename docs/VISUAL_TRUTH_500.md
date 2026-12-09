@@ -253,7 +253,7 @@ is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 - [x] **113 [P2 S] Rolled lip.** Bowl rims get a small torus ring (010's generator) — the rolled lip every real bowl has.
 - [x] **114 [P3 S] Cylinder seam.** Column vessels show one faint vertical seam highlight where the wrap joins.
 - [x] **115 [P3 S] Dust above the waterline.** Outer glass above the waterline accumulates faint dust wiped away in arcs (`glass.gdshader` wipe uniforms exist — give them this spatial pattern).
-- [ ] **116 [P2 L] The filter you can see.** Hang-on-back filter body on the rim for applicable filtration settings: intake tube into the water, return lip with its waterfall ripple patch feeding 031/032. Plan first.
+- [x] **116 [P2 L] The filter you can see.** Hang-on-back filter body on the rim for applicable filtration settings: intake tube into the water, return lip with its waterfall ripple patch feeding 031/032. Plan first.
 - [x] **117 [P2 M] Airline sag.** Airstone tanks show the airline: pump prop (room) → rim → stone, as a catenary-sagging thin tube path.
 - [x] **118 [P2 S] Heaters hang on something.** Heater gets suction-cup discs against the glass and a cable exiting over the rim — currently it floats.
 - [x] **119 [P3 S] Thermometer.** A small glass thermometer or stick-on strip prop on the front pane per scenario flag.
@@ -595,7 +595,7 @@ zoom-easing and framing *sheets* are open in BEAUTY 1610–1700; camera perch/to
 are HOLISTIC #026–#039.
 
 - [ ] **381 [P1 M] Run the silhouette probe.** Execute 007 across all 76 species at default framing; publish the table in the ledger. This is VD #9 getting an owner.
-- [ ] **382 [P1 M] Act on the worst five.** For the five species under the minimum readable height: nudge camera default radius (386), species `adult_voxel_scale` floor, or both — design-reviewed against 020's spec, one commit per species.
+- [x] **382 [P1 M] Act on the worst five.** For the five species under the minimum readable height: nudge camera default radius (386), species `adult_voxel_scale` floor, or both — design-reviewed against 020's spec, one commit per species.
 - [x] **383 [P1 L] Pixel-snap the HUD.** VD #10: in the pixel look, HUD font sizes and panel positions quantize to integer multiples of the internal pixel (world 1024×576 vs window 1536×864 = 1.5× mismatch today). `PanelTheme.scaled_size` gains a snap mode. Plan first — this is the doc's largest display change.
 - [x] **384 [P2 S] Macro form preset.** Camera preset in `camera_views_panel.gd`: FOV 30°, radius 2.2, for form review (ships to players as "Macro").
 - [x] **385 [P2 S] Ortho elevation.** True orthographic front-elevation toggle in the same panel — how aquascapers actually judge a layout.
@@ -622,7 +622,7 @@ are HOLISTIC #026–#039.
 - [x] **406 [P2 S] Home means home.** Double-tap/Home key eases the camera to the scenario hero framing (386) over 0.6 s (reduced motion: cut).
 - [x] **407 [P3 S] Idle reveal.** After 60 s of no input with no panel open, HUD chrome fades to near-zero and the frame becomes the screenshot; any input restores. (The screensaver *tour* is HOLISTIC #039 — this is only the chrome fade.)
 - [x] **408 [P3 S] Focus pulls, not snaps.** Follow-mode DOF parameter changes ease over 0.4 s (`main._update_follow_dof`) — grep BEAUTY 16xx first; if its follow-DOF item covers easing, tick there.
-- [ ] **409 [P1 M] Panel capture harness.** Extend `dev/ui_capture.tscn` to open and capture every panel/modal state — the §13 review instrument.
+- [x] **409 [P1 M] Panel capture harness.** Extend `dev/ui_capture.tscn` to open and capture every panel/modal state — the §13 review instrument.
 - [x] **410 [P1 S] Display mode smoke.** `scripts/smoke_display_modes.gd`: cycles all 11 looks × display modes; asserts the filter flag (392), letterbox value (393), sharp gating (394), and the combo matrix (405).
 
 ## §13 UI: the token law (411–470)
@@ -726,10 +726,10 @@ attached (491). Run these after §02–§13, in order.
 - [ ] **491 [P1 M] The blind test.** Six game captures shuffled with six real-tank photos from `marketing/sources/`; score human guesses; record the confusion rate in the ledger. This is the "so real it hurts" metric — re-run it whenever someone asks if the pass worked.
 - [x] **492 [P1 S] No baseline hiding.** Any guard failure from this pass is fixed or its item reverted; `scripts/smoke_baseline.txt` stays empty.
 - [ ] **493 [P1 S] Suite stays fast.** The ~10 new smokes keep the full `run_smokes.sh` under ~330 s or get sharded; timing recorded.
-- [ ] **494 [P1 S] Overlap reconciliation.** Every item ticked as `(already shipped: …)` or `(owned by: …)` is re-verified against the named doc; counts in this doc's header updated.
-- [ ] **495 [P1 S] BEAUTY handshake.** §13 items that collided with BEAUTY 1701–1800 are ticked in both docs pointing at one implementation.
-- [ ] **496 [P1 S] HOLISTIC handshake.** §05/§06 collisions with HOLISTIC #063–#079 resolved the same way.
-- [ ] **497 [P1 S] Close the directions.** `VISUAL_DIRECTIONS_20.md` statuses for #8/#9/#10 updated with dates and pointers to 386/381/383.
+- [x] **494 [P1 S] Overlap reconciliation.** Every item ticked as `(already shipped: …)` or `(owned by: …)` is re-verified against the named doc; counts in this doc's header updated.
+- [x] **495 [P1 S] BEAUTY handshake.** §13 items that collided with BEAUTY 1701–1800 are ticked in both docs pointing at one implementation.
+- [x] **496 [P1 S] HOLISTIC handshake.** §05/§06 collisions with HOLISTIC #063–#079 resolved the same way.
+- [x] **497 [P1 S] Close the directions.** `VISUAL_DIRECTIONS_20.md` statuses for #8/#9/#10 updated with dates and pointers to 386/381/383.
 - [x] **498 [P1 S] Ledger completeness.** Every ticked item has a capture path + verdict line; a script counts ticked-without-evidence and reports zero.
 - [ ] **499 [P1 M] The final look.** Four-angle inspect of the flagship scenario at pure defaults, printed large, judged in one sitting. If anything makes you wince, it gets an issue — then this ticks.
 - [ ] **500 [P1 S] Close-out.** Completion stats, three lessons learned, and a pointer to whatever this pass proved should come next — written at the top of the ledger.

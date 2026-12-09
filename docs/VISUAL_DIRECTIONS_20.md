@@ -138,9 +138,9 @@ each at window resolution, i.e. roughly **22×11 px on screen and 7×4 px at the
 | 5 | Re-snap to the palette after the post chain | S | L | ✅ |
 | 6 | Give the room its own narrow ramp | M | M | ✅ |
 | 7 | Spend the dither budget where it earns | M | M | ✅ |
-| 8 | Make the close-up the default read | M | L | 🟡 |
-| 9 | A silhouette budget for 7-pixel creatures | L | L | ⏸ |
-| 10 | Reconcile the two resolutions | M | M | ⏸ |
+| 8 | Make the close-up the default read | M | L | ✅ |
+| 9 | A silhouette budget for 7-pixel creatures | L | L | 🟡 |
+| 10 | Reconcile the two resolutions | M | M | ✅ |
 | 11 | Give the medium a visible dynamic range | M | L | ✅ |
 | 12 | Kill or ship the dead refraction path | S | M | ✅ |
 | 13 | Get caustics and god rays into the default frame | M | M | 🟡 |
@@ -366,6 +366,8 @@ is exactly the signal for "who is interesting right now"); the Portal open by
 default; or a hero-framing pass that pushes `DEFAULT_RADIUS` in and lets the
 orbit shell pull out.
 
+**Status (2026-12-09):** ✅ Default scenario read — `VISUAL_TRUTH_500` **#386** applies each scenario's `hero_cam` table (`#012`) as the starting camera, closing the "default still wide" gap named in the 2026-09-13 journal. Cinematic follow / `radius_for_subject()` (second pass) and BEAUTY **1610–1700** framing sheets own further follow-zoom polish; not part of this direction's unowned slice.
+
 ### 9. A silhouette budget for 7-pixel creatures
 *Effort: L · Impact: L*
 
@@ -380,6 +382,8 @@ channels survive quantization at the shipped internal resolution, and what
 the answer. `creature_outline_strength` (0.38 in `BEAUTY_DEFAULTS`) is the one
 channel that provably works at this scale — that is where the budget should go.
 Pairs with #8: if the default read gets closer, the fresnel work starts paying.
+
+**Status (2026-12-09):** 🟡 Owned by `VISUAL_TRUTH_500` §12 — probe instrument **#007** (`dev/silhouette_probe.gd`) shipped; **#381** (run all 76 species, publish table in the ledger) and **#382** (act on the worst five under the readable floor) remain open. Per-fish material channel budgeting in `voxel.gdshader` stays here until 382 names the species set.
 
 ### 10. Reconcile the two resolutions
 *Effort: M · Impact: M*
@@ -396,6 +400,8 @@ keep chrome sharp but give it a pixel-derived grid so its rhythm matches
 (cheapest, largest coherence win per hour); or lean into the split as an explicit
 "instrument panel over a screen" conceit and design it that way. Right now it is
 none of the three — it is an accident.
+
+**Status (2026-12-09):** ✅ Shipped **`VISUAL_TRUTH_500` #383** — pixel look: HUD font sizes and panel positions quantize through `PanelTheme.scaled_size` snap mode (world 1024×576 vs window 1536×864 grid). Residual chip/rail *editorial* density is VISUAL_POLISH **#168–185** and VD **#18**, not the resolution seam.
 
 ---
 
@@ -1033,13 +1039,13 @@ measured offset cannot be distinguished from that. Making the scape build
 frame-deterministic would be worth doing before tuning composition further —
 it is a prerequisite for the metric to be useful at this resolution.
 
-**Not attempted:** #9 (a silhouette budget needs per-fish material wiring
-inside a 9.4k-line file, and the payoff is a judgement about apparent size that
-wants an eye) and **#10** (reconciling the two resolutions means snapping
-several dozen hardcoded geometry constants in `panel_theme.gd` to the render
-grid — a large mechanical change whose only failure mode is layouts shifting,
-which is exactly what I cannot see from here). Both are left open deliberately
-rather than done blind.
+**Superseded (2026-12-09, `VISUAL_TRUTH_500` #497):** #9 and #10 are no longer
+"not attempted" — see the **Status (2026-12-09)** blocks under directions #9
+and #10. #9: probe **#007** shipped; table pass **#381** / worst-five **#382**
+still open. #10: pixel-snap HUD **#383** shipped.
+
+**Not attempted:** (none of #8–#10; display seam now owned in `VISUAL_TRUTH_500`
+§12.)
 
 **Three traps, all of which produced a silently wrong result rather than an
 error**, now in the harness header and the project memory:
@@ -1058,3 +1064,16 @@ tranche are legible and correctly 39 colours; whether the new light shaping and
 the lowered grain are *right* is a judgement to make in the editor. The two
 knobs to reach for are Render → Light shaping and Render → Palette lock, both
 of which return to the old look at 0.
+
+### 2026-12-09 — `VISUAL_TRUTH_500` #497: close display directions #8–#10
+
+Roll-up and cluster statuses updated with pointers to §12 camera/display ownership:
+
+| VD | Was | Now | `VISUAL_TRUTH_500` owner |
+|---|---|---|---|
+| **#8** close-up default read | 🟡 | ✅ | **#386** scenario `hero_cam` default framing (`#012` table) |
+| **#9** silhouette budget | ⏸ | 🟡 | **#007** probe shipped; **#381** table + **#382** worst-five remain |
+| **#10** two resolutions | ⏸ | ✅ | **#383** HUD pixel-snap (`PanelTheme.scaled_size`) |
+
+Journal entries for 2026-09-13 (#8 partial, #9/#10 deferred) are historical;
+this entry is authoritative for ownership going forward.

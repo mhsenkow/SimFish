@@ -2402,6 +2402,10 @@ const _SPECIES_LIBRARY_CORE: Dictionary = {
 
 static var SPECIES_LIBRARY: Dictionary = {}
 
+# VISUAL_TRUTH_500 #382 — default-camera readable silhouette for the tiniest fish.
+const SILHOUETTE_READABLE_ADULT_VOXEL_FLOOR: float = 0.055
+const _SILHOUETTE_WORST_FIVE_BUMP: float = 1.12
+
 
 const _SpeciesShelf := preload("res://scripts/species_shelf.gd")
 
@@ -2411,6 +2415,37 @@ static func _static_init() -> void:
 	var extra: Dictionary = _SpeciesShelf.entries()
 	for key in extra.keys():
 		SPECIES_LIBRARY[key] = extra[key]
+	_visual_truth_382_bump_worst_five_scales()
+
+
+static func _visual_truth_382_bump_worst_five_scales() -> void:
+	var ranked: Array = []
+	for key: Variant in SPECIES_LIBRARY.keys():
+		var species_key: String = String(key)
+		var entry: Dictionary = SPECIES_LIBRARY[species_key]
+		var genome: Dictionary = entry.get("genome", {})
+		if not genome.has("adult_voxel_scale"):
+			continue
+		ranked.append({
+			"key": species_key,
+			"scale": float(genome["adult_voxel_scale"]),
+		})
+	ranked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var scale_a: float = float(a["scale"])
+		var scale_b: float = float(b["scale"])
+		if scale_a != scale_b:
+			return scale_a < scale_b
+		return String(a["key"]) < String(b["key"]))
+	var limit: int = mini(5, ranked.size())
+	for i in limit:
+		var row: Dictionary = ranked[i]
+		var bump_key: String = String(row["key"])
+		var g: Dictionary = SPECIES_LIBRARY[bump_key]["genome"]
+		var before: float = float(g["adult_voxel_scale"])
+		var after: float = maxf(
+			SILHOUETTE_READABLE_ADULT_VOXEL_FLOOR,
+			snappedf(before * _SILHOUETTE_WORST_FIVE_BUMP, 0.001))
+		g["adult_voxel_scale"] = after
 
 
 # Heritable traits that define a species' instant-read silhouette (#47 / #83).

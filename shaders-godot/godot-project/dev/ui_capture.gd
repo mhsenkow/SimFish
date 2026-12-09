@@ -83,6 +83,10 @@
 #   UI_CAPTURE_SCENARIO        scenario id (default beginner_sandbox)
 #   UI_CAPTURE_NARROW_LOGICAL  0 = narrow pass resizes the window only
 #   UI_CAPTURE_DIFFICULT=1     shorthand: only #008 difficult passes + key states
+#   UI_CAPTURE_PANELS          comma panel ids from PANEL_STATES (enables §13 matrix)
+#   UI_CAPTURE_THEMES          comma theme ids from PANEL_THEMES (default / paper /
+#                              high-contrast / couch). Either env key enables the
+#                              panel matrix; unset passes → 1152x648 + 900x600.
 
 extends Node
 
@@ -128,6 +132,25 @@ const PASSES: Array[Dictionary] = [
 		"controller_only": true},
 ]
 
+# VISUAL_TRUTH #409 — curated §13 panel/modal shots (full STATES below is the audit).
+const PANEL_THEMES: Array[Dictionary] = [
+	{"id": "default"},
+	{"id": "paper"},
+	{"id": "high-contrast"},
+	{"id": "couch"},
+]
+
+const PANEL_MATRIX_PASS_IDS: Array = ["1152x648", "900x600"]
+
+const PANEL_STATES: Array[Dictionary] = [
+	{"id": "hud_default", "steps": []},
+	{"id": "inventory", "steps": [["_toggle_residents_panel"]]},
+	{"id": "library", "steps": [["_ui_toggle_modal", "library"]]},
+	{"id": "settings", "steps": [["_ui_toggle_side", "settings"]]},
+	{"id": "care", "steps": [["@care"]]},
+	{"id": "photo", "steps": [["_enter_photo_mode"]]},
+]
+
 const STATES: Array[Dictionary] = [
 	{"id": "baseline", "steps": []},
 	{"id": "rail_create", "steps": [["_toggle_rail_flyout", "create", "@var:_rail_create_btn"]]},
@@ -141,6 +164,9 @@ const STATES: Array[Dictionary] = [
 	{"id": "notifications", "steps": [["@notifs"], ["_toggle_notifications_panel"]]},
 	{"id": "toasts", "steps": [["@toasts"]]},
 	{"id": "residents", "steps": [["_toggle_residents_panel"]]},
+	{"id": "inventory", "steps": [["_toggle_residents_panel"]]},
+	{"id": "care", "steps": [["@care"]]},
+	{"id": "photo", "steps": [["_enter_photo_mode"]]},
 	{"id": "mind", "steps": [["_toggle_mind_panel"]]},
 	{"id": "chronicle", "steps": [["_toggle_chronicle_panel"]]},
 	{"id": "camera_views", "steps": [["_toggle_camera_views_panel"]]},
@@ -178,6 +204,9 @@ var _out: String = DEFAULT_OUT_DIR
 var _settle: int = DEFAULT_SETTLE
 var _only_states: PackedStringArray = PackedStringArray()
 var _only_passes: PackedStringArray = PackedStringArray()
+var _only_panels: PackedStringArray = PackedStringArray()
+var _only_themes: PackedStringArray = PackedStringArray()
+var _theme_restore: Dictionary = {}
 var _narrow_logical: bool = true
 var _warned: Dictionary = {}
 var _report: Dictionary = {"passes": []}
@@ -220,8 +249,11 @@ func _ready() -> void:
 		_cfg.set("walkthrough_pending", false)
 	_settle = maxi(30, _env("UI_CAPTURE_SETTLE", str(DEFAULT_SETTLE)).to_int())
 	_settle_s = maxf(1.0, _env("UI_CAPTURE_SETTLE_S", str(DEFAULT_SETTLE_S)).to_float())
-	_only_states = _env("UI_CAPTURE_STATES", "").split(",", false)
-	_only_passes = _env("UI_CAPTURE_PASSES", "").split(",", false)
+	_only_states = _env_csv("UI_CAPTURE_STATES")
+	_only_passes = _env_csv("UI_CAPTURE_PASSES")
+	_only_panels = _env_csv("UI_CAPTURE_PANELS")
+	_only_themes = _env_csv("UI_CAPTURE_THEMES")
+	_theme_restore = _snapshot_ui_theme()
 	if _env("UI_CAPTURE_DIFFICULT", "") == "1":
 		if _only_passes.is_empty():
 			_only_passes = PackedStringArray(["390x844", "enlarged_text", "pseudolocale", "controller"])
@@ -236,14 +268,25 @@ func _ready() -> void:
 	_build_caption()
 	_main = load("res://main.tscn").instantiate()
 	add_child(_main)
-	print("[ui_capture] booting; settle=", _settle, " states=", STATES.size(), " out=",
-		ProjectSettings.globalize_path(_out))
+	var mode: String = "audit"
+	if _panel_matrix_active():
+		mode = "panel_matrix panels=%d themes=%d" % [_resolved_panel_states().size(),
+			_resolved_panel_themes().size()]
+	print("[ui_capture] booting mode=", mode, " settle=", _settle, " states=", STATES.size(),
+		" panel_states=", PANEL_STATES.size(), " out=", ProjectSettings.globalize_path(_out))
 	_run.call_deferred()
 
 
 static func _env(key: String, fallback: String) -> String:
 	var v: String = OS.get_environment(key)
 	return fallback if v.strip_edges().is_empty() else v.strip_edges()
+
+
+static func _env_csv(key: String) -> PackedStringArray:
+	var raw: String = _env(key, "")
+	if raw.is_empty():
+		return PackedStringArray()
+	return raw.split(",", false)
 
 
 func _apply_scenario(id: String) -> void:
@@ -348,6 +391,8 @@ func _do_step(step: Array) -> void:
 			_push_notifs()
 		"@long_names":
 			_apply_long_creature_names()
+		"@care":
+			_show_care_dock()
 		_:
 			_call(method, args)
 
@@ -371,6 +416,14 @@ func _apply_long_creature_names() -> void:
 				s.set("shrimp_name", "Shrimp-%s-%d" % [long_name, n])
 				n += 1
 	_log("long_names applied to %d creatures" % n)
+
+
+func _show_care_dock() -> void:
+	var dock: Variant = _main.get("_care_dock")
+	if dock is CanvasItem:
+		(dock as CanvasItem).visible = true
+	_call("_sync_care_dock")
+
 
 func _expand_strip() -> void:
 	var strip: Variant = _main.get("_follow_thought_strip")
@@ -412,6 +465,8 @@ func _push_notifs() -> void:
 
 
 func _reset() -> void:
+	if bool(_main.get("_photo_framing")):
+		_call("_exit_photo_mode")
 	for _i in 12:
 		var r: Variant = _call("_dismiss_blocking_overlays")
 		if not bool(r):
@@ -743,12 +798,16 @@ func _run() -> void:
 	while k < _settle or Time.get_ticks_msec() - t0 < int(_settle_s * 1000.0):
 		await get_tree().process_frame
 		k += 1
-	for p in PASSES:
-		var pid: String = String(p["id"])
-		if not _only_passes.is_empty() and not _only_passes.has(pid):
-			continue
-		await _apply_pass(p)
-		await _run_pass(pid)
+	if _panel_matrix_active():
+		await _run_panel_capture_matrix()
+	else:
+		for p in PASSES:
+			var pid: String = String(p["id"])
+			if not _only_passes.is_empty() and not _only_passes.has(pid):
+				continue
+			await _apply_pass(p)
+			await _run_pass(pid)
+	_restore_ui_theme(_theme_restore)
 	_finish()
 
 
@@ -779,6 +838,151 @@ func _apply_pass(p: Dictionary) -> void:
 		await _wait(STATE_SETTLE)
 		await _reset()
 	await _wait(STATE_SETTLE)
+
+
+func _panel_matrix_active() -> bool:
+	return not _only_panels.is_empty() or not _only_themes.is_empty()
+
+
+func _resolved_panel_states() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for st in PANEL_STATES:
+		var sid: String = String(st["id"])
+		if not _only_panels.is_empty() and not _only_panels.has(sid):
+			continue
+		out.append(st)
+	return out
+
+
+func _resolved_panel_themes() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for theme in PANEL_THEMES:
+		var tid: String = String(theme["id"])
+		if not _only_themes.is_empty() and not _only_themes.has(tid):
+			continue
+		out.append(theme)
+	return out
+
+
+func _panel_matrix_passes() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p in PASSES:
+		var pid: String = String(p["id"])
+		if not _only_passes.is_empty():
+			if _only_passes.has(pid):
+				out.append(p)
+			continue
+		if PANEL_MATRIX_PASS_IDS.has(pid):
+			out.append(p)
+	return out
+
+
+func _snapshot_ui_theme() -> Dictionary:
+	return {
+		"high_contrast": bool(_cfg.get("high_contrast")),
+		"paper_finish": bool(_cfg.get("paper_finish")),
+		"couch": PanelTheme.couch_focus(),
+	}
+
+
+func _restore_ui_theme(snap: Dictionary) -> void:
+	if _cfg == null or _main == null:
+		return
+	var hc: bool = bool(snap.get("high_contrast", false))
+	var paper: bool = bool(snap.get("paper_finish", false))
+	var couch: bool = bool(snap.get("couch", false))
+	_cfg.set("high_contrast", hc)
+	_cfg.set("paper_finish", paper)
+	PanelTheme.set_couch_focus(false)
+	PanelTheme.apply_couch_focus_tree(_main, false)
+	PanelTheme.apply_contrast(hc, _main)
+	if couch:
+		PanelTheme.apply_couch_focus_tree(_main, true)
+	_call("_apply_display_layout")
+	_call("_apply_panel_layout")
+
+
+func _apply_capture_theme(theme: Dictionary) -> void:
+	var tid: String = String(theme.get("id", "default"))
+	_cfg.set("high_contrast", false)
+	_cfg.set("paper_finish", false)
+	PanelTheme.set_couch_focus(false)
+	PanelTheme.apply_couch_focus_tree(_main, false)
+	match tid:
+		"paper":
+			_cfg.set("paper_finish", true)
+			PanelTheme.apply_contrast(false, _main)
+		"high-contrast":
+			_cfg.set("high_contrast", true)
+			PanelTheme.apply_contrast(true, _main)
+		"couch":
+			PanelTheme.apply_contrast(false, _main)
+			PanelTheme.apply_couch_focus_tree(_main, true)
+		_:
+			PanelTheme.apply_contrast(false, _main)
+	_call("_apply_display_layout")
+	_call("_apply_panel_layout")
+
+
+func _capture_panel_state_shot(theme_id: String, pass_id: String, seq: int, st: Dictionary) -> String:
+	var sid: String = String(st["id"])
+	await _reset()
+	_caption_label.text = "%s  %s  %02d  %s" % [theme_id, pass_id, seq, sid]
+	for step in st["steps"]:
+		await _do_step(step as Array)
+	await _wait(STATE_SETTLE)
+	await RenderingServer.frame_post_draw
+	var rel: String = "panel_matrix/%s/%s/%02d_%s.png" % [theme_id, pass_id, seq, sid]
+	var fname: String = "%s/%s" % [_out, rel]
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(
+		"%s/panel_matrix/%s/%s" % [_out, theme_id, pass_id]))
+	var img: Image = get_viewport().get_texture().get_image()
+	img.convert(Image.FORMAT_RGBA8)
+	img.save_png(fname)
+	_log("PANEL_MATRIX theme=%s pass=%s panel=%s shot=%s" % [
+		theme_id, pass_id, sid, ProjectSettings.globalize_path(fname)])
+	return fname
+
+
+func _run_panel_capture_matrix() -> void:
+	var themes: Array[Dictionary] = _resolved_panel_themes()
+	var panels: Array[Dictionary] = _resolved_panel_states()
+	var passes: Array[Dictionary] = _panel_matrix_passes()
+	if themes.is_empty() or panels.is_empty() or passes.is_empty():
+		push_error("[ui_capture] panel matrix needs themes, panels, and passes")
+		get_tree().quit(1)
+		return
+	_log("PANEL_MATRIX begin themes=%s panels=%s passes=%s" % [
+		",".join(themes.map(func(t: Dictionary) -> String: return String(t["id"]))),
+		",".join(panels.map(func(s: Dictionary) -> String: return String(s["id"]))),
+		",".join(passes.map(func(p: Dictionary) -> String: return String(p["id"])))])
+	var matrix_rec: Dictionary = {"themes": [], "passes": passes.map(
+		func(p: Dictionary) -> String: return String(p["id"]))}
+	for theme in themes:
+		var tid: String = String(theme["id"])
+		_apply_capture_theme(theme)
+		await _wait(STATE_SETTLE)
+		var theme_rec: Dictionary = {"id": tid, "panels": []}
+		var seq: int = 0
+		for p in passes:
+			await _apply_pass(p)
+			var pass_id: String = String(p["id"])
+			for st in panels:
+				var shot: String = await _capture_panel_state_shot(tid, pass_id, seq, st)
+				(theme_rec["panels"] as Array).append({
+					"id": String(st["id"]),
+					"pass": pass_id,
+					"shot": shot,
+				})
+				seq += 1
+		(matrix_rec["themes"] as Array).append(theme_rec)
+	_report["panel_matrix"] = matrix_rec
+	var jf := FileAccess.open("%s/panel_matrix_report.json" % _out, FileAccess.WRITE)
+	if jf != null:
+		jf.store_string(JSON.stringify(matrix_rec, "  "))
+		jf.close()
+	await _reset()
+
 
 func _run_pass(pid: String) -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("%s/%s" % [_out, pid]))

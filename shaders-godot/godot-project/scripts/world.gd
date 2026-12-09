@@ -112,6 +112,7 @@ var _heater_world_pos: Vector3 = Vector3.ZERO
 var _heater_glow: OmniLight3D = null
 var _heater_led: MeshInstance3D = null
 var _filter_standby_led: MeshInstance3D = null
+var _filter_outflow_foam: Node3D = null
 var _strip_standby_led: MeshInstance3D = null
 var _room_wall_strip_led: MeshInstance3D = null
 var _thermo_fluid: MeshInstance3D = null
@@ -770,6 +771,7 @@ func _process(dt: float) -> void:
 	_stamp_school_ribbons(dt)
 	_tick_bubble_column(dt)
 	_tick_filter_jet(dt)
+	_tick_filter_outflow_foam(dt)
 
 	# Update lofi room environment animations
 	_room_time_passed += sdt
@@ -12286,6 +12288,7 @@ func _bubble_turbulence_curve() -> CurveTexture:
 # SimDriver so dissolved-O2 simulation can respond.
 func _spawn_aeration_system() -> void:
 	_flow_equipment = {}
+	_filter_outflow_foam = null
 	var container := Node3D.new()
 	container.name = "Aeration"
 	add_child(container)
@@ -12739,10 +12742,8 @@ func _build_stick_aerator(parent: Node, anchor_x: float, flow_rate: float) -> vo
 
 
 # --- Filter (hang-on-back) ---
-# Vertical intake/return tube. Bottom strainer sits just above the substrate;
-# the tube rises through the water column to just above the surface where a
-# horizontal spout pushes water (and a trickle of air-entrained bubbles)
-# outward into the tank.
+# Rim-mounted housing, intake tube into the water, return waterfall lip at
+# the meniscus — outlet origin feeds surface wedge (#031) and foam (#032).
 func _build_filter_aerator(parent: Node, anchor_x: float, flow_rate: float) -> void:
 	if _filtration_visual_kind() == "canister":
 		_build_canister_filtration(parent, anchor_x, flow_rate)
@@ -12809,47 +12810,119 @@ func _spawn_filter_intake_strainer(parent: Node, anchor_x: float, sz: float, tri
 
 func _build_hob_filtration(parent: Node, anchor_x: float, flow_rate: float) -> void:
 	var sz: float = _filter_mount_z(anchor_x)
-	var gear := Color8(46, 48, 52)
-	var trim: Color = gear
-	var spout_color: Color = gear
-	var base_y: float = SUBSTRATE_DEPTH + 0.2
-	var top_y: float = WATER_HEIGHT + 0.3
-	var n_seg: int = int((top_y - base_y) / 0.4) + 1
+	var gear_col: Color = Color8(46, 48, 52)
+	var trim: Color = gear_col
+	var glass_rim_z: float = -TANK_HALF_D + 0.12
+	var housing_y: float = WATER_HEIGHT + 0.24
+	# VISUAL_TRUTH_500 #116 — housing straddles the rear rim (outside + inside lip).
+	var housing := MeshInstance3D.new()
+	housing.name = "HobFilterHousing"
+	housing.mesh = VoxelMat.get_box(Vector3(0.62, 0.48, 0.34))
+	housing.material_override = VoxelMat.make(Color8(34, 36, 40))
+	housing.position = Vector3(anchor_x, housing_y, glass_rim_z - 0.06)
+	parent.add_child(housing)
+	var housing_lid := MeshInstance3D.new()
+	housing_lid.name = "HobFilterLid"
+	housing_lid.mesh = VoxelMat.get_box(Vector3(0.54, 0.08, 0.28))
+	housing_lid.material_override = _gear_material(gear_col, false)
+	housing_lid.position = housing.position + Vector3(0.0, 0.26, 0.02)
+	parent.add_child(housing_lid)
+	_attach_filter_standby_led(parent, anchor_x, housing_y + 0.22, glass_rim_z)
+	var intake := _spawn_filter_intake_strainer(parent, anchor_x, sz, trim)
+	_build_hob_filter_intake_tube(parent, anchor_x, sz, glass_rim_z, intake.position, gear_col)
+	var return_origin: Vector3 = _build_hob_waterfall_lip(parent, anchor_x, glass_rim_z, gear_col)
+	_register_filter_waterfall_return(
+		parent, return_origin, Vector2(0.0, 1.0), flow_rate, intake.position)
+
+
+func _build_hob_filter_intake_tube(parent: Node, anchor_x: float, sz: float, rim_z: float,
+		intake_pos: Vector3, gear_col: Color) -> void:
+	var tube_mat: Material = _gear_material(gear_col, false)
+	var tube_top: float = WATER_HEIGHT + 0.02
+	var tube_bottom: float = intake_pos.y + 0.16
+	var n_seg: int = int((tube_top - tube_bottom) / 0.36) + 1
 	for i in n_seg:
 		var t: float = float(i) / float(maxi(1, n_seg - 1))
-		var y: float = lerpf(base_y, top_y, t)
-		var mi := MeshInstance3D.new()
-		mi.name = "HobFilterTube"
-		mi.mesh = VoxelMat.get_box(Vector3(0.32, 0.42, 0.32))
-		var col: Color = trim if (i == 0 or i == n_seg - 1) else gear
-		mi.material_override = _gear_material(col, false)
-		mi.position = Vector3(anchor_x, y, sz)
-		parent.add_child(mi)
-	_attach_filter_standby_led(parent, anchor_x, top_y, sz)
-	var hob_body := MeshInstance3D.new()
-	hob_body.name = "HobFilterBody"
-	hob_body.mesh = VoxelMat.get_box(Vector3(0.58, 0.44, 0.30))
-	hob_body.material_override = VoxelMat.make(Color8(34, 36, 40))
-	hob_body.position = Vector3(anchor_x, WATER_HEIGHT + 0.14, -TANK_HALF_D + 0.10)
-	parent.add_child(hob_body)
-	var intake := _spawn_filter_intake_strainer(parent, anchor_x, sz, trim)
-	var spout_y: float = WATER_HEIGHT - 0.05
-	for j in 4:
-		var spout_seg := MeshInstance3D.new()
-		spout_seg.name = "HobFilterSpout"
-		spout_seg.mesh = VoxelMat.get_box(Vector3(0.3, 0.3, 0.34))
-		spout_seg.material_override = VoxelMat.make(spout_color)
-		spout_seg.position = Vector3(anchor_x, spout_y, sz + 0.32 + j * 0.32)
-		parent.add_child(spout_seg)
-	var spout_end := Vector3(anchor_x, spout_y, sz + 0.32 + 3.5 * 0.32)
-	_configure_substrate_flow(intake.position, spout_end, flow_rate)
-	_flow_equipment = {"kind": "filter", "outlet": spout_end + Vector3(0.0, -0.25, 0.25),
-		"dir": Vector3(0.0, -0.3, 1.0), "intake": intake.position}
-	_emit_filter_outflow(parent, spout_end)
-	for fan in [-0.35, 0.0, 0.35]:
-		_spawn_surface_pop_emitter(parent,
-			Vector3(spout_end.x + fan, WATER_HEIGHT - 0.05, spout_end.z + 0.28 + absf(fan)),
-			1.6, 10)
+		var y: float = lerpf(tube_bottom, tube_top, t)
+		var z: float = lerpf(sz, rim_z - 0.04, t)
+		var seg := MeshInstance3D.new()
+		seg.name = "HobFilterIntakeTube"
+		seg.mesh = VoxelMat.get_box(Vector3(0.22, 0.34, 0.22))
+		seg.material_override = tube_mat
+		seg.position = Vector3(anchor_x - 0.06, y, z)
+		parent.add_child(seg)
+	var port := MeshInstance3D.new()
+	port.name = "HobFilterIntakePort"
+	port.mesh = VoxelMat.get_box(Vector3(0.26, 0.12, 0.24))
+	port.material_override = tube_mat
+	port.position = Vector3(anchor_x - 0.06, tube_top + 0.06, rim_z - 0.02)
+	parent.add_child(port)
+
+
+func _build_hob_waterfall_lip(parent: Node, anchor_x: float, rim_z: float,
+		gear_col: Color) -> Vector3:
+	var lip_z: float = rim_z + 0.12
+	var surface_y: float = WATER_HEIGHT - 0.02
+	var lip_mat: Material = VoxelMat.make(gear_col)
+	var trough := MeshInstance3D.new()
+	trough.name = "HobFilterReturnTrough"
+	trough.mesh = VoxelMat.get_box(Vector3(0.52, 0.10, 0.22))
+	trough.material_override = lip_mat
+	trough.position = Vector3(anchor_x, WATER_HEIGHT + 0.06, lip_z)
+	parent.add_child(trough)
+	var spill := MeshInstance3D.new()
+	spill.name = "HobFilterWaterfallLip"
+	spill.mesh = VoxelMat.get_box(Vector3(0.48, 0.14, 0.12))
+	spill.material_override = VoxelMat.make(Color8(58, 62, 68))
+	spill.position = Vector3(anchor_x, WATER_HEIGHT - 0.04, lip_z + 0.14)
+	parent.add_child(spill)
+	var cascade := MeshInstance3D.new()
+	cascade.name = "HobFilterWaterfallSheet"
+	cascade.mesh = VoxelMat.get_box(Vector3(0.42, 0.22, 0.06))
+	var sheet := StandardMaterial3D.new()
+	sheet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sheet.albedo_color = Color(0.72, 0.88, 0.96, 0.28)
+	cascade.material_override = sheet
+	cascade.position = Vector3(anchor_x, WATER_HEIGHT - 0.14, lip_z + 0.18)
+	parent.add_child(cascade)
+	return Vector3(anchor_x, surface_y, lip_z + 0.16)
+
+
+func _register_filter_waterfall_return(parent: Node, origin: Vector3, flow_dir: Vector2,
+		flow_rate: float, intake_pos: Vector3) -> void:
+	_configure_substrate_flow(intake_pos, origin, flow_rate)
+	var dir3: Vector3 = Vector3(flow_dir.x, -0.32, flow_dir.y)
+	if dir3.length_squared() > 1e-6:
+		dir3 = dir3.normalized()
+	else:
+		dir3 = Vector3(0.0, -0.32, 1.0)
+	_flow_equipment = {"kind": "filter", "outlet": origin, "dir": dir3, "intake": intake_pos}
+	_emit_filter_outflow(parent, origin + Vector3(0.0, 0.04, 0.05))
+	_filter_outflow_foam = SurfaceWakeFx.build_outflow_foam_strip(parent, origin, flow_dir)
+	_spawn_hob_waterfall_ripple_patch(parent, origin)
+
+
+func _spawn_hob_waterfall_ripple_patch(parent: Node, origin: Vector3) -> void:
+	const HALF_W: float = 0.24
+	for fan in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		var off_x: float = fan * HALF_W
+		_spawn_surface_pop_emitter(parent, origin + Vector3(off_x, 0.0, 0.10), 1.6, 10)
+
+
+func _filter_return_agitation() -> float:
+	var rate: float = 0.45
+	if sim != null and sim.get("aeration_flow_rate") != null:
+		rate = float(sim.aeration_flow_rate)
+	var strength: float = 1.0
+	if _cfg_node != null:
+		strength = float(_cfg_node.aeration_strength)
+	return clampf(rate * strength * 1.35, 0.0, 1.0)
+
+
+func _tick_filter_outflow_foam(dt: float) -> void:
+	if _filter_outflow_foam == null or not is_instance_valid(_filter_outflow_foam):
+		return
+	SurfaceWakeFx.tick_outflow_foam(_filter_outflow_foam, dt, _filter_return_agitation())
 
 
 func _build_lily_pipe_tube(parent: Node, waypoints: Array, name_prefix: String) -> void:

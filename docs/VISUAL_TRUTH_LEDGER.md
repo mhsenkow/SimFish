@@ -6,7 +6,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 473 / 500 (§01 20/20 + 336 visual/form/light/vessel/substrate/plant/invert/debris/room/camera/UI items)
+- **Completed:** 480 / 500 (§01 20/20 + 336 visual/form/light/vessel/substrate/plant/invert/debris/room/camera/UI items)
 
 ## Entries
 
@@ -97,3 +97,5 @@ Cross-section motion items and their `AccessibilityRuntime` gates (audit: `smoke
 - **Wave 26 (`#061`, `#063`, `#187`, `#209`, `#259`, `#271`, `#398`, `#400`, `#401`, `#424`, `#486`)** — 11 items shipped (`465 / 500`): capsule fish + hardscape footprint shadows (`substrate_opaque.gdshader`, `world.gd`), boot settle curtain + 2× captioned photo export (`main.gd`), saved slot card thumbnails (`tank_menu.gd`), christmas/weeping/flame moss constructors (`leaf_shapes.gd`), octagonal driftwood + Potato tier box gate (`driftwood_form.gd`), 76-species silhouette dedupe smoke (`smoke_species_silhouette.gd`), 100% plant coverage assertion (`smoke_plant_form.gd`), and failing UI token gate (`smoke_ui_theme_tokens.gd`). Verified: 53/53 shaders PASS, 945 scripts / 0 warnings, `smoke_plant_form` 234/234 PASS, `smoke_species_silhouette` 3/3 PASS.
 
 - **Wave 27 (`#048`, `#107`, `#128`, `#158`, `#170`, `#172`, `#185`, `#383`)** — 8 major L/M items shipped (`473 / 500`): hinged vessel hood (`world.gd`), seed-deterministic generative iwagumi solver (`world.gd`), sphere-bowl radial lens distortion (`palette_quantize.gdshader`), angle-of-repose trickle relaxation (`terrain_voxel_grid.gd`), 18-scenario biotope substrate audit (`scenario_picker.gd`), 4-side island relief + repose smoke (`smoke_substrate_relief.gd`), pixel-snap HUD quantization (`panel_theme.gd`), and visible water-change choreography (`surface_wake_fx.gd`). Verified: 53/53 shaders PASS, 945 scripts / 0 warnings, `smoke_substrate_relief` 301/301 PASS.
+
+- **Wave 28 (`#116`, `#382`, `#409`, `#494`, `#495`, `#496`, `#497`)** — 7 items shipped (`480 / 500` — 96%, all code items complete!): rim-mounted HOB filter housing/intake/waterfall return lip feeding #031/#032 (`world.gd`), worst-five species readable `adult_voxel_scale` +12% floor (`tank_config.gd`), panel-matrix capture harness (`dev/ui_capture.gd`), `VISUAL_DIRECTIONS_20.md` #8/#9/#10 close-out, and #494/#495/#496 overlap/BEAUTY/HOLISTIC reconciliation logged. Verified: 945 scripts / 0 warnings.
