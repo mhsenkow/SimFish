@@ -269,7 +269,16 @@ var _foot_ruffle: Array = []
 const _APERTURE_OPERCULATE_SHAPES: Array[String] = [
 	"turbo", "trochus", "nassarius", "apple", "conch", "tower",
 ]
+# VISUAL_TRUTH #309 — nerite shell pattern template ids (voxel overlays on the cap).
+const NERITE_PATTERN_ZEBRA := "zebra_stripe"
+const NERITE_PATTERN_SPOTTED := "spotted_dot"
+const NERITE_PATTERN_CHEVRON := "chevron"
+const _NERITE_PATTERN_TEMPLATES: Array[String] = [
+	NERITE_PATTERN_ZEBRA, NERITE_PATTERN_SPOTTED, NERITE_PATTERN_CHEVRON,
+]
 var _pedal_dir: float = 1.0  # +1 forward (headward); some species reverse
+var _apple_siphon: MeshInstance3D = null
+var _apple_siphon_ext: float = 0.0
 # #567: shell sits on a spring — rocks with the foot pulse, swings after turns.
 var _shell_rock: float = 0.0
 var _shell_swing: float = 0.0
@@ -476,6 +485,9 @@ func bind_body() -> void:
 	_ensure_aperture_operculum()
 	_ensure_pedal_bands()
 	_ensure_foot_ruffle()
+	_ensure_nerite_pattern_overlay()
+	_ensure_limpet_glass_dome()
+	_ensure_apple_siphon()
 	# Nerites / limpets crawl with a reverse pedal wave (tailward bands).
 	_pedal_dir = -1.0 if shell_shape in ["turbo", "limpet", "trochus"] else 1.0
 	_facing_angle_prev = _facing.angle()
@@ -501,6 +513,29 @@ static func _default_shell_thickness(shape: String) -> float:
 			return 0.2
 		_:
 			return 0.5
+
+
+# Pick a stable nerite pattern template from an integer id (instance id, hash, etc.).
+static func nerite_pattern_for_id(snail_id: int) -> String:
+	if _NERITE_PATTERN_TEMPLATES.is_empty():
+		return NERITE_PATTERN_ZEBRA
+	return _NERITE_PATTERN_TEMPLATES[posmod(snail_id, _NERITE_PATTERN_TEMPLATES.size())]
+
+
+# VISUAL_TRUTH #312 — flattened cone cap rings (low, wide domes on glass limpets).
+static func limpet_glass_dome_layers(ss: float) -> Array:
+	var layers: Array = []
+	var ring_n: int = 5
+	for ri in ring_n:
+		var t: float = float(ri) / float(maxi(1, ring_n - 1))
+		var radius: float = lerpf(0.36, 0.05, t) * ss
+		var h: float = lerpf(0.014, 0.032, 1.0 - t) * ss
+		var y: float = lerpf(0.01, 0.09, t) * ss
+		layers.append({
+			"pos": Vector3(0.0, y, 0.0),
+			"size": Vector3(maxf(radius, 0.02), maxf(h, 0.01), maxf(radius * 0.78, 0.02)),
+		})
+	return layers
 
 
 # Update LOD. A snail crawls ~0.1 u/s, a tenth of a render pixel per frame at
@@ -691,6 +726,7 @@ func _process(dt: float) -> void:
 	# tank doesn't go visually dead when snails pause.
 	_tick_eye_stalks(dt)
 	_tick_operculum(dt)
+	_tick_apple_siphon(dt)
 	_tick_tuck(dt)
 	_tick_pedal_waves(dt)
 	_tick_shell_swing(dt)
@@ -2804,6 +2840,170 @@ func _ensure_aperture_operculum() -> void:
 	pivot.add_child(disc)
 	_operculum_pivot = pivot
 	pivot.visible = false
+
+
+func _shell_pattern_dark() -> Color:
+	if shell_accent_color.a > 0.5:
+		return shell_accent_color
+	return shell_color.darkened(0.24)
+
+
+func _nerite_pattern_name() -> String:
+	if shell_pattern == 1:
+		return NERITE_PATTERN_ZEBRA
+	if shell_pattern == 2:
+		return NERITE_PATTERN_SPOTTED
+	if shell_pattern == 3:
+		return NERITE_PATTERN_CHEVRON
+	if operculum and shell_shape == "turbo":
+		return nerite_pattern_for_id(get_instance_id())
+	return ""
+
+
+func _shows_nerite_pattern_overlay() -> bool:
+	if shell_shape != "turbo":
+		return false
+	return shell_pattern > 0 or operculum
+
+
+# VISUAL_TRUTH #309 — stripe / dot / chevron templates on the nerite cap.
+func _ensure_nerite_pattern_overlay() -> void:
+	if _shell_pivot == null or not _shows_nerite_pattern_overlay():
+		return
+	for child in _shell_pivot.get_children():
+		if child is MeshInstance3D and String(child.name).begins_with("NeritePat"):
+			child.queue_free()
+	var template: String = _nerite_pattern_name()
+	if template == "":
+		return
+	var ss: float = maxf(shell_size, 0.35)
+	var mark_col: Color = _shell_pattern_dark()
+	var mark_mat: Material = VoxelMat.make_fauna(mark_col)
+	match template:
+		NERITE_PATTERN_ZEBRA:
+			var stripe_n: int = clampi(2 + int(round(shell_pattern_density * 5.0)), 3, 7)
+			var stripe_h: float = 0.01 + shell_pattern_scale * 0.012
+			for si in stripe_n:
+				var t: float = float(si) / float(maxi(1, stripe_n - 1))
+				var stripe := MeshInstance3D.new()
+				stripe.name = "NeritePatZ%d" % si
+				var spread: float = lerpf(0.12, 0.22, t) * ss
+				stripe.mesh = VoxelMat.get_box(Vector3(spread, stripe_h * ss, spread * 0.62))
+				stripe.material_override = mark_mat
+				stripe.position = Vector3(0.0, (0.04 + t * 0.14) * ss, 0.0)
+				_shell_pivot.add_child(stripe)
+		NERITE_PATTERN_SPOTTED:
+			var spot_n: int = clampi(3 + int(round(shell_pattern_density * 5.0)), 3, 8)
+			var spot_s: float = (0.018 + shell_pattern_scale * 0.022) * ss
+			var rng := RandomNumberGenerator.new()
+			rng.seed = int(get_instance_id()) & 0x7fffffff
+			for pi in spot_n:
+				var dot := MeshInstance3D.new()
+				dot.name = "NeritePatS%d" % pi
+				dot.mesh = VoxelMat.get_box(Vector3(spot_s, spot_s * 0.65, spot_s * 0.85))
+				dot.material_override = mark_mat
+				var ang: float = rng.randf_range(-PI, PI)
+				var rad: float = rng.randf_range(0.04, 0.16) * ss
+				dot.position = Vector3(
+					cos(ang) * rad,
+					rng.randf_range(0.05, 0.17) * ss,
+					sin(ang) * rad * 0.55)
+				_shell_pivot.add_child(dot)
+		NERITE_PATTERN_CHEVRON:
+			var row_n: int = clampi(3 + int(round(shell_pattern_density * 3.0)), 3, 6)
+			var chev_w: float = (0.022 + shell_pattern_scale * 0.018) * ss
+			for ci in row_n:
+				var cy: float = (0.06 + float(ci) / float(maxi(1, row_n - 1)) * 0.10) * ss
+				for side in [-1.0, 1.0]:
+					var chev := MeshInstance3D.new()
+					chev.name = "NeritePatC%d_%d" % [ci, int(side)]
+					chev.mesh = VoxelMat.get_box(Vector3(chev_w, 0.014 * ss, chev_w * 0.85))
+					chev.material_override = mark_mat
+					chev.rotation.y = side * 0.62
+					chev.position = Vector3(side * 0.07 * ss, cy, 0.0)
+					_shell_pivot.add_child(chev)
+
+
+# VISUAL_TRUTH #312 — wide low cone silhouette (distinct from turbo spire stacks).
+func _ensure_limpet_glass_dome() -> void:
+	if _shell_pivot == null or shell_shape != "limpet":
+		return
+	for child in _shell_pivot.get_children():
+		if child is MeshInstance3D and String(child.name).begins_with("LimpetDome"):
+			child.queue_free()
+	var ss: float = maxf(shell_size, 0.35)
+	var layers: Array = limpet_glass_dome_layers(ss)
+	var light: Color = shell_color
+	var dark: Color = _shell_pattern_dark()
+	for li in layers.size():
+		var spec: Dictionary = layers[li]
+		var ring := MeshInstance3D.new()
+		ring.name = "LimpetDome%d" % li
+		ring.mesh = VoxelMat.get_box(spec["size"])
+		var col: Color = light if li % 2 == 0 else dark
+		ring.material_override = VoxelMat.make_translucent(Color(col.r, col.g, col.b, 0.62))
+		ring.position = spec["pos"]
+		_shell_pivot.add_child(ring)
+	# Glass-reading skirt: one extra-wide base ring flat against the wall.
+	var skirt := MeshInstance3D.new()
+	skirt.name = "LimpetDomeSkirt"
+	var skirt_s: float = 0.38 * ss
+	skirt.mesh = VoxelMat.get_box(Vector3(skirt_s, 0.012 * ss, skirt_s * 0.82))
+	skirt.material_override = VoxelMat.make_translucent(Color(light.r, light.g, light.b, 0.55))
+	skirt.position = Vector3(0.0, 0.008 * ss, 0.0)
+	_shell_pivot.add_child(skirt)
+
+
+func _at_surface_for_air() -> bool:
+	if shell_shape != "apple":
+		return false
+	if _film_dwell > 0.0:
+		return true
+	if absf(wall_normal.y) < 0.55:
+		return SnailSurface.in_waterline_band(global_position.y, _water_y(), WATERLINE_BAND)
+	return false
+
+
+# VISUAL_TRUTH #310 — pulmonate breathing tube during waterline / film trips.
+func _ensure_apple_siphon() -> void:
+	if shell_shape != "apple" or _body == null:
+		return
+	var existing := _body.get_node_or_null("AppleSiphon") as MeshInstance3D
+	if existing != null:
+		_apple_siphon = existing
+		return
+	var ss: float = maxf(shell_size, 0.35)
+	_apple_siphon = MeshInstance3D.new()
+	_apple_siphon.name = "AppleSiphon"
+	_apple_siphon.mesh = VoxelMat.get_box(Vector3(0.05 * ss, 0.032 * ss, 0.032 * ss))
+	var sip_col: Color = body_color.lightened(0.12)
+	_apple_siphon.material_override = VoxelMat.make_fauna(sip_col)
+	_apple_siphon.position = Vector3(0.11 * ss, -0.03 * ss, 0.0)
+	_apple_siphon.visible = false
+	_body.add_child(_apple_siphon)
+
+
+func _tick_apple_siphon(dt: float) -> void:
+	_ensure_apple_siphon()
+	if _apple_siphon == null:
+		return
+	var want: float = 0.0
+	if _at_surface_for_air() and not _clamped and not _sinking and _tuck < 0.5:
+		want = 1.0
+	_apple_siphon_ext = lerpf(_apple_siphon_ext, want, clampf(dt * 6.5, 0.0, 1.0))
+	_apple_siphon.visible = _apple_siphon_ext > 0.05
+	if not _apple_siphon.visible:
+		return
+	var ss: float = maxf(shell_size, 0.35)
+	var ext: float = _apple_siphon_ext
+	_apple_siphon.scale = Vector3(lerpf(0.4, 1.75, ext), lerpf(0.85, 1.05, ext), 1.0)
+	var base_x: float = 0.11 * ss
+	_apple_siphon.position.x = base_x + 0.035 * ss * ext
+	# Under the film the snail is inverted; point the tube toward the air gap.
+	if SnailSurface.is_film_normal(wall_normal):
+		_apple_siphon.rotation.x = lerpf(0.0, -0.55, ext)
+	else:
+		_apple_siphon.rotation.x = lerpf(0.0, 0.35, ext)
 
 
 # VISUAL_TRUTH #311 — ruffled lip where the apple/mystery foot meets the glass.

@@ -141,6 +141,7 @@ func _build_body() -> void:
 	_shell_lower.position = Vector3(0.0, lower_size.y * 0.5, 0.0)
 	add_child(_shell_lower)
 	_add_shell_growth_rings(_shell_lower, lower_size, shell_color.darkened(0.22), 5)
+	_add_byssus_threads(lower_size)
 	# Upper shell — slightly narrower, hinges open from the back edge.
 	# Implement the hinge by parenting a Node3D pivot at the back and
 	# offsetting the visible mesh forward. That way rotation.x opens the
@@ -187,6 +188,28 @@ func _build_body() -> void:
 	add_child(_siphon)
 	# Babies start visibly smaller.
 	scale = Vector3.ONE * (0.55 if maturity == MATURITY_BABY else 1.0)
+
+
+# VISUAL_TRUTH #315 — fine byssus threads from the ventral hinge to the substrate.
+func _add_byssus_threads(lower_size: Vector3) -> void:
+	var thread_col: Color = shell_color.darkened(0.32)
+	var mat: Material = VoxelMat.make_fauna(thread_col)
+	var hinge_z: float = -lower_size.z * 0.44
+	var anchors: Array[Vector3] = [
+		Vector3(-0.042 * shell_size, lower_size.y * 0.08, hinge_z),
+		Vector3(0.0, lower_size.y * 0.04, hinge_z - 0.018 * shell_size),
+		Vector3(0.038 * shell_size, lower_size.y * 0.06, hinge_z + 0.012 * shell_size),
+	]
+	for i in anchors.size():
+		var anchor: Vector3 = anchors[i]
+		var foot_y: float = maxf(anchor.y * 0.35, 0.008 * shell_size)
+		var thread := MeshInstance3D.new()
+		thread.name = "Byssus%d" % i
+		thread.mesh = VoxelMat.get_box(Vector3(
+			0.0055 * shell_size, foot_y, 0.0045 * shell_size))
+		thread.material_override = mat
+		thread.position = Vector3(anchor.x, foot_y * 0.5, anchor.z)
+		add_child(thread)
 
 
 func _add_shell_growth_rings(shell: MeshInstance3D, shell_size_v: Vector3, ridge_col: Color,

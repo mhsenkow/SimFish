@@ -1558,11 +1558,7 @@ func _add_rootlet(angle: float, root_color: Color) -> void:
 
 
 func _add_aerial_root(at: Vector3) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.08, VOXEL_SIZE * 0.42, VOXEL_SIZE * 0.08))
-	mi.material_override = VoxelMat.make_foliage(Color(0.9, 0.88, 0.8))
-	mi.position = at + Vector3(VOXEL_SIZE * 0.12, -VOXEL_SIZE * 0.2, 0.0)
-	root_voxels.append(_bake_root_voxel(mi))
+	_add_stem_node_root_nub(at, 0.0)
 
 
 func _nutrient_seeking_root_angle(substrate_override: SubstrateGrid = null) -> float:
@@ -2068,8 +2064,13 @@ func _grow_one() -> bool:
 		if randf() < evo_chance:
 			_add_evolutionary_accessory(effective_ramp, rel, photo_offset)
 
-	if not is_epiphyte and not is_carpet and current_height % 4 == 3:
-		_add_aerial_root(Vector3(0.0, float(current_height) * VOXEL_SIZE, 0.0))
+	if _stem_node_roots_apply(rel):
+		var lean_nr: Vector2 = _stem_lean_offset(rel)
+		_add_stem_node_root_nub(Vector3(
+			lean_nr.x,
+			float(current_height) * VOXEL_SIZE * 0.82 + _internode_extension_y,
+			lean_nr.y),
+			_phyllotaxis_base_yaw(current_height))
 	current_height += 1
 	_peak_biomass = maxi(_peak_biomass, biomass())
 	if _damage_episode_active and biomass() >= int(float(_peak_biomass) * 0.9):
@@ -2683,15 +2684,26 @@ func _ribbon_fit_trail(dir: Vector2, start: Vector3, run: float) -> Vector2:
 # seed, height, water level and the trail heading.
 func _ribbon_blade_segments(serial: int, birth_h: int, h: int,
 		trail_dir: Vector2, ramp: Array) -> Array:
+	var sag_fan: bool = _is_dwarf_sag()
+	var crinum_spiral: bool = _is_crinum()
 	var frac: float = 1.0 if serial == 0 else lerpf(0.35, 1.0, _ribbon_hash(serial, 1))
+	if sag_fan:
+		frac *= lerpf(0.62, 1.0, _ribbon_hash(serial, 23))
 	var maturity: float = clampf(float(h - birth_h + 1) / RIBBON_EXPAND_STEPS, 0.3, 1.0)
 	var rows: float = _ribbon_blade_rows(h, frac) * maturity
+	if crinum_spiral:
+		rows *= lerpf(1.15, 1.55, clampf(float(h) / float(maxi(max_height, 6)), 0.0, 1.0))
 	var total_len: float = rows * VOXEL_SIZE
 	var n: int = clampi(ceili(total_len / RIBBON_SEG_LEN), 2, RIBBON_MAX_SEGS)
 	var seg: float = total_len / float(n)
 	# Two ranks (distichous) with some scatter.
+	var fan_bucket: float = (_ribbon_hash(serial, 8) - 0.5) * 1.2
 	var yaw: float = (PI if serial % 2 == 1 else 0.0) + float(asymmetry_seed % 628) * 0.01 \
 		+ (_ribbon_hash(serial, 2) - 0.5) * 1.3
+	if sag_fan:
+		var slot_count: int = maxi(3, ribbon_blade_count(maxi(h, 1)))
+		yaw = float(serial % slot_count) / float(slot_count) * TAU * 0.62 \
+			+ float(asymmetry_seed % 628) * 0.01 + fan_bucket * 0.35
 	var out_dir := Vector3(cos(yaw), 0.0, sin(yaw))
 	var side_dir: Vector3 = out_dir.cross(Vector3.UP)
 	# Which rosette along the runner line: a blade can only join a rosette
@@ -2702,7 +2714,8 @@ func _ribbon_blade_segments(serial: int, birth_h: int, h: int,
 		ros_avail - 1)
 	var runner_a: float = _ribbon_hash(-3, 14) * TAU
 	var runner := Vector3(cos(runner_a), 0.0, sin(runner_a))
-	var ros_off: float = [0.0, 1.0, -0.9][ros] * RIBBON_ROSETTE_STEP
+	var rosette_step: float = RIBBON_ROSETTE_STEP * (1.55 if sag_fan else 1.0)
+	var ros_off: float = [0.0, 1.0, -0.9][ros] * rosette_step
 	var crown: Vector3 = _clamp_growth_offset(runner * ros_off
 		+ out_dir * VOXEL_SIZE * lerpf(0.05, 0.3, _ribbon_hash(serial, 3))
 		+ Vector3(0.0, VOXEL_SIZE * 0.1, 0.0))
@@ -2728,7 +2741,8 @@ func _ribbon_blade_segments(serial: int, birth_h: int, h: int,
 	var reach_len: float = maxf(surface_y - crown.y, 0.0)
 	var base_w: float = VOXEL_SIZE * lerpf(0.45, 1.0, clampf((rows - 4.0) / 14.0, 0.0, 1.0)) \
 		* clampf(leaf_size_mult, 0.8, 1.2) * 0.9 * lerpf(0.88, 1.12, _ribbon_hash(serial, 15))
-	var twist_turns: float = 0.5
+	# VISUAL_TRUTH #277 — crinum's spiral-ribbon twist is the species read.
+	var twist_turns: float = 1.65 if crinum_spiral else 0.5
 	var twist_phase: float = _ribbon_hash(serial, 5) * TAU
 	var wob_amp: float = lerpf(0.05, 0.16, _ribbon_hash(serial, 6)) * (1.4 if wavy_edges else 1.0)
 	var wob_phase: float = _ribbon_hash(serial, 7) * TAU
@@ -2752,6 +2766,11 @@ func _ribbon_blade_segments(serial: int, birth_h: int, h: int,
 		if arch and not surfacing and along > total_len * 0.55:
 			desired = (out_dir + Vector3.DOWN * 0.3).normalized()
 			max_turn = seg / 0.8
+		elif sag_fan and not surfacing and along < total_len * 0.7:
+			# VISUAL_TRUTH #276 — recurved dwarf-sag fans arch back from each crown.
+			var recurv: float = sin(along * 1.5 + wob_phase) * lerpf(0.18, 0.36, frac)
+			desired = (Vector3.UP * 0.5 - out_dir * 0.42 + side_dir * recurv).normalized()
+			max_turn = seg * 0.55
 		elif not surfacing and p.y < surface_y - RIBBON_BEND_RADIUS:
 			var wob: float = sin(along * 0.9 + wob_phase) * wob_amp
 			desired = (Vector3.UP + out_dir * lean + side_dir * wob).normalized()
@@ -2932,6 +2951,175 @@ func _rebuild_ribbon_blades(h: int, ramp: Array = []) -> void:
 		b.flush()
 
 
+func _species_sid() -> String:
+	return species_id.to_lower()
+
+
+func _is_bucephalandra() -> bool:
+	var sid: String = _species_sid()
+	return sid.contains("buce") or sid.contains("bucephalandra")
+
+
+func _is_dwarf_sag() -> bool:
+	var sid: String = _species_sid()
+	return sid.contains("sagittaria") or sid.contains("dwarf_sag") \
+		or sid.begins_with("sag_")
+
+
+func _is_crinum() -> bool:
+	return _species_sid().contains("crinum")
+
+
+func _stem_leaf_serration_applies(rel: float) -> bool:
+	if leaf_form != "lance":
+		return false
+	var sid: String = _species_sid()
+	if not (sid.contains("hygro") or sid.contains("limnophila") or sid.contains("bacopa")):
+		return false
+	return rel >= 0.18 and float(leaf_length) >= 3.0
+
+
+# VISUAL_TRUTH #266 — compact wavy buce blade (small oval-lance hybrid).
+func _template_buce_leaf() -> Array:
+	var out: Array = []
+	var leaf_scale: float = clampf(leaf_size_mult, 0.45, 1.0) * 0.82
+	var pattern: Array = [
+		[0, 1, 0],
+		[1, 1, 1],
+		[0, 1, 0],
+	]
+	for row in pattern.size():
+		var row_width: int = 0
+		for cell in pattern[row]:
+			if int(cell) != 0:
+				row_width += 1
+		var start_dx: int = -int(floor(float(row_width) * 0.5))
+		var placed: int = 0
+		for col in pattern[row].size():
+			if pattern[row][col] == 0:
+				continue
+			var dx: int = start_dx + placed
+			placed += 1
+			var t: float = float(row) / float(maxi(1, pattern.size() - 1))
+			var wave_x: float = 0.0
+			if wavy_edges:
+				wave_x = sin(float(row) * 1.35 + float(dx) * 0.85) * VOXEL_SIZE * 0.16
+				if absi(dx) == 1:
+					wave_x += LeafShapes._ruffle_margin_offset(dx, row) * 0.45
+			var sz := Vector3(
+				VOXEL_SIZE * 0.56 * leaf_scale,
+				VOXEL_SIZE * 0.48 * leaf_scale,
+				VOXEL_SIZE * 0.22 * leaf_scale,
+			)
+			if row == 0:
+				sz = LeafShapes._petiole_size(sz)
+			out.append(LeafShapes.LeafVoxel.new(
+				Vector3(
+					float(dx) * VOXEL_SIZE * 0.48 * leaf_scale + wave_x,
+					float(row) * VOXEL_SIZE * 0.52 * leaf_scale,
+					VOXEL_SIZE * 0.06 * absf(float(dx)),
+				),
+				sz, t, dx == 0 and row > 0 and row < pattern.size() - 1))
+	return out
+
+
+func _bake_buce_leaf(leaf_xform: Transform3D, ramp: Array, age_frac: float,
+		mods: Dictionary) -> Array:
+	var group: Array = _bake_leaf_template(
+		leaf_xform, _template_buce_leaf(), ramp, age_frac, mods)
+	var batch := _ensure_foliage_batch()
+	var fleck_seed: float = float(asymmetry_seed % 10007) + leaf_xform.origin.length() * 17.0
+	var fleck_col: Color = Color(0.93, 0.95, 0.88)
+	for i in 3:
+		var h: float = fposmod(sin(fleck_seed + float(i) * 13.17) * 43758.5453, 1.0)
+		if h < 0.42:
+			continue
+		var ang: float = h * TAU
+		var local := Vector3(
+			cos(ang) * VOXEL_SIZE * 0.22,
+			VOXEL_SIZE * (0.18 + float(i) * 0.16),
+			sin(ang) * VOXEL_SIZE * 0.12,
+		)
+		var inst: Transform3D = leaf_xform * Transform3D(
+			Basis.from_scale(Vector3(VOXEL_SIZE * 0.09, VOXEL_SIZE * 0.07, VOXEL_SIZE * 0.06)),
+			local)
+		var handle: VoxelBatch.Handle = batch.add(inst, fleck_col)
+		handle.set_custom_data(Color(0.35, 0.0, 0.0, 0.0))
+		group.append(handle)
+	batch.flush()
+	return group
+
+
+# VISUAL_TRUTH #270 — alternating edge-notch teeth on wide stem leaves.
+func _serrated_lance_template(pair_index: int, rise: int) -> Array:
+	var base: Array = LeafShapes.get_leaf_template("lance", {
+		"pair_index": pair_index, "rise": rise, "blade_side": -1,
+	})
+	var extra: Array = []
+	var tooth: int = 0
+	for v in base:
+		var lv: LeafShapes.LeafVoxel = v
+		if not lv.modulated or lv.shade_t < 0.28 or lv.shade_t > 0.78:
+			continue
+		var wide: Vector3 = lv.size
+		if wide.x * wide.z < VOXEL_SIZE * VOXEL_SIZE * 0.08:
+			continue
+		var outward: Vector3 = lv.xform.basis.x
+		if outward.length_squared() < 0.02:
+			outward = Vector3.RIGHT
+		outward = outward.normalized()
+		tooth += 1
+		if tooth % 2 == 0:
+			continue
+		var notch_pos: Vector3 = lv.xform.origin + outward * VOXEL_SIZE * 0.34
+		if tooth % 4 == 1:
+			var prong := LeafShapes.LeafVoxel.new(
+				notch_pos + outward * VOXEL_SIZE * 0.1,
+				Vector3(VOXEL_SIZE * 0.14, VOXEL_SIZE * 0.17, VOXEL_SIZE * 0.24),
+				lv.shade_t, false)
+			prong.xform.basis = lv.xform.basis
+			extra.append(prong)
+		else:
+			var bite := LeafShapes.LeafVoxel.new(
+				notch_pos - outward * VOXEL_SIZE * 0.06,
+				Vector3(VOXEL_SIZE * 0.1, VOXEL_SIZE * 0.12, VOXEL_SIZE * 0.12),
+				lv.shade_t, false)
+			bite.xform.basis = lv.xform.basis
+			extra.append(bite)
+	var merged: Array = base.duplicate()
+	merged.append_array(extra)
+	return merged
+
+
+# VISUAL_TRUTH #289 — mature lower-node aerial root nubs (static, stem-only).
+func _stem_node_roots_apply(rel: float) -> bool:
+	if is_epiphyte or is_carpet:
+		return false
+	if growth_progress < 0.7:
+		return false
+	if rel > 0.48:
+		return false
+	if leaf_form not in ["lance", "pinnate", "fingered"] and not _is_stem_skeleton:
+		return false
+	return current_height > 2 and current_height % 3 == 1
+
+
+func _add_stem_node_root_nub(at: Vector3, yaw: float) -> void:
+	var outward := Vector3(cos(yaw), 0.0, sin(yaw))
+	var hair_color: Color = Color(0.9, 0.88, 0.8)
+	for j in 2:
+		var mi := MeshInstance3D.new()
+		mi.mesh = VoxelMat.get_box(Vector3(
+			VOXEL_SIZE * 0.07,
+			VOXEL_SIZE * 0.16,
+			VOXEL_SIZE * 0.07,
+		))
+		mi.material_override = VoxelMat.make_foliage(hair_color.darkened(float(j) * 0.08))
+		mi.position = at + outward * VOXEL_SIZE * 0.14 * float(j + 1) \
+			+ Vector3(0.0, -VOXEL_SIZE * 0.12 * float(j), 0.0)
+		root_voxels.append(_bake_root_voxel(mi))
+
+
 func _grow_lance_pair(ramp: Array, age_frac: float, rel: float,
 		photo_offset: Vector2) -> void:
 	# Stem voxel first — stays a real MeshInstance3D node (it's structural, in
@@ -2964,13 +3152,19 @@ func _grow_lance_pair(ramp: Array, age_frac: float, rel: float,
 		leaf_node.scale = Vector3.ONE * leaf_scale
 		leaf_node.rotation.y = _stem_leaf_yaw_at_slot(current_height, slot, slot_count)
 		leaf_node.rotation.x = _shade_pitch()
-		var template: Array = LeafShapes.get_leaf_template("lance", {
-			"pair_index": current_height,
-			"rise": rise,
-			"blade_side": -1,
-		})
-		_leaf_groups.append(_bake_leaf_template(
-			leaf_node.transform, template, ramp, age_frac, _leaf_mods()))
+		var mods: Dictionary = _leaf_mods()
+		if _is_bucephalandra():
+			_leaf_groups.append(_bake_buce_leaf(
+				leaf_node.transform, ramp, age_frac, mods))
+		else:
+			var template: Array = _serrated_lance_template(current_height, rise) \
+				if _stem_leaf_serration_applies(rel) else LeafShapes.get_leaf_template("lance", {
+					"pair_index": current_height,
+					"rise": rise,
+					"blade_side": -1,
+				})
+			_leaf_groups.append(_bake_leaf_template(
+				leaf_node.transform, template, ramp, age_frac, mods))
 		_leaf_ages.append(_t)
 		_register_leaf_age(_t)
 		leaf_node.free()
@@ -3232,6 +3426,13 @@ func _grow_shaped_leaf(ramp: Array, age_frac: float, rel: float,
 			var radius: int = clampi(int(2.0 * lsm), 2, 4)
 			leaf_voxels = LeafShapes.build_round_pad(radius, ramp, age_frac, mods)
 		"oval":
+			if _is_bucephalandra():
+				_leaf_groups.append(_bake_buce_leaf(
+					leaf_node.transform, ramp, age_frac, mods))
+				_leaf_ages.append(_t)
+				_register_leaf_age(_t)
+				leaf_node.free()
+				return
 			template = LeafShapes.get_leaf_template("oval")
 		"lobed":
 			var ll: int = clampi(int(leaf_length * lsm), 3, 8)

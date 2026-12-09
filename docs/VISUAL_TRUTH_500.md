@@ -251,7 +251,7 @@ is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 - [ ] **111 [P2 M] Acrylic is its own material.** Column/cube acrylic presets: warmer tint, seamless (no silicone items), larger corner radii, slight internal glow at edges.
 - [x] **112 [P1 M] Kill the facets.** Double the ring/segment counts in the cylinder/sphere `SurfaceTool` builds and smooth normals — bowls currently read as gems, not glass. Gate higher density behind `form_detail` (013).
 - [x] **113 [P2 S] Rolled lip.** Bowl rims get a small torus ring (010's generator) — the rolled lip every real bowl has.
-- [ ] **114 [P3 S] Cylinder seam.** Column vessels show one faint vertical seam highlight where the wrap joins.
+- [x] **114 [P3 S] Cylinder seam.** Column vessels show one faint vertical seam highlight where the wrap joins.
 - [x] **115 [P3 S] Dust above the waterline.** Outer glass above the waterline accumulates faint dust wiped away in arcs (`glass.gdshader` wipe uniforms exist — give them this spatial pattern).
 - [ ] **116 [P2 L] The filter you can see.** Hang-on-back filter body on the rim for applicable filtration settings: intake tube into the water, return lip with its waterfall ripple patch feeding 031/032. Plan first.
 - [ ] **117 [P2 M] Airline sag.** Airstone tanks show the airline: pump prop (room) → rim → stone, as a catenary-sagging thin tube path.
@@ -264,7 +264,7 @@ is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 - [ ] **124 [P3 S] Feeding ring.** Small floating feed ring prop at the feed point; rings (030) and food spawn inside it when present.
 - [ ] **125 [P2 S] Wipe the glass.** The glass-wipe care action visibly clears 115's dust arcs, 042's ghost line, and the film patches in squeegee strokes over ~1 s.
 - [x] **126 [P3 S] Corners are darker.** Vertical corner joins show the darker double-glass line (two panes seen edge-on through each other).
-- [ ] **127 [P3 S] One honest chip.** Tanks older than ~60 days may show a single tiny bright chip on the rim (same age-gating idiom as `glass.gdshader` scratches).
+- [x] **127 [P3 S] One honest chip.** Tanks older than ~60 days may show a single tiny bright chip on the rim (same age-gating idiom as `glass.gdshader` scratches).
 - [ ] **128 [P3 L] Bowls bend the world.** Inside sphere-vessel silhouettes, the look pass applies a radial distortion so fish seen through the curve stretch at the edges. Region-masked in post (bowl bounds uniform); plan first.
 - [ ] **129 [P3 S] Braces shadow too.** 106's braces join 088's perimeter shadow band with their own crossing bands at high sun.
 - [ ] **130 [P3 S] The bottom pane exists.** From low camera angles, show the bottom pane's front edge and the base silicone line under the substrate — tanks currently sit on nothing.
@@ -401,11 +401,11 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [x] **227 [P2 S] Crowntail.** Betta crowntail morph: alternating ray-gap silhouette via alpha notches on fin edge cells.
 - [ ] **228 [P3 S] Veil depth.** Veil-tail morphs run two offset chain layers so the tail has thickness in three-quarter views.
 - [x] **229 [P2 S] Membranes fade out.** `fin_translucency` ramps with distance from fin base (more transparent toward trailing edge) instead of one uniform value.
-- [ ] **230 [P3 S] Gourami feelers.** Pelvic fins on gouramis are single long feeler chains, not fin fans (soft chains exist; the assignment doesn't).
+- [x] **230 [P3 S] Gourami feelers.** Pelvic fins on gouramis are single long feeler chains, not fin fans (soft chains exist; the assignment doesn't).
 - [x] **231 [P1 M] Round the hull.** Half-voxel stepped offsets (009) along dorsal and ventral profile rows on the core body plans — the staircase silhouette is the #1 "voxel toy" tell at portrait distance.
 - [x] **232 [P2 S] Snouts.** Nose-cell offset templates: upturned (hatchet), pointed (pencilfish), blunt (puffer) — three reusable snout profiles keyed from the genome.
-- [ ] **233 [P3 S] Hatchet keel.** Deep-chest keel template for hatchetfish (the species *is* that silhouette).
-- [ ] **234 [P3 S] The schnauzenorgan.** Elephantnose gets its curved chin extension as a static chain.
+- [x] **233 [P3 S] Hatchet keel.** Deep-chest keel template for hatchetfish (the species *is* that silhouette).
+- [x] **234 [P3 S] The schnauzenorgan.** Elephantnose gets its curved chin extension as a static chain.
 - [ ] **235 [P2 M] Glass catfish are glass.** Body on `voxel_translucent.gdshader` with visible spine + organ-sac cells inside — a species the engine is uniquely equipped to do justice.
 - [x] **236 [P1 M] Juveniles are not small adults.** `FishGrowth` gains per-stage proportion factors (head_frac, eye_frac, body_depth) consumed by `_build_body`: fry get big eyes, short snouts, thin bodies.
 - [x] **237 [P2 S] Yolk-sac stage.** Newborn stage (scale 0.22) renders as 2–3 cells + visible yolk-sac bulge before the fry proportions kick in.
@@ -422,14 +422,14 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [ ] **248 [P2 M] Eye-placement audit.** Eye height + snout distance per family checked against 020's spec table; fix the worst offenders (several shelf species have centered cyclops eyes).
 - [x] **249 [P3 S] Shoulders.** Pectoral fin roots get a shoulder bump cell — fins currently glue onto flat flanks.
 - [x] **250 [P2 S] The wrist.** Caudal peduncle narrows before the tail on fusiform species (half-voxel pinch) — the taper that makes a fish look fast.
-- [ ] **251 [P3 S] Betta pelvics.** Long paired ventral streamer chains on bettas (currently underscaled).
+- [x] **251 [P3 S] Betta pelvics.** Long paired ventral streamer chains on bettas (currently underscaled).
 - [x] **252 [P3 S] Cory armor.** Two staggered scute-row shading lines along the flank (shader-space, pairs with 226).
 - [ ] **253 [P3 S] Pleco ridges.** Raised dorsal ridge row cells + the omega-iris eye paint plecos are known for.
 - [ ] **254 [P3 M] Puffers puff.** Threat response swaps to an inflated body template (scale on existing voxels, like pregnancy — no new moving parts), rare and brief.
 - [ ] **255 [P3 S] Bottom-huggers flatten.** Flattened disc body template for hillstream-type shelf species (wide pectoral skirt, low profile).
 - [x] **256 [P2 S] Angels are tall.** Angelfish ratio audit (height ≥ 1.4× length at adult) + 3-link pelvic streamer chains.
 - [x] **257 [P3 S] Swords.** Swordtail males get the lower-caudal sword extension template.
-- [ ] **258 [P3 S] Shark profiles.** Rainbow/red-tail shark species get the high triangular dorsal template.
+- [x] **258 [P3 S] Shark profiles.** Rainbow/red-tail shark species get the high triangular dorsal template.
 - [ ] **259 [P1 L] Silhouette dedupe.** Instrument like `smoke_species_identity.gd` but for *shape*: pairwise silhouette distance across all 76; report the 10 most-confusable pairs; fix via 224/232/255 templates. Plan first.
 - [x] **260 [P1 S] Fish form smoke.** `scripts/smoke_fish_form.gd`: builds all 76 species; asserts eye/mouth/gill/fin part presence per genome, voxel budget unchanged vs a recorded baseline, and 236's stage proportions apply.
 
@@ -447,18 +447,18 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [x] **263 [P2 S] Vallisneria twists.** Ribbon template gets a gentle quarter-twist down its length + tip taper.
 - [ ] **264 [P2 M] Java fern truthfully.** Bifurcated leaf tips, black rhizome body cells, and plantlets budding on old leaves (static buds; the shed is lifecycle's job).
 - [ ] **265 [P2 M] Anubias truthfully.** Thick petiole cells, visible creeping rhizome, refined heart-leaf stamp — the hardiest plant in the hobby deserves its own build.
-- [ ] **266 [P3 S] Bucephalandra.** Compact wavy small-leaf template + white fleck cells.
+- [x] **266 [P3 S] Bucephalandra.** Compact wavy small-leaf template + white fleck cells.
 - [x] **267 [P2 M] Phyllotaxis at the nodes.** Stem species get a per-species node arrangement constant (opposite / alternate / whorled) used when placing leaf whorls — stems stop being bottle brushes.
 - [x] **268 [P3 S] Apex clusters.** Rotala-type stems pack leaves denser at the growing tip than at lower nodes.
 - [x] **269 [P3 S] Two-faced leaves.** Ludwigia-type species get distinct top/underside tint pairs (the red underside flash when flow lifts a leaf).
-- [ ] **270 [P3 S] Serration.** Edge-notch cells on large stem leaves (hygrophila and kin).
+- [x] **270 [P3 S] Serration.** Edge-notch cells on large stem leaves (hygrophila and kin).
 - [ ] **271 [P1 L] Mosses get architecture.** Three distinct moss constructors replacing the column/needle fallback: christmas (triangular fronds), weeping (downward arcs), flame (upward twists). Plan first; this is the most-used epiphyte class in the game.
 - [x] **272 [P3 S] Growth fronts.** Moss shows bright new-tip cells at frond ends only (consumes the existing growth state, paints the tip).
 - [ ] **273 [P2 M] Runners.** Carpet species (monte carlo, glosso) connect crowns with visible stolon stems — the lattice that makes a carpet read as one organism.
 - [x] **274 [P3 S] Glosso lies flat.** Glossostigma leaf pairs sit horizontal along the ground, not upright.
 - [x] **275 [P2 S] Hairgrass arcs.** Fine needle template with tip bend + clump fan spread (currently straight pins).
-- [ ] **276 [P3 S] Sag fans.** Dwarf sagittaria: recurved blade fans + runner spacing.
-- [ ] **277 [P3 S] Crinum.** Tall spiral-ribbon template (the twist is the species).
+- [x] **276 [P3 S] Sag fans.** Dwarf sagittaria: recurved blade fans + runner spacing.
+- [x] **277 [P3 S] Crinum.** Tall spiral-ribbon template (the twist is the species).
 - [x] **278 [P2 S] Petioles taper.** Leaf stalks thinner than blade attachments everywhere (half-voxel stalk cells) — crowns currently meet leaves at equal thickness.
 - [x] **279 [P2 M] Golden-angle crowns.** Rosette constructors place leaves at the golden angle (137.5°) by age order — fixes the fan-clumping at high leaf counts on crypts/swords.
 - [ ] **280 [P2 M] Fill the juvenile forms.** The species with empty juvenile/heterophylly fields in `real_species_library.gd` get real juvenile templates (at minimum: hygro, sword, crypt, val).
@@ -470,7 +470,7 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [x] **286 [P3 S] Lettuce funnels.** Water lettuce rosette funnels with ribbed leaves.
 - [x] **287 [P2 S] Duckweed clumps.** Duckweed mats cluster into drifting colonies (clump seeds in `floating_plant.gd` placement) — the uniform speck grid is the tell.
 - [ ] **288 [P3 S] Riccia tufts.** Bright mat tufts flagged as heavy pearlers (the pearling pool already exists; give it the right host).
-- [ ] **289 [P3 S] Node roots.** Mature stems grow aerial root nubs at their lower nodes (static cells).
+- [x] **289 [P3 S] Node roots.** Mature stems grow aerial root nubs at their lower nodes (static cells).
 - [ ] **290 [P3 S] Holes before the fall.** Senescent leaves get hole cells before shedding (`foliage_senescent_mm.gdshader` already fades; geometry should decay too).
 - [ ] **291 [P2 M] Melt is visible.** Crypt-melt leaves collapse visibly (droop pose + translucency ramp) before removal — consume the existing melt state, add the form.
 - [ ] **292 [P3 S] Cut planes.** A trimmed stem shows a flat cut top cell (brighter interior) — the regrowth is lifecycle's; the cut is ours.
@@ -497,13 +497,13 @@ Inverts carry disproportionate "it's alive" weight at macro distance.
 - [ ] **306 [P3 S] Rostrum + reach.** Rostrum spike cell and antennae scaled to body per species.
 - [x] **307 [P2 M] Finer whorls.** `snail_shell.gd` tower/turbo spirals at 2× whorl resolution (half-voxel steps) — the coarse stack is the giveaway at macro.
 - [ ] **308 [P3 S] Ramshorn truth.** Planispiral correctness + translucent young shells with the red body visible through.
-- [ ] **309 [P3 S] Nerite patterns.** Stripe/dot pattern templates on the shell UV (2–3 sets).
-- [ ] **310 [P3 S] Apple snail siphon.** Extended siphon cell visible during surface trips.
+- [x] **309 [P3 S] Nerite patterns.** Stripe/dot pattern templates on the shell UV (2–3 sets).
+- [x] **310 [P3 S] Apple snail siphon.** Extended siphon cell visible during surface trips.
 - [x] **311 [P3 S] Foot ruffle.** Mystery snail foot gets a ruffled edge row where it meets the glass.
-- [ ] **312 [P3 S] Limpet domes.** Flattened cone silhouette on glass (distinct from turbo stacks).
+- [x] **312 [P3 S] Limpet domes.** Flattened cone silhouette on glass (distinct from turbo stacks).
 - [x] **313 [P3 S] Operculum.** Retracted snails show the operculum disc sealing the aperture.
 - [x] **314 [P2 M] Clams that gape.** Growth-ring ridge lines on the shells + open-filtering vs snapped-shut poses (`clam.gd` has the hinge; give it states).
-- [ ] **315 [P3 S] Byssus.** Thread cells anchoring the clam to substrate.
+- [x] **315 [P3 S] Byssus.** Thread cells anchoring the clam to substrate.
 - [x] **316 [P3 S] Parapodia.** Bristle worms get bristle pick cells per segment + a tapered tail segment (`bristle_worm.gd`'s 5 equal segments).
 - [x] **317 [P2 M] Six microfauna.** `microfauna_swarm.gd` 3 → 6 morphs: copepod (teardrop + antennae), ostracod (bean), daphnia (round + dark eye spot) join the existing three, at the same 0.020–0.038 scales.
 - [ ] **318 [P3 S] Seed shrimp scurry.** Flat-oval bottom morph assigned to the substrate-dwelling share of the swarm.

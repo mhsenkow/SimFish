@@ -1,10 +1,12 @@
 # Batches fauna voxels into per-pivot MultiMesh draw calls (same pattern as plants).
 #
-# Fish silhouette stamps (VISUAL_TRUTH_500 #218, #222, #225, #227, #232, #249,
-# #256, #257): barbel root pits, ventral keels, sailfin dorsal fans, crowntail
-# fin-edge notches, snout templates, pectoral bumps, angel pelvic streamers, and
-# swordtail swords — static cells via add_voxel(); fish.gd calls the stamp_*
-# helpers (wired from fish.gd _build_body in the same VISUAL_TRUTH wave).
+# Fish silhouette stamps (VISUAL_TRUTH_500 #218, #222, #225, #227, #232, #230,
+# #233, #234, #249, #251, #256, #257, #258): barbel root pits, ventral keels,
+# sailfin + shark dorsal templates, crowntail fin-edge notches, snout templates,
+# gourami feelers, hatchet keel, elephantnose schnauzenorgan, pectoral bumps,
+# angel + betta pelvic streamers, and swordtail swords — static cells via
+# add_voxel(); fish.gd calls the stamp_* helpers (wired from fish.gd _build_body
+# in the same VISUAL_TRUTH wave).
 #
 # Sub-voxel placement (VISUAL_TRUTH_500 #009): pivot-local `pos` values are free
 # floats where 1.0 is one full cell. HALF_STEP and QUARTER_STEP name the usual
@@ -628,6 +630,33 @@ static func species_wants_angel_pelvic_streamers(species: String, maturity: int)
 	return species.to_lower().contains("angelfish")
 
 
+func _stamp_static_link_chain(
+		parent: Node3D,
+		root_pos: Vector3,
+		link_local: Array,
+		link_size: Array,
+		mat: Material,
+		name_prefix: String,
+		sub_offsets: Array = [],
+) -> void:
+	if parent == null or mat == null or link_size.is_empty():
+		return
+	var subs: Array = sub_offsets
+	var cur: Node3D = parent
+	for i in link_size.size():
+		var link := Node3D.new()
+		link.name = "%s%d" % [name_prefix, i]
+		if i == 0:
+			link.position = root_pos
+		else:
+			var li: int = i - 1
+			link.position = link_local[li] if li < link_local.size() else Vector3.ZERO
+		cur.add_child(link)
+		var sub: Vector3 = subs[i] if i < subs.size() else Vector3.ZERO
+		add_voxel(link, Vector3.ZERO, link_size[i] as Vector3, mat, sub)
+		cur = link
+
+
 func _stamp_pelvic_streamer_chain(
 		parent: Node3D,
 		root_pos: Vector3,
@@ -638,25 +667,22 @@ func _stamp_pelvic_streamer_chain(
 ) -> void:
 	if parent == null or mat_streamer == null or v <= 0.0:
 		return
-	var link_local: Array[Vector3] = [
+	var qs: float = v * QUARTER_STEP
+	var link_local: Array = [
 		Vector3(side * v * 0.02, -v * 0.22, v * 0.06),
 		Vector3(side * v * 0.03, -v * 0.42, v * 0.10),
 	]
-	var link_size: Array[Vector3] = [
+	var link_size: Array = [
 		Vector3(v * 0.09, v * 0.30, v * 0.05),
 		Vector3(v * 0.07, v * 0.55, v * 0.04),
 		Vector3(v * 0.05, v * 0.48, v * 0.035),
 	]
-	var cur: Node3D = parent
-	for i in 3:
-		var link := Node3D.new()
-		link.name = "%s%d" % [name_prefix, i]
-		link.position = root_pos if i == 0 else (
-			link_local[i - 1] if i - 1 < link_local.size() else Vector3(0.0, -v * 0.2, v * 0.08))
-		cur.add_child(link)
-		var sz: Vector3 = link_size[i] if i < link_size.size() else Vector3(v * 0.05, v * 0.4, v * 0.04)
-		add_voxel(link, Vector3.ZERO, sz, mat_streamer)
-		cur = link
+	var subs: Array = [
+		Vector3(side * qs * 0.12, -qs * 0.08, qs * 0.06),
+		Vector3(side * qs * 0.1, -qs * 0.14, qs * 0.1),
+		Vector3(side * qs * 0.06, -qs * 0.2, qs * 0.14),
+	]
+	_stamp_static_link_chain(parent, root_pos, link_local, link_size, mat_streamer, name_prefix, subs)
 
 
 func stamp_angel_pelvic_streamers(
@@ -672,3 +698,196 @@ func stamp_angel_pelvic_streamers(
 	var root := Vector3(0.0, -v * 0.2, v * 0.08)
 	_stamp_pelvic_streamer_chain(pelvic_right, root, v, 1.0, mat_streamer, "Streamer")
 	_stamp_pelvic_streamer_chain(pelvic_left, root, v, -1.0, mat_streamer, "Streamer")
+
+
+static func species_wants_gourami_feelers(species: String) -> bool:
+	return species.to_lower().contains("gourami")
+
+
+func stamp_gourami_pelvic_feelers(
+		pelvic_left: Node3D,
+		pelvic_right: Node3D,
+		v: float,
+		species: String,
+		mat_feeler: Material,
+) -> void:
+	if mat_feeler == null or v <= 0.0 or not species_wants_gourami_feelers(species):
+		return
+	var qs: float = v * QUARTER_STEP
+	var root := Vector3(0.0, -v * 0.14, v * 0.02)
+	var link_local: Array = [
+		Vector3(0.0, -v * 0.38, v * 0.12),
+		Vector3(0.0, -v * 0.34, v * 0.16),
+		Vector3(0.0, -v * 0.28, v * 0.14),
+	]
+	var link_size: Array = [
+		Vector3(v * 0.035, v * 0.42, v * 0.045),
+		Vector3(v * 0.03, v * 0.5, v * 0.038),
+		Vector3(v * 0.028, v * 0.46, v * 0.032),
+		Vector3(v * 0.024, v * 0.38, v * 0.028),
+	]
+	var tip_sub := Vector3(0.0, -qs * 0.22, qs * 0.18)
+	var subs: Array = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, tip_sub]
+	for pivot in [pelvic_right, pelvic_left]:
+		if pivot == null:
+			continue
+		_stamp_static_link_chain(pivot, root, link_local, link_size, mat_feeler, "Feeler", subs)
+
+
+static func species_wants_hatchet_keel(species: String) -> bool:
+	return species.to_lower().contains("hatchet")
+
+
+func stamp_hatchet_deep_keel(
+		body_mid: Node3D,
+		v: float,
+		seg_widths: Array[float],
+		stage_body_depth: float,
+		ventral_profile: float,
+		species: String,
+		mat_keel: Material,
+) -> void:
+	if body_mid == null or mat_keel == null or v <= 0.0:
+		return
+	if not species_wants_hatchet_keel(species):
+		return
+	var hull_qs: float = v * QUARTER_STEP
+	var hull_hs: float = v * HALF_STEP
+	var chest_n: int = clampi(seg_widths.size(), 1, 3)
+	for i in chest_n:
+		var bw: float = seg_widths[i]
+		var bz: float = float(i) * v
+		var belly_drop: float = v * bw * 0.62 * stage_body_depth * ventral_profile
+		var keel_y: float = -belly_drop
+		var keel_h: float = v * (0.22 + 0.06 * float(i)) * stage_body_depth
+		add_voxel(body_mid,
+			Vector3(0.0, keel_y, bz),
+			Vector3(v * 0.14 * bw, keel_h, v * 0.68),
+			mat_keel,
+			Vector3(0.0, -hull_hs * 0.48, hull_qs * 0.16))
+		for x_side in [-1.0, 1.0]:
+			add_voxel(body_mid,
+				Vector3(x_side * v * 0.18 * bw, keel_y - v * 0.06 * stage_body_depth, bz),
+				Vector3(v * 0.06, v * 0.18 * stage_body_depth, v * 0.52),
+				mat_keel,
+				Vector3(x_side * hull_qs * 0.32, -hull_qs * 0.52, hull_qs * 0.1))
+
+
+static func species_wants_schnauzenorgan(species: String) -> bool:
+	var sp: String = species.to_lower()
+	return sp.contains("elephantnose") or sp.contains("elephant_nose") or sp == "elephant"
+
+
+func stamp_elephantnose_schnauzenorgan(
+		head: Node3D,
+		v: float,
+		hp: float,
+		species: String,
+		mat_trunk: Material,
+) -> void:
+	if head == null or mat_trunk == null or v <= 0.0:
+		return
+	if not species_wants_schnauzenorgan(species):
+		return
+	var hs: float = v * HALF_STEP
+	var qs: float = v * QUARTER_STEP
+	var root := Vector3(0.0, -v * 0.2 * hp, -v * 2.88)
+	var link_local: Array = [
+		Vector3(0.0, -v * 0.08 * hp, -v * 0.24),
+		Vector3(0.0, -v * 0.05 * hp, -v * 0.36),
+		Vector3(0.0, v * 0.05 * hp, -v * 0.4),
+	]
+	var link_size: Array = [
+		Vector3(v * 0.22 * hp, v * 0.14 * hp, v * 0.28 * hp),
+		Vector3(v * 0.18 * hp, v * 0.12 * hp, v * 0.34 * hp),
+		Vector3(v * 0.14 * hp, v * 0.1 * hp, v * 0.32 * hp),
+		Vector3(v * 0.11 * hp, v * 0.08 * hp, v * 0.26 * hp),
+	]
+	var subs: Array = [
+		Vector3(0.0, -qs * 0.12, -hs * 0.28),
+		Vector3(0.0, -qs * 0.08, -qs * 0.42),
+		Vector3(0.0, qs * 0.1, -qs * 0.38),
+		Vector3(0.0, qs * 0.14, -qs * 0.28),
+	]
+	_stamp_static_link_chain(head, root, link_local, link_size, mat_trunk, "Barbel", subs)
+
+
+func stamp_betta_pelvic_streamers(
+		pelvic_left: Node3D,
+		pelvic_right: Node3D,
+		v: float,
+		species: String,
+		finnage: float,
+		mat_streamer: Material,
+) -> void:
+	if mat_streamer == null or v <= 0.0 or not species.to_lower().contains("betta"):
+		return
+	var fn: float = maxf(finnage, 1.0)
+	var qs: float = v * QUARTER_STEP
+	var root := Vector3(0.0, -v * 0.16, v * 0.04)
+	var link_local: Array = [
+		Vector3(0.0, -v * 0.28 * fn, v * 0.08),
+		Vector3(0.0, -v * 0.32 * fn, v * 0.12),
+		Vector3(0.0, -v * 0.26 * fn, v * 0.1),
+	]
+	var link_size: Array = [
+		Vector3(v * 0.1, v * 0.34 * fn, v * 0.06),
+		Vector3(v * 0.08, v * 0.42 * fn, v * 0.05),
+		Vector3(v * 0.07, v * 0.5 * fn, v * 0.045),
+		Vector3(v * 0.055, v * 0.44 * fn, v * 0.04),
+	]
+	for pivot in [pelvic_right, pelvic_left]:
+		if pivot == null:
+			continue
+		var side: float = 1.0 if String(pivot.name).contains("R") else -1.0
+		var subs: Array = [
+			Vector3(side * qs * 0.1, -qs * 0.06, qs * 0.04),
+			Vector3(side * qs * 0.08, -qs * 0.1, qs * 0.08),
+			Vector3(side * qs * 0.06, -qs * 0.14, qs * 0.12),
+			Vector3(side * qs * 0.04, -qs * 0.18, qs * 0.16),
+		]
+		_stamp_static_link_chain(pivot, root, link_local, link_size, mat_streamer, "Streamer", subs)
+
+
+static func species_wants_shark_dorsal(species: String) -> bool:
+	var sp: String = species.to_lower()
+	return sp.contains("rainbow_shark") or sp.contains("red_tail_shark") or (
+		sp.contains("shark") and not sp.contains("whale"))
+
+
+func stamp_shark_triangular_dorsal(
+		dorsal_pivot: Node3D,
+		v: float,
+		dorsal_height_factor: float,
+		species: String,
+		mat_fin: Material,
+		mat_fin_edge: Material = null,
+) -> void:
+	if dorsal_pivot == null or mat_fin == null or v <= 0.0:
+		return
+	if not species_wants_shark_dorsal(species):
+		return
+	var dh: float = maxf(dorsal_height_factor, 1.25)
+	var edge_mat: Material = mat_fin_edge if mat_fin_edge != null else mat_fin
+	var hs: float = v * HALF_STEP
+	var qs: float = v * QUARTER_STEP
+	add_voxel(dorsal_pivot,
+		Vector3(0.0, v * 0.18 * dh, v * 0.12),
+		Vector3(v * 0.16, v * 0.22 * dh, v * 0.36),
+		mat_fin,
+		Vector3(0.0, hs * 0.12, qs * 0.08))
+	add_voxel(dorsal_pivot,
+		Vector3(0.0, v * 0.52 * dh, v * 0.04),
+		Vector3(v * 0.12, v * 0.38 * dh, v * 0.28),
+		mat_fin,
+		Vector3(0.0, hs * 0.18, -qs * 0.06))
+	add_voxel(dorsal_pivot,
+		Vector3(0.0, v * 1.02 * dh, -v * 0.08),
+		Vector3(v * 0.07, v * 0.24 * dh, v * 0.2),
+		edge_mat,
+		Vector3(0.0, qs * 0.2, -qs * 0.14))
+	add_voxel(dorsal_pivot,
+		Vector3(0.0, v * 0.36 * dh, v * 0.22),
+		Vector3(v * 0.09, v * 0.12 * dh, v * 0.32),
+		mat_fin,
+		Vector3(0.0, -qs * 0.1, qs * 0.22))

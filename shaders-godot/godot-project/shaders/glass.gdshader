@@ -134,6 +134,15 @@ void fragment() {
 	}
 	col += glass_color.rgb * band * shape_band * band_w;
 
+	// VISUAL_TRUTH #114 — column wrap seam (cylinder mesh joins at +X meridian).
+	if (tank_shape_id > 0.45 && tank_shape_id < 1.55) {
+		float cyl_wall = smoothstep(0.38, 0.78, length(n.xz));
+		float seam_ang = atan(world_pos.z, world_pos.x);
+		float seam_line = (1.0 - smoothstep(0.0, 0.065, abs(seam_ang)))
+			* cyl_wall * smoothstep(0.28, 0.78, fresnel);
+		col += vec3(0.93, 0.97, 1.0) * seam_line * 0.20;
+	}
+
 	// Faint room reflection (vertical gradient + horizontal band).
 	float room_ref = smoothstep(0.15, 0.85, world_pos.y / max(water_surface_y, 0.1));
 	room_ref *= 0.35 + 0.65 * fresnel;
@@ -489,6 +498,17 @@ void fragment() {
 	if (scratch_strength > 0.01) {
 		float hair = step(0.988, fp_hash(floor(vec2(world_pos.y * 46.0, world_pos.x * 2.2 + world_pos.z))));
 		col += vec3(0.86, 0.9, 0.93) * hair * scratch_strength * fresnel * 0.4;
+	}
+	// VISUAL_TRUTH #127 — one tiny bright rim chip (world.gd scratch_strength > ~45 d).
+	if (scratch_strength > 0.05) {
+		vec2 chip_xy = vec2(
+			mix(-1.05, 1.05, fp_hash(vec2(8.2, 31.5))),
+			mix(-0.82, 0.82, fp_hash(vec2(19.1, 4.7))));
+		float chip_d = length(world_pos.xz - chip_xy);
+		float chip = (1.0 - smoothstep(0.005, 0.026, chip_d))
+			* smoothstep(0.90, 0.996, n.y)
+			* (1.0 - smoothstep(0.0, 0.04, tank_top_y - world_pos.y));
+		col += vec3(1.0, 0.97, 0.92) * chip * scratch_strength * 0.95;
 	}
 
 	// VISUAL_TRUTH #126 — darker vertical corner joint (double-pane edge-on).
