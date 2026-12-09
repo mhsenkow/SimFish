@@ -127,6 +127,8 @@ uniform vec2 botanical_xz = vec2(999.0, 999.0);
 uniform float botanical_tint : hint_range(0.0, 1.0) = 0.0;
 uniform float thermal_seam : hint_range(0.0, 1.0) = 0.0;
 uniform float thermal_seam_y = 4.5;
+// VISUAL_TRUTH #050 — faint mid-height band while a cold tank stratifies.
+uniform float thermocline_shimmer : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 heater_pos = vec3(0.0, -999.0, 0.0);
 uniform float heater_shimmer : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 bubble_column_pos = vec3(0.0);
@@ -502,6 +504,57 @@ float iaq_aniso_glare(vec2 rel_xz, vec2 wave_tan, float width, float stretch) {
 		- (along * along) / (w_along * w_along));
 }
 
+// VISUAL_TRUTH #352 — shared CPU cap is GlintBudget.MAX_GLINTS_PER_FRAME (12).
+const float IAQ_OPEN_GLINT_THRESHOLD = 0.9962;
+
+// VISUAL_TRUTH #033 — scum collects where the surface current is weakest.
+float iaq_protein_quiet_mask(vec2 flow_xz) {
+	return 1.0 - smoothstep(0.05, 0.38, length(flow_xz));
+}
+
+// VISUAL_TRUTH #046 — dirty water shows faint streaks along local flow.
+float iaq_flow_lane_mod(vec3 wpos, vec2 flow_xz, float turb, float tt) {
+	if (turb < 0.35) {
+		return 0.0;
+	}
+	float flen = length(flow_xz);
+	vec2 tan = vec2(1.0, 0.0);
+	if (flen > 0.02) {
+		tan = flow_xz / flen;
+	}
+	vec2 bitan = vec2(-tan.y, tan.x);
+	float along = dot(wpos.xz, tan) + wpos.y * 0.08;
+	float across = dot(wpos.xz, bitan);
+	vec2 cell = floor(vec2(along * 5.5 - tt * 0.12, across * 22.0 + tt * 0.04));
+	float h = caustic_hash(cell).x;
+	float streak = smoothstep(0.72, 0.92, h)
+		* (1.0 - smoothstep(0.0, 0.18, abs(fract(across * 8.0 + h * 0.3) - 0.5)));
+	return streak * smoothstep(0.35, 0.72, turb) * (0.35 + flen * 0.55);
+}
+
+// VISUAL_TRUTH #050 — horizontal refractive shimmer at mid-depth.
+float iaq_thermocline_band(vec3 wpos, float mid_y, float strength, float tt) {
+	if (strength < 0.001) {
+		return 0.0;
+	}
+	float band = 1.0 - smoothstep(0.0, 0.28, abs(wpos.y - mid_y));
+	float shim = sin(wpos.x * 9.0 + wpos.z * 7.0 + tt * 2.2) * 0.5
+		+ sin(wpos.x * 14.0 - tt * 3.1 + wpos.z * 5.0) * 0.5;
+	return band * shim * strength;
+}
+
+// VISUAL_TRUTH #054 — rare 1–2 px open-water specular cells under strong beam.
+float iaq_open_water_glint(vec3 wpos, float beam_strength, float open_k, float tt) {
+	if (beam_strength < 0.5 || open_k < 0.001) {
+		return 0.0;
+	}
+	vec2 cell = floor(wpos.xz * 19.0 + wpos.y * 13.0);
+	float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+	float rare = step(IAQ_OPEN_GLINT_THRESHOLD, h);
+	float twinkle = 0.35 + 0.65 * sin(tt * 4.1 + h * 12.0);
+	return rare * twinkle * open_k;
+}
+
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_pos = wp;
@@ -693,6 +746,11 @@ void fragment() {
 		float luma = dot(col, vec3(0.299, 0.587, 0.114));
 		col = mix(col, vec3(luma) * bloom_color * 1.08, milk * 0.42);
 		col = mix(col, col * 0.92 + bloom_color * 0.18, milk * depth_used * 0.35);
+		vec3 flow_v = iaq_flow_at(world_pos);
+		float lanes = iaq_flow_lane_mod(world_pos, flow_v.xz, turbidity_haze, TIME);
+		vec3 lane_lamp = lamp_rgb(light_color, incident_rgb);
+		col = mix(col, col * 1.03 + lane_lamp * 0.05, lanes * 0.20);
+		col += lane_lamp * lanes * 0.04 * direct_share;
 	}
 	if (bloom_haze > 0.02) {
 		vec3 algae = vec3(0.28, 0.52, 0.24);
@@ -782,6 +840,13 @@ void fragment() {
 	float spark_h = fract(sin(dot(floor(world_pos.xz * 48.0), vec2(127.1, 311.7))) * 43758.5453);
 	float spark_on = step(mod(floor(TIME * 12.0), 6.0), 1.5);
 	col += vec3(0.95, 0.98, 1.0) * step(0.992, spark_h) * spark_on * sparkle_pixels * (1.0 - depth_used);
+	// VISUAL_TRUTH #054 — metered open-volume glints when the beam is strong.
+	{
+		float open_mid = smoothstep(0.18, 0.42, depth_used)
+			* (1.0 - smoothstep(0.58, 0.85, depth_used));
+		float ow_glint = iaq_open_water_glint(world_pos, iaq_beam_cone.w, open_mid, TIME);
+		col += lamp_rgb(light_color, incident_rgb) * ow_glint * 0.18 * direct_share;
+	}
 
 	vec3 n = normalize(NORMAL);
 	float spec_alpha = 0.0;
@@ -1198,6 +1263,12 @@ void fragment() {
 		col = mix(col, col * vec3(1.04, 1.02, 0.96), seam * thermal_seam * 0.45);
 		col += vec3(0.9, 0.95, 1.0) * seam * thermal_seam * 0.06;
 	}
+	if (thermocline_shimmer > 0.001) {
+		float thermo_mid = mix(water_floor_y, water_surface_y, 0.5);
+		float thermo = iaq_thermocline_band(world_pos, thermo_mid, thermocline_shimmer, TIME);
+		col *= 1.0 + thermo * 0.10;
+		col += vec3(0.88, 0.94, 1.0) * abs(thermo) * thermocline_shimmer * 0.05;
+	}
 	// #44/#170 — soft glow around the bubble column.
 	if (bubble_column_glow > 0.01) {
 		float bd = length(world_pos.xz - bubble_column_pos.xz);
@@ -1207,6 +1278,7 @@ void fragment() {
 	// #62 — protein film sheen on open surface.
 	if (protein_film > 0.01 && surface > 0.2) {
 		float film = protein_film * film_dust * surface * (0.4 + 0.6 * fresnel);
+		film *= iaq_protein_quiet_mask(v_surface_flow.xz);
 		vec2 from_gulp = world_pos.xz - film_break_xz;
 		float hole = film_break * exp(-dot(from_gulp, from_gulp) * 3.5);
 		film *= 1.0 - hole;

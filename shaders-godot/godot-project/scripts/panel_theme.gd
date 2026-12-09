@@ -1034,6 +1034,16 @@ static func layout_modal_panel(panel: PanelContainer, vp: Vector2,
 	panel.custom_minimum_size = Vector2(maxf(0.0, w), maxf(0.0, h))
 
 
+# Side / modal column width token (VISUAL_TRUTH #466).
+static func clamp_panel_width(panel: Control, vp_width: float) -> void:
+	if panel == null:
+		return
+	var margin: float = HudLayout.MODAL_MARGIN * 2.0
+	var ceiling: float = maxf(PANEL_MIN_W, vp_width - margin)
+	var w: float = clampf(minf(PANEL_MAX_W, ceiling), PANEL_MIN_W, ceiling)
+	panel.custom_minimum_size.x = w
+
+
 # z band for a HudLayout region name.
 static func z_for_region(region: String) -> int:
 	match region:

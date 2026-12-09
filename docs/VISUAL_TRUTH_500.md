@@ -151,7 +151,7 @@ surface. These items make the water *optically* coherent without screen reads.
 - [ ] **030 [P2 S] Rings start where the pellet lands.** `surface_ripple.gdshader` ring origins come from actual feed entry points instead of generic centers; decay by floater cover (029).
 - [x] **031 [P2 S] Outflow standing wedge.** Persistent small standing-ripple wedge in the surface field at the filter return position, amplitude tied to filter strength.
 - [ ] **032 [P1 M] Persistent outflow foam.** Small foam strip mesh at the return: bubbles accumulate, drift, pop over tens of seconds, fed continuously — not only the `ChangeFoam` one-shot (`world.gd:10825`). Strength follows agitation.
-- [ ] **033 [P2 M] Scum drifts to the dead corner.** Protein-film intensity (uniform exists, driven from `world.gd:1694`) becomes spatial: film accumulates where `iaq_flow_tex` surface velocity is lowest, visibly collecting in one corner.
+- [x] **033 [P2 M] Scum drifts to the dead corner.** Protein-film intensity (uniform exists, driven from `world.gd:1694`) becomes spatial: film accumulates where `iaq_flow_tex` surface velocity is lowest, visibly collecting in one corner.
 - [ ] **034 [P2 S] Film breaks in a wake.** A surfacing fish clears a trailing gap through the film (stamp into the film mask; heals over minutes).
 - [x] **035 [P2 S] Heater shimmer is a column.** The existing heater-shimmer term localizes to a vertical wobble column above the heater's actual position (pass `heater_pos` uniform) instead of acting tank-wide.
 - [x] **036 [P2 M] Micro-bubble haze after a water change.** In-volume fine bubble fog (shader density term, not particles) that clears over ~10 minutes — the thing every real tank does and no screenshot of ours has ever shown.
@@ -164,15 +164,15 @@ surface. These items make the water *optically* coherent without screen reads.
 - [x] **043 [P3 S] Floater dimples.** Water-surface tension dimple (slight dark ring) under each floater cluster in the surface field.
 - [x] **044 [P2 M] Under-surface mirror fallback.** The `under_screen_tex` mirror in `water.gdshader` is Metal-fragile; add an analytic fallback (mirror of beam/fixture highlights only) selected when the texture path is unavailable.
 - [x] **045 [P2 S] Side veil earns its value.** `side_veil` (default 0.42) becomes dynamic: clearer in an established, filtered tank; veiled when new or disturbed. One curve in `world.gd`'s water param push.
-- [ ] **046 [P3 S] Flow lanes.** At high suspended-particle load, fine motes align into faint streaks along `iaq_flow_tex` — flow becomes *visible* exactly when the water is dirty enough to show it.
+- [x] **046 [P3 S] Flow lanes.** At high suspended-particle load, fine motes align into faint streaks along `iaq_flow_tex` — flow becomes *visible* exactly when the water is dirty enough to show it.
 - [x] **047 [P2 S] Glare stretches along waves.** The fixture's specular streak on the surface elongates along the dominant wave direction (field 001), not a static blob.
 - [ ] **048 [P2 L] Visible water change.** During the water-change care action: waterline visibly descends and refills, exposed glass keeps a wet sheen band, tall stems slump above the falling line and recover. Plan first; it touches care flow timing.
 - [x] **049 [P3 S] Rolling boil.** Strong airstones dome the surface field directly above the column (small persistent bump + extra ripple emission).
-- [ ] **050 [P3 S] Thermocline shimmer.** First minutes after the heater engages in a cold tank: a faint horizontal shimmer line at mid-height that dissolves as the tank mixes.
+- [x] **050 [P3 S] Thermocline shimmer.** First minutes after the heater engages in a cold tank: a faint horizontal shimmer line at mid-height that dissolves as the tank mixes.
 - [ ] **051 [P3 M] Ceiling ghost.** The followed fish gets a dim inverted ghost quad mirrored above the surface plane when near it (total internal reflection of bright bodies — one fish only, follow mode only).
 - [x] **052 [P2 S] Meniscus everywhere.** The glass-contact meniscus brightening (`water.gdshader` ≈ 766–773, corners ≈ 854–857) extends correctly to cylinder and sphere vessels (currently box-tuned).
 - [x] **053 [P2 S] Pixel-look fog quantize.** The new continuous fog (026) quantizes through a `leaf_hold.gdshaderinc`-style step in the pixel look so it bands *on palette terms*, not on float terms.
-- [ ] **054 [P3 S] Sparkle budget.** Rare 1–2 px specular glints in open water at high light (palette-safe, shared budget with 162; cap enforced by one constant).
+- [x] **054 [P3 S] Sparkle budget.** Rare 1–2 px specular glints in open water at high light (palette-safe, shared budget with 162; cap enforced by one constant).
 - [ ] **055 [P2 S] Pearling physics read.** Pearling bubbles (pooled `GPUParticles3D`, pool 22) rise with size-dependent speed and a slight wobble — currently uniform and straight.
 - [ ] **056 [P3 S] Bubble entrainment.** Motes within ~0.3 of a bubble column get drawn upward briefly (sample column positions in the mote shader).
 - [x] **057 [P2 S] TIR side brightening.** Steep-angle views through side panes brighten with the existing TIR term — audit it against the new surface field so grazing shots stop looking like air.
@@ -561,8 +561,8 @@ fixed prop set; the backdrop is flat; the stand is plain boxes.
 room *value ladder* is HOLISTIC. These items are aquarist equipment + structure.
 
 - [ ] **356 [P2 M] Backdrop with a body.** Rear photo-backdrop becomes a dimensional sheet: slight curl at the edges, clip props at the rim, a hair of parallax from the rear glass (`_build_tank_backdrop`, `world.gd:5086`).
-- [ ] **357 [P3 S] Blackout vinyl.** Matte black backdrop option with a faint vinyl sheen at grazing angles.
-- [ ] **358 [P3 S] Frosted film.** Frosted backdrop option that diffuses the room's window light into a soft gradient.
+- [x] **357 [P3 S] Blackout vinyl.** Matte black backdrop option with a faint vinyl sheen at grazing angles.
+- [x] **358 [P3 S] Frosted film.** Frosted backdrop option that diffuses the room's window light into a soft gradient.
 - [x] **359 [P2 M] Cabinet joinery.** Stand cabinet gets door seams, hinges, handles, and a kickboard (`_build_tank_stand`, `world.gd:12887`) — boxes become furniture.
 - [x] **360 [P2 S] Stands match tanks.** Stand style per vessel class: metal frame for big braced tanks, cabinet for mid, desk for nano (one table beside `VESSEL_PRESETS`).
 - [ ] **361 [P3 M] The door ajar.** One cabinet door can sit ajar revealing a dark interior with filter-canister + bottle silhouettes.
@@ -577,7 +577,7 @@ room *value ladder* is HOLISTIC. These items are aquarist equipment + structure.
 - [x] **370 [P3 S] Skirting.** Skirting-board line at the wall/floor junction across presets — rooms stop being abstract planes.
 - [ ] **371 [P3 S] The print.** A small framed fish print on the wall of one preset (quiet nod; palette-safe).
 - [ ] **372 [P3 S] The shelf.** Wall shelf with spare jars/food tins above the tank for the den presets.
-- [ ] **373 [P2 S] Standby LEDs.** At night, tiny emissive pin lights: filter status, heater pilot (374), power strip — the constellation of a fishroom after dark.
+- [x] **373 [P2 S] Standby LEDs.** At night, tiny emissive pin lights: filter status, heater pilot (374), power strip — the constellation of a fishroom after dark.
 - [x] **374 [P3 S] Heater pilot.** In-tank heater shows its red/green pilot dot tied to actual heating state.
 - [ ] **375 [P2 M] Filtration is visible.** Intake/outflow props match the filtration setting: sponge (stone + lift tube), HOB (116), canister (intake strainer + spray bar or lily pipes).
 - [ ] **376 [P3 M] Lily pipes.** Clear glass inflow/outflow curves for high-tech scenarios (010's generator; glass shader).
@@ -667,7 +667,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **439 [P1 M] Focus you can see.** Fill `main.tscn`'s empty focus styleboxes from `PanelTheme`'s focus ring — keyboard focus visible always, not only after couch mode injects it.
 - [x] **440 [P2 M] Focus walks straight.** Audit Tab/arrow traversal in every panel; `scripts/smoke_ui_focus.gd` walks `focus_next` chains for cycles and dead ends.
 - [x] **441 [P2 M] One toast region.** Reconcile `TOAST_STACK_H=160` vs the `BOTTOM_LEFT_STACK` min-height 320 — one region owner; multi-line toasts never clip under an open left panel.
-- [ ] **442 [P2 M] Empty states with a face.** Procedural line-art tank sketch (Control `_draw`, token colors) for Mind-empty, Notifications-empty, and the empty shelf hero — dim labels become moments.
+- [x] **442 [P2 M] Empty states with a face.** Procedural line-art tank sketch (Control `_draw`, token colors) for Mind-empty, Notifications-empty, and the empty shelf hero — dim labels become moments.
 - [x] **443 [P2 S] Font scale coverage A.** Route raw `font_size` 10/11/12 overrides through `PanelTheme.scaled_size` in library/notifications/adopt.
 - [x] **444 [P2 S] Font scale coverage B.** Same in residents/mind/chronicle/tank_menu; then a smoke asserts no `add_theme_font_size_override` with a literal outside `PanelTheme` helpers.
 - [x] **445 [P1 S] One shadow for text-over-tank.** Single HUD text outline/shadow token applied to hover names (3px outline today), follow symbols (6–8px), and captions (4px) — three dialects become one.
@@ -677,21 +677,21 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **449 [P3 S] Scenario prose clamps.** Card bodies clamp to 3 lines with ellipsis + a "more" expansion — long scenario prose currently stretches cards unevenly.
 - [x] **450 [P2 S] Footer that fits.** `ControlsHint` wraps to two lines on narrow widths with icon + short-verb form; no mid-word `clip_text` truncation.
 - [x] **451 [P1 M] Pseudo-loc smoke.** `scripts/smoke_ui_overflow.gd`: pseudo-localization at 1.4× length across chips, tabs, footer, buttons via 409's harness; fails on clip/overlap.
-- [ ] **452 [P2 M] Library breathes at 1100.** Below 1100 px the library's 3-pane collapses to list+preview with the genome in a drawer.
+- [x] **452 [P2 M] Library breathes at 1100.** Below 1100 px the library's 3-pane collapses to list+preview with the genome in a drawer.
 - [x] **453 [P3 S] Plate captions.** Library preview-plate caption gets a proper token style (today: raw font 11 + local color).
 - [ ] **454 [P2 S] Vessel cards show vessels.** `vessel_picker.gd` cards render silhouettes via `tank_preview.gdshader` (122) instead of text-only size bands.
 - [x] **455 [P2 S] Disc legend.** Tank-card status discs (0.42/0.76/0.46 greens today) get a hover legend tooltip naming each state.
-- [ ] **456 [P3 S] Card actions on hover.** Rename/duplicate/delete become drawn glyph buttons revealed on card hover/focus (full-time text row goes away).
+- [x] **456 [P3 S] Card actions on hover.** Rename/duplicate/delete become drawn glyph buttons revealed on card hover/focus (full-time text row goes away).
 - [x] **457 [P2 S] One z-index law.** `scripts/ui_layers.gd` constants file for the documented 0–500 bands; every overlay references it (coachmark-490 vs tutorial-500 style collisions end).
 - [x] **458 [P2 S] One teaching voice.** Walkthrough step cards adopt the TooltipPanel theme — tooltips and coachmarks currently speak two visual languages.
 - [x] **459 [P2 M] Controller menu mirrors the rail.** `controller_menu.gd` destinations grouped under the rail's five groups (create/world/appearance/system/alerts) with group headers — flat list becomes a map.
-- [ ] **460 [P3 M] Prompt glyphs.** Drawn gamepad prompt set (A/B/X/Y, dpad, bumpers) in the 430 icon family; used by controller menu + footer hints.
+- [x] **460 [P3 M] Prompt glyphs.** Drawn gamepad prompt set (A/B/X/Y, dpad, bumpers) in the 430 icon family; used by controller menu + footer hints.
 - [x] **461 [P2 S] Idle dim that dims.** Mobile idle dim deepens (α 0.88 → 0.6) and chrome slides out 4 px; any touch restores instantly. Reduced motion: fade only.
 - [ ] **462 [P2 S] Safe-area honesty.** Move `main.tscn`'s absolute `offset_top=52` / `offset_right=-72` assumptions into the first `_safe_pad()` relayout so notched devices never see the desktop constants.
 - [x] **463 [P3 S] Slider ticks.** Tick marks at defaults + notable values; value bubble while dragging (one `PanelTheme` slider builder).
 - [x] **464 [P3 S] The press.** Buttons nudge content 1 px down while pressed (token-driven; pixel-honest tactility).
 - [x] **465 [P2 S] One rule.** Section-header rules unify (thickness/alpha) via `PanelTheme.section_header`; panels currently draw three variants.
-- [ ] **466 [P2 S] Width discipline.** Audit every panel against `PANEL_MIN_W=360`/`MAX_W=520` at all breakpoints; fix offenders (library and settings both escape).
+- [x] **466 [P2 S] Width discipline.** Audit every panel against `PANEL_MIN_W=360`/`MAX_W=520` at all breakpoints; fix offenders (library and settings both escape).
 - [x] **467 [P3 S] Popovers point.** `ChipPopup` stylebox → tokens + an arrow nub pointing at its chip.
 - [x] **468 [P2 S] Multi-view divider.** The 397 divider line + gutters become a `PanelTheme` token pair.
 - [ ] **469 [P3 S] Hover names everywhere or nowhere.** Audit hover-name outlines across fish/plants/props for the one 445 style; remove the stragglers.

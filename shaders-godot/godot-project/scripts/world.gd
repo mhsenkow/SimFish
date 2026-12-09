@@ -108,6 +108,8 @@ const MINERAL_SPOT_CAP: int = 35
 var _heater_world_pos: Vector3 = Vector3.ZERO
 var _heater_glow: OmniLight3D = null
 var _heater_led: MeshInstance3D = null
+var _filter_standby_led: MeshInstance3D = null
+var _strip_standby_led: MeshInstance3D = null
 var _thermo_fluid: MeshInstance3D = null
 # Biofilm progress 0..1. Climbs slowly over the first few real-time
 # minutes, peaks around 0.65, then decays back toward a balanced level
@@ -838,6 +840,10 @@ func _process(dt: float) -> void:
 				var heat: float = 0.72 if hon else 0.38
 				_thermo_fluid.scale.y = heat
 				_thermo_fluid.position.y = _thermo_fluid.get_meta("base_y", _thermo_fluid.position.y) + heat * 0.22
+		var room_lit_led: float = 1.0
+		if _cfg_node != null:
+			room_lit_led = 1.0 - clampf(float(_cfg_node.room_darkness), 0.0, 1.0)
+		_tick_standby_pins(room_lit_led)
 
 		# 1. Update Sky Color
 		if _room_sky_mat != null:
@@ -945,20 +951,32 @@ func _process(dt: float) -> void:
 	if _ambient_due and _room_plant_sway != null and _cfg_node != null \
 			and String(_cfg_node.environment_preset).contains("window"):
 		_room_plant_sway.rotation.z = sin(_room_time_passed * 0.7) * 0.05
-	if _ambient_due and _backdrop_mode == "gradient" and _tank_backdrop != null and sim != null:
-		var band: float = fposmod(float(sim.day_phase), 1.0)
-		var day_col := Color(0.35, 0.55, 0.78)
-		var night_col := Color(0.08, 0.1, 0.22)
-		var dawn_col := Color(0.72, 0.42, 0.28)
-		var grad: Color = day_col
-		if band < 0.12 or band > 0.9:
-			grad = night_col.lerp(dawn_col, 0.4)
-		elif band < 0.75:
-			grad = day_col
+	if _ambient_due and _tank_backdrop != null and sim != null \
+			and _backdrop_mode in ["gradient", "frosted_film"]:
+		var grad: Color
+		var window_wash: float = 0.0
+		if _backdrop_mode == "frosted_film":
+			window_wash = clampf(float(_cached_lighting.get("dl", 0.55)), 0.0, 1.0)
+			var top := Color(0.94, 0.96, 0.98).lerp(Color(1.02, 0.98, 0.9), window_wash * 0.65)
+			var foot := Color(0.78, 0.82, 0.86).lerp(Color(0.66, 0.7, 0.76), 1.0 - window_wash)
+			grad = foot.lerp(top, 0.58 + window_wash * 0.28)
 		else:
-			grad = day_col.lerp(Color(0.55, 0.28, 0.22), (band - 0.75) / 0.15)
+			var band: float = fposmod(float(sim.day_phase), 1.0)
+			var day_col := Color(0.35, 0.55, 0.78)
+			var night_col := Color(0.08, 0.1, 0.22)
+			var dawn_col := Color(0.72, 0.42, 0.28)
+			grad = day_col
+			if band < 0.12 or band > 0.9:
+				grad = night_col.lerp(dawn_col, 0.4)
+			elif band < 0.75:
+				grad = day_col
+			else:
+				grad = day_col.lerp(Color(0.55, 0.28, 0.22), (band - 0.75) / 0.15)
 		if _tank_backdrop.material_override is ShaderMaterial:
-			(_tank_backdrop.material_override as ShaderMaterial).set_shader_parameter("albedo", grad)
+			var frost_mat: ShaderMaterial = _tank_backdrop.material_override as ShaderMaterial
+			frost_mat.set_shader_parameter("albedo", grad)
+			if _backdrop_mode == "frosted_film":
+				frost_mat.set_shader_parameter("palette_value", 0.55 + window_wash * 0.35)
 	if _ambient_due and _ceiling_ripple != null:
 		var night: float = float(_cached_lighting.get("deep_night", 0.0))
 		_ceiling_ripple.visible = night > 0.45 and _vessel_style() != 6.0
@@ -5169,6 +5187,23 @@ func _build_sphere_water() -> void:
 	add_child(water)
 
 
+func _tick_standby_pins(room_lit: float) -> void:
+	var night: bool = room_lit < 0.35
+	var pulse: float = 0.68 + sin(_room_time_passed * 2.4) * 0.14
+	_sync_standby_pin(_filter_standby_led, Color(0.22, 0.82, 0.42), night, pulse)
+	_sync_standby_pin(_strip_standby_led, Color(1.0, 0.62, 0.14), night, pulse)
+
+
+func _sync_standby_pin(led: MeshInstance3D, glow: Color, night: bool, pulse: float) -> void:
+	if led == null or not is_instance_valid(led):
+		return
+	led.visible = night
+	if not night or not (led.material_override is ShaderMaterial):
+		return
+	var mat: ShaderMaterial = led.material_override as ShaderMaterial
+	mat.set_shader_parameter("albedo", Color(glow.r * pulse, glow.g * pulse, glow.b * pulse))
+
+
 func _resolve_backdrop_mode() -> String:
 	var pick: String = "auto"
 	if _cfg_node != null:
@@ -5189,29 +5224,32 @@ func _resolve_backdrop_mode() -> String:
 
 func _build_tank_backdrop() -> void:
 	_backdrop_mode = _resolve_backdrop_mode()
-	if _backdrop_mode == "clear":
+	var sheet: Dictionary = TankConfig.backdrop_material_params(_backdrop_mode)
+	if sheet.get("skip", true):
 		return
 	var panel := MeshInstance3D.new()
 	panel.name = "TankBackdrop"
 	panel.mesh = VoxelMat.get_box(Vector3(TANK_HALF_W * 2.05, TANK_HEIGHT * 0.98, 0.05))
-	var col := Color8(12, 12, 14)
-	if _backdrop_mode == "frosted":
-		col = Color(0.86, 0.88, 0.9)
-		panel.material_override = VoxelMat.make_emissive(col)
-	elif _backdrop_mode == "blue":
-		col = Color(0.28, 0.48, 0.72)
-		panel.material_override = VoxelMat.make(col)
-	elif _backdrop_mode == "painted":
-		col = Color(0.42, 0.58, 0.48)
-		panel.material_override = VoxelMat.make(col)
-	elif _backdrop_mode == "gradient":
-		panel.material_override = VoxelMat.make(Color(0.35, 0.55, 0.78)).duplicate()
+	var col: Color = sheet.get("base_color", Color8(12, 12, 14))
+	if bool(sheet.get("emissive", false)):
+		var emit_col: Color = col
+		var emit_scale: float = float(sheet.get("emissive_scale", 1.0))
+		if absf(emit_scale - 1.0) > 0.001:
+			emit_col = Color(col.r * emit_scale, col.g * emit_scale, col.b * emit_scale, col.a)
+		panel.material_override = VoxelMat.make_emissive(emit_col)
 	else:
-		panel.material_override = VoxelMat.make(col)
+		panel.material_override = VoxelMat.make(col).duplicate()
+		var mat: ShaderMaterial = panel.material_override as ShaderMaterial
+		if sheet.has("room_haze_strength"):
+			mat.set_shader_parameter("room_haze_strength", float(sheet["room_haze_strength"]))
+		if sheet.has("grain_variation"):
+			mat.set_shader_parameter("grain_variation", float(sheet["grain_variation"]))
+		if sheet.has("palette_value"):
+			mat.set_shader_parameter("palette_value", float(sheet["palette_value"]))
 	panel.position = Vector3(0.0, TANK_HEIGHT * 0.48, -TANK_HALF_D - 0.12)
 	add_child(panel)
 	_tank_backdrop = panel
-	if _backdrop_mode == "painted":
+	if bool(sheet.get("hill", false)):
 		var hill := MeshInstance3D.new()
 		hill.mesh = VoxelMat.get_box(Vector3(TANK_HALF_W * 1.4, TANK_HEIGHT * 0.28, 0.04))
 		hill.material_override = VoxelMat.make(Color(0.28, 0.42, 0.32))
@@ -12012,14 +12050,17 @@ func _build_filter_aerator(parent: Node, anchor_x: float, flow_rate: float) -> v
 		mi.material_override = _gear_material(col, lily)
 		mi.position = Vector3(anchor_x, y, sz)
 		parent.add_child(mi)
-	# Power LED + emissive status strip on the housing (night burnthrough source).
+	# VISUAL_TRUTH_500 #373 — filter power pin (night-gated in _tick_standby_pins).
 	var led := MeshInstance3D.new()
+	led.name = "FilterStandbyLed"
 	var lbm := BoxMesh.new()
-	lbm.size = Vector3(0.10, 0.08, 0.06)
+	lbm.size = Vector3(0.055, 0.055, 0.055)
 	led.mesh = lbm
-	led.material_override = VoxelMat.make_emissive(Color(1.18, 1.05, 0.72))
+	led.material_override = VoxelMat.make_emissive(Color(0.22, 0.78, 0.38))
 	led.position = Vector3(anchor_x + 0.22, top_y - 0.08, sz + 0.12)
+	led.visible = false
 	parent.add_child(led)
+	_filter_standby_led = led
 	# Intake strainer at the bottom - a wider voxel with little slots (just one
 	# bigger box for visual chunk; the "slots" come from the palette dither).
 	# REAL_TANK_FIDELITY #157 — intakes furred with algae / biofilm.
@@ -12674,6 +12715,15 @@ func _build_heater() -> void:
 	strip.material_override = VoxelMat.make(Color8(36, 36, 40))
 	strip.position = Vector3(heater_x - 0.8, -0.35, -TANK_HALF_D - 0.55)
 	c.add_child(strip)
+	# VISUAL_TRUTH_500 #373 — wall power-strip amber standby pin.
+	var strip_led := MeshInstance3D.new()
+	strip_led.name = "PowerStripStandbyLed"
+	strip_led.mesh = VoxelMat.get_box(Vector3(0.045, 0.045, 0.045))
+	strip_led.material_override = VoxelMat.make_emissive(Color(1.0, 0.58, 0.12))
+	strip_led.position = Vector3(heater_x - 0.8 + 0.58, -0.28, -TANK_HALF_D - 0.48)
+	strip_led.visible = false
+	c.add_child(strip_led)
+	_strip_standby_led = strip_led
 	# Subtle warm glow. Tiny range so it doesn't bleed into the rest of
 	# the tank — just a hint of heat near the rod.
 	var glow := OmniLight3D.new()

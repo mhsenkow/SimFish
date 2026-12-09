@@ -576,13 +576,22 @@ func _make_card(entry: Dictionary) -> Control:
 	del_btn.pressed.connect(func():
 		_on_delete_confirm([slot], [tank_name]))
 
+	var secondary_actions := HBoxContainer.new()
+	secondary_actions.add_theme_constant_override("separation", 6)
+	secondary_actions.add_child(dup_btn)
+	secondary_actions.add_child(del_btn)
+
 	var actions := HBoxContainer.new()
+	actions.name = "CardActions"
 	actions.add_theme_constant_override("separation", 6)
 	actions.add_child(open_btn)
-	actions.add_child(dup_btn)
-	actions.add_child(del_btn)
+	actions.add_child(secondary_actions)
 	vb.add_child(actions)
 	card.set_meta("hovered", false)
+	card.set_meta("card_actions", secondary_actions)
+	_wire_card_action_focus(card, [
+		open_btn, dup_btn, del_btn, select_cb, name_edit, edit_hint])
+	_sync_card_actions(card, false, false)
 	return card
 
 
@@ -740,6 +749,66 @@ func _card_for_rename_field(field: Control) -> Control:
 			return n as Control
 		n = n.get_parent()
 	return null
+
+
+func _wire_card_action_focus(card: Control, controls: Array) -> void:
+	var reveal := func() -> void:
+		var hover: bool = bool(card.get_meta("hovered", false))
+		var revealed: bool = hover or _card_has_focus(card)
+		_sync_rename_hint(card, revealed)
+		_sync_card_actions(card, revealed, true)
+	for node in controls:
+		if node is Control:
+			(node as Control).focus_entered.connect(reveal)
+
+
+func _card_has_focus(card: Control) -> bool:
+	var focus: Control = get_viewport().gui_get_focus_owner()
+	return focus != null and card.is_ancestor_of(focus)
+
+
+func _sync_card_actions(card: Control, revealed: bool, instant: bool = false) -> void:
+	var row: Control = card.get_meta("card_actions", null) as Control
+	if row == null or not is_instance_valid(row):
+		return
+	if bool(card.get_meta("renaming", false)) and not revealed:
+		revealed = true
+	var goal_a: float = 1.0 if revealed else 0.0
+	if PanelTheme.is_touch_device():
+		row.visible = true
+		goal_a = 0.88 if show else 0.62
+		row.mouse_filter = Control.MOUSE_FILTER_PASS
+		for child in row.get_children():
+			if child is Control:
+				(child as Control).mouse_filter = Control.MOUSE_FILTER_STOP
+	elif show:
+		row.visible = true
+		row.mouse_filter = Control.MOUSE_FILTER_PASS
+		for child in row.get_children():
+			if child is Control:
+				(child as Control).mouse_filter = Control.MOUSE_FILTER_STOP
+	else:
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for child in row.get_children():
+			if child is Control:
+				(child as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if instant or AccessibilityRuntime.reduced_motion_enabled():
+		row.modulate.a = goal_a
+		if goal_a <= 0.0 and not PanelTheme.is_touch_device():
+			row.visible = false
+		return
+	if absf(row.modulate.a - goal_a) < 0.02:
+		row.modulate.a = goal_a
+		if goal_a <= 0.0 and not PanelTheme.is_touch_device():
+			row.visible = false
+		return
+	row.visible = true
+	var tw := row.create_tween()
+	tw.tween_property(row, "modulate:a", goal_a, 0.12)
+	if goal_a <= 0.0 and not PanelTheme.is_touch_device():
+		tw.tween_callback(func() -> void:
+			if row.modulate.a <= 0.05:
+				row.visible = false)
 
 
 func _sync_rename_hint(card: Control, hovered: bool) -> void:
@@ -1145,12 +1214,22 @@ func _process(_dt: float) -> void:
 
 
 func _sync_card_hover(card: Control) -> void:
+	if not card.has_meta("tank_slot"):
+		return
 	var inside: bool = card.get_global_rect().has_point(card.get_global_mouse_position())
 	var was: bool = bool(card.get_meta("hovered", false))
-	if inside == was:
-		return
-	card.set_meta("hovered", inside)
-	_apply_card_hover(card, inside)
+	var show_chrome: bool = inside or _card_has_focus(card)
+	if inside != was:
+		card.set_meta("hovered", inside)
+		_apply_card_hover(card, show_chrome)
+	elif show_chrome != _card_action_visible(card):
+		_sync_rename_hint(card, show_chrome)
+		_sync_card_actions(card, show_chrome, false)
+
+
+func _card_action_visible(card: Control) -> bool:
+	var row: Control = card.get_meta("card_actions", null) as Control
+	return row != null and is_instance_valid(row) and row.visible and row.modulate.a > 0.1
 
 
 func _apply_card_hover(card: Control, on: bool) -> void:
@@ -1169,6 +1248,7 @@ func _apply_card_hover(card: Control, on: bool) -> void:
 			rate = 1.65
 		shimmer.set_shader_parameter("shimmer_speed", rate)
 	_sync_rename_hint(card, on)
+	_sync_card_actions(card, on, false)
 	if AccessibilityRuntime.reduced_motion_enabled():
 		card.position.y = goal_y
 		card.modulate = bright

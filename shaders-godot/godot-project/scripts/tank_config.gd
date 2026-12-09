@@ -901,9 +901,82 @@ var music_sync_last_track_id: String = ""
 var environment_preset: String = "bedroom_desk"
 # Empty or "auto" follows the room preset. Otherwise clear, rain, snow, fog, or storm.
 var window_weather: String = "auto"
-# Behind the glass: auto, clear, black, frosted, blue, gradient, painted.
-# Custom image backgrounds are deferred.
+# Behind the glass: auto, clear, legacy ids, plus #357 blackout_vinyl and
+# #358 frosted_film. Custom image backgrounds are deferred.
 var tank_background: String = "auto"
+
+# VISUAL_TRUTH_500 #357 / #358 — rear-sheet style ids (`tank_background` picks).
+const BACKDROP_STYLES: Array[String] = [
+	"clear",
+	"black",
+	"frosted",
+	"blue",
+	"gradient",
+	"painted",
+	"blackout_vinyl",
+	"frosted_film",
+]
+
+
+func backdrop_material_params(style_id: String) -> Dictionary:
+	var id: String = style_id.strip_edges()
+	if id == "" or id == "clear":
+		return {"skip": true}
+	match id:
+		"black":
+			return {
+				"skip": false,
+				"base_color": Color8(12, 12, 14),
+				"emissive": false,
+			}
+		"blackout_vinyl":
+			# Matte black with a faint grazing vinyl peel (grain + low room haze).
+			return {
+				"skip": false,
+				"base_color": Color(0.032, 0.034, 0.038),
+				"emissive": false,
+				"room_haze_strength": 0.38,
+				"grain_variation": 0.52,
+				"palette_value": 0.92,
+			}
+		"frosted":
+			return {
+				"skip": false,
+				"base_color": Color(0.86, 0.88, 0.9),
+				"emissive": true,
+			}
+		"frosted_film":
+			# Translucent frosted sheet — albedo animated from window / day phase.
+			return {
+				"skip": false,
+				"base_color": Color(0.9, 0.92, 0.94),
+				"emissive": true,
+				"emissive_scale": 0.62,
+				"animate": "window_diffuse",
+			}
+		"blue":
+			return {
+				"skip": false,
+				"base_color": Color(0.28, 0.48, 0.72),
+				"emissive": false,
+			}
+		"gradient":
+			return {
+				"skip": false,
+				"base_color": Color(0.35, 0.55, 0.78),
+				"emissive": false,
+				"animate": "day_gradient",
+			}
+		"painted":
+			return {
+				"skip": false,
+				"base_color": Color(0.42, 0.58, 0.48),
+				"emissive": false,
+				"hill": true,
+			}
+		_:
+			return {"skip": true}
+
 
 const ENVIRONMENT_PRESETS: Dictionary = {
 	"void": {

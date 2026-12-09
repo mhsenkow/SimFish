@@ -38,6 +38,7 @@ const SHRIMP_PREVIEW_SCALE: float = 2.8
 const SNAIL_PREVIEW_SCALE: float = 1.6
 const PREVIEW_FRAME_INTERVAL: float = 1.0 / 12.0
 const MAX_LIST_LINEAGE_EDGES: int = 180
+const COMPACT_WIDTH_THRESHOLD: float = 1100.0
 
 # Tabs -----------------------------------------------------------------------
 
@@ -240,6 +241,8 @@ var _list_column: Control
 var _detail_scroll: ScrollContainer
 var _detail_body: VBoxContainer
 var _compact_layout: bool = false
+var _genome_drawer_btn: Button = null
+var _genome_drawer_open: bool = false
 
 var _selected_key: String = ""
 var _selected_genome: Dictionary = {}
@@ -251,8 +254,9 @@ func _ready() -> void:
 	_close_panel()
 	_build_ui()
 	_build_preview_world()
-	_update_library_layout()
-	get_viewport().size_changed.connect(_update_library_layout)
+	apply_responsive_layout(get_viewport().get_visible_rect().size.x)
+	get_viewport().size_changed.connect(func() -> void:
+		apply_responsive_layout(get_viewport().get_visible_rect().size.x))
 	_apply_mobile_layout()
 	var lib := get_node_or_null("/root/SpeciesLibrary")
 	if lib != null:
@@ -282,6 +286,7 @@ func open() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 200
 	_apply_mobile_layout()
+	apply_responsive_layout(get_viewport().get_visible_rect().size.x)
 	_backfill_discoveries_from_tank()
 	_refresh_list()
 	set_process(true)
@@ -438,25 +443,38 @@ func _build_ui() -> void:
 	PanelTheme.fit_panel_content(outer)
 
 
-# Keep the roster beside the selected species on small windows; preview and
-# details share one scrolling column so neither can push the close button
-# outside the modal. Wide windows retain the three-column gallery.
-func _update_library_layout() -> void:
+# Below COMPACT_WIDTH_THRESHOLD: list + preview; genome lives in a toggled
+# drawer. Wider viewports keep the three-column gallery.
+func apply_responsive_layout(vp_width: float) -> void:
 	if _body == null:
 		return
-	var compact: bool = get_viewport().get_visible_rect().size.x < 1200.0
+	PanelTheme.clamp_panel_width(self, vp_width)
+	var compact: bool = vp_width < COMPACT_WIDTH_THRESHOLD
 	_list_column.custom_minimum_size.x = 180.0 if compact else 240.0
-	_detail_scroll.custom_minimum_size.x = 260.0
+	if _list_host != null:
+		_list_host.custom_minimum_size.y = 40.0 if compact else 120.0
+	_detail_scroll.custom_minimum_size.x = 240.0 if compact else 260.0
+	if _genome_drawer_btn != null:
+		_genome_drawer_btn.visible = compact
+		if not compact and _genome_drawer_open:
+			_genome_drawer_open = false
+			_genome_drawer_btn.set_pressed_no_signal(false)
 	if compact != _compact_layout:
 		_compact_layout = compact
-		if compact:
-			_preview_column.reparent(_detail_body)
-			_detail_body.move_child(_preview_column, 0)
-		else:
+		if _preview_column.get_parent() != _body:
 			_preview_column.reparent(_body)
 			_body.move_child(_preview_column, 1)
-	_preview_column.custom_minimum_size.y = 200.0 if compact else 0.0
-	_preview_column.size_flags_vertical = Control.SIZE_FILL if compact else Control.SIZE_EXPAND_FILL
+	_preview_column.custom_minimum_size.y = 0.0
+	_preview_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_detail_scroll.visible = not compact or _genome_drawer_open
+	if _detail_scroll.get_parent() != _body:
+		_detail_scroll.reparent(_body)
+
+
+func _on_genome_drawer_toggled(is_open: bool) -> void:
+	_genome_drawer_open = is_open
+	if _body != null:
+		apply_responsive_layout(get_viewport().get_visible_rect().size.x)
 
 
 # ---- Column 1: species list ----
@@ -622,6 +640,13 @@ func _build_preview_column() -> Control:
 	var reset := PanelTheme.make_secondary_button("Reset View")
 	reset.pressed.connect(_reset_preview_view)
 	controls.add_child(reset)
+
+	_genome_drawer_btn = PanelTheme.make_secondary_button(tr("Genome"))
+	_genome_drawer_btn.toggle_mode = true
+	_genome_drawer_btn.visible = false
+	_genome_drawer_btn.tooltip_text = tr("Show or hide genome readout")
+	_genome_drawer_btn.toggled.connect(_on_genome_drawer_toggled)
+	controls.add_child(_genome_drawer_btn)
 
 	var hint := Label.new()
 	hint.text = tr("drag preview to rotate")
