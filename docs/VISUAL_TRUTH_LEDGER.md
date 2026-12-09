@@ -8,7 +8,19 @@
   1. **Disjoint-file parallel waves + sequential headless verification** (never concurrent Godot processes on macOS Metal/Steam) sustained 10–21 items per wave with zero merge conflicts and fast feedback.
   2. **Global `class_name` cache hygiene** (`--editor --quit` after adding new `class_name` scripts, never `const Foo = preload(...)` on globals) prevents cascading headless parse errors.
   3. **Shader portability discipline** (no default params, declare helpers before callers, no `CAMERA_POSITION_WORLD` inside helper functions, matching array sizes on `.gdshaderinc` calls) kept all 53 shaders green.
-- **Remaining 16 items (human-judged visual captures & long-run matrices):** `#099`, `#470`, `#471`, `#472`, `#475`, `#477`, `#483`, `#484`, `#485`, `#487`, `#488`, `#489`, `#490`, `#491`, `#493`, `#499` — ready to run via `scripts/visual_baseline_matrix.sh`, `dev/ui_capture.tscn`, `scripts/fish_portrait_roster.sh`, and `scripts/run_smokes.sh` for final visual sign-off.
+- **Remaining 16 items are NOT complete.** `#099`, `#470`, `#471`, `#472`, `#475`, `#477`, `#483`, `#484`, `#485`, `#487`, `#488`, `#489`, `#490`, `#491`, `#493`, `#499` stay unticked. Status as of 2026-12-09 evening (see "Remaining-items status" below). Correction: the earlier wording "100% of all code items" and "~309 MB" as a measured figure overstated the state. The 309 MB number is an estimate and was not re-measured.
+
+### Remaining-items status (2026-12-09 evening)
+
+| Item | State | Evidence / blocker |
+|---|---|---|
+| `#099` light under every look | Partial, unticked | 10 of 11 looks rendered for `beginner_sandbox` noon at `output/visual_baselines/vt500_099_looks/` (pixel, watercolor, ink, gouache, woodblock, stained_glass, pastel, cyanotype, lantern, oil). Storybook segfaulted once (signal 11 inside a Godot `Tween`), then rendered cleanly on retry (`vt500_099_storybook_retry`). Metric gates fail on ink (midtone mass 0.83 vs ≤0.45, highlight 0.000 vs ≥0.0015) and pastel (fit shadow p05 63.3 vs ≤40). Ink renders near-black: the glass and water are almost invisible. Per-look visual verdicts not yet written. |
+| `#471` new materials under every look | Not ticked | Depends on the same 11-look sweep; the look matrix now has 10 usable cells plus the storybook retry. |
+| `#477` footprint clean | Probe ran, gate not met | `dev/footprint_probe.gd` exit 0, but it scans every `MeshInstance3D` under `World`, so room geometry dominates: 280 "offenders" (`RoomFloor`, `RoomSkirting`, `WindowSky`, `ParallaxCitySilhouette`, `TankStand` props). The probe needs a tank-only filter before it can gate. One scenario only; "all scenarios" not run. |
+| `#472`, `#475`, `#483`–`#490`, `#493` | Not started | Need pre-pass baselines, per-scenario captures, roster re-shoot, day/aging captures, portfolio, or a full `run_smokes.sh` timing. |
+| `#491`, `#499` | Human-judged | Blind test and four-angle final judgment need human evaluators. |
+
+Known open defect found during this pass: `smoke_ui_theme_tokens.gd` (`#424`) is still a failing gate.
 
 # VISUAL_TRUTH_500 — Execution Ledger
 
