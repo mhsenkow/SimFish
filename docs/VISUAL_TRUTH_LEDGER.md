@@ -6,7 +6,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 401 / 500 (§01 20/20 + 336 visual/form/light/vessel/substrate/plant/invert/debris/room/camera/UI items)
+- **Completed:** 416 / 500 (§01 20/20 + 336 visual/form/light/vessel/substrate/plant/invert/debris/room/camera/UI items)
 
 ## Entries
 
@@ -87,3 +87,5 @@ Cross-section motion items and their `AccessibilityRuntime` gates (audit: `smoke
 - **Wave 21 (`#138`, `#140`, `#141`, `#146`, `#296`, `#299`, `#300`, `#308`, `#319`, `#322`, `#361`, `#362`, `#366`, `#371`, `#372`, `#378`)** — 16 items shipped (`387 / 500`): room/stand clutter props (`world.gd`), ramshorn planispiral/translucency + nerite/mystery egg clutches + hydra tentacle chains (`snail.gd`, `hydra_fresh.gd`, `coral.gd`), terrace retaining walls/worn path/glass-line grains/organic film pads (`terrain_voxel_grid.gd`), true pinnate + 60-species constructor coverage + plant form smoke (`leaf_shapes.gd`, `real_species_library.gd`, `smoke_plant_form.gd`). Verified: 942 scripts / 0 warnings, `smoke_plant_form` 233/233 PASS, `smoke_substrate_relief` 73/73 PASS.
 
 - **Wave 22 (`#117`, `#120`, `#145`, `#148`, `#150`, `#151`, `#152`, `#280`, `#291`, `#305`, `#323`, `#356`, `#368`, `#379`)** — 14 items shipped (`401 / 500` — crossed 400!): catenary airline sag + fixture cable drop + dimensional backdrop + window parallax + breathing curtains (`world.gd`), persistent dig pits + flow cap erosion + rosette root lift + dawn snail furrows + flow sand ripples (`terrain_voxel_grid.gd`), ghost-white decaying shrimp molts (`shrimp.gd`), fry glint cell (`fish.gd`), 9-species juvenile/heterophylly forms (`real_species_library.gd`), and visible crypt-melt droop/translucency shed phase (`plant.gd`). Verified: 942 scripts / 0 warnings, `smoke_plant_form` 233/233 PASS, `smoke_substrate_relief` 73/73 PASS.
+
+- **Wave 23 (`#034`, `#039`, `#040`, `#071`, `#142`, `#143`, `#149`, `#163`, `#164`, `#195`, `#196`, `#202`, `#415`, `#422`, `#469`)** — 15 items shipped (`416 / 500`, first-try clean sweep): film wake gap (`surface_ripple.gdshader`), dorsal V-ripple + feed splash beads (`surface_wake_fx.gd`), macro LED dot matrix (`fixture_led_emissive.gdshader`), glass strata band + mulm berms + power-law pebbles + tunnel doors + snail cones (`terrain_voxel_grid.gd`), wood waterline wet band + base burial (`driftwood_form.gd`, `wood_kinds.gd`, `stone_form.gd`), composition report (`dev/footprint_probe.gd`), HUD cluster tokens + `panel_card()` chrome + unified hover-name outlines (`panel_theme.gd`, `main.gd`). Verified: 53/53 shaders PASS, 943 scripts / 0 warnings, `smoke_substrate_relief` 73/73 PASS.

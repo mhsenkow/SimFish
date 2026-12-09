@@ -75,6 +75,20 @@ const SNAIL_FURROW_DAWN_START_H: float = 5.0
 const SNAIL_FURROW_DAWN_END_H: float = 8.0
 # VISUAL_TRUTH_500 #152 — ripple wavelength along the bed (world units).
 const FLOW_SAND_RIPPLE_WAVE: float = 1.12
+# VISUAL_TRUTH_500 #142 — cap/soil strata band thickness from the front pane.
+const GLASS_STRATA_BAND_DEPTH: int = 2
+# VISUAL_TRUTH_500 #143 — mulm chips in one corner before berm sculpting.
+const MULM_BERM_MIN_CHIPS: int = 4
+const MULM_BERM_LOW_FLOW_MAX: float = 0.22
+# VISUAL_TRUTH_500 #149 — pebble radius power-law (many small, few large).
+const PEBBLE_POWER_LAW_ALPHA: float = 2.35
+const PEBBLE_SIZE_MIN: float = 0.10
+const PEBBLE_SIZE_MAX: float = 0.44
+const PEBBLE_NEAR_BASE_CELLS: float = 6.0
+# VISUAL_TRUTH_500 #163 — soil tunnel entrance width at the glass face.
+const TUNNEL_DOOR_MAX: int = 2
+# VISUAL_TRUTH_500 #164 — trumpet-snail cone pile inset from the pane.
+const SNAIL_CONE_GLASS_BAND: int = 3
 
 const LEAK_BY_MATERIAL: Dictionary = {
 	CellMaterial.GRAVEL: 0.0,
@@ -1675,6 +1689,212 @@ func _glass_grain_column(cx: int, cz: int, voxel_ok: Callable) -> int:
 	_sculpt_touched_columns[_column_key(cx, cz)] = true
 	_glass_line_wet[_column_key(cx, cz)] = 1.0
 	return 1
+
+
+# VISUAL_TRUTH_500 #142 — real cap/soil alternation in the front glass band.
+func apply_glass_strata_band(cap_mat: int, soil_mat: int) -> int:
+	var use_cap: int = cap_mat if cap_mat > CellMaterial.EMPTY else CellMaterial.SAND
+	var use_soil: int = soil_mat if soil_mat > CellMaterial.EMPTY else CellMaterial.AQUASOIL
+	if use_cap == use_soil:
+		use_soil = CellMaterial.DARK_SOIL if use_cap != CellMaterial.DARK_SOIL else CellMaterial.AQUASOIL
+	var band: int = mini(GLASS_STRATA_BAND_DEPTH, depths)
+	var painted: int = 0
+	for cx in cols:
+		for cz in band:
+			var top_y: int = _column_top_y(cx, cz)
+			if top_y < 1:
+				continue
+			var floor_y: int = 0
+			while floor_y < top_y and get_material(cx, floor_y, cz) == CellMaterial.GRAVEL:
+				floor_y += 1
+			if top_y <= floor_y:
+				continue
+			var phase: int = (cx + cz) & 1
+			var cap_y: int = top_y if phase == 0 else top_y - 1
+			var soil_y: int = top_y - 1 if phase == 0 else top_y
+			if cap_y <= floor_y or soil_y < floor_y:
+				continue
+			var cap_nut: float = float(BASELINE_BY_MATERIAL.get(use_cap, 0.10))
+			var soil_nut: float = float(BASELINE_BY_MATERIAL.get(use_soil, 0.30))
+			if get_material(cx, cap_y, cz) != CellMaterial.GRAVEL:
+				if get_material(cx, cap_y, cz) != use_cap:
+					_set_cell(cx, cap_y, cz, use_cap, cap_nut)
+					painted += 1
+			if get_material(cx, soil_y, cz) != CellMaterial.GRAVEL:
+				if get_material(cx, soil_y, cz) != use_soil:
+					_set_cell(cx, soil_y, cz, use_soil, soil_nut)
+					painted += 1
+			_sculpt_touched_columns[_column_key(cx, cz)] = true
+	return painted
+
+
+# VISUAL_TRUTH_500 #143 — merge piled mulm chips into a soft corner berm.
+func stamp_mulm_berm(wx: float, wz: float, chip_count: int, flow_mag: float) -> int:
+	if chip_count <= MULM_BERM_MIN_CHIPS:
+		return 0
+	if flow_mag > MULM_BERM_LOW_FLOW_MAX:
+		return 0
+	var center: Vector3i = world_to_cell(Vector3(wx, y_max * 0.5, wz))
+	var radius: int = clampi(1 + int(float(chip_count) / 4.0), 2, 4)
+	var layers: int = clampi(
+		1 + int(float(chip_count - MULM_BERM_MIN_CHIPS) / 3.0), 1, 3)
+	var mulm_nut: float = float(BASELINE_BY_MATERIAL.get(CellMaterial.DARK_SOIL, 0.42)) * 0.82
+	var placed: int = 0
+	for dx in range(-radius, radius + 1):
+		for dz in range(-radius, radius + 1):
+			var d2: int = dx * dx + dz * dz
+			if d2 > radius * radius:
+				continue
+			var cx: int = center.x + dx
+			var cz: int = center.z + dz
+			if not _in_bounds(cx, 0, cz):
+				continue
+			var falloff: float = 1.0 - float(d2) / float(radius * radius)
+			var lift: int = clampi(int(ceil(falloff * float(layers))), 0, layers)
+			if lift <= 0:
+				continue
+			for _layer in lift:
+				if not _stack_substrate_cell(cx, cz, CellMaterial.DARK_SOIL, mulm_nut):
+					break
+				placed += 1
+			_column_bed_film[_column_key(cx, cz)] = minf(_bed_film_at(cx, cz), 0.34)
+	return placed
+
+
+# VISUAL_TRUTH_500 #149 — power-law pebble scatter denser near hardscape bases.
+func scatter_power_law_pebbles(hardscape_bases: Array[Vector3], rng_seed: int, count: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(rng_seed) if rng_seed != 0 else 90491
+	var n: int = maxi(count, 0)
+	var out: Array = []
+	if n <= 0:
+		return out
+	var base_count: int = hardscape_bases.size()
+	var alpha_m1: float = maxf(PEBBLE_POWER_LAW_ALPHA - 1.0, 0.55)
+	for _attempt in n:
+		var px: float = 0.0
+		var pz: float = 0.0
+		if base_count > 0:
+			var base: Vector3 = hardscape_bases[rng.randi() % base_count]
+			var ang: float = rng.randf() * TAU
+			var dist: float = rng.randf() * PEBBLE_NEAR_BASE_CELLS * CELL_SIZE
+			px = base.x + cos(ang) * dist
+			pz = base.z + sin(ang) * dist
+		else:
+			px = rng.randf_range(-half_w * 0.86, half_w * 0.86)
+			pz = rng.randf_range(-half_d * 0.86, half_d * 0.86)
+		px = clampf(px, -half_w + CELL_SIZE, half_w - CELL_SIZE)
+		pz = clampf(pz, -half_d + CELL_SIZE, half_d - CELL_SIZE)
+		# Front-glass bias matches reference pebble scatters.
+		if pz > 0.0:
+			pz = lerpf(pz, -absf(pz), 0.38)
+		var rank: float = clampf(rng.randf(), 0.0005, 1.0)
+		var sz: float = clampf(
+			PEBBLE_SIZE_MIN * pow(rank, -1.0 / alpha_m1),
+			PEBBLE_SIZE_MIN, PEBBLE_SIZE_MAX)
+		var use_mat: int = CellMaterial.GRAVEL
+		if sz >= PEBBLE_SIZE_MAX * 0.72:
+			use_mat = CellMaterial.LAVA_ROCK
+		var stamped: bool = _stamp_pebble_cap_cell(px, pz, use_mat)
+		out.append({
+			"position": Vector3(px, surface_y_at(px, pz), pz),
+			"size": sz,
+			"material": use_mat,
+			"cell_stamped": stamped,
+		})
+	return out
+
+
+func _stamp_pebble_cap_cell(wx: float, wz: float, mat: int) -> bool:
+	var center: Vector3i = world_to_cell(Vector3(wx, y_max * 0.5, wz))
+	var cx: int = clampi(center.x, 0, cols - 1)
+	var cz: int = clampi(center.z, 0, depths - 1)
+	var top_y: int = _column_top_y(cx, cz)
+	if top_y < 0 or top_y + 1 >= rows:
+		return false
+	if get_material(cx, top_y + 1, cz) != CellMaterial.EMPTY:
+		return false
+	var cap_mat: int = get_material(cx, top_y, cz)
+	if cap_mat == CellMaterial.EMPTY or cap_mat == CellMaterial.GRAVEL:
+		return false
+	var nut: float = float(BASELINE_BY_MATERIAL.get(mat, 0.05))
+	return _stack_substrate_cell(cx, cz, mat, nut)
+
+
+# VISUAL_TRUTH_500 #163 — carve dark soil tunnel mouths on the front glass.
+func stamp_tunnel_doors(door_count: int, rng_seed: int) -> int:
+	var want: int = clampi(door_count, 1, TUNNEL_DOOR_MAX)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(rng_seed) if rng_seed != 0 else 61021
+	var candidates: Array[int] = []
+	for cx in range(2, cols - 2):
+		if _column_top_y(cx, 0) >= 3:
+			candidates.append(cx)
+	if candidates.is_empty():
+		return 0
+	var carved: int = 0
+	var tries: int = 0
+	while carved < want and tries < candidates.size() * 3:
+		tries += 1
+		var pick_i: int = rng.randi() % candidates.size()
+		var cx: int = candidates[pick_i]
+		candidates.remove_at(pick_i)
+		if _carve_tunnel_door_at(cx):
+			carved += 1
+	return carved
+
+
+func _carve_tunnel_door_at(cx: int) -> bool:
+	var cz: int = 0
+	var top_y: int = _column_top_y(cx, cz)
+	if top_y < 2:
+		return false
+	var cap: int = get_material(cx, top_y, cz)
+	if cap == CellMaterial.EMPTY or cap == CellMaterial.GRAVEL:
+		return false
+	var tunnel_nut: float = float(BASELINE_BY_MATERIAL.get(CellMaterial.DARK_SOIL, 0.42))
+	for cy in range(maxi(1, top_y - 2), top_y + 1):
+		if get_material(cx, cy, cz) == CellMaterial.GRAVEL:
+			continue
+		_set_cell(cx, cy, cz, CellMaterial.DARK_SOIL, tunnel_nut)
+	clear_cell(cx, top_y, cz)
+	_sculpt_touched_columns[_column_key(cx, cz)] = true
+	return true
+
+
+# VISUAL_TRUTH_500 #164 — tiny 1-cell cone piles along the front glass.
+func stamp_snail_cones(cone_count: int, rng_seed: int) -> int:
+	var n: int = maxi(cone_count, 0)
+	if n <= 0:
+		return 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(rng_seed) if rng_seed != 0 else 31811
+	var band: int = mini(SNAIL_CONE_GLASS_BAND, depths)
+	var placed: int = 0
+	for _i in n:
+		var cx: int = rng.randi_range(1, maxi(1, cols - 2))
+		var cz: int = rng.randi_range(0, maxi(0, band - 1))
+		if _stamp_snail_cone_cell(cx, cz):
+			placed += 1
+	return placed
+
+
+func _stamp_snail_cone_cell(cx: int, cz: int) -> bool:
+	if not _in_bounds(cx, 0, cz):
+		return false
+	var top_y: int = _column_top_y(cx, cz)
+	if top_y < 0 or top_y + 1 >= rows:
+		return false
+	if get_material(cx, top_y + 1, cz) != CellMaterial.EMPTY:
+		return false
+	var cap_mat: int = get_material(cx, top_y, cz)
+	if cap_mat == CellMaterial.EMPTY or cap_mat == CellMaterial.GRAVEL:
+		return false
+	var nut: float = get_nutrient(cx, top_y, cz)
+	if not _stack_substrate_cell(cx, cz, cap_mat, nut):
+		return false
+	_column_bed_film[_column_key(cx, cz)] = minf(_bed_film_at(cx, cz), 0.62)
+	return true
 
 
 # VISUAL_TRUTH_500 #146 — biofilm pad footprint with nibbled corners (seeded).

@@ -6073,15 +6073,11 @@ func _open_photo_album() -> void:
 		_photo_album.queue_free()
 		_photo_album = null
 		return
-	_photo_album = PanelContainer.new()
+	_photo_album = PanelTheme.panel_card("Album")
 	_photo_album.set_anchors_preset(Control.PRESET_CENTER)
 	_photo_album.custom_minimum_size = Vector2(520, 360)
 	_photo_album.position = get_viewport().get_visible_rect().size * 0.5 - Vector2(260, 180)
-	var box := VBoxContainer.new()
-	_photo_album.add_child(box)
-	var title := Label.new()
-	title.text = "Album"
-	box.add_child(title)
+	var box := PanelTheme.panel_card_body(_photo_album)
 	var grid := GridContainer.new()
 	grid.columns = 4
 	box.add_child(grid)
@@ -6796,8 +6792,7 @@ func _refresh_favorite_halos() -> void:
 		star.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		star.fixed_size = true
 		star.pixel_size = 0.0006
-		star.outline_modulate = PanelTheme.HUD_TEXT_OUTLINE_COLOR
-		star.outline_size = PanelTheme.HUD_TEXT_OUTLINE_SIZE
+		PanelTheme.apply_hud_label3d_outline(star)
 		star.position = Vector3(0.0, 0.55, 0.0)
 		c.add_child(star)
 		_fav_halos[id] = star
@@ -7415,8 +7410,7 @@ func _float_question_glyph(f: Fish) -> void:
 	lbl.fixed_size = true
 	lbl.pixel_size = 0.0009
 	lbl.modulate = Color(0.86, 0.9, 0.78, 0.0)
-	lbl.outline_modulate = PanelTheme.HUD_TEXT_OUTLINE_COLOR
-	lbl.outline_size = PanelTheme.HUD_TEXT_OUTLINE_SIZE
+	PanelTheme.apply_hud_label3d_outline(lbl)
 	lbl.position = Vector3(0.0, 0.55, 0.0)
 	f.add_child(lbl)
 	var tw := lbl.create_tween()
@@ -7562,8 +7556,7 @@ func _present_chatter_line(entry: Dictionary, gen: int) -> void:
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl.width = 360.0
 	lbl.modulate = Color(0.8, 0.88, 0.84, 0.0)
-	lbl.outline_modulate = PanelTheme.HUD_TEXT_OUTLINE_COLOR
-	lbl.outline_size = PanelTheme.HUD_TEXT_OUTLINE_SIZE
+	PanelTheme.apply_hud_label3d_outline(lbl)
 	lbl.position = Vector3(0.0, 0.62, 0.0)
 	f.add_child(lbl)
 	var hold: float = 2.2 + float(line.length()) * 0.03
@@ -7855,8 +7848,7 @@ func _ensure_follow_thought_symbol(speaker: Fish) -> void:
 	_follow_thought_symbol.fixed_size = true
 	_follow_thought_symbol.pixel_size = 0.0018
 	_follow_thought_symbol.modulate = Color(0.75, 0.88, 1.0, 0.85)
-	_follow_thought_symbol.outline_modulate = PanelTheme.HUD_TEXT_OUTLINE_COLOR
-	_follow_thought_symbol.outline_size = PanelTheme.HUD_TEXT_OUTLINE_SIZE
+	PanelTheme.apply_hud_label3d_outline(_follow_thought_symbol)
 	_follow_thought_symbol.position = Vector3(0.0, 0.78, 0.0)
 	_follow_thought_symbol.font_size = 28
 	speaker.add_child(_follow_thought_symbol)
@@ -10602,10 +10594,10 @@ func _make_chip(icon: String, accent: Color, key: String = "", tier: String = "s
 	style.corner_radius_bottom_right = PanelTheme.CORNER_CHIP
 	if PanelTheme.cohesion_active():
 		style.border_color = _chip_idle_border().lerp(PanelTheme.cohesion_border(), 0.45)
-	style.content_margin_left = 8
-	style.content_margin_right = 10
-	style.content_margin_top = 4
-	style.content_margin_bottom = 4
+	style.content_margin_left = PanelTheme.SPACE_2
+	style.content_margin_right = PanelTheme.SPACE_2 + PanelTheme.SPACE_1
+	style.content_margin_top = PanelTheme.SPACE_1
+	style.content_margin_bottom = PanelTheme.SPACE_1
 	pc.add_theme_stylebox_override("panel", style)
 	pc.set_meta("chip_style", style)
 
@@ -11804,9 +11796,7 @@ func _setup_hud_styling() -> void:
 	var divider: HSeparator = right_cluster.get_node_or_null("VBox/RailDivider") as HSeparator \
 		if right_cluster != null else null
 	if divider != null:
-		var rule_style := StyleBoxFlat.new()
-		rule_style.bg_color = PanelTheme.RULE_FG
-		divider.add_theme_stylebox_override("separator", rule_style)
+		divider.add_theme_stylebox_override("separator", PanelTheme.hud_rail_divider_stylebox())
 
 
 func _sync_rail_toggles() -> void:
@@ -12658,16 +12648,14 @@ func _setup_rail_groups() -> void:
 		if gb != null:
 			_rail_vbox.add_child(gb)
 
-	_rail_flyout = PanelContainer.new()
+	_rail_flyout = PanelTheme.panel_card("")
 	_rail_flyout.name = "RailFlyout"
 	_rail_flyout.visible = false
 	_rail_flyout.mouse_filter = Control.MOUSE_FILTER_STOP
 	_rail_flyout.z_index = PanelTheme.Z_FLYOUT
-	PanelTheme.apply_panel_chrome(_rail_flyout)
 	add_child(_rail_flyout)
-	_rail_flyout_vbox = VBoxContainer.new()
-	_rail_flyout_vbox.add_theme_constant_override("separation", 4)
-	_rail_flyout.add_child(_rail_flyout_vbox)
+	_rail_flyout_vbox = PanelTheme.panel_card_body(_rail_flyout)
+	_rail_flyout_vbox.add_theme_constant_override("separation", PanelTheme.SPACE_1)
 
 	_notif_badge = Label.new()
 	_notif_badge.text = ""
@@ -13246,22 +13234,11 @@ func _ray_pick_plant(screen_pos: Vector2) -> Plant:
 func _ensure_plant_inspector() -> void:
 	if _plant_inspector != null and is_instance_valid(_plant_inspector):
 		return
-	_plant_inspector = PanelContainer.new()
+	_plant_inspector = PanelTheme.panel_card("")
 	_plant_inspector.visible = false
 	_plant_inspector.mouse_filter = Control.MOUSE_FILTER_STOP
 	_plant_inspector.custom_minimum_size = Vector2(320, 120)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.06, 0.09, 0.08, 0.94)
-	style.border_color = Color(0.35, 0.55, 0.42, 0.65)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 10
-	style.content_margin_bottom = 10
-	_plant_inspector.add_theme_stylebox_override("panel", style)
-	var vbox := VBoxContainer.new()
-	_plant_inspector.add_child(vbox)
+	var vbox := PanelTheme.panel_card_body(_plant_inspector)
 	_plant_inspector_body = Label.new()
 	_plant_inspector_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_plant_inspector_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -13421,9 +13398,7 @@ func _ensure_hover_name() -> void:
 	_hover_name = Label.new()
 	_hover_name.name = "HoverName"
 	_hover_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	PanelTheme.as_serif(_hover_name, PanelTheme.SIZE_CAPTION)
-	PanelTheme.paint_fg(_hover_name, "title")
-	PanelTheme.apply_hud_text_shadow(_hover_name)
+	PanelTheme.style_hover_name_label(_hover_name)
 	add_child(_hover_name)
 
 
@@ -15701,16 +15676,14 @@ func _photo_shutter() -> void:
 func _ensure_photo_strip() -> void:
 	if _photo_strip != null and is_instance_valid(_photo_strip):
 		return
-	_photo_strip = PanelContainer.new()
+	_photo_strip = PanelTheme.panel_card("")
 	_photo_strip.name = "PhotoStrip"
 	_photo_strip.visible = false
 	_photo_strip.mouse_filter = Control.MOUSE_FILTER_STOP
 	_photo_strip.z_index = 80
-	PanelTheme.apply_panel_chrome(_photo_strip)
 	add_child(_photo_strip)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	_photo_strip.add_child(box)
+	var box := PanelTheme.panel_card_body(_photo_strip)
+	box.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 	_photo_clock = _DayTimeline.new()
 	_photo_clock.custom_minimum_size = Vector2(300, 36)
 	_photo_clock.size_flags_horizontal = Control.SIZE_EXPAND_FILL

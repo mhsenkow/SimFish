@@ -31,3 +31,19 @@ static func palette(kind_id: String) -> Dictionary:
 	if KINDS.has(kind_id):
 		return KINDS[kind_id]
 	return KINDS["red_brown"]
+
+
+# VISUAL_TRUTH_500 #195 — CPU albedo darken matching substrate #162 wet band.
+static func wet_waterline_tint(base: Color, wet_strength: float) -> Color:
+	var k: float = clampf(wet_strength, 0.0, 1.0)
+	if k <= 0.001:
+		return base
+	return base.lerp(base.darkened(0.22), k)
+
+
+static func hardscape_surface_uniforms(water_y: float,
+		wet_line_y: float = 99.0) -> Dictionary:
+	return {
+		"water_surface_y": water_y,
+		"wet_line_y": wet_line_y,
+	}

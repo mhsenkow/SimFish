@@ -487,8 +487,17 @@ static func portal_chrome_inset(portal_open: bool, above_layout: bool = false) -
 
 # Shared corner radii (#194).
 const CORNER_CHIP: int = 4
+const CORNER_BUTTON: int = 6
+const CORNER_RAIL: int = 8
 const CORNER_PANEL: int = 10
 const CORNER_MODAL: int = 12
+# TopHUD / footer / rail cluster padding (VISUAL_TRUTH #415).
+const HUD_CLUSTER_PAD_H: float = float(SPACE_2)
+const HUD_CLUSTER_PAD_V: float = 6.0
+const HUD_FOOTER_PAD_H: float = 10.0
+const HUD_FOOTER_PAD_V: float = 5.0
+const HUD_RAIL_CLUSTER_PAD_H: float = float(SPACE_1)
+const HUD_RAIL_CLUSTER_PAD_V: float = float(SPACE_2)
 
 
 # Transient notification cards — bottom-LEFT, clear of the tank (#187).
@@ -817,6 +826,19 @@ static func bind_hud_arrival_card_states(card: PanelContainer) -> void:
 static func apply_hud_text_shadow(label: Control) -> void:
 	label.add_theme_constant_override("outline_size", HUD_TEXT_OUTLINE_SIZE)
 	label.add_theme_color_override("font_outline_color", HUD_TEXT_OUTLINE_COLOR)
+
+
+# Screen-space hover name over fish / plants / props (VISUAL_TRUTH #469).
+static func style_hover_name_label(label: Label) -> void:
+	as_serif(label, SIZE_CAPTION)
+	paint_fg(label, "title")
+	apply_hud_text_shadow(label)
+
+
+# Billboard / Label3D captions over the tank — same outline as hover names (#445 / #469).
+static func apply_hud_label3d_outline(label: Label3D) -> void:
+	label.outline_modulate = HUD_TEXT_OUTLINE_COLOR
+	label.outline_size = HUD_TEXT_OUTLINE_SIZE
 
 
 # Transient surface chrome shared by notification toasts, the feed toast, the
@@ -2422,14 +2444,11 @@ static func make_hud_cluster_style() -> StyleBoxFlat:
 	s.border_width_top = 1
 	s.border_width_right = 1
 	s.border_width_bottom = 1
-	s.corner_radius_top_left = 10
-	s.corner_radius_top_right = 10
-	s.corner_radius_bottom_left = 10
-	s.corner_radius_bottom_right = 10
-	s.content_margin_left = 8.0
-	s.content_margin_top = 6.0
-	s.content_margin_right = 8.0
-	s.content_margin_bottom = 6.0
+	s.set_corner_radius_all(CORNER_PANEL)
+	s.content_margin_left = HUD_CLUSTER_PAD_H
+	s.content_margin_top = HUD_CLUSTER_PAD_V
+	s.content_margin_right = HUD_CLUSTER_PAD_H
+	s.content_margin_bottom = HUD_CLUSTER_PAD_V
 	apply_elevation(s, ELEVATION_HUD)
 	return s
 
@@ -2440,26 +2459,30 @@ static func make_footer_bar_style() -> StyleBoxFlat:
 	var s := make_hud_cluster_style()
 	s.corner_radius_bottom_left = 0
 	s.corner_radius_bottom_right = 0
-	s.content_margin_left = 10.0
-	s.content_margin_right = 10.0
-	s.content_margin_top = 5.0
-	s.content_margin_bottom = 5.0
+	s.content_margin_left = HUD_FOOTER_PAD_H
+	s.content_margin_right = HUD_FOOTER_PAD_H
+	s.content_margin_top = HUD_FOOTER_PAD_V
+	s.content_margin_bottom = HUD_FOOTER_PAD_V
 	return s
 
 
 # Vertical rail dock — taller, softer shadow so it reads as a sidebar.
 static func make_rail_cluster_style() -> StyleBoxFlat:
 	var s := make_hud_cluster_style()
-	s.content_margin_left = 4.0
-	s.content_margin_right = 4.0
-	s.content_margin_top = 8.0
-	s.content_margin_bottom = 8.0
+	s.content_margin_left = HUD_RAIL_CLUSTER_PAD_H
+	s.content_margin_right = HUD_RAIL_CLUSTER_PAD_H
+	s.content_margin_top = HUD_RAIL_CLUSTER_PAD_V
+	s.content_margin_bottom = HUD_RAIL_CLUSTER_PAD_V
 	s.shadow_size = 6
 	s.shadow_offset = Vector2(-2, 0)
 	return s
 
 
-static func _rail_button_stylebox(bg: Color, radius: int = 8) -> StyleBoxFlat:
+static func hud_rail_divider_stylebox() -> StyleBoxFlat:
+	return _rule_stylebox()
+
+
+static func _rail_button_stylebox(bg: Color, radius: int = CORNER_RAIL) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
 	s.corner_radius_top_left = radius
@@ -2473,7 +2496,7 @@ static func _rail_button_stylebox(bg: Color, radius: int = 8) -> StyleBoxFlat:
 	return s
 
 
-static func _pressed_rail_stylebox(bg: Color, radius: int = 8) -> StyleBoxFlat:
+static func _pressed_rail_stylebox(bg: Color, radius: int = CORNER_RAIL) -> StyleBoxFlat:
 	var s := _rail_button_stylebox(bg, radius)
 	_apply_button_press_nudge(s)
 	return s
@@ -2674,13 +2697,13 @@ static func style_hud_toggle_button(btn: Button, active: bool = false) -> void:
 	btn.add_theme_font_size_override("font_size", 14)
 	var normal_bg: Color = RAIL_ACTIVE_BG if active else Color(0, 0, 0, 0)
 	btn.add_theme_stylebox_override("normal",
-		_rail_button_stylebox(normal_bg, 6))
+		_rail_button_stylebox(normal_bg, CORNER_BUTTON))
 	btn.add_theme_stylebox_override("hover",
-		_rail_button_stylebox(Color(0.18, 0.24, 0.34, 0.55), 6))
+		_rail_button_stylebox(Color(0.18, 0.24, 0.34, 0.55), CORNER_BUTTON))
 	btn.add_theme_stylebox_override("pressed",
-		_pressed_rail_stylebox(Color(0.32, 0.46, 0.62, 0.7), 6))
+		_pressed_rail_stylebox(Color(0.32, 0.46, 0.62, 0.7), CORNER_BUTTON))
 	btn.add_theme_stylebox_override("focus",
-		_rail_button_stylebox(Color(0, 0, 0, 0), 6))
+		_rail_button_stylebox(Color(0, 0, 0, 0), CORNER_BUTTON))
 	btn.modulate = Color(1, 1, 1, 1) if active else Color(0.92, 0.94, 0.98, 0.95)
 
 

@@ -33,6 +33,17 @@ const MAX_CELLS_PER_STONE: int = 48
 const HALF_VOXEL: float = 0.5
 const QUARTER_VOXEL: float = 0.25
 const FLAT_TOP_MAX_ASPECT: float = 0.52
+# VISUAL_TRUTH_500 #186 — clip/bury the bottom row so stones sit in the bed.
+const BASE_BURY_FRAC: float = 0.12
+
+
+static func base_bury_offset(size_y: float) -> float:
+	return -BASE_BURY_FRAC * maxf(size_y, 0.0)
+
+
+static func bury_cluster_offset(offset: Vector3, parent_size_y: float) -> Vector3:
+	return offset + Vector3(0.0, base_bury_offset(parent_size_y), 0.0)
+
 
 # VISUAL_TRUTH_500 #201 — stone size tiers per hardscape layout style.
 const SIZE_CLASSES_BY_LAYOUT: Dictionary = {

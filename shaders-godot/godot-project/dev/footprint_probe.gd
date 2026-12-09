@@ -1,5 +1,7 @@
 extends Node
 
+const Composition = preload("res://scripts/scape_composition.gd")
+
 # Lists every MeshInstance3D whose world-space AABB pokes outside the tank's
 # own footprint polygon. A rectangular mesh inside a hex tank reads as a
 # straight line cutting across the glass.
@@ -85,7 +87,65 @@ func _ready() -> void:
 			print("[probe] shaft beam_color=", sm.get_shader_parameter("beam_color"))
 		else:
 			print("[probe] shaft material is not a ShaderMaterial: ", m)
+	_composition_report(world)
 	get_tree().quit(0)
+
+
+# VISUAL_TRUTH_500 #202 — report-only composition readout (nothing auto-moves).
+func _composition_report(world: Node) -> void:
+	var floor_y: float = float(world.get("SUBSTRATE_DEPTH"))
+	var surface_y: float = float(world.get("WATER_HEIGHT"))
+	var half_w: float = float(world.get("TANK_HALF_W"))
+	var half_d: float = float(world.get("TANK_HALF_D"))
+	var voxel: float = float(world.get("VOXEL_SIZE"))
+	var plants: Array = []
+	var sim_v: Variant = world.get("sim")
+	if sim_v != null and (sim_v as Node).get("plants") != null:
+		plants = (sim_v as Node).get("plants") as Array
+	var hardscape_v: Variant = world.get("_last_contact_ao_points")
+	var hardscape: Array = hardscape_v as Array if hardscape_v is Array else []
+	var items: Array = Composition.items_from_scape(plants, hardscape, voxel)
+	var occ: PackedFloat32Array = Composition.band_occupancy(items, floor_y, surface_y)
+	var mid_pct: float = 0.0
+	if occ.size() >= 3:
+		mid_pct = float(occ[1]) * 100.0
+	var corridor: Dictionary = Composition.swim_corridor(
+		items, half_w, half_d, floor_y, surface_y)
+	var open_ratio: float = float(corridor.get("open_frac", 1.0))
+	var stone_thirds: float = _largest_stone_thirds_offset(world, half_w)
+	print("[probe] --- composition (report only) ---")
+	print("[probe] midground mass %%     %.1f" % mid_pct)
+	print("[probe] largest-stone thirds offset %.3f" % stone_thirds)
+	print("[probe] open-space ratio       %.3f" % open_ratio)
+
+
+func _largest_stone_thirds_offset(world: Node, half_w: float) -> float:
+	if half_w <= 0.001:
+		return 0.0
+	var rocks_v: Variant = world.get("_rock_voxels")
+	if rocks_v == null or not (rocks_v is Array):
+		return 0.0
+	var best_vol: float = -1.0
+	var best_x: float = 0.0
+	for rock_v in rocks_v as Array:
+		if not is_instance_valid(rock_v):
+			continue
+		var mi := rock_v as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var bm := mi.mesh as BoxMesh
+		if bm == null:
+			continue
+		var sz: Vector3 = bm.size * mi.scale
+		var vol: float = sz.x * sz.y * sz.z
+		if vol <= best_vol:
+			continue
+		best_vol = vol
+		best_x = mi.global_position.x
+	if best_vol < 0.0:
+		return 0.0
+	var focal_frac: float = absf(best_x / half_w)
+	return absf(focal_frac - Composition.POWER_POINT_FRAC)
 
 
 func _walk(n: Node, corners: Array, out: Array, path: String) -> void:

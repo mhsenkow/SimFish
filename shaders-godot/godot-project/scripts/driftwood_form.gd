@@ -1,6 +1,8 @@
 extends RefCounted
 class_name DriftwoodForm
 
+const _WoodKinds = preload("res://scripts/wood_kinds.gd")
+
 # Shapes of driftwood.
 #
 # THE PROBLEM. There was exactly one piece of wood: a single bezier trunk
@@ -352,6 +354,91 @@ const KNOT_DISC_SCALE: Vector3 = Vector3(0.30, 0.09, 0.30)
 const ANCHOR_SOCKET_MIN_REACH: float = 0.18
 const HOLLOW_LOG_BORE_FRAC: float = 0.46
 const HOLLOW_LOG_RIM_FRAC: float = 0.09
+const QUARTER_VOXEL: float = 0.25
+
+# VISUAL_TRUTH_500 #196 — same bed burial as stones (#186): sink ~12 % of height.
+const BASE_BURY_FRAC: float = 0.12
+# VISUAL_TRUTH_500 #195 — #162 wet-dry band at the meniscus (shader + CPU fallback).
+const WATERLINE_BAND_HALF: float = 0.35
+const WATERLINE_WET_MIX: float = 0.65
+const EMERGENT_TOP_REACH_FRAC: float = 0.62
+
+
+static func base_bury_offset(scale_y: float) -> float:
+	return -BASE_BURY_FRAC * maxf(scale_y, 0.0)
+
+
+static func buried_y(position: Vector3, scale_y: float) -> float:
+	return position.y + base_bury_offset(scale_y)
+
+
+static func _should_bury_wood_base(position: Vector3, scale_y: float,
+		substrate_y: float) -> bool:
+	var half: float = maxf(scale_y, QUARTER_VOXEL) * 0.5
+	return position.y - half <= substrate_y + 0.08
+
+
+static func apply_wood_placement_rules(cells: Array, substrate_y: float,
+		water_y: float, limb_specs: Array) -> void:
+	var tall: bool = form_near_surface(limb_specs, substrate_y, water_y)
+	for i in cells.size():
+		if not (cells[i] is Dictionary):
+			continue
+		var cell: Dictionary = cells[i]
+		var pos: Vector3 = cell.get("position", Vector3.ZERO)
+		var scale: Vector3 = cell.get("scale", Vector3.ONE)
+		if _should_bury_wood_base(pos, scale.y, substrate_y):
+			pos.y += base_bury_offset(scale.y)
+			cell["position"] = pos
+		if tall:
+			var wet: float = waterline_wet_strength(pos.y, water_y)
+			if wet > 0.02:
+				cell["wet_line"] = wet
+
+
+static func waterline_wet_strength(y: float, water_y: float) -> float:
+	var d: float = absf(y - water_y)
+	if d >= WATERLINE_BAND_HALF:
+		return 0.0
+	var band: float = 1.0 - smoothstep(0.0, WATERLINE_BAND_HALF, d)
+	return band * WATERLINE_WET_MIX
+
+
+static func form_near_surface(limb_specs: Array, substrate_y: float,
+		water_y: float) -> bool:
+	var span: float = maxf(0.5, water_y - substrate_y)
+	var reach: float = 0.0
+	for limb in limb_specs:
+		if not (limb is Dictionary):
+			continue
+		for key in ["p0", "p1", "p2", "p3"]:
+			var p: Vector3 = limb[key]
+			reach = maxf(reach, p.y - substrate_y)
+	return reach >= span * EMERGENT_TOP_REACH_FRAC
+
+
+static func push_hardscape_surface_uniforms(mat: ShaderMaterial, water_y: float,
+		wet_line_y: float = 99.0) -> void:
+	if mat == null:
+		return
+	mat.set_shader_parameter("water_surface_y", water_y)
+	mat.set_shader_parameter("wet_line_y", wet_line_y)
+
+
+# Placement helpers for world.gd's inline voxel loop (#196 / #195).
+static func placement_tuned_position(position: Vector3, voxel_size: float,
+		substrate_y: float) -> Vector3:
+	var pos: Vector3 = position
+	if _should_bury_wood_base(pos, voxel_size, substrate_y):
+		pos.y += base_bury_offset(voxel_size)
+	return pos
+
+
+static func voxel_waterline_wet(position: Vector3, water_y: float,
+		limb_specs: Array, substrate_y: float) -> float:
+	if not form_near_surface(limb_specs, substrate_y, water_y):
+		return 0.0
+	return waterline_wet_strength(position.y, water_y)
 
 
 static func section_binormal(tangent: Vector3, normal: Vector3) -> Vector3:
@@ -652,4 +739,10 @@ static func build_voxel_specs(form: int, rng: RandomNumberGenerator,
 				_append_cell(cells, budget, p + sh_off, sh_scale, shell_role)
 	if cells.size() > budget:
 		cells.resize(budget)
-	return {"cells": cells, "anchor_sockets": sockets}
+	apply_wood_placement_rules(cells, substrate_y, water_y, limb_specs)
+	return {
+		"cells": cells,
+		"anchor_sockets": sockets,
+		"surface_uniforms": _WoodKinds.hardscape_surface_uniforms(water_y),
+		"near_surface": form_near_surface(limb_specs, substrate_y, water_y),
+	}
