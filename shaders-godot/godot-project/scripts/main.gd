@@ -2161,7 +2161,10 @@ func _set_post_uniform(mat: ShaderMaterial, param: StringName, value: Variant) -
 func _bind_look_pass(look_id: String, tier: int) -> void:
 	if not is_instance_valid(_post_display):
 		return
-	var shader: Shader = _RenderLook.pass_shader_for(look_id, tier)
+	var bypass_cfg := _cfg()
+	var use_bypass: bool = look_id == "pixel" and bypass_cfg != null and not bool(bypass_cfg.get("palette_enabled"))
+	var shader: Shader = load("res://shaders/palette_bypass.gdshader") as Shader if use_bypass \
+			else _RenderLook.pass_shader_for(look_id, tier)
 	if shader == null:
 		return
 	var mat: ShaderMaterial = _look_materials.get(look_id) as ShaderMaterial
@@ -2958,10 +2961,8 @@ func _apply_render_config() -> void:
 	# SubViewport size, centered, letterboxed with the parent control's
 	# background. Off → full-rect anchored display (default).
 	_apply_display_layout()
-	# If palette is disabled, swap the Display's shader to a passthrough by
-	# setting dither_strength to 0 AND increasing palette_size temporarily.
-	# Simpler: just set dither to 0 - the quantize still happens but no dither.
-	# True bypass would require a separate shader; flagged as TODO.
+	# Palette bypass (VISUAL_TRUTH_500 #003) is handled in _bind_look_pass()
+	# when look_id == "pixel" and cfg.palette_enabled == false.
 	# Camera FOV.
 	if camera != null:
 		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
