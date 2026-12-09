@@ -503,9 +503,16 @@ func apply_back_high_grade(slope_hint: float, cap_mat: int, form_detail: int,
 		for cz in depths:
 			var wx: float = cell_center(cx, 0, cz).x
 			var wz: float = cell_center(cx, 0, cz).z
-			var t: float = clampf((wz - front_z) / span, 0.0, 1.0)
-			t = t * t * (3.0 - 2.0 * t)
-			var target: float = ref_y + rise * t
+			var t_lin: float = clampf((wz - front_z) / span, 0.0, 1.0)
+			var t: float = t_lin * t_lin * (3.0 - 2.0 * t_lin)
+			var back_bonus: float = 0.0
+			# VISUAL_TRUTH_500 #157 — rear 20 % banks a touch higher on the back glass.
+			if t_lin >= 0.80:
+				var bk: float = (t_lin - 0.80) / 0.20
+				bk = bk * bk * (3.0 - 2.0 * bk)
+				var bk_scale: float = 0.55 if detail >= 2 else 0.38
+				back_bonus = hint * CELL_SIZE * bk_scale * bk
+			var target: float = ref_y + rise * t + back_bonus
 			if wz <= front_band:
 				target = minf(target, surface_y_at(wx, wz))
 			_reshape_column_to_surface(wx, wz, target, use_mat, voxel_ok)

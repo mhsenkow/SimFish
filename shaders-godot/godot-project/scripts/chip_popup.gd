@@ -21,7 +21,8 @@ extends PanelContainer
 # Above panels, below modals — keep in lockstep with PanelTheme.Z_POPOVER.
 const Z_INDEX: int = 220  # PanelTheme.Z_POPOVER
 
-const BG: Color = Color(0.06, 0.07, 0.12, 0.96)
+const POINTER_HALF_W: float = 7.0
+const POINTER_H: float = 6.0
 
 # Line-height used to size a popup from its content.
 const LINE_H: float = 17.0
@@ -37,6 +38,8 @@ var title_label: Label = null
 
 var _detail: Label = null
 var _detail_scroll: ScrollContainer = null
+var _accent: Color = PanelTheme.HUD_BORDER
+var _pointer_local_x: float = -1.0
 
 
 static func create(title: String, accent: Color = PanelTheme.HUD_BORDER,
@@ -47,19 +50,7 @@ static func create(title: String, accent: Color = PanelTheme.HUD_BORDER,
 
 
 static func stylebox(accent: Color = PanelTheme.HUD_BORDER) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = BG
-	style.border_color = Color(accent.r, accent.g, accent.b, 0.68)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(PanelTheme.CORNER_PANEL)
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 8
-	style.content_margin_bottom = 10
-	style.shadow_color = Color(0, 0, 0, 0.42)
-	style.shadow_size = 8
-	style.shadow_offset = Vector2(0, 4)
-	return style
+	return PanelTheme.chip_popover_stylebox(accent)
 
 
 # Height for a popup showing `line_count` lines of text.
@@ -72,6 +63,7 @@ func _configure(title: String, accent: Color, on_close: Callable) -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = Z_INDEX
+	_accent = accent
 	add_theme_stylebox_override("panel", stylebox(accent))
 
 	body = VBoxContainer.new()
@@ -146,4 +138,25 @@ func place_under(chip: Control, viewport_size: Vector2, hud_top: float) -> void:
 		x = clampf(r.position.x + r.size.x * 0.5 - sz.x * 0.5,
 			8.0, maxf(8.0, viewport_size.x - sz.x - 8.0))
 		y = clampf(r.end.y + 6.0, hud_top, maxf(hud_top, viewport_size.y - sz.y - 8.0))
+		var chip_cx: float = r.position.x + r.size.x * 0.5
+		_pointer_local_x = clampf(chip_cx - x, POINTER_HALF_W + 2.0, sz.x - POINTER_HALF_W - 2.0)
+	else:
+		_pointer_local_x = sz.x * 0.5
 	position = Vector2(x, y)
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _pointer_local_x < 0.0:
+		return
+	var border: Color = PanelTheme.chip_popover_stylebox(_accent).border_color
+	var fill: Color = PanelTheme.token_bg()
+	fill.a = 0.96
+	var tip := Vector2(_pointer_local_x, -POINTER_H)
+	var left := Vector2(_pointer_local_x - POINTER_HALF_W, 0.0)
+	var right := Vector2(_pointer_local_x + POINTER_HALF_W, 0.0)
+	draw_colored_polygon(PackedVector2Array([tip, left, right]), border)
+	var inner_tip := Vector2(_pointer_local_x, -POINTER_H + 1.0)
+	var inner_left := Vector2(_pointer_local_x - POINTER_HALF_W + 1.0, 1.0)
+	var inner_right := Vector2(_pointer_local_x + POINTER_HALF_W - 1.0, 1.0)
+	draw_colored_polygon(PackedVector2Array([inner_tip, inner_left, inner_right]), fill)

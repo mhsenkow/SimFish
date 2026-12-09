@@ -63,6 +63,7 @@ static func strata_from_profile(profile: Dictionary, bed_bottom: float, bed_top:
 		"detritus_amount": float(profile.get("detritus_amount", 0.25)),
 		"bed_age": clampf(tank_age_01, 0.0, 1.0),
 		"wet_line_y": wet_line,
+		"water_surface_y": wet_line,
 		"glass_contact": float(profile.get("glass_contact", 0.7)),
 		"gas_pocket": float(profile.get("gas_pocket", 0.12)),
 		"slope_hint": float(profile.get("slope_hint", 0.0)),

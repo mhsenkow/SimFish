@@ -12,6 +12,11 @@ class_name WasteParticle
 
 const FALL_SPEED: float = 0.6
 const MAX_LIFE: float = 30.0
+# VISUAL_TRUTH #348 — mold ramps after this many sim seconds (food life extended below).
+const MOLD_WHISKER_AGE_S: float = 60.0
+const FOOD_MAX_LIFE_S: float = MOLD_WHISKER_AGE_S + 24.0
+# VISUAL_TRUTH #330 — brief string trail after fish waste spawns.
+const STRINGY_TRAIL_LIFE_S: float = 2.75
 const KIND_FISH: int = 0
 const KIND_SHRIMP: int = 1
 const KIND_SNAIL: int = 2
@@ -59,6 +64,9 @@ var _fallback_mesh: MeshInstance3D = null
 var _wafer_radius_frac: float = 1.0
 var _wafer_start_nv: float = 0.55
 var _worm_segments: Array[MeshInstance3D] = []
+# VISUAL_TRUTH #330 — rare elongated fish-waste read (see stringy_trail_scale).
+var is_stringy: bool = false
+var _stringy_segments: Array[MeshInstance3D] = []
 
 
 func prepare_for_pool() -> void:
@@ -74,7 +82,9 @@ func prepare_for_pool() -> void:
 	_pellet_trailed = false
 	_wafer_radius_frac = 1.0
 	_wafer_start_nv = 0.55
+	is_stringy = false
 	_clear_worm_segments()
+	_clear_stringy_segments()
 	_release_batch_slot()
 	_hide_fallback_mesh()
 	visible = false
@@ -159,19 +169,96 @@ func init(value: float, top_y: float, particle_kind: int = KIND_FISH,
 		_reset_motion_interp()
 		_push_visual()
 		return
+	_roll_stringy_waste()
 	_claim_batch_slot()
 	_reset_motion_interp()
 	_push_visual()
+
+
+func _effective_max_life() -> float:
+	return FOOD_MAX_LIFE_S if kind == KIND_FOOD else MAX_LIFE
+
+
+# VISUAL_TRUTH #330 — elongated 2–3 segment proportions for stringy fish waste.
+func stringy_trail_scale(reduced_motion: bool) -> Vector3:
+	if reduced_motion or not is_stringy:
+		return Vector3.ONE
+	var seg_n: float = 2.0
+	if fmod(position.x * 11.3 + position.z * 7.7 + nutrient_value * 3.1, 1.0) >= 0.48:
+		seg_n = 3.0
+	var thin: float = 0.40
+	return Vector3(thin, thin * 0.88, 0.78 * seg_n)
+
+
+func _stringy_active() -> bool:
+	return is_stringy \
+		and not AccessibilityRuntime.reduced_motion_enabled() \
+		and _life < STRINGY_TRAIL_LIFE_S
+
+
+func _roll_stringy_waste() -> void:
+	is_stringy = false
+	if kind != KIND_FISH or AccessibilityRuntime.reduced_motion_enabled():
+		return
+	var h: float = fposmod(nutrient_value * 113.0 + global_position.x * 17.0, 1.0)
+	is_stringy = h < 0.065
+
+
+# VISUAL_TRUTH #333 — slow bed tumble toward calm corners (low-flow pockets).
+func floor_drift_step(dt: float, flow_xz: Vector2) -> void:
+	if not settled or AccessibilityRuntime.reduced_motion_enabled():
+		return
+	var flow_mag: float = flow_xz.length()
+	var drift_dir := Vector2.ZERO
+	if flow_mag > 0.014:
+		drift_dir = -flow_xz / flow_mag
+	else:
+		drift_dir = Vector2(
+			sin(_settle_timer * 2.0 + position.x * 1.4),
+			cos(_settle_timer * 1.7 + position.z * 1.2))
+	var corner := Vector2(signf(position.x), signf(position.z))
+	if corner.is_zero_approx():
+		corner = Vector2(1.0, 1.0)
+	corner = corner.normalized()
+	var tumble := Vector2(
+		sin(_settle_timer * 3.1 + position.z * 1.9),
+		cos(_settle_timer * 2.5 + position.x * 1.6))
+	var xz := (drift_dir * 0.024 + corner * 0.012 \
+		+ tumble * 0.009) * maxf(dt, 0.0)
+	position.x += xz.x
+	position.z += xz.y
+
+
+# VISUAL_TRUTH #348 — 0…1 mold whisker strength on neglected food.
+func mold_whisker_factor() -> float:
+	if kind != KIND_FOOD or _life <= MOLD_WHISKER_AGE_S:
+		return 0.0
+	return clampf((_life - MOLD_WHISKER_AGE_S) / 20.0, 0.0, 1.0)
+
+
+func _food_display_color() -> Color:
+	var c: Color = _vis_color
+	var mold: float = mold_whisker_factor()
+	if mold > 0.0:
+		var whisker: Color = Color8(228, 232, 218)
+		var halo: Color = Color8(196, 202, 188)
+		var wobble: float = 0.5 + 0.5 * sin(_life * 4.0 + position.x * 2.7)
+		c = c.lerp(whisker, mold * 0.64)
+		c = c.lerp(halo, mold * 0.22 * wobble)
+	if _food_fade > 0.0:
+		c = c.lerp(Color(0.45, 0.44, 0.42), _food_fade)
+	return c
 
 
 # Called by SimDriver each tick. Returns true if the particle should be removed.
 func tick(dt: float, substrate: SubstrateGrid) -> bool:
 	_interp_from = position
 	_life += dt
-	if kind == KIND_FOOD and _life >= MAX_LIFE * 0.82:
-		_food_fade = clampf((_life - MAX_LIFE * 0.82) / (MAX_LIFE * 0.18), 0.0, 1.0)
+	var life_cap: float = _effective_max_life()
+	if kind == KIND_FOOD and _life >= life_cap * 0.82:
+		_food_fade = clampf((_life - life_cap * 0.82) / (life_cap * 0.18), 0.0, 1.0)
 		_apply_food_expire_visual()
-	if _life >= MAX_LIFE:
+	if _life >= life_cap:
 		return true
 	var w: Node = _resolve_world()
 	var sim_n: Variant = w.get("sim") if w != null else null
@@ -300,6 +387,12 @@ func tick(dt: float, substrate: SubstrateGrid) -> bool:
 				w.spawn_substrate_dust(global_position)
 	else:
 		_settle_timer += dt
+		var floor_flow := Vector3.ZERO
+		if w != null and w.has_method("sample_flow"):
+			floor_flow = w.sample_flow(global_position)
+		floor_drift_step(dt, Vector2(floor_flow.x, floor_flow.z))
+		if w != null and w.has_method("clamp_xyz_in_tank"):
+			global_position = w.clamp_xyz_in_tank(global_position, 0.18, voxel_size * 0.5)
 		if kind == KIND_FOOD and food_subtype == FOOD_SUB_WAFER:
 			var graze_bite: float = _wafer_graze_bite(sim_n, w, dt)
 			if graze_bite > 0.0 and rasp_wafer(graze_bite):
@@ -463,15 +556,57 @@ func _clear_worm_segments() -> void:
 	_worm_segments.clear()
 
 
+func _clear_stringy_segments() -> void:
+	for seg in _stringy_segments:
+		if seg != null and is_instance_valid(seg):
+			seg.queue_free()
+	_stringy_segments.clear()
+
+
+func _sync_stringy_visual() -> void:
+	var reduced: bool = AccessibilityRuntime.reduced_motion_enabled()
+	var trail: Vector3 = stringy_trail_scale(reduced)
+	var seg_n: int = 2 if trail.z < 2.2 else 3
+	var s: float = maxf(voxel_size, 0.06)
+	while _stringy_segments.size() < seg_n:
+		var seg := MeshInstance3D.new()
+		seg.name = "StringySeg%d" % _stringy_segments.size()
+		seg.mesh = VoxelMat.get_box(Vector3.ONE)
+		var seg_mat: ShaderMaterial = VoxelMat.make_voxel_mm().duplicate() as ShaderMaterial
+		seg_mat.set_shader_parameter("albedo", _vis_color)
+		seg.material_override = seg_mat
+		seg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(seg)
+		_stringy_segments.append(seg)
+	while _stringy_segments.size() > seg_n:
+		var extra: MeshInstance3D = _stringy_segments.pop_back()
+		if extra != null and is_instance_valid(extra):
+			extra.queue_free()
+	var unit_len: float = s * 0.82
+	for i in seg_n:
+		var seg: MeshInstance3D = _stringy_segments[i]
+		if seg == null or not is_instance_valid(seg):
+			continue
+		seg.visible = true
+		var taper: float = 1.0 - float(i) * 0.11
+		seg.scale = Vector3(trail.x * s * taper, trail.y * s * taper, trail.z * unit_len / float(seg_n))
+		seg.position = Vector3(0.0, 0.0, -unit_len * 0.45 + float(i) * unit_len * 0.92)
+		if seg.material_override is ShaderMaterial:
+			(seg.material_override as ShaderMaterial).set_shader_parameter("albedo", _vis_color)
+
+
 func _apply_food_expire_visual() -> void:
+	_sync_fallback_mesh()
 	if _fallback_mesh == null or not is_instance_valid(_fallback_mesh):
+		return
+	if _food_fade <= 0.0:
 		return
 	var mat_v: Variant = _fallback_mesh.material_override
 	if mat_v is ShaderMaterial:
-		var faded: Color = _vis_color.lerp(Color(0.45, 0.44, 0.42), _food_fade)
+		var faded: Color = _food_display_color()
 		faded.a = lerpf(_vis_color.a, 0.12, _food_fade)
 		(mat_v as ShaderMaterial).set_shader_parameter("albedo", faded)
-	_fallback_mesh.scale = Vector3.ONE * maxf(voxel_size, 0.08) * lerpf(1.0, 0.55, _food_fade)
+	_fallback_mesh.scale *= lerpf(1.0, 0.55, _food_fade)
 
 
 func _sync_fallback_mesh() -> void:
@@ -512,8 +647,12 @@ func _sync_fallback_mesh() -> void:
 			_:
 				shape = Vector3(s * 0.7, s * 0.7, s * 0.7)
 	_fallback_mesh.scale = shape
+	var draw_col: Color = _food_display_color()
 	if _fallback_mesh.material_override is ShaderMaterial:
-		(_fallback_mesh.material_override as ShaderMaterial).set_shader_parameter("albedo", _vis_color)
+		(_fallback_mesh.material_override as ShaderMaterial).set_shader_parameter("albedo", draw_col)
+	if mold_whisker_factor() > 0.08 and not AccessibilityRuntime.reduced_motion_enabled():
+		var halo_s: float = s * lerpf(1.12, 1.38, mold_whisker_factor())
+		_fallback_mesh.scale = shape * Vector3(halo_s / maxf(shape.x, 0.001), 1.0, halo_s / maxf(shape.z, 0.001))
 
 
 func _sync_worm_chain_visual() -> void:
@@ -548,6 +687,8 @@ func _sync_worm_chain_visual() -> void:
 		var base_z: float = -s * 0.55 + t * s * 1.1
 		seg.position = Vector3(wave * s * 0.22, wave * s * 0.08, base_z)
 		seg.rotation = Vector3(wave * 0.35, 0.0, wave * 0.48)
+		if seg.material_override is ShaderMaterial:
+			(seg.material_override as ShaderMaterial).set_shader_parameter("albedo", _food_display_color())
 
 
 func _resolve_world() -> Node:
@@ -606,6 +747,14 @@ func _push_visual() -> void:
 	if kind == KIND_FOOD:
 		_sync_fallback_mesh()
 		return
+	if _stringy_active():
+		if _batch_slot >= 0:
+			var batch_hide: WasteParticleBatch = _batch()
+			if batch_hide != null:
+				batch_hide.sync_slot(_batch_slot, _visual_pos(), 0.001, _vis_color, kind, food_subtype)
+		_sync_stringy_visual()
+		return
+	_clear_stringy_segments()
 	if _batch_slot < 0:
 		return
 	var batch: WasteParticleBatch = _batch()

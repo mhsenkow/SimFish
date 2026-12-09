@@ -999,7 +999,8 @@ static func apply_substrate_strata(params: Dictionary) -> void:
 	var keys: Array[String] = [
 		"bed_bottom_y", "bed_top_y", "cap_fraction", "boundary_wave", "mix_band",
 		"anoxic_darken", "grain_population", "root_density", "tunnel_strength",
-		"detritus_amount", "bed_age", "wet_line_y", "glass_contact", "gas_pocket",
+		"detritus_amount", "bed_age", "wet_line_y", "water_surface_y", "glass_contact",
+		"gas_pocket",
 		"slope_hint",
 	]
 	for mat in _sub_opaque_mat_cache.values():

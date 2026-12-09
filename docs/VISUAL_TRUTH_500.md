@@ -149,7 +149,7 @@ surface. These items make the water *optically* coherent without screen reads.
 - [ ] **028 [P1 M] Wave spectrum.** `water.gdshader`'s two analytic waves become a 4-term sum with amplitudes on a spectrum and direction biased by the filter-outflow vector. Feed the same terms into 001 so everything agrees.
 - [x] **029 [P2 S] Floaters damp ripples.** Ripple/wave amplitude in the surface field multiplied down under floater cover (cover fraction already drives caustic holes — reuse that mask).
 - [ ] **030 [P2 S] Rings start where the pellet lands.** `surface_ripple.gdshader` ring origins come from actual feed entry points instead of generic centers; decay by floater cover (029).
-- [ ] **031 [P2 S] Outflow standing wedge.** Persistent small standing-ripple wedge in the surface field at the filter return position, amplitude tied to filter strength.
+- [x] **031 [P2 S] Outflow standing wedge.** Persistent small standing-ripple wedge in the surface field at the filter return position, amplitude tied to filter strength.
 - [ ] **032 [P1 M] Persistent outflow foam.** Small foam strip mesh at the return: bubbles accumulate, drift, pop over tens of seconds, fed continuously — not only the `ChangeFoam` one-shot (`world.gd:10825`). Strength follows agitation.
 - [ ] **033 [P2 M] Scum drifts to the dead corner.** Protein-film intensity (uniform exists, driven from `world.gd:1694`) becomes spatial: film accumulates where `iaq_flow_tex` surface velocity is lowest, visibly collecting in one corner.
 - [ ] **034 [P2 S] Film breaks in a wake.** A surfacing fish clears a trailing gap through the film (stamp into the film mask; heals over minutes).
@@ -161,13 +161,13 @@ surface. These items make the water *optically* coherent without screen reads.
 - [ ] **040 [P3 S] Feed splash beads.** 2–4 tiny above-surface droplets for 0.3 s when food hits water. Reduced-motion: skip.
 - [ ] **041 [P3 S] Drip rings under the lid.** Lidded vessels (style 6): occasional condensation drop falls and rings the surface. (The *lid droplets themselves* are VISUAL_POLISH #66 — only the fall + ring live here.)
 - [ ] **042 [P2 M] Evaporation line.** The waterline level drops ~1 mm/day of tank time; water-change care restores it. Old level leaves a faint ghost line on the glass until wiped (distinct from the static mineral/scum uniforms already in `glass.gdshader`).
-- [ ] **043 [P3 S] Floater dimples.** Water-surface tension dimple (slight dark ring) under each floater cluster in the surface field.
+- [x] **043 [P3 S] Floater dimples.** Water-surface tension dimple (slight dark ring) under each floater cluster in the surface field.
 - [x] **044 [P2 M] Under-surface mirror fallback.** The `under_screen_tex` mirror in `water.gdshader` is Metal-fragile; add an analytic fallback (mirror of beam/fixture highlights only) selected when the texture path is unavailable.
 - [x] **045 [P2 S] Side veil earns its value.** `side_veil` (default 0.42) becomes dynamic: clearer in an established, filtered tank; veiled when new or disturbed. One curve in `world.gd`'s water param push.
 - [ ] **046 [P3 S] Flow lanes.** At high suspended-particle load, fine motes align into faint streaks along `iaq_flow_tex` — flow becomes *visible* exactly when the water is dirty enough to show it.
 - [x] **047 [P2 S] Glare stretches along waves.** The fixture's specular streak on the surface elongates along the dominant wave direction (field 001), not a static blob.
 - [ ] **048 [P2 L] Visible water change.** During the water-change care action: waterline visibly descends and refills, exposed glass keeps a wet sheen band, tall stems slump above the falling line and recover. Plan first; it touches care flow timing.
-- [ ] **049 [P3 S] Rolling boil.** Strong airstones dome the surface field directly above the column (small persistent bump + extra ripple emission).
+- [x] **049 [P3 S] Rolling boil.** Strong airstones dome the surface field directly above the column (small persistent bump + extra ripple emission).
 - [ ] **050 [P3 S] Thermocline shimmer.** First minutes after the heater engages in a cold tank: a faint horizontal shimmer line at mid-height that dissolves as the tank mixes.
 - [ ] **051 [P3 M] Ceiling ghost.** The followed fish gets a dim inverted ghost quad mirrored above the surface plane when near it (total internal reflection of bright bodies — one fish only, follow mode only).
 - [x] **052 [P2 S] Meniscus everywhere.** The glass-contact meniscus brightening (`water.gdshader` ≈ 766–773, corners ≈ 854–857) extends correctly to cylinder and sphere vessels (currently box-tuned).
@@ -176,7 +176,7 @@ surface. These items make the water *optically* coherent without screen reads.
 - [ ] **055 [P2 S] Pearling physics read.** Pearling bubbles (pooled `GPUParticles3D`, pool 22) rise with size-dependent speed and a slight wobble — currently uniform and straight.
 - [ ] **056 [P3 S] Bubble entrainment.** Motes within ~0.3 of a bubble column get drawn upward briefly (sample column positions in the mote shader).
 - [x] **057 [P2 S] TIR side brightening.** Steep-angle views through side panes brighten with the existing TIR term — audit it against the new surface field so grazing shots stop looking like air.
-- [ ] **058 [P3 S] Dusty vs clean surface.** A surface-cleanliness scalar (driven by agitation + skim state) scales film, dust lanes (033), and glare sharpness (047) together.
+- [x] **058 [P3 S] Dusty vs clean surface.** A surface-cleanliness scalar (driven by agitation + skim state) scales film, dust lanes (033), and glare sharpness (047) together.
 - [ ] **059 [P3 S] Open-water glint cap probe.** `dev/` probe prints glint counts per frame so 054's budget is measurable, not vibes.
 - [x] **060 [P1 S] Surface-field smoke.** `scripts/smoke_water_surface_field.gd`: asserts `iaq_surface_tex` publishes, values in range, damping under floaters (029), and the wedge (031) appears when a filter is set.
 
@@ -304,16 +304,16 @@ All density gains gate behind `form_detail` (013).
 - [ ] **154 [P3 S] Planting leaves a mark.** Placing a plant disturbs a small ring of cells (darker, raised) that fades over a day.
 - [ ] **155 [P2 S] Vacuum lanes.** The gravel-vac care action leaves visibly cleaner stripes (film/detritus cleared along swept lanes) that repopulate naturally.
 - [ ] **156 [P3 S] Root tabs go in.** Fert-tab care action shows a small disc pressed in at the glass face for a few minutes before it "dissolves".
-- [ ] **157 [P2 S] Bank the back.** The rear 20 % of the bed banks higher against the back glass by default (part of 136's plans) — depth-of-field composition for free.
+- [x] **157 [P2 S] Bank the back.** The rear 20 % of the bed banks higher against the back glass by default (part of 136's plans) — depth-of-field composition for free.
 - [ ] **158 [P2 S] Islands read from all four sides.** The island relief preset verifies through 004's four angles: mound and slope visible from every inspect direction, not just the front.
 - [x] **159 [P3 S] Oolite variance.** `ocean_sand` profile gets brightness-variance patches (bright coral-sand pockets vs duller zones) via the grain mask (139).
 - [x] **160 [P3 S] Black diamond.** Sixth `SUBSTRATE_PROFILES` entry: black blasting sand — near-black, sparse single-cell sparkle, crisp grain constants.
 - [x] **161 [P3 S] Flourite red.** Seventh profile: red-brown flourite — coarse grain, warm tint pair, slight porosity darkening.
-- [ ] **162 [P3 S] Wet above the line.** Low-water scenarios show a wet-dry boundary band on emersed substrate and hardscape (darker, specular below the old waterline; dry matte above).
+- [x] **162 [P3 S] Wet above the line.** Low-water scenarios show a wet-dry boundary band on emersed substrate and hardscape (darker, specular below the old waterline; dry matte above).
 - [ ] **163 [P3 S] Tunnels have doors.** Soil tunnels (shader) get actual entrance-hole cells at the glass face where a tunnel meets the pane.
 - [ ] **164 [P3 S] Snail cones.** Malaysian-trumpet tanks grow tiny 1-cell cone piles near the glass over weeks.
 - [x] **165 [P2 S] Keep the front low.** Default relief keeps the front-glass edge of the bed lowest (forced perspective) — enforce in 017's grading pass.
-- [ ] **166 [P2 S] Strata honesty.** The strata shader's implied depth per column matches the actual terrain height there (pass the height field; no more 3-layer fiction over a 1-cell bed).
+- [x] **166 [P2 S] Strata honesty.** The strata shader's implied depth per column matches the actual terrain height there (pass the height field; no more 3-layer fiction over a 1-cell bed).
 - [ ] **167 [P3 S] Old waste sinks in.** Waste chips older than a threshold sink half a cell into the grain gaps before mulm conversion — litter stops floating *on* the bed.
 - [x] **168 [P2 S] Albedo response per profile.** Each profile gets a beam-response curve (bright sand blooms under direct light, aquasoil stays matte) in `substrate_opaque.gdshader`.
 - [x] **169 [P3 S] The cap matures.** Cap colour deepens slightly over months of tank age (established-tank patina on the bed itself).
@@ -526,10 +526,10 @@ Debris is where the eye checks whether a tank is *lived in*.
 - [x] **327 [P2 S] Pellets bounce once.** Pellet subtype: round form, single small bounce on substrate contact.
 - [x] **328 [P2 M] Wafers get rasped.** Wafer subtype sinks flat; when shrimp/pleco feed on it, it shrinks from the rim inward (radius decay, not uniform scale).
 - [x] **329 [P2 M] Bloodworms.** Worm treat subtype: short red 3-segment chains with a slow wriggle (chain phase, not new bones).
-- [ ] **330 [P3 S] Stringy waste.** Fish occasionally trail a 2–3 segment waste string briefly (rare, tasteful, reduced-motion gated).
+- [x] **330 [P3 S] Stringy waste.** Fish occasionally trail a 2–3 segment waste string briefly (rare, tasteful, reduced-motion gated).
 - [x] **331 [P3 S] Shrimp pellets.** Shrimp waste kind renders as tiny cylinders, not cubes.
 - [ ] **332 [P2 M] Floc.** Bacterial-bloom events spawn soft translucent clumps that shear apart in flow (3–5 cell clusters sampling `iaq_flow_tex`).
-- [ ] **333 [P2 S] Floor drift.** Near-floor detritus tumbles slowly along the bed (distinct layer from midwater snow), settling into 143's berm corners.
+- [x] **333 [P2 S] Floor drift.** Near-floor detritus tumbles slowly along the bed (distinct layer from midwater snow), settling into 143's berm corners.
 - [x] **334 [P2 S] Bubbles wobble by size.** `bubble.gdshader` vertex deform scaled by radius — big bubbles wobble, small ones stay spherical.
 - [ ] **335 [P3 S] Bubbles merge.** Two touching surface bubbles combine with a brief film bulge (038's raft system).
 - [ ] **336 [P3 S] Pop rings.** A popping raft bubble leaves a ring (030) + a 1-frame droplet speck.
@@ -544,7 +544,7 @@ Debris is where the eye checks whether a tank is *lived in*.
 - [ ] **345 [P3 S] Leaf fragments.** Shed senescent leaves (290) break into 2–3 drifting fragments that settle as litter.
 - [ ] **346 [P3 S] Tannin wisps.** New wood emits faint dark tendril wisps for its first days (shader tendrils near the wood, not pigment).
 - [ ] **347 [P2 S] Dig clouds.** Digging fish kick a sand puff that drifts with flow and settles (puff density by substrate profile).
-- [ ] **348 [P3 S] Mold whiskers.** Uneaten food older than a day grows white whisker cells before it converts to waste — neglect made visible.
+- [x] **348 [P3 S] Mold whiskers.** Uneaten food older than a day grows white whisker cells before it converts to waste — neglect made visible.
 - [ ] **349 [P3 S] The pour.** Water-change refill disturbs a visible swirl + bubble burst at the pour point (048's companion).
 - [ ] **350 [P3 S] Net wake.** Care-action sweeps stir a brief particle wake along the tool path.
 - [ ] **351 [P2 S] Film specks ride.** Surface dust specks slide toward the outflow along surface velocity (033's mask drives them).
@@ -658,7 +658,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **430 [P2 S] Icon law in the style guide.** STYLE_GUIDE block: 12×12 grid, stroke weight, corner rules, the no-emoji rule — so the next icon matches without archaeology.
 - [ ] **431 [P3 S] Chip glyphs.** Status chips swap emoji/unicode dots for 8×8 drawn glyphs where used (content/editorial stays VISUAL_POLISH's).
 - [x] **432 [P1 M] An achievements panel.** `Milestones.rows()` is UI-ready with no UI: list panel with earned/unearned states + dates, reached from the rail or settings. The game has 250+ shipped systems and no trophy room.
-- [ ] **433 [P3 S] Toast → trophy.** Milestone toasts deep-link to 432's panel.
+- [x] **433 [P3 S] Toast → trophy.** Milestone toasts deep-link to 432's panel.
 - [x] **434 [P2 S] Colorblind lives in Accessibility.** Move (or mirror) the protan/deutan/tritan selector from Render → "Pixel-art polish" into Settings → Accessibility, with a link chip back.
 - [x] **435 [P2 M] Search all settings.** Mount `SettingsSearch` (exists only in `render_panel.gd`) across all seven settings tabs.
 - [x] **436 [P3 S] Sections remember.** Settings fold-sections persist open/closed state per user.
@@ -688,11 +688,11 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [ ] **460 [P3 M] Prompt glyphs.** Drawn gamepad prompt set (A/B/X/Y, dpad, bumpers) in the 430 icon family; used by controller menu + footer hints.
 - [x] **461 [P2 S] Idle dim that dims.** Mobile idle dim deepens (α 0.88 → 0.6) and chrome slides out 4 px; any touch restores instantly. Reduced motion: fade only.
 - [ ] **462 [P2 S] Safe-area honesty.** Move `main.tscn`'s absolute `offset_top=52` / `offset_right=-72` assumptions into the first `_safe_pad()` relayout so notched devices never see the desktop constants.
-- [ ] **463 [P3 S] Slider ticks.** Tick marks at defaults + notable values; value bubble while dragging (one `PanelTheme` slider builder).
+- [x] **463 [P3 S] Slider ticks.** Tick marks at defaults + notable values; value bubble while dragging (one `PanelTheme` slider builder).
 - [x] **464 [P3 S] The press.** Buttons nudge content 1 px down while pressed (token-driven; pixel-honest tactility).
 - [x] **465 [P2 S] One rule.** Section-header rules unify (thickness/alpha) via `PanelTheme.section_header`; panels currently draw three variants.
 - [ ] **466 [P2 S] Width discipline.** Audit every panel against `PANEL_MIN_W=360`/`MAX_W=520` at all breakpoints; fix offenders (library and settings both escape).
-- [ ] **467 [P3 S] Popovers point.** `ChipPopup` stylebox → tokens + an arrow nub pointing at its chip.
+- [x] **467 [P3 S] Popovers point.** `ChipPopup` stylebox → tokens + an arrow nub pointing at its chip.
 - [x] **468 [P2 S] Multi-view divider.** The 397 divider line + gutters become a `PanelTheme` token pair.
 - [ ] **469 [P3 S] Hover names everywhere or nowhere.** Audit hover-name outlines across fish/plants/props for the one 445 style; remove the stragglers.
 - [ ] **470 [P1 M] The UI matrix capture.** 409's harness runs every panel × {default, paper, high-contrast, couch} × 2 window sizes; goldens filed in the ledger — the §13 exit exam.
@@ -711,7 +711,7 @@ attached (491). Run these after §02–§13, in order.
 - [ ] **476 [P1 M] Look cost table.** `dev/look_cost_probe.gd` per look after §02–§03; ceilings recorded; any look that regressed >10 % gets its new terms tier-gated.
 - [ ] **477 [P1 S] Footprint clean.** `dev/footprint_probe.gd` across all scenarios after §05–§06 — real `mesh.get_faces()` vertices, zero escapes.
 - [ ] **478 [P1 S] Size budget.** Base app measured after icon bakes and props: under 500 MB with margin noted in the ledger.
-- [ ] **479 [P2 M] Style guide addendum.** STYLE_GUIDE sections for: silicone/foam materials, analytic shadow language, the icon law (430), the token law (§13) — so the rules outlive the pass.
+- [x] **479 [P2 M] Style guide addendum.** STYLE_GUIDE sections for: silicone/foam materials, analytic shadow language, the icon law (430), the token law (§13) — so the rules outlive the pass.
 - [x] **480 [P2 S] AGENTS.md gotchas.** One line each for the new probes (silhouette 007, surface field 060, panel captures 409) in the gotchas list.
 - [x] **481 [P1 S] INDEX registration.** This doc + its ledger rowed into `docs/INDEX.md` under Look/feel (done at authoring — verify it survived).
 - [ ] **482 [P2 S] Changelog entry.** CHANGELOG section for the pass, grouped by the §-structure, written as player-visible changes.

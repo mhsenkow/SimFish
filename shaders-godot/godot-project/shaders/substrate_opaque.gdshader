@@ -38,6 +38,8 @@ uniform float bed_age : hint_range(0.0, 1.0) = 0.35;
 // VISUAL_TRUTH #169 — cap patina deepens over established months.
 uniform float tank_age_months : hint_range(0.0, 24.0) = 0.0;
 uniform float wet_line_y = 99.0;
+// Low-water / emersed band reads against the live surface (VISUAL_TRUTH #162).
+uniform float water_surface_y = 6.0;
 uniform float glass_contact : hint_range(0.0, 1.0) = 0.7;
 uniform float gas_pocket : hint_range(0.0, 1.0) = 0.15;
 uniform float slope_hint : hint_range(0.0, 1.0) = 0.0;
@@ -155,6 +157,27 @@ float compute_contact_ao(vec3 world_pos) {
 }
 
 // Discrete pebble palette for Tank-A-style gravel (cream/tan/slate/rust/black/quartz).
+float substrate_water_line_y() {
+	return wet_line_y < 98.0 ? wet_line_y : water_surface_y;
+}
+
+// Wet-dry boundary on emersed substrate — darker gloss below, pale matte above (#162).
+vec3 apply_wet_dry_line(vec3 col, vec3 world_pos, float soil_blend) {
+	float wl = substrate_water_line_y();
+	if (wl > 98.0) {
+		return col;
+	}
+	float band = 1.0 - smoothstep(0.0, 0.11, abs(world_pos.y - wl));
+	float below = 1.0 - smoothstep(wl - 0.14, wl + 0.05, world_pos.y);
+	float above = smoothstep(wl - 0.06, wl + 0.15, world_pos.y);
+	float k = (1.0 - soil_blend * 0.50);
+	col = mix(col, col * 0.52 + vec3(0.02, 0.025, 0.03), band * below * 0.68 * k);
+	col += vec3(0.045, 0.050, 0.060) * band * below * k * 0.38;
+	col = mix(col, col * 1.26 + vec3(0.09, 0.08, 0.05), above * 0.72 * k);
+	col *= mix(1.0, 0.88, above * 0.32 * k);
+	return col;
+}
+
 vec3 grain_palette_sample(float h) {
 	if (h < 0.14) {
 		return vec3(0.86, 0.80, 0.68);
@@ -173,21 +196,26 @@ vec3 grain_palette_sample(float h) {
 }
 
 vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
-	float bed_h = max(bed_top_y - bed_bottom_y, 0.05);
+	float nominal_bed_h = max(bed_top_y - bed_bottom_y, 0.05);
 	// Local surface height hint from slope — banks higher at back/left.
 	float local_top = bed_top_y + slope_hint * (
 		(world_pos.z * -0.08) + (world_pos.x * -0.04)
 		+ (hash21(floor(world_pos.xz * 0.55)) - 0.5) * 0.12);
+	// VISUAL_TRUTH #166 — strata depth follows this column, not the tank-wide span.
+	float column_h = max(local_top - bed_bottom_y, 0.05);
+	float bed_h = column_h;
 	float depth_frac = clamp((local_top - world_pos.y) / bed_h, 0.0, 1.0);
+	float strata_k = clamp(column_h / nominal_bed_h, 0.08, 1.0);
 
 	// Wavy soil/cap boundary: smooth noise along the glass, so it wanders
 	// instead of stepping every 1.2 units (substrate_grain.gdshaderinc).
-	float wave = sg_boundary_wave(world_pos) * 1.6;
+	float wave = sg_boundary_wave(world_pos) * 1.6 * strata_k;
 	float cap_split = cap_fraction + wave * boundary_wave * cap_fraction;
 	cap_split = clamp(cap_split, 0.08, 0.92);
 
-	float mix_w = mix_band * cap_fraction;
+	float mix_w = mix_band * cap_fraction * strata_k;
 	float soil_w = smoothstep(cap_split - mix_w, cap_split + mix_w, depth_frac);
+	soil_w *= smoothstep(0.08, 0.44, column_h);
 
 	vec3 soil = soil_color.rgb;
 	// Mostly the cap's own tone: at 0.35 each 0.4-unit terrain voxel's own
@@ -213,7 +241,6 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 
 	// Anoxic patches: dark grey pockets deep in a thick bed, not a flat shade.
 	// VISUAL_TRUTH #171 — shallow columns (< 3 cells ~0.96 world units) stay aerobic.
-	float column_h = max(local_top - bed_bottom_y, 0.0);
 	float column_deep = smoothstep(0.90, 0.98, column_h);
 	float anoxic_n = sg_vnoise(world_pos.x * 0.55 + world_pos.z * 0.4) * 0.5 + 0.5;
 	float anoxic_patch = smoothstep(0.58, 0.84, anoxic_n);
@@ -301,11 +328,7 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 		col = mix(col, vec3(0.84, 0.88, 0.80), gp * round * gas_pocket);
 	}
 
-	// Wet vs dry at a lowered waterline — cap above the line is paler.
-	if (world_pos.y > wet_line_y - 0.08) {
-		float dry = smoothstep(wet_line_y - 0.08, wet_line_y + 0.12, world_pos.y);
-		col = mix(col, col * 1.32 + vec3(0.10, 0.08, 0.04), dry * 0.85 * (1.0 - soil_w));
-	}
+	col = apply_wet_dry_line(col, world_pos, soil_w);
 
 	return col;
 }

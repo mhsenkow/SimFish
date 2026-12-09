@@ -195,6 +195,28 @@ func close_panel() -> void:
 	visible = false
 
 
+# VISUAL_TRUTH_500 #433 — milestone toasts land in the trophy room.
+func open_from_toast() -> void:
+	if main_ref != null and is_instance_valid(main_ref) \
+			and main_ref.has_method("open_milestones_panel"):
+		main_ref.call("open_milestones_panel")
+	else:
+		visible = true
+		refresh()
+
+
+static func attach_toast_deeplink(toast_btn: BaseButton, open_milestones: Callable) -> void:
+	if toast_btn == null or not is_instance_valid(toast_btn):
+		return
+	if not open_milestones.is_valid():
+		return
+	toast_btn.text = TranslationServer.translate("Trophies")
+	toast_btn.tooltip_text = TranslationServer.translate("Open milestones")
+	toast_btn.pressed.connect(func() -> void:
+		open_milestones.call()
+	)
+
+
 func _request_close() -> void:
 	if main_ref != null and is_instance_valid(main_ref) \
 			and main_ref.has_method("close_milestones_panel"):

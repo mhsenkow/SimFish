@@ -1854,6 +1854,73 @@ static var _slider_grab_cache: Dictionary = {}
 # in that colour so it reads as a handle on dark and paper panels alike.
 # The track's height is its content margins: Godot draws the fill at the same
 # height, so thick margins turn the slider into a progress bar.
+# Ticked slider with default metadata + a value bubble while dragging (VISUAL_TRUTH #463).
+static func make_ticked_slider(min_v: float, max_v: float, step_v: float,
+		default_v: float, tick_count: int = 5) -> HSlider:
+	var s := HSlider.new()
+	s.min_value = min_v
+	s.max_value = max_v
+	s.step = step_v
+	s.value = clampf(default_v, min_v, max_v)
+	s.tick_count = maxi(tick_count, 2)
+	s.ticks_on_borders = true
+	style_slider(s)
+	s.set_meta(&"slider_default", default_v)
+	s.set_meta(&"slider_step", step_v)
+	_attach_slider_value_bubble(s)
+	return s
+
+
+static func _format_slider_readout(value: float, step_v: float) -> String:
+	if step_v >= 1.0:
+		return str(int(round(value)))
+	if step_v >= 0.1:
+		return "%.1f" % value
+	if step_v >= 0.01:
+		return "%.2f" % value
+	return "%.3f" % value
+
+
+static func _attach_slider_value_bubble(slider: HSlider) -> void:
+	var host := PanelContainer.new()
+	host.name = "ValueBubble"
+	host.visible = false
+	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.z_index = 8
+	host.add_theme_stylebox_override("panel", tooltip_panel_stylebox())
+	var lbl := Label.new()
+	lbl.name = "Value"
+	apply_font(lbl, FONT_MONO, SIZE_SMALL)
+	paint_fg(lbl, "value")
+	host.add_child(lbl)
+	slider.add_child(host)
+
+	var sync := func() -> void:
+		if not is_instance_valid(slider) or not is_instance_valid(host):
+			return
+		var step_v: float = float(slider.get_meta(&"slider_step", slider.step))
+		lbl.text = _format_slider_readout(slider.value, step_v)
+		host.reset_size()
+		var grab_px: float = 26.0 if is_touch_device() else 14.0
+		var span: float = maxf(float(slider.size.x) - grab_px, 1.0)
+		var t: float = (slider.value - slider.min_value) \
+				/ maxf(slider.max_value - slider.min_value, 0.0001)
+		var cx: float = grab_px * 0.5 + t * span
+		host.position = Vector2(cx - host.size.x * 0.5, -host.size.y - SPACE_1)
+
+	slider.drag_started.connect(func() -> void:
+		host.visible = true
+		sync.call())
+	slider.drag_ended.connect(func(_changed: bool) -> void:
+		host.visible = false)
+	slider.value_changed.connect(func(_v: float) -> void:
+		if host.visible:
+			sync.call())
+	slider.resized.connect(func() -> void:
+		if host.visible:
+			sync.call())
+
+
 static func style_slider(s: HSlider) -> void:
 	var touch := is_touch_device()
 	var track := StyleBoxFlat.new()
@@ -2509,6 +2576,25 @@ static func tooltip_panel_stylebox() -> StyleBoxFlat:
 	panel.content_margin_top = 6
 	panel.content_margin_bottom = 6
 	return panel
+
+
+# HUD chip popover shell — shared by ChipPopup (VISUAL_TRUTH #467).
+static func chip_popover_stylebox(accent: Color = HUD_BORDER) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	var bg: Color = token_bg()
+	style.bg_color = Color(bg.r, bg.g, bg.b, 0.96)
+	var border: Color = cohesion_border() if cohesion_active() else BORDER
+	if accent.a > 0.0 and not accent.is_equal_approx(HUD_BORDER):
+		border = Color(accent.r, accent.g, accent.b, 0.68)
+	style.border_color = border
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(CORNER_PANEL)
+	style.content_margin_left = SPACE_3
+	style.content_margin_right = SPACE_3
+	style.content_margin_top = SPACE_2
+	style.content_margin_bottom = SPACE_3
+	apply_elevation(style, ELEVATION_HUD)
+	return style
 
 
 # Hover tips use the same panel language as the HUD. The project theme

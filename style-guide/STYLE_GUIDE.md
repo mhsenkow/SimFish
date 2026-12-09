@@ -170,6 +170,30 @@ HUD and panel chrome use **drawn** marks — not emoji, not IBM Plex placeholder
 - **Source of truth:** `assets/ui/nav/*.png` + `scripts/ui_nav_icons.gd` patterns; `UiIcons.apply_rail_button` uses nav assets when present, ASCII/label fallback otherwise.
 - **No emoji in UI chrome:** rail, tabs, and tool marks use this set — not 🐠 ⚙️ or system emoji fonts.
 
+## Silicone & foam materials
+
+**Silicone** is a wet translucent bead, not a dark voxel filler. Shader: `shaders/silicone.gdshader` on `SiliconeSeam` / `SiliconeCorner` / `SiliconeBase`. Warm grey base, fresnel specular catch, light rim SSS; bead width may vary ±15 % along the run (hand-applied). Per-vessel tint comes from `TankConfig` (clear-grey vs black). Corners use a concave fillet profile — three stepped voxels, not one slab.
+
+**Foam** reads at agitated surfaces: return flow, filter lips, water changes. Bubbles are palette-quantized 1–4 px sprites (see §4 bubble sizes); persistent strips follow surface slope from `iaq_surface_tex`, not a one-shot particle only. Strength tracks turbulence — calm tanks show a thin meniscus line; heavy flow adds a bright frayed edge on the water ramp, never grey paste outside the biotope palette.
+
+## Analytic soft-shadow language
+
+Tank shadows are **capsule/ellipse projections** on the substrate plane, combined with a smooth union — not stacked opaque discs. Include: `shaders/soft_shadow.gdshaderinc`. Inputs: world XZ, capsule center, axis direction, half-length, radius, softness. Output strength is in **[0, 1]** (1 = darkest core). Union uses `soft_shadow_union` so overlaps darken once. Direction follows the same time-of-day light vector as caustics (item 064). Consumers modulate **palette index** under the shadow, matching §6 — do not multiply raw RGB on quantized pixels.
+
+## UI token law (VISUAL_TRUTH §13)
+
+All player-facing chrome routes through **`PanelTheme`** — panels must not invent local radii, colours, or font sizes.
+
+| Token family | Values | Use |
+|---|---|---|
+| Spacing `SPACE_1..6` | 4 / 8 / 12 / 16 / 24 / 32 px | Margins, separations, gaps |
+| Corners `CORNER_CHIP` / `PANEL` / `MODAL` | 4 / 10 / 12 px | Chips & tooltips / docked panels & popovers / centred modals |
+| Type scale | 11–34 px via `scaled_size()` | Never raw `font_size` literals on panels |
+| Colour roles | `token_bg()`, `token_border()`, `fg_for(role)` | Background, border, title/section/label/value/dim |
+| Elevation | `ELEVATION_HUD` / `PANEL` / `MODAL` | Shadow on chrome surfaces |
+
+**Rules:** `apply_panel_chrome` / `panel_card` / `make_panel_shell` for side panels; `make_toast_style` for transient HUD messages; `chip_popover_stylebox` for chip popovers; `make_ticked_slider` for instrument sliders. Controls that restyle on paper/high-contrast carry `fg_role` and `panel_chrome` meta. Nav marks follow **Icon law** above — no emoji in rail, tabs, or tool chrome.
+
 ## Glossary
 
 - **Wash.** A flat or softly graded area of one pigment.

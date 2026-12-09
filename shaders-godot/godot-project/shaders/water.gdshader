@@ -102,6 +102,14 @@ uniform float fixture_glint_center : hint_range(-24.0, 24.0) = 0.0;
 uniform float fixture_glint_width : hint_range(0.5, 16.0) = 7.0;
 uniform vec2 outflow_xz = vec2(999.0, 999.0);
 uniform float outflow_gain : hint_range(0.0, 1.0) = 0.0;
+// VISUAL_TRUTH #031 — shader-local defaults when world does not push outflow_xz.
+uniform vec2 outflow_pos_xz = vec2(-2.2, -0.8);
+uniform float outflow_strength : hint_range(0.0, 1.0) = 0.0;
+// VISUAL_TRUTH #049 — rolling boil dome + agitation above an active airstone.
+uniform vec2 airstone_pos_xz = vec2(0.0, 0.0);
+uniform float airstone_boil : hint_range(0.0, 1.0) = 0.0;
+// VISUAL_TRUTH #058 — film/dust vs crisp fixture glare (1 = skimmed & agitated).
+uniform float surface_cleanliness : hint_range(0.0, 1.0) = 0.75;
 uniform float tank_half_depth : hint_range(1.0, 24.0) = 4.0;
 uniform float tank_half_width : hint_range(1.0, 24.0) = 4.0;
 uniform float flow_distortion : hint_range(0.0, 1.0) = 0.0;
@@ -290,6 +298,85 @@ float floater_ripple_damp(vec2 xz) {
 	return mix(1.0, 0.18, cover);
 }
 
+vec2 iaq_resolve_outflow_xz() {
+	if (outflow_gain > 0.0001) {
+		return outflow_xz;
+	}
+	return outflow_pos_xz;
+}
+
+float iaq_resolve_outflow_strength() {
+	return max(outflow_gain, outflow_strength);
+}
+
+float iaq_surface_film_dust() {
+	return 1.0 - surface_cleanliness;
+}
+
+float iaq_surface_glare_sharpness() {
+	return mix(0.70, 1.24, surface_cleanliness);
+}
+
+// VISUAL_TRUTH #043 — tight meniscus ring at each live floater canopy edge.
+float iaq_floater_dimple_ring(vec2 p) {
+	float ring = 0.0;
+	for (int i = 0; i < 32; i++) {
+		if (i >= floater_count) {
+			break;
+		}
+		vec4 f = floater_pts[i];
+		if (f.w < 0.5) {
+			continue;
+		}
+		float d = length(p - f.xy);
+		float r = max(f.z, 0.05);
+		float edge = smoothstep(r * 0.86, r * 0.97, d)
+			* (1.0 - smoothstep(r * 1.01, r * 1.12, d));
+		ring = max(ring, edge);
+	}
+	return ring;
+}
+
+// VISUAL_TRUTH #031 — standing capillary ripples in a V downstream of the return.
+// xy = dhdx/dhdz contribution, z = height bump.
+vec3 iaq_outflow_v_wedge(vec2 xz, vec2 flow_xz, float tt) {
+	float str = iaq_resolve_outflow_strength();
+	if (str < 0.0001) {
+		return vec3(0.0);
+	}
+	vec2 op = iaq_resolve_outflow_xz();
+	vec2 rel = xz - op;
+	vec2 axis = vec2(0.0, 1.0);
+	if (length(flow_xz) > 0.02) {
+		axis = normalize(flow_xz);
+	}
+	vec2 bitan = vec2(-axis.y, axis.x);
+	float along = dot(rel, axis);
+	float across = dot(rel, bitan);
+	float envelope = exp(-dot(rel, rel) * 1.55) * str;
+	float in_v = (1.0 - smoothstep(-0.04, 0.16, abs(across) - along * 0.38))
+		* smoothstep(-0.25, 0.10, along) * smoothstep(2.6, 0.35, along);
+	float ripple = sin(along * 10.5 - tt * wave_speed * 2.4)
+		+ sin(abs(across) * 14.0 + along * 3.6 - tt * wave_speed * 1.9) * 0.52;
+	float h = ripple * 0.015 * envelope * in_v;
+	float dh = cos(along * 10.5 - tt * wave_speed * 2.4) * 10.5 * 0.015 * envelope * in_v;
+	vec2 grad = axis * dh;
+	return vec3(grad.x, h, grad.y);
+}
+
+// VISUAL_TRUTH #049 — persistent dome + local ripple gain above the column.
+vec2 iaq_airstone_boil_field(vec2 xz, float tt) {
+	if (airstone_boil < 0.0001) {
+		return vec2(0.0);
+	}
+	vec2 rel = xz - airstone_pos_xz;
+	float r2 = dot(rel, rel);
+	float dome = exp(-r2 * 3.4) * airstone_boil;
+	float h = dome * (0.020 + sin(tt * wave_speed * 3.8 + length(rel) * 9.0) * 0.004);
+	float agit = dome * (0.42 + 0.35 * sin(tt * wave_speed * 4.6 - rel.x * 5.0 + rel.y * 4.0));
+	return vec2(h, agit);
+}
+
 // VISUAL_TRUTH #087 — fixture reflection reads as a bar at high / top-down views.
 float iaq_topdown_cam(vec3 wpos, vec3 cam_pos) {
 	vec3 v = normalize(cam_pos - wpos);
@@ -451,9 +538,15 @@ void vertex() {
 		}
 		float w_flow = sin(dot(wp.xz, faxis) * wave_scale * 0.7 + TIME * wave_speed * (0.35 + flen));
 		surface_lift += wave_amplitude * 0.14 * w_flow * clamp(flen * 3.0, 0.0, 1.0);
-		vec2 od = wp.xz - outflow_xz;
-		float near_out = exp(-dot(od, od) * 1.8) * outflow_gain;
+		vec2 out_pos = iaq_resolve_outflow_xz();
+		float out_str = iaq_resolve_outflow_strength();
+		vec2 od = wp.xz - out_pos;
+		float near_out = exp(-dot(od, od) * 1.8) * out_str;
 		surface_lift += (wave_amplitude * 1.4 + sin(TIME * wave_speed * 3.0 + wp.x * 4.0) * 0.012) * near_out;
+		vec3 out_wedge = iaq_outflow_v_wedge(wp.xz, su.xz, TIME);
+		surface_lift += out_wedge.y;
+		vec2 boil_v = iaq_airstone_boil_field(wp.xz, TIME);
+		surface_lift += boil_v.x;
 		if (floater_count > 0) {
 			for (int fi = 0; fi < 32; fi++) {
 				if (fi >= floater_count) {
@@ -479,7 +572,7 @@ void vertex() {
 			float ring = sin(length(d) * 8.0 - TIME * wave_speed * 2.2) * exp(-r2 * 1.6);
 			surface_lift += pt.w * ring * pt.z * 0.045;
 		}
-		surface_lift *= 1.0 + agitation;
+		surface_lift *= 1.0 + agitation + boil_v.y;
 		if (vessel_style > 4.5 && vessel_style < 5.5) {
 			surface_lift *= 1.35;
 		}
@@ -702,6 +795,8 @@ void fragment() {
 		* step(water_surface_y - 0.35, world_pos.y);
 	float cam_below = step(CAMERA_POSITION_WORLD.y, water_surface_y - 0.02);
 	vec2 rgrad = vec2(0.0);
+	float glare_sharp = iaq_surface_glare_sharpness();
+	float film_dust = iaq_surface_film_dust();
 	if (cap > 0.01 && surface_ripple_slope > 0.001) {
 		// Ripples ride the surface current (flow-map advection).
 		vec3 fph = iaq_flow_map_phase(TIME, 2.6);
@@ -709,6 +804,10 @@ void fragment() {
 		rgrad = mix(ripple_slope(world_pos.xz - su_xz * fph.x, TIME * wave_speed),
 			ripple_slope(world_pos.xz - su_xz * fph.y, TIME * wave_speed), fph.z)
 			* surface_ripple_slope * (1.0 + clamp(length(su_xz) * 1.2, 0.0, 0.8));
+		vec3 out_wedge_f = iaq_outflow_v_wedge(world_pos.xz, su_xz, TIME);
+		rgrad += out_wedge_f.xz * surface_ripple_slope * 1.35;
+		vec2 boil_f = iaq_airstone_boil_field(world_pos.xz, TIME);
+		rgrad *= 1.0 + boil_f.y * surface_ripple_slope * 1.8;
 		float ripple_damp = floater_ripple_damp(world_pos.xz);
 		ripple_damp = min(ripple_damp, texture(iaq_surface_tex, iaq_surface_uv(world_pos.xz)).a);
 		rgrad *= ripple_damp;
@@ -760,7 +859,7 @@ void fragment() {
 		vec3 to_lamp = normalize(fixture_world_pos - world_pos);
 		float hood = smoothstep(0.80, 0.985, dot(r_top, to_lamp));
 		vec2 wtan_top = iaq_wave_tangent_xz(world_pos.xz, v_surface_flow.xz, rgrad);
-		float str_top = iaq_wave_glare_stretch(world_pos.xz, rgrad);
+		float str_top = iaq_wave_glare_stretch(world_pos.xz, rgrad) / glare_sharp;
 		float hood_aniso = iaq_aniso_glare(fixture_world_pos.xz - world_pos.xz, wtan_top,
 			fixture_glint_width * 0.55, str_top);
 		float top_cam = iaq_topdown_cam(world_pos, CAMERA_POSITION_WORLD);
@@ -802,7 +901,7 @@ void fragment() {
 		sheet *= 1.0 + dot(rgrad, vec2(0.55, 0.84)) * 0.55 + ceil_web * 0.10;
 		vec2 lamp_rel = world_pos.xz - fixture_world_pos.xz;
 		vec2 wtan_under = iaq_wave_tangent_xz(world_pos.xz, v_surface_flow.xz, rgrad);
-		float str_under = iaq_wave_glare_stretch(world_pos.xz, rgrad);
+		float str_under = iaq_wave_glare_stretch(world_pos.xz, rgrad) / glare_sharp;
 		float fixture_ellipse = iaq_aniso_glare(lamp_rel, wtan_under,
 			fixture_glint_width * 0.65, str_under);
 		sheet *= mix(0.72, 1.18, fixture_ellipse);
@@ -851,12 +950,12 @@ void fragment() {
 		if (surface_film > 0.001) {
 			// Film: slow low-frequency scum, warmer and duller where it is thick.
 			float film_n = water_web(world_pos.xz * 0.35 + vec2(TIME * 0.01, 7.0), 0.0);
-			float film = surface_film * clamp(0.05 + still * 0.95, 0.0, 1.0) * film_n;
+			float film = surface_film * film_dust * clamp(0.05 + still * 0.95, 0.0, 1.0) * film_n;
 			refl = mix(refl, refl * vec3(0.95, 0.92, 0.87) + vec3(0.035, 0.028, 0.02), film * 0.5);
 			// Bubbles: whole-pixel-sized cells so each one lands as a speck.
 			vec2 cell = floor(world_pos.xz * 15.0);
 			vec2 hb = caustic_hash(cell + vec2(17.0, 3.0));
-			float density = surface_film * (0.04 + still * 0.42);
+			float density = surface_film * film_dust * (0.04 + still * 0.42);
 			float bubble = step(1.0 - density, hb.x);
 			refl = mix(refl, mix(vec3(1.0, 0.99, 0.97), lamp, 0.18) * 1.12, bubble * (0.55 + hb.y * 0.45));
 		}
@@ -867,7 +966,8 @@ void fragment() {
 		window_c *= 1.0 + in_snell * 0.28;
 		window_c = mix(window_c * 0.38, window_c, in_snell);
 		if (surface_film > 0.001) {
-			float film_block = surface_film * water_web(world_pos.xz * 0.35 + vec2(TIME * 0.01, 7.0), 0.0);
+			float film_block = surface_film * film_dust
+				* water_web(world_pos.xz * 0.35 + vec2(TIME * 0.01, 7.0), 0.0);
 			window_c = mix(window_c, window_c * vec3(0.62, 0.60, 0.55), film_block * 0.7);
 		}
 		window_c = mix(window_c, lamp * 0.55, clamp(moonlight, 0.0, 1.0) * 0.85);
@@ -947,7 +1047,10 @@ void fragment() {
 	col *= 1.0 - dark_line * (1.0 - bright_line) * 0.28;
 	if (floater_count > 0 && surface > 0.2) {
 		vec2 dent = floater_cover(world_pos.xz);
-		col *= 1.0 - dent.y * 0.18;
+		float dimple = iaq_floater_dimple_ring(world_pos.xz);
+		col *= 1.0 - dent.y * 0.14 * (0.45 + film_dust * 0.55);
+		col = mix(col, col * vec3(0.78, 0.84, 0.86) + vec3(0.02, 0.03, 0.04),
+			dimple * surface * 0.42);
 	}
 	// Film and trapped bubbles seen from ABOVE (alive pass): the same still-
 	// water clustering as the underside - a dull protein sheen and bright
@@ -957,12 +1060,12 @@ void fragment() {
 		vec2 fc_t = floater_count > 0 ? floater_cover(world_pos.xz) : vec2(0.0);
 		float radial_t = edge_radius > 0.0 ? length(world_pos.xz) / edge_radius : UV.x;
 		float still_t = clamp(fc_t.y + smoothstep(0.80, 0.985, radial_t) * 0.85, 0.0, 1.0);
-		float film_t = surface_film * still_t
+		float film_t = surface_film * still_t * film_dust
 			* water_web(world_pos.xz * 0.35 + vec2(TIME * 0.01, 7.0), 0.0);
 		col = mix(col, col * vec3(0.95, 0.93, 0.86) + vec3(0.05, 0.045, 0.03),
 			film_t * 0.40 * surface);
 		vec2 hb_t = caustic_hash(floor(world_pos.xz * 15.0) + vec2(17.0, 3.0));
-		float bub_t = step(1.0 - surface_film * still_t * 0.30, hb_t.x);
+		float bub_t = step(1.0 - surface_film * still_t * 0.30 * film_dust, hb_t.x);
 		col = mix(col, vec3(0.93, 0.97, 0.99), bub_t * surface * 0.65);
 	}
 
@@ -975,7 +1078,7 @@ void fragment() {
 	// Fixture specular glint on the surface cap (#52).
 	if (surface > 0.01) {
 		vec2 wtan_g = iaq_wave_tangent_xz(world_pos.xz, v_surface_flow.xz, rgrad);
-		float str_g = iaq_wave_glare_stretch(world_pos.xz, rgrad);
+		float str_g = iaq_wave_glare_stretch(world_pos.xz, rgrad) / glare_sharp;
 		vec2 glint_rel = world_pos.xz - vec2(fixture_glint_center, fixture_world_pos.z);
 		float glint = iaq_aniso_glare(glint_rel, wtan_g, fixture_glint_width, str_g);
 		glint *= 0.55 + 0.45 * sin(dot(world_pos.xz, wtan_g) * 1.8 + TIME * 0.65);
@@ -1006,11 +1109,11 @@ void fragment() {
 		// Broaden subpixel lobes before palette quantisation. Reflections can
 		// move across ripples without repeatedly appearing as a single hot pixel.
 		float footprint = clamp(fwidth(ndh), 0.0, 0.15);
-		float filtered_power = surface_spec_power
+		float filtered_power = surface_spec_power * glare_sharp
 			/ (1.0 + surface_spec_power * footprint * footprint * 4.0);
 		float spec = pow(ndh, filtered_power) * surface;
 		vec2 wtan_s = iaq_wave_tangent_xz(world_pos.xz, v_surface_flow.xz, rgrad);
-		float stretch_s = iaq_wave_glare_stretch(world_pos.xz, rgrad);
+		float stretch_s = iaq_wave_glare_stretch(world_pos.xz, rgrad) / glare_sharp;
 		vec3 v_w_s = normalize(CAMERA_POSITION_WORLD - world_pos);
 		vec3 l_w_s = l_world;
 		vec3 h_w_s = normalize(l_w_s + v_w_s);
@@ -1103,7 +1206,7 @@ void fragment() {
 	}
 	// #62 — protein film sheen on open surface.
 	if (protein_film > 0.01 && surface > 0.2) {
-		float film = protein_film * surface * (0.4 + 0.6 * fresnel);
+		float film = protein_film * film_dust * surface * (0.4 + 0.6 * fresnel);
 		vec2 from_gulp = world_pos.xz - film_break_xz;
 		float hole = film_break * exp(-dot(from_gulp, from_gulp) * 3.5);
 		film *= 1.0 - hole;
