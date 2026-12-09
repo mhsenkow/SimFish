@@ -59,8 +59,8 @@ const WATER_PRESETS: Dictionary = {
 	"lagoon": {
 		"label": "Lagoon", "swatch": Color(0.35, 0.78, 0.74),
 		"shallow_color": Color(0.35, 0.78, 0.74), "deep_color": Color(0.08, 0.22, 0.55),
-		"tint_strength": 0.10, "depth_absorption": 0.30, "aerial_haze": 0.20,
-		"turbidity_haze": 0.05, "tannin_depth_ramp": 0.0,
+		"tint_strength": 0.10, "depth_absorption": 0.26, "aerial_haze": 0.10,
+		"turbidity_haze": 0.02, "tannin_depth_ramp": 0.0,
 	},
 	"glacier": {
 		"label": "Glacier", "swatch": Color(0.72, 0.86, 0.90),

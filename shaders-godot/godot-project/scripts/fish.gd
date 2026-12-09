@@ -3048,17 +3048,18 @@ func _build_body() -> void:
 	if _matte_coat():
 		metallic_scales = false
 	var mat_body := _make_mat(base_color)
-	var counter: bool = int(pattern_type) != 13
-	if _matte_coat():
-		counter = false
-	var dorsal_col: Color = base_color.darkened(0.10) if counter else base_color
+	var counter_pack: Dictionary = FishSpeciesData.counter_ramp_strength(species, _matte_coat())
+	var counter: bool = bool(counter_pack.get("enabled", true))
+	var dorsal_delta: float = float(counter_pack.get("dorsal", 0.10))
+	var ventral_delta: float = float(counter_pack.get("ventral", 0.10))
+	var dorsal_col: Color = base_color.darkened(dorsal_delta) if counter else base_color
 	if _rides_the_bed():
 		var bed: Color = _substrate_bed_color()
 		if bed.get_luminance() < 0.25:
 			dorsal_col = dorsal_col.lightened(0.12)
 		elif bed.get_luminance() > 0.55:
 			dorsal_col = dorsal_col.darkened(0.10)
-	var belly_col: Color = base_color.lightened(0.10) if counter else base_color
+	var belly_col: Color = base_color.lightened(ventral_delta) if counter else base_color
 	var named_belly: String = species.to_lower()
 	if named_belly == "ram" or named_belly == "krib":
 		belly_col = Color8(196, 36, 42)
@@ -3195,11 +3196,12 @@ func _build_body() -> void:
 	var mat_eye_hi := VoxelMat.make(Color8(210, 228, 235))
 	var eye_hi: float = clampf(maxf(v * 0.05 * hp * es, v * 0.03 * hp), v * 0.028, eye_core * 0.36)
 	var eye_lift: float = float(asym["eye_lift"])
-	# The head extends to 0.475v: the old 0.4v centres buried both
-	# pupils and catchlights inside it at the default eye size.
-	var eye_x: float = v * 0.475 * hp + eye_core * 0.18
-	var eye_y: float = v * 0.1 * hp
-	var eye_z: float = -2.38 * v
+	# VISUAL_TRUTH #248 — family eye line from the #020 table (not head-centre).
+	var eye_line: Dictionary = FishSpeciesData.eye_pivot(
+		species, body_shape, snout_length_factor, head_proportion, eye_core, v, hp)
+	var eye_x: float = float(eye_line["eye_x"])
+	var eye_y: float = float(eye_line["eye_y"])
+	var eye_z: float = float(eye_line["eye_z"])
 	_eye_left_pivot = Node3D.new()
 	_eye_left_pivot.name = "EyeLeft"
 	_eye_left_pivot.position = Vector3(-eye_x, eye_y, eye_z)
@@ -3213,13 +3215,14 @@ func _build_body() -> void:
 	var mat_iris := _make_mat(_eye_iris_color(species_eye))
 	_build_rounded_eye_cluster(_eye_left_pivot, eye_core, mat_eye, mat_iris)
 	_build_rounded_eye_cluster(_eye_right_pivot, eye_core, mat_eye, mat_iris)
-	# Catchlights ride the same pivots so they travel with the pupil. A hair
-	# of height asymmetry keeps two fish from reading as the same flipped sprite.
-	_add_voxel_to(_eye_left_pivot,
-		Vector3(-eye_core * 0.45, (0.04 - eye_lift) * v * hp, -0.06 * v),
+	# Catchlights ride the same pivots (#214: key-light side, not fixed ±X).
+	var catch_offs: Dictionary = FishVoxel.catchlight_offsets(
+		FishVoxel.key_light_dir_local(self), eye_core, v, hp, eye_lift)
+	var catch_left_pos: Vector3 = catch_offs["left"]
+	var catch_right_pos: Vector3 = catch_offs["right"]
+	_add_voxel_to(_eye_left_pivot, catch_left_pos,
 		Vector3(eye_hi, eye_hi, eye_hi), mat_eye_hi)
-	_add_voxel_to(_eye_right_pivot,
-		Vector3(eye_core * 0.45, (0.04 + eye_lift) * v * hp, -0.06 * v),
+	_add_voxel_to(_eye_right_pivot, catch_right_pos,
 		Vector3(eye_hi, eye_hi, eye_hi), mat_eye_hi)
 	_catch_left = _eye_left_pivot.get_child(_eye_left_pivot.get_child_count() - 1) as MeshInstance3D
 	_catch_right = _eye_right_pivot.get_child(_eye_right_pivot.get_child_count() - 1) as MeshInstance3D
@@ -3227,9 +3230,9 @@ func _build_body() -> void:
 		birthmark = "a small off-colour patch on the flank"
 	_lod_paint_role = "body"
 	if _catch_left != null:
-		_catch_left.set_meta("rest_z", _catch_left.position.z)
+		_catch_left.set_meta("rest_pos", catch_left_pos)
 	if _catch_right != null:
-		_catch_right.set_meta("rest_z", _catch_right.position.z)
+		_catch_right.set_meta("rest_pos", catch_right_pos)
 	if species_eye.contains("angelfish") or species_eye.contains("ram"):
 		var mat_stripe := _make_mat(base_color.darkened(0.45))
 		_add_voxel_to(head, Vector3(0, eye_y, eye_z),
@@ -3596,10 +3599,15 @@ func _build_body() -> void:
 			var veil_locals: Array = [Vector3.ZERO]
 			for i in range(1, link_n):
 				veil_locals.append(link_pos[i] if i < link_pos.size() else Vector3(0, 0, v * 0.45))
-			_add_soft_chain(_body_mid_pivot,
-				Vector3(x_side * v * 0.68, -v * 0.02, v * 0.2),
+			var stream_root: Vector3 = Vector3(x_side * v * 0.68, -v * 0.02, v * 0.2)
+			_add_soft_chain(_body_mid_pivot, stream_root,
 				link_n, "veil", 0.7, 1,
 				veil_locals, link_size, mat_stream, "Veil")
+			if finnage > 1.0:
+				for depth_off in FishVoxel.veil_depth_offsets(v):
+					_add_soft_chain(_body_mid_pivot, stream_root + depth_off,
+						link_n, "veil", 0.68, 1,
+						veil_locals, link_size, mat_stream, "VeilDepth")
 	if max_speed > 1.75 or dart_speed_mult > 1.85:
 		var mat_keel := _make_mat(base_color.darkened(0.40))
 		for x_side in [-1.0, 1.0]:
@@ -3990,13 +3998,16 @@ func _build_body() -> void:
 		var veil_color: Color = Color(effective_tail.r, effective_tail.g, effective_tail.b, 0.55)
 		var mat_veil := VoxelMat.make_translucent(veil_color)
 		# Caudal veil streamers sweeping back well past the tail template.
-		for ang in [-1.0, -0.4, 0.4, 1.0]:
+		var veil_layers: Array[Vector3] = [Vector3.ZERO]
+		veil_layers.append_array(FishVoxel.veil_depth_offsets(v))
+		for depth_layer in veil_layers:
+			for ang in [-1.0, -0.4, 0.4, 1.0]:
+				_add_tail_fin_voxel(
+					depth_layer + Vector3(0, v * ang * 0.7 * veil, v * (1.6 * fl * veil)),
+					Vector3(v * 0.11, v * (0.45 * veil), v * (0.9 * fl * veil)), mat_veil)
 			_add_tail_fin_voxel(
-				Vector3(0, v * ang * 0.7 * veil, v * (1.6 * fl * veil)),
-				Vector3(v * 0.11, v * (0.45 * veil), v * (0.9 * fl * veil)), mat_veil)
-		_add_tail_fin_voxel(
-			Vector3(0, 0, v * (2.3 * fl * veil)),
-			Vector3(v * 0.10, v * (1.0 * veil), v * (0.7 * fl)), mat_veil)
+				depth_layer + Vector3(0, 0, v * (2.3 * fl * veil)),
+				Vector3(v * 0.10, v * (1.0 * veil), v * (0.7 * fl)), mat_veil)
 		# Dorsal + anal veil trails (the sweeping top + bottom fans).
 		if _dorsal_pivot != null:
 			_add_dorsal_fin_voxel(Vector3(0, v * 0.75 * dorsal_height_factor, v * 0.7),
@@ -10019,8 +10030,15 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 			if float(get_meta("_greeting_glow", 0.0)) > 0.0:
 				dim *= 1.18
 				set_meta("_greeting_glow", maxf(0.0, float(get_meta("_greeting_glow", 0.0)) - dt))
-			_catch_left.position.z = float(_catch_left.get_meta("rest_z", 0.0)) - look_z
-			_catch_right.position.z = float(_catch_right.get_meta("rest_z", 0.0)) - look_z
+			var hp_live: float = head_proportion * float(
+				FishGrowth.stage_proportions(maturity)["head_frac"])
+			var catch_live: Dictionary = FishVoxel.catchlight_offsets(
+				FishVoxel.key_light_dir_local(self), _built_eye, adult_voxel_scale,
+				hp_live, float(_individual_asymmetry()["eye_lift"]))
+			_catch_left.position = catch_live["left"] + Vector3(0.0, 0.0, -look_z)
+			_catch_right.position = catch_live["right"] + Vector3(0.0, 0.0, -look_z)
+			_catch_left.set_meta("rest_pos", catch_live["left"])
+			_catch_right.set_meta("rest_pos", catch_live["right"])
 			_catch_left.scale = Vector3.ONE * dim
 			_catch_right.scale = Vector3.ONE * dim
 		var gaze_head: float = 0.0
@@ -11573,8 +11591,8 @@ func _paint_lateral_pattern(ptype: int, body: Node3D, v: float, seg_count: int,
 			# is the smooth "photographic" morph that makes a shoal of stripes
 			# and spots look less uniform.
 			var bands: int = 4
-			var top_c: Color = base_color.lightened(0.30 + pattern_contrast * 0.22)
-			var bot_c: Color = base_color.darkened(0.34 + pattern_contrast * 0.30)
+			var top_c: Color = base_color.darkened(0.34 + pattern_contrast * 0.30)
+			var bot_c: Color = base_color.lightened(0.30 + pattern_contrast * 0.22)
 			for bi in bands:
 				var f: float = float(bi) / float(bands - 1)
 				var band_mat = _make_mat(top_c.lerp(bot_c, f))

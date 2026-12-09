@@ -6,7 +6,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 356 / 500 (§01 20/20 + 336 visual/form/light/vessel/substrate/plant/invert/debris/room/camera/UI items)
+- **Completed:** 371 / 500 (§01 20/20 + 336 visual/form/light/vessel/substrate/plant/invert/debris/room/camera/UI items)
 
 ## Entries
 
@@ -81,3 +81,5 @@ Cross-section motion items and their `AccessibilityRuntime` gates (audit: `smoke
 | 407 | §12 | Idle HUD chrome fade (60 s) | Instant `modulate` assign in `main.gd` (no slide tween); backlog item |
 | 446 | §13 | Panel edge slide enter/exit | `PanelTheme.transition_panel` → `AccessibilityRuntime.reduced_motion_enabled()` (fade-only, no slide/scale) |
 | 461 | §13 | Mobile idle dim + chrome nudge | `mobile_hud.gd` `_tween_dim`: `AccessibilityRuntime.reduced_motion_enabled()` → 0.08 s fade, no 4 px slide |
+
+- **Wave 20 (`#028`, `#059`, `#093`, `#214`, `#228`, `#244`, `#248`, `#290`, `#292`, `#294`, `#295`, `#302`, `#303`, `#304`, `#306`)** — 15 items shipped (`371 / 500`): shrimp compound eyes/berried/saddles/rostrum (`shrimp.gd`), fish catchlight/veil-depth/counter-shading/eye-placement (`fish.gd`, `fish_voxel.gd`, `fish_anatomy_table.gd`, `fish_species_data.gd`), plant senescent holes/cut planes/underside ribs/bolbitis (`plant.gd`, `leaf_shapes.gd`), water 4-term wave spectrum (`water.gdshader`), curved-vessel lens caustic (`substrate_opaque.gdshader`), and open-water glint cap probe (`dev/glint_cap_probe.gd`). Verified: 52/52 shaders PASS, 940 scripts / 0 warnings, `glint_cap_probe` 5/5 PASS.

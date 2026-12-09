@@ -13,7 +13,8 @@
 #   lobed       — irregular edges (Java Fern, Bolbitis)
 #   spade       — broad rounded-spade (Anubias barteri, A. coffeefolia)
 #   cordate     — heart-shaped (Red Root Floater, Limnobium)
-#   pinnate     — fern-divided / lobed (Hygrophila pinnatifida, Bolbitis)
+#   pinnate     — fern-divided / lobed (Hygrophila pinnatifida)
+#   bolbitis    — dark craggy pinnate frond (Bolbitis heudelotii)
 #   starburst   — radial rosette (Eriocaulon, Blyxa)
 #   four_leaf   — Marsilea-style four-leaf clover
 #   fingered    — branched / trident-lobed (Java Fern Windelov, Trident)
@@ -46,7 +47,7 @@ const TEMPLATE_FLATTEN_STEP: float = 0.05
 const TEMPLATE_CACHE_LIMIT: int = 192
 const TEMPLATE_KINDS := [
 	"paddle", "ribbon", "lance", "needle", "oval", "lobed",
-	"spade", "cordate", "pinnate", "fingered", "four_leaf",
+	"spade", "cordate", "pinnate", "bolbitis", "fingered", "four_leaf",
 ]
 
 static var _template_cache: Dictionary = {}
@@ -89,6 +90,14 @@ static func _quilt_offset(quilted: bool, idx: int) -> float:
 # VISUAL_TRUTH #278 — stalk cells at the blade base are half the cross-section.
 static func _petiole_size(full: Vector3) -> Vector3:
 	return Vector3(full.x * 0.5, full.y * 0.55, full.z * 0.5)
+
+
+# VISUAL_TRUTH #294 — single-voxel midrib ridge on the underside of broad blades.
+static func _append_underside_midrib(out: Array, center: Vector3, t: float) -> void:
+	out.append(LeafVoxel.new(
+		center + Vector3(0.0, 0.0, -VOXEL_SIZE * 0.32),
+		Vector3(VOXEL_SIZE * 0.22, VOXEL_SIZE * 0.15, VOXEL_SIZE * 0.44),
+		t, true, false))
 
 
 static func _size_at_shade(full: Vector3, shade_t: float) -> Vector3:
@@ -240,7 +249,7 @@ static func normalize_template_params(kind: String, params: Dictionary) -> Dicti
 				"quilted": bool(params.get("quilted", false)),
 				"wavy": bool(params.get("wavy", false)),
 			}
-		"pinnate":
+		"pinnate", "bolbitis":
 			return {
 				"length": _tpl_len(params.get("length", 4)),
 				"quilted": bool(params.get("quilted", false)),
@@ -323,6 +332,8 @@ static func _build_template(kind: String, n: Dictionary) -> Array:
 			return _template_cordate(n["quilted"], n["wavy"])
 		"pinnate":
 			return _template_pinnate(n["length"], n["quilted"])
+		"bolbitis":
+			return _template_bolbitis(n["length"], n["quilted"])
 		"fingered":
 			return _template_fingered(n["length"], n["fingers"], n["quilted"])
 		"four_leaf":
@@ -398,15 +409,18 @@ static func _template_paddle(length: int, width: int, flatten: float,
 			if is_midrib and t > 0.1 and t < 0.92:
 				ridge_z = VOXEL_SIZE * 0.26
 				sz *= 1.12
+			var center := Vector3(
+				float(dx) * VOXEL_SIZE * 0.75 + _wave_x_offset(wavy, dx, i),
+				float(i) * VOXEL_SIZE * 0.85 + arch_y + _quilt_offset(quilted, i * 3 + dx),
+				# A cupped blade: raised margins and a gently returning tip.
+				# Keep adjacent boxes overlapping so the voxel silhouette is solid.
+				VOXEL_SIZE * (0.16 * absf(float(dx)) - 0.32 * sin(t * PI)) + ridge_z,
+			)
 			out.append(LeafVoxel.new(
-				Vector3(
-					float(dx) * VOXEL_SIZE * 0.75 + _wave_x_offset(wavy, dx, i),
-					float(i) * VOXEL_SIZE * 0.85 + arch_y + _quilt_offset(quilted, i * 3 + dx),
-					# A cupped blade: raised margins and a gently returning tip.
-					# Keep adjacent boxes overlapping so the voxel silhouette is solid.
-					VOXEL_SIZE * (0.16 * absf(float(dx)) - 0.32 * sin(t * PI)) + ridge_z,
-				),
+				center,
 				_size_at_shade(Vector3(sx, sy, sz), t), t, is_midrib))
+			if is_midrib and length >= 4 and width >= 2 and t > 0.22 and t < 0.88:
+				_append_underside_midrib(out, center, t)
 	return out
 
 
@@ -578,15 +592,18 @@ static func _template_oval() -> Array:
 			)
 			if row == 0 and col == 1:
 				oval_sz = _petiole_size(oval_sz)
+			var center := Vector3(
+				(float(col) - 1.0) * VOXEL_SIZE * 0.7
+					+ _ruffle_margin_offset(col_centered, row),
+				float(row) * VOXEL_SIZE * 0.65,
+				VOXEL_SIZE * (0.12 * absf(float(col) - 1.0) - 0.25 * sin(t * PI)),
+			)
 			out.append(LeafVoxel.new(
-				Vector3(
-					(float(col) - 1.0) * VOXEL_SIZE * 0.7
-						+ _ruffle_margin_offset(col_centered, row),
-					float(row) * VOXEL_SIZE * 0.65,
-					VOXEL_SIZE * (0.12 * absf(float(col) - 1.0) - 0.25 * sin(t * PI)),
-				),
+				center,
 				oval_sz,
 				t, col == 1, false))
+			if col == 1 and row >= 1 and row < pattern.size() - 1:
+				_append_underside_midrib(out, center, t)
 	return out
 
 
@@ -612,14 +629,17 @@ static func _template_lobed(length: int) -> Array:
 			)
 			if i == 0 and dx == 0:
 				lob_sz = _petiole_size(lob_sz)
+			var center := Vector3(
+				float(dx) * VOXEL_SIZE * 0.7,
+				float(i) * VOXEL_SIZE * 0.8,
+				0.0,
+			)
 			out.append(LeafVoxel.new(
-				Vector3(
-					float(dx) * VOXEL_SIZE * 0.7,
-					float(i) * VOXEL_SIZE * 0.8,
-					0.0,
-				),
+				center,
 				lob_sz,
 				t, dx == 0, false))
+			if dx == 0 and length >= 5 and t > 0.2 and t < 0.9:
+				_append_underside_midrib(out, center, t)
 	return out
 
 
@@ -662,14 +682,17 @@ static func _template_spade(length: int, width: int, quilted: bool,
 				sy = VOXEL_SIZE * 0.22
 				sx = VOXEL_SIZE * 0.22
 				sz = VOXEL_SIZE * 0.22
+			var center := Vector3(
+				float(dx) * VOXEL_SIZE * 0.7 + _wave_x_offset(wavy, dx, row),
+				float(row) * VOXEL_SIZE * 0.72 + _quilt_offset(quilted, row * 3 + dx),
+				0.0,
+			)
 			out.append(LeafVoxel.new(
-				Vector3(
-					float(dx) * VOXEL_SIZE * 0.7 + _wave_x_offset(wavy, dx, row),
-					float(row) * VOXEL_SIZE * 0.72 + _quilt_offset(quilted, row * 3 + dx),
-					0.0,
-				),
+				center,
 				Vector3(sx, sy, sz),
 				t, dx == 0))
+			if dx == 0 and length >= 4 and width >= 3 and t > 0.22 and t < 0.88:
+				_append_underside_midrib(out, center, t)
 	return out
 
 
@@ -753,6 +776,54 @@ static func _template_pinnate(length: int, quilted: bool) -> Array:
 						VOXEL_SIZE * 0.55,
 						VOXEL_SIZE * 0.35,
 						VOXEL_SIZE * 0.45,
+					),
+					t, j == 0))
+	return out
+
+
+# VISUAL_TRUTH #295 — dark craggy pinnate frond distinct from java-fern lance blades.
+static func build_bolbitis(length: int, ramp: Array, age_frac: float,
+		mods: Dictionary = {}) -> Array:
+	return _nodes_from_template(
+		_template_bolbitis(length, bool(mods.get("quilted", false))),
+		ramp, age_frac, mods)
+
+
+static func _template_bolbitis(length: int, quilted: bool) -> Array:
+	var out: Array = []
+	for i in length:
+		var t: float = float(i) / float(maxi(1, length - 1))
+		var crag_x: float = sin(float(i) * 2.31 + 0.4) * VOXEL_SIZE * 0.28
+		var crag_z: float = cos(float(i) * 1.73) * VOXEL_SIZE * 0.22
+		var rach_sz := Vector3(VOXEL_SIZE * 0.24, VOXEL_SIZE * 0.82, VOXEL_SIZE * 0.24)
+		if i == 0:
+			rach_sz = _petiole_size(rach_sz)
+		out.append(LeafVoxel.new(
+			Vector3(
+				crag_x * 0.35,
+				float(i) * VOXEL_SIZE * 0.70 + _quilt_offset(quilted, i),
+				crag_z * 0.5,
+			),
+			rach_sz,
+			t, true, false))
+		if i < 1 or i >= length - 1:
+			continue
+		var leaflet_len: int = clampi(3 - int(t * 2.0), 1, 2)
+		for side in [-1, 1]:
+			for j in leaflet_len:
+				if (i * 3 + j + side) % 5 == 0:
+					continue
+				var jag: float = sin(float(i + j) * 1.9) * VOXEL_SIZE * 0.14
+				out.append(LeafVoxel.new(
+					Vector3(
+						float(side) * (VOXEL_SIZE * 0.48 + float(j) * VOXEL_SIZE * 0.48) + jag,
+						float(i) * VOXEL_SIZE * 0.70 + _quilt_offset(quilted, i + j) * 0.35,
+						crag_z * 0.85 + float(j) * VOXEL_SIZE * 0.08,
+					),
+					Vector3(
+						VOXEL_SIZE * 0.42,
+						VOXEL_SIZE * 0.28,
+						VOXEL_SIZE * 0.38,
 					),
 					t, j == 0))
 	return out

@@ -224,7 +224,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"tagline": "Cube tank · ocean sand · corals + clams · bleaching + night biolum",
 		"body": "Saltwater rimless cube (7×7 footprint, 7 tall — equal sides for a proper coral-cube aesthetic). Ocean-sand substrate spawns corals, anemones, clams, sponges instead of plants. Coral tips pulse + bleach under heat stress + glow in sync at night; anemones ribbon-wave. Mixed reef fish — each individual rolls a unique tropical morph (clownfish, tangs, chromis, anthias).",
 		"accent_color": Color8(255, 150, 110),
-		"hero_cam": {"yaw": -0.75, "pitch": 0.18, "radius": 19.5, "height": 4.3},
+		"hero_cam": {"yaw": -0.75, "pitch": 0.22, "radius": 15.5, "height": 3.6},
 		"terrain_relief": {"slope_plan": "back_high"},
 		"visual_intent": {
 			"focal_subject": "coral mound + host anemone with reef fish",

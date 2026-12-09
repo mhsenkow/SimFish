@@ -2986,6 +2986,10 @@ func _is_java_fern_species() -> bool:
 	return sid.contains("java_fern") or sid.contains("microsorum")
 
 
+func _is_bolbitis_species() -> bool:
+	return _species_sid().contains("bolbitis")
+
+
 func _is_anubias_species() -> bool:
 	return _species_sid().contains("anubias")
 
@@ -3755,7 +3759,8 @@ func _grow_shaped_leaf(ramp: Array, age_frac: float, rel: float,
 			})
 		"pinnate":
 			var pl: int = clampi(int(leaf_length * lsm), 3, 7)
-			template = LeafShapes.get_leaf_template("pinnate", {
+			var pin_kind: String = "bolbitis" if _is_bolbitis_species() else "pinnate"
+			template = LeafShapes.get_leaf_template(pin_kind, {
 				"length": pl, "quilted": quilted,
 			})
 		"starburst":
@@ -5913,6 +5918,12 @@ func trim_for_aquascape(frac: float, mode: String = "all") -> Dictionary:
 				_decay_one_voxel()
 	_trigger_trim_recoil()
 	_emit_cut_stem_stream()
+	if not voxels.is_empty():
+		var cut_top: VoxelBatch.Handle = voxels[voxels.size() - 1]
+		if cut_top != null:
+			_apply_stem_cut_plane(cut_top)
+		if _stem_batch != null:
+			_stem_batch.flush()
 	return snap
 
 
@@ -6163,7 +6174,7 @@ func nibble(amount: int) -> int:
 	if any_stem_lost and not voxels.is_empty():
 		var cut_top: VoxelBatch.Handle = voxels[voxels.size() - 1]
 		if cut_top != null:
-			_place_trim_scar(cut_top.local_pos + Vector3(0.0, VOXEL_SIZE * 0.42, 0.0))
+			_apply_stem_cut_plane(cut_top)
 	if _stem_batch != null:
 		_stem_batch.flush()
 	# Fragment-to-plant (#13)
@@ -6212,6 +6223,7 @@ func _register_leaf_age(birth_t: float) -> void:
 		"nyctinasty": 0.0,
 		"senesce_paint": 0.0,
 		"senescence_migrated": false,
+		"senesce_holes": 0,
 	})
 
 
@@ -6484,6 +6496,7 @@ func _paint_leaf_senescence(idx: int, st: Dictionary) -> void:
 	if t >= 0.45 and not bool(st.get("senescence_migrated", false)):
 		_migrate_senescent_leaf(idx)
 		st.senescence_migrated = true
+	_carve_senescent_holes(idx, st, t)
 	var grp: Array = _leaf_groups[idx] as Array
 	if grp.is_empty():
 		return
@@ -6516,6 +6529,30 @@ func _ensure_senescence_batch() -> VoxelBatch:
 		_chain_bend_pushed = Vector2(INF, INF)
 		_apply_visibility_range_to(_senescence_batch.mmi)
 	return _senescence_batch
+
+
+# VISUAL_TRUTH #290 — ragged hole cells carved before the leaf sheds.
+func _carve_senescent_holes(idx: int, st: Dictionary, t: float) -> void:
+	if t < 0.18:
+		return
+	if idx < 0 or idx >= _leaf_groups.size():
+		return
+	var grp: Array = _leaf_groups[idx] as Array
+	var n: int = grp.size()
+	if n < 5:
+		return
+	var carved: int = int(st.get("senesce_holes", 0))
+	var max_holes: int = maxi(1, int((n - 2) / 3.0))
+	var want: int = clampi(int((t - 0.18) / 0.13), 0, max_holes)
+	var lo: int = 1
+	var hi: int = n - 2
+	while carved < want:
+		var pick: int = lo + (carved * 7 + idx * 3) % maxi(1, hi - lo + 1)
+		var h: VoxelBatch.Handle = grp[pick] as VoxelBatch.Handle
+		if h != null and h.alive and h.visible:
+			h.set_visible(false)
+		carved += 1
+	st.senesce_holes = carved
 
 
 func _migrate_senescent_leaf(idx: int) -> void:
@@ -7485,7 +7522,8 @@ func _small_leaf_template(node_idx: int) -> Array:
 		"oval", "lobed", "spade":
 			return LeafShapes.get_leaf_template(leaf_form, {"length": 3})
 		"pinnate":
-			return LeafShapes.get_leaf_template("pinnate", {"length": 3, "quilted": quilted})
+			var pin_kind: String = "bolbitis" if _is_bolbitis_species() else "pinnate"
+			return LeafShapes.get_leaf_template(pin_kind, {"length": 3, "quilted": quilted})
 		"fingered":
 			return LeafShapes.get_leaf_template("fingered",
 				{"length": 4, "fingers": 2, "quilted": quilted})
@@ -7792,6 +7830,20 @@ func _speckle_oldest_leaf(idx: int, st: Dictionary) -> void:
 			aged = aged.lerp(Color(0.28, 0.38, 0.16), 0.6)
 		h.set_color(aged)
 		n += 1
+
+
+# VISUAL_TRUTH #292 — flat brighter cut cap on the trimmed stem top.
+func _apply_stem_cut_plane(tip: VoxelBatch.Handle) -> void:
+	if tip == null or not tip.alive:
+		return
+	var origin: Vector3 = tip.transform.origin
+	var cap := Transform3D(
+		Basis.from_scale(Vector3(VOXEL_SIZE * 0.44, VOXEL_SIZE * 0.20, VOXEL_SIZE * 0.44)),
+		origin + Vector3(0.0, VOXEL_SIZE * 0.30, 0.0))
+	tip.set_transform(cap)
+	var interior: Color = tip.base_color.lightened(0.38).lerp(Color(0.84, 0.78, 0.58), 0.42)
+	tip.base_color = interior
+	tip.set_color(interior)
 
 
 func _place_trim_scar(at: Vector3) -> void:

@@ -105,6 +105,8 @@ uniform float outflow_gain : hint_range(0.0, 1.0) = 0.0;
 // VISUAL_TRUTH #031 — shader-local defaults when world does not push outflow_xz.
 uniform vec2 outflow_pos_xz = vec2(-2.2, -0.8);
 uniform float outflow_strength : hint_range(0.0, 1.0) = 0.0;
+// VISUAL_TRUTH #028 — unit jet heading for wave-direction bias (0 = derive from flow).
+uniform vec2 outflow_dir = vec2(0.0, 0.0);
 // VISUAL_TRUTH #049 — rolling boil dome + agitation above an active airstone.
 uniform vec2 airstone_pos_xz = vec2(0.0, 0.0);
 uniform float airstone_boil : hint_range(0.0, 1.0) = 0.0;
@@ -309,6 +311,46 @@ vec2 iaq_resolve_outflow_xz() {
 
 float iaq_resolve_outflow_strength() {
 	return max(outflow_gain, outflow_strength);
+}
+
+vec2 iaq_outflow_wave_bias_dir(vec2 flow_xz) {
+	if (length(outflow_dir) > 0.02) {
+		return normalize(outflow_dir);
+	}
+	float str = iaq_resolve_outflow_strength();
+	if (str > 0.0001 && length(flow_xz) > 0.02) {
+		return normalize(flow_xz);
+	}
+	if (length(flow_xz) > 0.02) {
+		return normalize(flow_xz);
+	}
+	return vec2(0.83, 0.56);
+}
+
+// One 2D ripple term; spectrum weight scales amplitude (−1/f style across four terms).
+float iaq_wave_spectrum_term(vec2 xz, vec2 dir, float k_mul, float spec_w, float tt, float spd,
+		float scl) {
+	vec2 perp = vec2(-dir.y, dir.x);
+	float along = dot(xz, dir) * scl * k_mul;
+	float across = dot(xz, perp) * scl * k_mul * 0.91;
+	float t_along = tt * spd * mix(1.05, 2.1, k_mul * 0.34);
+	float t_cross = tt * spd * mix(0.74, 1.9, k_mul * 0.28);
+	return sin(along + t_along) * cos(across - t_cross) * spec_w;
+}
+
+// VISUAL_TRUTH #028 — four-term analytic spectrum, headings biased toward the return jet.
+float iaq_wave_spectrum_sum(vec2 xz, vec2 flow_xz, float tt, float spd, float scl, float amp_a,
+		float amp_b) {
+	vec2 bias = iaq_outflow_wave_bias_dir(flow_xz);
+	vec2 d0 = normalize(mix(vec2(0.83, 0.56), bias, 0.44));
+	vec2 d1 = normalize(mix(vec2(-0.47, 0.88), bias, 0.38));
+	vec2 d2 = normalize(mix(vec2(0.21, -0.98), bias, 0.34));
+	vec2 d3 = normalize(mix(vec2(-0.62, -0.78), bias, 0.40));
+	float low = iaq_wave_spectrum_term(xz, d0, 1.00, 0.52, tt, spd, scl)
+		+ iaq_wave_spectrum_term(xz, d1, 1.55, 0.33, tt, spd, scl);
+	float high = iaq_wave_spectrum_term(xz, d2, 3.20, 0.55, tt, spd, scl)
+		+ iaq_wave_spectrum_term(xz, d3, 2.10, 0.28, tt, spd, scl);
+	return amp_a * low + amp_b * high;
 }
 
 float iaq_surface_film_dust() {
@@ -569,18 +611,12 @@ void vertex() {
 		v_surface_flow = su;
 		float agitation = clamp(abs(su.y) * 1.4 + length(su.xz) * 0.55
 			+ iaq_flow_turb(vec3(wp.x, water_surface_y - 0.35, wp.z)) * 0.10, 0.0, 1.6);
-		float w1 = sin(wp.x * wave_scale + TIME * wave_speed)
-			* cos(wp.z * wave_scale * 0.91 - TIME * wave_speed * 0.74);
-		float w2 = sin(wp.x * wave_scale * 1.55 - TIME * wave_speed * 1.05)
-			* sin(wp.z * wave_scale * 1.35 + TIME * wave_speed * 0.88);
-		float w3 = sin(wp.x * wave_scale * 3.2 + TIME * wave_speed * 2.1)
-			* cos(wp.z * wave_scale * 2.8 - TIME * wave_speed * 1.9);
 		float wind_w = sin(wp.x * wave_scale * 0.55 + TIME * wave_speed * 0.35 + wp.z * 0.08)
 			* cos(wp.z * wave_scale * 0.48 - TIME * wave_speed * 0.28);
 		float calm_waves = mix(1.0, 0.12, pond_calm);
 		float wake_amp = 1.0 + pond_wake_activity * 0.55;
-		surface_lift = (wave_amplitude * (w1 * 0.52 + w2 * 0.33)
-			+ wave2_amplitude * w3
+		surface_lift = (iaq_wave_spectrum_sum(wp.xz, su.xz, TIME, wave_speed, wave_scale,
+					wave_amplitude, wave2_amplitude)
 			+ pond_wind * wave_amplitude * 0.35 * wind_w
 				* clamp(0.35 + 0.65 * sin(wp.x * 0.16 + TIME * 0.07) * cos(wp.z * 0.13 - TIME * 0.05), 0.0, 1.0)) * calm_waves * wake_amp;
 		vec2 fdir = su.xz;

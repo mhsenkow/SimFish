@@ -44,6 +44,8 @@ uniform float glass_contact : hint_range(0.0, 1.0) = 0.7;
 uniform float gas_pocket : hint_range(0.0, 1.0) = 0.15;
 uniform float slope_hint : hint_range(0.0, 1.0) = 0.0;
 uniform float path_strength : hint_range(0.0, 1.0) = 0.0;
+// VISUAL_TRUTH #093 — 0=rectangular (off), 1=sphere bowl, 2=cylinder (lens caustic on floor).
+uniform float curved_vessel_shape : hint_range(0.0, 3.0) = 0.0;
 
 // ---- Canopy shade (VISUAL_DIRECTIONS #4) ----
 // Plants shading the floor beneath them. canopy_density.gd already builds this
@@ -165,6 +167,38 @@ float substrate_water_line_y() {
 	return wet_line_y < 98.0 ? wet_line_y : water_surface_y;
 }
 
+// VISUAL_TRUTH #093 — curved glass focuses the beam into a bright stripe beside the axis.
+float iaq_curved_lens_caustic(vec3 world_pos, float shape_id) {
+	if (shape_id < 0.5) {
+		return 0.0;
+	}
+	vec2 beam_tan = vec2(1.0, 0.0);
+	if (iaq_beam_axis.w > 0.5) {
+		vec3 ax = iaq_beam_axis.xyz;
+		float ax_len = length(ax);
+		if (ax_len > 1e-4) {
+			beam_tan = normalize(vec2(ax.x, ax.z));
+		}
+	} else {
+		vec2 bd = vec2(iaq_beam_dir.x, iaq_beam_dir.z);
+		if (length(bd) > 0.02) {
+			beam_tan = normalize(bd);
+		}
+	}
+	vec2 bitan = vec2(-beam_tan.y, beam_tan.x);
+	float along = dot(world_pos.xz, beam_tan);
+	float radial = length(world_pos.xz);
+	float lens_shift = (shape_id < 1.5 ? 0.26 : 0.18)
+		* sin(radial * 0.42 + along * 0.11 + 0.7);
+	float across = dot(world_pos.xz, bitan) - lens_shift;
+	float w_across = shape_id < 1.5 ? 0.16 : 0.12;
+	float stripe = exp(-(across * across) / (w_across * w_across));
+	float beam_k = iaq_beam_at(world_pos).w * max(iaq_beam_cone.w, 0.0);
+	stripe *= smoothstep(0.28, 0.88, beam_k);
+	float chop = 0.68 + 0.32 * sin(along * 6.2 - TIME * 1.35 + radial * 0.55);
+	return stripe * chop;
+}
+
 // Wet-dry boundary on emersed substrate — darker gloss below, pale matte above (#162).
 vec3 apply_wet_dry_line(vec3 col, vec3 world_pos, float soil_blend) {
 	float wl = substrate_water_line_y();
@@ -237,9 +271,18 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 	}
 
 	// Age olives the cap and enriches the lower layer toward a warm dark brown.
-	cap = mix(cap, cap * vec3(0.78, 0.82, 0.68), bed_age * 0.55);
-	float cap_patina = clamp(tank_age_months / 24.0, 0.0, 1.0);
-	cap = mix(cap, cap * vec3(0.86, 0.82, 0.76) + vec3(0.025, 0.012, 0.0), cap_patina * 0.48);
+	// Bright aragonite sand (material_id == 3) shell-stains warm cream instead of
+	// olive-greening into the reef palette's gray ramp.
+	bool aragonite_sand = (material_id == 3 && cap_luma > 0.58);
+	if (aragonite_sand) {
+		cap = mix(cap, cap * vec3(0.96, 0.94, 0.88), bed_age * 0.35);
+		float cap_patina = clamp(tank_age_months / 24.0, 0.0, 1.0);
+		cap = mix(cap, cap * vec3(0.96, 0.93, 0.88) + vec3(0.015, 0.010, 0.0), cap_patina * 0.25);
+	} else {
+		cap = mix(cap, cap * vec3(0.78, 0.82, 0.68), bed_age * 0.55);
+		float cap_patina = clamp(tank_age_months / 24.0, 0.0, 1.0);
+		cap = mix(cap, cap * vec3(0.86, 0.82, 0.76) + vec3(0.025, 0.012, 0.0), cap_patina * 0.48);
+	}
 	vec3 rich = vec3(0.18, 0.10, 0.05);
 	soil = mix(soil, mix(soil * 0.58, rich, 0.62), bed_age * smoothstep(0.22, 0.85, depth_frac));
 
@@ -268,12 +311,15 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 	if (side && grain_population > 0.01) {
 		float coarse_base = mix(0.15, 0.09, smoothstep(0.0, cap_split, depth_frac));
 		float coarse = sg_grain_patch_size(coarse_base, world_pos.xz, grain_variation);
-		vec3 gap = mix(soil, cap * 0.32, 0.5);
-		vec3 gravel = sg_gravel(q, gap, cap_color.rgb * 1.08,
-			grain_palette_sample(0.25), grain_palette_sample(0.40), coarse);
+		vec3 gap = aragonite_sand ? mix(soil, cap * 0.78, 0.65) : mix(soil, cap * 0.32, 0.5);
+		vec3 g_mid = aragonite_sand ? vec3(0.88, 0.84, 0.75) : grain_palette_sample(0.25);
+		vec3 g_dark = aragonite_sand ? vec3(0.80, 0.75, 0.66) : grain_palette_sample(0.40);
+		vec3 f_mid = aragonite_sand ? vec3(0.92, 0.88, 0.80) : grain_palette_sample(0.55);
+		vec3 f_dark = aragonite_sand ? vec3(0.83, 0.78, 0.69) : grain_palette_sample(0.70);
+		vec3 gravel = sg_gravel(q, gap, cap_color.rgb * 1.08, g_mid, g_dark, coarse);
 		// HOLISTIC #062 — third fine pass breaks dual-scale periodicity at glass.
 		vec3 fine = sg_gravel(q + vec2(0.19, -0.07), gap, cap_color.rgb * 0.95,
-			grain_palette_sample(0.55), grain_palette_sample(0.70), coarse * 0.38);
+			f_mid, f_dark, coarse * 0.38);
 		gravel = mix(gravel, fine, 0.28);
 		// Below the boundary, grains survive in proportion to how far the
 		// mixing has reached.
@@ -284,11 +330,14 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 		col = mix(col, gravel, gravel_w * (1.0 - soil_w * 0.15));
 		// Fine sand specks in the soil.
 		float spk = step(0.93, sg_hash(floor(q * 26.0)));
-		col = mix(col, cap_color.rgb * 0.7, spk * soil_w * 0.55);
+		col = mix(col, cap_color.rgb * (aragonite_sand ? 0.92 : 0.7), spk * soil_w * 0.55);
 		float pebble = step(0.955, sg_hash(floor(q * 1.3 + 4.0)));
-		col = mix(col, grain_palette_sample(sg_hash(floor(q * 1.3))), pebble * grain_population * 0.9);
+		vec3 pebble_col = aragonite_sand ? vec3(0.91, 0.87, 0.79)
+			: grain_palette_sample(sg_hash(floor(q * 1.3)));
+		col = mix(col, pebble_col, pebble * grain_population * (aragonite_sand ? 0.55 : 0.9));
 		// Wet-dark contact where grains press the glass.
-		col *= mix(1.0, 0.62, glass_contact * 0.85 * (1.0 - soil_w));
+		float contact_floor = aragonite_sand ? 0.88 : 0.62;
+		col *= mix(1.0, contact_floor, glass_contact * 0.85 * (1.0 - soil_w));
 	}
 
 	// Roots against the glass: thin pale lines wandering down through the
@@ -348,15 +397,16 @@ void vertex() {
 
 void fragment() {
 	vec3 n = normalize(NORMAL);
+	bool aragonite_face = (material_id == 3 && dot(cap_color.rgb, vec3(0.299, 0.587, 0.114)) > 0.58);
 	float f;
 	if (n.y > 0.7) {
 		f = 1.00;
 	} else if (n.y < -0.7) {
 		f = 0.50;
 	} else if (abs(n.x) > 0.7) {
-		f = 0.82;
+		f = aragonite_face ? 0.94 : 0.82;
 	} else {
-		f = 0.68;
+		f = aragonite_face ? 0.90 : 0.68;
 	}
 	vec3 world_pos = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 col = albedo.rgb * f;
@@ -430,6 +480,11 @@ void fragment() {
 		col = pre_beam + beam_delta * mix(1.0, profile, clamp(direct * 1.35, 0.0, 1.0));
 	}
 	// VISUAL_TRUTH #091 — bright sand: rare specular winks on caustic peaks (#021 / #054).
+	if (curved_vessel_shape > 0.5 && n.y > 0.7 && direct > 0.35) {
+		float lens_hot = iaq_curved_lens_caustic(world_pos, curved_vessel_shape);
+		vec3 lamp_stripe = mix(pre_beam, vec3(0.92, 0.96, 1.0), 0.42);
+		col += lamp_stripe * lens_hot * direct * 0.22;
+	}
 	if (material_id == 3 && n.y > 0.7 && direct > 0.52) {
 		float sand_luma = dot(pre_beam, vec3(0.299, 0.587, 0.114));
 		if (sand_luma > 0.44) {

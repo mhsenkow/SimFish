@@ -693,10 +693,12 @@ func _push_water_column() -> void:
 	# skimmers and carbon - and the reef cube is the deepest view in the game
 	# (16 units front to back). Full freshwater haze turned it to pale fog,
 	# which the palette then rounded to neon cyan (REAL_TANK top-10 #10).
-	if bool(_active_substrate_profile.get("is_saltwater", false)):
+	var is_reef: bool = bool(_active_substrate_profile.get("is_saltwater", false))
+	if is_reef:
 		strength *= REEF_WATER_CLARITY
+		turb *= 0.35
 	VoxelMat.push_water_column(WATER_HEIGHT, strength, tannins, turb, depth_gain,
-		TANK_HALF_W, TANK_HALF_D)
+		TANK_HALF_W, TANK_HALF_D, is_reef)
 
 
 func _refresh_atmosphere_caches(adt: float) -> void:
@@ -1541,10 +1543,17 @@ func _process(dt: float) -> void:
 			# night now supplies that surround on its own — so the beams come
 			# out at night without the player having to find a slider, which is
 			# what kept the whole volumetric path out of the default frame.
+			var eff_dark: float = LightingRig.effective_room_darkness(
+				float(beam_cfg.room_darkness), deep_night)
+			if bool(_active_substrate_profile.get("is_saltwater", false)) and fixture_active:
+				# High-intensity reef LEDs punch visible cones through clear
+				# blue water even in a lit midday room.
+				eff_dark = maxf(eff_dark, 0.58)
 			ray_alpha = LightingRig.beam_alpha(
-				ray_alpha, float(beam_cfg.beam_strength),
-				LightingRig.effective_room_darkness(
-					float(beam_cfg.room_darkness), deep_night))
+				ray_alpha, float(beam_cfg.beam_strength), eff_dark)
+			if bool(_active_substrate_profile.get("is_saltwater", false)) and fixture_active \
+					and float(beam_cfg.beam_strength) > 0.01:
+				ray_alpha = maxf(ray_alpha, fixture_energy * 0.20)
 		if cfg2 != null and not bool(cfg2.light_volumetric):
 			ray_alpha = 0.0
 		var moon_rays: bool = false
@@ -4479,10 +4488,12 @@ func _build_live_rock(c: Node3D, add_rubble: Callable) -> void:
 	_live_rock_perches.clear()
 	var rr := RandomNumberGenerator.new()
 	rr.seed = (int(sim.tank_seed) if sim != null and sim.get("tank_seed") != null else 12345) ^ 0x2EEF
+	# Weathered live-rock tones dark enough to separate cleanly from #d2c7b0
+	# aragonite sand instead of blending into the bed.
 	var mats: Array = [
-		VoxelMat.make_hardscape(Color8(198, 188, 166), 3, SUBSTRATE_DEPTH),
-		VoxelMat.make_hardscape(Color8(168, 156, 136), 3, SUBSTRATE_DEPTH),
-		VoxelMat.make_hardscape(Color8(214, 204, 184), 3, SUBSTRATE_DEPTH),
+		VoxelMat.make_hardscape(Color8(116, 102, 88), 3, SUBSTRATE_DEPTH),
+		VoxelMat.make_hardscape(Color8(92, 80, 70), 3, SUBSTRATE_DEPTH),
+		VoxelMat.make_hardscape(Color8(136, 118, 98), 3, SUBSTRATE_DEPTH),
 	]
 	var hole_mat := VoxelMat.make_hardscape(Color8(18, 14, 16), 3, SUBSTRATE_DEPTH)
 	var crust_mat := VoxelMat.make_hardscape(Color8(150, 62, 118), 3, SUBSTRATE_DEPTH)
@@ -4497,6 +4508,7 @@ func _build_live_rock(c: Node3D, add_rubble: Callable) -> void:
 		[Vector3(0.56, 0.05, 0.14), Vector3(1.35, 0.95, 1.25), 18],
 		[Vector3(0.58, 0.18, 0.10), Vector3(0.75, 0.6, 0.75), 9],
 		[Vector3(-0.70, 0.17, -0.66), Vector3(0.75, 1.75, 0.75), 14],
+		[Vector3(-0.68, 0.56, -0.62), Vector3(0.55, 2.25, 0.55), 16],
 	]
 	var tops: Array = []
 	var blob_i: int = 0

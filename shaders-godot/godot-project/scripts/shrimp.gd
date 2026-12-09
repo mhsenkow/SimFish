@@ -94,6 +94,9 @@ var _moult_paled: bool = false
 var _gut_color: Color = Color8(48, 32, 24)
 var _gut_handle: VoxelBatch.Handle = null
 var _egg_handles: Array = []
+var _egg_cluster_rest: Vector3 = Vector3.ZERO
+# floor(INSTANCE_CUSTOM.b) tag for eye voxels (#302 / fish #215 wet gloss).
+const FAUNA_CUSTOM_EYE_TAG: float = 16.0
 const MOLT_INTERVAL_MIN: float = 60.0
 const MOLT_INTERVAL_MAX: float = 120.0
 
@@ -443,10 +446,11 @@ func _build_body() -> void:
 	_antenna_pivot.position = Vector3(0, v * 0.3, _head_eye_z(v, lenf) - v * 0.1)
 	_bank_pivot.add_child(_antenna_pivot)
 	var antenna_mat: Material = mat_antenna
-	var antenna_len: float = 0.9 * antenna_length_factor
+	var head_reach: Vector2 = _species_head_reach(v, lenf)
+	var antenna_len: float = 0.9 * antenna_length_factor * head_reach.y
 	if is_cleaner:
 		antenna_mat = VoxelMat.fauna_color_carrier(Color8(250, 250, 250))
-		antenna_len = maxf(antenna_len, 1.6)
+		antenna_len = maxf(antenna_len, 1.6 * head_reach.y)
 	if body_shape == "crab":
 		antenna_len *= 0.4
 	_antenna_seg_pivots.clear()
@@ -454,12 +458,9 @@ func _build_body() -> void:
 	_build_antenna_chain(_antenna_pivot, 1.0, v, antenna_len, antenna_mat)
 	_build_antenna_chain(_antenna_pivot, -1.0, v, antenna_len, antenna_mat)
 
-	# Rostrum - the saw-toothed snout spike between the eyes. Caridina carry a
-	# long one; crabs have none.
+	# Rostrum (#306): snout spine + tip cell; length scales with species and body.
 	if rostrum_length > 0.05 and body_shape != "crab":
-		var rost_mat: Material = VoxelMat.fauna_color_carrier(base_color.darkened(0.1))
-		_voxel(_bank_pivot, Vector3(0, v * 0.45, _head_eye_z(v, lenf) - v * (0.2 + rostrum_length * 0.8)),
-			Vector3(v * 0.07, v * 0.1, v * (0.4 + rostrum_length * 0.9)), rost_mat)
+		_build_rostrum(v, lenf, head_reach.x)
 
 	# Egg cluster (visible only when is_gravid). Bright yellow-orange spheres
 	# carried under the swimmerets; parented to the tail pivot so they bob.
@@ -514,6 +515,10 @@ func _build_body() -> void:
 				Vector3(v * 0.08, flange_h, v * 0.16), warn_mat)
 			_voxel(_bank_pivot, Vector3(-v * 0.56, v * 0.10, zf),
 				Vector3(v * 0.08, flange_h, v * 0.16), warn_mat)
+
+	# VISUAL_TRUTH #304 — ovary saddle shows through the shell on females.
+	if sex == 1:
+		_build_ovary_saddle(v, lenf)
 
 	# VISUAL_TRUTH #301 — translucent outer carapace shell (form_detail ≥ 1).
 	if _form_detail_tier() >= 1:
@@ -667,22 +672,38 @@ func _head_eye_z(v: float, lenf: float) -> float:
 
 
 func _build_eyes(v: float, z: float, mat_eye: Material, mat_dark: Material) -> void:
-	# Sessile eyes sit on the carapace (eye_stalk_length 0); raised eyes ride
-	# short stalks (crab, mantis, some shrimp).
+	# #302 Compound eyes: dark facet clusters with wet gloss (#215 tag), on
+	# stalks when the body plan calls for them (crab, mantis, eyed shrimp).
 	var stalk: float = eye_stalk_length
+	var qs: float = FaunaVoxelBuilder.QUARTER_STEP * v
+	var mat_facet: Material = VoxelMat.make(Color8(6, 6, 10))
+	var dome_s: float = v * (0.28 if body_shape == "mantis" else 0.20)
 	for x_side in [-1.0, 1.0]:
+		var eye_y: float = v * (0.3 + 0.55 * stalk)
+		var eye_z: float = z - v * (0.1 + 0.06 * stalk)
 		if stalk > 0.05:
 			_voxel(_bank_pivot,
 				Vector3(x_side * v * 0.4, v * (0.3 + 0.27 * stalk), z - v * 0.05 * stalk),
 				Vector3(v * 0.07, v * (0.2 + 0.45 * stalk), v * 0.07), mat_dark)
-		var eye_s: float = v * (0.26 if body_shape == "mantis" else 0.18)
 		_voxel(_bank_pivot,
-			Vector3(x_side * v * 0.55, v * (0.3 + 0.55 * stalk), z - v * 0.1 * stalk),
-			Vector3(eye_s, eye_s, eye_s), mat_eye)
+			Vector3(x_side * v * 0.55, eye_y, eye_z),
+			Vector3(dome_s, dome_s * 0.92, dome_s * 0.88), mat_eye,
+			Vector3(x_side * qs * 0.15, qs * 0.12, -qs * 0.1))
+		_tag_last_voxel_as_fauna_eye()
+		var facet_s: float = v * 0.07
+		for facet_i in 4:
+			var ang: float = float(facet_i) * TAU * 0.25 + x_side * 0.35
+			_voxel(_bank_pivot,
+				Vector3(x_side * v * 0.55 + cos(ang) * v * 0.11, eye_y + sin(ang) * v * 0.08, eye_z - v * 0.05),
+				Vector3(facet_s, facet_s * 0.85, facet_s * 0.8), mat_facet,
+				Vector3(cos(ang) * qs * 0.2, sin(ang) * qs * 0.18, -qs * 0.12))
+			_tag_last_voxel_as_fauna_eye()
 		_voxel(_bank_pivot,
-			Vector3(x_side * v * 0.62, v * (0.38 + 0.55 * stalk), z - v * 0.16 * stalk),
-			Vector3(v * 0.06, v * 0.06, v * 0.06),
-			VoxelMat.make(Color8(230, 236, 240)))
+			Vector3(x_side * v * 0.62, eye_y + v * 0.08, eye_z - v * 0.08),
+			Vector3(v * 0.055, v * 0.055, v * 0.055),
+			VoxelMat.make(Color8(230, 236, 248)),
+			Vector3(x_side * qs * 0.08, qs * 0.1, -qs * 0.14))
+		_tag_last_voxel_as_fauna_eye()
 
 
 func _build_claws(v: float, lenf: float) -> void:
@@ -874,6 +895,73 @@ func _form_detail_tier() -> int:
 	return 2
 
 
+# Per-species antenna / rostrum reach multipliers scaled to body size (#306).
+func _species_head_reach(v: float, lenf: float) -> Vector2:
+	var rost_mult: float = 1.0
+	var ant_mult: float = 1.0
+	match species:
+		"crystal_shrimp":
+			rost_mult = 1.32
+		"amano_shrimp":
+			rost_mult = 1.14
+			ant_mult = 1.22
+		"bamboo_shrimp":
+			ant_mult = 1.38
+		"cherry_shrimp":
+			rost_mult = 0.86
+			ant_mult = 0.94
+		"cleaner_shrimp":
+			ant_mult = 1.18
+		"crayfish":
+			rost_mult = 0.92
+			ant_mult = 1.08
+		"fiddler_crab":
+			rost_mult = 0.35
+			ant_mult = 0.55
+		"mantis_shrimp":
+			rost_mult = 0.72
+			ant_mult = 1.12
+	var body_scale: float = clampf(v / 0.10 * lenf, 0.68, 1.9)
+	return Vector2(rost_mult * body_scale, ant_mult * body_scale)
+
+
+func _build_rostrum(v: float, lenf: float, reach_scale: float) -> void:
+	var eff_rost: float = rostrum_length * reach_scale
+	var rost_mat: Material = VoxelMat.fauna_color_carrier(base_color.darkened(0.1))
+	var head_z: float = _head_eye_z(v, lenf)
+	var shaft_len: float = v * (0.35 + eff_rost * 0.95)
+	var shaft_z: float = head_z - v * (0.18 + eff_rost * 0.72)
+	_voxel(_bank_pivot, Vector3(0, v * 0.45, shaft_z),
+		Vector3(v * 0.07, v * 0.1, shaft_len), rost_mat)
+	var tip_mat: Material = VoxelMat.fauna_color_carrier(base_color.darkened(0.22))
+	_voxel(_bank_pivot, Vector3(0, v * 0.44, shaft_z - shaft_len * 0.52),
+		Vector3(v * 0.045, v * 0.06, v * (0.12 + eff_rost * 0.16)), tip_mat,
+		Vector3(0.0, FaunaVoxelBuilder.QUARTER_STEP * v * 0.1, -FaunaVoxelBuilder.HALF_STEP * v))
+
+
+func _build_ovary_saddle(v: float, lenf: float) -> void:
+	if body_shape == "mantis":
+		return
+	var saddle_hue: Color = Color(0.94, 0.86, 0.34, 0.58) \
+		if (get_instance_id() % 2) == 0 else Color(0.48, 0.84, 0.40, 0.52)
+	var mat_saddle: Material = VoxelMat.make_translucent(saddle_hue)
+	var hs: float = FaunaVoxelBuilder.HALF_STEP * v
+	match body_shape:
+		"crab":
+			_voxel(_bank_pivot, Vector3(0, v * 0.38, -v * 0.05 * lenf),
+				Vector3(v * 0.42, v * 0.14, v * 0.36 * lenf), mat_saddle)
+		"lobster":
+			_voxel(_bank_pivot, Vector3(0, v * 0.14, -v * 0.55 * lenf),
+				Vector3(v * 0.48, v * 0.18, v * 0.32 * lenf), mat_saddle, Vector3(0, hs * 0.35, 0))
+		_:
+			_voxel(_bank_pivot, Vector3(0, v * 0.12, -v * 0.42 * lenf),
+				Vector3(v * 0.52, v * 0.20, v * 0.34 * lenf), mat_saddle, Vector3(0, hs * 0.4, 0))
+			for x_side in [-1.0, 1.0]:
+				_voxel(_bank_pivot, Vector3(x_side * v * 0.22, v * 0.10, -v * 0.38 * lenf),
+					Vector3(v * 0.16, v * 0.14, v * 0.22 * lenf), mat_saddle,
+					Vector3(x_side * hs * 0.25, hs * 0.2, 0))
+
+
 # Half-step-offset shell plates over existing body voxels (#301).
 func _build_carapace_shell_layer(v: float, lenf: float) -> void:
 	var hs: float = FaunaVoxelBuilder.HALF_STEP * v
@@ -908,6 +996,17 @@ func _build_carapace_shell_layer(v: float, lenf: float) -> void:
 func _carapace_shell_plate(parent: Node3D, pos: Vector3, size: Vector3, mat: Material,
 		offset: Vector3) -> void:
 	_voxel(parent, pos, size, mat, offset)
+
+
+func _tag_last_voxel_as_fauna_eye() -> void:
+	if _voxel_builder == null or _voxel_builder.handles.is_empty():
+		return
+	var h: VoxelBatch.Handle = _voxel_builder.handles[_voxel_builder.handles.size() - 1]
+	if h == null:
+		return
+	h.set_meta("fauna_eye", true)
+	var cd: Color = h.custom_data
+	h.set_custom_data(Color(cd.r, cd.g, cd.b + FAUNA_CUSTOM_EYE_TAG, cd.a))
 
 
 func _voxel(parent: Node3D, pos: Vector3, size: Vector3, mat: Material,
@@ -2130,6 +2229,17 @@ func _process(dt: float) -> void:
 	# Egg-cluster visibility: visible only during the gravid window.
 	if _egg_cluster != null and _egg_cluster.visible != is_gravid:
 		_egg_cluster.visible = is_gravid
+	# #303 Berried females: pleopod-phase bob + shader-phase shimmer on egg cells.
+	if _egg_cluster != null and is_gravid:
+		var ev: float = adult_voxel_scale * _maturity_scale() * growth_factor
+		var fan: float = sin(_pleopod_phase)
+		_egg_cluster.position = _egg_cluster_rest + Vector3(0.0, fan * ev * 0.038, fan * ev * 0.02)
+		var shimmer: float = 0.5 + 0.5 * sin(_pleopod_phase * 1.7 + float(get_instance_id() % 5) * 0.4)
+		for eh in _egg_handles:
+			if eh == null:
+				continue
+			var ecd: Color = eh.custom_data
+			eh.set_custom_data(Color(ecd.r, shimmer * 0.22, ecd.b, ecd.a))
 
 	# Molt visual: brief size pop on freshly-molted shrimp. _molt_flash is
 	# set to 1.0 in tick() when a molt happens and decays here. We apply
@@ -2281,21 +2391,31 @@ func _spawn_egg_cluster() -> void:
 	if _tail_pivot == null or _egg_cluster != null:
 		return
 	var v: float = adult_voxel_scale
+	_egg_cluster_rest = _egg_cluster_offset(v, body_length_factor)
 	_egg_cluster = Node3D.new()
 	_egg_cluster.name = "EggCluster"
-	_egg_cluster.position = _egg_cluster_offset(v, body_length_factor)
+	_egg_cluster.position = _egg_cluster_rest
 	_egg_cluster.visible = is_gravid
 	_tail_pivot.add_child(_egg_cluster)
+	_egg_handles.clear()
 	var egg_green: bool = (get_instance_id() % 2) == 0
 	var mat_egg := VoxelMat.make_translucent(
 		Color(0.55, 0.82, 0.28, 0.62) if egg_green else Color(0.94, 0.65, 0.24, 0.62))
-	for ex in [-0.18, 0.0, 0.18]:
-		for ez in [-0.1, 0.1]:
-			var before: int = _voxel_builder.handles.size() if _voxel_builder != null else 0
-			_voxel(_egg_cluster, Vector3(ex * v, 0.0, ez * v),
-				Vector3(v * 0.18, v * 0.18, v * 0.18), mat_egg)
-			if _voxel_builder != null and _voxel_builder.handles.size() > before:
-				_egg_handles.append(_voxel_builder.handles[_voxel_builder.handles.size() - 1])
+	var egg_offsets: Array = [
+		Vector3(-0.20, -0.04, -0.12), Vector3(-0.06, -0.06, -0.04), Vector3(0.12, -0.04, -0.10),
+		Vector3(0.22, -0.05, 0.02), Vector3(-0.14, -0.05, 0.10), Vector3(0.0, -0.07, 0.12),
+		Vector3(0.16, -0.06, 0.16), Vector3(-0.08, -0.04, 0.20), Vector3(0.06, -0.05, 0.24),
+	]
+	for off: Vector3 in egg_offsets:
+		var before: int = _voxel_builder.handles.size() if _voxel_builder != null else 0
+		_voxel(_egg_cluster, Vector3(off.x * v, off.y * v, off.z * v),
+			Vector3(v * 0.15, v * 0.15, v * 0.15), mat_egg)
+		if _voxel_builder != null and _voxel_builder.handles.size() > before:
+			var eh: VoxelBatch.Handle = _voxel_builder.handles[_voxel_builder.handles.size() - 1]
+			_egg_handles.append(eh)
+			if eh != null:
+				var cd: Color = eh.custom_data
+				eh.set_custom_data(Color(cd.r, float((get_instance_id() + _egg_handles.size()) % 7) * 0.11, cd.b, cd.a))
 
 
 # Where the egg mass hangs in TailPivot space: just under each body plan's

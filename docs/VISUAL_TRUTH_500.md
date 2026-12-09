@@ -146,7 +146,7 @@ surface. These items make the water *optically* coherent without screen reads.
 - [x] **025 [P2 M] Stems double at the surface.** Same shear for plant stems crossing the waterline (`foliage_mm.gdshader` vertex), with a 1-cell ghost offset band right at the line.
 - [x] **026 [P1 M] Continuous depth fog.** Replace the posterized fog bands in `water.gdshader` with a smooth exponential falloff + per-channel extinction, dithered so the palette still holds. The bands read as a *toy* tell at every distance.
 - [x] **027 [P2 S] Red dies first.** Tune the extinction constants in `palette_tint.gdshaderinc`'s water-column path so red attenuates ~3× faster than blue-green with depth — the single strongest "real water" colour cue.
-- [ ] **028 [P1 M] Wave spectrum.** `water.gdshader`'s two analytic waves become a 4-term sum with amplitudes on a spectrum and direction biased by the filter-outflow vector. Feed the same terms into 001 so everything agrees.
+- [x] **028 [P1 M] Wave spectrum.** `water.gdshader`'s two analytic waves become a 4-term sum with amplitudes on a spectrum and direction biased by the filter-outflow vector. Feed the same terms into 001 so everything agrees.
 - [x] **029 [P2 S] Floaters damp ripples.** Ripple/wave amplitude in the surface field multiplied down under floater cover (cover fraction already drives caustic holes — reuse that mask).
 - [x] **030 [P2 S] Rings start where the pellet lands.** `surface_ripple.gdshader` ring origins come from actual feed entry points instead of generic centers; decay by floater cover (029).
 - [x] **031 [P2 S] Outflow standing wedge.** Persistent small standing-ripple wedge in the surface field at the filter return position, amplitude tied to filter strength.
@@ -177,7 +177,7 @@ surface. These items make the water *optically* coherent without screen reads.
 - [ ] **056 [P3 S] Bubble entrainment.** Motes within ~0.3 of a bubble column get drawn upward briefly (sample column positions in the mote shader).
 - [x] **057 [P2 S] TIR side brightening.** Steep-angle views through side panes brighten with the existing TIR term — audit it against the new surface field so grazing shots stop looking like air.
 - [x] **058 [P3 S] Dusty vs clean surface.** A surface-cleanliness scalar (driven by agitation + skim state) scales film, dust lanes (033), and glare sharpness (047) together.
-- [ ] **059 [P3 S] Open-water glint cap probe.** `dev/` probe prints glint counts per frame so 054's budget is measurable, not vibes.
+- [x] **059 [P3 S] Open-water glint cap probe.** `dev/` probe prints glint counts per frame so 054's budget is measurable, not vibes.
 - [x] **060 [P1 S] Surface-field smoke.** `scripts/smoke_water_surface_field.gd`: asserts `iaq_surface_tex` publishes, values in range, damping under floaters (029), and the wedge (031) appears when a filter is set.
 
 ## §03 Light & shadow (061–100)
@@ -221,7 +221,7 @@ VISUAL_POLISH #72.
 - [x] **090 [P2 S] Bellies stay light.** Fauna shading keeps the ventral ramp light even under strong top light (counter-shading response term in `fauna_mm_common.gdshaderinc`), matching how real fish are lit-compensated by their own gradient.
 - [x] **091 [P3 S] Sand glints at the hotspots.** Single-cell specular winks on sand profiles exactly where 021's caustic peaks land (budget shared with 054/162).
 - [x] **092 [P3 S] Beam cookie.** Beam intensity ripples subtly with the surface field (001) — the column of light breathes with the water.
-- [ ] **093 [P3 M] Curved vessels focus light.** Sphere/cylinder vessels add a lens-caustic stripe on the floor offset from the beam axis (analytic, vessel-shape gated).
+- [x] **093 [P3 M] Curved vessels focus light.** Sphere/cylinder vessels add a lens-caustic stripe on the floor offset from the beam axis (analytic, vessel-shape gated).
 - [x] **094 [P2 S] Key floor per scenario.** `IAQ_KEY_FLOOR` (0.62 in `beam_cone.gdshaderinc`) becomes a per-scenario override — blackwater sits dim, iwagumi sits bright, instead of one global floor.
 - [x] **095 [P3 S] Lights-on adaptation.** For ~2 s after lights-on, the frame runs slightly overexposed and settles (exposure-adaptation grade in the post pass; reduced-motion: instant).
 - [x] **096 [P3 S] Golden hour choreography.** The 20 minutes before lights-off ramp `sunset_warmth` + shadow length (064) together as one scripted curve instead of two uncoupled uniforms.
@@ -385,7 +385,7 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [x] **211 [P1 M] Eyes become eyes.** Replace the slab eye with a rounded cluster: 3×3 half-voxel arrangement with trimmed corners on the `EyeLeft/EyeRight` pivots (`fish.gd` ≈ 3141) — octahedral, not flat.
 - [x] **212 [P2 S] Iris rings.** Per-species iris ring colour (gold/red/silver) between pupil and socket, from a new `eye_iris` genome field with family defaults.
 - [x] **213 [P2 S] Pupils respond to light.** Shader-space pupil disc radius shrinks under high `iaq_beam` intensity (albedo trick in `fauna_mm_common` via an eye mask channel — nothing moves).
-- [ ] **214 [P2 S] Catchlight knows the key.** The eye highlight cell sits on the key-light side (sample beam direction at build/update), not a fixed offset.
+- [x] **214 [P2 S] Catchlight knows the key.** The eye highlight cell sits on the key-light side (sample beam direction at build/update), not a fixed offset.
 - [x] **215 [P2 S] Wet eyes.** Fresnel gloss term applied only to eye cells (eye mask in `INSTANCE_CUSTOM` spare bits) — the dead-eye problem is mostly missing gloss.
 - [x] **216 [P3 S] Lips.** Terminal mouths get one half-voxel lighter lip rim above the mouth cell.
 - [x] **217 [P2 M] Suckers suck.** Plecos/otos get an oval sucker-disc under the head, visible when glass-hanging (the behaviour exists; the mouth doesn't).
@@ -399,7 +399,7 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [x] **225 [P2 S] Sailfins.** Tall dorsal ray-fan template for sailfin molly (and any shelf species flagged), distinct from the generic dorsal.
 - [x] **226 [P2 M] Fin rays.** Shader-space ray stripes along fin voxel runs (UV-aligned darkening in `fauna_mm_common`) — fins stop being flat flags at macro distance.
 - [x] **227 [P2 S] Crowntail.** Betta crowntail morph: alternating ray-gap silhouette via alpha notches on fin edge cells.
-- [ ] **228 [P3 S] Veil depth.** Veil-tail morphs run two offset chain layers so the tail has thickness in three-quarter views.
+- [x] **228 [P3 S] Veil depth.** Veil-tail morphs run two offset chain layers so the tail has thickness in three-quarter views.
 - [x] **229 [P2 S] Membranes fade out.** `fin_translucency` ramps with distance from fin base (more transparent toward trailing edge) instead of one uniform value.
 - [x] **230 [P3 S] Gourami feelers.** Pelvic fins on gouramis are single long feeler chains, not fin fans (soft chains exist; the assignment doesn't).
 - [x] **231 [P1 M] Round the hull.** Half-voxel stepped offsets (009) along dorsal and ventral profile rows on the core body plans — the staircase silhouette is the #1 "voxel toy" tell at portrait distance.
@@ -415,11 +415,11 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [x] **241 [P3 S] Lateral line.** Faint darker cell row along the flank with pore dots visible at macro radius.
 - [x] **242 [P2 M] Scales at close range.** Distance-gated scale-lattice shimmer in `fauna_mm_common` (UV-space diamond grid modulating specular) — appears inside macro radius only.
 - [x] **243 [P2 S] Mucous sheen.** Soft fresnel band over the body, slightly stronger on healthy fish (hook `health_grade.gdshaderinc`).
-- [ ] **244 [P2 S] Counter-shading audit.** Table-check all 76 species for dorsal-darker/ventral-lighter ramps; fix violators (a handful of shelf species are flat-shaded).
+- [x] **244 [P2 S] Counter-shading audit.** Table-check all 76 species for dorsal-darker/ventral-lighter ramps; fix violators (a handful of shelf species are flat-shaded).
 - [x] **245 [P2 S] Open mouths have insides.** The jaw pivot's open pose reveals a dark mouth-interior cell — feeding strikes currently open onto nothing.
 - [x] **246 [P3 S] Teeth where due.** Predator species get a bright tooth-row hint inside the open mouth; pea puffer gets its beak plate.
 - [x] **247 [P3 S] Nostrils.** Two tiny dark cells above the lip. Absurdly cheap; faces stop being blank.
-- [ ] **248 [P2 M] Eye-placement audit.** Eye height + snout distance per family checked against 020's spec table; fix the worst offenders (several shelf species have centered cyclops eyes).
+- [x] **248 [P2 M] Eye-placement audit.** Eye height + snout distance per family checked against 020's spec table; fix the worst offenders (several shelf species have centered cyclops eyes).
 - [x] **249 [P3 S] Shoulders.** Pectoral fin roots get a shoulder bump cell — fins currently glue onto flat flanks.
 - [x] **250 [P2 S] The wrist.** Caudal peduncle narrows before the tail on fusiform species (half-voxel pinch) — the taper that makes a fish look fast.
 - [x] **251 [P3 S] Betta pelvics.** Long paired ventral streamer chains on bettas (currently underscaled).
@@ -471,12 +471,12 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [x] **287 [P2 S] Duckweed clumps.** Duckweed mats cluster into drifting colonies (clump seeds in `floating_plant.gd` placement) — the uniform speck grid is the tell.
 - [x] **288 [P3 S] Riccia tufts.** Bright mat tufts flagged as heavy pearlers (the pearling pool already exists; give it the right host).
 - [x] **289 [P3 S] Node roots.** Mature stems grow aerial root nubs at their lower nodes (static cells).
-- [ ] **290 [P3 S] Holes before the fall.** Senescent leaves get hole cells before shedding (`foliage_senescent_mm.gdshader` already fades; geometry should decay too).
+- [x] **290 [P3 S] Holes before the fall.** Senescent leaves get hole cells before shedding (`foliage_senescent_mm.gdshader` already fades; geometry should decay too).
 - [ ] **291 [P2 M] Melt is visible.** Crypt-melt leaves collapse visibly (droop pose + translucency ramp) before removal — consume the existing melt state, add the form.
-- [ ] **292 [P3 S] Cut planes.** A trimmed stem shows a flat cut top cell (brighter interior) — the regrowth is lifecycle's; the cut is ours.
+- [x] **292 [P3 S] Cut planes.** A trimmed stem shows a flat cut top cell (brighter interior) — the regrowth is lifecycle's; the cut is ours.
 - [x] **293 [P2 M] Veins.** Midrib + primary vein darkening along the template axis in `foliage.gdshader`/`foliage_mm.gdshader` (UV-space, per-template axis uniform).
-- [ ] **294 [P3 S] Underside ribs.** Single-voxel midrib ridge on the underside of large leaves (visible when flow flips a leaf).
-- [ ] **295 [P3 S] Bolbitis.** Dark craggy pinnate template distinct from java fern.
+- [x] **294 [P3 S] Underside ribs.** Single-voxel midrib ridge on the underside of large leaves (visible when flow flips a leaf).
+- [x] **295 [P3 S] Bolbitis.** Dark craggy pinnate template distinct from java fern.
 - [ ] **296 [P2 M] True pinnate.** Pinnate constructor with real leaflet pairs along a rachis (watersprite, bolbitis share it).
 - [ ] **297 [P2 M] Moss grips the wood.** Epiphyte placement consumes 204's anchor sockets: pads conform to the anchor curvature, roots wrap a half-voxel — no more floating moss pads.
 - [ ] **298 [P3 S] Plantlet drift.** Fern plantlets occasionally detach and lodge downstream (slow, rare; the one §08 item with motion — reduced-motion gated and flow-driven).
@@ -490,11 +490,11 @@ three near-identical specks, and fry are scaled adults (fixed in 236/237).
 Inverts carry disproportionate "it's alive" weight at macro distance.
 
 - [x] **301 [P2 M] Carapace layer.** Shrimp get a translucent outer shell layer: half-voxel offset shell cells over the body (`shrimp.gd` `_build_body`) — the glassy look of a real caridina.
-- [ ] **302 [P2 S] Compound eyes.** Shrimp eye domes: rounded dark clusters with gloss (215's eye-gloss term reused), on stalks where the plan says.
-- [ ] **303 [P2 M] Berried females.** Egg-cluster cells under the tail, with a faint shader-phase shimmer standing in for pleopod fanning (no moving voxels).
-- [ ] **304 [P3 S] Saddles.** Female shrimp show the ovary saddle through the carapace (bright cells under 301's shell layer).
+- [x] **302 [P2 S] Compound eyes.** Shrimp eye domes: rounded dark clusters with gloss (215's eye-gloss term reused), on stalks where the plan says.
+- [x] **303 [P2 M] Berried females.** Egg-cluster cells under the tail, with a faint shader-phase shimmer standing in for pleopod fanning (no moving voxels).
+- [x] **304 [P3 S] Saddles.** Female shrimp show the ovary saddle through the carapace (bright cells under 301's shell layer).
 - [ ] **305 [P2 M] Molts.** Molting leaves a ghost-white translucent molt prop on the substrate that decays over days — the thing every shrimpkeeper photographs.
-- [ ] **306 [P3 S] Rostrum + reach.** Rostrum spike cell and antennae scaled to body per species.
+- [x] **306 [P3 S] Rostrum + reach.** Rostrum spike cell and antennae scaled to body per species.
 - [x] **307 [P2 M] Finer whorls.** `snail_shell.gd` tower/turbo spirals at 2× whorl resolution (half-voxel steps) — the coarse stack is the giveaway at macro.
 - [ ] **308 [P3 S] Ramshorn truth.** Planispiral correctness + translucent young shells with the red body visible through.
 - [x] **309 [P3 S] Nerite patterns.** Stripe/dot pattern templates on the shell UV (2–3 sets).

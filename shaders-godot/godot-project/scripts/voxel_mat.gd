@@ -367,7 +367,9 @@ static func make_substrate_opaque(color: Color, material_id: int = 0) -> ShaderM
 	m.shader = _get_sub_opaque_shader()
 	m.set_shader_parameter("albedo", color)
 	m.set_shader_parameter("material_id", material_id)
-	m.set_shader_parameter("palette_saturation", 0.82)
+	var is_bright_sand: bool = (material_id == 3
+		and (color.r * 0.299 + color.g * 0.587 + color.b * 0.114) > 0.58)
+	m.set_shader_parameter("palette_saturation", 1.0 if is_bright_sand else 0.82)
 	m.set_shader_parameter("beam_response", substrate_beam_response(material_id))
 	_sub_opaque_mat_cache[cache_key] = m
 	return m
@@ -1269,20 +1271,25 @@ const WATER_DEPTH_GAIN_DEFAULT: float = 2.6
 const WATER_VIEW_GAIN_DEFAULT: float = 2.4
 
 
+const WATER_BODY_REEF: Vector3 = Vector3(0.08, 0.24, 0.42)
+
+
 # Pure: water state in, the two packed uniforms out. Split from the push so it
 # can be asserted headlessly — the dummy renderer does not store globals, so
 # reading them back after a set() returns null.
 # Returns [absorb_rgb + strength, body_rgb + surface_y].
 static func water_column_uniforms(surface_y: float, strength: float,
-		tannins: float = 0.0, turbidity: float = 0.0) -> Array:
+		tannins: float = 0.0, turbidity: float = 0.0,
+		is_reef: bool = false) -> Array:
 	var t: float = clampf(tannins, 0.0, 1.0)
 	var turb: float = clampf(turbidity, 0.0, 1.0)
 	var absorb: Vector3 = WATER_ABSORB_CLEAR.lerp(WATER_ABSORB_TANNIN, t)
 	# Suspended solids attenuate broadly rather than selectively — a murky tank
 	# reads milky, not blue.
-	absorb += Vector3.ONE * turb * 0.016
-	var body: Vector3 = WATER_BODY_CLEAR.lerp(WATER_BODY_TANNIN, t)
-	body = body.lerp(Vector3(0.20, 0.21, 0.19), turb * 0.55)
+	absorb += Vector3.ONE * turb * (0.008 if is_reef else 0.016)
+	var body: Vector3 = WATER_BODY_REEF if is_reef else WATER_BODY_CLEAR.lerp(WATER_BODY_TANNIN, t)
+	body = body.lerp(Vector3(0.14, 0.22, 0.30) if is_reef else Vector3(0.20, 0.21, 0.19),
+		turb * (0.28 if is_reef else 0.55))
 	var s: float = clampf(strength, 0.0, 2.0)
 	return [
 		Vector4(absorb.x, absorb.y, absorb.z, s),
@@ -1311,8 +1318,9 @@ static func water_transmittance(absorb_k: float, depth: float,
 static func push_water_column(surface_y: float, strength: float,
 		tannins: float = 0.0, turbidity: float = 0.0,
 		depth_gain: float = WATER_DEPTH_GAIN_DEFAULT,
-		tank_half_w: float = 0.0, tank_half_d: float = 0.0) -> void:
-	var u: Array = water_column_uniforms(surface_y, strength, tannins, turbidity)
+		tank_half_w: float = 0.0, tank_half_d: float = 0.0,
+		is_reef: bool = false) -> void:
+	var u: Array = water_column_uniforms(surface_y, strength, tannins, turbidity, is_reef)
 	RenderingServer.global_shader_parameter_set("iaq_water_absorb", u[0])
 	RenderingServer.global_shader_parameter_set("iaq_water_body", u[1])
 	RenderingServer.global_shader_parameter_set(
