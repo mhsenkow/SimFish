@@ -273,9 +273,14 @@ vec4 iaq_beam_at(vec3 world_pos) {
 	}
 	vec3 L = to_light / dist;
 	float cd = dot(-L, normalize(iaq_beam_dir));
-	float pen = smoothstep(iaq_beam_cone.x, iaq_beam_cone.y, cd);
-	float fringe = smoothstep(iaq_beam_cone.x - iaq_beam_penumbra.x, iaq_beam_cone.x, cd);
-	float cone = max(pen, fringe * iaq_beam_penumbra.y);
+	// VISUAL_TRUTH #065 — per-fixture penumbra width softens the outer cone edge
+	// (bar wide / spotlight tight / gooseneck mid via iaq_beam_penumbra from 011).
+	float pen_w = max(iaq_beam_penumbra.x, 0.001);
+	float outer = iaq_beam_cone.x;
+	float inner = iaq_beam_cone.y;
+	float pen = smoothstep(outer - pen_w, inner, cd);
+	float fringe = smoothstep(outer - pen_w * 2.0, outer, cd);
+	float cone = clamp(max(pen, fringe * iaq_beam_penumbra.y), 0.0, 1.0);
 	cone *= 1.0 - smoothstep(iaq_beam_cone.z * 0.55, iaq_beam_cone.z, dist);
 	if (iaq_beam_falloff.x > 0.0) {
 		float exponent = iaq_beam_falloff.z;

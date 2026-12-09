@@ -352,6 +352,11 @@ const FIXTURE_BEAMS: Dictionary = {
 		"shaft_top_radius": 0.18,
 		"shaft_line_width_min": 0.6,
 		"shaft_line_width_max": 1.4,
+		# VISUAL_TRUTH #066 — bar lamp spots span this fraction of the mesh.
+		"spot_span_frac": 0.9,
+		"spot_end_inset_frac": 0.45,
+		"spot_t_min": 0.08,
+		"spot_t_max": 0.92,
 	},
 	"spotlight": {
 		"home": Vector2.ZERO,
@@ -374,6 +379,11 @@ const FIXTURE_BEAMS: Dictionary = {
 		"shaft_top_radius": 0.18,
 		"shaft_line_width_min": 1.0,
 		"shaft_line_width_max": 1.0,
+		# VISUAL_TRUTH #068 — tight core plus a dim wide spill ring.
+		"core_inner_frac": 0.78,
+		"spill_angle_mult": 2.2,
+		"spill_inner_frac": 0.38,
+		"spill_gain": 0.24,
 	},
 	"gooseneck": {
 		"home": Vector2(0.15, -0.80),
@@ -394,6 +404,33 @@ const FIXTURE_BEAMS: Dictionary = {
 		"shaft_top_radius": 0.18,
 		"shaft_line_width_min": 1.0,
 		"shaft_line_width_max": 1.0,
+		# VISUAL_TRUTH #067 — elliptical pool shifted with the bent neck.
+		"pool_offset": Vector2(0.16, -0.22),
+		"pool_ellipse": Vector2(1.18, 0.76),
+	},
+}
+
+
+# How the housing meets the glass (VISUAL_TRUTH #132). Resolved from the
+# world's vessel_style id and/or a vessel preset slug.
+const FIXTURE_MOUNTS: Dictionary = {
+	"style": {
+		0: "resting_feet",
+		1: "clip_rim",
+		2: "clip_rim",
+		3: "resting_feet",
+		4: "clamp_arms",
+		5: "resting_feet",
+		6: "hood_housed",
+	},
+	"preset": {
+		"fishbowl": "clip_rim",
+		"round_column": "clip_rim",
+		"rimless_60p": "clamp_arms",
+		"cube_30c": "clamp_arms",
+		"reef_cube_20": "clamp_arms",
+		"long_20g": "hood_housed",
+		"standard_120g": "hood_housed",
 	},
 }
 
@@ -449,6 +486,108 @@ static func beam_penumbra_vec(fixture_type: String) -> Vector2:
 	var row: Dictionary = fixture_beam(fixture_type)
 	return Vector2(float(row.get("penumbra", 0.06)),
 		float(row.get("fringe_gain", 0.18)))
+
+
+static func mount_for_vessel(vessel_style: int, preset_id: String = "") -> String:
+	if preset_id != "":
+		var presets: Variant = FIXTURE_MOUNTS.get("preset", {})
+		if presets is Dictionary and presets.has(preset_id):
+			return str(presets[preset_id])
+	var styles: Variant = FIXTURE_MOUNTS.get("style", {})
+	if styles is Dictionary and styles.has(vessel_style):
+		return str(styles[vessel_style])
+	return "resting_feet"
+
+
+# Visible bar mesh length along X (_build_light_fixture world.gd).
+static func bar_mesh_length(half_w: float, size_frac: float) -> float:
+	return maxf(0.0, size_frac) * maxf(0.0, half_w) * 2.0
+
+
+# Half-axis of the analytic bar segment, matched to spot placement on the mesh.
+static func bar_beam_axis_half(half_w: float, size_frac: float) -> float:
+	var row: Dictionary = fixture_beam("bar")
+	var bar_len: float = bar_mesh_length(half_w, size_frac)
+	if bar_len < 0.01:
+		return 0.0
+	var inset: float = float(row.get("spot_end_inset_frac", 0.45))
+	var span: float = float(row.get("spot_span_frac", 0.9))
+	var t_min: float = float(row.get("spot_t_min", 0.08))
+	var t_max: float = float(row.get("spot_t_max", 0.92))
+	var lo: float = bar_len * (-inset + t_min * span)
+	var hi: float = bar_len * (-inset + t_max * span)
+	return maxf(0.0, (hi - lo) * 0.5)
+
+
+static func fixture_pool_offset_world(fixture_type: String, half_w: float,
+		half_d: float) -> Vector3:
+	var row: Dictionary = fixture_beam(fixture_type)
+	var off: Variant = row.get("pool_offset", Vector2.ZERO)
+	if off is Vector2:
+		var v: Vector2 = off
+		return Vector3(v.x * half_w, 0.0, v.y * half_d)
+	return Vector3.ZERO
+
+
+static func fixture_pool_ellipse(fixture_type: String) -> Vector2:
+	var row: Dictionary = fixture_beam(fixture_type)
+	var ell: Variant = row.get("pool_ellipse", Vector2.ONE)
+	return ell if ell is Vector2 else Vector2.ONE
+
+
+static func fixture_spill_gain(fixture_type: String) -> float:
+	return maxf(0.0, float(fixture_beam(fixture_type).get("spill_gain", 0.0)))
+
+
+static func fixture_spill_cone(fixture_type: String, spot_angle: float,
+		spot_range: float) -> Vector4:
+	var row: Dictionary = fixture_beam(fixture_type)
+	var gain: float = float(row.get("spill_gain", 0.0))
+	if gain <= 0.0:
+		return Vector4.ZERO
+	var mult: float = float(row.get("spill_angle_mult", 1.0))
+	var spill_angle: float = spot_angle * mult
+	var inner_frac: float = float(row.get("spill_inner_frac", 0.4))
+	return cone_params(spill_angle, spot_range, 1.0, inner_frac)
+
+
+static func fixture_core_inner_frac(fixture_type: String) -> float:
+	var row: Dictionary = fixture_beam(fixture_type)
+	if row.has("core_inner_frac"):
+		return float(row["core_inner_frac"])
+	return float(row.get("cone_inner_frac", CONE_INNER_FRAC))
+
+
+# Merged segment + per-type beam shaping for shader / plant irradiance uploads.
+static func apply_fixture_beam(fixture_type: String, half_w: float, half_d: float,
+		size_frac: float = 0.75, spot_angle: float = 42.0,
+		spot_range: float = 20.0, positions: Array = []) -> Dictionary:
+	var kind: String = fixture_type
+	if not FIXTURE_BEAMS.has(kind):
+		kind = "bar"
+	var seg: Dictionary = beam_segment(positions)
+	var axis: Vector3 = seg["axis"]
+	var origin: Vector3 = seg["origin"]
+	var is_line: bool = bool(seg["is_line"])
+	if kind == "bar":
+		var mesh_half: float = bar_beam_axis_half(half_w, size_frac)
+		if positions.is_empty():
+			origin = Vector3.ZERO
+		if mesh_half > axis.length():
+			axis = Vector3(mesh_half, 0.0, 0.0)
+			is_line = mesh_half > 0.15
+	return {
+		"origin": origin,
+		"axis": axis,
+		"is_line": is_line,
+		"pool_offset": fixture_pool_offset_world(kind, half_w, half_d),
+		"pool_ellipse": fixture_pool_ellipse(kind),
+		"spill_cone": fixture_spill_cone(kind, spot_angle, spot_range),
+		"spill_gain": fixture_spill_gain(kind),
+		"core_inner_frac": fixture_core_inner_frac(kind),
+		"bar_mesh_length": bar_mesh_length(half_w, size_frac),
+		"bar_axis_half": axis.length(),
+	}
 
 
 # Collapse a fixture's spot positions into the segment the shader should treat
@@ -516,19 +655,32 @@ static func fixture_output(cfg: Node, daylight: float) -> float:
 # attenuation. Plants and rendered light share the same footprint and edge.
 static func beam_coverage(pos: Vector3, origin: Vector3, axis: Vector3,
 		direction: Vector3, params: Vector4, falloff: Vector4 = Vector4.ZERO,
-		penumbra: float = 0.06, fringe_gain: float = 0.18) -> float:
+		penumbra: float = 0.06, fringe_gain: float = 0.18,
+		pool_offset: Vector3 = Vector3.ZERO, pool_ellipse: Vector2 = Vector2.ONE,
+		spill_cone: Vector4 = Vector4.ZERO, spill_gain: float = 0.0) -> float:
+	var sample: Vector3 = pos - pool_offset
+	var ell: Vector2 = pool_ellipse
+	if ell.x > 0.01:
+		sample.x /= ell.x
+	if ell.y > 0.01:
+		sample.z /= ell.y
 	var src: Vector3 = origin
 	var span2: float = axis.length_squared()
 	if span2 > 0.0225:
-		src += axis * clampf((pos - src).dot(axis) / span2, -1.0, 1.0)
-	var to_pos: Vector3 = pos - src
+		src += axis * clampf((sample - src).dot(axis) / span2, -1.0, 1.0)
+	var to_pos: Vector3 = sample - src
 	var dist: float = to_pos.length()
 	if dist < 0.0001:
 		return 0.0
-	var cd: float = (to_pos / dist).dot(direction.normalized())
+	var dir_n: Vector3 = direction.normalized()
+	var cd: float = (to_pos / dist).dot(dir_n)
 	var edge: float = smoothstep(params.x, params.y, cd)
 	var fringe: float = smoothstep(params.x - penumbra, params.x, cd) * fringe_gain
-	return clampf(maxf(edge, fringe), 0.0, 1.0) \
+	var core: float = maxf(edge, fringe)
+	if spill_gain > 0.0 and spill_cone.x < spill_cone.y - 1e-6:
+		var spill_edge: float = smoothstep(spill_cone.x, spill_cone.y, cd)
+		core = maxf(core, spill_edge * spill_gain)
+	return clampf(core, 0.0, 1.0) \
 		* (1.0 - smoothstep(params.z * 0.55, params.z, dist)) * distance_falloff(dist, falloff)
 
 

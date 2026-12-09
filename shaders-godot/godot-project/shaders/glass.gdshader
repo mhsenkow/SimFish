@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode blend_mix, cull_disabled, unshaded;
 
 #include "res://shaders/look_globals.gdshaderinc"
+global uniform vec4 iaq_sun_light;
 #include "res://shaders/fauna_reflection.gdshaderinc"
 
 global uniform float iaq_room_light;
@@ -334,6 +335,22 @@ void fragment() {
 	// should stay soft. This is the lip.
 	float rim_spec = smoothstep(0.93, 0.995, n.y) * rim_chrome;
 	col += vec3(1.0, 0.99, 0.96) * rim_spec * 0.85;
+	// VISUAL_TRUTH #076 — thin fixture catch on top pane edges after dark.
+	float tank_top_y = water_surface_y + 0.52;
+	float night_amb = (1.0 - smoothstep(0.26, 0.78, iaq_room_light))
+		* (1.0 - smoothstep(0.40, 0.92, room_lit));
+	float fixture_on = smoothstep(0.38, 0.62, tank_lit);
+	if (night_amb * fixture_on > 0.02) {
+		float vert_top = step(abs(n.y), 0.44)
+			* (1.0 - smoothstep(0.0, 0.09, tank_top_y - world_pos.y));
+		float lip_line = vert_top
+			* (1.0 - smoothstep(0.0, 0.016, abs(world_pos.y - tank_top_y)));
+		float fix_x = mix(world_pos.x, fixture_ghost_pos.x, step(0.01, fixture_ghost));
+		float bar_fall = exp(-pow((world_pos.x - fix_x) * 0.32, 2.0))
+			* exp(-abs(world_pos.z - fixture_ghost_pos.z) * 0.38);
+		col += vec3(1.0, 0.95, 0.82) * lip_line * night_amb * fixture_on
+			* (0.42 + lamp_near * 0.48) * bar_fall * 0.55;
+	}
 
 	// Rare sparkle pixels when light grazes.
 	float sp = pow(max(dot(n, normalize(view_dir + vec3(0.2, 0.8, 0.1))), 0.0), 48.0);
@@ -436,6 +453,32 @@ void fragment() {
 		float spot = step(0.9, fp_hash(floor(world_pos.xz * 18.0 + world_pos.y * 9.0)));
 		col = mix(col, col * 1.2 + vec3(0.16, 0.15, 0.12), spot * rim_band * salt_creep * 0.7);
 	}
+	// VISUAL_TRUTH #115 — faint dust arcs on outer glass above the waterline.
+	if (world_pos.y > water_surface_y + 0.02 && abs(n.y) < 0.52) {
+		float outer_face = pow(max(dot(n, view_dir), 0.0), 0.48);
+		float above_wl = smoothstep(water_surface_y + 0.03, water_surface_y + 0.28, world_pos.y);
+		above_wl *= 1.0 - smoothstep(water_surface_y + 0.45, water_surface_y + 1.25, world_pos.y);
+		vec2 to_wipe = world_pos.xz - wipe_center.xz;
+		float wipe_ang = atan(to_wipe.y, to_wipe.x);
+		float wipe_rad = length(to_wipe);
+		float arc_a = atan(world_pos.z - wipe_center.z + 0.55, world_pos.x - wipe_center.x - 0.35);
+		float arc_b = atan(world_pos.z + 0.9, world_pos.x + 1.15);
+		float arc_cov = smoothstep(0.58, 0.84, fp_hash(floor(vec2(wipe_ang * 2.9, wipe_rad * 2.4))));
+		arc_cov = max(arc_cov, smoothstep(0.54, 0.80, fp_hash(floor(vec2(arc_a * 3.2, world_pos.y * 4.8)))));
+		arc_cov = max(arc_cov, smoothstep(0.56, 0.82, fp_hash(floor(vec2(arc_b * 2.6 - 1.7, world_pos.y * 3.6)))));
+		float dust_above = arc_cov * above_wl * outer_face * clamp(green_dust * 0.92 + 0.12, 0.08, 1.0);
+		if (wipe_radius > 0.02) {
+			float wd3 = length(world_pos - wipe_center);
+			float cleared = 1.0 - smoothstep(wipe_radius * 0.62, wipe_radius * 1.02, wd3);
+			float sweep = abs(atan(to_wipe.y, to_wipe.x) - atan(wipe_center.z - world_pos.z,
+				wipe_center.x - world_pos.x + 0.08));
+			sweep = min(sweep, 6.28318 - sweep);
+			cleared = max(cleared, (1.0 - smoothstep(0.05, 0.42, sweep))
+				* (1.0 - smoothstep(wipe_radius * 0.55, wipe_radius * 1.18, wd3)) * 0.9);
+			dust_above *= 1.0 - cleared * 0.93;
+		}
+		col = mix(col, col * 0.91 + vec3(0.07, 0.06, 0.05), dust_above * 0.36);
+	}
 
 	// Chromatic fringe on high-contrast glass edges (#35).
 	if (chroma_fringe > 0.01 && perf_tier < 0.5) {
@@ -446,6 +489,32 @@ void fragment() {
 	if (scratch_strength > 0.01) {
 		float hair = step(0.988, fp_hash(floor(vec2(world_pos.y * 46.0, world_pos.x * 2.2 + world_pos.z))));
 		col += vec3(0.86, 0.9, 0.93) * hair * scratch_strength * fresnel * 0.4;
+	}
+
+	// VISUAL_TRUTH #126 — darker vertical corner joint (double-pane edge-on).
+	float corner_x = abs(world_pos.x);
+	float corner_z = abs(world_pos.z);
+	float corner_in = smoothstep(0.48, 0.90, min(corner_x, corner_z))
+		* smoothstep(0.42, 0.86, max(corner_x, corner_z));
+	if (corner_in > 0.02 && abs(n.y) < 0.48) {
+		float edge_on = smoothstep(0.40, 0.78, abs(abs(n.x) - abs(n.z)));
+		float corner_line = corner_in * (0.38 + edge_on * 0.62)
+			* smoothstep(0.52, 0.90, fresnel) * pow(max(dot(n, view_dir), 0.0), 0.42);
+		float horiz_join = max(
+			(1.0 - smoothstep(0.0, 0.10, abs(world_pos.y - water_surface_y))) * 0.55,
+			(1.0 - smoothstep(0.0, 0.11, abs(world_pos.y - tank_top_y))) * 0.45);
+		corner_line *= horiz_join + 0.42;
+		col = mix(col, col * 0.70 + vec3(0.02, 0.04, 0.07), corner_line * 0.38);
+	}
+	// VISUAL_TRUTH #133 — corner grazing doubles glass tint + faint edge pair.
+	float two_pane = smoothstep(0.62, 0.94, fresnel) * corner_in
+		* step(abs(n.y), 0.46) * smoothstep(0.22, 0.68, 1.0 - abs(dot(n, view_dir)));
+	if (two_pane > 0.02) {
+		col = mix(col, mix(col, glass_color.rgb * 1.75, 0.42), two_pane * 0.26);
+		float edge_double = two_pane * smoothstep(0.70, 0.94, fresnel);
+		float pair_off = sin(world_pos.y * 118.0 + corner_x * 40.0) * 0.5 + 0.5;
+		col += vec3(0.10, 0.14, 0.17) * edge_double * mix(0.14, 0.22, pair_off);
+		col -= vec3(0.05, 0.06, 0.08) * edge_double * mix(0.22, 0.10, pair_off);
 	}
 
 	// Dark silhouette frame (#58) — thin ink line at grazing tank edges so

@@ -165,13 +165,13 @@ surface. These items make the water *optically* coherent without screen reads.
 - [ ] **044 [P2 M] Under-surface mirror fallback.** The `under_screen_tex` mirror in `water.gdshader` is Metal-fragile; add an analytic fallback (mirror of beam/fixture highlights only) selected when the texture path is unavailable.
 - [x] **045 [P2 S] Side veil earns its value.** `side_veil` (default 0.42) becomes dynamic: clearer in an established, filtered tank; veiled when new or disturbed. One curve in `world.gd`'s water param push.
 - [ ] **046 [P3 S] Flow lanes.** At high suspended-particle load, fine motes align into faint streaks along `iaq_flow_tex` — flow becomes *visible* exactly when the water is dirty enough to show it.
-- [ ] **047 [P2 S] Glare stretches along waves.** The fixture's specular streak on the surface elongates along the dominant wave direction (field 001), not a static blob.
+- [x] **047 [P2 S] Glare stretches along waves.** The fixture's specular streak on the surface elongates along the dominant wave direction (field 001), not a static blob.
 - [ ] **048 [P2 L] Visible water change.** During the water-change care action: waterline visibly descends and refills, exposed glass keeps a wet sheen band, tall stems slump above the falling line and recover. Plan first; it touches care flow timing.
 - [ ] **049 [P3 S] Rolling boil.** Strong airstones dome the surface field directly above the column (small persistent bump + extra ripple emission).
 - [ ] **050 [P3 S] Thermocline shimmer.** First minutes after the heater engages in a cold tank: a faint horizontal shimmer line at mid-height that dissolves as the tank mixes.
 - [ ] **051 [P3 M] Ceiling ghost.** The followed fish gets a dim inverted ghost quad mirrored above the surface plane when near it (total internal reflection of bright bodies — one fish only, follow mode only).
 - [x] **052 [P2 S] Meniscus everywhere.** The glass-contact meniscus brightening (`water.gdshader` ≈ 766–773, corners ≈ 854–857) extends correctly to cylinder and sphere vessels (currently box-tuned).
-- [ ] **053 [P2 S] Pixel-look fog quantize.** The new continuous fog (026) quantizes through a `leaf_hold.gdshaderinc`-style step in the pixel look so it bands *on palette terms*, not on float terms.
+- [x] **053 [P2 S] Pixel-look fog quantize.** The new continuous fog (026) quantizes through a `leaf_hold.gdshaderinc`-style step in the pixel look so it bands *on palette terms*, not on float terms.
 - [ ] **054 [P3 S] Sparkle budget.** Rare 1–2 px specular glints in open water at high light (palette-safe, shared budget with 162; cap enforced by one constant).
 - [ ] **055 [P2 S] Pearling physics read.** Pearling bubbles (pooled `GPUParticles3D`, pool 22) rise with size-dependent speed and a slight wobble — currently uniform and straight.
 - [ ] **056 [P3 S] Bubble entrainment.** Motes within ~0.3 of a bubble column get drawn upward briefly (sample column positions in the mote shader).
@@ -193,18 +193,18 @@ VISUAL_POLISH #72.
 - [x] **062 [P1 M] Shadows land on leaves.** `foliage.gdshader` / `foliage_mm.gdshader` sample `soft_shadow.gdshaderinc` too: a fish passing over a sword leaf darkens it. The single cheapest "things exist in one space" cue we don't have.
 - [ ] **063 [P1 M] Hardscape shadows have footprints.** Wood/stone shadow shapes come from projected corner sets (soft-union of 2–4 capsules per piece) instead of one disk per object. Upload path beside the existing point list in `world.gd`.
 - [x] **064 [P2 M] Shadows follow the sun.** Shadow offset direction + length track the day cycle's sun elevation (long west at dawn, tight at noon, long east at dusk) via one shared uniform from the ToD anchors in `main.gd`.
-- [ ] **065 [P2 S] Penumbra per fixture.** `beam_cone.gdshaderinc` edge softness becomes per-fixture-type penumbra width from 011's table (bar soft, spotlight crisp, gooseneck mid).
-- [ ] **066 [P2 S] Beam matches the bar.** Bar-fixture beam length equals the actual bar mesh length per vessel (currently one size); `_build_light_fixture` (`world.gd:7575`) passes it through 011.
-- [ ] **067 [P2 S] Gooseneck pool offsets.** Gooseneck fixtures light an elliptical off-center pool matching the head's bend, not a centered cone.
-- [ ] **068 [P2 S] Spotlight rim + spill.** Spotlight type: harder-edged circular pool plus a dim wide spill term, so the two-zone look of a real pendant reads.
+- [x] **065 [P2 S] Penumbra per fixture.** `beam_cone.gdshaderinc` edge softness becomes per-fixture-type penumbra width from 011's table (bar soft, spotlight crisp, gooseneck mid).
+- [x] **066 [P2 S] Beam matches the bar.** Bar-fixture beam length equals the actual bar mesh length per vessel (currently one size); `_build_light_fixture` (`world.gd:7575`) passes it through 011.
+- [x] **067 [P2 S] Gooseneck pool offsets.** Gooseneck fixtures light an elliptical off-center pool matching the head's bend, not a centered cone.
+- [x] **068 [P2 S] Spotlight rim + spill.** Spotlight type: harder-edged circular pool plus a dim wide spill term, so the two-zone look of a real pendant reads.
 - [ ] **069 [P1 M] Canopy occlusion grows up.** The 16×8 canopy density map doubles to 32×16 with temporal smoothing — kills the shimmering dapple blocks under dense plant mass.
 - [ ] **070 [P2 S] Dapple drifts with the floaters.** Floater shadow holes in the caustic/canopy mask move with actual floater drift positions instead of a static pattern.
 - [ ] **071 [P3 S] LED dots at macro.** Within macro radius, the fixture's emissive panel resolves into discrete LED dots (shader-space grid on the emissive quad), invisible at normal distance.
 - [x] **072 [P2 M] Retire the gradient fake.** `voxel.gdshader` (≈ line 16) fakes night fixture light as a vertical gradient; replace with an analytic distance term from the actual bar position so hardscape near the light is lit, far is not.
 - [ ] **073 [P2 M] Moonlight is a pool, night is grey.** Tighten the `moonlight` path: a cool narrow pool under the moon beam; everything outside falls toward scotopic desaturation (tune `_ENV_AMBIENT_NIGHT=0.04` companions in `world.gd` ≈ 580).
 - [x] **074 [P1 M] A shoulder, not a ceiling.** Tonemap is Linear (`main.tscn` Environment); `highlight_rolloff` becomes a proper filmic shoulder curve in `look_common.gdshaderinc` so speculars roll instead of clip — the painterly looks inherit it too.
-- [ ] **075 [P2 S] Sun catch rides the day.** `FAUNA_CATCH_OPACITY` (0.22 in `fauna_reflection.gdshaderinc`) modulates with sun elevation: fish backs flash at midday angles, go matte at dusk.
-- [ ] **076 [P3 S] Rim light at night.** Top glass edges catch a thin bright line from the fixture after dark (glass shader term gated by night + fixture state).
+- [x] **075 [P2 S] Sun catch rides the day.** `FAUNA_CATCH_OPACITY` (0.22 in `fauna_reflection.gdshaderinc`) modulates with sun elevation: fish backs flash at midday angles, go matte at dusk.
+- [x] **076 [P3 S] Rim light at night.** Top glass edges catch a thin bright line from the fixture after dark (glass shader term gated by night + fixture state).
 - [x] **077 [P2 S] Corner AO.** Darken the water column + substrate junction in the base corners (analytic corner term in `water.gdshader` / `substrate_opaque.gdshader`) — boxes of water read hollow without it.
 - [ ] **078 [P2 M] God-ray occluders earn their eight slots.** `god_ray.gdshader`'s fish-occluder array (8) gets nearest-to-beam sorting and per-size soft widths; big fish cut rays visibly, small ones dim them.
 - [x] **079 [P2 S] Rays need dust.** God-ray visibility scales with local mote density — shafts appear *because* there is something to light, which is why real shafts come and go.
@@ -228,7 +228,7 @@ VISUAL_POLISH #72.
 - [ ] **097 [P3 M] The window patch travels.** The room window's sun patch moves across the floor/wall with ToD and can clip the stand — parallax life behind the tank at zero tank cost.
 - [ ] **098 [P3 S] Old-tube flicker.** Opt-in fluorescent flicker for retro scenarios: rare 1-frame dips, off by default, hard-gated by reduced motion.
 - [ ] **099 [P1 S] New light under every look.** Audit 061–096 under all 11 looks: `iaq_look_flat` flattening must still suppress what each look flattens. One capture row per look in the ledger.
-- [ ] **100 [P1 S] Soft-shadow smoke.** `scripts/smoke_soft_shadow.gd`: shadow include outputs in [0,1], uniform-array caps respected, shadow direction tracks the ToD uniform (064).
+- [x] **100 [P1 S] Soft-shadow smoke.** `scripts/smoke_soft_shadow.gd`: shadow include outputs in [0,1], uniform-array caps respected, shadow direction tracks the ToD uniform (064).
 
 ## §04 Glass & vessel truth (101–135)
 
@@ -252,7 +252,7 @@ is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 - [x] **112 [P1 M] Kill the facets.** Double the ring/segment counts in the cylinder/sphere `SurfaceTool` builds and smooth normals — bowls currently read as gems, not glass. Gate higher density behind `form_detail` (013).
 - [x] **113 [P2 S] Rolled lip.** Bowl rims get a small torus ring (010's generator) — the rolled lip every real bowl has.
 - [ ] **114 [P3 S] Cylinder seam.** Column vessels show one faint vertical seam highlight where the wrap joins.
-- [ ] **115 [P3 S] Dust above the waterline.** Outer glass above the waterline accumulates faint dust wiped away in arcs (`glass.gdshader` wipe uniforms exist — give them this spatial pattern).
+- [x] **115 [P3 S] Dust above the waterline.** Outer glass above the waterline accumulates faint dust wiped away in arcs (`glass.gdshader` wipe uniforms exist — give them this spatial pattern).
 - [ ] **116 [P2 L] The filter you can see.** Hang-on-back filter body on the rim for applicable filtration settings: intake tube into the water, return lip with its waterfall ripple patch feeding 031/032. Plan first.
 - [ ] **117 [P2 M] Airline sag.** Airstone tanks show the airline: pump prop (room) → rim → stone, as a catenary-sagging thin tube path.
 - [x] **118 [P2 S] Heaters hang on something.** Heater gets suction-cup discs against the glass and a cable exiting over the rim — currently it floats.
@@ -263,16 +263,16 @@ is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 - [ ] **123 [P3 S] Algae magnet.** A magnetic cleaner pair parked on the front pane (inner block + outer handle) as an age-gated prop.
 - [ ] **124 [P3 S] Feeding ring.** Small floating feed ring prop at the feed point; rings (030) and food spawn inside it when present.
 - [ ] **125 [P2 S] Wipe the glass.** The glass-wipe care action visibly clears 115's dust arcs, 042's ghost line, and the film patches in squeegee strokes over ~1 s.
-- [ ] **126 [P3 S] Corners are darker.** Vertical corner joins show the darker double-glass line (two panes seen edge-on through each other).
+- [x] **126 [P3 S] Corners are darker.** Vertical corner joins show the darker double-glass line (two panes seen edge-on through each other).
 - [ ] **127 [P3 S] One honest chip.** Tanks older than ~60 days may show a single tiny bright chip on the rim (same age-gating idiom as `glass.gdshader` scratches).
 - [ ] **128 [P3 L] Bowls bend the world.** Inside sphere-vessel silhouettes, the look pass applies a radial distortion so fish seen through the curve stretch at the edges. Region-masked in post (bowl bounds uniform); plan first.
 - [ ] **129 [P3 S] Braces shadow too.** 106's braces join 088's perimeter shadow band with their own crossing bands at high sun.
 - [ ] **130 [P3 S] The bottom pane exists.** From low camera angles, show the bottom pane's front edge and the base silicone line under the substrate — tanks currently sit on nothing.
 - [ ] **131 [P3 S] Corner caps.** Trimmed presets get small plastic corner-cap moldings where trim runs meet.
-- [ ] **132 [P2 S] How the light sits.** Fixture mounting differs by vessel: clamp arms over rimless, resting feet on trim, housed in hood (107) — one table in `lighting_rig.gd`.
-- [ ] **133 [P3 S] Two panes, twice the tint.** Looking through a corner (both panes), content picks up doubled glass tint + slight edge doubling — one view-angle term in `glass.gdshader`.
+- [x] **132 [P2 S] How the light sits.** Fixture mounting differs by vessel: clamp arms over rimless, resting feet on trim, housed in hood (107) — one table in `lighting_rig.gd`.
+- [x] **133 [P3 S] Two panes, twice the tint.** Looking through a corner (both panes), content picks up doubled glass tint + slight edge doubling — one view-angle term in `glass.gdshader`.
 - [ ] **134 [P2 S] Cloche speaks glass.** `glass_cloche.gd` adopts the same edge-highlight/green-edge/meniscus language as the tank panes (currently its own dialect).
-- [ ] **135 [P1 S] Vessel kit smoke.** `scripts/smoke_vessel_trim_kit.gd`: builds all 17 presets; asserts the trim/silicone/fixture-mount selection table resolves for each, footprint probe clean.
+- [x] **135 [P1 S] Vessel kit smoke.** `scripts/smoke_vessel_trim_kit.gd`: builds all 17 presets; asserts the trim/silicone/fixture-mount selection table resolves for each, footprint probe clean.
 
 ## §05 The substrate bed (136–175)
 
@@ -283,7 +283,7 @@ near-flat unless a scenario preset says otherwise, with mulm as flat chips and
 detritus *colour* work is VISUAL_POLISH #84–#92. Items here are geometry.
 All density gains gate behind `form_detail` (013).
 
-- [ ] **136 [P1 M] Slope direction per scenario.** On top of 017's no-flat-beds floor, each of the 18 scenarios names a slope plan (back-high / side bank / island / bowl) in its `terrain_relief`; fill the entries that currently have none.
+- [x] **136 [P1 M] Slope direction per scenario.** On top of 017's no-flat-beds floor, each of the 18 scenarios names a slope plan (back-high / side bank / island / bowl) in its `terrain_relief`; fill the entries that currently have none.
 - [ ] **137 [P2 S] Open sand foreground.** Scenario flag for a clean foreground sand wedge kept plant-free — the aquascaper's negative space, currently impossible to guarantee.
 - [ ] **138 [P2 M] Terraces hold themselves up.** Where bed height steps more than 2 cells, place a retaining line of small stones/wood along the step face (`terrain_voxel_grid.gd` `apply_relief_preset` terrace mode) — unsupported sand cliffs are a toy tell.
 - [x] **139 [P2 M] Grain neighborhoods.** Low-frequency mask mixes coarse and fine grain patches across the bed (cell tint + `substrate_grain.gdshaderinc` scale term) instead of one uniform grain everywhere.

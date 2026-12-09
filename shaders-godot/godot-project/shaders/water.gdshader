@@ -203,6 +203,8 @@ global uniform vec4 iaq_backlight_tint;
 #include "res://shaders/palette_tint.gdshaderinc"
 #include "res://shaders/beam_cone.gdshaderinc"
 #include "res://shaders/flow_field.gdshaderinc"
+#include "res://shaders/surface_field.gdshaderinc"
+#include "res://shaders/water_fog.gdshaderinc"
 
 varying vec3 world_pos;
 varying float surface_lift;
@@ -323,6 +325,35 @@ vec2 ripple_slope(vec2 p, float tt) {
 	return D1 * cos(p1) * 0.55 + D2 * cos(p2) * 0.30 + D3 * cos(p3) * 0.15;
 }
 
+// VISUAL_TRUTH #047 — dominant ripple axis from the published surface field.
+vec2 iaq_wave_tangent_xz(vec2 xz, vec2 flow_xz, vec2 slope_grad) {
+	vec2 g = texture(iaq_surface_tex, iaq_surface_uv(xz)).rg;
+	vec2 tan = vec2(0.83, 0.56);
+	if (length(g) > 0.002) {
+		tan = normalize(vec2(-g.y, g.x));
+	} else if (length(flow_xz) > 0.02) {
+		tan = normalize(flow_xz);
+	} else if (length(slope_grad) > 0.01) {
+		tan = normalize(vec2(-slope_grad.y, slope_grad.x));
+	}
+	return tan;
+}
+
+float iaq_wave_glare_stretch(vec2 xz, vec2 slope_grad) {
+	vec2 g = texture(iaq_surface_tex, iaq_surface_uv(xz)).rg;
+	return 1.0 + 3.2 * clamp(length(g) * 14.0 + length(slope_grad) * 5.0, 0.0, 1.0);
+}
+
+float iaq_aniso_glare(vec2 rel_xz, vec2 wave_tan, float width, float stretch) {
+	vec2 bitan = vec2(-wave_tan.y, wave_tan.x);
+	float along = dot(rel_xz, wave_tan);
+	float across = dot(rel_xz, bitan);
+	float w_across = max(width * 0.32, 0.07);
+	float w_along = max(width * stretch, w_across * 1.6);
+	return exp(-(across * across) / (w_across * w_across)
+		- (along * along) / (w_along * w_along));
+}
+
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_pos = wp;
@@ -422,12 +453,9 @@ void fragment() {
 	float depth_wu = depth_norm * depth_span;
 	float fog_ign = fract(52.9829189 * fract(0.06711056 * world_pos.x + 0.00583715 * world_pos.z
 		+ 0.02417 * world_pos.y));
-	// VISUAL_TRUTH #026 — Beer-Lambert-style fog: 1 - exp(-depth * density),
-	// per-channel extinction (red ~3× blue-green), lightly dithered.
+	float fog_amt = iaq_water_fog_amount(depth_wu, depth_span, depth_fog, fog_ign,
+		depth_fog_bands, depth_fog_band_count, depth_fog_band_soft);
 	float fog_density = max(depth_fog, 0.001) * 2.65 / depth_span;
-	float fog_amt = 1.0 - exp(-depth_wu * fog_density);
-	float dither_gain = 0.013 + depth_fog_bands * 0.85 / max(float(depth_fog_band_count), 2.0);
-	fog_amt = clamp(fog_amt + (fog_ign - 0.5) * dither_gain * depth_fog, 0.0, 1.0);
 	vec3 fog_extinct = vec3(3.0, 1.0, 0.92);
 	vec3 fog_transmit = exp(-depth_wu * fog_density * 0.52 * fog_extinct);
 	fog_transmit = clamp(fog_transmit + (fog_ign - 0.5) * 0.011, 0.0, 1.0);
@@ -643,8 +671,12 @@ void fragment() {
 		vec3 r_top = reflect(-v_top, n_rip_w);
 		vec3 to_lamp = normalize(fixture_world_pos - world_pos);
 		float hood = smoothstep(0.80, 0.985, dot(r_top, to_lamp));
+		vec2 wtan_top = iaq_wave_tangent_xz(world_pos.xz, v_surface_flow.xz, rgrad);
+		float str_top = iaq_wave_glare_stretch(world_pos.xz, rgrad);
+		float hood_aniso = iaq_aniso_glare(fixture_world_pos.xz - world_pos.xz, wtan_top,
+			fixture_glint_width * 0.55, str_top);
 		col += lamp_rgb(light_color, incident_rgb) * hood * surface
-			* (0.15 + fresnel * 0.65) * direct_share * 0.55;
+			* mix(0.55, 1.0, hood_aniso) * (0.15 + fresnel * 0.65) * direct_share * 0.55;
 		col = mix(col, shallow_color.rgb * 1.08,
 			surface * pond_calm * 0.22 * pond_health_gloss);
 		col = mix(col, pond_color_spill,
@@ -676,7 +708,10 @@ void fragment() {
 		vec3 sheet = body * mix(vec3(1.0), lamp, 0.72) * under_glow * 1.12;
 		sheet *= 1.0 + dot(rgrad, vec2(0.55, 0.84)) * 0.55 + ceil_web * 0.10;
 		vec2 lamp_rel = world_pos.xz - fixture_world_pos.xz;
-		float fixture_ellipse = exp(-(lamp_rel.x * lamp_rel.x) / 18.0 - (lamp_rel.y * lamp_rel.y) / 8.0);
+		vec2 wtan_under = iaq_wave_tangent_xz(world_pos.xz, v_surface_flow.xz, rgrad);
+		float str_under = iaq_wave_glare_stretch(world_pos.xz, rgrad);
+		float fixture_ellipse = iaq_aniso_glare(lamp_rel, wtan_under,
+			fixture_glint_width * 0.65, str_under);
 		sheet *= mix(0.72, 1.18, fixture_ellipse);
 		float ripple_line = smoothstep(0.015, 0.11, length(rgrad));
 		sheet += vec3(0.88, 0.94, 1.0) * ripple_line * 0.18;
@@ -819,9 +854,11 @@ void fragment() {
 
 	// Fixture specular glint on the surface cap (#52).
 	if (surface > 0.01) {
-		float glint_dist = abs(world_pos.x - fixture_glint_center);
-		float glint = smoothstep(fixture_glint_width * 0.52, fixture_glint_width * 0.06, glint_dist);
-		glint *= 0.55 + 0.45 * sin(world_pos.z * 1.8 + TIME * 0.65);
+		vec2 wtan_g = iaq_wave_tangent_xz(world_pos.xz, v_surface_flow.xz, rgrad);
+		float str_g = iaq_wave_glare_stretch(world_pos.xz, rgrad);
+		vec2 glint_rel = world_pos.xz - vec2(fixture_glint_center, fixture_world_pos.z);
+		float glint = iaq_aniso_glare(glint_rel, wtan_g, fixture_glint_width, str_g);
+		glint *= 0.55 + 0.45 * sin(dot(world_pos.xz, wtan_g) * 1.8 + TIME * 0.65);
 		col += lamp_rgb(light_color, incident_rgb) * glint * surface
 			* (0.22 + caustic_intensity * 0.28) * direct_share;
 	}
@@ -850,6 +887,22 @@ void fragment() {
 		float filtered_power = surface_spec_power
 			/ (1.0 + surface_spec_power * footprint * footprint * 4.0);
 		float spec = pow(ndh, filtered_power) * surface;
+		vec2 wtan_s = iaq_wave_tangent_xz(world_pos.xz, v_surface_flow.xz, rgrad);
+		float stretch_s = iaq_wave_glare_stretch(world_pos.xz, rgrad);
+		vec3 v_w_s = normalize(CAMERA_POSITION_WORLD - world_pos);
+		vec3 l_w_s = l_world;
+		vec3 h_w_s = normalize(l_w_s + v_w_s);
+		vec3 t_w = normalize(vec3(wtan_s.x, 0.0, wtan_s.y));
+		vec3 b_w = normalize(cross(n_rip_w, t_w));
+		float tdh = dot(t_w, h_w_s);
+		float bdh = dot(b_w, h_w_s);
+		float rough_t = 1.0 / sqrt(max(filtered_power, 8.0));
+		float rough_b = rough_t / max(stretch_s, 1.0);
+		float aniso_spec = exp(-(tdh * tdh) / (rough_b * rough_b)
+			- (bdh * bdh) / (rough_t * rough_t)) * surface;
+		spec = max(spec, aniso_spec * 0.92);
+		spec *= mix(1.0, iaq_aniso_glare(world_pos.xz - fixture_world_pos.xz, wtan_s,
+			fixture_glint_width * 0.48, stretch_s), 0.62);
 		// A specular carries the source spectrum, without introducing white
 		// into a deeply colored fixture. The palette supplies its final steps.
 		col += lamp_rgb(light_color, incident_rgb) * spec * surface_spec_gain * direct_share;
