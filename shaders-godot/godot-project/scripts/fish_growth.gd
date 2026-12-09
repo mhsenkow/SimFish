@@ -48,3 +48,16 @@ static func scale_for(t: float) -> float:
 	# max_age_s (meals can carry them to t > 1.0).
 	return lerpf(ADULT_FULL, SENESCENT_END,
 		clampf((a - T_SENESCENT) / (1.0 - T_SENESCENT), 0.0, 1.0))
+
+
+# Per-life-stage silhouette proportions (#236). Fed into fish._build_body() so fry
+# read as big-eyed / thin-bodied rather than uniformly scaled adults.
+# stage matches fish.gd MATURITY_* (0 fry, 1 juvenile, 2+ adult/senescent).
+static func stage_proportions(stage: int) -> Dictionary:
+	match stage:
+		0:  # MATURITY_FRY
+			return {"head_frac": 1.12, "eye_frac": 1.35, "body_depth": 0.85}
+		1:  # MATURITY_JUVENILE
+			return {"head_frac": 1.05, "eye_frac": 1.15, "body_depth": 0.94}
+		_:
+			return {"head_frac": 1.0, "eye_frac": 1.0, "body_depth": 1.0}

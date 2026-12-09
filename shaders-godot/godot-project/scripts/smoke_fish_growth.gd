@@ -63,4 +63,17 @@ func _init() -> void:
 		var a: float = float(i) / 60.0
 		t.in_range(G.scale_for(a), 0.1, 1.05, "scale sane at t=%.3f" % a)
 
+	# --- stage silhouette proportions (#236) -----------------------------
+	var fry: Dictionary = G.stage_proportions(0)
+	t.approx(float(fry["eye_frac"]), 1.35, "fry eye_frac")
+	t.approx(float(fry["body_depth"]), 0.85, "fry body_depth")
+	var juv: Dictionary = G.stage_proportions(1)
+	t.approx(float(juv["eye_frac"]), 1.15, "juvenile eye_frac")
+	t.approx(float(juv["body_depth"]), 0.94, "juvenile body_depth")
+	var adult: Dictionary = G.stage_proportions(2)
+	t.approx(float(adult["eye_frac"]), 1.0, "adult eye_frac")
+	t.approx(float(adult["body_depth"]), 1.0, "adult body_depth")
+	t.check(float(fry["head_frac"]) > float(adult["head_frac"]),
+		"fry head_frac larger than adult")
+
 	quit(t.finish())

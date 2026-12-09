@@ -383,11 +383,9 @@ func _make_card(entry: Dictionary) -> Control:
 	thumb_wrap.name = "Thumbnail"
 	thumb_wrap.custom_minimum_size = Vector2(0, thumb_h)
 	var thumb_style := StyleBoxFlat.new()
-	thumb_style.bg_color = Color(0.10, 0.12, 0.18, 1.0)
-	thumb_style.corner_radius_top_left = 6
-	thumb_style.corner_radius_top_right = 6
-	thumb_style.corner_radius_bottom_left = 6
-	thumb_style.corner_radius_bottom_right = 6
+	thumb_style.bg_color = Color(
+		PanelTheme.HUD_BG.r, PanelTheme.HUD_BG.g, PanelTheme.HUD_BG.b, 1.0)
+	thumb_style.set_corner_radius_all(PanelTheme.CORNER_CHIP)
 	thumb_wrap.add_theme_stylebox_override("panel", thumb_style)
 	vb.add_child(thumb_wrap)
 
@@ -414,7 +412,8 @@ func _make_card(entry: Dictionary) -> Control:
 	if thumb.texture == null:
 		thumb_wrap.tooltip_text = tr("This tank has not been opened yet.")
 		var ph := ColorRect.new()
-		ph.color = Color(0.10, 0.12, 0.18, 1.0)
+		ph.color = Color(
+			PanelTheme.HUD_BG.r, PanelTheme.HUD_BG.g, PanelTheme.HUD_BG.b, 1.0)
 		ph.set_anchors_preset(Control.PRESET_FULL_RECT)
 		ph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var prev_shader: Shader = load("res://shaders/tank_preview.gdshader")
@@ -527,7 +526,7 @@ func _make_card(entry: Dictionary) -> Control:
 		badge.text = tr("kept")
 		badge.tooltip_text = tr("This tank has been kept for a hundred days.")
 		PanelTheme.as_serif_italic(badge, PanelTheme.SIZE_CAPTION)
-		badge.add_theme_color_override("font_color", Color(0.72, 0.62, 0.42, 0.9))
+		badge.add_theme_color_override("font_color", PanelTheme.ACCENT_CARE)
 		title_row.add_child(badge)
 		title_row.move_child(badge, edit_hint.get_index())
 
@@ -572,8 +571,8 @@ func _make_card(entry: Dictionary) -> Control:
 
 	var del_btn := PanelTheme.make_icon_button(UiIcons.menu_glyph("delete"))
 	del_btn.tooltip_text = UiIcons.menu_tooltip("delete")
-	del_btn.add_theme_color_override("font_hover_color", Color(0.92, 0.55, 0.48))
-	del_btn.add_theme_color_override("font_pressed_color", Color(0.95, 0.42, 0.38))
+	del_btn.add_theme_color_override("font_hover_color", _delete_action_fg(0.82))
+	del_btn.add_theme_color_override("font_pressed_color", _delete_action_fg(0.65))
 	del_btn.pressed.connect(func():
 		_on_delete_confirm([slot], [tank_name]))
 
@@ -762,8 +761,8 @@ func _sync_rename_hint(card: Control, hovered: bool) -> void:
 		hint.modulate.a = 0.85 if hovered else 0.0
 	var label: Label = card.get_meta("rename_label", null) as Label
 	if label != null and is_instance_valid(label) and label.visible:
-		label.add_theme_color_override("font_color",
-			Color(0.92, 0.95, 1.0) if hovered else PanelTheme.TITLE_FG)
+		label.add_theme_color_override(
+			"font_color", PanelTheme.fg_for("value") if hovered else PanelTheme.fg_for("title"))
 
 
 func _set_slot_selected(slot: int, selected: bool) -> void:
@@ -816,8 +815,8 @@ func _update_bulk_delete_ui() -> void:
 	# Warm the label when there is something to destroy so the action reads
 	# as armed, not just another quiet chrome button.
 	if n > 0:
-		_delete_selected_btn.add_theme_color_override("font_color", Color(0.92, 0.62, 0.55))
-		_delete_selected_btn.add_theme_color_override("font_hover_color", Color(0.98, 0.72, 0.64))
+		_delete_selected_btn.add_theme_color_override("font_color", _delete_action_fg(0.92))
+		_delete_selected_btn.add_theme_color_override("font_hover_color", _delete_action_fg(1.0))
 	else:
 		_delete_selected_btn.remove_theme_color_override("font_color")
 		_delete_selected_btn.remove_theme_color_override("font_hover_color")
@@ -827,6 +826,15 @@ func _prune_stale_selection() -> void:
 	for slot in _selected_slots.keys():
 		if slot not in _listed_slots:
 			_selected_slots.erase(slot)
+
+
+func _delete_action_fg(strength: float) -> Color:
+	var care := PanelTheme.ACCENT_CARE
+	return Color(
+		lerpf(PanelTheme.VALUE_FG.r, care.r, 0.35) * strength,
+		lerpf(PanelTheme.VALUE_FG.g, care.g, 0.72) * strength,
+		lerpf(PanelTheme.VALUE_FG.b, care.b, 0.55) * strength,
+		1.0)
 
 
 # A health dot once a save has measured the water, then the first species by
@@ -841,16 +849,16 @@ func _card_facts(entry: Dictionary) -> HBoxContainer:
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		dot.mouse_filter = Control.MOUSE_FILTER_PASS
 		var disc := StyleBoxFlat.new()
-		disc.set_corner_radius_all(4)
+		disc.set_corner_radius_all(PanelTheme.CORNER_CHIP)
 		disc.anti_aliasing = true
 		if health >= 0.75:
-			disc.bg_color = Color(0.42, 0.76, 0.46)
+			disc.bg_color = PanelTheme.ACCENT_GOOD
 			dot.tooltip_text = tr("Doing well")
 		elif health >= 0.4:
-			disc.bg_color = Color(0.86, 0.68, 0.28)
+			disc.bg_color = PanelTheme.ACCENT_CARE
 			dot.tooltip_text = tr("Needs a look")
 		else:
-			disc.bg_color = Color(0.82, 0.36, 0.32)
+			disc.bg_color = Color(1.0, 0.45, 0.45, 0.92)
 			dot.tooltip_text = tr("Struggling")
 		dot.add_theme_stylebox_override("panel", disc)
 		row.add_child(dot)
@@ -876,8 +884,10 @@ func _make_new_tank_card() -> Control:
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	card.tooltip_text = tr("New tank")
 	var glass := StyleBoxFlat.new()
-	glass.bg_color = Color(0.10, 0.16, 0.20, 0.18)
-	glass.border_color = Color(0.70, 0.84, 0.90, 0.38)
+	glass.bg_color = Color(
+		PanelTheme.HUD_BG.r, PanelTheme.HUD_BG.g, PanelTheme.HUD_BG.b, 0.18)
+	glass.border_color = Color(
+		PanelTheme.HUD_BORDER.r, PanelTheme.HUD_BORDER.g, PanelTheme.HUD_BORDER.b, 0.38)
 	glass.set_border_width_all(1)
 	glass.set_corner_radius_all(PanelTheme.CORNER_PANEL)
 	card.add_theme_stylebox_override("panel", glass)

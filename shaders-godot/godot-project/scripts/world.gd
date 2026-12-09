@@ -5221,7 +5221,7 @@ func _add_open_top_rim(parent: Node3D, corners: Array[Vector3]) -> void:
 func _add_glass_silicone_seams(parent: Node3D, corners: Array[Vector3]) -> void:
 	if corners.size() < 3:
 		return
-	var seam_mat := VoxelMat.make(Color8(16, 20, 18))
+	var seam_mat := VoxelMat.make_silicone()
 	const SEAM_W: float = 0.045
 	const SEAM_D: float = 0.055
 	for i in corners.size():
@@ -5236,7 +5236,7 @@ func _add_glass_silicone_seams(parent: Node3D, corners: Array[Vector3]) -> void:
 		var foot := MeshInstance3D.new()
 		foot.name = "SiliconeCorner"
 		foot.mesh = VoxelMat.get_box(Vector3(SEAM_W * 1.6, 0.22, SEAM_D * 1.5))
-		foot.material_override = VoxelMat.make(Color8(6, 7, 6))
+		foot.material_override = seam_mat
 		foot.position = Vector3(p.x, 0.11, p.z)
 		parent.add_child(foot)
 	# Base bead along the floor joint (#26).
@@ -5392,6 +5392,28 @@ func _bowl_ring_radius(R: float, cy: float, y: float) -> float:
 	return sqrt(maxf(0.0, R * R - dy * dy))
 
 
+func _render_form_detail() -> int:
+	if _cfg_node != null:
+		return clampi(int(_cfg_node.form_detail), 0, 2)
+	return 2
+
+
+func _glass_bowl_resolution() -> Vector2i:
+	var segs: int = 32
+	var rings: int = 24
+	if _render_form_detail() >= 1:
+		segs *= 2
+		rings *= 2
+	return Vector2i(segs, rings)
+
+
+func _surface_tool_vertex(st: SurfaceTool, next_i: Array, pos: Vector3) -> int:
+	var idx: int = int(next_i[0])
+	st.add_vertex(pos)
+	next_i[0] = idx + 1
+	return idx
+
+
 func _build_sphere_bowl_mesh(bowl: Dictionary, y_top: float, inset: float,
 		segs: int, rings: int, cap_bottom: bool, add_rim: bool) -> ArrayMesh:
 	var R: float = float(bowl["R"]) - inset
@@ -5401,36 +5423,33 @@ func _build_sphere_bowl_mesh(bowl: Dictionary, y_top: float, inset: float,
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	for ri in rings:
-		var t_a: float = float(ri) / float(rings)
-		var t_b: float = float(ri + 1) / float(rings)
-		var y_a: float = lerpf(y_bot, y_top, t_a)
-		var y_b: float = lerpf(y_bot, y_top, t_b)
-		var r_a: float = _bowl_ring_radius(R, cy, y_a)
-		var r_b: float = _bowl_ring_radius(R, cy, y_b)
+	var next_i: Array = [0]
+	var ring_prev: PackedInt32Array = PackedInt32Array()
+	for ri in rings + 1:
+		var t: float = float(ri) / float(rings)
+		var y: float = lerpf(y_bot, y_top, t)
+		var rad: float = _bowl_ring_radius(R, cy, y)
+		var row: PackedInt32Array = PackedInt32Array()
+		row.resize(segs)
 		for si in segs:
-			var ang_a: float = (float(si) / float(segs)) * TAU
-			var ang_b: float = (float(si + 1) / float(segs)) * TAU
-			var pa := Vector3(cos(ang_a) * r_a, y_a, sin(ang_a) * r_a)
-			var pb := Vector3(cos(ang_b) * r_a, y_a, sin(ang_b) * r_a)
-			var pc := Vector3(cos(ang_b) * r_b, y_b, sin(ang_b) * r_b)
-			var pd := Vector3(cos(ang_a) * r_b, y_b, sin(ang_a) * r_b)
-			var na: Vector3 = Vector3(pa.x, pa.y - cy, pa.z).normalized()
-			var nb: Vector3 = Vector3(pb.x, pb.y - cy, pb.z).normalized()
-			var nc: Vector3 = Vector3(pc.x, pc.y - cy, pc.z).normalized()
-			var nd: Vector3 = Vector3(pd.x, pd.y - cy, pd.z).normalized()
-			st.set_normal(na)
-			st.add_vertex(pa)
-			st.set_normal(nb)
-			st.add_vertex(pb)
-			st.set_normal(nc)
-			st.add_vertex(pc)
-			st.set_normal(na)
-			st.add_vertex(pa)
-			st.set_normal(nc)
-			st.add_vertex(pc)
-			st.set_normal(nd)
-			st.add_vertex(pd)
+			var ang: float = (float(si) / float(segs)) * TAU
+			var pos := Vector3(cos(ang) * rad, y, sin(ang) * rad)
+			row[si] = _surface_tool_vertex(st, next_i, pos)
+		if ri > 0:
+			for si in segs:
+				var si_n: int = (si + 1) % segs
+				var i00: int = ring_prev[si]
+				var i01: int = ring_prev[si_n]
+				var i10: int = row[si]
+				var i11: int = row[si_n]
+				st.add_index(i00)
+				st.add_index(i10)
+				st.add_index(i11)
+				st.add_index(i00)
+				st.add_index(i11)
+				st.add_index(i01)
+		ring_prev = row
+	st.generate_normals()
 
 	if cap_bottom:
 		var r_base: float = _bowl_ring_radius(R, cy, y_bot)
@@ -5476,23 +5495,48 @@ func _build_sphere_bowl_mesh(bowl: Dictionary, y_top: float, inset: float,
 
 func _build_cylinder_glass(parent: Node3D, mat: Material) -> void:
 	var rad: float = _footprint().effective_radius(0.05)
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = rad
-	cyl.bottom_radius = rad
-	cyl.height = TANK_HEIGHT
-	cyl.radial_segments = 32
+	var segs: int = 32
+	if _render_form_detail() >= 1:
+		segs = 64
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var next_i: Array = [0]
+	var ring_bot: PackedInt32Array = PackedInt32Array()
+	var ring_top: PackedInt32Array = PackedInt32Array()
+	ring_bot.resize(segs)
+	ring_top.resize(segs)
+	for si in segs:
+		var ang: float = (float(si) / float(segs)) * TAU
+		var c: float = cos(ang) * rad
+		var s: float = sin(ang) * rad
+		ring_bot[si] = _surface_tool_vertex(st, next_i, Vector3(c, 0.0, s))
+		ring_top[si] = _surface_tool_vertex(st, next_i, Vector3(c, TANK_HEIGHT, s))
+	for si in segs:
+		var si_n: int = (si + 1) % segs
+		var ib0: int = ring_bot[si]
+		var ib1: int = ring_bot[si_n]
+		var it0: int = ring_top[si]
+		var it1: int = ring_top[si_n]
+		st.add_index(ib0)
+		st.add_index(it0)
+		st.add_index(it1)
+		st.add_index(ib0)
+		st.add_index(it1)
+		st.add_index(ib1)
+	st.generate_normals()
 	var wall := MeshInstance3D.new()
-	wall.mesh = cyl
+	wall.mesh = st.commit()
 	wall.material_override = mat
 	parent.add_child(wall)
-	wall.position = Vector3(0.0, TANK_HEIGHT * 0.5, 0.0)
+	wall.position = Vector3(0.0, 0.0, 0.0)
 
 
 func _build_sphere_glass(parent: Node3D, mat: Material) -> void:
 	var bowl: Dictionary = _sphere_bowl_params()
 	var y_lip: float = float(bowl["y_water"]) + 0.07
+	var res: Vector2i = _glass_bowl_resolution()
 	var mesh: ArrayMesh = _build_sphere_bowl_mesh(
-		bowl, y_lip, 0.05, 32, 24, false, true)
+		bowl, y_lip, 0.05, res.x, res.y, false, true)
 	var wall := MeshInstance3D.new()
 	wall.mesh = mesh
 	wall.material_override = mat

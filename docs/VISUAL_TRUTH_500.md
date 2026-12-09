@@ -190,7 +190,7 @@ HOLISTIC #067; night *biological legibility* is HOLISTIC #053; night LUT is
 VISUAL_POLISH #72.
 
 - [ ] **061 [P1 M] Fish shadows are capsules.** First 002 consumer beyond the floor swap: per-fish soft ellipse/capsule shadows on the substrate, elongated along heading, sized by species scale. Replaces the circular blobs that make every fish read as a marble.
-- [ ] **062 [P1 M] Shadows land on leaves.** `foliage.gdshader` / `foliage_mm.gdshader` sample `soft_shadow.gdshaderinc` too: a fish passing over a sword leaf darkens it. The single cheapest "things exist in one space" cue we don't have.
+- [x] **062 [P1 M] Shadows land on leaves.** `foliage.gdshader` / `foliage_mm.gdshader` sample `soft_shadow.gdshaderinc` too: a fish passing over a sword leaf darkens it. The single cheapest "things exist in one space" cue we don't have.
 - [ ] **063 [P1 M] Hardscape shadows have footprints.** Wood/stone shadow shapes come from projected corner sets (soft-union of 2–4 capsules per piece) instead of one disk per object. Upload path beside the existing point list in `world.gd`.
 - [ ] **064 [P2 M] Shadows follow the sun.** Shadow offset direction + length track the day cycle's sun elevation (long west at dawn, tight at noon, long east at dusk) via one shared uniform from the ToD anchors in `main.gd`.
 - [ ] **065 [P2 S] Penumbra per fixture.** `beam_cone.gdshaderinc` edge softness becomes per-fixture-type penumbra width from 011's table (bar soft, spotlight crisp, gooseneck mid).
@@ -217,7 +217,7 @@ VISUAL_POLISH #72.
 - [ ] **086 [P2 S] Caustics conserve energy.** As 021's pattern focuses, total brightness stays constant (bright cells narrow *and* intensify; dim field compensates) — focused caustics stop looking additive-cheap.
 - [ ] **087 [P3 S] The bar in the mirror.** Top-down and high camera angles show the fixture's reflection as a defined bar on the surface (surface field specular aligned to fixture geometry), not a generic sheen.
 - [ ] **088 [P3 S] Noon perimeter band.** Rim/trim and center braces cast a thin shadow band onto the substrate perimeter at high sun (one analytic strip from vessel bounds; pairs with 064).
-- [ ] **089 [P2 S] Inner leaves are darker.** `foliage_mm.gdshader` darkens by leaf index/depth within a plant's own canopy — self-shading that makes a bush read as volume, not a texture.
+- [x] **089 [P2 S] Inner leaves are darker.** `foliage_mm.gdshader` darkens by leaf index/depth within a plant's own canopy — self-shading that makes a bush read as volume, not a texture.
 - [ ] **090 [P2 S] Bellies stay light.** Fauna shading keeps the ventral ramp light even under strong top light (counter-shading response term in `fauna_mm_common.gdshaderinc`), matching how real fish are lit-compensated by their own gradient.
 - [ ] **091 [P3 S] Sand glints at the hotspots.** Single-cell specular winks on sand profiles exactly where 021's caustic peaks land (budget shared with 054/162).
 - [ ] **092 [P3 S] Beam cookie.** Beam intensity ripples subtly with the surface field (001) — the column of light breathes with the water.
@@ -238,7 +238,7 @@ are visibly faceted. A real tank's *vesselness* — the thing photos always show
 is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 (VISUAL_POLISH #66), watercolor glass policy (BEAUTY 0362–0370).
 
-- [ ] **101 [P1 M] Silicone is wet.** New small shader (or `glass.gdshader` variant) for the `SiliconeSeam`/`SiliconeCorner`/`SiliconeBase` boxes: translucent warm grey, fresnel specular catch, slight SSS. The single most photographed detail of a real tank edge.
+- [x] **101 [P1 M] Silicone is wet.** New small shader (or `glass.gdshader` variant) for the `SiliconeSeam`/`SiliconeCorner`/`SiliconeBase` boxes: translucent warm grey, fresnel specular catch, slight SSS. The single most photographed detail of a real tank edge.
 - [ ] **102 [P2 M] Fillet, not slab.** Corner beads become a 3-step half-voxel fillet profile (concave run) instead of one box — the bead *curves* into the join.
 - [ ] **103 [P3 S] Squeeze-out.** Base bead width varies ±15 % along its run with a seeded noise — hand-applied, not extruded.
 - [ ] **104 [P2 S] Black or clear silicone.** Per-vessel silicone colour (clear-grey vs black) in `TankConfig.VESSEL_PRESETS`; black for the big braced presets, clear for rimless.
@@ -247,9 +247,9 @@ is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 - [ ] **107 [P2 L] A real hood.** Vessel style 6 upgrades from flat lid to a hinged hood body: vent slots, feed hatch outline, fixture housed inside (emission through the slot). Plan first.
 - [ ] **108 [P1 M] Trim kit.** Three trim profiles — black plastic, oak veneer, aluminium — selected per `VESSEL_PRESETS` entry, replacing the one dark strip for trimmed tanks.
 - [ ] **109 [P2 S] Glass has thickness.** Top pane edges render a double line (inner + outer face edges) — read at every real waterline photo, absent in ours.
-- [ ] **110 [P2 S] Float glass is green on edge.** End faces of panes tint green (classic float-glass cue) in `glass.gdshader`; acrylic presets skip it.
+- [x] **110 [P2 S] Float glass is green on edge.** End faces of panes tint green (classic float-glass cue) in `glass.gdshader`; acrylic presets skip it.
 - [ ] **111 [P2 M] Acrylic is its own material.** Column/cube acrylic presets: warmer tint, seamless (no silicone items), larger corner radii, slight internal glow at edges.
-- [ ] **112 [P1 M] Kill the facets.** Double the ring/segment counts in the cylinder/sphere `SurfaceTool` builds and smooth normals — bowls currently read as gems, not glass. Gate higher density behind `form_detail` (013).
+- [x] **112 [P1 M] Kill the facets.** Double the ring/segment counts in the cylinder/sphere `SurfaceTool` builds and smooth normals — bowls currently read as gems, not glass. Gate higher density behind `form_detail` (013).
 - [ ] **113 [P2 S] Rolled lip.** Bowl rims get a small torus ring (010's generator) — the rolled lip every real bowl has.
 - [ ] **114 [P3 S] Cylinder seam.** Column vessels show one faint vertical seam highlight where the wrap joins.
 - [ ] **115 [P3 S] Dust above the waterline.** Outer glass above the waterline accumulates faint dust wiped away in arcs (`glass.gdshader` wipe uniforms exist — give them this spatial pattern).
@@ -382,7 +382,7 @@ changes on existing voxels, and shader tricks only.
 Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 `smoke_fish_form.gd` (260).
 
-- [ ] **211 [P1 M] Eyes become eyes.** Replace the slab eye with a rounded cluster: 3×3 half-voxel arrangement with trimmed corners on the `EyeLeft/EyeRight` pivots (`fish.gd` ≈ 3141) — octahedral, not flat.
+- [x] **211 [P1 M] Eyes become eyes.** Replace the slab eye with a rounded cluster: 3×3 half-voxel arrangement with trimmed corners on the `EyeLeft/EyeRight` pivots (`fish.gd` ≈ 3141) — octahedral, not flat.
 - [ ] **212 [P2 S] Iris rings.** Per-species iris ring colour (gold/red/silver) between pupil and socket, from a new `eye_iris` genome field with family defaults.
 - [ ] **213 [P2 S] Pupils respond to light.** Shader-space pupil disc radius shrinks under high `iaq_beam` intensity (albedo trick in `fauna_mm_common` via an eye mask channel — nothing moves).
 - [ ] **214 [P2 S] Catchlight knows the key.** The eye highlight cell sits on the key-light side (sample beam direction at build/update), not a fixed offset.
@@ -390,7 +390,7 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [ ] **216 [P3 S] Lips.** Terminal mouths get one half-voxel lighter lip rim above the mouth cell.
 - [ ] **217 [P2 M] Suckers suck.** Plecos/otos get an oval sucker-disc under the head, visible when glass-hanging (the behaviour exists; the mouth doesn't).
 - [ ] **218 [P2 S] Barbels come from somewhere.** Barbel chains root in defined pits (dark half-cells): cory 3 pairs, loach 4 pairs — counts per species in the genome, audited against 020's spec.
-- [ ] **219 [P2 S] Gill slit.** Dark crescent line of cells behind the operculum — the single most load-bearing "fish anatomy" line we lack.
+- [x] **219 [P2 S] Gill slit.** Dark crescent line of cells behind the operculum — the single most load-bearing "fish anatomy" line we lack.
 - [ ] **220 [P3 S] Breathing cheeks.** Subtle rhythmic brightness on the operculum cells (shader phase per fish id; amplitude tiny; respects reduced motion).
 - [ ] **221 [P2 M] Nuchal humps.** Mature male cichlids grow a forehead volume (static cells added at adult + condition gates).
 - [ ] **222 [P3 S] Keels.** Compressed-body species get a ventral keel edge row — the knife-edge belly that makes an angel read side-on.
@@ -407,7 +407,7 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [ ] **233 [P3 S] Hatchet keel.** Deep-chest keel template for hatchetfish (the species *is* that silhouette).
 - [ ] **234 [P3 S] The schnauzenorgan.** Elephantnose gets its curved chin extension as a static chain.
 - [ ] **235 [P2 M] Glass catfish are glass.** Body on `voxel_translucent.gdshader` with visible spine + organ-sac cells inside — a species the engine is uniquely equipped to do justice.
-- [ ] **236 [P1 M] Juveniles are not small adults.** `FishGrowth` gains per-stage proportion factors (head_frac, eye_frac, body_depth) consumed by `_build_body`: fry get big eyes, short snouts, thin bodies.
+- [x] **236 [P1 M] Juveniles are not small adults.** `FishGrowth` gains per-stage proportion factors (head_frac, eye_frac, body_depth) consumed by `_build_body`: fry get big eyes, short snouts, thin bodies.
 - [ ] **237 [P2 S] Yolk-sac stage.** Newborn stage (scale 0.22) renders as 2–3 cells + visible yolk-sac bulge before the fry proportions kick in.
 - [ ] **238 [P2 M] Gravid truth.** Livebearer females: belly arc grows across pregnancy (scale on existing belly voxels) + dark gravid spot cells near the vent.
 - [ ] **239 [P2 S] Female depth.** Dimorphic species give females a deeper belly line (not just smaller fins) via a body_depth dimorphism factor.
@@ -642,7 +642,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **414 [P2 S] Token sweep: library.** `library_panel.gd`: plate radius 8, fonts 10/11/12, `Color(0.04…)` locals → tokens.
 - [ ] **415 [P2 S] Token sweep: HUD cluster.** `main.tscn` cluster radius 10/6 mix + rail styleboxes 8 → `PanelTheme` constants (via 411's resource where possible).
 - [ ] **416 [P3 S] Token sweep: tooltips.** Tooltip stylebox (radius 4, `Color(0.07,0.08,0.13,0.96)`, 0.3 s delay) → CORNER_CHIP + BG tokens + one delay constant.
-- [ ] **417 [P2 S] Token sweep: tank menu.** `tank_menu.gd` thumb/status/delete-hover colors → roles that track paper/high-contrast modes.
+- [x] **417 [P2 S] Token sweep: tank menu.** `tank_menu.gd` thumb/status/delete-hover colors → roles that track paper/high-contrast modes.
 - [ ] **418 [P2 M] Adopt joins the house.** Restyle the arcade-cyan adopt cards to house chrome (keep the warmth; lose the IAP-shop glow) + proper hover/pressed states.
 - [x] **419 [P2 S] Token sweep: residents.** `residents_panel.gd` incl. the hardcoded `Color8(255,215,80)` "Now following" gold → an accent role.
 - [ ] **420 [P2 S] Spacing sweep A.** Notifications/adopt/library content margins and separations (observed 6/7/10/14 strays) → nearest SPACE_*.
@@ -659,7 +659,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [ ] **431 [P3 S] Chip glyphs.** Status chips swap emoji/unicode dots for 8×8 drawn glyphs where used (content/editorial stays VISUAL_POLISH's).
 - [ ] **432 [P1 M] An achievements panel.** `Milestones.rows()` is UI-ready with no UI: list panel with earned/unearned states + dates, reached from the rail or settings. The game has 250+ shipped systems and no trophy room.
 - [ ] **433 [P3 S] Toast → trophy.** Milestone toasts deep-link to 432's panel.
-- [ ] **434 [P2 S] Colorblind lives in Accessibility.** Move (or mirror) the protan/deutan/tritan selector from Render → "Pixel-art polish" into Settings → Accessibility, with a link chip back.
+- [x] **434 [P2 S] Colorblind lives in Accessibility.** Move (or mirror) the protan/deutan/tritan selector from Render → "Pixel-art polish" into Settings → Accessibility, with a link chip back.
 - [ ] **435 [P2 M] Search all settings.** Mount `SettingsSearch` (exists only in `render_panel.gd`) across all seven settings tabs.
 - [ ] **436 [P3 S] Sections remember.** Settings fold-sections persist open/closed state per user.
 - [ ] **437 [P3 S] Tab economy.** Settings tab icons + shorter localization-safe labels ("Accessibility" overflows at 1.3× string growth today).

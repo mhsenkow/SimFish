@@ -63,6 +63,7 @@ uniform float motion_lock : hint_range(0.0, 1.0) = 0.0;
 #include "res://shaders/beam_cone.gdshaderinc"
 #include "res://shaders/foliage_light.gdshaderinc"
 #include "res://shaders/flow_field.gdshaderinc"
+#include "res://shaders/foliage_overhead_shadow.gdshaderinc"
 
 varying vec3 v_world_pos;
 
@@ -177,6 +178,7 @@ void fragment() {
     vec3 key_rgb = (tank_fixture_color * tank_fixture_glow + sss_color * sss_daylight * 0.35) * 0.55;
     col = iaq_leaf_light(col, v_world_pos, n_ws, CAMERA_POSITION_WORLD, 0.6, key_rgb);
     col = iaq_beam_light_n(v_world_pos, n_ws, col);
+    iaq_leaf_apply_overhead_shadow(col, v_world_pos, fixture_water_top);
     // Transmission, reflected key and rear light share the same water path.
     col = apply_water_column_ws(col, v_world_pos, CAMERA_POSITION_WORLD);
     col = mix(col, col * (0.92 + 0.08 * col.g), iaq_look_flat);

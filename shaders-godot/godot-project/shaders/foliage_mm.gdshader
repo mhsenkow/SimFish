@@ -71,6 +71,7 @@ uniform float blade_shade : hint_range(0.0, 1.0) = 0.0;
 #include "res://shaders/beam_cone.gdshaderinc"
 #include "res://shaders/foliage_light.gdshaderinc"
 #include "res://shaders/flow_field.gdshaderinc"
+#include "res://shaders/foliage_overhead_shadow.gdshaderinc"
 
 varying vec3 v_inst_color;
 varying vec3 v_world_pos;
@@ -194,6 +195,11 @@ void fragment() {
 		f = mix(f, 0.86, blade_shade * upright);
 	}
 	vec3 col = v_inst_color * f * iaq_blade_margin(v_local, blade_shade);
+	// VISUAL_TRUTH #089 — stem-near / inner-canopy leaves read darker than tips.
+	float inner_k = (1.0 - v_flex_weight) * (1.0 - v_flex_weight);
+	float inner_amt = inner_k * mix(0.24, 0.15, daylight);
+	col *= 1.0 - inner_amt;
+	col = mix(col, col * vec3(0.70, 0.86, 0.68), inner_amt * 0.55);
 	float shadow_k = clamp(1.0 - f, 0.0, 1.0);
 	if (dot(iaq_water_body.rgb, vec3(1.0)) > 0.04) {
 		col = mix(col, iaq_water_body.rgb * v_inst_color, shadow_k * 0.4);
@@ -277,6 +283,7 @@ void fragment() {
 	// its own, so the cone is evaluated here - this is what puts the beam
 	// ON the leaves instead of only in the water in front of them.
 	col = iaq_beam_light_n(v_world_pos, n_ws, col);
+	iaq_leaf_apply_overhead_shadow(col, v_world_pos, water_surface_y);
 	// Extinction acts on the complete reflected/transmitted radiance once.
 	col = apply_water_column_ws(col, v_world_pos, CAMERA_POSITION_WORLD);
 	ALBEDO = col;

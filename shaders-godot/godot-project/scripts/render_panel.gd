@@ -29,6 +29,8 @@ var _blue_noise_label: Label
 var _experimental_check: CheckBox
 var _pixel_purity_check: CheckBox
 var _colorblind_option: OptionButton
+var _render_tabs: TabContainer
+const _TAB_POST_PROCESS: int = 2
 var _duotone_option: OptionButton
 var _duotone_levels: HSlider
 var _duotone_levels_label: Label
@@ -303,12 +305,13 @@ func _build_ui() -> void:
 	# unreachable, since a ScrollContainer that short cannot be scrolled to
 	# content you cannot see. It is a tab of its own now: three equal-height
 	# scrolling tabs under a pinned title, each with the full panel body.
-	var tabs := TabContainer.new()
-	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_render_tabs = TabContainer.new()
+	_render_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_render_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	# Floor so the footer + title can never squeeze the bodies flat again.
-	tabs.custom_minimum_size = Vector2(0, 240)
-	outer.add_child(tabs)
+	_render_tabs.custom_minimum_size = Vector2(0, 240)
+	outer.add_child(_render_tabs)
+	var tabs: TabContainer = _render_tabs
 
 	var look_scroll := ScrollContainer.new()
 	look_scroll.name = "Look"
@@ -999,15 +1002,16 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 	_colorblind_option.add_item("Deuteranopia-friendly", 2)
 	_colorblind_option.add_item("Tritanopia-friendly", 3)
 	_colorblind_option.item_selected.connect(func(idx: int):
-		match idx:
-			1: TankConfig.colorblind_palette = "protan"
-			2: TankConfig.colorblind_palette = "deutan"
-			3: TankConfig.colorblind_palette = "tritan"
-			_: TankConfig.colorblind_palette = "none"
 		var main: Node = PanelTheme.main_scene(self)
-		if main != null and main.has_method("_apply_render_config"):
-			main.call("_apply_render_config"))
+		AestheticsRuntime.apply_colorblind_palette_index(idx, main, false)
+		_notify_settings_colorblind_option())
 	polish_body.add_child(_colorblind_option)
+	var colorblind_link_desc := PanelTheme.make_description()
+	colorblind_link_desc.text = tr("The same control lives under Settings → Accessibility.")
+	polish_body.add_child(colorblind_link_desc)
+	var access_link := PanelTheme.make_chip_button(tr("Settings → Accessibility"))
+	access_link.pressed.connect(_open_accessibility_link)
+	polish_body.add_child(access_link)
 
 	var effects_body := _make_fold_section(vbox, "Fauna & tank startup", false)
 	_experimental_check = CheckBox.new()
@@ -1235,6 +1239,45 @@ func _commit_render_to_main() -> void:
 	var main: Node = PanelTheme.main_scene(self)
 	if main != null and main.has_method("_apply_render_config"):
 		main.call("_apply_render_config")
+
+
+func sync_colorblind_option() -> void:
+	if _colorblind_option == null:
+		return
+	var idx := AestheticsRuntime.colorblind_option_index(TankConfig.colorblind_palette)
+	_colorblind_option.set_block_signals(true)
+	_colorblind_option.select(idx)
+	_colorblind_option.set_block_signals(false)
+
+
+func focus_post_process_tab() -> void:
+	if _render_tabs != null:
+		_render_tabs.current_tab = _TAB_POST_PROCESS
+
+
+func _notify_settings_colorblind_option() -> void:
+	var main: Node = PanelTheme.main_scene(self)
+	if main == null:
+		return
+	var sp: Variant = main.get("settings_panel")
+	if sp != null and sp.has_method("_sync_colorblind_option"):
+		sp.call("_sync_colorblind_option")
+
+
+func _open_accessibility_link() -> void:
+	var main: Node = PanelTheme.main_scene(self)
+	if main == null:
+		return
+	var sp: Variant = main.get("settings_panel")
+	if sp != null and sp is Control and PanelTheme.is_panel_open(sp as Control):
+		if sp.has_method("focus_settings_tab"):
+			sp.call("focus_settings_tab", "Accessibility")
+		return
+	if main.has_method("_ui_toggle_side"):
+		main.call("_ui_toggle_side", "settings")
+	sp = main.get("settings_panel")
+	if sp != null and sp.has_method("focus_settings_tab"):
+		sp.call("focus_settings_tab", "Accessibility")
 
 
 func _fidelity_preset_index() -> int:
@@ -1532,12 +1575,7 @@ func _pull_from_config() -> void:
 		_pixel_purity_check.set_block_signals(true)
 		_pixel_purity_check.button_pressed = TankConfig.pixel_purity
 		_pixel_purity_check.set_block_signals(false)
-	if _colorblind_option != null:
-		_colorblind_option.select(
-			1 if TankConfig.colorblind_palette == "protan"
-			else 2 if TankConfig.colorblind_palette == "deutan"
-			else 3 if TankConfig.colorblind_palette == "tritan"
-			else 0)
+	sync_colorblind_option()
 	if _duotone_option != null:
 		var duo_idx: int = DUOTONE_MODES.find(TankConfig.duotone_mode)
 		_duotone_option.set_block_signals(true)

@@ -3106,7 +3106,13 @@ func _build_body() -> void:
 	# Pivot stays at the bank_pivot origin; head voxels are 2.5v ahead,
 	# so a small Y rotation makes the head swing laterally — exactly
 	# the eel head-shake motion.
-	var hp: float = head_proportion
+	var stage_props: Dictionary = FishGrowth.stage_proportions(maturity)
+	var hp: float = head_proportion * float(stage_props["head_frac"])
+	var stage_eye_frac: float = float(stage_props["eye_frac"])
+	var stage_body_depth: float = float(stage_props["body_depth"])
+	# Shorter snout on young fish: cheek/head frac grows faster than the muzzle.
+	var muzzle_frac: float = clampf(
+		1.0 - (float(stage_props["head_frac"]) - 1.0) * 2.4, 0.68, 1.0)
 	_head_pivot = Node3D.new()
 	_head_pivot.name = "Head"
 	_bank_pivot.add_child(_head_pivot)
@@ -3118,8 +3124,8 @@ func _build_body() -> void:
 		Vector3(v * 0.95 * hp, v * 0.9 * hp, v * 0.80 * hp), mat_head)
 	# A smaller muzzle steps the cheek into the mouth without smoothing away
 	# the voxel silhouette. The eye stays on the broad cheek behind it.
-	_add_voxel_to(head, Vector3(0, -v * 0.06 * hp, -2.5 * v - v * 0.45 * hp),
-		Vector3(v * 0.62 * hp, v * 0.58 * hp, v * 0.34 * hp), mat_head)
+	_add_voxel_to(head, Vector3(0, -v * 0.06 * hp, -2.5 * v - v * 0.45 * hp * muzzle_frac),
+		Vector3(v * 0.62 * hp, v * 0.58 * hp, v * 0.34 * hp * muzzle_frac), mat_head)
 	# Forehead - lighter. Lifts on hump-backed phenotypes (angelfish, gourami).
 	_add_voxel_to(head, Vector3(0, v * 0.5 * hp * back_arch, -2.5 * v),
 		Vector3(v * 0.6 * hp, v * 0.3 * hp, v * 0.80 * hp), mat_head_top)
@@ -3143,11 +3149,7 @@ func _build_body() -> void:
 	# catchlight made the whole eye read as a white bead at tank-view scale.
 	# Each eye lives on its own pivot under the head (#297) so gaze can turn
 	# the pupil without yawing the skull.
-	var es: float = eye_size_factor
-	if maturity == MATURITY_FRY:
-		es *= 1.28
-	elif maturity == MATURITY_JUVENILE:
-		es *= 1.12
+	var es: float = eye_size_factor * stage_eye_frac
 	var eye_core: float = maxf(v * 0.18 * hp * es, v * 0.13 * hp)
 	_built_eye = eye_core
 	_built_body_h = maxf(v * 2.4 * hp, eye_core * 4.0)
@@ -3189,15 +3191,8 @@ func _build_body() -> void:
 		iris_col = Color8(186, 196, 204)
 	_lod_paint_role = "eye"
 	var mat_iris := _make_mat(iris_col)
-	var iris_s: float = eye_core * 1.65
-	_add_voxel_to(_eye_left_pivot, Vector3(0, 0, eye_core * 0.15),
-		Vector3(iris_s, iris_s, eye_core * 0.45), mat_iris)
-	_add_voxel_to(_eye_right_pivot, Vector3(0, 0, eye_core * 0.15),
-		Vector3(iris_s, iris_s, eye_core * 0.45), mat_iris)
-	_add_voxel_to(_eye_left_pivot, Vector3.ZERO,
-		Vector3(eye_core, eye_core, eye_core), mat_eye)
-	_add_voxel_to(_eye_right_pivot, Vector3.ZERO,
-		Vector3(eye_core, eye_core, eye_core), mat_eye)
+	_build_rounded_eye_cluster(_eye_left_pivot, eye_core, mat_eye, mat_iris)
+	_build_rounded_eye_cluster(_eye_right_pivot, eye_core, mat_eye, mat_iris)
 	# Catchlights ride the same pivots so they travel with the pupil. A hair
 	# of height asymmetry keeps two fish from reading as the same flipped sprite.
 	_add_voxel_to(_eye_left_pivot,
@@ -3240,6 +3235,17 @@ func _build_body() -> void:
 		Vector3(v * 0.22 * hp, v * 0.45 * hp, v * 0.55 * hp), mat_head)
 	_add_voxel_to(_operculum_right, Vector3(v * 0.06 * hp, 0, v * 0.04),
 		Vector3(v * 0.22 * hp, v * 0.45 * hp, v * 0.55 * hp), mat_head)
+	# Gill slit (#219): dark crescent tucked behind each operculum plate.
+	var mat_gill_slit := _make_mat(base_color.darkened(0.58))
+	var slit_z: float = op_z + v * 0.16
+	var slit_drop: float = v * 0.14 * hp
+	for x_side in [-1.0, 1.0]:
+		_add_voxel_to(head,
+			Vector3(x_side * op_x * 0.90, op_y - slit_drop, slit_z),
+			Vector3(v * 0.05 * hp, v * 0.24 * hp, v * 0.07 * hp), mat_gill_slit)
+		_add_voxel_to(head,
+			Vector3(x_side * op_x * 0.74, op_y - slit_drop - v * 0.06 * hp, slit_z + v * 0.035),
+			Vector3(v * 0.04 * hp, v * 0.11 * hp, v * 0.05 * hp), mat_gill_slit)
 	# Lower jaw (#305): hangs under the muzzle; pitch opens the mouth.
 	_jaw_pivot = Node3D.new()
 	_jaw_pivot.name = "Jaw"
@@ -3347,20 +3353,21 @@ func _build_body() -> void:
 		var bw: float = seg_widths[i]
 		var bs: float = v * bw
 		var bz: float = i * v
+		var body_h: float = bs * stage_body_depth
 		# Main body voxel. Slightly off-center if ventral_profile != back_arch.
 		var body_y_offset: float = (back_arch - ventral_profile) * v * 0.15
 		_add_voxel_to(_body_mid_pivot, Vector3(0, body_y_offset, bz),
-			Vector3(bs * 0.95, bs, v), mat_body)
+			Vector3(bs * 0.95, body_h, v), mat_body)
 		# Top accent - pushed up by back_arch.
-		_add_voxel_to(_body_mid_pivot, Vector3(0, bs * 0.5 * back_arch, bz),
-			Vector3(bs * 0.55, v * 0.25, v), mat_top)
+		_add_voxel_to(_body_mid_pivot, Vector3(0, body_h * 0.5 * back_arch, bz),
+			Vector3(bs * 0.55, v * 0.25 * stage_body_depth, v), mat_top)
 		# Belly accent - pushed down by ventral_profile.
-		_add_voxel_to(_body_mid_pivot, Vector3(0, -bs * 0.5 * ventral_profile, bz),
-			Vector3(bs * 0.55, v * 0.25, v), mat_belly)
-		_add_voxel_to(_body_mid_pivot, Vector3(bs * 0.42, body_y_offset + bs * 0.08, bz),
-			Vector3(v * 0.1, v * 0.14, v * 0.85), mat_flank)
-		_add_voxel_to(_body_mid_pivot, Vector3(-bs * 0.42, body_y_offset + bs * 0.08, bz),
-			Vector3(v * 0.1, v * 0.14, v * 0.85), mat_flank)
+		_add_voxel_to(_body_mid_pivot, Vector3(0, -body_h * 0.5 * ventral_profile, bz),
+			Vector3(bs * 0.55, v * 0.25 * stage_body_depth, v), mat_belly)
+		_add_voxel_to(_body_mid_pivot, Vector3(bs * 0.42, body_y_offset + body_h * 0.08, bz),
+			Vector3(v * 0.1, v * 0.14 * stage_body_depth, v * 0.85), mat_flank)
+		_add_voxel_to(_body_mid_pivot, Vector3(-bs * 0.42, body_y_offset + body_h * 0.08, bz),
+			Vector3(v * 0.1, v * 0.14 * stage_body_depth, v * 0.85), mat_flank)
 	if birthmark != "":
 		_add_voxel_to(_body_mid_pivot, Vector3(v * 0.48, v * 0.1, v * 0.6),
 			Vector3(v * 0.16, v * 0.16, v * 0.16),
@@ -4088,6 +4095,25 @@ func _step_soft_chains(dt: float) -> void:
 		flow_v = wnode.sample_flow(global_position)
 	FishPhase2Pose.apply_soft_chains_flow(self, flow_v)
 	FishPhase2Pose.apply_sift_barbels(self, dt)
+
+
+# VISUAL_TRUTH #211: 3×3 half-step pupil cluster with trimmed corners → octahedral
+# eye ball on the EyeLeft/EyeRight pivots (static cells; no motion budget).
+func _build_rounded_eye_cluster(pivot: Node3D, eye_core: float,
+		mat_pupil: Material, mat_iris: Material) -> void:
+	var q: float = eye_core * FaunaVoxelBuilder.QUARTER_STEP
+	var half_cell: float = eye_core * FaunaVoxelBuilder.HALF_STEP
+	var pupil_z: float = eye_core * 0.06
+	var pupil_sz := Vector3(half_cell, half_cell, half_cell * 0.92)
+	var centers: Array[Vector3] = [
+		Vector3.ZERO,
+		Vector3(q, 0, 0), Vector3(-q, 0, 0),
+		Vector3(0, q, 0), Vector3(0, -q, 0),
+	]
+	for c: Vector3 in centers:
+		_add_voxel_to(pivot, c + Vector3(0, 0, pupil_z), pupil_sz, mat_pupil)
+	_add_voxel_to(pivot, Vector3(0, 0, eye_core * 0.20),
+		Vector3(eye_core * 1.08, eye_core * 1.08, eye_core * 0.38), mat_iris)
 
 
 func _add_voxel_to(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -> void:

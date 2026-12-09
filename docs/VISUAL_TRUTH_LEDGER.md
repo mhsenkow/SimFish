@@ -6,7 +6,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 30 / 500 (§01 20/20 + #021/#022/#026/#027/#060/#074/#412–#414/#419)
+- **Completed:** 40 / 500 (§01 20/20 + #021/#022/#026/#027/#060/#062/#074/#089/#101/#110/#112/#211/#219/#236/#412–#414/#417/#419/#434)
 
 ## Entries
 
@@ -33,7 +33,11 @@ records its capture or smoke verification path and a one-line verdict.
 | 017 | No flat beds | `5256027` | `smoke_substrate_bed.gd` (9/9), `check_warnings.sh` (0 warnings) | Default back-high grade from `slope_hint` when no `terrain_relief` preset |
 | 001 | Surface slope field | `275aa06` | `smoke_water_surface_field.gd` (PASS), `smoke_autoload_contract` (PASS) | `SurfaceField` 128×72 RGBAF published as `iaq_surface_tex` at 10 Hz |
 | 060 | Surface-field smoke | `275aa06` | `smoke_water_surface_field.gd` (PASS), `check_warnings.sh` (0 warnings) | Verifies publish, ranges, floater damping, outflow wedge |
-| 021–022 | Surface-focused caustics | pending | `shader_check.gd` (51/51), `check_warnings.sh` (0 warnings) | `surface_field.gdshaderinc` drives floor + hardscape caustics from `iaq_surface_tex` |
-| 026–027 | Continuous fog + red extinction | pending | `shader_check.gd` (51/51), `smoke_water_column.gd` (PASS) | Exponential per-channel depth fog + ~3× red attenuation in clear water |
-| 074 | Filmic highlight shoulder | pending | `shader_check.gd` (51/51), `check_warnings.sh` (0 warnings) | Hue-preserving shoulder above 0.78 in `look_common` + `palette_quantize` |
-| 412–414, 419 | UI token sweeps (4 panels) | pending | `smoke_ui_theme_tokens.gd` (PASS), `check_warnings.sh` (0 warnings) | Notifications/Adopt/Library/Residents cleared of literal radii & colors |
+| 021–022 | Surface-focused caustics | `ec4a349` | `shader_check.gd` (51/51), `check_warnings.sh` (0 warnings) | `surface_field.gdshaderinc` drives floor + hardscape caustics from `iaq_surface_tex` |
+| 026–027 | Continuous fog + red extinction | `ec4a349` | `shader_check.gd` (51/51), `smoke_water_column.gd` (PASS) | Exponential per-channel depth fog + ~3× red attenuation in clear water |
+| 074 | Filmic highlight shoulder | `ec4a349` | `shader_check.gd` (51/51), `check_warnings.sh` (0 warnings) | Hue-preserving shoulder above 0.78 in `look_common` + `palette_quantize` |
+| 412–414, 419 | UI token sweeps (4 panels) | `ec4a349` | `smoke_ui_theme_tokens.gd` (PASS), `check_warnings.sh` (0 warnings) | Notifications/Adopt/Library/Residents cleared of literal radii & colors |
+| 062, 089 | Foliage shadows & self-shading | pending | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | `foliage_overhead_shadow.gdshaderinc` + stem-near canopy darkening |
+| 101, 110, 112 | Wet silicone, green glass edge, smooth bowls | pending | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | `silicone.gdshader`, float-glass edge tint, 2× bowl segments w/ smooth normals |
+| 211, 219, 236 | Rounded eyes, gill slit, juvenile proportions | pending | `smoke_species_identity` + `smoke_fish_growth` (PASS) | Octahedral eye cluster, gill crescent, `FishGrowth.stage_proportions()` |
+| 417, 434 | Tank menu tokens + Colorblind in Accessibility | pending | `smoke_ui_theme_tokens` (PASS), `check_warnings.sh` (0 warnings) | `tank_menu.gd` cleared; colorblind synced in Accessibility + Render |

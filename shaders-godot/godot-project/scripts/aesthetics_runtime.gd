@@ -308,6 +308,38 @@ static func cvd_rows(mode: String) -> Array:
 			return [Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)]
 
 
+static func colorblind_option_index(mode: String) -> int:
+	match mode:
+		"protan":
+			return 1
+		"deutan":
+			return 2
+		"tritan":
+			return 3
+		_:
+			return 0
+
+
+static func colorblind_palette_for_index(idx: int) -> String:
+	match idx:
+		1:
+			return "protan"
+		2:
+			return "deutan"
+		3:
+			return "tritan"
+		_:
+			return "none"
+
+
+static func apply_colorblind_palette_index(idx: int, apply_root: Node, persist: bool = true) -> void:
+	TankConfig.colorblind_palette = colorblind_palette_for_index(idx)
+	if persist:
+		TankConfig.request_save_to_disk()
+	if apply_root != null and apply_root.has_method("_apply_render_config"):
+		apply_root.call("_apply_render_config")
+
+
 static func remap_palette_hexes(hexes: Array, mode: String) -> Array:
 	if mode == "none" or mode.is_empty():
 		return hexes

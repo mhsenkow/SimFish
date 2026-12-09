@@ -55,7 +55,10 @@ var _auto_feed_check: CheckBox
 var _battery_saver_check: CheckBox
 var _reduced_motion_check: CheckBox
 var _high_contrast_check: CheckBox
+var _colorblind_option: OptionButton
 var _minimal_hud_check: CheckBox
+var _settings_tabs: TabContainer
+var _accessibility_tab_idx: int = -1
 var _quiet_magic_check: CheckBox
 var _particle_slider: HSlider
 var _crystal_glass_check: CheckBox
@@ -214,19 +217,20 @@ func _build_ui() -> void:
 	outer.add_child(PanelTheme.make_panel_header("Settings", _close_panel, "O"))
 	outer.add_child(PanelTheme.make_rule())
 
-	var tabs := TabContainer.new()
-	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	PanelTheme.compact_tabs(tabs)
-	outer.add_child(tabs)
+	_settings_tabs = TabContainer.new()
+	_settings_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_settings_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	PanelTheme.compact_tabs(_settings_tabs)
+	outer.add_child(_settings_tabs)
 
-	var vbox_tank := _new_settings_tab(tabs, "Tank")
-	var vbox_stock := _new_settings_tab(tabs, "Stocking")
-	var vbox_env := _new_settings_tab(tabs, "Environment")
-	var vbox_fauna := _new_settings_tab(tabs, "Fauna")
-	var vbox_ai := _new_settings_tab(tabs, "AI")
-	var vbox_access := _new_settings_tab(tabs, "Accessibility")
-	var vbox_adv := _new_settings_tab(tabs, "Advanced")
+	var vbox_tank := _new_settings_tab(_settings_tabs, "Tank")
+	var vbox_stock := _new_settings_tab(_settings_tabs, "Stocking")
+	var vbox_env := _new_settings_tab(_settings_tabs, "Environment")
+	var vbox_fauna := _new_settings_tab(_settings_tabs, "Fauna")
+	var vbox_ai := _new_settings_tab(_settings_tabs, "AI")
+	var vbox_access := _new_settings_tab(_settings_tabs, "Accessibility")
+	_accessibility_tab_idx = _settings_tabs.get_tab_count() - 1
+	var vbox_adv := _new_settings_tab(_settings_tabs, "Advanced")
 
 	# -- Tank tab --
 	_add_section(vbox_tank, "Shape & size")
@@ -684,6 +688,23 @@ func _build_ui() -> void:
 		PanelTheme.apply_contrast(v, get_tree().root)
 		TankConfig.request_save_to_disk())
 	vbox_access.add_child(_high_contrast_check)
+	_add_section(vbox_access, "Color vision")
+	_colorblind_option = OptionButton.new()
+	_colorblind_option.add_item(tr("Standard palette"), 0)
+	_colorblind_option.add_item(tr("Protanopia-friendly"), 1)
+	_colorblind_option.add_item(tr("Deuteranopia-friendly"), 2)
+	_colorblind_option.add_item(tr("Tritanopia-friendly"), 3)
+	_colorblind_option.tooltip_text = tr(
+		"Remaps the pixel palette for common color-vision differences.")
+	_colorblind_option.item_selected.connect(_on_colorblind_option_selected)
+	vbox_access.add_child(_colorblind_option)
+	var colorblind_desc := PanelTheme.make_description()
+	colorblind_desc.text = tr(
+		"Fish and plants keep their hues relative to each other — only the on-screen palette shifts.")
+	vbox_access.add_child(colorblind_desc)
+	var render_polish_link := PanelTheme.make_chip_button(tr("Render → Pixel-art polish"))
+	render_polish_link.pressed.connect(_open_render_polish_link)
+	vbox_access.add_child(render_polish_link)
 	_minimal_hud_check = CheckBox.new()
 	_minimal_hud_check.text = tr("Minimal HUD")
 	_minimal_hud_check.tooltip_text = tr("Hide the HUD until the pointer is at the screen edge.")
@@ -1492,6 +1513,7 @@ func _pull_from_config() -> void:
 		_reduced_motion_check.button_pressed = bool(TankConfig.reduced_motion)
 	if _high_contrast_check != null:
 		_high_contrast_check.set_pressed_no_signal(bool(TankConfig.high_contrast))
+	_sync_colorblind_option()
 	if _minimal_hud_check != null:
 		_minimal_hud_check.set_pressed_no_signal(bool(TankConfig.minimal_hud))
 	if _quiet_magic_check != null:
@@ -2537,6 +2559,54 @@ func _main_node() -> Node:
 	if ml is SceneTree:
 		return (ml as SceneTree).current_scene
 	return null
+
+
+func focus_settings_tab(tab_title: String) -> void:
+	if _settings_tabs == null:
+		return
+	for i in _settings_tabs.get_tab_count():
+		if _settings_tabs.get_tab_title(i) == tab_title:
+			_settings_tabs.current_tab = i
+			return
+
+
+func _sync_colorblind_option() -> void:
+	if _colorblind_option == null:
+		return
+	var idx := AestheticsRuntime.colorblind_option_index(TankConfig.colorblind_palette)
+	_colorblind_option.set_block_signals(true)
+	_colorblind_option.select(idx)
+	_colorblind_option.set_block_signals(false)
+
+
+func _on_colorblind_option_selected(idx: int) -> void:
+	var main := _main_node()
+	AestheticsRuntime.apply_colorblind_palette_index(idx, main, true)
+	_notify_render_colorblind_option()
+
+
+func _notify_render_colorblind_option() -> void:
+	var main := _main_node()
+	if main == null:
+		return
+	var rp: Variant = main.get("render_panel")
+	if rp != null and rp.has_method("sync_colorblind_option"):
+		rp.call("sync_colorblind_option")
+
+
+func _open_render_polish_link() -> void:
+	var main := _main_node()
+	if main == null:
+		return
+	var rp: Variant = main.get("render_panel")
+	if rp != null and PanelTheme.is_panel_open(rp as Control):
+		if rp.has_method("focus_post_process_tab"):
+			rp.call("focus_post_process_tab")
+		return
+	if main.has_method("_ui_toggle_side"):
+		main.call("_ui_toggle_side", "render")
+	if rp != null and rp.has_method("focus_post_process_tab"):
+		rp.call("focus_post_process_tab")
 
 
 # Reflect the saved locale in the dropdown (BROAD_DIRECTIONS #14).

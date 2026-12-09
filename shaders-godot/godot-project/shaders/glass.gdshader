@@ -354,10 +354,14 @@ void fragment() {
 		* (1.0 - smoothstep(0.58, 0.72, sin(streak_phase * 2.4 + 1.9)));
 	col += vec3(0.96, 0.99, 1.0) * streak * front_face * mix(0.22, 0.42, fresnel);
 
-	// Green edge tint — real aquarium glass reads green in section (#61).
+	// Grazing / end-face edge read — pane section and silhouette.
 	float edge_section = smoothstep(0.62, 0.94, fresnel) * (1.0 - smoothstep(0.72, 0.98, abs(n.y)));
 	float iron = 1.0 - low_iron;
-	col = mix(col, col * vec3(0.82, 1.02, 0.86), edge_section * 0.38 * iron);
+	// VISUAL_TRUTH #110 — float glass greens on edge (acrylic skips).
+	if (acrylic < 0.5) {
+		float float_edge = edge_section * iron;
+		col = mix(col, vec3(0.72, 0.94, 0.84), float_edge * 0.50);
+	}
 	// Low-iron edge glow — blue-green luminous rim (REAL_TANK_FIDELITY #25).
 	col += vec3(0.35, 0.85, 0.78) * edge_section * edge_glow * 0.42 * mix(1.0, 0.12, low_iron);
 	float top_edge = smoothstep(0.78, 0.97, n.y) * smoothstep(0.15, 0.7, fresnel);

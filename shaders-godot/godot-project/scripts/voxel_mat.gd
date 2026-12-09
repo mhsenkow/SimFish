@@ -644,6 +644,18 @@ static func make_glass(shape_id: float, water_y: float) -> ShaderMaterial:
 	return _glass_mat
 
 
+static var _silicone_shader: Shader = null
+static var _silicone_mat: ShaderMaterial = null
+
+
+static func make_silicone() -> ShaderMaterial:
+	if _silicone_mat == null:
+		_silicone_shader = load("res://shaders/silicone.gdshader") as Shader
+		_silicone_mat = ShaderMaterial.new()
+		_silicone_mat.shader = _silicone_shader
+	return _silicone_mat
+
+
 static var _trans_shader: Shader = null
 static var _trans_cache: Dictionary = {}
 static var _mouthbrood_cache: Dictionary = {}
@@ -1001,6 +1013,29 @@ static func update_substrate_canopy(tex: Texture2D, bounds: Vector4,
 				mat.set_shader_parameter("canopy_density_tex", tex)
 
 
+static var _leaf_shadow_gain: float = 1.0
+
+
+static func _push_foliage_leaf_shadows(packed: Array, live_count: int) -> void:
+	var leaf_pts: Array[Vector4] = []
+	for i in 8:
+		if i < packed.size() and packed[i] is Vector4:
+			leaf_pts.append(packed[i] as Vector4)
+		else:
+			leaf_pts.append(Vector4.ZERO)
+	var n: int = 0 if _shader_perf_tier >= 2 else mini(live_count, 8)
+	var gain: float = 0.0 if _shader_perf_tier >= 2 else _leaf_shadow_gain
+	for mat in _foliage_mat_cache.values():
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("leaf_shadow_pts", leaf_pts)
+			mat.set_shader_parameter("leaf_shadow_count", n)
+			mat.set_shader_parameter("leaf_shadow_gain", gain)
+	for mat in _live_foliage_mm_mats():
+		mat.set_shader_parameter("leaf_shadow_pts", leaf_pts)
+		mat.set_shader_parameter("leaf_shadow_count", n)
+		mat.set_shader_parameter("leaf_shadow_gain", gain)
+
+
 # Push soft blob-shadow casters (the nearest fish) into the substrate caustic
 # material so the floor darkens beneath swimming fish. Same packing convention
 # as contact AO: Array of Vector4 (xyz = world position, w = radius). Only the
@@ -1020,6 +1055,7 @@ static func update_substrate_blob_shadows(points: Array, dusk: float = 0.0) -> v
 			if blob_tex != null:
 				mat.set_shader_parameter("blob_shadow_tex", blob_tex)
 				mat.set_shader_parameter("blob_shadow_tex_count", mini(points.size(), 16))
+	_push_foliage_leaf_shadows(packed, points.size())
 
 
 # ---- Global occluder field (VISUAL_DIRECTIONS #4) --------------------------
@@ -1092,6 +1128,12 @@ static func update_substrate_shadow_choreo(
 		flash: float,
 		calm: float,
 		beat_pulse: float = 0.0) -> void:
+	_leaf_shadow_gain = clampf(gain, 0.0, 1.5)
+	for mat in _foliage_mat_cache.values():
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("leaf_shadow_gain", _leaf_shadow_gain if _shader_perf_tier < 2 else 0.0)
+	for mat in _live_foliage_mm_mats():
+		mat.set_shader_parameter("leaf_shadow_gain", _leaf_shadow_gain if _shader_perf_tier < 2 else 0.0)
 	for mat in _sub_caustic_mat_cache.values():
 		if is_instance_valid(mat):
 			mat.set_shader_parameter("blob_shadow_gain", clampf(gain, 0.0, 1.5))
