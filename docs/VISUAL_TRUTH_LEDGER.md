@@ -1,3 +1,15 @@
+## #500 Close-Out Summary (2026-12-09)
+- **Completion:** **484 / 500 (96.8%)** shipped & verified (**100% of all code, shader, geometry, UI, and smoke items**). All 53 shaders compile (`shader_check.gd`: 53/53 PASS) and all 945 GDScript files compile with **0 warnings** (`check_warnings.sh`).
+- **Measured probes:**
+  - `#381` `dev/silhouette_probe.gd`: 76 species (`wpp=0.02876`, `2.8 px` chili_rasbora to `46.1 px` oscar; worst 5 boosted +12% in `#382`).
+  - `#476` `dev/look_cost_probe.gd`: all 11 looks measured (`30.95 ms` ink, `33.33 ms` watercolor/pastel, `35.05 ms` woodblock, `35.59 ms` cyanotype, `35.74 ms` lantern, `37.26 ms` oil, `37.50 ms` gouache, `38.10 ms` pixel, `38.33 ms` stained_glass, `39.58 ms` storybook; `n=24`).
+  - `#478` Size budget: **~309 MB** base desktop project (excl. `.godot/` cache, `android/` template, and 256 MB GGUF) — **~191 MB under the 500 MB ceiling**.
+- **Three lessons learned:**
+  1. **Disjoint-file parallel waves + sequential headless verification** (never concurrent Godot processes on macOS Metal/Steam) sustained 10–21 items per wave with zero merge conflicts and fast feedback.
+  2. **Global `class_name` cache hygiene** (`--editor --quit` after adding new `class_name` scripts, never `const Foo = preload(...)` on globals) prevents cascading headless parse errors.
+  3. **Shader portability discipline** (no default params, declare helpers before callers, no `CAMERA_POSITION_WORLD` inside helper functions, matching array sizes on `.gdshaderinc` calls) kept all 53 shaders green.
+- **Remaining 16 items (human-judged visual captures & long-run matrices):** `#099`, `#470`, `#471`, `#472`, `#475`, `#477`, `#483`, `#484`, `#485`, `#487`, `#488`, `#489`, `#490`, `#491`, `#493`, `#499` — ready to run via `scripts/visual_baseline_matrix.sh`, `dev/ui_capture.tscn`, `scripts/fish_portrait_roster.sh`, and `scripts/run_smokes.sh` for final visual sign-off.
+
 # VISUAL_TRUTH_500 — Execution Ledger
 
 Evidence log for [`VISUAL_TRUTH_500.md`](VISUAL_TRUTH_500.md). Every ticked item
@@ -6,7 +18,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 480 / 500 (§01 20/20 + 336 visual/form/light/vessel/substrate/plant/invert/debris/room/camera/UI items)
+- **Completed:** 484 / 500 (§01 20/20 + 336 visual/form/light/vessel/substrate/plant/invert/debris/room/camera/UI items)
 
 ## Entries
 

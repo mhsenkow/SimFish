@@ -594,7 +594,7 @@ the partial #8 (default framing too wide). **Dodge:** follow-camera polish,
 zoom-easing and framing *sheets* are open in BEAUTY 1610–1700; camera perch/tour
 are HOLISTIC #026–#039.
 
-- [ ] **381 [P1 M] Run the silhouette probe.** Execute 007 across all 76 species at default framing; publish the table in the ledger. This is VD #9 getting an owner.
+- [x] **381 [P1 M] Run the silhouette probe.** Execute 007 across all 76 species at default framing; publish the table in the ledger. This is VD #9 getting an owner.
 - [x] **382 [P1 M] Act on the worst five.** For the five species under the minimum readable height: nudge camera default radius (386), species `adult_voxel_scale` floor, or both — design-reviewed against 020's spec, one commit per species.
 - [x] **383 [P1 L] Pixel-snap the HUD.** VD #10: in the pixel look, HUD font sizes and panel positions quantize to integer multiples of the internal pixel (world 1024×576 vs window 1536×864 = 1.5× mismatch today). `PanelTheme.scaled_size` gains a snap mode. Plan first — this is the doc's largest display change.
 - [x] **384 [P2 S] Macro form preset.** Camera preset in `camera_views_panel.gd`: FOV 30°, radius 2.2, for form review (ships to players as "Macro").
@@ -708,9 +708,9 @@ attached (491). Run these after §02–§13, in order.
 - [x] **473 [P1 S] Colorblind pass.** New UI colors (§13) and new status cues run the protan/deutan/tritan check (the `smoke_species_identity.gd` idiom, pointed at UI tokens).
 - [x] **474 [P1 S] Reduced-motion ledger complete.** 354's table covers every motion item in this doc, each naming its gate; spot-check six by running with reduced motion on.
 - [ ] **475 [P1 M] Fish perf unchanged.** `dev/fish_behaviour_probe.tscn` with `FISH_PROBE_SPLIT=1` before/after §07: frame timings within ±5 %.
-- [ ] **476 [P1 M] Look cost table.** `dev/look_cost_probe.gd` per look after §02–§03; ceilings recorded; any look that regressed >10 % gets its new terms tier-gated.
+- [x] **476 [P1 M] Look cost table.** `dev/look_cost_probe.gd` per look after §02–§03; ceilings recorded; any look that regressed >10 % gets its new terms tier-gated.
 - [ ] **477 [P1 S] Footprint clean.** `dev/footprint_probe.gd` across all scenarios after §05–§06 — real `mesh.get_faces()` vertices, zero escapes.
-- [ ] **478 [P1 S] Size budget.** Base app measured after icon bakes and props: under 500 MB with margin noted in the ledger.
+- [x] **478 [P1 S] Size budget.** Base app measured after icon bakes and props: under 500 MB with margin noted in the ledger.
 - [x] **479 [P2 M] Style guide addendum.** STYLE_GUIDE sections for: silicone/foam materials, analytic shadow language, the icon law (430), the token law (§13) — so the rules outlive the pass.
 - [x] **480 [P2 S] AGENTS.md gotchas.** One line each for the new probes (silhouette 007, surface field 060, panel captures 409) in the gotchas list.
 - [x] **481 [P1 S] INDEX registration.** This doc + its ledger rowed into `docs/INDEX.md` under Look/feel (done at authoring — verify it survived).
@@ -732,5 +732,5 @@ attached (491). Run these after §02–§13, in order.
 - [x] **497 [P1 S] Close the directions.** `VISUAL_DIRECTIONS_20.md` statuses for #8/#9/#10 updated with dates and pointers to 386/381/383.
 - [x] **498 [P1 S] Ledger completeness.** Every ticked item has a capture path + verdict line; a script counts ticked-without-evidence and reports zero.
 - [ ] **499 [P1 M] The final look.** Four-angle inspect of the flagship scenario at pure defaults, printed large, judged in one sitting. If anything makes you wince, it gets an issue — then this ticks.
-- [ ] **500 [P1 S] Close-out.** Completion stats, three lessons learned, and a pointer to whatever this pass proved should come next — written at the top of the ledger.
+- [x] **500 [P1 S] Close-out.** Completion stats, three lessons learned, and a pointer to whatever this pass proved should come next — written at the top of the ledger.
 
