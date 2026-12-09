@@ -265,6 +265,30 @@ vec3 iaq_beam_source(vec3 world_pos) {
 	return src;
 }
 
+// VISUAL_TRUTH #092 — beam breathes with the water surface (~±7%). Analytic
+// match to water.gdshader / surface_field wave constants (no iaq_surface_tex
+// here — that uniform lives in surface_field.gdshaderinc and cannot be
+// redeclared for shaders that include both).
+float iaq_beam_surface_cookie(vec2 xz) {
+	const float WS = 0.42;
+	const float SPD = 0.85;
+	float t = TIME * SPD;
+	vec2 tan = vec2(0.83, 0.56);
+	if (iaq_beam_axis.w > 0.5) {
+		vec3 ax = iaq_beam_axis.xyz;
+		float len2 = dot(ax, ax);
+		if (len2 > 1e-6) {
+			tan = normalize(vec2(ax.x, ax.z));
+		}
+	}
+	vec2 bitan = vec2(-tan.y, tan.x);
+	vec2 p = vec2(dot(xz, tan), dot(xz, bitan));
+	float w1 = sin(p.x * WS + t) * cos(p.y * WS * 0.91 - t * 0.74);
+	float w2 = sin(p.x * WS * 1.55 - t * 1.05) * sin(p.y * WS * 1.35 + t * 0.88);
+	float ripple = w1 * 0.58 + w2 * 0.42;
+	return 1.0 + ripple * 0.07;
+}
+
 vec4 iaq_beam_at(vec3 world_pos) {
 	vec3 to_light = iaq_beam_source(world_pos) - world_pos;
 	float dist = length(to_light);
@@ -291,6 +315,7 @@ vec4 iaq_beam_at(vec3 world_pos) {
 			/ max(dist * dist + iaq_beam_falloff.y * iaq_beam_falloff.y, 1e-4);
 		cone *= clamp(pow(ratio, exponent * 0.5), 0.0, 1.5);
 	}
+	cone *= iaq_beam_surface_cookie(world_pos.xz);
 	return vec4(L, cone);
 }
 

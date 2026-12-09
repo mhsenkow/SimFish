@@ -279,6 +279,45 @@ vec2 floater_cover(vec2 p) {
 	return vec2(inside, ring);
 }
 
+// VISUAL_TRUTH #029 — same floor as SurfaceField.FLOATER_DAMP_FLOOR (0.18).
+float floater_ripple_damp(vec2 xz) {
+	if (floater_count <= 0) {
+		return 1.0;
+	}
+	float cover = floater_cover(xz).x;
+	return mix(1.0, 0.18, cover);
+}
+
+// VISUAL_TRUTH #087 — fixture reflection reads as a bar at high / top-down views.
+float iaq_topdown_cam(vec3 wpos, vec3 cam_pos) {
+	vec3 v = normalize(cam_pos - wpos);
+	return smoothstep(0.40, 0.82, dot(v, vec3(0.0, 1.0, 0.0)));
+}
+
+float iaq_fixture_bar_mirror(vec2 xz, float top_cam) {
+	if (top_cam < 0.02) {
+		return 0.0;
+	}
+	vec2 rel = xz - fixture_world_pos.xz;
+	vec2 tan = vec2(1.0, 0.0);
+	float half_len = fixture_glint_width;
+	if (iaq_beam_axis.w > 0.5) {
+		vec3 ax = iaq_beam_axis.xyz;
+		float ax_len = length(ax);
+		if (ax_len > 1e-4) {
+			tan = normalize(vec2(ax.x, ax.z));
+			half_len = ax_len * 0.5;
+		}
+	}
+	vec2 bitan = vec2(-tan.y, tan.x);
+	float along = dot(rel, tan);
+	float across = dot(rel, bitan);
+	float w_across = max(fixture_glint_width * 0.38, 0.12);
+	float bar = (1.0 - smoothstep(half_len * 0.90, half_len * 1.02, abs(along)))
+		* exp(-(across * across) / (w_across * w_across));
+	return bar * top_cam;
+}
+
 // Organic caustics web (matches caustics.gdshader) — drifting Worley cells.
 vec2 caustic_hash(vec2 p) {
 	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
@@ -422,6 +461,8 @@ void vertex() {
 		if (vessel_style > 4.5 && vessel_style < 5.5) {
 			surface_lift *= 1.35;
 		}
+		// VISUAL_TRUTH #029 — floaters shield the surface from wind ripples.
+		surface_lift *= floater_ripple_damp(wp.xz);
 		VERTEX.y += surface_lift;
 	}
 }
@@ -609,6 +650,7 @@ void fragment() {
 	vec3 n = normalize(NORMAL);
 	float spec_alpha = 0.0;
 	float under_alpha = 0.0;
+	float tir_side_alpha = 0.0;
 	// World-space facing. Godot flips NORMAL on back faces of a cull_disabled
 	// mesh, so seen from below the cap faces DOWN; the view-space n.y tests
 	// below were therefore blind to the underside.
@@ -624,6 +666,9 @@ void fragment() {
 		rgrad = mix(ripple_slope(world_pos.xz - su_xz * fph.x, TIME * wave_speed),
 			ripple_slope(world_pos.xz - su_xz * fph.y, TIME * wave_speed), fph.z)
 			* surface_ripple_slope * (1.0 + clamp(length(su_xz) * 1.2, 0.0, 0.8));
+		float ripple_damp = floater_ripple_damp(world_pos.xz);
+		ripple_damp = min(ripple_damp, texture(iaq_surface_tex, iaq_surface_uv(world_pos.xz)).a);
+		rgrad *= ripple_damp;
 	}
 	vec3 n_rip_w = normalize(vec3(-rgrad.x, 1.0, -rgrad.y));
 	vec3 n_rip = normalize((VIEW_MATRIX * vec4(n_rip_w, 0.0)).xyz);
@@ -675,8 +720,13 @@ void fragment() {
 		float str_top = iaq_wave_glare_stretch(world_pos.xz, rgrad);
 		float hood_aniso = iaq_aniso_glare(fixture_world_pos.xz - world_pos.xz, wtan_top,
 			fixture_glint_width * 0.55, str_top);
+		float top_cam = iaq_topdown_cam(world_pos, CAMERA_POSITION_WORLD);
+		float bar_mirror = iaq_fixture_bar_mirror(world_pos.xz, top_cam);
 		col += lamp_rgb(light_color, incident_rgb) * hood * surface
-			* mix(0.55, 1.0, hood_aniso) * (0.15 + fresnel * 0.65) * direct_share * 0.55;
+			* mix(0.55, 1.0, max(hood_aniso, bar_mirror * 1.15)) * (0.15 + fresnel * 0.65)
+			* direct_share * mix(0.55, 0.38, top_cam * 0.65);
+		col += lamp_rgb(light_color, incident_rgb) * bar_mirror * surface
+			* (0.28 + fresnel * 0.42) * direct_share;
 		col = mix(col, shallow_color.rgb * 1.08,
 			surface * pond_calm * 0.22 * pond_health_gloss);
 		col = mix(col, pond_color_spill,
@@ -814,6 +864,25 @@ void fragment() {
 	float near_surface = 1.0 - smoothstep(0.0, band, abs(world_pos.y - water_surface_y));
 	float vertical = 1.0 - abs(n.y);
 
+	// VISUAL_TRUTH #057 — grazing views through side panes: TIR brightens the
+	// column (surface field ties shimmer to the cap's waves, not flat air).
+	{
+		float side_face = (1.0 - smoothstep(0.50, 0.88, abs(nw.y))) * vertical;
+		vec3 v_w_side = normalize(CAMERA_POSITION_WORLD - world_pos);
+		float face_graze = pow(1.0 - clamp(abs(dot(nw, v_w_side)), 0.0, 1.0), 3.0);
+		float tir_side = side_face * face_graze * fresnel * tir_strength;
+		if (tir_side > 0.001) {
+			vec4 sf_side = texture(iaq_surface_tex, iaq_surface_uv(world_pos.xz));
+			float sf_pulse = 1.0
+				+ clamp(length(sf_side.rg) * 10.0 + abs(sf_side.b) * 3.5, 0.0, 0.26);
+			vec3 tir_rgb = mix(shallow_color.rgb,
+				lamp_rgb(light_color, incident_rgb), 0.26) * sf_pulse;
+			col = mix(col, col + tir_rgb * 0.32, clamp(tir_side * 0.62, 0.0, 0.45));
+			col += vec3(0.90, 0.96, 1.0) * tir_side * 0.14 * direct_share;
+			tir_side_alpha = tir_side * 0.035;
+		}
+	}
+
 	// Meniscus bright ring — day side brighter than the water below (#46).
 	col += vec3(1.0, 1.0, 0.98) * meniscus * max(0.0, n.y - 0.50) * 0.18;
 	col = mix(col, col * vec3(1.08, 1.06, 1.02), near_surface * surface * 0.22);
@@ -859,6 +928,8 @@ void fragment() {
 		vec2 glint_rel = world_pos.xz - vec2(fixture_glint_center, fixture_world_pos.z);
 		float glint = iaq_aniso_glare(glint_rel, wtan_g, fixture_glint_width, str_g);
 		glint *= 0.55 + 0.45 * sin(dot(world_pos.xz, wtan_g) * 1.8 + TIME * 0.65);
+		float top_g = iaq_topdown_cam(world_pos, CAMERA_POSITION_WORLD);
+		glint = max(glint, iaq_fixture_bar_mirror(world_pos.xz, top_g) * 1.25);
 		col += lamp_rgb(light_color, incident_rgb) * glint * surface
 			* (0.22 + caustic_intensity * 0.28) * direct_share;
 	}
@@ -903,6 +974,8 @@ void fragment() {
 		spec = max(spec, aniso_spec * 0.92);
 		spec *= mix(1.0, iaq_aniso_glare(world_pos.xz - fixture_world_pos.xz, wtan_s,
 			fixture_glint_width * 0.48, stretch_s), 0.62);
+		float top_spec = iaq_topdown_cam(world_pos, CAMERA_POSITION_WORLD);
+		spec = max(spec, iaq_fixture_bar_mirror(world_pos.xz, top_spec) * surface * 0.85);
 		// A specular carries the source spectrum, without introducing white
 		// into a deeply colored fixture. The palette supplies its final steps.
 		col += lamp_rgb(light_color, incident_rgb) * spec * surface_spec_gain * direct_share;
@@ -1012,6 +1085,7 @@ void fragment() {
 	col = mix(col, vec3(0.88, 0.94, 1.0), ice_rim * 0.45);
 
 	float alpha = mix(shallow_color.a, deep_color.a, depth_norm);
+	alpha += tir_side_alpha;
 	alpha += bloom_haze * 0.16;
 	alpha += surface * 0.05;
 	alpha += fresnel * 0.05;

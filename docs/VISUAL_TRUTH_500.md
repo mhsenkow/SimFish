@@ -147,7 +147,7 @@ surface. These items make the water *optically* coherent without screen reads.
 - [x] **026 [P1 M] Continuous depth fog.** Replace the posterized fog bands in `water.gdshader` with a smooth exponential falloff + per-channel extinction, dithered so the palette still holds. The bands read as a *toy* tell at every distance.
 - [x] **027 [P2 S] Red dies first.** Tune the extinction constants in `palette_tint.gdshaderinc`'s water-column path so red attenuates ~3× faster than blue-green with depth — the single strongest "real water" colour cue.
 - [ ] **028 [P1 M] Wave spectrum.** `water.gdshader`'s two analytic waves become a 4-term sum with amplitudes on a spectrum and direction biased by the filter-outflow vector. Feed the same terms into 001 so everything agrees.
-- [ ] **029 [P2 S] Floaters damp ripples.** Ripple/wave amplitude in the surface field multiplied down under floater cover (cover fraction already drives caustic holes — reuse that mask).
+- [x] **029 [P2 S] Floaters damp ripples.** Ripple/wave amplitude in the surface field multiplied down under floater cover (cover fraction already drives caustic holes — reuse that mask).
 - [ ] **030 [P2 S] Rings start where the pellet lands.** `surface_ripple.gdshader` ring origins come from actual feed entry points instead of generic centers; decay by floater cover (029).
 - [ ] **031 [P2 S] Outflow standing wedge.** Persistent small standing-ripple wedge in the surface field at the filter return position, amplitude tied to filter strength.
 - [ ] **032 [P1 M] Persistent outflow foam.** Small foam strip mesh at the return: bubbles accumulate, drift, pop over tens of seconds, fed continuously — not only the `ChangeFoam` one-shot (`world.gd:10825`). Strength follows agitation.
@@ -175,7 +175,7 @@ surface. These items make the water *optically* coherent without screen reads.
 - [ ] **054 [P3 S] Sparkle budget.** Rare 1–2 px specular glints in open water at high light (palette-safe, shared budget with 162; cap enforced by one constant).
 - [ ] **055 [P2 S] Pearling physics read.** Pearling bubbles (pooled `GPUParticles3D`, pool 22) rise with size-dependent speed and a slight wobble — currently uniform and straight.
 - [ ] **056 [P3 S] Bubble entrainment.** Motes within ~0.3 of a bubble column get drawn upward briefly (sample column positions in the mote shader).
-- [ ] **057 [P2 S] TIR side brightening.** Steep-angle views through side panes brighten with the existing TIR term — audit it against the new surface field so grazing shots stop looking like air.
+- [x] **057 [P2 S] TIR side brightening.** Steep-angle views through side panes brighten with the existing TIR term — audit it against the new surface field so grazing shots stop looking like air.
 - [ ] **058 [P3 S] Dusty vs clean surface.** A surface-cleanliness scalar (driven by agitation + skim state) scales film, dust lanes (033), and glare sharpness (047) together.
 - [ ] **059 [P3 S] Open-water glint cap probe.** `dev/` probe prints glint counts per frame so 054's budget is measurable, not vibes.
 - [x] **060 [P1 S] Surface-field smoke.** `scripts/smoke_water_surface_field.gd`: asserts `iaq_surface_tex` publishes, values in range, damping under floaters (029), and the wedge (031) appears when a filter is set.
@@ -215,12 +215,12 @@ VISUAL_POLISH #72.
 - [ ] **084 [P3 S] Front fill option.** Scenario-level 10 % front fill term (second faint beam direction) for display-style scenarios; default off.
 - [x] **085 [P2 S] Murky water, weak shadows.** Shadow opacity from 002 scales down with turbidity/veil so shadows and water state never contradict.
 - [x] **086 [P2 S] Caustics conserve energy.** As 021's pattern focuses, total brightness stays constant (bright cells narrow *and* intensify; dim field compensates) — focused caustics stop looking additive-cheap.
-- [ ] **087 [P3 S] The bar in the mirror.** Top-down and high camera angles show the fixture's reflection as a defined bar on the surface (surface field specular aligned to fixture geometry), not a generic sheen.
+- [x] **087 [P3 S] The bar in the mirror.** Top-down and high camera angles show the fixture's reflection as a defined bar on the surface (surface field specular aligned to fixture geometry), not a generic sheen.
 - [ ] **088 [P3 S] Noon perimeter band.** Rim/trim and center braces cast a thin shadow band onto the substrate perimeter at high sun (one analytic strip from vessel bounds; pairs with 064).
 - [x] **089 [P2 S] Inner leaves are darker.** `foliage_mm.gdshader` darkens by leaf index/depth within a plant's own canopy — self-shading that makes a bush read as volume, not a texture.
 - [x] **090 [P2 S] Bellies stay light.** Fauna shading keeps the ventral ramp light even under strong top light (counter-shading response term in `fauna_mm_common.gdshaderinc`), matching how real fish are lit-compensated by their own gradient.
 - [ ] **091 [P3 S] Sand glints at the hotspots.** Single-cell specular winks on sand profiles exactly where 021's caustic peaks land (budget shared with 054/162).
-- [ ] **092 [P3 S] Beam cookie.** Beam intensity ripples subtly with the surface field (001) — the column of light breathes with the water.
+- [x] **092 [P3 S] Beam cookie.** Beam intensity ripples subtly with the surface field (001) — the column of light breathes with the water.
 - [ ] **093 [P3 M] Curved vessels focus light.** Sphere/cylinder vessels add a lens-caustic stripe on the floor offset from the beam axis (analytic, vessel-shape gated).
 - [x] **094 [P2 S] Key floor per scenario.** `IAQ_KEY_FLOOR` (0.62 in `beam_cone.gdshaderinc`) becomes a per-scenario override — blackwater sits dim, iwagumi sits bright, instead of one global floor.
 - [ ] **095 [P3 S] Lights-on adaptation.** For ~2 s after lights-on, the frame runs slightly overexposed and settles (exposure-adaptation grade in the post pass; reduced-motion: instant).
@@ -389,16 +389,16 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [x] **215 [P2 S] Wet eyes.** Fresnel gloss term applied only to eye cells (eye mask in `INSTANCE_CUSTOM` spare bits) — the dead-eye problem is mostly missing gloss.
 - [x] **216 [P3 S] Lips.** Terminal mouths get one half-voxel lighter lip rim above the mouth cell.
 - [ ] **217 [P2 M] Suckers suck.** Plecos/otos get an oval sucker-disc under the head, visible when glass-hanging (the behaviour exists; the mouth doesn't).
-- [ ] **218 [P2 S] Barbels come from somewhere.** Barbel chains root in defined pits (dark half-cells): cory 3 pairs, loach 4 pairs — counts per species in the genome, audited against 020's spec.
+- [x] **218 [P2 S] Barbels come from somewhere.** Barbel chains root in defined pits (dark half-cells): cory 3 pairs, loach 4 pairs — counts per species in the genome, audited against 020's spec.
 - [x] **219 [P2 S] Gill slit.** Dark crescent line of cells behind the operculum — the single most load-bearing "fish anatomy" line we lack.
 - [x] **220 [P3 S] Breathing cheeks.** Subtle rhythmic brightness on the operculum cells (shader phase per fish id; amplitude tiny; respects reduced motion).
 - [ ] **221 [P2 M] Nuchal humps.** Mature male cichlids grow a forehead volume (static cells added at adult + condition gates).
 - [x] **222 [P3 S] Keels.** Compressed-body species get a ventral keel edge row — the knife-edge belly that makes an angel read side-on.
 - [x] **223 [P2 S] Adipose fins.** Characins and corys get their missing tiny adipose fin nub (static, one cell).
 - [x] **224 [P1 M] Four more tails.** `tail_shape` 6–9: deep-fork lyre, pintail, spade, double-sword — assigned across the shelf so the caudal silhouette stops repeating every third species.
-- [ ] **225 [P2 S] Sailfins.** Tall dorsal ray-fan template for sailfin molly (and any shelf species flagged), distinct from the generic dorsal.
+- [x] **225 [P2 S] Sailfins.** Tall dorsal ray-fan template for sailfin molly (and any shelf species flagged), distinct from the generic dorsal.
 - [x] **226 [P2 M] Fin rays.** Shader-space ray stripes along fin voxel runs (UV-aligned darkening in `fauna_mm_common`) — fins stop being flat flags at macro distance.
-- [ ] **227 [P2 S] Crowntail.** Betta crowntail morph: alternating ray-gap silhouette via alpha notches on fin edge cells.
+- [x] **227 [P2 S] Crowntail.** Betta crowntail morph: alternating ray-gap silhouette via alpha notches on fin edge cells.
 - [ ] **228 [P3 S] Veil depth.** Veil-tail morphs run two offset chain layers so the tail has thickness in three-quarter views.
 - [x] **229 [P2 S] Membranes fade out.** `fin_translucency` ramps with distance from fin base (more transparent toward trailing edge) instead of one uniform value.
 - [ ] **230 [P3 S] Gourami feelers.** Pelvic fins on gouramis are single long feeler chains, not fin fans (soft chains exist; the assignment doesn't).
@@ -427,7 +427,7 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [ ] **253 [P3 S] Pleco ridges.** Raised dorsal ridge row cells + the omega-iris eye paint plecos are known for.
 - [ ] **254 [P3 M] Puffers puff.** Threat response swaps to an inflated body template (scale on existing voxels, like pregnancy — no new moving parts), rare and brief.
 - [ ] **255 [P3 S] Bottom-huggers flatten.** Flattened disc body template for hillstream-type shelf species (wide pectoral skirt, low profile).
-- [ ] **256 [P2 S] Angels are tall.** Angelfish ratio audit (height ≥ 1.4× length at adult) + 3-link pelvic streamer chains.
+- [x] **256 [P2 S] Angels are tall.** Angelfish ratio audit (height ≥ 1.4× length at adult) + 3-link pelvic streamer chains.
 - [x] **257 [P3 S] Swords.** Swordtail males get the lower-caudal sword extension template.
 - [ ] **258 [P3 S] Shark profiles.** Rainbow/red-tail shark species get the high triangular dorsal template.
 - [ ] **259 [P1 L] Silhouette dedupe.** Instrument like `smoke_species_identity.gd` but for *shape*: pairwise silhouette distance across all 76; report the 10 most-confusable pairs; fix via 224/232/255 templates. Plan first.
@@ -450,12 +450,12 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [ ] **266 [P3 S] Bucephalandra.** Compact wavy small-leaf template + white fleck cells.
 - [x] **267 [P2 M] Phyllotaxis at the nodes.** Stem species get a per-species node arrangement constant (opposite / alternate / whorled) used when placing leaf whorls — stems stop being bottle brushes.
 - [x] **268 [P3 S] Apex clusters.** Rotala-type stems pack leaves denser at the growing tip than at lower nodes.
-- [ ] **269 [P3 S] Two-faced leaves.** Ludwigia-type species get distinct top/underside tint pairs (the red underside flash when flow lifts a leaf).
+- [x] **269 [P3 S] Two-faced leaves.** Ludwigia-type species get distinct top/underside tint pairs (the red underside flash when flow lifts a leaf).
 - [ ] **270 [P3 S] Serration.** Edge-notch cells on large stem leaves (hygrophila and kin).
 - [ ] **271 [P1 L] Mosses get architecture.** Three distinct moss constructors replacing the column/needle fallback: christmas (triangular fronds), weeping (downward arcs), flame (upward twists). Plan first; this is the most-used epiphyte class in the game.
-- [ ] **272 [P3 S] Growth fronts.** Moss shows bright new-tip cells at frond ends only (consumes the existing growth state, paints the tip).
+- [x] **272 [P3 S] Growth fronts.** Moss shows bright new-tip cells at frond ends only (consumes the existing growth state, paints the tip).
 - [ ] **273 [P2 M] Runners.** Carpet species (monte carlo, glosso) connect crowns with visible stolon stems — the lattice that makes a carpet read as one organism.
-- [ ] **274 [P3 S] Glosso lies flat.** Glossostigma leaf pairs sit horizontal along the ground, not upright.
+- [x] **274 [P3 S] Glosso lies flat.** Glossostigma leaf pairs sit horizontal along the ground, not upright.
 - [x] **275 [P2 S] Hairgrass arcs.** Fine needle template with tip bend + clump fan spread (currently straight pins).
 - [ ] **276 [P3 S] Sag fans.** Dwarf sagittaria: recurved blade fans + runner spacing.
 - [ ] **277 [P3 S] Crinum.** Tall spiral-ribbon template (the twist is the species).
@@ -466,8 +466,8 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [ ] **282 [P2 M] Lily pads.** Round pad with the radial notch, surface-snapped flat pose, red underside — floats *on* the surface field (001), tilting with it.
 - [ ] **283 [P3 S] Lotus.** Red-brown arrow pads holding mid-column (the tiger lotus look).
 - [x] **284 [P2 S] Frogbit above, beard below.** Round pads with radial vein paint + dangling root beards wired to `floater_roots.gdshader`.
-- [ ] **285 [P3 S] Salvinia pairs.** Paired oval leaves with hair-row bright picks.
-- [ ] **286 [P3 S] Lettuce funnels.** Water lettuce rosette funnels with ribbed leaves.
+- [x] **285 [P3 S] Salvinia pairs.** Paired oval leaves with hair-row bright picks.
+- [x] **286 [P3 S] Lettuce funnels.** Water lettuce rosette funnels with ribbed leaves.
 - [x] **287 [P2 S] Duckweed clumps.** Duckweed mats cluster into drifting colonies (clump seeds in `floating_plant.gd` placement) — the uniform speck grid is the tell.
 - [ ] **288 [P3 S] Riccia tufts.** Bright mat tufts flagged as heavy pearlers (the pearling pool already exists; give it the right host).
 - [ ] **289 [P3 S] Node roots.** Mature stems grow aerial root nubs at their lower nodes (static cells).
@@ -646,14 +646,14 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **418 [P2 M] Adopt joins the house.** Restyle the arcade-cyan adopt cards to house chrome (keep the warmth; lose the IAP-shop glow) + proper hover/pressed states.
 - [x] **419 [P2 S] Token sweep: residents.** `residents_panel.gd` incl. the hardcoded `Color8(255,215,80)` "Now following" gold → an accent role.
 - [x] **420 [P2 S] Spacing sweep A.** Notifications/adopt/library content margins and separations (observed 6/7/10/14 strays) → nearest SPACE_*.
-- [ ] **421 [P2 S] Spacing sweep B.** Residents/mind/chronicle/camera panels — same normalization.
+- [x] **421 [P2 S] Spacing sweep B.** Residents/mind/chronicle/camera panels — same normalization.
 - [ ] **422 [P2 M] Chrome via one builder.** Migrate the panels above onto `PanelTheme.panel_card()` (015) so chrome drift cannot recur.
 - [ ] **423 [P2 S] Meta audit.** Every themed Control carries `fg_role`/`panel_chrome` meta so paper/high-contrast restyles catch it; add the check to 005's smoke.
 - [ ] **424 [P1 S] Flip the gate.** With 412–423 landed, 005's token smoke graduates from report to failing gate in `run_smokes.sh`.
 - [x] **425 [P1 M] Bake the nav icons.** Run 006; `assets/ui/nav/` gains the 12×12 PNG set (nearest import). The empty directory has shipped in every build since v0.2.40.
 - [x] **426 [P1 M] Rail goes drawn.** `UiIcons.apply_rail_button` routes through the baked `UiNavIcons` set; retire the ASCII `≡ ▦ ♪ ⚙` glyphs.
 - [ ] **427 [P2 M] Retire the emoji toggles.** 🧠 📖 📷 👥 (Mind/Chronicle/Camera/Residents) get drawn 12×12 glyphs added to the pattern set, same stroke rules.
-- [ ] **428 [P2 S] No emoji flash.** Clear the emoji defaults baked into `main.tscn` buttons so pre-runtime frames never show them.
+- [x] **428 [P2 S] No emoji flash.** Clear the emoji defaults baked into `main.tscn` buttons so pre-runtime frames never show them.
 - [ ] **429 [P3 S] Ecosystem micro-icons.** Library ecosystem tab's emoji → drawn micro-icons (8×8, same family).
 - [x] **430 [P2 S] Icon law in the style guide.** STYLE_GUIDE block: 12×12 grid, stroke weight, corner rules, the no-emoji rule — so the next icon matches without archaeology.
 - [ ] **431 [P3 S] Chip glyphs.** Status chips swap emoji/unicode dots for 8×8 drawn glyphs where used (content/editorial stays VISUAL_POLISH's).

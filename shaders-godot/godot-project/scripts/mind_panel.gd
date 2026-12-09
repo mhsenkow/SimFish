@@ -75,7 +75,7 @@ func _build_ui() -> void:
 	_name_label = PanelTheme.make_subtitle("")
 	_body.add_child(_name_label)
 	_mind_card = HBoxContainer.new()
-	_mind_card.add_theme_constant_override("separation", 6)
+	_mind_card.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 	_body.add_child(_mind_card)
 	for _i in 3:
 		var chip := Label.new()
@@ -101,12 +101,12 @@ func _build_ui() -> void:
 	_body.add_child(_social_label)
 
 	_detail_box = VBoxContainer.new()
-	_detail_box.add_theme_constant_override("separation", 4)
+	_detail_box.add_theme_constant_override("separation", PanelTheme.SPACE_1)
 	_body.add_child(_detail_box)
 
 	_body.add_child(PanelTheme.make_section("Drives"))
 	_drive_box = VBoxContainer.new()
-	_drive_box.add_theme_constant_override("separation", 4)
+	_drive_box.add_theme_constant_override("separation", PanelTheme.SPACE_1)
 	_body.add_child(_drive_box)
 
 	_workings_btn = PanelTheme.make_secondary_button("Show inner workings")
@@ -116,7 +116,7 @@ func _build_ui() -> void:
 	_body.add_child(_workings_btn)
 
 	_workings_box = VBoxContainer.new()
-	_workings_box.add_theme_constant_override("separation", 4)
+	_workings_box.add_theme_constant_override("separation", PanelTheme.SPACE_1)
 	_workings_box.visible = false
 	_body.add_child(_workings_box)
 
@@ -283,7 +283,7 @@ func _fill_drives(box: VBoxContainer, rows: Array[Dictionary]) -> void:
 		return
 	for r in rows:
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
+		row.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 		var lbl := PanelTheme.make_description()
 		lbl.text = String(r["label"])
 		lbl.custom_minimum_size = Vector2(84, 0)

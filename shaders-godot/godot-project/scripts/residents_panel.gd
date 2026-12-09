@@ -63,7 +63,7 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 8)
+	outer.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(outer)
 
@@ -90,7 +90,7 @@ func _build_ui() -> void:
 
 	# Flow rows throughout: the fixed rows summed to ~584 px and forced the
 	# panel past PANEL_MIN_W. They wrap at narrow widths instead.
-	var nav := _flow_row(6)
+	var nav := _flow_row(PanelTheme.SPACE_2)
 	outer.add_child(nav)
 	var prev_btn := PanelTheme.make_secondary_button("◀")
 	prev_btn.custom_minimum_size.x = 44
@@ -122,7 +122,7 @@ func _build_ui() -> void:
 	nav.add_child(stop_btn)
 
 	# Tools — view/camera row, then per-creature actions row.
-	var tools1 := _flow_row(6)
+	var tools1 := _flow_row(PanelTheme.SPACE_2)
 	outer.add_child(tools1)
 	_lock_btn = PanelTheme.make_secondary_button("⤢ Lead")
 	_lock_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -140,7 +140,7 @@ func _build_ui() -> void:
 	tools1.add_child(_cinema_btn)
 	tools1.add_child(_tools_btn("🎲 Shuffle", "Follow a random creature in the current scope", "follow_random"))
 
-	var tools2 := _flow_row(6)
+	var tools2 := _flow_row(PanelTheme.SPACE_2)
 	outer.add_child(tools2)
 	tools2.add_child(_tools_btn("Species", "View the followed creature's species in the Library", "view_followed_in_library"))
 	tools2.add_child(_tools_btn("Lineage", "View the followed creature's ancestry tree", "view_followed_lineage"))
@@ -158,7 +158,7 @@ func _build_ui() -> void:
 	outer.add_child(_search)
 
 	# --- Type filter chips ---
-	var chips := _flow_row(4)
+	var chips := _flow_row(PanelTheme.SPACE_1)
 	outer.add_child(chips)
 	_add_filter_chip(chips, Filter.ALL, "All")
 	_add_filter_chip(chips, Filter.FISH, "🐟")
@@ -169,7 +169,7 @@ func _build_ui() -> void:
 
 	# --- Sort ---
 	var sort_row := HBoxContainer.new()
-	sort_row.add_theme_constant_override("separation", 8)
+	sort_row.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 	outer.add_child(sort_row)
 	var sort_lbl := Label.new()
 	sort_lbl.text = tr("Sort")
@@ -201,7 +201,7 @@ func _build_ui() -> void:
 	list_wrap.add_child(scroll)
 
 	_list_vbox = VBoxContainer.new()
-	_list_vbox.add_theme_constant_override("separation", 4)
+	_list_vbox.add_theme_constant_override("separation", PanelTheme.SPACE_1)
 	_list_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list_vbox)
 
@@ -522,7 +522,7 @@ func _make_card(c: Node) -> Control:
 
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	row.offset_left = 6
 	row.offset_right = -6
@@ -904,7 +904,7 @@ func _show_fish_journal(f: Fish) -> void:
 	PanelTheme.apply_modal_chrome(panel)
 	layer.add_child(panel)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 8)
+	vb.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 	panel.add_child(vb)
 	var nm: String = _creature_name(f)
 	vb.add_child(PanelTheme.make_panel_header("Journal — %s" % nm, _dismiss_fish_journal))

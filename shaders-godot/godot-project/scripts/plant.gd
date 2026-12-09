@@ -2055,6 +2055,8 @@ func _grow_one() -> bool:
 			_grow_shaped_leaf(effective_ramp, age_frac, rel, photo_offset, "lobed")
 		_:
 			_grow_column_voxel(effective_ramp, rel, photo_offset)
+	if _moss_growth_front_applies():
+		_apply_moss_frond_growth_front()
 	leaf_size_mult = base_leaf_scale
 	leaf_form = base_leaf_form
 	# Morphological elaboration from lineage + health:
@@ -2120,6 +2122,9 @@ func _grow_column_voxel(ramp: Array, rel: float, photo_offset: Vector2) -> void:
 	if etio > 0.05:
 		color = color.lightened(0.32 * etio)
 		color.s *= lerpf(1.0, 0.5, etio)
+	if _moss_growth_front_applies() and current_height >= maxi(1, max_height - 1):
+		var tip_k: float = clampf(growth_progress, 0.0, 1.0)
+		color = color.lightened(0.06 + 0.44 * tip_k)
 	var mi := MeshInstance3D.new()
 	# Quantised to 4 steps so VoxelMat's box cache stays small — a continuous
 	# taper would mint a new mesh per node.
@@ -2278,7 +2283,12 @@ func _ensure_foliage_batch() -> VoxelBatch:
 			if leaf_form in ["paddle", "lance", "spade", "lobed", "cordate", "oval"]:
 				vein_k = 0.58 if leaf_form in ["paddle", "lance", "spade"] else 0.44
 			_foliage_mat.set_shader_parameter("leaf_axis_veins", vein_k)
-			if underside_tone is Color:
+			var two_faced: Dictionary = _two_faced_leaf_tints()
+			if not two_faced.is_empty():
+				var under_col: Color = two_faced["under"]
+				_foliage_mat.set_shader_parameter("underside_tint", Vector3(under_col.r, under_col.g, under_col.b))
+				_foliage_mat.set_shader_parameter("underside_amount", 0.92)
+			elif underside_tone is Color:
 				var under_col: Color = underside_tone
 				_foliage_mat.set_shader_parameter("underside_tint", Vector3(under_col.r, under_col.g, under_col.b))
 				_foliage_mat.set_shader_parameter("underside_amount", 0.82)
@@ -2366,6 +2376,8 @@ func _bake_leaf_template(leaf_xform: Transform3D, template: Array,
 		var scaled := Transform3D(inst_xform.basis.scaled(lv.size), inst_xform.origin)
 		var color: Color = _voxel_depth_jitter(
 			lv.base_color(ramp, age_frac, mods), inst_xform.origin)
+		if mods.get("two_faced", false):
+			color = _two_faced_voxel_color(color, lv, mods)
 		color = _apply_baked_self_occlusion(color, inst_xform.origin)
 		var handle: VoxelBatch.Handle = batch.add_deferred(scaled, color) if defer_upload \
 			else batch.add(scaled, color)
@@ -2989,11 +3001,103 @@ func _grow_needle_leaf(ramp: Array, age_frac: float, _rel: float,
 	leaf_node.free()
 
 
+# VISUAL_TRUTH #269 — Ludwigia-type and other red-underside stem species.
+func _two_faced_leaf_tints() -> Dictionary:
+	if is_carpet or _is_rosette:
+		return {}
+	if leaf_form not in ["lance", "oval", "spade", "pinnate", "paddle", "lobed", "fingered"]:
+		return {}
+	var sid: String = species_id.to_lower()
+	var under: Color = Color8(176, 36, 28)
+	if underside_tone is Color:
+		under = underside_tone as Color
+	elif sid.contains("ludwigia"):
+		under = Color8(200, 42, 30) if sid.contains("super") else Color8(176, 36, 28)
+	elif sid.contains("reineckii") or sid.contains("alternanthera"):
+		under = Color8(150, 28, 110)
+	else:
+		return {}
+	return {"under": under}
+
+
+func _two_faced_voxel_color(base: Color, lv: LeafShapes.LeafVoxel,
+		mods: Dictionary) -> Color:
+	var under_v: Variant = mods.get("tone_under", null)
+	if not (under_v is Color):
+		return base
+	var under: Color = under_v as Color
+	var sz: Vector3 = lv.size
+	var thin_axis: int = 0
+	if sz.y < sz.x and sz.y <= sz.z:
+		thin_axis = 1
+	elif sz.z < sz.x and sz.z < sz.y:
+		thin_axis = 2
+	var comp: float = lv.xform.origin.x
+	if thin_axis == 1:
+		comp = lv.xform.origin.y
+	elif thin_axis == 2:
+		comp = lv.xform.origin.z
+	if comp < -VOXEL_SIZE * 0.015:
+		return base.lerp(under, 0.78)
+	if comp > VOXEL_SIZE * 0.015:
+		return base.lightened(0.06)
+	return base.lerp(under, 0.32)
+
+
+func _moss_growth_front_applies() -> bool:
+	return species_id.to_lower().contains("moss")
+
+
+# VISUAL_TRUTH #272 — bright new growth at frond tips tracks growth_progress.
+func _apply_moss_frond_growth_front() -> void:
+	if _leaf_groups.is_empty():
+		return
+	var tip_k: float = clampf(growth_progress, 0.0, 1.0)
+	if tip_k < 0.02:
+		return
+	var grp: Array = _leaf_groups[_leaf_groups.size() - 1]
+	var start: int = maxi(0, grp.size() - 3)
+	for i in range(start, grp.size()):
+		var h: VoxelBatch.Handle = grp[i]
+		if h != null and h.alive:
+			var fresh: Color = h.base_color.lightened(0.08 + 0.38 * tip_k)
+			h.set_color(fresh)
+
+
+func _glossostigma_lies_flat() -> bool:
+	return is_carpet and species_id.to_lower().contains("glosso")
+
+
+func _grow_glossostigma_pair(ramp: Array, age_frac: float, photo_offset: Vector2,
+		yaw: float, lsm: float, mods: Dictionary) -> void:
+	var sl: int = clampi(int(leaf_length * lsm), 2, 5)
+	var sw: int = clampi(int(2.0 * lsm + 0.5), 2, 4)
+	var template: Array = LeafShapes.get_leaf_template("spade", {
+		"length": sl, "width": sw,
+		"quilted": quilted, "wavy": wavy_edges,
+	})
+	for pair_i in 2:
+		var leaf_node := Node3D.new()
+		var pair_yaw: float = yaw + float(pair_i) * PI
+		leaf_node.position = Vector3(
+			photo_offset.x + cos(pair_yaw) * VOXEL_SIZE * 0.22,
+			VOXEL_SIZE * 0.05,
+			photo_offset.y + sin(pair_yaw) * VOXEL_SIZE * 0.22,
+		)
+		# VISUAL_TRUTH #274 — paddles lie on the substrate plane, not upright.
+		leaf_node.rotation = Vector3(PI * 0.5, pair_yaw, 0.0)
+		_leaf_groups.append(_bake_leaf_template(
+			leaf_node.transform, template, ramp, age_frac, mods))
+		_leaf_ages.append(_t)
+		_register_leaf_age(_t)
+		leaf_node.free()
+
+
 # Compose the modifier Dictionary handed to the leaf builders. Populated
 # from genome traits set in init() — variegation, quilted, wavy_edges, the
 # optional underside tone. The builders accept missing keys (default 0/false).
 func _leaf_mods() -> Dictionary:
-	return {
+	var mods: Dictionary = {
 		"variegation": variegation,
 		"quilted": quilted,
 		"wavy": wavy_edges,
@@ -3002,6 +3106,11 @@ func _leaf_mods() -> Dictionary:
 		"asymmetry_seed": asymmetry_seed,
 		"leaf_thickness": leaf_thickness,
 	}
+	var two_faced: Dictionary = _two_faced_leaf_tints()
+	if not two_faced.is_empty():
+		mods["tone_under"] = two_faced["under"]
+		mods["two_faced"] = true
+	return mods
 
 
 # Unified grow path for the new (post-expansion) leaf forms. Each shape has
@@ -3068,6 +3177,10 @@ func _grow_shaped_leaf(ramp: Array, age_frac: float, rel: float,
 	var leaf_voxels: Array = []
 	match kind:
 		"spade":
+			if _glossostigma_lies_flat():
+				_grow_glossostigma_pair(ramp, age_frac, photo_offset, yaw, lsm, mods)
+				leaf_node.free()
+				return
 			var sl: int = clampi(int(leaf_length * lsm), 3, 8)
 			var sw: int = clampi(int(3.0 * lsm + 0.5), 2, 5)
 			template = LeafShapes.get_leaf_template("spade", {

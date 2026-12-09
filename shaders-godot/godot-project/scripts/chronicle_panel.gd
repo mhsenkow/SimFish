@@ -47,7 +47,7 @@ func _build_ui() -> void:
 	add_child(outer)
 
 	var nav := HBoxContainer.new()
-	nav.add_theme_constant_override("separation", 6)
+	nav.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 	outer.add_child(nav)
 	outer.move_child(nav, 2)
 	_prev_btn = PanelTheme.make_icon_button("◀")

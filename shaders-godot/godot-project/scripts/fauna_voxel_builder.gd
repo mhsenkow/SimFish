@@ -1,9 +1,10 @@
 # Batches fauna voxels into per-pivot MultiMesh draw calls (same pattern as plants).
 #
-# Fish silhouette stamps (VISUAL_TRUTH_500 #222, #232, #249, #257): compressed-
-# body ventral keels, snout nose-cell templates, pectoral shoulder bumps, and
-# swordtail male caudal swords — static cells via add_voxel(); fish.gd calls the
-# stamp_* helpers (wired from fish.gd _build_body in the same VISUAL_TRUTH wave).
+# Fish silhouette stamps (VISUAL_TRUTH_500 #218, #222, #225, #227, #232, #249,
+# #256, #257): barbel root pits, ventral keels, sailfin dorsal fans, crowntail
+# fin-edge notches, snout templates, pectoral bumps, angel pelvic streamers, and
+# swordtail swords — static cells via add_voxel(); fish.gd calls the stamp_*
+# helpers (wired from fish.gd _build_body in the same VISUAL_TRUTH wave).
 #
 # Sub-voxel placement (VISUAL_TRUTH_500 #009): pivot-local `pos` values are free
 # floats where 1.0 is one full cell. HALF_STEP and QUARTER_STEP name the usual
@@ -162,7 +163,7 @@ static func _bone_bend_weight(parent: Node3D) -> float:
 	# Soft chains (#223/#227/#228) and face/pelvic pivots must not pick up the
 	# lateral body wave — they ride the head/body already.
 	if pname.begins_with("Barbel") or pname.begins_with("Feeler") \
-			or pname.begins_with("Veil") \
+			or pname.begins_with("Veil") or pname.begins_with("Streamer") \
 			or pname in ["EyeLeft", "EyeRight", "Jaw", "OperculumL", "OperculumR",
 				"PelvicL", "PelvicR", "Adipose", "Dorsal2"]:
 		return 0.0
@@ -180,7 +181,7 @@ static func _bone_bend_weight(parent: Node3D) -> float:
 			return 0.22
 
 
-# ---- VISUAL_TRUTH §07 fish-form silhouette stamps (#222, #232, #249, #257) ----
+# ---- VISUAL_TRUTH §07 fish-form silhouette stamps (#218–#257) ----
 
 
 static func body_wants_ventral_keel_row(
@@ -401,3 +402,273 @@ func stamp_swordtail_lower_sword(
 		Vector3(v * 0.05, v * 0.06, v * 0.38 * fl),
 		edge_mat,
 		Vector3(0.0, -v * QUARTER_STEP * 0.2, v * 0.06 * fl))
+
+
+static func species_barbel_root_pairs(species: String, barbel_count: int) -> int:
+	var sp: String = species.to_lower()
+	if sp.contains("cory"):
+		return 3
+	if sp.contains("loach") or sp.contains("kuhli") or sp.contains("mudsifter") \
+			or sp.contains("botia"):
+		return 4
+	if barbel_count <= 0:
+		return 0
+	@warning_ignore("integer_division")
+	return clampi(barbel_count / 2, 1, 4)
+
+
+func stamp_barbel_root_pits(
+		head: Node3D,
+		v: float,
+		hp: float,
+		barbel_count: int,
+		species: String,
+		mouth_y: float,
+		mat_pit: Material,
+) -> void:
+	if head == null or mat_pit == null or v <= 0.0 or barbel_count <= 0:
+		return
+	var pairs: int = species_barbel_root_pairs(species, barbel_count)
+	if pairs <= 0:
+		return
+	var hs: float = v * HALF_STEP
+	var qs: float = v * QUARTER_STEP
+	var pit_y: float = mouth_y - v * 0.12 * hp
+	var pit_z: float = -2.82 * v
+	for p in pairs:
+		var x_off: float = 0.24
+		if pairs > 1:
+			x_off = lerpf(0.16, 0.34, float(p) / float(pairs - 1))
+		for x_side in [-1.0, 1.0]:
+			add_voxel(head,
+				Vector3(x_side * x_off * v * hp, pit_y, pit_z),
+				Vector3(v * 0.09 * hp, hs * 0.82, v * 0.10 * hp),
+				mat_pit,
+				Vector3(x_side * qs * 0.18, -qs * 0.42, -qs * 0.12))
+
+
+static func species_wants_sailfin_dorsal(species: String, dorsal_height_factor: float) -> bool:
+	var sp: String = species.to_lower()
+	if sp.contains("sailfin"):
+		return true
+	return dorsal_height_factor >= 1.72
+
+
+func stamp_sailfin_dorsal_fan(
+		dorsal_pivot: Node3D,
+		v: float,
+		dorsal_height_factor: float,
+		species: String,
+		mat_fin: Material,
+		mat_fin_tip: Material,
+		mat_fin_edge: Material = null,
+) -> void:
+	if dorsal_pivot == null or mat_fin == null or mat_fin_tip == null or v <= 0.0:
+		return
+	if not species_wants_sailfin_dorsal(species, dorsal_height_factor):
+		return
+	var dh: float = maxf(dorsal_height_factor, 1.55)
+	var edge_mat: Material = mat_fin_edge if mat_fin_edge != null else mat_fin_tip
+	var hs: float = v * HALF_STEP
+	var qs: float = v * QUARTER_STEP
+	var ray_n: int = 6
+	for r in ray_n:
+		var t: float = float(r) / float(maxi(1, ray_n - 1))
+		var rz: float = lerpf(-0.08, 1.05, t) * v
+		var fan_w: float = lerpf(0.08, 0.22, sin(t * PI))
+		var ray_h: float = v * lerpf(0.38, 1.35, t) * dh
+		var ray_mat: Material = mat_fin if r < ray_n - 2 else mat_fin_tip
+		add_voxel(dorsal_pivot,
+			Vector3(0.0, ray_h, rz),
+			Vector3(v * fan_w, v * lerpf(0.28, 0.52, t) * dh, v * 0.22),
+			ray_mat,
+			Vector3(0.0, hs * 0.22, qs * lerpf(-0.18, 0.22, t)))
+		if r == ray_n - 1:
+			add_voxel(dorsal_pivot,
+				Vector3(0.0, ray_h + v * 0.14 * dh, rz + v * 0.06),
+				Vector3(v * 0.05, v * 0.08, v * 0.18), edge_mat,
+				Vector3(0.0, qs * 0.15, qs * 0.1))
+		elif r % 2 == 0:
+			add_voxel(dorsal_pivot,
+				Vector3(0.0, ray_h * 0.72, rz + v * 0.05),
+				Vector3(v * 0.11, v * 0.06, v * 0.26), mat_fin,
+				Vector3(0.0, -qs * 0.1, 0.0))
+
+
+static func species_wants_crowntail_notches(species: String) -> bool:
+	return species.to_lower().contains("crowntail")
+
+
+func _stamp_crowntail_edge_alternate(parent: Node3D, samples: Array, mat_ray: Material,
+		mat_gap: Material, qs: float) -> void:
+	if parent == null or mat_ray == null or mat_gap == null:
+		return
+	for i in samples.size():
+		var cell: Dictionary = samples[i] as Dictionary
+		var use_gap: bool = i % 2 == 1
+		var mat_use: Material = mat_gap if use_gap else mat_ray
+		var sub: Vector3 = cell.get("sub_offset", Vector3.ZERO) as Vector3
+		if use_gap:
+			sub += Vector3(0.0, qs * float(cell.get("gap_y", 0.0)), qs * 0.35)
+		add_voxel(parent, cell["pos"] as Vector3, cell["size"] as Vector3, mat_use, sub)
+
+
+func stamp_crowntail_fin_notches(
+		tail_pivot: Node3D,
+		dorsal_pivot: Node3D,
+		anal_pivot: Node3D,
+		v: float,
+		fin_length: float,
+		tail_fork: float,
+		dorsal_height_factor: float,
+		species: String,
+		mat_fin_edge: Material,
+		mat_fin_tip: Material,
+) -> void:
+	if v <= 0.0 or not species_wants_crowntail_notches(species):
+		return
+	if mat_fin_edge == null or mat_fin_tip == null:
+		return
+	var fl: float = maxf(fin_length, 1.0)
+	var tf: float = maxf(tail_fork, 0.85)
+	var dh: float = maxf(dorsal_height_factor, 1.0)
+	var qs: float = v * QUARTER_STEP
+	if tail_pivot != null:
+		var tail_samples: Array = []
+		for i in 6:
+			var fork_y: float = lerpf(0.72, 1.38, float(i) / 5.0) * tf
+			var fork_z: float = lerpf(0.85, 1.55, float(i) / 5.0) * fl
+			for y_sign in [-1.0, 1.0]:
+				tail_samples.append({
+					"pos": Vector3(0.0, y_sign * v * fork_y, v * fork_z),
+					"size": Vector3(v * 0.09, v * 0.16, v * (0.32 + 0.05 * float(i))),
+					"gap_y": y_sign * 0.22,
+				})
+		_stamp_crowntail_edge_alternate(tail_pivot, tail_samples, mat_fin_tip, mat_fin_edge, qs)
+	if dorsal_pivot != null:
+		var dorsal_samples: Array = []
+		for i in 5:
+			var t: float = float(i) / 4.0
+			dorsal_samples.append({
+				"pos": Vector3(0.0, v * lerpf(0.42, 1.18, t) * dh, v * lerpf(0.18, 0.92, t)),
+				"size": Vector3(v * 0.08, v * 0.14, v * 0.24),
+				"gap_y": 0.18,
+			})
+		_stamp_crowntail_edge_alternate(dorsal_pivot, dorsal_samples, mat_fin_tip, mat_fin_edge, qs)
+	if anal_pivot != null:
+		var anal_samples: Array = []
+		for i in 4:
+			var t: float = float(i) / 3.0
+			anal_samples.append({
+				"pos": Vector3(0.0, -v * lerpf(0.38, 1.05, t), v * lerpf(0.22, 0.88, t)),
+				"size": Vector3(v * 0.08, v * 0.14, v * 0.22),
+				"gap_y": -0.16,
+			})
+		_stamp_crowntail_edge_alternate(anal_pivot, anal_samples, mat_fin_tip, mat_fin_edge, qs)
+
+
+# Adult angelfish silhouette audit (#256): dorsal–anal span vs nose–caudal length.
+static func angel_adult_height_ratio(
+		v: float,
+		body_depth_factor: float,
+		body_elongation: float,
+		dorsal_height_factor: float,
+		anal_fin_length_factor: float,
+		fin_length_factor: float,
+		back_arch: float,
+		ventral_profile: float,
+		head_proportion: float,
+		maturity: int,
+) -> float:
+	if v <= 0.0:
+		return 0.0
+	var stage: Dictionary = FishGrowth.stage_proportions(maturity)
+	var stage_body_depth: float = float(stage.get("body_depth", 1.0))
+	var depth: float = maxf(body_depth_factor, 0.85)
+	var fl: float = maxf(fin_length_factor, 1.0)
+	var hp: float = maxf(head_proportion, 0.85)
+	var elong_mix: float = lerpf(1.0, maxf(body_elongation, 0.55), 0.72)
+	var length: float = v * (3.35 * hp + 2.2 * fl) * elong_mix
+	var fin_h: float = maxf(dorsal_height_factor, anal_fin_length_factor)
+	var height: float = v * (
+		stage_body_depth * depth * 2.0
+		+ (maxf(back_arch, 1.0) + maxf(ventral_profile, 0.85)) * 1.1
+		+ fin_h * 1.38
+	)
+	if length <= 0.0:
+		return 0.0
+	return height / length
+
+
+static func angel_body_depth_for_min_ratio(
+		body_depth_factor: float,
+		body_elongation: float,
+		dorsal_height_factor: float,
+		anal_fin_length_factor: float,
+		fin_length_factor: float,
+		back_arch: float,
+		ventral_profile: float,
+		head_proportion: float,
+		maturity: int,
+		v: float,
+		min_ratio: float = 1.4,
+) -> float:
+	var depth: float = maxf(body_depth_factor, 0.75)
+	var ratio: float = angel_adult_height_ratio(v, depth, body_elongation, dorsal_height_factor,
+		anal_fin_length_factor, fin_length_factor, back_arch, ventral_profile, head_proportion,
+		maturity)
+	if ratio >= min_ratio:
+		return depth
+	return depth * (min_ratio / maxf(ratio, 0.01))
+
+
+static func species_wants_angel_pelvic_streamers(species: String, maturity: int) -> bool:
+	if maturity < 2:
+		return false
+	return species.to_lower().contains("angelfish")
+
+
+func _stamp_pelvic_streamer_chain(
+		parent: Node3D,
+		root_pos: Vector3,
+		v: float,
+		side: float,
+		mat_streamer: Material,
+		name_prefix: String,
+) -> void:
+	if parent == null or mat_streamer == null or v <= 0.0:
+		return
+	var link_local: Array[Vector3] = [
+		Vector3(side * v * 0.02, -v * 0.22, v * 0.06),
+		Vector3(side * v * 0.03, -v * 0.42, v * 0.10),
+	]
+	var link_size: Array[Vector3] = [
+		Vector3(v * 0.09, v * 0.30, v * 0.05),
+		Vector3(v * 0.07, v * 0.55, v * 0.04),
+		Vector3(v * 0.05, v * 0.48, v * 0.035),
+	]
+	var cur: Node3D = parent
+	for i in 3:
+		var link := Node3D.new()
+		link.name = "%s%d" % [name_prefix, i]
+		link.position = root_pos if i == 0 else (
+			link_local[i - 1] if i - 1 < link_local.size() else Vector3(0.0, -v * 0.2, v * 0.08))
+		cur.add_child(link)
+		var sz: Vector3 = link_size[i] if i < link_size.size() else Vector3(v * 0.05, v * 0.4, v * 0.04)
+		add_voxel(link, Vector3.ZERO, sz, mat_streamer)
+		cur = link
+
+
+func stamp_angel_pelvic_streamers(
+		pelvic_left: Node3D,
+		pelvic_right: Node3D,
+		v: float,
+		species: String,
+		maturity: int,
+		mat_streamer: Material,
+) -> void:
+	if mat_streamer == null or v <= 0.0 or not species_wants_angel_pelvic_streamers(species, maturity):
+		return
+	var root := Vector3(0.0, -v * 0.2, v * 0.08)
+	_stamp_pelvic_streamer_chain(pelvic_right, root, v, 1.0, mat_streamer, "Streamer")
+	_stamp_pelvic_streamer_chain(pelvic_left, root, v, -1.0, mat_streamer, "Streamer")

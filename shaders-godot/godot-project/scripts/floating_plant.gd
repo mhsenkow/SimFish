@@ -945,36 +945,62 @@ func _build_frogbit_root_beard() -> void:
 
 
 func _build_salvinia() -> void:
+	# VISUAL_TRUTH #285 — paired floating ovals with a bright trichome row.
 	var pairs: int = clampi(int(round(float(leaf_count) / 2.0)), 2, 4)
 	for i in pairs:
 		var z: float = (float(i) - float(pairs) * 0.5) * leaf_size * 0.95
 		var col: Color = _ring_color(i, pairs)
 		for side in [-1.0, 1.0]:
-			_leaf(Vector3(side * leaf_size * 0.5, 0.02, z),
-				Vector3(leaf_size * 0.95, 0.07, leaf_size * 0.7), col)
-			# Water-bead hairs (#43)
-			var bump := MeshInstance3D.new()
-			bump.mesh = VoxelMat.get_box(Vector3(leaf_size * 0.3, 0.05, leaf_size * 0.3))
-			var bmat: ShaderMaterial = VoxelMat.make_foliage(Color(0.9, 0.9, 0.82))
-			bump.material_override = bmat
-			_configure_mesh_instance(bump)
-			bump.position = Vector3(side * leaf_size * 0.5, 0.08, z)
-			bump.name = "bead"
-			add_child(bump)
+			var center := Vector3(side * leaf_size * 0.52, 0.02, z)
+			_leaf(center,
+				Vector3(leaf_size * 0.62, 0.055, leaf_size * 0.46), col,
+				Vector3(0.0, side * 0.08, 0.0))
+			_leaf(center + Vector3(0.0, 0.0, side * leaf_size * 0.14),
+				Vector3(leaf_size * 0.42, 0.045, leaf_size * 0.34), col.lightened(0.05),
+				Vector3(0.0, side * 0.12, 0.0))
+			_salvinia_hair_row(center)
 	_root_strands(2, root_length_current * 0.6, 0.5)
 
 
+func _salvinia_hair_row(center: Vector3) -> void:
+	var hairs: int = 5
+	var pick: Color = Color8(238, 248, 214)
+	for h in hairs:
+		var t: float = float(h) / float(maxi(1, hairs - 1))
+		var hz: float = (t - 0.5) * leaf_size * 0.52
+		var bump := MeshInstance3D.new()
+		bump.mesh = VoxelMat.get_box(Vector3(leaf_size * 0.065, 0.038, leaf_size * 0.065))
+		bump.material_override = VoxelMat.make_foliage(pick)
+		_configure_mesh_instance(bump)
+		bump.position = center + Vector3(0.0, 0.075, hz)
+		bump.name = "hair_%d" % h
+		add_child(bump)
+
+
 func _build_water_lettuce() -> void:
+	# VISUAL_TRUTH #286 — rosette funnel with ribbed, upturned leaves.
 	var n: int = clampi(leaf_count, 5, 8)
+	var cup_y: float = leaf_size * 0.42
+	_leaf(Vector3.ZERO, Vector3(leaf_size * 0.22, 0.08, leaf_size * 0.22),
+		Color8(150, 188, 108).lightened(0.06))
 	for i in n:
 		var ang: float = float(i) / float(n) * TAU
-		var r: float = leaf_size * 0.45
-		var leaf := _leaf(Vector3(cos(ang) * r, leaf_size * 0.35, sin(ang) * r),
-			Vector3(leaf_size * 0.5, 0.09, leaf_size), Color8(186, 214, 150), Vector3.ZERO, true)
-		leaf.rotation = Vector3(0.0, -ang, 0.55)
-		var rib := _leaf(Vector3(cos(ang) * r, leaf_size * 0.4, sin(ang) * r),
-			Vector3(leaf_size * 0.08, 0.03, leaf_size * 0.85), Color8(120, 150, 90))
-		rib.rotation = Vector3(0.0, -ang, 0.55)
+		var tier: float = float(i % 3) / 2.0
+		var r: float = leaf_size * lerpf(0.62, 0.34, tier)
+		var wall_tilt: float = lerpf(0.42, 0.78, tier)
+		var y: float = cup_y * lerpf(0.55, 1.05, tier)
+		var pos := Vector3(cos(ang) * r, y, sin(ang) * r)
+		var leaf_col: Color = Color8(186, 214, 150)
+		var leaf := _leaf(pos,
+			Vector3(leaf_size * 0.46, 0.085, leaf_size * 0.88), leaf_col,
+			Vector3(0.0, -ang, wall_tilt), true)
+		leaf.rotation.x += 0.12
+		for rib_i in 3:
+			var rib_t: float = float(rib_i) / 2.0
+			var rib_offset: float = (rib_t - 0.5) * leaf_size * 0.34
+			var rib := _leaf(pos + Vector3(sin(ang) * rib_offset, leaf_size * 0.05, -cos(ang) * rib_offset),
+				Vector3(leaf_size * 0.06, 0.028, leaf_size * 0.78), Color8(118, 148, 88))
+			rib.rotation = leaf.rotation
 	_root_strands(8, root_length_current * 1.2, 1.5)
 
 
