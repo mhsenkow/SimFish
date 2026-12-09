@@ -666,11 +666,19 @@ static func apply_panel_chrome(panel: PanelContainer, modal: bool = false) -> vo
 	style.set_corner_radius_all(CORNER_MODAL if modal else CORNER_PANEL)
 	# Room to breathe inside the rounded edge. Wider sides (24) pushed the
 	# Settings tab row past its width, hiding "Advanced" behind scroll arrows,
-	# and wrapped the Creature Creator's tabs.
-	style.content_margin_left = SPACE_4
-	style.content_margin_right = SPACE_4
-	style.content_margin_top = SPACE_4
-	style.content_margin_bottom = SPACE_3
+	# and wrapped the Creature Creator's tabs. Nested cards (panel_card) use
+	# SPACE_3 on every side so list rows stay denser than full docked panels.
+	var card: bool = panel.has_meta(&"panel_card") and bool(panel.get_meta(&"panel_card"))
+	if card:
+		style.content_margin_left = SPACE_3
+		style.content_margin_right = SPACE_3
+		style.content_margin_top = SPACE_3
+		style.content_margin_bottom = SPACE_3
+	else:
+		style.content_margin_left = SPACE_4
+		style.content_margin_right = SPACE_4
+		style.content_margin_top = SPACE_4
+		style.content_margin_bottom = SPACE_3
 	apply_elevation(style, ELEVATION_MODAL if modal else ELEVATION_PANEL)
 	panel.set_meta(&"panel_chrome", true)
 	panel.set_meta(&"panel_modal", modal)
@@ -680,6 +688,49 @@ static func apply_panel_chrome(panel: PanelContainer, modal: bool = false) -> vo
 # Centred dialog chrome — apply_panel_chrome with the modal radius.
 static func apply_modal_chrome(panel: PanelContainer) -> void:
 	apply_panel_chrome(panel, true)
+
+
+const META_CARD_BODY: StringName = &"card_body"
+
+
+# Standard in-panel card: shared panel stylebox (SPACE_3 padding), optional
+# title + rule, and a body VBox callers fill. Uses panel_chrome / fg_role meta
+# so apply_look and high-contrast restyles apply automatically (VISUAL_TRUTH 015).
+static func panel_card(title: String = "", modal: bool = false) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.name = "PanelCard"
+	card.set_meta(&"panel_card", true)
+	apply_panel_chrome(card, modal)
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", SPACE_2)
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_child(root)
+	if not title.is_empty():
+		var head := Label.new()
+		head.name = "CardTitle"
+		head.text = title
+		apply_font(head, FONT_SERIF_MED, SIZE_SECTION)
+		paint_fg(head, "title")
+		head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		root.add_child(head)
+		root.add_child(make_rule())
+	var body := VBoxContainer.new()
+	body.name = "CardBody"
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", SPACE_2)
+	root.add_child(body)
+	card.set_meta(META_CARD_BODY, body)
+	return card
+
+
+static func panel_card_body(card: PanelContainer) -> VBoxContainer:
+	if card == null:
+		return null
+	if card.has_meta(META_CARD_BODY):
+		var v: Variant = card.get_meta(META_CARD_BODY)
+		if v is VBoxContainer:
+			return v as VBoxContainer
+	return null
 
 
 # Transient surface chrome shared by notification toasts, the feed toast, the

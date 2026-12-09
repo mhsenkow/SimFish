@@ -25,6 +25,8 @@ global uniform vec3 iaq_beam_dir;
 global uniform vec4 iaq_beam_cone;
 global uniform vec4 iaq_beam_tint;
 global uniform vec4 iaq_beam_falloff;
+// x = penumbra width (cos-space fringe), y = fringe gain (VISUAL_TRUTH #011).
+global uniform vec2 iaq_beam_penumbra;
 // Directional sources use a unit vector TO the light and continuous energy.
 // Point sources carry position, energy, and tint.a = inverse-square softening.
 global uniform vec4 iaq_sun_light;
@@ -268,8 +270,8 @@ vec4 iaq_beam_at(vec3 world_pos) {
 	vec3 L = to_light / dist;
 	float cd = dot(-L, normalize(iaq_beam_dir));
 	float pen = smoothstep(iaq_beam_cone.x, iaq_beam_cone.y, cd);
-	float fringe = smoothstep(iaq_beam_cone.x - 0.06, iaq_beam_cone.x, cd);
-	float cone = max(pen, fringe * 0.18);
+	float fringe = smoothstep(iaq_beam_cone.x - iaq_beam_penumbra.x, iaq_beam_cone.x, cd);
+	float cone = max(pen, fringe * iaq_beam_penumbra.y);
 	cone *= 1.0 - smoothstep(iaq_beam_cone.z * 0.55, iaq_beam_cone.z, dist);
 	if (iaq_beam_falloff.x > 0.0) {
 		float exponent = iaq_beam_falloff.z;

@@ -112,6 +112,10 @@ iaq_beam_falloff={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+iaq_beam_penumbra={
+"type": "vec2",
+"value": Vector2(0.06, 0.18)
+}
 iaq_occluder_tex={
 "type": "sampler2D",
 "value": ""

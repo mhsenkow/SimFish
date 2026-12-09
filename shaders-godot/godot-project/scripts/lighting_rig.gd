@@ -323,6 +323,134 @@ const CONE_INNER_FRAC: float = 0.55
 const CONE_SHAPING_FLOOR: float = 0.74
 
 
+# --- Fixture beam table (VISUAL_TRUTH_500 #011) -------------------------
+#
+# One row per visible housing type. world.gd's fixture build, god-ray shafts,
+# and iaq_beam_* uploads all read these numbers so a bar, pendant and
+# gooseneck cannot drift apart again.
+#
+# mount_above < 0 → use TankConfig.light_height (pendant / bar).
+# rim_mount_y < 0 → not rim-clamped (pendant / bar).
+const FIXTURE_BEAMS: Dictionary = {
+	"bar": {
+		"home": Vector2.ZERO,
+		"mount_above": -1.0,
+		"rim_mount_y": -1.0,
+		"spot_count": 4,
+		"spot_angle": 42.0,
+		"spot_angle_sphere": 58.0,
+		"spot_attenuation": 2.0,
+		"spot_range_extra": 3.0,
+		"cone_inner_frac": 0.55,
+		"angle_scale": 1.0,
+		"penumbra": 0.09,
+		"fringe_gain": 0.18,
+		"height_ref": 1.4,
+		"spread_min": 0.65,
+		"spread_max": 1.9,
+		"beam_length_scale": 2.6,
+		"shaft_top_radius": 0.18,
+		"shaft_line_width_min": 0.6,
+		"shaft_line_width_max": 1.4,
+	},
+	"spotlight": {
+		"home": Vector2.ZERO,
+		"mount_above": -1.0,
+		"rim_mount_y": -1.0,
+		"spot_count": 1,
+		"spot_angle": 38.0,
+		"spot_angle_sphere": 56.0,
+		"spot_attenuation": 1.4,
+		"spot_attenuation_sphere": 0.9,
+		"spot_range_extra": 3.0,
+		"cone_inner_frac": 0.62,
+		"angle_scale": 1.0,
+		"penumbra": 0.04,
+		"fringe_gain": 0.18,
+		"height_ref": 1.4,
+		"spread_min": 0.65,
+		"spread_max": 1.9,
+		"beam_length_scale": 2.6,
+		"shaft_top_radius": 0.18,
+		"shaft_line_width_min": 1.0,
+		"shaft_line_width_max": 1.0,
+	},
+	"gooseneck": {
+		"home": Vector2(0.15, -0.80),
+		"mount_above": 0.62,
+		"rim_mount_y": 0.05,
+		"spot_count": 1,
+		"spot_angle": 22.0,
+		"spot_attenuation": 2.0,
+		"spot_range_extra": 4.0,
+		"cone_inner_frac": 0.88,
+		"angle_scale": 0.72,
+		"penumbra": 0.06,
+		"fringe_gain": 0.18,
+		"height_ref": 1.4,
+		"spread_min": 0.65,
+		"spread_max": 1.9,
+		"beam_length_scale": 2.6,
+		"shaft_top_radius": 0.18,
+		"shaft_line_width_min": 1.0,
+		"shaft_line_width_max": 1.0,
+	},
+}
+
+
+static func fixture_beam(fixture_type: String) -> Dictionary:
+	if FIXTURE_BEAMS.has(fixture_type):
+		return FIXTURE_BEAMS[fixture_type]
+	return FIXTURE_BEAMS["bar"]
+
+
+static func fixture_home_offset(fixture_type: String) -> Vector2:
+	return fixture_beam(fixture_type).get("home", Vector2.ZERO)
+
+
+static func fixture_mount_above(fixture_type: String, light_height: float) -> float:
+	var m: float = float(fixture_beam(fixture_type).get("mount_above", -1.0))
+	return light_height if m < 0.0 else m
+
+
+static func fixture_rim_y(tank_height: float, fixture_type: String) -> float:
+	var rim: float = float(fixture_beam(fixture_type).get("rim_mount_y", -1.0))
+	return tank_height if rim < 0.0 else tank_height + rim
+
+
+static func fixture_default_angle(fixture_type: String, sphere_tank: bool) -> float:
+	var row: Dictionary = fixture_beam(fixture_type)
+	if sphere_tank and row.has("spot_angle_sphere"):
+		return float(row["spot_angle_sphere"])
+	return float(row.get("spot_angle", 42.0))
+
+
+static func fixture_default_attenuation(fixture_type: String, sphere_tank: bool) -> float:
+	var row: Dictionary = fixture_beam(fixture_type)
+	if sphere_tank and row.has("spot_attenuation_sphere"):
+		return float(row["spot_attenuation_sphere"])
+	return float(row.get("spot_attenuation", 2.0))
+
+
+static func shaped_cone(fixture_type: String, spot_angle: float, spot_range: float,
+		light_height: float, energy: float) -> Vector4:
+	var row: Dictionary = fixture_beam(fixture_type)
+	var height_ref: float = float(row.get("height_ref", 1.4))
+	var smin: float = float(row.get("spread_min", 0.65))
+	var smax: float = float(row.get("spread_max", 1.9))
+	var spread: float = clampf(light_height / height_ref, smin, smax)
+	var angle: float = spot_angle * spread * float(row.get("angle_scale", 1.0))
+	energy *= clampf(1.0 / spread, 0.45, 1.35)
+	return cone_params(angle, spot_range, energy,
+		float(row.get("cone_inner_frac", CONE_INNER_FRAC)))
+
+
+static func beam_penumbra_vec(fixture_type: String) -> Vector2:
+	var row: Dictionary = fixture_beam(fixture_type)
+	return Vector2(float(row.get("penumbra", 0.06)),
+		float(row.get("fringe_gain", 0.18)))
+
+
 # Collapse a fixture's spot positions into the segment the shader should treat
 # as the light source: {origin, axis, is_line}.
 #
@@ -387,7 +515,8 @@ static func fixture_output(cfg: Node, daylight: float) -> float:
 # CPU counterpart of iaq_beam_at: normalized coverage before water/canopy
 # attenuation. Plants and rendered light share the same footprint and edge.
 static func beam_coverage(pos: Vector3, origin: Vector3, axis: Vector3,
-		direction: Vector3, params: Vector4, falloff: Vector4 = Vector4.ZERO) -> float:
+		direction: Vector3, params: Vector4, falloff: Vector4 = Vector4.ZERO,
+		penumbra: float = 0.06, fringe_gain: float = 0.18) -> float:
 	var src: Vector3 = origin
 	var span2: float = axis.length_squared()
 	if span2 > 0.0225:
@@ -398,7 +527,7 @@ static func beam_coverage(pos: Vector3, origin: Vector3, axis: Vector3,
 		return 0.0
 	var cd: float = (to_pos / dist).dot(direction.normalized())
 	var edge: float = smoothstep(params.x, params.y, cd)
-	var fringe: float = smoothstep(params.x - 0.06, params.x, cd) * 0.18
+	var fringe: float = smoothstep(params.x - penumbra, params.x, cd) * fringe_gain
 	return clampf(maxf(edge, fringe), 0.0, 1.0) \
 		* (1.0 - smoothstep(params.z * 0.55, params.z, dist)) * distance_falloff(dist, falloff)
 

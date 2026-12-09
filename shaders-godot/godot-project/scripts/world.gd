@@ -7640,9 +7640,12 @@ func _build_light_fixture() -> void:
 		spot.position = Vector3(0.0, -0.2, 0.0)
 		spot.rotation_degrees = Vector3(-78 + rig_tilt, -18 + rig_yaw, 0)
 		spot.set_meta(LIGHT_BASE_ROT, spot.rotation_degrees)
-		spot.spot_range = TANK_HEIGHT + height_above + 4.0
-		spot.spot_angle = LightingRig.resolve_angle(rig_angle, 22.0)
-		spot.spot_attenuation = LightingRig.resolve_attenuation(rig_atten, 2.0)
+		var goose: Dictionary = LightingRig.fixture_beam("gooseneck")
+		spot.spot_range = TANK_HEIGHT + height_above + float(goose["spot_range_extra"])
+		spot.spot_angle = LightingRig.resolve_angle(rig_angle,
+			float(goose["spot_angle"]))
+		spot.spot_attenuation = LightingRig.resolve_attenuation(rig_atten,
+			float(goose["spot_attenuation"]))
 		spot.shadow_enabled = false
 		_light_fixture_root.add_child(spot)
 		_light_fixture_spots.append(spot)
@@ -7682,11 +7685,13 @@ func _build_light_fixture() -> void:
 		spot.position = Vector3(0, -0.2, 0)
 		spot.rotation_degrees = LightingRig.aim_rotation_deg(rig_tilt, rig_yaw)
 		spot.set_meta(LIGHT_BASE_ROT, spot.rotation_degrees)
-		spot.spot_range = TANK_HEIGHT + height_above + 3.0
-		var def_angle: float = 56.0 if TANK_SHAPE == "sphere" else 38.0
-		var def_atten: float = 0.9 if TANK_SHAPE == "sphere" else 1.4
-		spot.spot_angle = LightingRig.resolve_angle(rig_angle, def_angle)
-		spot.spot_attenuation = LightingRig.resolve_attenuation(rig_atten, def_atten)
+		var spot_row: Dictionary = LightingRig.fixture_beam("spotlight")
+		var sphere: bool = TANK_SHAPE == "sphere"
+		spot.spot_range = TANK_HEIGHT + height_above + float(spot_row["spot_range_extra"])
+		spot.spot_angle = LightingRig.resolve_angle(rig_angle,
+			LightingRig.fixture_default_angle("spotlight", sphere))
+		spot.spot_attenuation = LightingRig.resolve_attenuation(rig_atten,
+			LightingRig.fixture_default_attenuation("spotlight", sphere))
 		spot.shadow_enabled = false
 		_light_fixture_root.add_child(spot)
 		_light_fixture_spots.append(spot)
@@ -7722,7 +7727,8 @@ func _build_light_fixture() -> void:
 		_add_cube(_light_fixture_root, Vector3(-bar_length * 0.35, 0.4, 0),
 			Vector3(0.05, 0.6, 0.05), dark)
 		# Multiple SpotLights spaced along the bar for even illumination.
-		var n_spots: int = 4
+		var bar_row: Dictionary = LightingRig.fixture_beam("bar")
+		var n_spots: int = int(bar_row.get("spot_count", 4))
 		for i in n_spots:
 			var t: float = float(i + 0.5) / float(n_spots)
 			t = clampf(t + (_ray_unit(i + 3) - 0.5) * 0.18, 0.08, 0.92)
@@ -7730,11 +7736,11 @@ func _build_light_fixture() -> void:
 			var spot := SpotLight3D.new()
 			spot.position = Vector3(sx, -0.2, 0)
 			spot.rotation_degrees = Vector3(-90, 0, 0)
-			spot.spot_range = TANK_HEIGHT + height_above + 3.0
-			spot.spot_angle = LightingRig.resolve_angle(rig_angle, 42.0)
-			spot.spot_attenuation = LightingRig.resolve_attenuation(rig_atten, 2.0)
-			if TANK_SHAPE == "sphere":
-				spot.spot_angle = LightingRig.resolve_angle(rig_angle, 58.0)
+			spot.spot_range = TANK_HEIGHT + height_above + float(bar_row["spot_range_extra"])
+			spot.spot_angle = LightingRig.resolve_angle(rig_angle,
+				LightingRig.fixture_default_angle("bar", TANK_SHAPE == "sphere"))
+			spot.spot_attenuation = LightingRig.resolve_attenuation(rig_atten,
+				float(bar_row["spot_attenuation"]))
 			spot.shadow_enabled = false
 			spot.set_meta(LIGHT_BASE_ROT, spot.rotation_degrees)
 			_light_fixture_root.add_child(spot)
@@ -8025,6 +8031,7 @@ var _plant_light_axis := Vector3.ZERO
 var _plant_light_dir := Vector3.DOWN
 var _plant_light_cone := Vector4.ZERO
 var _plant_light_falloff := Vector4.ZERO
+var _plant_light_penumbra := Vector2(0.06, 0.18)
 
 
 func _fixture_falloff(spot: SpotLight3D, axis: Vector3) -> Vector4:
@@ -8056,6 +8063,10 @@ func _cache_plant_light(dl: float, cfg: Node) -> void:
 	_plant_light_origin = segment["origin"]
 	_plant_light_axis = segment["axis"]
 	_plant_light_dir = LightingRig.spot_forward(first)
+	var kind: String = "bar"
+	if cfg != null:
+		kind = String(cfg.light_fixture)
+	_plant_light_penumbra = LightingRig.beam_penumbra_vec(kind)
 	_plant_light_cone = _shaped_cone(first, 1.0)
 	_plant_light_falloff = _fixture_falloff(first, _plant_light_axis)
 	_plant_fixture_light = LightingRig.fixture_output(cfg, dl) * 2.0
@@ -8069,7 +8080,9 @@ func irradiance_at(pos: Vector3) -> float:
 	var fixture: float = 0.0
 	if _plant_fixture_light > 0.0:
 		fixture = _plant_fixture_light * LightingRig.beam_coverage(pos,
-			_plant_light_origin, _plant_light_axis, _plant_light_dir, _plant_light_cone, _plant_light_falloff)
+			_plant_light_origin, _plant_light_axis, _plant_light_dir,
+			_plant_light_cone, _plant_light_falloff,
+			_plant_light_penumbra.x, _plant_light_penumbra.y)
 	return clampf(maxf(_plant_solar_light, fixture), 0.0, 1.5)
 
 
@@ -8242,22 +8255,12 @@ func _sync_tank_glow_globals(fixture_color: Color, fixture_energy: float,
 
 
 func _shaped_cone(spot: SpotLight3D, energy: float) -> Vector4:
-	var angle: float = spot.spot_angle
-	var inner: float = 0.55
-	var height: float = 1.4
 	var kind: String = "bar"
+	var height: float = 1.4
 	if _cfg_node != null:
 		kind = String(_cfg_node.light_fixture)
 		height = float(_cfg_node.light_height)
-	var spread: float = clampf(height / 1.4, 0.65, 1.9)
-	angle *= spread
-	energy *= clampf(1.0 / spread, 0.45, 1.35)
-	if kind == "spotlight":
-		inner = 0.62
-	elif kind == "gooseneck":
-		inner = 0.88
-		angle *= 0.72
-	return LightingRig.cone_params(angle, spot.spot_range, energy, inner)
+	return LightingRig.shaped_cone(kind, spot.spot_angle, spot.spot_range, height, energy)
 
 
 func _sync_beam_cone_globals(fixture_color: Color, fixture_energy: float,
@@ -8287,6 +8290,8 @@ func _sync_beam_cone_globals(fixture_color: Color, fixture_energy: float,
 			"iaq_beam_cone", Vector4(-1.0, -1.0, 30.0, 0.0))
 		RenderingServer.global_shader_parameter_set(
 			"iaq_beam_axis", Vector4(0.0, 0.0, 0.0, 0.0))
+		RenderingServer.global_shader_parameter_set(
+			"iaq_beam_penumbra", Vector2(0.06, 0.18))
 		RenderingServer.global_shader_parameter_set("iaq_scatter_light", Vector4.ZERO)
 		return
 	# A bar is a segment, not its leftmost spot (VISUAL_DIRECTIONS #1).
@@ -8302,6 +8307,11 @@ func _sync_beam_cone_globals(fixture_color: Color, fixture_energy: float,
 		"iaq_beam_dir", LightingRig.spot_forward(spot))
 	RenderingServer.global_shader_parameter_set(
 		"iaq_beam_cone", _shaped_cone(spot, fixture_energy))
+	var beam_kind: String = "bar"
+	if _cfg_node != null:
+		beam_kind = String(_cfg_node.light_fixture)
+	RenderingServer.global_shader_parameter_set(
+		"iaq_beam_penumbra", LightingRig.beam_penumbra_vec(beam_kind))
 	var scatter: Vector4 = LightingRig.scatter_light(fixture_color, fixture_energy, shaping)
 	var bed := Color(0.62, 0.48, 0.30)
 	var cap_v: Variant = _active_substrate_profile.get("cap_color", null)
@@ -8408,7 +8418,7 @@ func _light_head_target(fixture: String, light_height: float,
 		# Keep the head within reach of the rim it is clamped to. A neck
 		# that stretches across the room stops reading as one object.
 		var clamp_world: Vector3 = Gooseneck.clamp_point(
-			want, corners, TANK_HEIGHT + 0.05)
+			want, corners, LightingRig.fixture_rim_y(TANK_HEIGHT, fixture))
 		want = Gooseneck.constrain_head(want, clamp_world,
 			Gooseneck.max_reach(TANK_HALF_W, TANK_HALF_D))
 	return want
@@ -8460,7 +8470,7 @@ func _rebuild_gooseneck() -> void:
 			_light_fixture_root.remove_child(child)
 			child.queue_free()
 	var corners: Array[Vector3] = _tank_footprint_corners()
-	var rim_y: float = TANK_HEIGHT + 0.05
+	var rim_y: float = LightingRig.fixture_rim_y(TANK_HEIGHT, "gooseneck")
 	var head_world: Vector3 = _light_fixture_root.position
 	var clamp_world: Vector3 = Gooseneck.clamp_point(head_world, corners, rim_y)
 	var outward: Vector3 = Gooseneck.outward_at(clamp_world, corners)
@@ -8610,8 +8620,12 @@ func _beam_geometry(parent: Node3D, spot: SpotLight3D) -> Dictionary:
 		line_axis = (_light_fixture_spots[-1].position - _light_fixture_spots[0].position) * 0.5
 	var spot_y: float = parent.position.y + origin.y
 	var aim: Vector3 = LightingRig.spot_forward(spot)
+	var kind: String = "bar"
+	if _cfg_node != null:
+		kind = String(_cfg_node.light_fixture)
+	var len_scale: float = float(LightingRig.fixture_beam(kind).get("beam_length_scale", 2.6))
 	var dist: float = LightingRig.beam_span(
-		spot_y, SUBSTRATE_DEPTH, aim, (spot_y - SUBSTRATE_DEPTH) * 2.6)
+		spot_y, SUBSTRATE_DEPTH, aim, (spot_y - SUBSTRATE_DEPTH) * len_scale)
 	if dist <= 0.1:
 		return {}
 	return {"aim": aim, "dist": dist, "origin": origin, "line_axis": line_axis,
@@ -8735,11 +8749,16 @@ func _add_god_ray_beam(parent: Node3D, spot: SpotLight3D, _spot_angle: float) ->
 	var dist: float = geometry["dist"]
 	var line_axis: Vector3 = geometry["line_axis"]
 	# Create a CylinderMesh.
+	var kind: String = "bar"
+	if _cfg_node != null:
+		kind = String(_cfg_node.light_fixture)
+	var beam_row: Dictionary = LightingRig.fixture_beam(kind)
 	var mesh := CylinderMesh.new()
 	var ray_w := 1.0
 	if line_axis.length() > 0.2:
-		ray_w = lerpf(0.6, 1.4, _ray_unit(3))
-	mesh.top_radius = 0.18 * ray_w
+		ray_w = lerpf(float(beam_row["shaft_line_width_min"]),
+			float(beam_row["shaft_line_width_max"]), _ray_unit(3))
+	mesh.top_radius = float(beam_row["shaft_top_radius"]) * ray_w
 	# Widen bottom radius to match spotlight visual angle.
 	mesh.bottom_radius = geometry["radius"]
 	mesh.height = dist

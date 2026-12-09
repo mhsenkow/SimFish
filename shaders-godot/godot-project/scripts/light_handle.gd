@@ -104,22 +104,16 @@ static func head_world(half_w: float, half_d: float, tank_height: float,
 # next reload. Both go through fixture_home + mount_above + head_world +
 # clamp_to_footprint; nothing else computes a head position.
 
-# Where each fixture sits with zero offsets, as a fraction of the tank's
-# half-extent. The gooseneck clamps near the back-right rim by default.
-const GOOSENECK_HOME := Vector2(0.15, -0.80)
-# The gooseneck head hangs just over its rim clamp, whatever light_height
-# (the pendant/bar mount height) says.
-const GOOSENECK_MOUNT_ABOVE: float = 0.62
 # The aim stays this far inside the glass.
 const AIM_INSET: float = 0.92
 
 
 static func fixture_home(fixture: String) -> Vector2:
-	return GOOSENECK_HOME if fixture == "gooseneck" else Vector2.ZERO
+	return LightingRig.fixture_home_offset(fixture)
 
 
 static func mount_above(fixture: String, light_height: float) -> float:
-	return GOOSENECK_MOUNT_ABOVE if fixture == "gooseneck" else light_height
+	return LightingRig.fixture_mount_above(fixture, light_height)
 
 
 # World xz -> the offsets the rig stores, which are RELATIVE to the fixture

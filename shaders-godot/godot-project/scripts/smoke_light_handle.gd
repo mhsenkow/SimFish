@@ -174,7 +174,8 @@ func _init() -> void:
 	var home: Vector2 = H.fixture_home("gooseneck")
 	var hw0: Vector3 = H.head_world(10.0, 5.0, 8.0, H.mount_above("gooseneck", 1.4),
 		home.x + 0.2, home.y + 0.1)
-	t.approx(hw0.y, 8.0 + H.GOOSENECK_MOUNT_ABOVE, "the gooseneck head hangs at its rim mount")
+	t.approx(hw0.y, 8.0 + H.mount_above("gooseneck", 1.4),
+		"the gooseneck head hangs at its rim mount")
 	var back: Vector2 = H.offsets_relative(Vector2(hw0.x, hw0.z), 10.0, 5.0, home)
 	t.check(back.is_equal_approx(Vector2(0.2, 0.1)),
 		"offsets round-trip through the fixture home (the drag dropped it)")
