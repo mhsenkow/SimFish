@@ -33,6 +33,9 @@ uniform float beam_posterize : hint_range(0.0, 1.0) = 0.32;
 uniform float sunset_warmth : hint_range(0.0, 1.0) = 0.0;
 // Suspended particulate sparkle in the shaft (#59).
 uniform float dust_mote_density : hint_range(0.0, 1.0) = 0.35;
+// VISUAL_TRUTH #079 — volumetric shaft strength tracks suspended matter;
+// crystal-clear water stays whisper-subtle, dusty columns read bright.
+uniform float mote_density : hint_range(0.0, 1.0) = 0.65;
 uniform float water_surface_y = 6.5;
 // Caustic shaft striation (2026-09-23). Under a rippled surface a lamp does not
 // light a uniform cone: the surface focuses it into parallel streaks that
@@ -123,7 +126,9 @@ void fragment() {
 	float phase = (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * mu, 0.01), 1.5);
 	float scatter_boost = clamp(phase, 0.35, 2.0);
 
-	float alpha = beam_color.a * pow(fresnel, falloff_exponent) * vertical_curve * shimmer * scatter_boost;
+	float mote_vis = mix(0.11, 1.0, smoothstep(0.0, 0.95, mote_density));
+	float alpha = beam_color.a * pow(fresnel, falloff_exponent) * vertical_curve * shimmer
+		* scatter_boost * mote_vis;
 	float axis_len = length(line_half_axis.xz);
 	if (axis_len > 0.08) {
 		float along = dot(world_vertex.xz, line_half_axis.xz) / (axis_len * axis_len);

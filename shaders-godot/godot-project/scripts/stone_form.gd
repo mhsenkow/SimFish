@@ -99,6 +99,61 @@ static func _chip_delta(rng: RandomNumberGenerator) -> Vector3:
 	return d
 
 
+# VISUAL_TRUTH_500 #182 — diagonal raised vein runs (single-cell steps).
+static func _grey_ridge_vein_runs(out: Array[Dictionary], rng: RandomNumberGenerator,
+		shaped: Vector3, cap: int) -> void:
+	var run_n: int = 2 if cap <= 18 else 3
+	var yaw: float = rng.randf_range(0.0, TAU)
+	var vein_plane := Vector3(cos(yaw), 0.32, sin(yaw)).normalized()
+	for _r in run_n:
+		if out.size() + 3 > cap:
+			return
+		var base_pt := Vector3(
+			rng.randf_range(-shaped.x * 0.38, shaped.x * 0.38),
+			rng.randf_range(shaped.y * 0.02, shaped.y * 0.62),
+			rng.randf_range(-shaped.z * 0.38, shaped.z * 0.38))
+		var steps: int = rng.randi_range(3, 5 if cap > 18 else 4)
+		var rise: Vector3 = Vector3.UP * QUARTER_VOXEL + vein_plane * QUARTER_VOXEL
+		for i in steps:
+			if out.size() >= cap:
+				return
+			var off: Vector3 = base_pt \
+				+ vein_plane * float(i) * HALF_VOXEL * 1.15 \
+				+ rise
+			var bump := shaped * Vector3(0.1, 0.08, 0.1)
+			_push(out, off, bump, rng.randf_range(-0.1, 0.1), "vein", cap)
+
+
+# VISUAL_TRUTH_500 #183 — optional bright calcite inlays on fracture planes.
+static func _grey_ridge_calcite_inlays(out: Array[Dictionary], rng: RandomNumberGenerator,
+		shaped: Vector3, cap: int) -> void:
+	if out.size() + 2 > cap or rng.randf() > 0.62:
+		return
+	var plane_n := Vector3(
+		rng.randf_range(-0.75, 0.75),
+		rng.randf_range(0.35, 0.85),
+		rng.randf_range(-0.75, 0.75)).normalized()
+	var anchor := Vector3(
+		rng.randf_range(-shaped.x * 0.28, shaped.x * 0.28),
+		rng.randf_range(-shaped.y * 0.08, shaped.y * 0.42),
+		rng.randf_range(-shaped.z * 0.28, shaped.z * 0.28))
+	var tang := plane_n.cross(Vector3.UP)
+	if tang.length_squared() < 0.04:
+		tang = plane_n.cross(Vector3.RIGHT)
+	if tang.length_squared() < 0.04:
+		tang = Vector3.FORWARD
+	else:
+		tang = tang.normalized()
+	var inlay_steps: int = rng.randi_range(2, 4 if cap > 18 else 3)
+	for i in inlay_steps:
+		if out.size() >= cap:
+			return
+		var off: Vector3 = anchor + tang * float(i) * HALF_VOXEL * 0.95
+		off += plane_n * QUARTER_VOXEL
+		var thin := shaped * Vector3(0.09, 0.07, 0.09)
+		_push(out, off, thin, rng.randf_range(-0.08, 0.08), "calcite", cap)
+
+
 static func _scatter_chips(out: Array[Dictionary], rng: RandomNumberGenerator,
 		centre: Vector3, base: Vector3, count: int, cap: int,
 		role: String = "chip") -> void:
@@ -125,6 +180,8 @@ static func _build_grey_ridge(out: Array[Dictionary], rng: RandomNumberGenerator
 		shaped * Vector3(0.42, 0.55, 0.42), rng.randf_range(-0.15, 0.15), "ridge", cap)
 	_scatter_chips(out, rng, Vector3(0.0, shaped.y * 0.12, 0.0),
 		shaped * Vector3(0.35, 0.35, 0.35), 6 if cap > 18 else 4, cap)
+	_grey_ridge_vein_runs(out, rng, shaped, cap)
+	_grey_ridge_calcite_inlays(out, rng, shaped, cap)
 
 
 static func _build_dragon(out: Array[Dictionary], rng: RandomNumberGenerator,

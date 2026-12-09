@@ -10,8 +10,8 @@
 # Layout: speed row in FooterBar; bottom-right action cluster (mobile).
 # Buttons size scales with DisplayServer.screen_get_dpi() on touch devices.
 #
-# Idle dim (mobile only): HUD fades to 30% modulate after IDLE_DIM_SECONDS
-# of no input; main.gd calls notify_input() on every touch to keep it lit.
+# Idle dim (mobile only): HUD fades after IDLE_DIM_SECONDS of no input;
+# main.gd calls notify_input() on every touch to restore instantly.
 
 extends Control
 
@@ -41,8 +41,10 @@ var _speed_container: HBoxContainer = null
 var _action_container: HBoxContainer = null
 
 var _idle_seconds: float = 0.0
+var _dim_tween: Tween = null
 const IDLE_DIM_SECONDS: float = 5.0
-const DIM_MODULATE: Color = Color(1, 1, 1, 0.88)
+const IDLE_DIM_FADE_S: float = 0.35
+const DIM_MODULATE: Color = Color(1, 1, 1, 0.60)
 const LIT_MODULATE: Color = Color(1, 1, 1, 1)
 
 const SPEED_STEPS: Array = [
@@ -103,15 +105,32 @@ func _process(dt: float) -> void:
 	if not _is_mobile:
 		return
 	_idle_seconds += dt
-	if _idle_seconds > IDLE_DIM_SECONDS:
-		if modulate != DIM_MODULATE:
-			modulate = DIM_MODULATE
+	if _idle_seconds > IDLE_DIM_SECONDS and not modulate.is_equal_approx(DIM_MODULATE):
+		_tween_dim(DIM_MODULATE)
 
 
 func notify_input() -> void:
 	_idle_seconds = 0.0
-	if modulate != LIT_MODULATE:
-		modulate = LIT_MODULATE
+	_kill_dim_tween()
+	modulate = LIT_MODULATE
+
+
+func _kill_dim_tween() -> void:
+	if _dim_tween != null and _dim_tween.is_valid():
+		_dim_tween.kill()
+	_dim_tween = null
+
+
+func _tween_dim(target: Color) -> void:
+	if modulate.is_equal_approx(target):
+		return
+	if _dim_tween != null and _dim_tween.is_valid():
+		return
+	var dur: float = IDLE_DIM_FADE_S
+	if AccessibilityRuntime.reduced_motion_enabled():
+		dur = 0.08
+	_dim_tween = create_tween()
+	_dim_tween.tween_property(self, "modulate", target, dur)
 
 
 # Focus mode hides the mobile action cluster; speed dock stays in FooterBar.

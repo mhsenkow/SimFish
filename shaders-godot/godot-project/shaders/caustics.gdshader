@@ -140,8 +140,14 @@ void fragment() {
     // Slope convergence from the live surface field — bright cores where the
     // cap focuses light; Worley / baked tile stays as the potato fallback when
     // iaq_surface_tex is still flat.
-    float surf_focus = mix(1.0, surf_field.b, surf_field.a);
-    web *= surf_focus;
+    // VISUAL_TRUTH #086 — rising peaks pull flux from troughs so focus does not
+    // read as a cheap additive boost.
+    float surf_blend = surf_field.a;
+    float surf_focus = mix(1.0, surf_field.b, surf_blend);
+    float focus_excess = max(surf_focus - 1.0, 0.0);
+    float core = smoothstep(0.30, 0.76, web);
+    float web_focused = web * mix(1.0 - focus_excess * 0.90, surf_focus, core);
+    web = mix(web, web_focused, surf_blend);
     // Keep transitions gentle for the palette quantizer/dither.
     float caustics = smoothstep(0.15, 0.85, web) * 0.46;
 

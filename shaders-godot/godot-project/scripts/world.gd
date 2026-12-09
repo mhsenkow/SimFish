@@ -595,6 +595,8 @@ var _room_wall_bounce: OmniLight3D = null
 var _room_side_light: OmniLight3D = null
 var _room_desk_rim: SpotLight3D = null
 var _room_window_glow: OmniLight3D = null
+var _room_wall_scallop: MeshInstance3D = null
+var _room_wall_scallop_mat: StandardMaterial3D = null
 var _room_floor_caustic: MeshInstance3D = null
 var _room_floor_caustic_mat: ShaderMaterial = null
 var _room_fill_color: Color = Color(0, 0, 0)
@@ -822,7 +824,15 @@ func _process(dt: float) -> void:
 			_heater_glow.visible = hon
 			if _heater_led != null and _heater_led.material_override is ShaderMaterial:
 				var led_mat: ShaderMaterial = _heater_led.material_override as ShaderMaterial
-				var led_col: Color = Color(1.0, 0.42, 0.12) if hon else Color(0.28, 0.28, 0.3)
+				# VISUAL_TRUTH_500 #374 — red while heating, green at temp, dim when off.
+				var heat_on: bool = hon and _heater_glow.light_energy > 0.45
+				var led_col: Color
+				if heat_on:
+					led_col = Color(1.0, 0.34, 0.10)
+				elif hon:
+					led_col = Color(0.22, 0.82, 0.38)
+				else:
+					led_col = Color(0.22, 0.22, 0.26)
 				led_mat.set_shader_parameter("albedo", led_col)
 			if _thermo_fluid != null:
 				var heat: float = 0.72 if hon else 0.38
@@ -909,6 +919,15 @@ func _process(dt: float) -> void:
 				_room_desk_rim, _room_window_glow, ln,
 				fix_col, fix_e, ln["tank_lights_on"], -0.6, _room_haze_base,
 				room_dark)
+			if _room_wall_scallop_mat != null and _room_wall_scallop != null:
+				var deep_n: float = float(ln.get("deep_night", 0.0))
+				var night_on: float = deep_n * (1.0 if ln["tank_lights_on"] else 0.12)
+				var scallop_a: float = lerpf(0.05, 0.26, night_on) \
+						* clampf(fix_e * 0.55 + 0.35, 0.35, 1.0)
+				var scallop_col: Color = fix_col.lerp(Color(1.0, 0.94, 0.82), 0.35)
+				scallop_col.a = scallop_a
+				_room_wall_scallop_mat.albedo_color = scallop_col
+				_room_wall_scallop.visible = scallop_a > 0.02
 
 	# 3. Update Clock hands (sim day-phase or wall time per room preset)
 	if _ambient_due and _room_clock_hour_pivot != null and _room_clock_min_pivot != null:
@@ -4265,7 +4284,8 @@ func _build_hardscape(populate: bool = true) -> void:
 				continue
 			var wood_binormal: Vector3 = DriftwoodForm.section_binormal(tangent, normal)
 			for shell_spec in DriftwoodForm.octagonal_section_offsets(
-					size, normal, wood_binormal, tangent, wood_form_detail, band):
+					size, normal, wood_binormal, tangent, wood_form_detail, band,
+					smooth_bark):
 				var sh_off: Vector3 = shell_spec["offset"]
 				var sh_scale: Vector3 = shell_spec["scale"]
 				var mi_l: MeshInstance3D = add_driftwood_cube.call(p + sh_off, sh_scale, shell)
@@ -4937,7 +4957,8 @@ func _place_hardscape_stone(center: Vector3, size: Vector3, tilt: Vector3, seed_
 		var rot_y: float = float(spec.get("rot_y", 0.0))
 		var role: String = String(spec.get("role", "body"))
 		var rot := tilt + Vector3(0.0, rot_y, 0.0)
-		var is_dark: bool = role in ["pit", "pore"] or (i % 3 == 0)
+		var bright_role: bool = role in ["vein", "calcite", "rim", "ridge"]
+		var is_dark: bool = role in ["pit", "pore"] or (not bright_role and i % 3 == 0)
 		var detailed: bool = role != "body" or form_detail >= 2
 		add_rock_voxel.call(center, off, cell_scale, is_dark, rot, detailed, true)
 
@@ -12608,11 +12629,12 @@ func _build_heater() -> void:
 		cup_lip.material_override = VoxelMat.make(Color8(10, 10, 12))
 		cup_lip.position = Vector3(heater_x, cup_y, glass_z - 0.05)
 		c.add_child(cup_lip)
-	# #155 — indicator LED on the top of the heater.
+	# VISUAL_TRUTH_500 #374 — pilot dot near the heater crown (state in _process).
 	var led := MeshInstance3D.new()
-	led.mesh = VoxelMat.get_box(Vector3(0.08, 0.08, 0.08))
-	led.material_override = VoxelMat.make_emissive(Color(1.0, 0.42, 0.12))
-	led.position = Vector3(heater_x, heater_base_y + rod_h + 0.16, heater_z)
+	led.name = "HeaterPilotLed"
+	led.mesh = VoxelMat.get_box(Vector3(0.055, 0.055, 0.055))
+	led.material_override = VoxelMat.make_emissive(Color(1.0, 0.38, 0.10))
+	led.position = Vector3(heater_x + 0.11, heater_base_y + rod_h * 0.94, heater_z + 0.1)
 	c.add_child(led)
 	_heater_led = led
 	_add_thermometer(c, heater_x - 0.55, heater_z)
@@ -12957,6 +12979,55 @@ func _build_room_environment() -> void:
 			room_batch.add(room, Vector3(bx, by, wall_z), brick_mesh.size, bmat)
 	room_batch.flush()
 
+	# VISUAL_TRUTH_500 #370 — skirting at the rear wall / floor junction.
+	var stand_h_skirt: float = TankSpec.units_for_inches(30.0)
+	var floor_top_y: float = desk_y - 1.2 - stand_h_skirt - 0.2
+	var skirt_h: float = 0.20
+	var skirt_mat: ShaderMaterial = VoxelMat.make_room(
+		wall_color.darkened(0.20).lerp(accent_color, 0.08), 0.48, haze_tint)
+	var skirting := MeshInstance3D.new()
+	skirting.name = "RoomSkirting"
+	skirting.mesh = VoxelMat.get_box(Vector3(wall_half_w * 2.02, skirt_h, 0.12))
+	skirting.material_override = skirt_mat
+	skirting.position = Vector3(0.0, floor_top_y + skirt_h * 0.5, wall_z + 0.26)
+	room.add_child(skirting)
+	var skirt_cap := MeshInstance3D.new()
+	skirt_cap.name = "RoomSkirtingCap"
+	skirt_cap.mesh = VoxelMat.get_box(Vector3(wall_half_w * 2.02, 0.04, 0.14))
+	skirt_cap.material_override = VoxelMat.make_room(wall_color.darkened(0.12), 0.50, haze_tint)
+	skirt_cap.position = Vector3(0.0, floor_top_y + skirt_h + 0.02, wall_z + 0.27)
+	room.add_child(skirt_cap)
+
+	# VISUAL_TRUTH_500 #367 — upward fixture scallop on the back wall.
+	var scallop_w: float = TANK_HALF_W * 2.1 + 1.4
+	var scallop_h: float = TANK_HEIGHT * 1.25
+	var scallop_quad := QuadMesh.new()
+	scallop_quad.size = Vector2(scallop_w, scallop_h)
+	var scallop_grad := Gradient.new()
+	scallop_grad.set_color(0, Color(1.0, 0.92, 0.76, 0.34))
+	scallop_grad.set_color(1, Color(1.0, 0.92, 0.76, 0.0))
+	var scallop_tex := GradientTexture2D.new()
+	scallop_tex.width = 8
+	scallop_tex.height = 128
+	scallop_tex.fill_from = Vector2(0.5, 1.0)
+	scallop_tex.fill_to = Vector2(0.5, 0.0)
+	scallop_tex.gradient = scallop_grad
+	var scallop_mat := StandardMaterial3D.new()
+	scallop_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	scallop_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	scallop_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	scallop_mat.albedo_texture = scallop_tex
+	scallop_mat.albedo_color = Color(1.0, 0.94, 0.82, 0.18)
+	var wall_scallop := MeshInstance3D.new()
+	wall_scallop.name = "TankWallScallop"
+	wall_scallop.mesh = scallop_quad
+	wall_scallop.material_override = scallop_mat
+	wall_scallop.position = Vector3(0.0, desk_y + TANK_HEIGHT * 0.82, wall_z + 0.24)
+	wall_scallop.rotation.y = PI
+	room.add_child(wall_scallop)
+	_room_wall_scallop = wall_scallop
+	_room_wall_scallop_mat = scallop_mat
+
 	# Build window frame/sky if active
 	if include_window:
 		_build_room_window(room, wall_z, wall_mat, desk_dark_mat, preset)
@@ -13255,30 +13326,73 @@ func _build_tank_stand(parent: Node3D, desk_y: float, desk_half_w: float,
 	cable.position = Vector3(body_hw * 0.72, floor_y + stand_h * 0.42, -body_hd * 0.92)
 	parent.add_child(cable)
 
+	# VISUAL_TRUTH_500 #359 — recessed toe-kick (body proud, kick set back).
+	var kick_recess: float = 0.22
 	var kick := MeshInstance3D.new()
 	kick.name = "StandToeKick"
 	kick.mesh = VoxelMat.get_box(Vector3(
-		maxf(0.5, body_hw - 0.35) * 2.0, kick_h, maxf(0.4, body_hd - 0.35) * 2.0))
+		maxf(0.5, body_hw - 0.42) * 2.0, kick_h, maxf(0.4, body_hd - 0.48) * 2.0))
 	kick.material_override = dark_mat
-	kick.position = Vector3(0.0, floor_y + kick_h * 0.5, 0.0)
+	kick.position = Vector3(0.0, floor_y + kick_h * 0.5, -kick_recess)
 	parent.add_child(kick)
+	var kick_shadow := MeshInstance3D.new()
+	kick_shadow.name = "StandKickShadow"
+	kick_shadow.mesh = VoxelMat.get_box(Vector3(body_hw * 2.02, 0.05, 0.08))
+	kick_shadow.material_override = VoxelMat.make(Color8(14, 12, 11))
+	kick_shadow.position = Vector3(0.0, floor_y + kick_h + 0.02, body_hd - 0.06)
+	parent.add_child(kick_shadow)
 
-	# Two doors with handles. Cheap, and it is the detail that turns a box
-	# into furniture.
-	var door_z: float = body_hd + 0.03
+	# Recessed doors, seam lines, and bar pulls — box → furniture (#359).
+	var seam_mat: ShaderMaterial = VoxelMat.make(Color8(24, 22, 20))
+	var pull_mat: ShaderMaterial = VoxelMat.make(Color8(42, 44, 46))
+	var door_z: float = body_hd - 0.05
 	var door_h: float = body_h * 0.78
 	var door_w: float = body_hw * 0.92
+	var door_thickness: float = 0.05
+	var center_seam := MeshInstance3D.new()
+	center_seam.name = "StandDoorCenterSeam"
+	center_seam.mesh = VoxelMat.get_box(Vector3(0.035, door_h * 0.94, door_thickness + 0.02))
+	center_seam.material_override = seam_mat
+	center_seam.position = Vector3(0.0, body_y, door_z + 0.01)
+	parent.add_child(center_seam)
 	for side in [-1.0, 1.0]:
 		var door := MeshInstance3D.new()
-		door.mesh = VoxelMat.get_box(Vector3(door_w * 0.48, door_h, 0.06))
+		door.name = "StandDoor"
+		door.mesh = VoxelMat.get_box(Vector3(door_w * 0.47, door_h, door_thickness))
 		door.material_override = door_mat
-		door.position = Vector3(side * door_w * 0.25, body_y, door_z)
+		door.position = Vector3(side * door_w * 0.255, body_y, door_z)
 		parent.add_child(door)
-		var handle := MeshInstance3D.new()
-		handle.mesh = VoxelMat.get_box(Vector3(0.10, door_h * 0.26, 0.10))
-		handle.material_override = dark_mat
-		handle.position = Vector3(side * 0.24, body_y, door_z + 0.08)
-		parent.add_child(handle)
+		var door_top := MeshInstance3D.new()
+		door_top.name = "StandDoorTopSeam"
+		door_top.mesh = VoxelMat.get_box(Vector3(door_w * 0.44, 0.03, door_thickness + 0.015))
+		door_top.material_override = seam_mat
+		door_top.position = Vector3(side * door_w * 0.255, body_y + door_h * 0.47, door_z + 0.012)
+		parent.add_child(door_top)
+		var door_bottom := MeshInstance3D.new()
+		door_bottom.name = "StandDoorBottomSeam"
+		door_bottom.mesh = VoxelMat.get_box(Vector3(door_w * 0.44, 0.03, door_thickness + 0.015))
+		door_bottom.material_override = seam_mat
+		door_bottom.position = Vector3(side * door_w * 0.255, body_y - door_h * 0.47, door_z + 0.012)
+		parent.add_child(door_bottom)
+		var outer_x: float = side * door_w * 0.48
+		var door_outer := MeshInstance3D.new()
+		door_outer.name = "StandDoorOuterSeam"
+		door_outer.mesh = VoxelMat.get_box(Vector3(0.03, door_h * 0.90, door_thickness + 0.015))
+		door_outer.material_override = seam_mat
+		door_outer.position = Vector3(outer_x, body_y, door_z + 0.012)
+		parent.add_child(door_outer)
+		var pull := MeshInstance3D.new()
+		pull.name = "StandDoorPull"
+		pull.mesh = VoxelMat.get_box(Vector3(0.12, 0.035, 0.07))
+		pull.material_override = pull_mat
+		pull.position = Vector3(outer_x - side * 0.14, body_y + door_h * 0.05, door_z + door_thickness * 0.55)
+		parent.add_child(pull)
+		var pull_stem := MeshInstance3D.new()
+		pull_stem.name = "StandDoorPullStem"
+		pull_stem.mesh = VoxelMat.get_box(Vector3(0.04, 0.04, 0.05))
+		pull_stem.material_override = pull_mat
+		pull_stem.position = Vector3(outer_x - side * 0.08, body_y + door_h * 0.05, door_z + door_thickness * 0.45)
+		parent.add_child(pull_stem)
 
 	# Floor. Without it the stand ends in nothing and the grounding is lost.
 	var floor_mi := MeshInstance3D.new()

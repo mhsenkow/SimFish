@@ -25,12 +25,17 @@ vec3 iaq_backlight_light(vec3 col, vec3 wpos, vec3 n_ws, vec3 cam_ws) {
 	vec3 to_l = iaq_backlight.xyz - wpos;
 	float d2 = dot(to_l, to_l);
 	vec3 l = to_l * inversesqrt(max(d2, 1e-4));
-	float att = e / (1.0 + max(iaq_backlight_tint.a, 0.0) * d2);
+	float falloff_k = max(iaq_backlight_tint.a, 0.0);
+	// VISUAL_TRUTH #083 — steeper halo falloff so glow hugs lamp-facing tips
+	// instead of washing the whole upper water column.
+	float halo_att = e / (1.0 + falloff_k * d2 * 2.6);
 	vec3 n = n_ws * inversesqrt(max(dot(n_ws, n_ws), 1e-6));
 	vec3 v = normalize(cam_ws - wpos);
-	float wrap = clamp((dot(n, l) + 0.3) / 1.3, 0.0, 1.0);
-	float rim = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 3.0)
-		* (0.25 + 0.75 * max(dot(-v, l), 0.0));
+	float wrap = clamp((dot(n, l) + 0.06) / 0.78, 0.0, 1.0);
+	float rim = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 5.5)
+		* (0.12 + 0.88 * pow(max(dot(-v, l), 0.0), 2.6));
+	float tip_hug = exp(-d2 * max(falloff_k * 0.85 + 0.04, 0.04));
 	vec3 tint = iaq_backlight_tint.rgb;
-	return col + col * tint * (wrap * att * 0.42) + tint * (rim * att * 0.30);
+	return col + col * tint * (wrap * halo_att * 0.34 * tip_hug)
+		+ tint * (rim * halo_att * 0.26 * tip_hug);
 }

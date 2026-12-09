@@ -73,6 +73,7 @@ func _build_ui() -> void:
 	for i in range(CommsInbox.KIND_FILTER_ENTRIES.size()):
 		_kind_opt.add_item(String(CommsInbox.KIND_FILTER_ENTRIES[i].get("label", "Kind")), i)
 	_kind_opt.item_selected.connect(_on_kind_selected)
+	PanelTheme.style_dropdown(_kind_opt)
 	controls.add_child(_kind_opt)
 
 	_sev_opt = OptionButton.new()
@@ -81,6 +82,7 @@ func _build_ui() -> void:
 	_sev_opt.add_item(tr("Severity: Important"), 2)
 	_sev_opt.add_item(tr("Severity: Critical"), 3)
 	_sev_opt.item_selected.connect(_on_severity_selected)
+	PanelTheme.style_dropdown(_sev_opt)
 	controls.add_child(_sev_opt)
 
 	_sort_opt = OptionButton.new()
@@ -88,6 +90,7 @@ func _build_ui() -> void:
 	_sort_opt.add_item(tr("Sort: Oldest"), Sort.OLDEST)
 	_sort_opt.add_item(tr("Sort: Severity"), Sort.SEVERITY)
 	_sort_opt.item_selected.connect(_on_sort_selected)
+	PanelTheme.style_dropdown(_sort_opt)
 	controls.add_child(_sort_opt)
 
 	_list = shell.body
@@ -158,6 +161,8 @@ func refresh(source: Array) -> void:
 		# the same message for both is how a filter gets left on by accident.
 		empty.text = tr("No notifications yet.") if source.is_empty() \
 			else tr("No notifications match this filter.")
+		empty.add_theme_font_size_override("font_size",
+			PanelTheme.scaled_size(PanelTheme.SIZE_BODY))
 		empty.add_theme_color_override("font_color", PanelTheme.DIM_FG)
 		_list.add_child(empty)
 		return
@@ -198,6 +203,8 @@ func build_row(n: Dictionary) -> Control:
 	var icon := Label.new()
 	icon.text = CommsInbox.kind_icon(String(n.get("kind", "system")))
 	icon.custom_minimum_size = Vector2(20, 0)
+	icon.add_theme_font_size_override("font_size",
+		PanelTheme.scaled_size(PanelTheme.SIZE_ITEM))
 	hb.add_child(icon)
 
 	var vb := VBoxContainer.new()

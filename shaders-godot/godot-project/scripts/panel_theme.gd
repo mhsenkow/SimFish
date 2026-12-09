@@ -73,6 +73,8 @@ const LABEL_FG: Color = Color(0.88, 0.90, 0.94)
 const VALUE_FG: Color = Color(0.98, 0.99, 1.0)
 const DIM_FG: Color = Color(0.82, 0.86, 0.92, 0.88)
 const RULE_FG: Color = Color(0.35, 0.45, 0.6, 0.45)
+const RULE_THICKNESS: int = 1
+const TOOLTIP_DELAY_S: float = 0.3
 const PRIMARY_BG: Color = Color(0.22, 0.58, 0.88, 0.9)
 const PRIMARY_BG_HOVER: Color = Color(0.32, 0.68, 0.96, 0.95)
 const PRIMARY_FG: Color = Color(0.98, 0.99, 1.0)
@@ -1607,6 +1609,15 @@ static func make_section(text: String) -> Label:
 	return l
 
 
+# Section title with the shared horizontal rule tucked underneath (VISUAL_TRUTH #465).
+static func section_header(text: String) -> VBoxContainer:
+	var block := VBoxContainer.new()
+	block.add_theme_constant_override("separation", SPACE_1)
+	block.add_child(make_section(text))
+	block.add_child(make_rule())
+	return block
+
+
 # Put a die on every section header that owns at least four controls.
 # Pressing it rolls a new face and a new combination of those controls.
 static func arm_explore_sections(root: Node) -> void:
@@ -1768,14 +1779,18 @@ static func make_description() -> Label:
 	return l
 
 
-# Thin horizontal separator. Replaces the default HSeparator look (which
-# is high-contrast and blocky) with a near-invisible 1-px tint line.
-static func make_rule() -> HSeparator:
-	var s := HSeparator.new()
+static func _rule_stylebox() -> StyleBoxFlat:
 	var rule_style := StyleBoxFlat.new()
 	rule_style.bg_color = RULE_FG
-	s.add_theme_stylebox_override("separator", rule_style)
-	s.custom_minimum_size = Vector2(0, 1)
+	return rule_style
+
+
+# Thin horizontal separator. Replaces the default HSeparator look (which
+# is high-contrast and blocky) with a near-invisible tint line (#465).
+static func make_rule() -> HSeparator:
+	var s := HSeparator.new()
+	s.add_theme_stylebox_override("separator", _rule_stylebox())
+	s.custom_minimum_size = Vector2(0, RULE_THICKNESS)
 	return s
 
 
@@ -2449,10 +2464,10 @@ static func install_hover_tooltips() -> void:
 	if theme == null:
 		return
 	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color(0.07, 0.08, 0.13, 0.96)
+	panel.bg_color = Color(HUD_BG.r, HUD_BG.g, HUD_BG.b, 0.96)
 	panel.border_color = Color(0.55, 0.72, 0.92, 0.9)
 	panel.set_border_width_all(1)
-	panel.set_corner_radius_all(4)
+	panel.set_corner_radius_all(CORNER_CHIP)
 	panel.content_margin_left = 10
 	panel.content_margin_right = 10
 	panel.content_margin_top = 6
@@ -2460,8 +2475,8 @@ static func install_hover_tooltips() -> void:
 	theme.set_stylebox("panel", "TooltipPanel", panel)
 	theme.set_color("font_color", "TooltipLabel", TITLE_FG)
 	theme.set_font("font", "TooltipLabel", FONT_SANS)
-	theme.set_font_size("font_size", "TooltipLabel", SIZE_SMALL)
-	ProjectSettings.set_setting("gui/timers/tooltip_delay_sec", 0.3)
+	theme.set_font_size("font_size", "TooltipLabel", scaled_size(SIZE_SMALL))
+	ProjectSettings.set_setting("gui/timers/tooltip_delay_sec", TOOLTIP_DELAY_S)
 
 
 static func style_hud_toggle_button(btn: Button, active: bool = false) -> void:

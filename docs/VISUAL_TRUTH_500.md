@@ -207,14 +207,14 @@ VISUAL_POLISH #72.
 - [ ] **076 [P3 S] Rim light at night.** Top glass edges catch a thin bright line from the fixture after dark (glass shader term gated by night + fixture state).
 - [x] **077 [P2 S] Corner AO.** Darken the water column + substrate junction in the base corners (analytic corner term in `water.gdshader` / `substrate_opaque.gdshader`) — boxes of water read hollow without it.
 - [ ] **078 [P2 M] God-ray occluders earn their eight slots.** `god_ray.gdshader`'s fish-occluder array (8) gets nearest-to-beam sorting and per-size soft widths; big fish cut rays visibly, small ones dim them.
-- [ ] **079 [P2 S] Rays need dust.** God-ray visibility scales with local mote density — shafts appear *because* there is something to light, which is why real shafts come and go.
+- [x] **079 [P2 S] Rays need dust.** God-ray visibility scales with local mote density — shafts appear *because* there is something to light, which is why real shafts come and go.
 - [x] **080 [P2 S] Beam temperature ramp.** Beam colour runs 2700 K→6500 K across the `_TOD_DAWN/DAY/DUSK/NIGHT` anchors (one ramp constant set in `main.gd`'s tint push), so dawn light is *warm*, not just dim.
 - [ ] **081 [P3 S] Clouds pass.** When the room window weather runs overcast, beam energy dips slowly (±8 % over tens of seconds) — the tank answers the sky.
 - [ ] **082 [P2 M] Fixture-off truth.** With the fixture off in daytime, the tank is lit only by room ambient: silhouettes readable, colours muted, glass reflections dominant. Audit the state end-to-end; it currently half-exists.
-- [ ] **083 [P3 S] Backlight halo discipline.** `backlight.gdshaderinc` halo tightens so backlit plant glow hugs the leaf tops near the light rather than washing the upper third.
+- [x] **083 [P3 S] Backlight halo discipline.** `backlight.gdshaderinc` halo tightens so backlit plant glow hugs the leaf tops near the light rather than washing the upper third.
 - [ ] **084 [P3 S] Front fill option.** Scenario-level 10 % front fill term (second faint beam direction) for display-style scenarios; default off.
 - [x] **085 [P2 S] Murky water, weak shadows.** Shadow opacity from 002 scales down with turbidity/veil so shadows and water state never contradict.
-- [ ] **086 [P2 S] Caustics conserve energy.** As 021's pattern focuses, total brightness stays constant (bright cells narrow *and* intensify; dim field compensates) — focused caustics stop looking additive-cheap.
+- [x] **086 [P2 S] Caustics conserve energy.** As 021's pattern focuses, total brightness stays constant (bright cells narrow *and* intensify; dim field compensates) — focused caustics stop looking additive-cheap.
 - [ ] **087 [P3 S] The bar in the mirror.** Top-down and high camera angles show the fixture's reflection as a defined bar on the surface (surface field specular aligned to fixture geometry), not a generic sheen.
 - [ ] **088 [P3 S] Noon perimeter band.** Rim/trim and center braces cast a thin shadow band onto the substrate perimeter at high sun (one analytic strip from vessel bounds; pairs with 064).
 - [x] **089 [P2 S] Inner leaves are darker.** `foliage_mm.gdshader` darkens by leaf index/depth within a plant's own canopy — self-shading that makes a bush read as volume, not a texture.
@@ -339,8 +339,8 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 - [ ] **179 [P2 M] River rounds are round.** `river` kind uses 010's superellipsoid meshes — smooth worn forms (gated by `form_detail`; boxes below tier 1).
 - [x] **180 [P3 S] Lava is pitted.** `lava` kind gets dense small dark surface cells (high-frequency pitting) over the composite form.
 - [x] **181 [P3 S] Sandstone is layered.** `sandstone` kind shows horizontal banding as stepped strata ledges, not just colour bands.
-- [ ] **182 [P3 S] Ridge veins.** `grey_ridge` kind raises diagonal vein lines (single-cell raised runs) across faces.
-- [ ] **183 [P3 S] Seiryu veins.** White calcite vein inlays (bright cells along fracture planes) as an option on grey/ridge kinds.
+- [x] **182 [P3 S] Ridge veins.** `grey_ridge` kind raises diagonal vein lines (single-cell raised runs) across faces.
+- [x] **183 [P3 S] Seiryu veins.** White calcite vein inlays (bright cells along fracture planes) as an option on grey/ridge kinds.
 - [ ] **184 [P2 M] Stones come in families.** Cluster generator: one parent boulder + 2–5 satellites of the same kind, shared orientation grain and strata direction — geology, not a yard sale.
 - [ ] **185 [P1 L] Generative iwagumi.** Replace the fixed `_build_iwagumi_clusters` (`world.gd:4855`) recipe with a placement solver: oyaishi at a thirds point, fukuishi/soeishi by size ratio, all strata parallel, flow-facing lean. Seed-deterministic. Plan first.
 - [x] **186 [P2 S] Stones sit in the bed.** Every stone's base cells sink below the substrate line (clip or bury the bottom row) — nothing floats on the sand. Pairs with 174's skirts.
@@ -348,7 +348,7 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 - [x] **188 [P2 S] Taper to the tip.** Limb radius tapers continuously along each bezier (thick base → fine tip), replacing the current stepped size lerp.
 - [x] **189 [P2 M] Root wads.** `STUMP` form grows a radial root flare at its base, roots running into the substrate (joins 174/186).
 - [x] **190 [P2 M] Spiderwood forks.** `SPIDER` form adds recursive 2-way tip splits (two generations of finer branches) — the signature spiderwood lattice.
-- [ ] **191 [P3 S] Bark ridges.** Lengthwise raised ridge lines (single-cell runs) along thick limbs.
+- [x] **191 [P3 S] Bark ridges.** Lengthwise raised ridge lines (single-cell runs) along thick limbs.
 - [ ] **192 [P3 S] Knots.** Dark knot discs where a branch was shed, 1–2 per thick limb, seeded.
 - [ ] **193 [P3 M] The hollow log.** `LOG` variant with a bore hole through it (swim-through) — interior darkened, rim worn bright.
 - [x] **194 [P2 M] Manzanita.** Fifth driftwood form: wide fan angles, smooth bark (no ridges), fine multi-tip ends. Named in `driftwood_form.gd` beside the existing four.
@@ -357,7 +357,7 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 - [ ] **197 [P3 S] Arches have keystones.** Stone arches place a visible keystone contact (touching cells, slight mutual flattening) — no floating spans.
 - [ ] **198 [P2 M] Prop silhouette pass.** `aquascape_object_library.gd` (~15 props): round towers become octagonal, masts taper, arch undersides clear the footprint probe — one cleanup commit per 5 props.
 - [ ] **199 [P3 S] Ornaments chip.** Old ornaments (tank age) show edge-chipping cells (bright exposed material at corners).
-- [ ] **200 [P2 M] Slope-lit faces.** `voxel_mm.gdshader` derives a cheap top-lightening/side-darkening from each cell's position in the object's height field — fake form shading that makes composites read as one mass.
+- [x] **200 [P2 M] Slope-lit faces.** `voxel_mm.gdshader` derives a cheap top-lightening/side-darkening from each cell's position in the object's height field — fake form shading that makes composites read as one mass.
 - [ ] **201 [P2 S] Size classes per layout.** `boulder_field` and `live_rock` layouts draw from ≥3 stone size classes (anchor/mid/scatter) rather than near-uniform sizes.
 - [ ] **202 [P3 M] Composition report.** `dev/footprint_probe.gd` gains a report-only composition readout: midground mass %, largest-stone thirds offset, open-space ratio. Humans judge; nothing auto-moves.
 - [ ] **203 [P2 S] Pairing sets.** Curated wood+stone pairing table per biotope (jungle: spider+river; blackwater: log+none; iwagumi: ridge only…) consumed by `_build_hardscape` layout styles.
@@ -563,7 +563,7 @@ room *value ladder* is HOLISTIC. These items are aquarist equipment + structure.
 - [ ] **356 [P2 M] Backdrop with a body.** Rear photo-backdrop becomes a dimensional sheet: slight curl at the edges, clip props at the rim, a hair of parallax from the rear glass (`_build_tank_backdrop`, `world.gd:5086`).
 - [ ] **357 [P3 S] Blackout vinyl.** Matte black backdrop option with a faint vinyl sheen at grazing angles.
 - [ ] **358 [P3 S] Frosted film.** Frosted backdrop option that diffuses the room's window light into a soft gradient.
-- [ ] **359 [P2 M] Cabinet joinery.** Stand cabinet gets door seams, hinges, handles, and a kickboard (`_build_tank_stand`, `world.gd:12887`) — boxes become furniture.
+- [x] **359 [P2 M] Cabinet joinery.** Stand cabinet gets door seams, hinges, handles, and a kickboard (`_build_tank_stand`, `world.gd:12887`) — boxes become furniture.
 - [ ] **360 [P2 S] Stands match tanks.** Stand style per vessel class: metal frame for big braced tanks, cabinet for mid, desk for nano (one table beside `VESSEL_PRESETS`).
 - [ ] **361 [P3 M] The door ajar.** One cabinet door can sit ajar revealing a dark interior with filter-canister + bottle silhouettes.
 - [ ] **362 [P2 M] Keeper clutter.** Three-prop set: net hanging on the tank side, bucket by the stand, folded towel on the rim corner — per environment-preset flags.
@@ -571,14 +571,14 @@ room *value ladder* is HOLISTIC. These items are aquarist equipment + structure.
 - [ ] **364 [P3 S] Dosing row.** Small bottle row on the stand top (count by scenario tech level).
 - [ ] **365 [P3 S] Test kit.** Box + vial props (one vial tinted — a wink at the chemistry sim).
 - [ ] **366 [P3 S] The wall socket.** Power strip + timer on the wall; cable drops from fixture/filter/heater converge there (120/117/118's terminus).
-- [ ] **367 [P2 S] Wall scallop.** The fixture throws an upward light scallop on the wall above the tank (analytic gradient on the wall quad) — every real tank wall has it.
+- [x] **367 [P2 S] Wall scallop.** The fixture throws an upward light scallop on the wall above the tank (analytic gradient on the wall quad) — every real tank wall has it.
 - [ ] **368 [P2 M] Window parallax.** Window frame and the outside plane sit at different depths so camera orbit shifts them slightly (two quads, not one).
 - [ ] **369 [P3 S] A rug.** Rug-under-stand option per environment preset (one flat quad, pattern from palette).
-- [ ] **370 [P3 S] Skirting.** Skirting-board line at the wall/floor junction across presets — rooms stop being abstract planes.
+- [x] **370 [P3 S] Skirting.** Skirting-board line at the wall/floor junction across presets — rooms stop being abstract planes.
 - [ ] **371 [P3 S] The print.** A small framed fish print on the wall of one preset (quiet nod; palette-safe).
 - [ ] **372 [P3 S] The shelf.** Wall shelf with spare jars/food tins above the tank for the den presets.
 - [ ] **373 [P2 S] Standby LEDs.** At night, tiny emissive pin lights: filter status, heater pilot (374), power strip — the constellation of a fishroom after dark.
-- [ ] **374 [P3 S] Heater pilot.** In-tank heater shows its red/green pilot dot tied to actual heating state.
+- [x] **374 [P3 S] Heater pilot.** In-tank heater shows its red/green pilot dot tied to actual heating state.
 - [ ] **375 [P2 M] Filtration is visible.** Intake/outflow props match the filtration setting: sponge (stone + lift tube), HOB (116), canister (intake strainer + spray bar or lily pipes).
 - [ ] **376 [P3 M] Lily pipes.** Clear glass inflow/outflow curves for high-tech scenarios (010's generator; glass shader).
 - [ ] **377 [P3 S] Room dust.** Dust motes in the window shaft only (room-side mote layer, separate budget from tank motes).
@@ -641,7 +641,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **413 [P2 S] Token sweep: adopt.** `adopt_panel.gd`: card radius 6, CTA radius 4 → tokens; fonts 12/11 → `scaled_size`.
 - [x] **414 [P2 S] Token sweep: library.** `library_panel.gd`: plate radius 8, fonts 10/11/12, `Color(0.04…)` locals → tokens.
 - [ ] **415 [P2 S] Token sweep: HUD cluster.** `main.tscn` cluster radius 10/6 mix + rail styleboxes 8 → `PanelTheme` constants (via 411's resource where possible).
-- [ ] **416 [P3 S] Token sweep: tooltips.** Tooltip stylebox (radius 4, `Color(0.07,0.08,0.13,0.96)`, 0.3 s delay) → CORNER_CHIP + BG tokens + one delay constant.
+- [x] **416 [P3 S] Token sweep: tooltips.** Tooltip stylebox (radius 4, `Color(0.07,0.08,0.13,0.96)`, 0.3 s delay) → CORNER_CHIP + BG tokens + one delay constant.
 - [x] **417 [P2 S] Token sweep: tank menu.** `tank_menu.gd` thumb/status/delete-hover colors → roles that track paper/high-contrast modes.
 - [x] **418 [P2 M] Adopt joins the house.** Restyle the arcade-cyan adopt cards to house chrome (keep the warmth; lose the IAP-shop glow) + proper hover/pressed states.
 - [x] **419 [P2 S] Token sweep: residents.** `residents_panel.gd` incl. the hardcoded `Color8(255,215,80)` "Now following" gold → an accent role.
@@ -668,7 +668,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [ ] **440 [P2 M] Focus walks straight.** Audit Tab/arrow traversal in every panel; `scripts/smoke_ui_focus.gd` walks `focus_next` chains for cycles and dead ends.
 - [ ] **441 [P2 M] One toast region.** Reconcile `TOAST_STACK_H=160` vs the `BOTTOM_LEFT_STACK` min-height 320 — one region owner; multi-line toasts never clip under an open left panel.
 - [ ] **442 [P2 M] Empty states with a face.** Procedural line-art tank sketch (Control `_draw`, token colors) for Mind-empty, Notifications-empty, and the empty shelf hero — dim labels become moments.
-- [ ] **443 [P2 S] Font scale coverage A.** Route raw `font_size` 10/11/12 overrides through `PanelTheme.scaled_size` in library/notifications/adopt.
+- [x] **443 [P2 S] Font scale coverage A.** Route raw `font_size` 10/11/12 overrides through `PanelTheme.scaled_size` in library/notifications/adopt.
 - [ ] **444 [P2 S] Font scale coverage B.** Same in residents/mind/chronicle/tank_menu; then a smoke asserts no `add_theme_font_size_override` with a literal outside `PanelTheme` helpers.
 - [x] **445 [P1 S] One shadow for text-over-tank.** Single HUD text outline/shadow token applied to hover names (3px outline today), follow symbols (6–8px), and captions (4px) — three dialects become one.
 - [x] **446 [P2 M] Panels enter from their edge.** `PanelTheme.transition_panel` gains a direction: left panels slide +8 px from the left, right from the right, modals stay scale+fade. Reduced motion: fade only, as now.
@@ -686,11 +686,11 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [ ] **458 [P2 S] One teaching voice.** Walkthrough step cards adopt the TooltipPanel theme — tooltips and coachmarks currently speak two visual languages.
 - [ ] **459 [P2 M] Controller menu mirrors the rail.** `controller_menu.gd` destinations grouped under the rail's five groups (create/world/appearance/system/alerts) with group headers — flat list becomes a map.
 - [ ] **460 [P3 M] Prompt glyphs.** Drawn gamepad prompt set (A/B/X/Y, dpad, bumpers) in the 430 icon family; used by controller menu + footer hints.
-- [ ] **461 [P2 S] Idle dim that dims.** Mobile idle dim deepens (α 0.88 → 0.6) and chrome slides out 4 px; any touch restores instantly. Reduced motion: fade only.
+- [x] **461 [P2 S] Idle dim that dims.** Mobile idle dim deepens (α 0.88 → 0.6) and chrome slides out 4 px; any touch restores instantly. Reduced motion: fade only.
 - [ ] **462 [P2 S] Safe-area honesty.** Move `main.tscn`'s absolute `offset_top=52` / `offset_right=-72` assumptions into the first `_safe_pad()` relayout so notched devices never see the desktop constants.
 - [ ] **463 [P3 S] Slider ticks.** Tick marks at defaults + notable values; value bubble while dragging (one `PanelTheme` slider builder).
 - [x] **464 [P3 S] The press.** Buttons nudge content 1 px down while pressed (token-driven; pixel-honest tactility).
-- [ ] **465 [P2 S] One rule.** Section-header rules unify (thickness/alpha) via `PanelTheme.section_header`; panels currently draw three variants.
+- [x] **465 [P2 S] One rule.** Section-header rules unify (thickness/alpha) via `PanelTheme.section_header`; panels currently draw three variants.
 - [ ] **466 [P2 S] Width discipline.** Audit every panel against `PANEL_MIN_W=360`/`MAX_W=520` at all breakpoints; fix offenders (library and settings both escape).
 - [ ] **467 [P3 S] Popovers point.** `ChipPopup` stylebox → tokens + an arrow nub pointing at its chip.
 - [ ] **468 [P2 S] Multi-view divider.** The 397 divider line + gutters become a `PanelTheme` token pair.

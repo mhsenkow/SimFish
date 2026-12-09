@@ -45,6 +45,9 @@ void fragment() {
 	} else {
 		f = 0.68;        // +Z / -Z sides
 	}
+	// VISUAL_TRUTH_500 #200 — slope-lit mass: soften composites with NORMAL.y.
+	float slope_mass = mix(0.56, 1.05, smoothstep(-0.62, 0.78, n.y));
+	f = mix(f, slope_mass, 0.42);
 	vec3 col = v_inst_color * f;
 	col = apply_category_palette_tint(col, iaq_palette_hardscape,
 		palette_hue_shift, palette_saturation, palette_warmth, palette_value);

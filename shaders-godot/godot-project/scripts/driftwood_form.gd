@@ -333,6 +333,10 @@ const SHELL_FACE_ALONG_TANGENT: float = 0.20
 const SHELL_FACE_SCALE: Vector3 = Vector3(0.42, 0.28, 0.58)
 const SHELL_CHAMFER_ALONG_DIAG: float = 0.27
 const SHELL_CHAMFER_SCALE: Vector3 = Vector3(0.34, 0.24, 0.44)
+const BARK_RIDGE_MIN_RADIUS: float = 0.24
+const BARK_RIDGE_FACE_PULL: float = 0.44
+const BARK_RIDGE_ALONG_TANGENT: float = 0.34
+const BARK_RIDGE_SCALE: Vector3 = Vector3(0.2, 0.12, 0.24)
 
 
 static func section_binormal(tangent: Vector3, normal: Vector3) -> Vector3:
@@ -344,7 +348,7 @@ static func section_binormal(tangent: Vector3, normal: Vector3) -> Vector3:
 
 static func octagonal_section_offsets(radius: float, normal: Vector3,
 		binormal: Vector3, tangent: Vector3, form_detail: int = 2,
-		band: float = 0.5) -> Array[Dictionary]:
+		band: float = 0.5, smooth_bark: bool = false) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if form_detail <= 0 or radius < SHELL_MIN_RADIUS:
 		return out
@@ -362,6 +366,29 @@ static func octagonal_section_offsets(radius: float, normal: Vector3,
 	for d in chamfer_dirs:
 		var off: Vector3 = d * radius * SHELL_CHAMFER_ALONG_DIAG + along_t
 		out.append(_section_shell(off, radius * SHELL_CHAMFER_SCALE, "chamfer"))
+	for spec in bark_ridge_offsets(radius, normal, binormal, tangent, form_detail,
+			smooth_bark, band):
+		out.append(spec)
+	return out
+
+
+# VISUAL_TRUTH_500 #191 — lengthwise bark ridges on thick limbs (not manzanita).
+static func bark_ridge_offsets(radius: float, normal: Vector3, binormal: Vector3,
+		tangent: Vector3, form_detail: int, smooth_bark: bool,
+		band: float = 0.5) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if smooth_bark or form_detail < 2 or radius < BARK_RIDGE_MIN_RADIUS:
+		return out
+	normal = normal.normalized()
+	binormal = binormal.normalized()
+	tangent = tangent.normalized()
+	if fmod(band * 5.0, 1.0) > 0.42:
+		return out
+	var along: Vector3 = tangent * radius * BARK_RIDGE_ALONG_TANGENT
+	for side in [-1, 1]:
+		var face: Vector3 = (normal + binormal * float(side) * 0.55).normalized()
+		var off: Vector3 = face * radius * BARK_RIDGE_FACE_PULL + along
+		out.append(_section_shell(off, radius * BARK_RIDGE_SCALE, "ridge"))
 	return out
 
 
