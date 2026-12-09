@@ -253,6 +253,8 @@ static func entries() -> Array:
 				"leaf_form": "lance", "max_height": 6, "leaf_length": 5,
 				"leaf_size_mult": 1.15, "growth_rate": 0.10,
 				"wavy_edges": true, "melt_susceptibility": 0.7,
+				"juvenile_leaf_form": "oval", "adult_leaf_form": "lance",
+				"heteroblasty_node": 2, "emersed_leaf_form": "oval",
 				"sway_amplitude": 0.22,
 				"ramp_override": [
 					_c(22, 48, 26), _c(34, 70, 36), _c(52, 100, 52),
@@ -273,6 +275,8 @@ static func entries() -> Array:
 				"leaf_form": "lance", "max_height": 8, "leaf_length": 5,
 				"leaf_size_mult": 1.0, "growth_rate": 0.10,
 				"wavy_edges": true, "quilted": true, "melt_susceptibility": 0.7,
+				"juvenile_leaf_form": "oval", "adult_leaf_form": "lance",
+				"heteroblasty_node": 2, "emersed_leaf_form": "oval",
 				"red_potential": 0.4, "sway_amplitude": 0.22,
 				"underside_tone": [0.55, 0.16, 0.12],
 				"ramp_override": [
@@ -293,7 +297,10 @@ static func entries() -> Array:
 			"genome": {
 				"leaf_form": "needle", "max_height": 3, "leaf_length": 2,
 				"leaf_size_mult": 0.42, "growth_rate": 0.08,
-				"melt_susceptibility": 0.5, "sway_amplitude": 0.16,
+				"melt_susceptibility": 0.5,
+				"juvenile_leaf_form": "round", "adult_leaf_form": "needle",
+				"heteroblasty_node": 2, "emersed_leaf_form": "needle",
+				"sway_amplitude": 0.16,
 				"ramp_override": [
 					_c(24, 56, 28), _c(38, 80, 40), _c(58, 110, 56),
 					_c(82, 140, 76), _c(108, 162, 96), _c(134, 184, 116),
@@ -312,7 +319,10 @@ static func entries() -> Array:
 			"genome": {
 				"leaf_form": "ribbon", "max_height": 20, "leaf_length": 14,
 				"leaf_size_mult": 0.85, "growth_rate": 0.13,
-				"melt_susceptibility": 0.6, "sway_amplitude": 0.36,
+				"melt_susceptibility": 0.6,
+				"juvenile_leaf_form": "lance", "adult_leaf_form": "ribbon",
+				"heteroblasty_node": 3, "emersed_leaf_form": "ribbon",
+				"sway_amplitude": 0.36,
 				"wavy_edges": true,
 				"ramp_override": [
 					_c(28, 48, 22), _c(40, 76, 32), _c(60, 108, 50),
@@ -460,6 +470,8 @@ static func entries() -> Array:
 				"leaf_size_mult": 1.15, "leaf_thickness": 0.72, "growth_rate": 0.13,
 				"is_epiphyte": true, "red_potential": 0.7,
 				"co2_demand": 0.5, "underside_tone": _c(126, 64, 36),
+				"juvenile_leaf_form": "lance", "adult_leaf_form": "pinnate",
+				"heteroblasty_node": 3, "emersed_leaf_form": "pinnate",
 				"sway_amplitude": 0.24,
 				"ramp_override": [
 					_c(38, 56, 30), _c(64, 86, 40), _c(102, 116, 56),
@@ -762,7 +774,10 @@ static func entries() -> Array:
 			"genome": {
 				"leaf_form": "lance", "max_height": 22, "leaf_length": 8,
 				"leaf_size_mult": 1.7, "growth_rate": 0.13,
-				"has_plantlets": true, "sway_amplitude": 0.28,
+				"has_plantlets": true,
+				"juvenile_leaf_form": "oval", "adult_leaf_form": "lance",
+				"heteroblasty_node": 3, "emersed_leaf_form": "spade",
+				"sway_amplitude": 0.28,
 				"ramp_override": [
 					_c(28, 58, 28), _c(46, 92, 44), _c(70, 124, 62),
 					_c(96, 154, 82), _c(124, 178, 104), _c(154, 200, 128),
@@ -822,7 +837,10 @@ static func entries() -> Array:
 			"genome": {
 				"leaf_form": "ribbon", "max_height": 26, "leaf_length": 20,
 				"leaf_size_mult": 1.15, "growth_rate": 0.20,
-				"is_carpet": false, "surface_pooling": true, "sway_amplitude": 0.48,
+				"is_carpet": false, "surface_pooling": true,
+				"juvenile_leaf_form": "needle", "adult_leaf_form": "ribbon",
+				"heteroblasty_node": 4, "emersed_leaf_form": "ribbon",
+				"sway_amplitude": 0.48,
 				"wavy_edges": true,
 				"ramp_override": [
 					_c(30, 60, 26), _c(48, 90, 42), _c(72, 122, 64),
@@ -917,6 +935,8 @@ static func entries() -> Array:
 			"genome": {
 				"leaf_form": "paddle", "max_height": 18, "leaf_length": 3,
 				"leaf_size_mult": 0.7, "growth_rate": 0.26, "variegation": 0.35,
+				"juvenile_leaf_form": "lance", "adult_leaf_form": "paddle",
+				"heteroblasty_node": 3, "emersed_leaf_form": "paddle",
 				"ramp_override": [
 					_c(150, 190, 130), _c(168, 204, 142), _c(180, 210, 150),
 					_c(190, 196, 160), _c(200, 180, 168), _c(210, 170, 176),
@@ -974,6 +994,8 @@ static func entries() -> Array:
 				"leaf_form": "ribbon", "max_height": 18, "leaf_length": 10,
 				"leaf_size_mult": 0.45, "growth_rate": 0.1,
 				"quilted": true, "wavy_edges": true, "melt_susceptibility": 0.6,
+				"juvenile_leaf_form": "lance", "adult_leaf_form": "ribbon",
+				"heteroblasty_node": 3, "emersed_leaf_form": "ribbon",
 				"ramp_override": [
 					_c(28, 60, 30), _c(40, 80, 38), _c(54, 100, 48),
 					_c(70, 120, 58), _c(88, 140, 70), _c(108, 158, 84),

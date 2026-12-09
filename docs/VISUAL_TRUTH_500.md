@@ -254,10 +254,10 @@ is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 - [x] **114 [P3 S] Cylinder seam.** Column vessels show one faint vertical seam highlight where the wrap joins.
 - [x] **115 [P3 S] Dust above the waterline.** Outer glass above the waterline accumulates faint dust wiped away in arcs (`glass.gdshader` wipe uniforms exist — give them this spatial pattern).
 - [ ] **116 [P2 L] The filter you can see.** Hang-on-back filter body on the rim for applicable filtration settings: intake tube into the water, return lip with its waterfall ripple patch feeding 031/032. Plan first.
-- [ ] **117 [P2 M] Airline sag.** Airstone tanks show the airline: pump prop (room) → rim → stone, as a catenary-sagging thin tube path.
+- [x] **117 [P2 M] Airline sag.** Airstone tanks show the airline: pump prop (room) → rim → stone, as a catenary-sagging thin tube path.
 - [x] **118 [P2 S] Heaters hang on something.** Heater gets suction-cup discs against the glass and a cable exiting over the rim — currently it floats.
 - [x] **119 [P3 S] Thermometer.** A small glass thermometer or stick-on strip prop on the front pane per scenario flag.
-- [ ] **120 [P3 S] Cable drop.** Fixture power cable drops behind the tank to the stand with sag (static path mesh; pairs with 366).
+- [x] **120 [P3 S] Cable drop.** Fixture power cable drops behind the tank to the stand with sag (static path mesh; pairs with 366).
 - [x] **121 [P2 S] Reflections need a lit room.** Gate `screen_reflection` (driven ≈ `world.gd:8120–8130`) by actual room-light level: dark room at night = strong reflections; bright day = faint. Currently a constant.
 - [x] **122 [P2 M] Previews tell the truth.** `tank_preview.gdshader` silhouettes match all 17 `VESSEL_PRESETS` (bowl, column, hex, cube…) — the menu card should show the vessel you own.
 - [x] **123 [P3 S] Algae magnet.** A magnetic cleaner pair parked on the front pane (inner block + outer handle) as an age-gated prop.
@@ -292,14 +292,14 @@ All density gains gate behind `form_detail` (013).
 - [ ] **142 [P2 M] Strata are real cells.** A 2-cell band at the glass face actually alternates cap and soil cells (geometry), with `TankFidelityRuntime.strata_from_profile` painting the detail — cross-section stops being pure shader fiction.
 - [ ] **143 [P2 M] Mulm makes berms.** When more than N mulm chips (`add_mulm_voxel`) collect in a low-flow corner (sample `iaq_flow_tex`), merge them into a soft mound silhouette instead of scattered flat chips.
 - [ ] **144 [P3 M] Leaf litter.** Catappa/oak litter scatter option: flat irregular leaf flakes with curled edges (half-voxel lifts at the rim), browning in place. Blackwater scenarios default on.
-- [ ] **145 [P2 M] Dig pits persist.** A digging fish leaves actual crater cells that relax back over days (slow `TerrainVoxelGrid` height decay), not an effect that vanishes with the particle.
+- [x] **145 [P2 M] Dig pits persist.** A digging fish leaves actual crater cells that relax back over days (slow `TerrainVoxelGrid` height decay), not an effect that vanishes with the particle.
 - [x] **146 [P3 S] Film has organic edges.** `_spawn_substrate_film_voxel` pads get irregular eaten-looking edges (corner cells dropped by seed) — they currently read as green tiles.
 - [ ] **147 [P3 S] The bed burps.** Occasional gas-pocket bubble escapes from deep soil (`substrate_opaque.gdshader` gas pockets exist): the escaping bubble tilts one cap grain half-voxel as it leaves.
-- [ ] **148 [P3 S] The cap wears through.** Where flow is strongest, sand cap erodes to show aquasoil beneath (cell recolour patches driven by the flow field).
+- [x] **148 [P3 S] The cap wears through.** Where flow is strongest, sand cap erodes to show aquasoil beneath (cell recolour patches driven by the flow field).
 - [ ] **149 [P2 S] Pebbles obey the power law.** Pebble scatter sizes follow a power-law distribution with density rising near hardscape bases — not the current handful of fixed positions.
-- [ ] **150 [P3 S] Roots lift the bed.** Mature rosette plants raise a subtle bump ring of cells around their crown (root mass displacing substrate).
-- [ ] **151 [P3 S] Dawn furrows.** Tanks with trumpet snails show faint ridge furrows at dawn that smooth out during the day (tiny height offsets on a few cell rows, time-gated).
-- [ ] **152 [P2 S] Sand ripples under flow.** Strong outflow sculpts a ripple field into sand profiles (periodic half-cell height offsets aligned to flow direction).
+- [x] **150 [P3 S] Roots lift the bed.** Mature rosette plants raise a subtle bump ring of cells around their crown (root mass displacing substrate).
+- [x] **151 [P3 S] Dawn furrows.** Tanks with trumpet snails show faint ridge furrows at dawn that smooth out during the day (tiny height offsets on a few cell rows, time-gated).
+- [x] **152 [P2 S] Sand ripples under flow.** Strong outflow sculpts a ripple field into sand profiles (periodic half-cell height offsets aligned to flow direction).
 - [x] **153 [P3 S] Fresh beds are fluffy.** New substrate sits ~4 % taller and settles over the first week of tank time.
 - [x] **154 [P3 S] Planting leaves a mark.** Placing a plant disturbs a small ring of cells (darker, raised) that fades over a day.
 - [x] **155 [P2 S] Vacuum lanes.** The gravel-vac care action leaves visibly cleaner stripes (film/detritus cleared along swept lanes) that repopulate naturally.
@@ -461,7 +461,7 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [x] **277 [P3 S] Crinum.** Tall spiral-ribbon template (the twist is the species).
 - [x] **278 [P2 S] Petioles taper.** Leaf stalks thinner than blade attachments everywhere (half-voxel stalk cells) — crowns currently meet leaves at equal thickness.
 - [x] **279 [P2 M] Golden-angle crowns.** Rosette constructors place leaves at the golden angle (137.5°) by age order — fixes the fan-clumping at high leaf counts on crypts/swords.
-- [ ] **280 [P2 M] Fill the juvenile forms.** The species with empty juvenile/heterophylly fields in `real_species_library.gd` get real juvenile templates (at minimum: hygro, sword, crypt, val).
+- [x] **280 [P2 M] Fill the juvenile forms.** The species with empty juvenile/heterophylly fields in `real_species_library.gd` get real juvenile templates (at minimum: hygro, sword, crypt, val).
 - [x] **281 [P2 M] Emersed tips.** Stems crossing the waterline switch to an emersed leaf form above it (smaller, waxier tint) — pairs with 162/195's wet-dry language.
 - [x] **282 [P2 M] Lily pads.** Round pad with the radial notch, surface-snapped flat pose, red underside — floats *on* the surface field (001), tilting with it.
 - [x] **283 [P3 S] Lotus.** Red-brown arrow pads holding mid-column (the tiger lotus look).
@@ -472,7 +472,7 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [x] **288 [P3 S] Riccia tufts.** Bright mat tufts flagged as heavy pearlers (the pearling pool already exists; give it the right host).
 - [x] **289 [P3 S] Node roots.** Mature stems grow aerial root nubs at their lower nodes (static cells).
 - [x] **290 [P3 S] Holes before the fall.** Senescent leaves get hole cells before shedding (`foliage_senescent_mm.gdshader` already fades; geometry should decay too).
-- [ ] **291 [P2 M] Melt is visible.** Crypt-melt leaves collapse visibly (droop pose + translucency ramp) before removal — consume the existing melt state, add the form.
+- [x] **291 [P2 M] Melt is visible.** Crypt-melt leaves collapse visibly (droop pose + translucency ramp) before removal — consume the existing melt state, add the form.
 - [x] **292 [P3 S] Cut planes.** A trimmed stem shows a flat cut top cell (brighter interior) — the regrowth is lifecycle's; the cut is ours.
 - [x] **293 [P2 M] Veins.** Midrib + primary vein darkening along the template axis in `foliage.gdshader`/`foliage_mm.gdshader` (UV-space, per-template axis uniform).
 - [x] **294 [P3 S] Underside ribs.** Single-voxel midrib ridge on the underside of large leaves (visible when flow flips a leaf).
@@ -493,7 +493,7 @@ Inverts carry disproportionate "it's alive" weight at macro distance.
 - [x] **302 [P2 S] Compound eyes.** Shrimp eye domes: rounded dark clusters with gloss (215's eye-gloss term reused), on stalks where the plan says.
 - [x] **303 [P2 M] Berried females.** Egg-cluster cells under the tail, with a faint shader-phase shimmer standing in for pleopod fanning (no moving voxels).
 - [x] **304 [P3 S] Saddles.** Female shrimp show the ovary saddle through the carapace (bright cells under 301's shell layer).
-- [ ] **305 [P2 M] Molts.** Molting leaves a ghost-white translucent molt prop on the substrate that decays over days — the thing every shrimpkeeper photographs.
+- [x] **305 [P2 M] Molts.** Molting leaves a ghost-white translucent molt prop on the substrate that decays over days — the thing every shrimpkeeper photographs.
 - [x] **306 [P3 S] Rostrum + reach.** Rostrum spike cell and antennae scaled to body per species.
 - [x] **307 [P2 M] Finer whorls.** `snail_shell.gd` tower/turbo spirals at 2× whorl resolution (half-voxel steps) — the coarse stack is the giveaway at macro.
 - [x] **308 [P3 S] Ramshorn truth.** Planispiral correctness + translucent young shells with the red body visible through.
@@ -511,7 +511,7 @@ Inverts carry disproportionate "it's alive" weight at macro distance.
 - [x] **320 [P3 S] Planaria.** Flat arrow-head glider on glass (rare pest visual, scenario-gated).
 - [x] **321 [P3 S] Scuds.** Side-swimming comma form for amphipod scenarios.
 - [x] **322 [P2 S] Egg clutches.** Nerite white dots on wood/glass; mystery-snail pink clutch above the waterline — static props from the existing breeding hooks.
-- [ ] **323 [P3 S] Fry glint.** Fry (236/237 proportions) get a single glint cell — the flash that betrays a fry cloud in a real tank.
+- [x] **323 [P3 S] Fry glint.** Fry (236/237 proportions) get a single glint cell — the flash that betrays a fry cloud in a real tank.
 - [x] **324 [P3 S] Ghost shrimp.** Translucent-body variant on `voxel_translucent.gdshader` with a visible gut line (235's idiom).
 - [x] **325 [P1 S] Invert form smoke.** `scripts/smoke_invert_form.gd`: builds shrimp/snail/clam/worm/microfauna variants; part presence + budgets.
 
@@ -560,7 +560,7 @@ fixed prop set; the backdrop is flat; the stand is plain boxes.
 **Dodge:** clock/lava-lamp props and tank→room glow are open in BEAUTY 05;
 room *value ladder* is HOLISTIC. These items are aquarist equipment + structure.
 
-- [ ] **356 [P2 M] Backdrop with a body.** Rear photo-backdrop becomes a dimensional sheet: slight curl at the edges, clip props at the rim, a hair of parallax from the rear glass (`_build_tank_backdrop`, `world.gd:5086`).
+- [x] **356 [P2 M] Backdrop with a body.** Rear photo-backdrop becomes a dimensional sheet: slight curl at the edges, clip props at the rim, a hair of parallax from the rear glass (`_build_tank_backdrop`, `world.gd:5086`).
 - [x] **357 [P3 S] Blackout vinyl.** Matte black backdrop option with a faint vinyl sheen at grazing angles.
 - [x] **358 [P3 S] Frosted film.** Frosted backdrop option that diffuses the room's window light into a soft gradient.
 - [x] **359 [P2 M] Cabinet joinery.** Stand cabinet gets door seams, hinges, handles, and a kickboard (`_build_tank_stand`, `world.gd:12887`) — boxes become furniture.
@@ -572,7 +572,7 @@ room *value ladder* is HOLISTIC. These items are aquarist equipment + structure.
 - [x] **365 [P3 S] Test kit.** Box + vial props (one vial tinted — a wink at the chemistry sim).
 - [x] **366 [P3 S] The wall socket.** Power strip + timer on the wall; cable drops from fixture/filter/heater converge there (120/117/118's terminus).
 - [x] **367 [P2 S] Wall scallop.** The fixture throws an upward light scallop on the wall above the tank (analytic gradient on the wall quad) — every real tank wall has it.
-- [ ] **368 [P2 M] Window parallax.** Window frame and the outside plane sit at different depths so camera orbit shifts them slightly (two quads, not one).
+- [x] **368 [P2 M] Window parallax.** Window frame and the outside plane sit at different depths so camera orbit shifts them slightly (two quads, not one).
 - [x] **369 [P3 S] A rug.** Rug-under-stand option per environment preset (one flat quad, pattern from palette).
 - [x] **370 [P3 S] Skirting.** Skirting-board line at the wall/floor junction across presets — rooms stop being abstract planes.
 - [x] **371 [P3 S] The print.** A small framed fish print on the wall of one preset (quiet nod; palette-safe).
@@ -583,7 +583,7 @@ room *value ladder* is HOLISTIC. These items are aquarist equipment + structure.
 - [ ] **376 [P3 M] Lily pipes.** Clear glass inflow/outflow curves for high-tech scenarios (010's generator; glass shader).
 - [ ] **377 [P3 S] Room dust.** Dust motes in the window shaft only (room-side mote layer, separate budget from tank motes).
 - [x] **378 [P3 S] Somewhere to sit.** Chair/stool silhouette by the desk presets — a keeper lives here.
-- [ ] **379 [P3 S] Curtains breathe.** Window curtain edge with a very slow sway (reduced-motion: static).
+- [x] **379 [P3 S] Curtains breathe.** Window curtain edge with a very slow sway (reduced-motion: static).
 - [x] **380 [P1 S] Room prop smoke.** `scripts/smoke_room_props.gd`: builds all 11 `ENVIRONMENT_PRESETS`; prop counts per preset flag table, footprint sanity, no tank-palette contamination.
 
 ## §12 Camera & display (381–410)

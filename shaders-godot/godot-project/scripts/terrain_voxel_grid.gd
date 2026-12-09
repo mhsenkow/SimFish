@@ -65,6 +65,16 @@ const TERRACE_RETAIN_MIN_STEP: int = 3
 const WORN_PATH_HALF_WIDTH_CELLS: float = 1.15
 # VISUAL_TRUTH_500 #141 — one-cell grain berm along tank glass lines.
 const GLASS_GRAIN_BERM_INSET: int = 0
+# VISUAL_TRUTH_500 #145 — digging fish craters refill slowly over tank days.
+const DIG_PIT_RELAX_PER_DAY: float = 0.22
+# VISUAL_TRUTH_500 #148 — flow above this erodes sand cap toward soil below.
+const FLOW_CAP_ERODE_THRESHOLD: float = 0.38
+# VISUAL_TRUTH_500 #151 — dawn ridge furrows fade through the day.
+const SNAIL_FURROW_DECAY_PER_DAY: float = 1.85
+const SNAIL_FURROW_DAWN_START_H: float = 5.0
+const SNAIL_FURROW_DAWN_END_H: float = 8.0
+# VISUAL_TRUTH_500 #152 — ripple wavelength along the bed (world units).
+const FLOW_SAND_RIPPLE_WAVE: float = 1.12
 
 const LEAK_BY_MATERIAL: Dictionary = {
 	CellMaterial.GRAVEL: 0.0,
@@ -138,6 +148,10 @@ var _planting_mark_strength: Dictionary = {}
 var _column_bed_film: Dictionary = {}
 var _glass_line_wet: Dictionary = {}
 var _pending_glass_grain: bool = false
+var _dig_pit_restore: Dictionary = {}
+var _snail_furrow_lift: Dictionary = {}
+var _snail_furrow_extra: Dictionary = {}
+var _sand_ripple_mark: Dictionary = {}
 
 
 static func material_from_substrate_type(substrate_key: String) -> int:
@@ -291,6 +305,10 @@ func configure(half_width: float, half_depth: float, substrate_top_y: float,
 	_planting_mark_strength.clear()
 	_column_bed_film.clear()
 	_glass_line_wet.clear()
+	_dig_pit_restore.clear()
+	_snail_furrow_lift.clear()
+	_snail_furrow_extra.clear()
+	_sand_ripple_mark.clear()
 	_pending_glass_grain = true
 	cols = maxi(1, int((build_half_w * 2.0) / CELL_SIZE))
 	depths = maxi(1, int((build_half_d * 2.0) / CELL_SIZE))
@@ -1010,6 +1028,386 @@ func tick_bed_surface(sim_day_dt: float) -> void:
 				_column_bed_film[key] = next_film
 		for key in healed:
 			_column_bed_film.erase(key)
+	_tick_dig_pit_relax(sim_day_dt)
+	_tick_snail_furrow_fade(sim_day_dt)
+
+
+func _is_sand_cap_mat(mat: int) -> bool:
+	return mat == CellMaterial.SAND or mat == CellMaterial.WHITE_SAND \
+		or mat == CellMaterial.CRUSHED_CORAL
+
+
+func _soil_under_sand_mat(cx: int, top_y: int, cz: int) -> int:
+	if top_y <= 0:
+		return CellMaterial.EMPTY
+	var below: int = get_material(cx, top_y - 1, cz)
+	if below == CellMaterial.EMPTY or below == CellMaterial.GRAVEL:
+		return CellMaterial.EMPTY
+	if _is_sand_cap_mat(below):
+		return CellMaterial.EMPTY
+	return below
+
+
+func _stack_substrate_cell(cx: int, cz: int, mat: int, nut: float) -> bool:
+	var top_y: int = _column_top_y(cx, cz)
+	if top_y < 0 or top_y + 1 >= rows:
+		return false
+	if get_material(cx, top_y + 1, cz) != CellMaterial.EMPTY:
+		return false
+	if mat <= CellMaterial.EMPTY or mat == CellMaterial.GRAVEL:
+		return false
+	_set_cell(cx, top_y + 1, cz, mat, nut)
+	_sculpt_touched_columns[_column_key(cx, cz)] = true
+	return true
+
+
+func _clear_cap_cell_if_not_gravel(cx: int, cz: int) -> bool:
+	var top_y: int = _column_top_y(cx, cz)
+	if top_y < 0:
+		return false
+	var mat: int = get_material(cx, top_y, cz)
+	if mat == CellMaterial.EMPTY or mat == CellMaterial.GRAVEL:
+		return false
+	clear_cell(cx, top_y, cz)
+	return true
+
+
+func _flow_sample_magnitude(flow_sampler: Callable, wx: float, wz: float) -> float:
+	if not flow_sampler.is_valid():
+		return 0.0
+	var sample: Variant = flow_sampler.call(wx, wz)
+	if sample is Vector2:
+		return (sample as Vector2).length()
+	if sample is Vector3:
+		var v3: Vector3 = sample as Vector3
+		return Vector2(v3.x, v3.z).length()
+	return absf(float(sample))
+
+
+func _tick_dig_pit_relax(sim_day_dt: float) -> void:
+	if sim_day_dt <= 0.0 or _dig_pit_restore.is_empty():
+		return
+	var stale: Array[String] = []
+	for key: String in _dig_pit_restore.keys():
+		var rec: Dictionary = _dig_pit_restore[key]
+		var left: int = int(rec.get("left", 0))
+		if left <= 0:
+			stale.append(key)
+			continue
+		var acc: float = float(rec.get("acc", 0.0)) + sim_day_dt * DIG_PIT_RELAX_PER_DAY
+		var parts: PackedStringArray = key.split(",")
+		if parts.size() < 2:
+			stale.append(key)
+			continue
+		var cx: int = int(parts[0])
+		var cz: int = int(parts[1])
+		while acc >= 1.0 and left > 0:
+			if not _refill_dig_pit_cell(cx, cz):
+				acc = 0.0
+				break
+			left -= 1
+			acc -= 1.0
+		if left <= 0:
+			stale.append(key)
+		else:
+			_dig_pit_restore[key] = {"left": left, "acc": acc}
+	for key in stale:
+		_dig_pit_restore.erase(key)
+
+
+func _refill_dig_pit_cell(cx: int, cz: int) -> bool:
+	var top_y: int = _column_top_y(cx, cz)
+	var mat: int = CellMaterial.AQUASOIL
+	var nut: float = float(BASELINE_BY_MATERIAL.get(mat, 0.30))
+	if top_y >= 0:
+		var cap: int = get_material(cx, top_y, cz)
+		if cap != CellMaterial.EMPTY and cap != CellMaterial.GRAVEL:
+			mat = cap
+			nut = get_nutrient(cx, top_y, cz)
+	return _stack_substrate_cell(cx, cz, mat, nut)
+
+
+func _tick_snail_furrow_fade(sim_day_dt: float) -> void:
+	if sim_day_dt <= 0.0 or _snail_furrow_lift.is_empty():
+		return
+	var fade: float = sim_day_dt * SNAIL_FURROW_DECAY_PER_DAY
+	var cleared_keys: Array[String] = []
+	for key: String in _snail_furrow_lift.keys():
+		var lift: float = maxf(0.0, float(_snail_furrow_lift[key]) - fade)
+		if lift <= 0.04:
+			var parts: PackedStringArray = key.split(",")
+			if parts.size() >= 2:
+				_clear_snail_furrow_cell(int(parts[0]), int(parts[1]))
+			cleared_keys.append(key)
+		else:
+			_snail_furrow_lift[key] = lift
+	for key in cleared_keys:
+		_snail_furrow_lift.erase(key)
+		_snail_furrow_extra.erase(key)
+
+
+func _clear_snail_furrow_cell(cx: int, cz: int) -> void:
+	var key: String = _column_key(cx, cz)
+	var extra_y: int = int(_snail_furrow_extra.get(key, -1))
+	if extra_y < 0:
+		return
+	if not _in_bounds(cx, extra_y, cz):
+		_snail_furrow_extra.erase(key)
+		return
+	var mat: int = get_material(cx, extra_y, cz)
+	if mat == CellMaterial.EMPTY or mat == CellMaterial.GRAVEL:
+		_snail_furrow_extra.erase(key)
+		return
+	clear_cell(cx, extra_y, cz)
+	_snail_furrow_extra.erase(key)
+
+
+func _stamp_snail_furrow_cell(cx: int, cz: int, lift_strength: float) -> bool:
+	if lift_strength < 0.12:
+		return false
+	var key: String = _column_key(cx, cz)
+	if _snail_furrow_extra.has(key):
+		_snail_furrow_lift[key] = maxf(float(_snail_furrow_lift.get(key, 0.0)), lift_strength)
+		return false
+	var top_y: int = _column_top_y(cx, cz)
+	if top_y < 0:
+		return false
+	var cap: int = get_material(cx, top_y, cz)
+	if cap == CellMaterial.EMPTY or cap == CellMaterial.GRAVEL:
+		return false
+	var nut: float = get_nutrient(cx, top_y, cz)
+	if not _stack_substrate_cell(cx, cz, cap, nut):
+		return false
+	_snail_furrow_extra[key] = top_y + 1
+	_snail_furrow_lift[key] = lift_strength
+	return true
+
+
+# VISUAL_TRUTH_500 #145 — fish digging leaves crater cells that relax over days.
+func stamp_dig_pit(wx: float, wz: float, radius_cells: int, depth_cells: int) -> int:
+	var r: int = clampi(radius_cells, 1, 5)
+	var depth: int = clampi(depth_cells, 1, 4)
+	var center: Vector3i = world_to_cell(Vector3(wx, y_max * 0.5, wz))
+	var removed: int = 0
+	for dx in range(-r, r + 1):
+		for dz in range(-r, r + 1):
+			if dx * dx + dz * dz > r * r:
+				continue
+			var cx: int = center.x + dx
+			var cz: int = center.z + dz
+			if not _in_bounds(cx, 0, cz):
+				continue
+			var falloff: float = 1.0 - sqrt(float(dx * dx + dz * dz)) / maxf(1.0, float(r))
+			var col_depth: int = maxi(1, int(round(float(depth) * falloff)))
+			var cleared: int = 0
+			for _layer in col_depth:
+				var top_y: int = _column_top_y(cx, cz)
+				if top_y < 0:
+					break
+				var mat: int = get_material(cx, top_y, cz)
+				if mat == CellMaterial.EMPTY or mat == CellMaterial.GRAVEL:
+					break
+				clear_cell(cx, top_y, cz)
+				cleared += 1
+			if cleared > 0:
+				removed += cleared
+				var key: String = _column_key(cx, cz)
+				var rec: Dictionary = _dig_pit_restore.get(key, {"left": 0, "acc": 0.0})
+				rec["left"] = int(rec.get("left", 0)) + cleared
+				_dig_pit_restore[key] = rec
+	return removed
+
+
+# VISUAL_TRUTH_500 #148 — strong flow wears sand cap through to soil beneath.
+func apply_flow_cap_erosion(flow_sampler: Callable, strength: float) -> int:
+	if strength <= 0.0:
+		return 0
+	var eroded: int = 0
+	for cx in cols:
+		for cz in depths:
+			var col_c: Vector3 = cell_center(cx, 0, cz)
+			var flow_mag: float = _flow_sample_magnitude(flow_sampler, col_c.x, col_c.z)
+			if flow_mag < FLOW_CAP_ERODE_THRESHOLD:
+				continue
+			var top_y: int = _column_top_y(cx, cz)
+			if top_y < 0:
+				continue
+			var cap: int = get_material(cx, top_y, cz)
+			if not _is_sand_cap_mat(cap):
+				continue
+			var wear: float = clampf((flow_mag - FLOW_CAP_ERODE_THRESHOLD) * strength, 0.0, 1.0)
+			if wear < 0.08:
+				continue
+			var soil: int = _soil_under_sand_mat(cx, top_y, cz)
+			if soil != CellMaterial.EMPTY and wear >= 0.22:
+				var nut: float = get_nutrient(cx, top_y - 1, cz)
+				_set_cell(cx, top_y, cz, soil, nut)
+				_sculpt_touched_columns[_column_key(cx, cz)] = true
+				eroded += 1
+			elif wear >= 0.55 and top_y > 0:
+				var cleared: Dictionary = clear_cell(cx, top_y, cz)
+				if int(cleared.get("mat", CellMaterial.EMPTY)) != CellMaterial.EMPTY:
+					eroded += 1
+	return eroded
+
+
+# VISUAL_TRUTH_500 #150 — mature rosette crowns lift a subtle ring in the bed.
+func stamp_rosette_root_lift(wx: float, wz: float, crown_radius_cells: int) -> int:
+	var crown_r: int = clampi(crown_radius_cells, 1, 5)
+	var inner_r2: int = maxi(1, crown_r) * maxi(1, crown_r)
+	var outer_r: int = crown_r + 1
+	var outer_r2: int = outer_r * outer_r
+	var center: Vector3i = world_to_cell(Vector3(wx, y_max * 0.5, wz))
+	var reach: int = outer_r + 1
+	var lifted: int = 0
+	for dx in range(-reach, reach + 1):
+		for dz in range(-reach, reach + 1):
+			var d2: int = dx * dx + dz * dz
+			if d2 <= inner_r2 or d2 > outer_r2:
+				continue
+			var cx: int = center.x + dx
+			var cz: int = center.z + dz
+			if not _in_bounds(cx, 0, cz):
+				continue
+			var top_y: int = _column_top_y(cx, cz)
+			if top_y < 0:
+				continue
+			var cap: int = get_material(cx, top_y, cz)
+			if cap == CellMaterial.EMPTY or cap == CellMaterial.GRAVEL:
+				continue
+			var ring_t: float = float(d2 - inner_r2) / maxf(1.0, float(outer_r2 - inner_r2))
+			if ring_t > 0.72:
+				continue
+			var nut: float = minf(get_nutrient(cx, top_y, cz) + 0.03, 1.0)
+			if _stack_substrate_cell(cx, cz, cap, nut):
+				lifted += 1
+	return lifted
+
+
+# VISUAL_TRUTH_500 #151 — faint snail ridge furrows at dawn, smooth by midday.
+func apply_dawn_snail_furrows(hour_of_day: float, snail_count: int) -> int:
+	var changed: int = 0
+	if snail_count <= 0:
+		return changed
+	var hour: float = fposmod(hour_of_day, 24.0)
+	if hour >= SNAIL_FURROW_DAWN_START_H and hour < SNAIL_FURROW_DAWN_END_H:
+		var span: float = SNAIL_FURROW_DAWN_END_H - SNAIL_FURROW_DAWN_START_H
+		var t_dawn: float = clampf((hour - SNAIL_FURROW_DAWN_START_H) / span, 0.0, 1.0)
+		var lift: float = sin(t_dawn * PI) * clampf(float(snail_count) / 12.0, 0.15, 1.0)
+		var row_count: int = clampi(snail_count, 1, mini(5, depths))
+		for row_i in row_count:
+			var cz: int = clampi(int(float((row_i + 1) * depths) / float(row_count + 1)), 1, depths - 2)
+			var phase: int = row_i * 2
+			for cx in range(2, cols - 2, 2):
+				if (cx + phase) % 3 != 0:
+					continue
+				if _stamp_snail_furrow_cell(cx, cz, lift):
+					changed += 1
+	else:
+		var fade_step: float = 0.28 if hour >= SNAIL_FURROW_DAWN_END_H and hour < 18.0 else 0.08
+		for key: String in _snail_furrow_lift.keys():
+			var lift_now: float = maxf(0.0, float(_snail_furrow_lift[key]) - fade_step)
+			if lift_now <= 0.04:
+				var parts: PackedStringArray = key.split(",")
+				if parts.size() >= 2:
+					_clear_snail_furrow_cell(int(parts[0]), int(parts[1]))
+				_snail_furrow_lift.erase(key)
+				changed += 1
+			else:
+				_snail_furrow_lift[key] = lift_now
+	return changed
+
+
+func _repose_neighbor_ok(cx: int, cz: int, target_top_y: int) -> bool:
+	if target_top_y < 0:
+		return false
+	for off: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var nx: int = cx + off.x
+		var nz: int = cz + off.y
+		if not _in_bounds(nx, 0, nz):
+			continue
+		var ny: int = _column_top_y(nx, nz)
+		if ny < 0:
+			continue
+		if absi(ny - target_top_y) > 1:
+			return false
+	return true
+
+
+# VISUAL_TRUTH_500 #152 — periodic sand ripples aligned to outflow direction.
+func apply_flow_sand_ripples(flow_dir: Vector2, strength: float) -> int:
+	if strength <= 0.02:
+		return 0
+	var dir: Vector2 = flow_dir
+	if dir.length_squared() < 0.0001:
+		dir = Vector2(0.0, 1.0)
+	else:
+		dir = dir.normalized()
+	var perp: Vector2 = Vector2(-dir.y, dir.x)
+	var wave_len: float = maxf(FLOW_SAND_RIPPLE_WAVE, CELL_SIZE * 1.6)
+	var sculpted: int = 0
+	var touched: Dictionary = {}
+	for cx in cols:
+		for cz in depths:
+			var col_c: Vector3 = cell_center(cx, 0, cz)
+			var phase: float = (col_c.x * perp.x + col_c.z * perp.y) / wave_len
+			var wave: float = sin(phase * TAU) * strength
+			var desired: int = 0
+			if wave > 0.22:
+				desired = 1
+			elif wave < -0.22:
+				desired = -1
+			var key: String = _column_key(cx, cz)
+			var top_y: int = _column_top_y(cx, cz)
+			if top_y < 0:
+				continue
+			var cap: int = get_material(cx, top_y, cz)
+			if not _is_sand_cap_mat(cap):
+				_sand_ripple_mark.erase(key)
+				continue
+			var mark: int = int(_sand_ripple_mark.get(key, 0))
+			if desired == mark:
+				touched[key] = true
+				continue
+			if mark == -1 and desired >= 0:
+				var nut_fill: float = float(BASELINE_BY_MATERIAL.get(cap, 0.10))
+				if _stack_substrate_cell(cx, cz, cap, nut_fill):
+					_sand_ripple_mark.erase(key)
+					mark = 0
+					sculpted += 1
+					top_y = _column_top_y(cx, cz)
+					if top_y < 0:
+						touched[key] = true
+						continue
+					cap = get_material(cx, top_y, cz)
+			if mark == 1 and desired <= 0:
+				if _clear_cap_cell_if_not_gravel(cx, cz):
+					_sand_ripple_mark.erase(key)
+					mark = 0
+					sculpted += 1
+					top_y = _column_top_y(cx, cz)
+					if top_y < 0:
+						touched[key] = true
+						continue
+					cap = get_material(cx, top_y, cz)
+			if desired == 1 and mark == 0:
+				var nut: float = get_nutrient(cx, top_y, cz)
+				if _repose_neighbor_ok(cx, cz, top_y + 1) \
+						and _stack_substrate_cell(cx, cz, cap, nut):
+					_sand_ripple_mark[key] = 1
+					sculpted += 1
+			elif desired == -1 and mark == 0:
+				if top_y > 0 and _repose_neighbor_ok(cx, cz, top_y - 1) \
+						and _clear_cap_cell_if_not_gravel(cx, cz):
+					_sand_ripple_mark[key] = -1
+					sculpted += 1
+			elif desired == 0 and mark != 0:
+				_sand_ripple_mark.erase(key)
+			touched[key] = true
+	for key: String in _sand_ripple_mark.keys():
+		if not touched.has(key):
+			_sand_ripple_mark.erase(key)
+	return sculpted
 
 
 # VISUAL_TRUTH_500 #154 — darker, slightly raised ring where a stem was planted.

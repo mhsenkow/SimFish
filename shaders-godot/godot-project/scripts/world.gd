@@ -618,6 +618,7 @@ var _room_lamp_light: OmniLight3D = null
 var _room_lamp_glow: MeshInstance3D = null
 var _room_lamp_on: bool = true
 var _room_plant_sway: Node3D = null
+var _room_curtain_sway: Node3D = null
 var _food_tin_lid: MeshInstance3D = null
 var _food_tin_open: float = 0.0
 var _tank_backdrop: MeshInstance3D = null
@@ -958,6 +959,11 @@ func _process(dt: float) -> void:
 	if _ambient_due and _room_plant_sway != null and _cfg_node != null \
 			and String(_cfg_node.environment_preset).contains("window"):
 		_room_plant_sway.rotation.z = sin(_room_time_passed * 0.7) * 0.05
+	if _ambient_due and _room_curtain_sway != null:
+		if AccessibilityRuntime.reduced_motion_enabled():
+			_room_curtain_sway.rotation.z = 0.0
+		else:
+			_room_curtain_sway.rotation.z = sin(_room_time_passed * 0.22) * 0.042
 	if _ambient_due and _tank_backdrop != null and sim != null \
 			and _backdrop_mode in ["gradient", "frosted_film"]:
 		var grad: Color
@@ -5254,9 +5260,17 @@ func _build_tank_backdrop() -> void:
 	var sheet: Dictionary = TankConfig.backdrop_material_params(_backdrop_mode)
 	if sheet.get("skip", true):
 		return
+	# VISUAL_TRUTH_500 #356 — sheet sits a hair behind the rear glass for parallax.
+	var sheet_z: float = -TANK_HALF_D - 0.16
+	var sheet_w: float = TANK_HALF_W * 2.05
+	var sheet_h: float = TANK_HEIGHT * 0.98
+	var sheet_d: float = 0.05
+	var backdrop_root := Node3D.new()
+	backdrop_root.name = "TankBackdropRoot"
+	add_child(backdrop_root)
 	var panel := MeshInstance3D.new()
 	panel.name = "TankBackdrop"
-	panel.mesh = VoxelMat.get_box(Vector3(TANK_HALF_W * 2.05, TANK_HEIGHT * 0.98, 0.05))
+	panel.mesh = VoxelMat.get_box(Vector3(sheet_w, sheet_h, sheet_d))
 	var col: Color = sheet.get("base_color", Color8(12, 12, 14))
 	if bool(sheet.get("emissive", false)):
 		var emit_col: Color = col
@@ -5273,9 +5287,48 @@ func _build_tank_backdrop() -> void:
 			mat.set_shader_parameter("grain_variation", float(sheet["grain_variation"]))
 		if sheet.has("palette_value"):
 			mat.set_shader_parameter("palette_value", float(sheet["palette_value"]))
-	panel.position = Vector3(0.0, TANK_HEIGHT * 0.48, -TANK_HALF_D - 0.12)
-	add_child(panel)
+	panel.position = Vector3(0.0, TANK_HEIGHT * 0.48, sheet_z)
+	backdrop_root.add_child(panel)
 	_tank_backdrop = panel
+	var edge_mat: ShaderMaterial = VoxelMat.make(col.darkened(0.08))
+	var curl_step: float = 0.14
+	for side_x in [-1.0, 1.0]:
+		for step_i in 4:
+			var curl := MeshInstance3D.new()
+			curl.name = "TankBackdropCurl"
+			var t: float = float(step_i) / 3.0
+			curl.mesh = VoxelMat.get_box(Vector3(0.07, sheet_h * (0.18 - t * 0.04), sheet_d * (1.0 + t * 0.55)))
+			curl.material_override = edge_mat
+			curl.position = Vector3(
+				side_x * (sheet_w * 0.5 + 0.03 + t * curl_step),
+				panel.position.y,
+				sheet_z - t * 0.05)
+			curl.rotation.z = side_x * lerpf(0.12, 0.42, t)
+			backdrop_root.add_child(curl)
+	var top_curl := MeshInstance3D.new()
+	top_curl.name = "TankBackdropCurl"
+	top_curl.mesh = VoxelMat.get_box(Vector3(sheet_w * 0.92, 0.08, sheet_d * 1.35))
+	top_curl.material_override = edge_mat
+	top_curl.position = Vector3(0.0, panel.position.y + sheet_h * 0.5 - 0.02, sheet_z - 0.03)
+	top_curl.rotation.x = -0.28
+	backdrop_root.add_child(top_curl)
+	var clip_mat := VoxelMat.make(Color8(42, 44, 48))
+	for cx in [-1.0, 1.0]:
+		var clip := MeshInstance3D.new()
+		clip.name = "TankBackdropClip"
+		clip.mesh = VoxelMat.get_box(Vector3(0.1, 0.14, 0.12))
+		clip.material_override = clip_mat
+		clip.position = Vector3(
+			cx * (sheet_w * 0.46),
+			panel.position.y + sheet_h * 0.5 + 0.02,
+			sheet_z + sheet_d * 0.55)
+		backdrop_root.add_child(clip)
+		var clip_arm := MeshInstance3D.new()
+		clip_arm.name = "TankBackdropClipArm"
+		clip_arm.mesh = VoxelMat.get_box(Vector3(0.05, 0.05, 0.1))
+		clip_arm.material_override = clip_mat
+		clip_arm.position = clip.position + Vector3(0.0, -0.06, 0.06)
+		backdrop_root.add_child(clip_arm)
 	if bool(sheet.get("hill", false)):
 		var hill := MeshInstance3D.new()
 		hill.mesh = VoxelMat.get_box(Vector3(TANK_HALF_W * 1.4, TANK_HEIGHT * 0.28, 0.04))
@@ -12118,8 +12171,7 @@ func _build_disk_aerator(parent: Node, anchor_x: float, flow_rate: float) -> voi
 		parent.add_child(mi)
 	# Air line: a thin trail of small dark voxels from the disk to the back
 	# upper-right of the tank, suggesting the tube going up to a pump.
-	var line_end := Vector3(anchor_x, WATER_HEIGHT + 0.4, -TANK_HALF_D + 0.15)
-	_add_air_line(parent, Vector3(anchor_x, disk_y + 0.1, sz), line_end)
+	_build_airstone_airline(parent, Vector3(anchor_x, disk_y + 0.1, sz), anchor_x)
 	# Bubble emitter: dense column emitting straight up from the disk surface.
 	var rise_dist: float = WATER_HEIGHT - disk_y
 	var bubble_n: int = 28 if wooden else 18
@@ -12166,8 +12218,7 @@ func _build_stick_aerator(parent: Node, anchor_x: float, flow_rate: float) -> vo
 		mi.position = Vector3(x, bar_y, sz)
 		parent.add_child(mi)
 	# Air line from one cap of the bar up the back wall.
-	_add_air_line(parent, Vector3(right_x, bar_y + 0.1, sz),
-		Vector3(right_x, WATER_HEIGHT + 0.4, -TANK_HALF_D + 0.15))
+	_build_airstone_airline(parent, Vector3(right_x, bar_y + 0.1, sz), right_x)
 	# Bubble curtain: BOX emission shape stretched along X covers the whole bar.
 	var center_x: float = (left_x + right_x) * 0.5
 	var span: float = (right_x - left_x) * 0.5
@@ -12283,52 +12334,119 @@ func _build_filter_aerator(parent: Node, anchor_x: float, flow_rate: float) -> v
 			1.6, 10)
 
 
-# A thin trail of dark voxels representing an air line / silicone tube. Used
-# by the disk + stick aerators to make the supply visible behind the tank.
-# REAL_TANK_FIDELITY #147 — arcs over the rim with a real bend radius + sag.
-func _add_air_line(parent: Node, a: Vector3, b: Vector3) -> void:
-	var mid: Vector3 = (a + b) * 0.5
-	# Peak of the arc sits above the rim with a slight sag toward the mid.
-	var peak: Vector3 = Vector3(mid.x, maxf(a.y, b.y) + 0.85, mid.z)
-	var sag: Vector3 = mid + Vector3(0.0, maxf(a.y, b.y) + 0.35, 0.0)
-	var steps: int = int(a.distance_to(b) / 0.22) + 4
-	var tube_mat := VoxelMat.make(Color8(28, 32, 36))
-	# Age discoloration (#151) — cloudy / algae-green tint on established tanks.
-	if biofilm_progress > 0.35:
-		tube_mat = VoxelMat.make(Color8(42, 58, 48).lerp(Color8(28, 32, 36), 0.45))
-	for i in steps:
-		var t: float = float(i) / float(maxi(1, steps - 1))
-		# Quadratic Bezier a → sag → b, with a lift toward peak near mid.
-		var ab: Vector3 = a.lerp(b, t)
-		var lift: float = sin(t * PI) * (peak.y - maxf(a.y, b.y))
-		var p: Vector3 = Vector3(ab.x, ab.y + lift * 0.85 + (sag.y - ab.y) * 0.15 * sin(t * PI), ab.z)
-		# Slight lateral sag so the line isn't perfectly planar.
-		p.x += sin(t * PI) * 0.12
-		# REAL_TANK_FIDELITY #148/#30 — tubing breaks / refracts at the waterline.
-		var at_wl: bool = absf(p.y - WATER_HEIGHT) < 0.18
+const _SAG_TUBE_STEP: float = 0.18
+
+
+func _catenary_span_samples(a: Vector3, b: Vector3, droop: float, count: int) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var n: int = maxi(2, count)
+	var drop: float = clampf(droop, 0.05, 0.62)
+	var lateral := Vector3(b.z - a.z, 0.0, -(b.x - a.x))
+	if lateral.length_squared() > 0.0001:
+		lateral = lateral.normalized()
+	else:
+		lateral = Vector3(1.0, 0.0, 0.0)
+	for i in n:
+		var t: float = float(i) / float(n - 1)
+		var p: Vector3 = a.lerp(b, t)
+		p.y -= drop * 4.0 * t * (1.0 - t)
+		p += lateral * (drop * 0.28 * sin(t * PI))
+		out.append(p)
+	return out
+
+
+func _chain_sag_path(waypoints: Array, droop_scale: float = 1.0) -> Array[Vector3]:
+	var path: Array[Vector3] = []
+	for seg in range(waypoints.size() - 1):
+		var a: Vector3 = waypoints[seg]
+		var b: Vector3 = waypoints[seg + 1]
+		var span: float = a.distance_to(b)
+		var segs: int = int(span / _SAG_TUBE_STEP) + 3
+		var droop: float = clampf(span * 0.11 * droop_scale, 0.06, 0.44)
+		var chunk: Array[Vector3] = _catenary_span_samples(a, b, droop, segs)
+		var start_i: int = 0 if path.is_empty() else 1
+		for j in range(start_i, chunk.size()):
+			path.append(chunk[j])
+	return path
+
+
+func _spawn_sag_tube_path(parent: Node, points: Array[Vector3], tube_mat: ShaderMaterial,
+		thickness: float, name_prefix: String) -> void:
+	for p_v in points:
+		var pos: Vector3 = p_v
+		var at_wl: bool = absf(pos.y - WATER_HEIGHT) < 0.18
 		if at_wl:
-			p.x += 0.07
-			p.z += 0.04
+			pos.x += 0.05
+			pos.z += 0.03
 		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.09, 0.09, 0.09) if not at_wl else Vector3(0.11, 0.07, 0.11)
-		mi.mesh = bm
+		mi.name = name_prefix
+		var sz: Vector3 = Vector3(thickness, thickness, thickness)
+		if at_wl:
+			sz = Vector3(thickness * 1.1, thickness * 0.82, thickness * 1.1)
+		mi.mesh = VoxelMat.get_box(sz)
 		mi.material_override = tube_mat if not at_wl \
 			else VoxelMat.make(Color8(70, 95, 88).lerp(Color8(28, 32, 36), 0.35))
-		mi.position = p
+		mi.position = pos
 		parent.add_child(mi)
-	# Suction cups holding the line to the glass (#150) — yellow with age (#157).
+
+
+func _airline_tube_material() -> ShaderMaterial:
+	var tube_mat := VoxelMat.make(Color8(28, 32, 36))
+	if biofilm_progress > 0.35:
+		tube_mat = VoxelMat.make(Color8(42, 58, 48).lerp(Color8(28, 32, 36), 0.45))
+	return tube_mat
+
+
+func _spawn_airstone_pump_prop(parent: Node, pump_pos: Vector3) -> void:
+	var body_mat := VoxelMat.make(Color8(36, 38, 42))
+	var base := MeshInstance3D.new()
+	base.name = "AirPumpProp"
+	base.mesh = VoxelMat.get_box(Vector3(0.42, 0.28, 0.32))
+	base.material_override = body_mat
+	base.position = pump_pos + Vector3(0.0, 0.14, 0.0)
+	parent.add_child(base)
+	var knob := MeshInstance3D.new()
+	knob.name = "AirPumpPropKnob"
+	knob.mesh = VoxelMat.get_box(Vector3(0.16, 0.12, 0.16))
+	knob.material_override = VoxelMat.make(Color8(58, 60, 64))
+	knob.position = pump_pos + Vector3(0.18, 0.26, 0.0)
+	parent.add_child(knob)
+	var outlet := MeshInstance3D.new()
+	outlet.name = "AirPumpPropOutlet"
+	outlet.mesh = VoxelMat.get_box(Vector3(0.08, 0.08, 0.08))
+	outlet.material_override = VoxelMat.make(Color8(52, 54, 58))
+	outlet.position = pump_pos + Vector3(-0.14, 0.24, 0.12)
+	parent.add_child(outlet)
+
+
+# VISUAL_TRUTH_500 #117 — room pump → rim → stone catenary airline.
+func _build_airstone_airline(parent: Node, stone: Vector3, line_x: float) -> void:
+	var rim_y: float = TANK_HEIGHT + 0.16
+	var glass_z: float = -TANK_HALF_D + 0.14
+	var pump_pos := Vector3(line_x + 0.82, -0.38, -TANK_HALF_D - 0.66)
+	var waypoints: Array[Vector3] = [
+		stone,
+		Vector3(line_x, stone.y + 0.32, stone.z),
+		Vector3(line_x, WATER_HEIGHT + 0.16, stone.z),
+		Vector3(line_x, rim_y - 0.04, stone.z),
+		Vector3(line_x + 0.06, rim_y + 0.08, glass_z),
+		Vector3(line_x + 0.1, rim_y - 0.32, glass_z - 0.18),
+		pump_pos + Vector3(0.0, 0.24, 0.0),
+		pump_pos + Vector3(-0.12, 0.18, 0.06),
+	]
+	var path: Array[Vector3] = _chain_sag_path(waypoints, 1.0)
+	_spawn_sag_tube_path(parent, path, _airline_tube_material(), 0.09, "AirlineSag")
 	var cup_col: Color = Color8(55, 40, 38).lerp(Color8(120, 95, 55),
 		clampf(biofilm_progress * 0.7, 0.0, 0.65))
 	var cup_mat := VoxelMat.make(cup_col)
-	for cup_t in [0.18, 0.72]:
-		var cup_p: Vector3 = a.lerp(b, cup_t)
-		cup_p.y = lerpf(a.y, b.y, cup_t)
+	for cup_y in [stone.y + 0.55, WATER_HEIGHT + 0.42, rim_y - 0.55]:
 		var cup := MeshInstance3D.new()
+		cup.name = "AirlineSuctionCup"
 		cup.mesh = VoxelMat.get_box(Vector3(0.14, 0.08, 0.14))
 		cup.material_override = cup_mat
-		cup.position = cup_p
+		cup.position = Vector3(line_x + 0.04, cup_y, stone.z if cup_y < rim_y else glass_z - 0.08)
 		parent.add_child(cup)
+	_spawn_airstone_pump_prop(parent, pump_pos)
 
 
 func spawn_cut_stem_stream(pos: Vector3) -> void:
@@ -13447,6 +13565,9 @@ func _build_room_environment() -> void:
 	if preset.get("include_lava_lamp", false):
 		_build_room_lava_lamp(room, Vector3(-desk_half_w + 2.0, desk_y, -desk_half_d + 1.6),
 			Color8(160, 160, 165), accent_color)
+	var stand_for_cable: Node3D = room.get_node_or_null("TankStand") as Node3D
+	if stand_for_cable != null:
+		_build_fixture_power_cable_drop(room, stand_for_cable)
 
 
 func _build_counter_mirror_props(parent: Node3D, desk_y: float,
@@ -14224,6 +14345,108 @@ func _build_room_window(parent: Node3D, wall_z: float, _wall_mat: Material,
 	for s in _room_window_state.get("stars", []):
 		if s is MeshInstance3D:
 			_room_stars.append(s)
+	var sky_y: float = float(_room_window_state.get("sky_y", desk_y + 4.5))
+	_apply_room_window_parallax(parent, wall_z, sky_y)
+	_build_room_window_curtain(parent, wall_z, sky_y, preset, frame_mat)
+
+
+const _ROOM_WINDOW_SKY_W: float = 7.0
+const _ROOM_WINDOW_SKY_H: float = 5.0
+
+
+func _apply_room_window_parallax(parent: Node3D, wall_z: float, sky_y: float) -> void:
+	# VISUAL_TRUTH_500 #368 — frame forward, outside plane deeper (two depths).
+	var sky_z: float = wall_z - 0.38
+	var frame_z: float = wall_z + 0.14
+	var stack: Array[Node] = [parent]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		for child in node.get_children():
+			stack.append(child)
+			if not child is MeshInstance3D:
+				continue
+			var mi := child as MeshInstance3D
+			var label: String = String(mi.name)
+			if label in ["WindowSky", "WindowSkyTop"] or label.begins_with("Parallax"):
+				mi.position.z = sky_z if label != "WindowSkyTop" else sky_z + 0.05
+				continue
+			if label in ["WindowFog", "WindowMoon", "WindowRain", "WindowSnow", "RainBead"]:
+				mi.position.z = sky_z + 0.12
+				continue
+			if mi.position.y > sky_y - _ROOM_WINDOW_SKY_H * 0.55 \
+					and mi.position.y < sky_y + _ROOM_WINDOW_SKY_H * 0.62 \
+					and absf(mi.position.x) < _ROOM_WINDOW_SKY_W * 0.65 \
+					and absf(mi.position.z - wall_z) < 0.12:
+				mi.position.z = frame_z
+
+
+func _build_room_window_curtain(parent: Node3D, wall_z: float, sky_y: float,
+		preset: Dictionary, frame_mat: Material) -> void:
+	# VISUAL_TRUTH_500 #379 — slow breathing curtain edge at the window.
+	var wall_rgb: Array = preset.get("wall_color", [200, 190, 175])
+	var light_rgb: Array = preset.get("light_color", [255, 235, 200])
+	var wall_col := Color8(wall_rgb[0], wall_rgb[1], wall_rgb[2])
+	var light_col := Color8(light_rgb[0], light_rgb[1], light_rgb[2])
+	var cloth := VoxelMat.make_room(
+		wall_col.darkened(0.18), 0.42, WorldRoomBuilder.haze_target(light_col, wall_col))
+	var sway := Node3D.new()
+	sway.name = "WindowCurtainSway"
+	sway.position = Vector3(-_ROOM_WINDOW_SKY_W * 0.42, sky_y, wall_z + 0.16)
+	parent.add_child(sway)
+	_room_curtain_sway = sway
+	var panel := MeshInstance3D.new()
+	panel.name = "WindowCurtainPanel"
+	panel.mesh = VoxelMat.get_box(Vector3(0.42, _ROOM_WINDOW_SKY_H * 0.92, 0.06))
+	panel.material_override = cloth
+	panel.position = Vector3(0.0, 0.0, 0.0)
+	sway.add_child(panel)
+	var hem := MeshInstance3D.new()
+	hem.name = "WindowCurtainHem"
+	hem.mesh = VoxelMat.get_box(Vector3(0.46, 0.08, 0.08))
+	hem.material_override = cloth
+	hem.position = Vector3(0.02, -_ROOM_WINDOW_SKY_H * 0.44, 0.02)
+	sway.add_child(hem)
+	var rod := MeshInstance3D.new()
+	rod.name = "WindowCurtainRod"
+	rod.mesh = VoxelMat.get_box(Vector3(0.08, 0.08, _ROOM_WINDOW_SKY_W * 0.55))
+	rod.material_override = frame_mat
+	rod.position = Vector3(_ROOM_WINDOW_SKY_W * 0.14, _ROOM_WINDOW_SKY_H * 0.48, 0.02)
+	sway.add_child(rod)
+
+
+func _build_fixture_power_cable_drop(room_root: Node3D, stand_root: Node3D) -> void:
+	# VISUAL_TRUTH_500 #120 — sagging power cord behind the tank to the stand.
+	if _light_fixture_root == null or not is_instance_valid(_light_fixture_root):
+		return
+	if _cfg_node != null and String(_cfg_node.light_fixture) == "gooseneck":
+		return
+	var m: Dictionary = _stand_metrics(stand_root)
+	var body_hw: float = m["body_hw"]
+	var body_hd: float = m["body_hd"]
+	var top_y: float = m["top_y"]
+	var plug := Vector3(body_hw * 0.68, top_y - 0.22, -body_hd * 0.92)
+	var head: Vector3 = _light_fixture_root.global_position
+	var start := Vector3(head.x, head.y - 0.18, -TANK_HALF_D - 0.05)
+	if _cfg_node != null and String(_cfg_node.light_fixture) == "bar":
+		start.x += TANK_HALF_W * 0.38
+	var waypoints: Array[Vector3] = [
+		start,
+		Vector3(start.x, TANK_HEIGHT + 0.05, -TANK_HALF_D - 0.06),
+		Vector3(lerpf(start.x, plug.x, 0.45), plug.y + 0.62, -TANK_HALF_D - 0.16),
+		plug,
+	]
+	var path: Array[Vector3] = _chain_sag_path(waypoints, 1.18)
+	var cable_root := Node3D.new()
+	cable_root.name = "FixturePowerCable"
+	room_root.add_child(cable_root)
+	var cable_mat: ShaderMaterial = VoxelMat.make(Color8(22, 22, 24))
+	for p in path:
+		var seg := MeshInstance3D.new()
+		seg.name = "FixturePowerCableSeg"
+		seg.mesh = VoxelMat.get_box(Vector3(0.036, 0.036, 0.036))
+		seg.material_override = cable_mat
+		seg.position = p
+		cable_root.add_child(seg)
 
 
 func _build_room_mug(parent: Node3D, base_pos: Vector3, ceramic_color: Color) -> void:

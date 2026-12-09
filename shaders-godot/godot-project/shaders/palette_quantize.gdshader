@@ -295,8 +295,14 @@ vec3 snap_to_palette(vec3 c, float dpat, float neutral_bias) {
 	int bi = 0;
 	float best = 1e9;
 	float best2 = 1e9;
+	int snap_cap = palette_size;
+	if (shader_perf_tier >= 1.5) {
+		snap_cap = min(palette_size, 24);
+	} else if (shader_perf_tier >= 0.5) {
+		snap_cap = min(palette_size, 32);
+	}
 	for (int i = 0; i < 64; i++) {
-		if (i >= palette_size) break;
+		if (i >= snap_cap) break;
 		vec3 p = palette_color(i);
 		float d = pal_dist(c, p);
 		if (neutral_bias > 0.001) {

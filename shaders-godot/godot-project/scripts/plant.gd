@@ -395,6 +395,10 @@ var is_dying: bool = false
 var _decay_timer: float = 0.0
 var _melt_active: bool = false  # crypt melt in progress
 var _melt_regrow_timer: float = 0.0
+var _melt_shed_t: float = 0.0
+var _melt_shed_complete: bool = false
+var _melt_pose_cache: Array = []
+var _melt_visual_applied: float = -1.0
 var _melt_cycled: bool = false  # one-shot detritus+ammonia shed per melt (#57)
 var _pre_melt_height: int = 0
 # Crypt melt scheduling — when chemistry crashes / replant happens, the
@@ -583,8 +587,7 @@ func init(initial_height: int = 1, params: Dictionary = {}) -> void:
 		lean_gain = clampf(float(params["lean_gain"]), 0.0, 4.0)
 	# Transplant shock (#8): young plants melt briefly after spawn.
 	if plant_age_s < TRANSPLANT_MELT_AGE_S and melt_susceptibility > 0.2:
-		_melt_active = true
-		_melt_regrow_timer = 0.0
+		_arm_crypt_melt()
 	_ensure_plant_named()
 	# Epiphytes don't grow roots into substrate — they cling to a host.
 	# Subclasses (Coral) also no-op _build_initial_roots, so this composes
@@ -4153,6 +4156,8 @@ func _apply_deficiency_tints(nutrient_mult: float) -> void:
 const _WILT_TIP_COLOR: Color = Color(0.46, 0.39, 0.22)
 
 func _apply_leaf_wilt() -> void:
+	if _melt_active:
+		return
 	if _leaf_groups.is_empty():
 		return
 	# Target wilt: 0 at health >= 0.65, climbs to 1 as health falls to 0.10.
@@ -4896,8 +4901,18 @@ func tick(dt: float, substrate: SubstrateGrid) -> void:
 			if not skip_shed:
 				_shed_oldest_leaf()
 
-	# ---- Crypt melt recovery ----
+	# ---- Crypt melt: visible shed then rhizome regrow (VISUAL_TRUTH #291) ----
 	if _melt_active:
+		if not _melt_shed_complete:
+			if _melt_pose_cache.is_empty() \
+					and (_leaf_groups.size() > 0 or voxels.size() > 0):
+				_cache_melt_pose_snapshots()
+			_melt_shed_t += dt
+			_apply_melt_visual(clampf(_melt_shed_t / MELT_SHED_S, 0.0, 1.0))
+			if _melt_shed_t >= MELT_SHED_S:
+				_melt_shed_complete = true
+				_finish_crypt_melt_shed()
+			return
 		# New-plant melt mini-cycle (#57): melting tissue sheds detritus and a
 		# little ammonia — the authentic "new plant melt" nutrient pulse that
 		# nudges a fresh tank's cycle.
@@ -4910,13 +4925,18 @@ func tick(dt: float, substrate: SubstrateGrid) -> void:
 						float(sim_m.water_chemistry.ammonia) + 0.04, 0.0, 2.0)
 				_spawn_decay_waste(_world_pos)
 		_melt_regrow_timer += dt
-		if _melt_regrow_timer > 40.0:  # ~40 sim seconds to recover
+		if _melt_regrow_timer > MELT_REGROW_S:
 			_melt_active = false
 			_melt_regrow_timer = 0.0
+			_melt_shed_t = 0.0
+			_melt_shed_complete = false
+			_melt_pose_cache.clear()
+			_melt_visual_applied = -1.0
 			_melt_cycled = false
 			is_dying = false
 			health = 0.5
 			_health_smooth = 0.5
+			rotation.x = lerpf(rotation.x, 0.0, 0.45)
 			var sim_rec: Node = _find_sim()
 			if sim_rec != null and sim_rec.has_method("emit_eco_event"):
 				var rlabel: String = common_name if common_name != "" else plant_name
@@ -5960,10 +5980,95 @@ func _shed_oldest_leaf() -> void:
 
 
 func trigger_crypt_melt() -> void:
-	# Dramatic melt: all leaves dissolve rapidly, but roots persist.
+	_arm_crypt_melt()
+
+
+func _arm_crypt_melt() -> void:
+	if _melt_active:
+		return
 	_melt_active = true
+	_melt_shed_t = 0.0
+	_melt_shed_complete = false
 	_melt_regrow_timer = 0.0
+	_melt_cycled = false
+	_melt_pose_cache.clear()
+	_melt_visual_applied = -1.0
 	_pre_melt_height = current_height
+	_stop_canopy_bob()
+
+
+func _cache_melt_pose_snapshots() -> void:
+	_melt_pose_cache.clear()
+	var top_y: float = maxf(_get_stem_top(), VOXEL_SIZE)
+	for gi in _leaf_groups.size():
+		var grp: Array = _leaf_groups[gi]
+		var lean_dir: float = 1.0 if gi % 2 == 0 else -1.0
+		for vi in grp.size():
+			var h: VoxelBatch.Handle = grp[vi] as VoxelBatch.Handle
+			if h == null or not h.alive:
+				continue
+			var along: float = float(vi) / float(maxi(1, grp.size() - 1))
+			_melt_pose_cache.append({
+				"h": h,
+				"xform": h.transform,
+				"custom": h.custom_data,
+				"color": h.base_color,
+				"lean": lean_dir,
+				"height_t": clampf(h.local_pos.y / top_y, 0.0, 1.0),
+				"along": along,
+			})
+	for v in voxels:
+		if v == null or not v.alive:
+			continue
+		var lean: float = signf(v.local_pos.x) if absf(v.local_pos.x) > 0.02 else signf(v.local_pos.z)
+		if lean == 0.0:
+			lean = 1.0
+		_melt_pose_cache.append({
+			"h": v,
+			"xform": v.transform,
+			"custom": v.custom_data,
+			"color": v.base_color,
+			"lean": lean,
+			"height_t": clampf(v.local_pos.y / top_y, 0.0, 1.0),
+			"along": 0.5,
+		})
+
+
+func _apply_melt_visual(progress: float) -> void:
+	if _melt_pose_cache.is_empty():
+		return
+	if absf(progress - _melt_visual_applied) < 0.035:
+		return
+	_melt_visual_applied = progress
+	var eased: float = smoothstep(0.0, 1.0, progress)
+	var melt_tint: Color = Color(0.72, 0.78, 0.62)
+	for entry_v in _melt_pose_cache:
+		var entry: Dictionary = entry_v
+		var h: VoxelBatch.Handle = entry.get("h")
+		if h == null or not h.alive:
+			continue
+		var base_xf: Transform3D = entry.get("xform", Transform3D.IDENTITY)
+		var lean: float = float(entry.get("lean", 1.0))
+		var height_t: float = float(entry.get("height_t", 0.5))
+		var along: float = float(entry.get("along", 0.5))
+		var droop: float = eased * lerpf(0.32, 1.48, height_t) * lerpf(0.65, 1.0, along)
+		var xf: Transform3D = base_xf
+		xf.basis = Basis(Vector3.RIGHT, droop * lean) * base_xf.basis
+		xf.origin = base_xf.origin + Vector3(
+			0.0, -VOXEL_SIZE * eased * (0.06 + height_t * 0.24), 0.0)
+		h.set_transform(xf)
+		var base_custom: Color = entry.get("custom", h.custom_data)
+		var custom: Color = base_custom
+		custom.r = lerpf(base_custom.r, 0.05, eased)
+		h.set_custom_data(custom)
+		var base_col: Color = entry.get("color", h.base_color)
+		var tinted: Color = base_col.lerp(melt_tint, eased * 0.5)
+		tinted.a = lerpf(1.0, 0.32, eased)
+		h.set_color(tinted)
+	rotation.x = lerpf(rotation.x, eased * 0.2, 0.28)
+
+
+func _finish_crypt_melt_shed() -> void:
 	var top_y: float = _get_stem_top()
 	var ramp: Array = ramp_override if ramp_override.size() == 6 else PLANT_RAMP
 	for i in mini(6, maxi(1, current_height)):
@@ -5979,8 +6084,6 @@ func trigger_crypt_melt() -> void:
 		var edge: VoxelBatch.Handle = arr[arr.size() - 1]
 		if edge != null and edge.alive:
 			_spawn_melt_ghost(edge.local_pos, edge.base_color)
-	# Burst: remove all stem voxels rapidly + clear the foliage MultiMesh.
-	_stop_canopy_bob()
 	for v in voxels:
 		if v != null and v.alive:
 			_spawn_melt_ghost(v.local_pos, v.base_color)
@@ -5997,6 +6100,8 @@ func trigger_crypt_melt() -> void:
 	_leaf_ages.clear()
 	_leaf_states.clear()
 	current_height = 0
+	_melt_pose_cache.clear()
+	_melt_visual_applied = -1.0
 	_clear_bloom()
 	has_flower = false
 	flower_stage = FlowerStage.NONE

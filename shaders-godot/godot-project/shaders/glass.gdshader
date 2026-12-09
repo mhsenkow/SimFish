@@ -466,19 +466,24 @@ void fragment() {
 		float dust_cov = green_dust * panel * face_w * mix(0.12, 1.0, max(from_edge, from_line) * patch);
 		vec3 dust_col = vec3(0.28, 0.48, 0.22);
 		float clear = 0.0;
-		for (int i = 0; i < 24; i++) {
-			vec4 t = graze_tracks[i];
-			if (t.w < 0.01) {
-				continue;
+		if (dust_cov > 0.005) {
+			for (int i = 0; i < 24; i++) {
+				vec4 t = graze_tracks[i];
+				if (t.w < 0.01) {
+					continue;
+				}
+				vec3 wander = vec3(-t.z, 0.15, t.x);
+				float wander_len = length(wander);
+				if (wander_len > 0.001) {
+					wander /= wander_len;
+				}
+				wander *= sin(float(i) * 1.7 + t.y * 3.0) * t.w * 0.45;
+				float d = length(world_pos - (t.xyz + wander));
+				clear = max(clear, (1.0 - smoothstep(0.0, t.w, d)) * clamp(t.w * 2.5, 0.0, 1.0));
+				if (clear >= 0.99) {
+					break;
+				}
 			}
-			vec3 wander = vec3(-t.z, 0.15, t.x);
-			float wander_len = length(wander);
-			if (wander_len > 0.001) {
-				wander /= wander_len;
-			}
-			wander *= sin(float(i) * 1.7 + t.y * 3.0) * t.w * 0.45;
-			float d = length(world_pos - (t.xyz + wander));
-			clear = max(clear, (1.0 - smoothstep(0.0, t.w, d)) * clamp(t.w * 2.5, 0.0, 1.0));
 		}
 		dust_cov *= 1.0 - clear * 0.92;
 		if (wipe_radius > 0.02) {

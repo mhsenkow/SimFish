@@ -99,6 +99,8 @@ var _egg_cluster_rest: Vector3 = Vector3.ZERO
 const FAUNA_CUSTOM_EYE_TAG: float = 16.0
 const MOLT_INTERVAL_MIN: float = 60.0
 const MOLT_INTERVAL_MAX: float = 120.0
+# VISUAL_TRUTH #305 — exuvia fade length in sim-days (TankConfig.day_length_s).
+const MOLT_PROP_DECAY_DAYS: float = 4.5
 
 # Marine / cleaner-shrimp variant (Lysmata amboinensis - skunk cleaner).
 # When is_cleaner == true:
@@ -893,6 +895,16 @@ func _form_detail_tier() -> int:
 	if cfg != null:
 		return clampi(int(cfg.form_detail), 0, 2)
 	return 2
+
+
+func _tank_day_length_s() -> float:
+	var cfg: Node = null
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree and (ml as SceneTree).root != null:
+		cfg = (ml as SceneTree).root.get_node_or_null("TankConfig")
+	if cfg != null and cfg.get("day_length_s") != null:
+		return maxf(15.0, float(cfg.day_length_s))
+	return 360.0
 
 
 # Per-species antenna / rostrum reach multipliers scaled to body size (#306).
@@ -2452,7 +2464,7 @@ func _build_antenna_chain(parent: Node3D, side: float, v: float, total_len: floa
 		pivot = seg_pivot
 
 
-func _spawn_exuvia() -> void:
+func spawn_molt_prop() -> void:
 	var host: Node3D = get_parent() as Node3D
 	if host == null:
 		return
@@ -2462,7 +2474,7 @@ func _spawn_exuvia() -> void:
 	root.rotation.y = rotation.y
 	host.add_child(root)
 	var v: float = adult_voxel_scale * _maturity_scale() * growth_factor
-	var ghost := Color(0.93, 0.94, 0.9, 0.38)
+	var ghost := Color(0.93, 0.94, 0.9, 0.42)
 	var mat: ShaderMaterial = VoxelMat.make_translucent(ghost)
 	var parts: Array = [
 		[Vector3(0, v * 0.3, -v * 0.5), Vector3(v * 0.85, v * 0.85, v * 0.75)],
@@ -2476,7 +2488,7 @@ func _spawn_exuvia() -> void:
 		mi.position = p[0]
 		mi.material_override = mat.duplicate()
 		root.add_child(mi)
-	const FADE_S: float = 28.0
+	var fade_s: float = _tank_day_length_s() * MOLT_PROP_DECAY_DAYS
 	var tw := create_tween()
 	tw.set_parallel(true)
 	for c in root.get_children():
@@ -2484,8 +2496,12 @@ func _spawn_exuvia() -> void:
 			var sm: ShaderMaterial = (c as MeshInstance3D).material_override as ShaderMaterial
 			if sm != null:
 				var end_col: Color = Color(ghost.r, ghost.g, ghost.b, 0.0)
-				tw.tween_property(sm, "shader_parameter/albedo", end_col, FADE_S)
-	get_tree().create_timer(FADE_S + 0.5).timeout.connect(root.queue_free)
+				tw.tween_property(sm, "shader_parameter/albedo", end_col, fade_s)
+	get_tree().create_timer(fade_s + 0.5).timeout.connect(root.queue_free)
+
+
+func _spawn_exuvia() -> void:
+	spawn_molt_prop()
 
 
 func _update_maturity() -> void:

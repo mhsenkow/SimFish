@@ -2308,6 +2308,7 @@ const DEATH_DURATION: float = 3.5
 # _build_body() and reused by aging tint, maturity color, courtship color
 # boost, and restoration.
 var _cached_meshes: Array = []
+var _fry_glint_handle: VoxelBatch.Handle = null
 var _spawn_variation_applied: bool = false
 var _voxel_builder: FaunaVoxelBuilder = null
 
@@ -3226,6 +3227,7 @@ func _build_body() -> void:
 		Vector3(eye_hi, eye_hi, eye_hi), mat_eye_hi)
 	_catch_left = _eye_left_pivot.get_child(_eye_left_pivot.get_child_count() - 1) as MeshInstance3D
 	_catch_right = _eye_right_pivot.get_child(_eye_right_pivot.get_child_count() - 1) as MeshInstance3D
+	_stamp_fry_glint_cell(eye_core, v, hp, es, catch_left_pos)
 	if _pattern_hash() % 20 == 0:
 		birthmark = "a small off-colour patch on the flank"
 	_lod_paint_role = "body"
@@ -4217,6 +4219,29 @@ func _step_soft_chains(dt: float) -> void:
 
 
 # VISUAL_TRUTH #211 / #212: rounded pupil cluster + coloured iris ring shell.
+# VISUAL_TRUTH #323 — one bright gloss-tagged cell so fry clouds catch the light.
+func _stamp_fry_glint_cell(eye_core: float, v: float, hp: float, es: float,
+		catch_left_pos: Vector3) -> void:
+	if _eye_left_pivot == null:
+		return
+	_lod_paint_role = "eye"
+	var gsz: float = clampf(maxf(v * 0.038 * hp * es, v * 0.028), v * 0.022, eye_core * 0.4)
+	var gpos: Vector3 = catch_left_pos \
+		+ Vector3(eye_core * 0.05, eye_core * 0.16, eye_core * 0.1)
+	_add_voxel_to(_eye_left_pivot, gpos, Vector3(gsz, gsz, gsz * 0.72), _make_mat(Color8(250, 255, 242)))
+	if _voxel_builder != null and not _voxel_builder.handles.is_empty():
+		_fry_glint_handle = _voxel_builder.handles[_voxel_builder.handles.size() - 1]
+		_fry_glint_handle.set_meta("fry_glint", true)
+	_lod_paint_role = "body"
+	_sync_fry_glint_visibility()
+
+
+func _sync_fry_glint_visibility() -> void:
+	if _fry_glint_handle == null or not _fry_glint_handle.alive:
+		return
+	_fry_glint_handle.set_visible(maturity == MATURITY_FRY)
+
+
 func _build_rounded_eye_cluster(pivot: Node3D, eye_core: float,
 		mat_pupil: Material, mat_iris: Material) -> void:
 	var q: float = eye_core * FaunaVoxelBuilder.QUARTER_STEP
@@ -10639,6 +10664,10 @@ func _write_fauna_pigment(force: bool = false) -> void:
 			if gravid_spot and _lb_sigmoid > 0.45 and original.v < base_color.v * 0.72:
 				painted = painted.darkened(0.2 * _lb_sigmoid)
 			painted = _distance_color(handle, painted)
+			if handle.has_meta("fry_glint"):
+				if maturity == MATURITY_FRY:
+					FaunaVoxelBuilder.set_handle_color(handle, Color8(250, 255, 242))
+				continue
 			var role: String = str(handle.get_meta("lod_role", "body")) if handle.has_meta("lod_role") else "body"
 			painted = _apply_group_wash(painted, original, role)
 			if maturity == MATURITY_FRY and role != "eye" and painted.a < original.a - 0.04:
@@ -10657,6 +10686,7 @@ func _update_maturity() -> void:
 		maturity = MATURITY_ADULT
 	else:
 		maturity = MATURITY_SENESCENT
+	_sync_fry_glint_visibility()
 	# Color maturity: smooth ramp from 0 (newborn, pale) to 1 (full adult
 	# coloration). Fry start at 0, reach ~0.5 at juvenile stage boundary,
 	# and hit 1.0 well before adulthood. The curve front-loads color gain
