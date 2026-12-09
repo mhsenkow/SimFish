@@ -150,6 +150,7 @@ first; one idea at a time.
 | Doc | Focus |
 |---|---|
 | [AESTHETICS_IDEAS.md](AESTHETICS_IDEAS.md) | Render pipeline, visual polish |
+| [VISUAL_TRUTH_500.md](VISUAL_TRUTH_500.md) | **The real-and-perfect pass** — 500 form/light/vessel/UI-token items for Composer (2026-12-09 audit) |
 | [VISUAL_POLISH_200_IDEAS.md](VISUAL_POLISH_200_IDEAS.md) | **200 things that would make it look better** |
 | [REAL_TANK_FIDELITY_200.md](REAL_TANK_FIDELITY_200.md) | **200 steps to a tank that looks like the real one** |
 | [REFINEMENT_100_IDEAS.md](REFINEMENT_100_IDEAS.md) | **The refinement pass** — 100 items, zero additions (replaces Spark) |
