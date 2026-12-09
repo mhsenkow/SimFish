@@ -79,6 +79,8 @@ var keeper_reflection: bool = false
 var ui_font_scale: float = 1.0
 # Shader cost tier: 0=full, 1=reduced, 2=potato (#19–21).
 var shader_perf_tier: int = 0
+# Form-detail tier (VISUAL_TRUTH_500 #013): 0=potato/legacy boxes, 1=mid, 2=full.
+var form_detail: int = 2
 # When true, the active palette is locally restricted to a hue-bank of
 # ~16 nearest indices for each fragment, enforcing the "real" 8-bit feel
 # instead of a downsampled HDR blend. Cosmetic — bank picking is per
@@ -3758,6 +3760,7 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("ui", "locale", locale)
 	cfg.set_value("ui", "settings_mode", settings_mode)
 	cfg.set_value("render", "shader_perf_tier", shader_perf_tier)
+	cfg.set_value("render", "form_detail", form_detail)
 	cfg.set_value("render", "palette_bank_lock", palette_bank_lock)
 	cfg.set_value("render", "palette_lock", palette_lock)
 	cfg.set_value("render", "light_shaping", light_shaping)
@@ -4196,6 +4199,8 @@ func load_from_disk() -> void:
 	locale = String(cfg.get_value("ui", "locale", locale))
 	settings_mode = String(cfg.get_value("ui", "settings_mode", settings_mode))
 	shader_perf_tier = int(cfg.get_value("render", "shader_perf_tier", shader_perf_tier))
+	var default_form_detail: int = clampi(2 - shader_perf_tier, 0, 2)
+	form_detail = clampi(int(cfg.get_value("render", "form_detail", default_form_detail)), 0, 2)
 	palette_bank_lock = cfg.get_value("render", "palette_bank_lock", palette_bank_lock)
 	palette_lock = float(cfg.get_value("render", "palette_lock", palette_lock))
 	light_shaping = float(cfg.get_value("render", "light_shaping", light_shaping))

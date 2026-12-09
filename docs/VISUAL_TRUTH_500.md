@@ -121,7 +121,7 @@ shadow include, a camera kit, a token smoke) that dozens of later items read.
 - [ ] **010 [P1 M] Procedural form-mesh helper.** `scripts/form_mesh.gd`: superellipsoid + rounded-prism `SurfaceTool` generators with face-count budgets (house method, not imports). Consumers: river stones (179), bowl rims (113), props.
 - [ ] **011 [P2 S] Fixture beam constants table.** Consolidate beam length/width/penumbra per fixture type (`bar`/`spotlight`/`gooseneck`) into `lighting_rig.gd` as one table; `_build_light_fixture` (`world.gd:7575`) and `beam_cone.gdshaderinc` uploads read it.
 - [ ] **012 [P2 M] Scenario hero-framing table.** Each of the 18 `scenario_picker.gd` `SCENARIOS` gains `hero_cam` (yaw, pitch, radius, height). Item 386 applies it as the default framing; §14 reviews all 18.
-- [ ] **013 [P2 S] Form-detail tier.** `TankConfig.form_detail` (0–2), defaulted from the existing perf tier: gates the denser geometry of §05–§06 so potato devices keep current meshes.
+- [x] **013 [P2 S] Form-detail tier.** `TankConfig.form_detail` (0–2), defaulted from the existing perf tier: gates the denser geometry of §05–§06 so potato devices keep current meshes.
 - [ ] **014 [P2 S] Section baseline rows.** `scripts/visual_truth_row.sh <section>`: captures the fixed shot set for one section of this doc before work starts, so diffs have an anchor.
 - [ ] **015 [P2 M] One panel-chrome builder.** `PanelTheme.panel_card()` — single constructor for the standard card (stylebox, margins, header rule) that §13 sweeps migrate panels onto.
 - [x] **016 [P1 S] The ledger.** Create `docs/VISUAL_TRUTH_LEDGER.md` (mirrors `HOLISTIC_FINISHING_LEDGER.md` shape): item → capture path → one-line verdict. Evidence, not vibes.
