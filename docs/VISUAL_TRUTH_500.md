@@ -118,17 +118,17 @@ shadow include, a camera kit, a token smoke) that dozens of later items read.
 - [ ] **007 [P1 M] Silhouette budget probe.** `dev/silhouette_probe.gd` (owns VD #9): headless, measures on-screen pixel height of each of the 76 species at the default camera radius; writes a table. No judgement yet — item 382 acts on it.
 - [x] **008 [P1 S] Per-item diff ritual.** `scripts/visual_item_diff.sh <item#>`: wraps `dev_run.sh` capture + `tools/look_diff.py` against the last baseline, writing to `output/visual_truth/NNN/`. Every item's verdict capture uses it.
 - [ ] **009 [P1 M] Half-voxel placement offsets.** `FaunaVoxelBuilder.add_voxel` and the plant builders accept quarter/half-cell positional offsets (positions are already free floats — formalize and document the idiom). Silhouette-rounding items in §07–§08 depend on it. Zero cost: same instance count.
-- [ ] **010 [P1 M] Procedural form-mesh helper.** `scripts/form_mesh.gd`: superellipsoid + rounded-prism `SurfaceTool` generators with face-count budgets (house method, not imports). Consumers: river stones (179), bowl rims (113), props.
+- [x] **010 [P1 M] Procedural form-mesh helper.** `scripts/form_mesh.gd`: superellipsoid + rounded-prism `SurfaceTool` generators with face-count budgets (house method, not imports). Consumers: river stones (179), bowl rims (113), props.
 - [ ] **011 [P2 S] Fixture beam constants table.** Consolidate beam length/width/penumbra per fixture type (`bar`/`spotlight`/`gooseneck`) into `lighting_rig.gd` as one table; `_build_light_fixture` (`world.gd:7575`) and `beam_cone.gdshaderinc` uploads read it.
 - [ ] **012 [P2 M] Scenario hero-framing table.** Each of the 18 `scenario_picker.gd` `SCENARIOS` gains `hero_cam` (yaw, pitch, radius, height). Item 386 applies it as the default framing; §14 reviews all 18.
 - [x] **013 [P2 S] Form-detail tier.** `TankConfig.form_detail` (0–2), defaulted from the existing perf tier: gates the denser geometry of §05–§06 so potato devices keep current meshes.
-- [ ] **014 [P2 S] Section baseline rows.** `scripts/visual_truth_row.sh <section>`: captures the fixed shot set for one section of this doc before work starts, so diffs have an anchor.
+- [x] **014 [P2 S] Section baseline rows.** `scripts/visual_truth_row.sh <section>`: captures the fixed shot set for one section of this doc before work starts, so diffs have an anchor.
 - [ ] **015 [P2 M] One panel-chrome builder.** `PanelTheme.panel_card()` — single constructor for the standard card (stylebox, margins, header rule) that §13 sweeps migrate panels onto.
 - [x] **016 [P1 S] The ledger.** Create `docs/VISUAL_TRUTH_LEDGER.md` (mirrors `HOLISTIC_FINISHING_LEDGER.md` shape): item → capture path → one-line verdict. Evidence, not vibes.
 - [ ] **017 [P1 M] No flat beds.** `_build_substrate` (`world.gd:3624`) applies the profile's `slope_hint` even when no scenario `terrain_relief` preset exists — a gentle back-high grade becomes the floor's resting state, not a flat slab.
-- [ ] **018 [P2 M] Stone generator scaffold.** `scripts/stone_form.gd`: takes `stone_kinds.gd` kind + size + seed, returns a voxel cluster spec (multi-box composite with half-voxel chipping). §06 fills in per-kind character.
+- [x] **018 [P2 M] Stone generator scaffold.** `scripts/stone_form.gd`: takes `stone_kinds.gd` kind + size + seed, returns a voxel cluster spec (multi-box composite with half-voxel chipping). §06 fills in per-kind character.
 - [ ] **019 [P2 M] Wood cross-sections.** `driftwood_form.gd` limbs become octagonal prisms (two extra chamfer boxes per segment) instead of square tubes; taper continues to the tip. Footprint probe gates it.
-- [ ] **020 [P2 S] Fish form spec sheet.** One page `docs/FISH_FORM_SPEC.md`: per-family silhouette proportions (eye height, snout length, body depth, peduncle width) distilled from `docs/MOTION_REFERENCE.md`. §07 items cite rows instead of guessing.
+- [x] **020 [P2 S] Fish form spec sheet.** One page `docs/FISH_FORM_SPEC.md`: per-family silhouette proportions (eye height, snout length, body depth, peduncle width) distilled from `docs/MOTION_REFERENCE.md`. §07 items cite rows instead of guessing.
 
 ## §02 Water as a medium (021–060)
 
