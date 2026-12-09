@@ -138,6 +138,7 @@ vec3 apply_vibrancy(vec3 col, float vib) {
 varying vec3 v_inst_color;
 varying float v_tissue_density;
 varying vec3 v_world_pos;
+varying vec2 v_voxel_uv;
 varying vec4 v_inst_custom;
 varying float v_bend;
 varying float v_biolum;
@@ -197,6 +198,23 @@ vec3 fauna_wave_displace(mat4 wm, vec3 vtx, float bend_raw, float quiet_q,
 	return vtx;
 }
 
+// VISUAL_TRUTH #024 — emersed voxels shift laterally at the waterline so the
+// body reads "bent" at the surface without refraction tech.
+vec3 fauna_waterline_shear(mat4 wm, vec3 vtx) {
+	if (iaq_tank_box.x <= 0.001) {
+		return vtx;
+	}
+	vec3 wp = (wm * vec4(vtx, 1.0)).xyz;
+	float surface_y = iaq_tank_box.w;
+	float above = smoothstep(surface_y - 0.03, surface_y + 0.04, wp.y);
+	if (above < 0.001) {
+		return vtx;
+	}
+	vec3 ax_x = wm[0].xyz;
+	float sx = max(length(ax_x), 1e-4);
+	return vtx + (ax_x / sx) * (0.08 * above);
+}
+
 void fragment() {
 	vec3 n = normalize(NORMAL);
 	vec3 n_ws = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
@@ -209,7 +227,16 @@ void fragment() {
 	float flank = mix(FAUNA_FLANK, 1.10, iaq_look_flat);
 	float belly = mix(FAUNA_BELLY, 0.78, iaq_look_flat);
 	float f = mix(flank, FAUNA_TOP, smoothstep(0.45, 0.85, n_ws.y));
-	f = mix(f, belly + belly_local * 0.35, smoothstep(0.45, 0.85, -n_ws.y));
+	float ventral_m = smoothstep(0.45, 0.85, -n_ws.y);
+	f = mix(f, belly + belly_local * 0.35, ventral_m);
+	// VISUAL_TRUTH #090 — counter-shading: lift ventral ramp under a strong
+	// overhead key so bellies stay readable when the tank is brightly lit.
+	{
+		vec3 to_lp;
+		float top_key = fauna_beam_direct(v_world_pos, to_lp);
+		float cs = ventral_m * clamp(top_key, 0.0, 1.0);
+		f = mix(f, max(f, mix(belly, flank, 0.62) + belly_local * 0.28), cs * 0.58);
+	}
 	vec3 biolum_glow = vec3(0.0);
 	float fin_w = smoothstep(0.60, 0.72, v_bend);
 	// COLOR.a retains the source fin material's density. Keep the batch
@@ -301,6 +328,13 @@ void fragment() {
 		float fin_rim = pow(1.0 - clamp(dot(n, normalize(VIEW)), 0.0, 1.0), 2.0);
 		col = mix(col, col * 0.52 + sss_color * 0.42, fin_rim * fin_translucency);
 		col *= 1.0 - fin_translucency * 0.10;
+	}
+	// VISUAL_TRUTH #226 — ray striping on fin membranes (UV-aligned darkening).
+	{
+		float fin_mask = fin_w * membrane * max(fin_translucency, 0.001);
+		float rays = sin(v_voxel_uv.y * 31.0 + v_voxel_uv.x * 4.0) * 0.5 + 0.5;
+		float ray_dark = smoothstep(0.48, 0.68, rays) * fin_mask;
+		col *= 1.0 - ray_dark * 0.16;
 	}
 	if (irid_strength > 0.001 || v_inst_custom.a > 0.001) {
 		float irid_local = max(irid_strength, v_inst_custom.a);

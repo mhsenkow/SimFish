@@ -643,10 +643,14 @@ void fragment() {
 	float under = cap * cam_below;
 	if (under > 0.01 && tir_strength > 0.001) {
 		vec3 v_w = normalize(CAMERA_POSITION_WORLD - world_pos);
-		float cos_t = abs(dot(v_w, n_rip_w));
-		// Outside Snell's window (48.6 deg from vertical, cos ~0.66) nothing
-		// leaves the water: the surface is a perfect mirror.
-		float tir = 1.0 - smoothstep(0.60, 0.70, cos_t);
+		// VISUAL_TRUTH #023 — Snell's window (~97 deg full cone, half-angle
+		// cos 48.6 deg from zenith). Bright disc overhead; outside it TIR
+		// darkens to a mirror. Purely view-angle / grazing; no screen read.
+		vec3 V_w = normalize((INV_VIEW_MATRIX * vec4(normalize(VIEW), 0.0)).xyz);
+		float sky_aim = dot(V_w, vec3(0.0, -1.0, 0.0));
+		const float SNELL_COS = 0.661; // cos(48.6 deg)
+		float in_snell = smoothstep(SNELL_COS - 0.02, SNELL_COS + 0.045, sky_aim);
+		float tir = 1.0 - in_snell;
 		float ceil_web = 0.0;
 		if (aquatic_detail < 2) {
 			ceil_web = water_web(world_pos.xz * 1.05 + vec2(5.0, 2.0), TIME * 0.42);
@@ -707,10 +711,12 @@ void fragment() {
 			float bubble = step(1.0 - density, hb.x);
 			refl = mix(refl, mix(vec3(1.0, 0.99, 0.97), lamp, 0.18) * 1.12, bubble * (0.55 + hb.y * 0.45));
 		}
-		// Inside Snell's window: the lamp itself, luminous but not a white sheet.
+		// Inside Snell's window: analytic bright disc to the room/lamp.
 		// HOLISTIC #047 — keep surface light while revealing leaf gaps/overlap.
-		vec3 window_c = mix(room_sky_color, lamp, 0.50) * 1.16;
-		window_c *= 1.0 + (1.0 - tir) * 0.22;
+		float disc = smoothstep(SNELL_COS, 1.0, sky_aim);
+		vec3 window_c = mix(room_sky_color, lamp, 0.50) * (1.02 + disc * 0.38);
+		window_c *= 1.0 + in_snell * 0.28;
+		window_c = mix(window_c * 0.38, window_c, in_snell);
 		if (surface_film > 0.001) {
 			float film_block = surface_film * water_web(world_pos.xz * 0.35 + vec2(TIME * 0.01, 7.0), 0.0);
 			window_c = mix(window_c, window_c * vec3(0.62, 0.60, 0.55), film_block * 0.7);

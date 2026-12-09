@@ -12,8 +12,8 @@ uniform float water_surface_y = 99.0;
 uniform vec3 aquatic_light_color : source_color = vec3(0.55, 0.75, 0.95);
 uniform float aquatic_shimmer : hint_range(0.0, 1.0) = 0.0;
 uniform float day_phase_offset = 0.0;
-// Top-down aquarium fixture wash — unshaded voxels don't receive SpotLights,
-// so at night we fake the LED bar as a vertical gradient + top-face catch.
+// Fixture wash — unshaded voxels don't receive SpotLights; cone coverage from
+// iaq_beam_* (VISUAL_TRUTH #072) replaces the old vertical depth gradient.
 uniform float tank_fixture_glow : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 tank_fixture_color : source_color = vec3(1.0, 0.94, 0.82);
 uniform float fixture_water_floor = 0.0;
@@ -132,11 +132,15 @@ void fragment() {
 	}
 
 	if (tank_fixture_glow > 0.001 && v_world_pos.y < water_surface_y - 0.05) {
-		float span = max(water_surface_y - fixture_water_floor, 0.5);
-		float depth = clamp((water_surface_y - v_world_pos.y) / span, 0.0, 1.0);
-		float wash = (1.0 - depth * 0.40) * tank_fixture_glow;
+		vec4 beam = iaq_beam_at(v_world_pos);
+		float wash = beam.w * tank_fixture_glow;
 		float top_catch = smoothstep(0.25, 0.88, palette_category == 1 ? n_ws.y : n.y);
-		col += tank_fixture_color * wash * mix(0.18, 0.34, top_catch) * catch_opacity;
+		vec3 lamp = tank_fixture_color;
+		float beam_e = max(iaq_beam_cone.w, 0.0);
+		if (beam_e > 0.001) {
+			lamp = mix(tank_fixture_color, iaq_beam_tint.rgb, clamp(beam_e, 0.0, 1.0));
+		}
+		col += lamp * wash * mix(0.18, 0.34, top_catch) * catch_opacity;
 		col *= 1.0 + wash * (0.30 + top_catch * 0.22);
 	}
 

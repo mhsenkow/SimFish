@@ -141,8 +141,8 @@ surface. These items make the water *optically* coherent without screen reads.
 
 - [x] **021 [P1 M] Caustics focus from the real surface.** `caustics.gdshader` samples `iaq_surface_tex` (001): brightness concentrates where slope converges, instead of free-running Worley. Keep the baked-texture path as the potato fallback.
 - [x] **022 [P1 S] One surface, one floor.** `substrate_caustic.gdshader` reads the same field so floor and hardscape caustics agree with the cap's wave phase — no more two uncorrelated patterns.
-- [ ] **023 [P2 M] Snell's window.** Under-surface camera: bright circular window overhead (~97° cone), total-internal-reflection darkening beyond it. Computed in `water.gdshader`'s underside path from view angle; no screen texture.
-- [ ] **024 [P1 M] Waterline shear.** `fauna_mm_common.gdshaderinc` vertex stage: body parts above the waterline shift laterally ~0.3 voxel relative to submerged parts — the classic "pencil bent at the surface" cue, free of refraction tech.
+- [x] **023 [P2 M] Snell's window.** Under-surface camera: bright circular window overhead (~97° cone), total-internal-reflection darkening beyond it. Computed in `water.gdshader`'s underside path from view angle; no screen texture.
+- [x] **024 [P1 M] Waterline shear.** `fauna_mm_common.gdshaderinc` vertex stage: body parts above the waterline shift laterally ~0.3 voxel relative to submerged parts — the classic "pencil bent at the surface" cue, free of refraction tech.
 - [ ] **025 [P2 M] Stems double at the surface.** Same shear for plant stems crossing the waterline (`foliage_mm.gdshader` vertex), with a 1-cell ghost offset band right at the line.
 - [x] **026 [P1 M] Continuous depth fog.** Replace the posterized fog bands in `water.gdshader` with a smooth exponential falloff + per-channel extinction, dithered so the palette still holds. The bands read as a *toy* tell at every distance.
 - [x] **027 [P2 S] Red dies first.** Tune the extinction constants in `palette_tint.gdshaderinc`'s water-column path so red attenuates ~3× faster than blue-green with depth — the single strongest "real water" colour cue.
@@ -155,7 +155,7 @@ surface. These items make the water *optically* coherent without screen reads.
 - [ ] **034 [P2 S] Film breaks in a wake.** A surfacing fish clears a trailing gap through the film (stamp into the film mask; heals over minutes).
 - [ ] **035 [P2 S] Heater shimmer is a column.** The existing heater-shimmer term localizes to a vertical wobble column above the heater's actual position (pass `heater_pos` uniform) instead of acting tank-wide.
 - [ ] **036 [P2 M] Micro-bubble haze after a water change.** In-volume fine bubble fog (shader density term, not particles) that clears over ~10 minutes — the thing every real tank does and no screenshot of ours has ever shown.
-- [ ] **037 [P2 S] Bubbles are lenses.** `bubble.gdshader`: rim darkening + bright center from sphere normals (fake refraction), one bright specular point opposite the key light.
+- [x] **037 [P2 S] Bubbles are lenses.** `bubble.gdshader`: rim darkening + bright center from sphere normals (fake refraction), one bright specular point opposite the key light.
 - [ ] **038 [P2 M] Bubbles linger and raft.** Risen bubbles survive 1–3 s at the surface, slide along the surface flow, merge into small rafts, then pop (mesh sprites at the surface plane; cap ~24).
 - [ ] **039 [P3 S] Dorsal wake.** A fish breaking the surface drags a V-ripple (two ring spawns offset behind motion dir into 030's system).
 - [ ] **040 [P3 S] Feed splash beads.** 2–4 tiny above-surface droplets for 0.3 s when food hits water. Reduced-motion: skip.
@@ -200,12 +200,12 @@ VISUAL_POLISH #72.
 - [ ] **069 [P1 M] Canopy occlusion grows up.** The 16×8 canopy density map doubles to 32×16 with temporal smoothing — kills the shimmering dapple blocks under dense plant mass.
 - [ ] **070 [P2 S] Dapple drifts with the floaters.** Floater shadow holes in the caustic/canopy mask move with actual floater drift positions instead of a static pattern.
 - [ ] **071 [P3 S] LED dots at macro.** Within macro radius, the fixture's emissive panel resolves into discrete LED dots (shader-space grid on the emissive quad), invisible at normal distance.
-- [ ] **072 [P2 M] Retire the gradient fake.** `voxel.gdshader` (≈ line 16) fakes night fixture light as a vertical gradient; replace with an analytic distance term from the actual bar position so hardscape near the light is lit, far is not.
+- [x] **072 [P2 M] Retire the gradient fake.** `voxel.gdshader` (≈ line 16) fakes night fixture light as a vertical gradient; replace with an analytic distance term from the actual bar position so hardscape near the light is lit, far is not.
 - [ ] **073 [P2 M] Moonlight is a pool, night is grey.** Tighten the `moonlight` path: a cool narrow pool under the moon beam; everything outside falls toward scotopic desaturation (tune `_ENV_AMBIENT_NIGHT=0.04` companions in `world.gd` ≈ 580).
 - [x] **074 [P1 M] A shoulder, not a ceiling.** Tonemap is Linear (`main.tscn` Environment); `highlight_rolloff` becomes a proper filmic shoulder curve in `look_common.gdshaderinc` so speculars roll instead of clip — the painterly looks inherit it too.
 - [ ] **075 [P2 S] Sun catch rides the day.** `FAUNA_CATCH_OPACITY` (0.22 in `fauna_reflection.gdshaderinc`) modulates with sun elevation: fish backs flash at midday angles, go matte at dusk.
 - [ ] **076 [P3 S] Rim light at night.** Top glass edges catch a thin bright line from the fixture after dark (glass shader term gated by night + fixture state).
-- [ ] **077 [P2 S] Corner AO.** Darken the water column + substrate junction in the base corners (analytic corner term in `water.gdshader` / `substrate_opaque.gdshader`) — boxes of water read hollow without it.
+- [x] **077 [P2 S] Corner AO.** Darken the water column + substrate junction in the base corners (analytic corner term in `water.gdshader` / `substrate_opaque.gdshader`) — boxes of water read hollow without it.
 - [ ] **078 [P2 M] God-ray occluders earn their eight slots.** `god_ray.gdshader`'s fish-occluder array (8) gets nearest-to-beam sorting and per-size soft widths; big fish cut rays visibly, small ones dim them.
 - [ ] **079 [P2 S] Rays need dust.** God-ray visibility scales with local mote density — shafts appear *because* there is something to light, which is why real shafts come and go.
 - [ ] **080 [P2 S] Beam temperature ramp.** Beam colour runs 2700 K→6500 K across the `_TOD_DAWN/DAY/DUSK/NIGHT` anchors (one ramp constant set in `main.gd`'s tint push), so dawn light is *warm*, not just dim.
@@ -218,7 +218,7 @@ VISUAL_POLISH #72.
 - [ ] **087 [P3 S] The bar in the mirror.** Top-down and high camera angles show the fixture's reflection as a defined bar on the surface (surface field specular aligned to fixture geometry), not a generic sheen.
 - [ ] **088 [P3 S] Noon perimeter band.** Rim/trim and center braces cast a thin shadow band onto the substrate perimeter at high sun (one analytic strip from vessel bounds; pairs with 064).
 - [x] **089 [P2 S] Inner leaves are darker.** `foliage_mm.gdshader` darkens by leaf index/depth within a plant's own canopy — self-shading that makes a bush read as volume, not a texture.
-- [ ] **090 [P2 S] Bellies stay light.** Fauna shading keeps the ventral ramp light even under strong top light (counter-shading response term in `fauna_mm_common.gdshaderinc`), matching how real fish are lit-compensated by their own gradient.
+- [x] **090 [P2 S] Bellies stay light.** Fauna shading keeps the ventral ramp light even under strong top light (counter-shading response term in `fauna_mm_common.gdshaderinc`), matching how real fish are lit-compensated by their own gradient.
 - [ ] **091 [P3 S] Sand glints at the hotspots.** Single-cell specular winks on sand profiles exactly where 021's caustic peaks land (budget shared with 054/162).
 - [ ] **092 [P3 S] Beam cookie.** Beam intensity ripples subtly with the surface field (001) — the column of light breathes with the water.
 - [ ] **093 [P3 M] Curved vessels focus light.** Sphere/cylinder vessels add a lens-caustic stripe on the floor offset from the beam axis (analytic, vessel-shape gated).
@@ -315,7 +315,7 @@ All density gains gate behind `form_detail` (013).
 - [ ] **165 [P2 S] Keep the front low.** Default relief keeps the front-glass edge of the bed lowest (forced perspective) — enforce in 017's grading pass.
 - [ ] **166 [P2 S] Strata honesty.** The strata shader's implied depth per column matches the actual terrain height there (pass the height field; no more 3-layer fiction over a 1-cell bed).
 - [ ] **167 [P3 S] Old waste sinks in.** Waste chips older than a threshold sink half a cell into the grain gaps before mulm conversion — litter stops floating *on* the bed.
-- [ ] **168 [P2 S] Albedo response per profile.** Each profile gets a beam-response curve (bright sand blooms under direct light, aquasoil stays matte) in `substrate_opaque.gdshader`.
+- [x] **168 [P2 S] Albedo response per profile.** Each profile gets a beam-response curve (bright sand blooms under direct light, aquasoil stays matte) in `substrate_opaque.gdshader`.
 - [ ] **169 [P3 S] The cap matures.** Cap colour deepens slightly over months of tank age (established-tank patina on the bed itself).
 - [ ] **170 [P1 M] Biotope substrate audit.** Walk all 18 scenarios: each names profile + slope plan + litter/pebble flags appropriate to its biotope; fill the gaps and record a capture per scenario in the ledger.
 - [ ] **171 [P3 S] Anoxic needs depth.** Anoxic dark patches (`substrate_opaque.gdshader`) only appear under columns at least 3 cells deep — shallow beds can't go anaerobic.
@@ -333,7 +333,7 @@ hard-coded cluster recipe. These items are *generators* — mesh form, built on
 HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 `form_detail` (013); `dev/footprint_probe.gd` after every item.
 
-- [ ] **176 [P1 L] Stones stop being boxes.** `stone_form.gd` (018) ships its first real output: clustered multi-box composites with half-voxel chipping (009) replacing the single rotated box per stone. Silhouettes gain concavity. Plan first.
+- [x] **176 [P1 L] Stones stop being boxes.** `stone_form.gd` (018) ships its first real output: clustered multi-box composites with half-voxel chipping (009) replacing the single rotated box per stone. Silhouettes gain concavity. Plan first.
 - [ ] **177 [P2 M] Dragon stone has holes.** `dragon` kind carves pits/holes: inset dark cells with brightened rims scattered by seed — the defining feature of the stone.
 - [ ] **178 [P2 M] Slate cleaves.** `slate` kind becomes thin stacked plates with slight overhangs (3–5 plates per stone, offset edges).
 - [ ] **179 [P2 M] River rounds are round.** `river` kind uses 010's superellipsoid meshes — smooth worn forms (gated by `form_detail`; boxes below tier 1).
@@ -343,7 +343,7 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 - [ ] **183 [P3 S] Seiryu veins.** White calcite vein inlays (bright cells along fracture planes) as an option on grey/ridge kinds.
 - [ ] **184 [P2 M] Stones come in families.** Cluster generator: one parent boulder + 2–5 satellites of the same kind, shared orientation grain and strata direction — geology, not a yard sale.
 - [ ] **185 [P1 L] Generative iwagumi.** Replace the fixed `_build_iwagumi_clusters` (`world.gd:4855`) recipe with a placement solver: oyaishi at a thirds point, fukuishi/soeishi by size ratio, all strata parallel, flow-facing lean. Seed-deterministic. Plan first.
-- [ ] **186 [P2 S] Stones sit in the bed.** Every stone's base cells sink below the substrate line (clip or bury the bottom row) — nothing floats on the sand. Pairs with 174's skirts.
+- [x] **186 [P2 S] Stones sit in the bed.** Every stone's base cells sink below the substrate line (clip or bury the bottom row) — nothing floats on the sand. Pairs with 174's skirts.
 - [ ] **187 [P2 M] Wood is octagonal.** Land 019 across all 4 driftwood forms; verify no silhouette regressions at the four inspect angles.
 - [ ] **188 [P2 S] Taper to the tip.** Limb radius tapers continuously along each bezier (thick base → fine tip), replacing the current stepped size lerp.
 - [ ] **189 [P2 M] Root wads.** `STUMP` form grows a radial root flare at its base, roots running into the substrate (joins 174/186).
@@ -367,7 +367,7 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 - [ ] **207 [P1 S] Form budget guard.** All new generators respect a per-object face/instance budget table in `stone_form.gd`/`driftwood_form.gd`; `smoke_stone_forms.gd` (210) asserts it.
 - [ ] **208 [P2 S] One tank, one geology.** Stone family parameters (kind, vein direction, strata angle) derive from the tank seed so every stone in a tank agrees, unless the layout explicitly mixes.
 - [ ] **209 [P2 S] Potato keeps boxes.** `form_detail` 0 renders today's box hardscape untouched; verify identical captures at tier 0.
-- [ ] **210 [P1 S] Stone smoke.** `scripts/smoke_stone_forms.gd`: builds 6 kinds × 3 sizes × 2 seeds; footprint probe clean, budget (207) held, family coherence (208) asserted.
+- [x] **210 [P1 S] Stone smoke.** `scripts/smoke_stone_forms.gd`: builds 6 kinds × 3 sizes × 2 seeds; footprint probe clean, budget (207) held, family coherence (208) asserted.
 
 ## §07 Fish form (211–260)
 
@@ -397,7 +397,7 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [ ] **223 [P2 S] Adipose fins.** Characins and corys get their missing tiny adipose fin nub (static, one cell).
 - [ ] **224 [P1 M] Four more tails.** `tail_shape` 6–9: deep-fork lyre, pintail, spade, double-sword — assigned across the shelf so the caudal silhouette stops repeating every third species.
 - [ ] **225 [P2 S] Sailfins.** Tall dorsal ray-fan template for sailfin molly (and any shelf species flagged), distinct from the generic dorsal.
-- [ ] **226 [P2 M] Fin rays.** Shader-space ray stripes along fin voxel runs (UV-aligned darkening in `fauna_mm_common`) — fins stop being flat flags at macro distance.
+- [x] **226 [P2 M] Fin rays.** Shader-space ray stripes along fin voxel runs (UV-aligned darkening in `fauna_mm_common`) — fins stop being flat flags at macro distance.
 - [ ] **227 [P2 S] Crowntail.** Betta crowntail morph: alternating ray-gap silhouette via alpha notches on fin edge cells.
 - [ ] **228 [P3 S] Veil depth.** Veil-tail morphs run two offset chain layers so the tail has thickness in three-quarter views.
 - [ ] **229 [P2 S] Membranes fade out.** `fin_translucency` ramps with distance from fin base (more transparent toward trailing edge) instead of one uniform value.
@@ -597,15 +597,15 @@ are HOLISTIC #026–#039.
 - [ ] **381 [P1 M] Run the silhouette probe.** Execute 007 across all 76 species at default framing; publish the table in the ledger. This is VD #9 getting an owner.
 - [ ] **382 [P1 M] Act on the worst five.** For the five species under the minimum readable height: nudge camera default radius (386), species `adult_voxel_scale` floor, or both — design-reviewed against 020's spec, one commit per species.
 - [ ] **383 [P1 L] Pixel-snap the HUD.** VD #10: in the pixel look, HUD font sizes and panel positions quantize to integer multiples of the internal pixel (world 1024×576 vs window 1536×864 = 1.5× mismatch today). `PanelTheme.scaled_size` gains a snap mode. Plan first — this is the doc's largest display change.
-- [ ] **384 [P2 S] Macro form preset.** Camera preset in `camera_views_panel.gd`: FOV 30°, radius 2.2, for form review (ships to players as "Macro").
-- [ ] **385 [P2 S] Ortho elevation.** True orthographic front-elevation toggle in the same panel — how aquascapers actually judge a layout.
+- [x] **384 [P2 S] Macro form preset.** Camera preset in `camera_views_panel.gd`: FOV 30°, radius 2.2, for form review (ships to players as "Macro").
+- [x] **385 [P2 S] Ortho elevation.** True orthographic front-elevation toggle in the same panel — how aquascapers actually judge a layout.
 - [ ] **386 [P1 M] Default framing per scenario.** Apply 012's `hero_cam` table as each scenario's starting camera — closes VD #8's "close-up default still wide". Review all 18 in §14 (483).
-- [ ] **387 [P2 S] Steady hands at macro.** Handheld drift amplitude in `camera_controller.gd` scales inversely with zoom — macro shots go near-tripod.
+- [x] **387 [P2 S] Steady hands at macro.** Handheld drift amplitude in `camera_controller.gd` scales inversely with zoom — macro shots go near-tripod.
 - [ ] **388 [P2 M] Never clip the glass.** Camera entering a pane fades that pane's `face_veil` instead of clipping through geometry (one near-plane check + glass uniform).
 - [ ] **389 [P3 S] Photo grids.** `pixel_grid.gdshader` gains thirds + golden-ratio overlay modes for photo mode.
 - [ ] **390 [P3 S] Crop guides.** Photo-mode aspect masks: 4:5, 1:1, 16:9 (letterbox preview before export).
 - [ ] **391 [P3 S] Cinema bars.** Optional 2.35:1 bars as a photo-mode toggle (bars take the room-wall value from 393, not pure black).
-- [ ] **392 [P1 S] Filter per look.** Display blit filtering becomes a `RenderLook` flag: nearest for pixel, linear for the painterly looks — watercolor currently upscales with pixel-crisp edges on some paths.
+- [x] **392 [P1 S] Filter per look.** Display blit filtering becomes a `RenderLook` flag: nearest for pixel, linear for the painterly looks — watercolor currently upscales with pixel-crisp edges on some paths.
 - [ ] **393 [P2 S] Letterbox is a wall.** Integer-upscale letterbox bars take the room-wall value (`Color(0.04,0.05,0.06)` today) so the frame continues the room instead of amputating it.
 - [ ] **394 [P2 S] Sharp only when integer.** `display_sharp` auto-mode engages only when the upscale is an integer ≥2× (`RenderResolutionAudit` exposes the factor).
 - [ ] **395 [P3 S] Gentle fullscreen.** Fullscreen/windowed toggle crossfades 0.2 s instead of snapping (reduced motion: instant).

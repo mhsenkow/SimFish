@@ -16,6 +16,9 @@ uniform float palette_hue_shift : hint_range(-0.5, 0.5) = 0.0;
 uniform float palette_saturation : hint_range(0.5, 1.5) = 1.0;
 uniform float palette_warmth : hint_range(-1.0, 1.0) = 0.0;
 uniform float palette_value : hint_range(0.7, 1.3) = 1.0;
+// Per-profile direct-beam response — bright sand blooms, dark soil stays matte
+// (VISUAL_TRUTH #168). VoxelMat sets this from material_id; 1 = neutral.
+uniform float beam_response : hint_range(0.4, 1.8) = 1.0;
 
 // REAL_TANK_FIDELITY §A — stratified cross-section at the glass.
 // World-space bed bounds; side faces sample depth to paint soil under cap.
@@ -85,6 +88,24 @@ vec3 apply_material_grain(vec3 col, vec3 n, int mat_id, vec3 world_pos, float va
 		col = mix(col, col + vec3(0.12, 0.08, 0.14), spark * 0.4 * density_mod);
 	}
 	return col;
+}
+
+// Base-corner grounding — analytic darkening where the bed meets the glass floor
+// (VISUAL_TRUTH #077).
+float tank_corner_ao(vec3 world_pos, vec3 n) {
+	if (iaq_tank_box.x <= 0.001) {
+		return 1.0;
+	}
+	vec2 half_ext = iaq_tank_box.xy;
+	vec2 inset = half_ext - abs(world_pos.xz);
+	float corner_dist = min(inset.x, inset.y);
+	float at_corner = smoothstep(0.50, 0.0, corner_dist);
+	float floor_y = iaq_tank_box.z;
+	float near_floor = smoothstep(floor_y + 0.55, floor_y + 0.04, world_pos.y);
+	float top_face = smoothstep(0.58, 0.78, n.y);
+	float side_face = (1.0 - top_face) * (1.0 - smoothstep(0.38, 0.68, abs(n.y)));
+	float junction = max(top_face, side_face * 0.70);
+	return 1.0 - at_corner * near_floor * junction * 0.26;
 }
 
 float compute_contact_ao(vec3 world_pos) {
@@ -287,14 +308,21 @@ void fragment() {
 		col = mix(col, col * 1.16, speck * 0.28);
 	}
 	if (n.y > 0.7) {
-		float edge_x = 1.0 - smoothstep(7.0, 8.0, abs(world_pos.x));
-		float edge_z = 1.0 - smoothstep(3.2, 4.0, abs(world_pos.z));
-		col *= mix(1.0, 0.72, max(edge_x, edge_z) * 0.55);
+		if (iaq_tank_box.x > 0.001) {
+			float edge_x = 1.0 - smoothstep(iaq_tank_box.x - 1.0, iaq_tank_box.x, abs(world_pos.x));
+			float edge_z = 1.0 - smoothstep(iaq_tank_box.y - 0.8, iaq_tank_box.y, abs(world_pos.z));
+			col *= mix(1.0, 0.72, max(edge_x, edge_z) * 0.55);
+		} else {
+			float edge_x = 1.0 - smoothstep(7.0, 8.0, abs(world_pos.x));
+			float edge_z = 1.0 - smoothstep(3.2, 4.0, abs(world_pos.z));
+			col *= mix(1.0, 0.72, max(edge_x, edge_z) * 0.55);
+		}
 	}
 	if (n.y > 0.7) {
 		col = sg_sand_path(col, world_pos, path_strength);
 		col *= compute_contact_ao(world_pos);
 	}
+	col *= tank_corner_ao(world_pos, n);
 	if (abs(n.y) < 0.72) {
 		// Along the face and up it: keyed on xz alone this drew vertical
 		// stripes down the front glass.
@@ -306,7 +334,17 @@ void fragment() {
 	col = apply_water_column_ws(col, v_wpos, CAMERA_POSITION_WORLD);
 	// Analytic fixture cone — the only light model an unshaded pipeline has.
 	// See shaders/beam_cone.gdshaderinc (VISUAL_DIRECTIONS #1).
-	col = iaq_beam_light_n(v_wpos, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz, col);
+	vec3 n_ws = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
+	vec3 pre_beam = col;
+	col = iaq_beam_light_n(v_wpos, n_ws, col);
+	{
+		float direct = iaq_beam_at(v_wpos).w * max(iaq_beam_cone.w, 0.0);
+		float albedo_luma = dot(pre_beam, vec3(0.299, 0.587, 0.114));
+		float profile = beam_response
+			* mix(0.94, 1.08, smoothstep(0.16, 0.70, albedo_luma));
+		vec3 beam_delta = col - pre_beam;
+		col = pre_beam + beam_delta * mix(1.0, profile, clamp(direct * 1.35, 0.0, 1.0));
+	}
 	if (canopy_shade > 0.001) {
 		vec2 canopy_uv = (v_wpos.xz - canopy_bounds.xy) / max(canopy_bounds.zw, vec2(0.01));
 		float canopy = texture(canopy_density_tex,

@@ -4279,15 +4279,16 @@ func _build_hardscape(populate: bool = true) -> void:
 	var stone_seed: float = 11.0
 	if sim != null and sim.get("tank_seed") != null:
 		stone_seed = float(sim.tank_seed)
-	_stone_strata = Vector3(sin(stone_seed * 0.13) * 0.28, 0.0, cos(stone_seed * 0.17) * 0.22)
+	var stone_family: Dictionary = StoneForm.family_params(int(stone_seed), _stone_kind)
+	_stone_strata = stone_family["strata_angle"]
 	var kind_def: Dictionary = stone_kind_def(_stone_kind)
 	var kind_mats: Array[Material] = stone_kind_materials(kind_def)
 	var stone_mat: Material = kind_mats[mini(1, kind_mats.size() - 1)]
 	var stone_dark: Material = kind_mats[0]
 
-	var add_rock_voxel: Callable = func(center: Vector3, offset: Vector3, size: Vector3, is_dark: bool, rot: Vector3, detailed: bool = false) -> MeshInstance3D:
+	var add_rock_voxel: Callable = func(center: Vector3, offset: Vector3, size: Vector3, is_dark: bool, rot: Vector3, detailed: bool = false, shaped_already: bool = false) -> MeshInstance3D:
 		var m: Material = stone_vein_material(kind_mats, kind_def, offset, is_dark, detailed)
-		var shaped: Vector3 = apply_stone_shape(_stone_kind, size)
+		var shaped: Vector3 = size if shaped_already else apply_stone_shape(_stone_kind, size)
 		if detailed:
 			shaped.y *= 1.08
 		var b_rot := Basis.from_euler(rot + _stone_strata)
@@ -4316,12 +4317,12 @@ func _build_hardscape(populate: bool = true) -> void:
 	# scenario). polyp_jar / spartan keep the classic but scaled down
 	# — handled by the hs_stones_mult check below.
 	if hs_style == "predator_corners":
-		for side in [-1.0, 1.0]:
+		for side_i in 2:
+			var side: float = -1.0 if side_i == 0 else 1.0
 			var pc := Vector3(TANK_HALF_W * 0.65 * side, SUBSTRATE_DEPTH, TANK_HALF_D * 0.55 * side)
 			var pc_tilt := Vector3(0.15 * side, -0.3, 0.2 * side)
-			add_rock_voxel.call(pc, Vector3(0.0, -0.08, 0.0), Vector3(1.1, 0.65, 1.1), true, pc_tilt)
-			add_rock_voxel.call(pc, Vector3(-0.10 * side, 0.45, 0.0), Vector3(0.85, 0.65, 0.85), false, pc_tilt)
-			add_rock_voxel.call(pc, Vector3(-0.20 * side, 0.95, 0.05 * side), Vector3(0.55, 0.55, 0.55), true, pc_tilt)
+			_place_hardscape_stone(pc, Vector3(1.1, 0.65, 1.1), pc_tilt,
+				_hardscape_stone_seed(0x50E1 | side_i), wood_form_detail, add_rock_voxel)
 	elif hs_style == "boulder_field":
 		var bf_positions: Array = [
 			Vector3(-TANK_HALF_W * 0.55, SUBSTRATE_DEPTH, -TANK_HALF_D * 0.30),
@@ -4335,10 +4336,8 @@ func _build_hardscape(populate: bool = true) -> void:
 			var bc: Vector3 = bf_positions[bf_i]
 			var bt := Vector3(_rng.randf_range(-0.25, 0.25),
 				_rng.randf_range(-0.4, 0.4), _rng.randf_range(-0.25, 0.25))
-			var bd: bool = (bf_i % 2 == 0)
-			add_rock_voxel.call(bc, Vector3(0.0, -0.08, 0.0), Vector3(0.85, 0.55, 0.85), bd, bt)
-			add_rock_voxel.call(bc, Vector3(0.0, 0.32, 0.0), Vector3(0.62, 0.55, 0.62), not bd, bt)
-			add_rock_voxel.call(bc, Vector3(0.05, 0.72, -0.05), Vector3(0.40, 0.42, 0.40), bd, bt)
+			_place_hardscape_stone(bc, Vector3(0.85, 0.55, 0.85), bt,
+				_hardscape_stone_seed(0xB01D | bf_i), wood_form_detail, add_rock_voxel)
 	elif hs_style == "live_rock":
 		_build_live_rock(c, add_hardscape_cube)
 	elif hs_style == "jungle_bed" or hs_style == "cloche_jar":
@@ -4347,7 +4346,7 @@ func _build_hardscape(populate: bool = true) -> void:
 			_build_glass_cloche(c)
 	elif hs_stones_mult > 0.01:
 		_build_iwagumi_clusters(add_rock_voxel, add_hardscape_cube,
-			stone_mat, stone_dark, hs_pebbles_mult)
+			stone_mat, stone_dark, hs_pebbles_mult, wood_form_detail)
 
 	# PERFORMANCE_UNTHROTTLED #79 — batch static pebbles into per-material MultiMesh.
 	hs_batch.flush()
@@ -4876,34 +4875,49 @@ func stone_place_color() -> Color:
 	return ramp[_rng.randi() % ramp.size()]
 
 
+func _hardscape_stone_seed(salt: int) -> int:
+	var base: int = int(sim.tank_seed) if sim != null and sim.get("tank_seed") != null else 12345
+	return base ^ salt
+
+
+func _place_hardscape_stone(center: Vector3, size: Vector3, tilt: Vector3, seed_val: int,
+		form_detail: int, add_rock_voxel: Callable) -> void:
+	var bury: float = -0.12 * size.y
+	var cluster: Array = StoneForm.generate_cluster(_stone_kind, size, seed_val, form_detail)
+	for i in cluster.size():
+		var spec: Dictionary = cluster[i]
+		var off: Vector3 = spec["offset"] + Vector3(0.0, bury, 0.0)
+		var cell_scale: Vector3 = spec["scale"]
+		var rot_y: float = float(spec.get("rot_y", 0.0))
+		var role: String = String(spec.get("role", "body"))
+		var rot := tilt + Vector3(0.0, rot_y, 0.0)
+		var is_dark: bool = role in ["pit", "pore"] or (i % 3 == 0)
+		var detailed: bool = role != "body" or form_detail >= 2
+		add_rock_voxel.call(center, off, cell_scale, is_dark, rot, detailed, true)
+
+
 func _build_iwagumi_clusters(add_rock_voxel: Callable,
 		add_hardscape_cube: Callable,
-		stone_mat: Material, stone_dark: Material, pebbles_mult: float) -> void:
+		stone_mat: Material, stone_dark: Material, pebbles_mult: float,
+		form_detail: int = 2) -> void:
 	# --- Main Island (Right side, off-center) ---
 	var right_center := Vector3(TANK_HALF_W * 0.45, SUBSTRATE_DEPTH, TANK_HALF_D * 0.10)
 	var right_tilt := Vector3(0.2, -0.3, 0.35)
 	# Oyaishi (Main Stone)
-	add_rock_voxel.call(right_center, Vector3(0.0, -0.1, 0.0), Vector3(1.3, 0.8, 1.3), true, right_tilt)
-	add_rock_voxel.call(right_center, Vector3(-0.15, 0.5, 0.1), Vector3(1.1, 0.8, 1.1), false, right_tilt, true)
-	add_rock_voxel.call(right_center, Vector3(-0.3, 1.1, -0.05), Vector3(0.85, 0.9, 0.85), true, right_tilt, true)
-	add_rock_voxel.call(right_center, Vector3(-0.45, 1.7, -0.1), Vector3(0.55, 0.65, 0.55), false, right_tilt, true)
-	add_rock_voxel.call(right_center, Vector3(0.45, 0.1, -0.35), Vector3(0.7, 0.6, 0.7), false, right_tilt)
-	add_rock_voxel.call(right_center, Vector3(-0.45, 0.25, 0.35), Vector3(0.6, 0.7, 0.6), true, right_tilt)
+	_place_hardscape_stone(right_center, Vector3(1.3, 0.8, 1.3), right_tilt,
+		_hardscape_stone_seed(0x0A41), form_detail, add_rock_voxel)
 
 	# Fukuishi (Secondary Stone)
 	var fuku_center := Vector3(TANK_HALF_W * 0.60, SUBSTRATE_DEPTH, TANK_HALF_D * 0.01)
 	var fuku_tilt := right_tilt * 0.82
-	add_rock_voxel.call(fuku_center, Vector3(0.0, -0.1, 0.0), Vector3(0.9, 0.7, 0.9), false, fuku_tilt)
-	add_rock_voxel.call(fuku_center, Vector3(-0.1, 0.45, 0.08), Vector3(0.75, 0.75, 0.75), true, fuku_tilt)
-	add_rock_voxel.call(fuku_center, Vector3(-0.2, 0.95, 0.0), Vector3(0.5, 0.6, 0.5), false, fuku_tilt)
-	add_rock_voxel.call(fuku_center, Vector3(0.28, 0.1, 0.22), Vector3(0.5, 0.55, 0.5), true, fuku_tilt)
+	_place_hardscape_stone(fuku_center, Vector3(0.9, 0.7, 0.9), fuku_tilt,
+		_hardscape_stone_seed(0xF0C0), form_detail, add_rock_voxel)
 
 	# Soishi (Tertiary Stone)
 	var soishi_center := Vector3(TANK_HALF_W * 0.31, SUBSTRATE_DEPTH, TANK_HALF_D * 0.19)
 	var soishi_tilt := right_tilt * 0.64
-	add_rock_voxel.call(soishi_center, Vector3(0.0, -0.08, 0.0), Vector3(0.68, 0.58, 0.68), true, soishi_tilt)
-	add_rock_voxel.call(soishi_center, Vector3(0.08, 0.35, -0.08), Vector3(0.5, 0.5, 0.5), false, soishi_tilt)
-	add_rock_voxel.call(soishi_center, Vector3(-0.18, 0.05, 0.18), Vector3(0.42, 0.42, 0.42), true, soishi_tilt)
+	_place_hardscape_stone(soishi_center, Vector3(0.68, 0.58, 0.68), soishi_tilt,
+		_hardscape_stone_seed(0x5015), form_detail, add_rock_voxel)
 
 	# Suteishi (Accents)
 	var pebble_positions := [
@@ -4926,15 +4940,14 @@ func _build_iwagumi_clusters(add_rock_voxel: Callable,
 	var left_center := Vector3(-TANK_HALF_W * 0.69, SUBSTRATE_DEPTH, TANK_HALF_D * 0.15)
 	var left_tilt := Vector3(0.12, 0.3, -0.28)
 	# Left Fukuishi
-	add_rock_voxel.call(left_center, Vector3(0.0, -0.08, 0.0), Vector3(0.85, 0.68, 0.85), false, left_tilt)
-	add_rock_voxel.call(left_center, Vector3(0.08, 0.4, -0.08), Vector3(0.68, 0.68, 0.68), true, left_tilt)
-	add_rock_voxel.call(left_center, Vector3(0.15, 0.82, 0.0), Vector3(0.48, 0.55, 0.48), false, left_tilt)
+	_place_hardscape_stone(left_center, Vector3(0.85, 0.68, 0.85), left_tilt,
+		_hardscape_stone_seed(0x1E77), form_detail, add_rock_voxel)
 
 	# Left Soishi
 	var left_soishi := Vector3(-TANK_HALF_W * 0.55, SUBSTRATE_DEPTH, TANK_HALF_D * 0.06)
 	var left_soishi_tilt := left_tilt * 0.75
-	add_rock_voxel.call(left_soishi, Vector3(0.0, -0.08, 0.0), Vector3(0.62, 0.52, 0.62), true, left_soishi_tilt)
-	add_rock_voxel.call(left_soishi, Vector3(0.06, 0.32, 0.06), Vector3(0.45, 0.45, 0.45), false, left_soishi_tilt)
+	_place_hardscape_stone(left_soishi, Vector3(0.62, 0.52, 0.62), left_soishi_tilt,
+		_hardscape_stone_seed(0x1501), form_detail, add_rock_voxel)
 
 	# Left Suteishi (Accents)
 	var left_pebbles := [

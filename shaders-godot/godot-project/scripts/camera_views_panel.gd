@@ -25,9 +25,11 @@ const PRESET_TOP := "top"
 const PRESET_THREE_QUARTER := "three_quarter"
 const PRESET_LOW := "low"
 const PRESET_RESET := "reset"
+const PRESET_MACRO := "macro"
 
 const PROJECTION_PERSPECTIVE := "perspective"
 const PROJECTION_ORTHOGRAPHIC := "orthographic"
+const PROJECTION_ORTHO_ELEVATION := "ortho_elevation"
 const PROJECTION_ISOMETRIC := "isometric"
 const PROJECTION_DIMETRIC := "dimetric"
 const PROJECTION_TOP_DOWN := "top_down_ortho"
@@ -79,7 +81,9 @@ func _build_ui() -> void:
 	row3.add_theme_constant_override("separation", 6)
 	body.add_child(row3)
 	row3.add_child(_make_preset_btn("Corner", "corner"))
-	row3.add_child(_make_preset_btn("Macro", "macro"))
+	var macro_btn := _make_preset_btn("Macro", PRESET_MACRO)
+	macro_btn.tooltip_text = tr("Close form review: 30° lens, radius 2.2")
+	row3.add_child(macro_btn)
 	row3.add_child(_make_preset_btn("Room", "room"))
 	var pond := PanelTheme.make_primary_button("Pond mode")
 	pond.tooltip_text = tr("Top-down orthographic view tuned for surface patterns and dance")
@@ -98,14 +102,20 @@ func _build_ui() -> void:
 	_projection_option.set_item_metadata(0, PROJECTION_PERSPECTIVE)
 	_projection_option.add_item("Orthographic (parallel)")
 	_projection_option.set_item_metadata(1, PROJECTION_ORTHOGRAPHIC)
+	_projection_option.add_item("Front elevation (ortho)")
+	_projection_option.set_item_metadata(2, PROJECTION_ORTHO_ELEVATION)
 	_projection_option.add_item("Isometric (30°/45°)")
-	_projection_option.set_item_metadata(2, PROJECTION_ISOMETRIC)
+	_projection_option.set_item_metadata(3, PROJECTION_ISOMETRIC)
 	_projection_option.add_item("Dimetric (2:1 game-art)")
-	_projection_option.set_item_metadata(3, PROJECTION_DIMETRIC)
+	_projection_option.set_item_metadata(4, PROJECTION_DIMETRIC)
 	_projection_option.add_item("Top-down (orthographic)")
-	_projection_option.set_item_metadata(4, PROJECTION_TOP_DOWN)
+	_projection_option.set_item_metadata(5, PROJECTION_TOP_DOWN)
 	_projection_option.item_selected.connect(_on_projection_selected)
 	body.add_child(_projection_option)
+	var elev_toggle := PanelTheme.make_secondary_button(tr("Elevation"))
+	elev_toggle.tooltip_text = tr("True orthographic front view for judging the hardscape layout")
+	elev_toggle.pressed.connect(_on_ortho_elevation_pressed)
+	body.add_child(elev_toggle)
 
 	body.add_child(PanelTheme.make_rule())
 	body.add_child(PanelTheme.make_section("Saved views"))
@@ -341,6 +351,22 @@ func _on_projection_selected(idx: int) -> void:
 	if main_ref.has_method("apply_camera_projection"):
 		main_ref.apply_camera_projection(proj_id)
 	# Reconfigure the FOV slider for the new projection mode's units.
+	_refresh_fov_slider_for_projection(proj_id)
+
+
+func _on_ortho_elevation_pressed() -> void:
+	if main_ref == null or _projection_option == null:
+		return
+	var proj_id: String = PROJECTION_ORTHO_ELEVATION
+	if main_ref.has_method("get_camera_projection_id"):
+		if String(main_ref.get_camera_projection_id()) == proj_id:
+			proj_id = PROJECTION_PERSPECTIVE
+	if main_ref.has_method("apply_camera_projection"):
+		main_ref.apply_camera_projection(proj_id)
+	for i in _projection_option.item_count:
+		if String(_projection_option.get_item_metadata(i)) == proj_id:
+			_projection_option.select(i)
+			break
 	_refresh_fov_slider_for_projection(proj_id)
 
 

@@ -211,9 +211,9 @@ static func _build_sandstone(out: Array[Dictionary], rng: RandomNumberGenerator,
 		var y: float = -shaped.y * 0.42 + float(t) * tier_h * 0.95
 		var inset: float = float(t) * QUARTER_VOXEL
 		var tier_sz := Vector3(
-			shaped.x * rng.randf_range(0.95, 1.08) - inset,
-			tier_h * rng.randf_range(0.82, 0.95),
-			shaped.z * rng.randf_range(0.95, 1.08) - inset)
+			maxf(0.12, shaped.x * rng.randf_range(0.95, 1.08) - inset),
+			maxf(0.08, tier_h * rng.randf_range(0.82, 0.95)),
+			maxf(0.12, shaped.z * rng.randf_range(0.95, 1.08) - inset))
 		var off := Vector3(rng.randf_range(-HALF_VOXEL, HALF_VOXEL), y,
 			rng.randf_range(-HALF_VOXEL, HALF_VOXEL))
 		off += _chip_delta(rng) * 0.5

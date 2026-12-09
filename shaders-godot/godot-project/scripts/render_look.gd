@@ -581,9 +581,10 @@ static func filter_name(id: String) -> String:
 
 
 static func filter_mode(id: String) -> int:
-	if filter_name(id) == "linear":
-		return CanvasItem.TEXTURE_FILTER_LINEAR
-	return CanvasItem.TEXTURE_FILTER_NEAREST
+	# VISUAL_TRUTH #392 — only the pixel look blits nearest; painterly looks linear.
+	if resolve_id(id) == "pixel":
+		return CanvasItem.TEXTURE_FILTER_NEAREST
+	return CanvasItem.TEXTURE_FILTER_LINEAR
 
 
 static func min_internal_size(id: String) -> Vector2i:

@@ -23,27 +23,31 @@ void fragment() {
 	vec3 n = normalize(NORMAL);
 	vec3 view_dir = normalize(VIEW);
 	float ndv = clamp(dot(n, view_dir), 0.0, 1.0);
-	float rim = pow(1.0 - ndv, 2.4);
 
+	// VISUAL_TRUTH #037 — sphere normals fake a water lens: bright center,
+	// dark refractive rim, one crisp catchlight opposite the fixture key.
 	vec3 o2_col = mix(bubble_color.rgb, vec3(1.05, 0.92, 0.72), o2_tint * 0.55);
-	vec3 core = o2_col * 0.15;
-	float lower = smoothstep(0.15, -0.55, n.y);
-	vec3 edge = o2_col * mix(1.15, 0.35, lower) + vec3(0.08, 0.1, 0.12) * highlight * (1.0 - lower);
-	vec3 col = mix(core, edge, rim);
-	vec3 hv = normalize(view_dir + vec3(-0.45, 0.55, 0.15));
-	float dot_hl = pow(max(dot(n, hv), 0.0), 28.0);
-	col += vec3(1.0) * dot_hl * highlight * 1.15;
-	if (o2_tint > 0.45) {
-		float beam = clamp(iaq_beam_at(bubble_world).w, 0.0, 1.0);
-		col += vec3(1.0) * beam * dot_hl * 0.8;
+	float lens_core = pow(ndv, 1.65);
+	float rim_dark = pow(1.0 - ndv, 2.85);
+	vec3 col = o2_col * (0.22 + lens_core * 0.92);
+	col *= 1.0 - rim_dark * 0.52;
+
+	vec4 beam = iaq_beam_at(bubble_world);
+	vec3 to_key = beam.xyz;
+	if (dot(to_key, to_key) < 1e-4) {
+		to_key = vec3(0.12, 0.92, 0.18);
 	}
+	vec3 key_dir = normalize(-to_key);
+	vec3 catch_h = normalize(view_dir + key_dir);
+	float catch = pow(max(dot(n, catch_h), 0.0), 72.0);
+	col += vec3(0.98, 1.0, 1.0) * catch * highlight * 1.25;
+	col += vec3(0.9, 0.96, 1.0) * catch * clamp(beam.w, 0.0, 1.0) * 0.55;
+
 	if (bubble_radius >= 0.035) {
-		float crescent = pow(max(-n.y, 0.0), 2.0) * rim;
-		col += vec3(0.9, 0.96, 1.0) * crescent * 0.85;
-		col *= 1.0 - shadow_strength * smoothstep(-0.15, -0.65, n.y) * 0.55;
+		col *= 1.0 - shadow_strength * smoothstep(-0.15, -0.65, n.y) * 0.45;
 	}
 
-	float alpha = bubble_color.a * (0.05 + rim * 0.72 + dot_hl * 0.2);
+	float alpha = bubble_color.a * (0.06 + lens_core * 0.42 + rim_dark * 0.18 + catch * 0.28);
 	col *= emissive_boost;
 	ALBEDO = col;
 	ALPHA = clamp(alpha, 0.08, 0.72);

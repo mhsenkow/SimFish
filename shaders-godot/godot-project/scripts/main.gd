@@ -803,7 +803,7 @@ func _restore_aquascape_camera() -> void:
 			"perspective":
 				camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 				camera.fov = float(saved.get("fov", 55.0))
-			"top_down_ortho", "orthographic", "isometric", "dimetric":
+			"top_down_ortho", "orthographic", "isometric", "dimetric", "ortho_elevation":
 				camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 				camera.size = float(saved.get("ortho_size", 18.0))
 			_:
@@ -874,10 +874,13 @@ func apply_camera_preset(preset_id: String) -> void:
 			goal_pitch = 0.22
 			goal_radius = base_r * 0.82
 		"macro":
+			if _current_projection_id != "perspective":
+				apply_camera_projection("perspective")
 			goal_target = _macro_subject_point(tank_h)
 			goal_yaw = yaw
 			goal_pitch = 0.08
 			goal_radius = CameraController.MACRO_MIN_RADIUS
+			set_camera_fov(30.0)
 		"room":
 			goal_target = Vector3(0.0, tank_h * 0.32, 0.0)
 			goal_yaw = DEFAULT_YAW
@@ -1174,6 +1177,18 @@ func apply_camera_projection(proj_id: String) -> void:
 			_release_cinematic_follow()
 			_apply_camera()
 			_haptic(12)
+		"ortho_elevation":
+			_on_photo_angle_jump()
+			camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+			var elev: Dictionary = _ortho_elevation_framing()
+			target = elev["target"]
+			camera.size = float(elev["ortho_size"])
+			yaw = 0.0
+			pitch = 0.0
+			_auto_orbit = false
+			_release_cinematic_follow()
+			_apply_camera()
+			_haptic(12)
 
 
 func get_camera_projection_id() -> String:
@@ -1190,6 +1205,19 @@ func _ortho_size_from_tank() -> float:
 	var tank_h: float = float(cfg.get("tank_height") if cfg.get("tank_height") != null else 7.0)
 	var tank_hw: float = float(cfg.get("tank_half_w") if cfg.get("tank_half_w") != null else 8.0)
 	return clampf(maxf(tank_h * 1.4, tank_hw * 2.6), 6.0, 60.0)
+
+
+# VISUAL_TRUTH #385 — true front elevation for layout review (parallel projection).
+func _ortho_elevation_framing() -> Dictionary:
+	var cfg := _cfg()
+	var tank_h: float = float(cfg.get("tank_height")) if cfg != null else 7.0
+	var tank_hw: float = float(cfg.get("tank_half_w")) if cfg != null else 8.0
+	var tank_hd: float = float(cfg.get("tank_half_d")) if cfg != null else 4.0
+	var target_y: float = tank_h * 0.5
+	return {
+		"target": Vector3(0.0, target_y, 0.0),
+		"ortho_size": clampf(maxf(tank_h * 1.08, maxf(tank_hw, tank_hd) * 2.05), 6.0, 60.0),
+	}
 
 
 # TOPDOWN_MOTION #10 — plan-view framing per tank_shape (ortho size + target).
@@ -9873,7 +9901,10 @@ func _handheld_now() -> Dictionary:
 	var cfg := _cfg()
 	if cfg == null or not bool(cfg.get("photo_handheld")):
 		return {"pos": Vector3.ZERO, "roll": 0.0}
-	return CameraController.handheld_offset(Time.get_ticks_msec() * 0.001, 1.0)
+	var amp: float = CameraController.handheld_amplitude(radius)
+	if amp <= 0.0001:
+		return {"pos": Vector3.ZERO, "roll": 0.0}
+	return CameraController.handheld_offset(Time.get_ticks_msec() * 0.001, amp)
 
 
 func _apply_camera(cinematic_follow: bool = false) -> void:
@@ -11252,8 +11283,10 @@ func _apply_display_glass() -> void:
 				_display_paper.shader = load("res://shaders/print_paper.gdshader")
 			display.material = _display_paper
 			_display_paper.set_shader_parameter("display_resolution", get_viewport().get_visible_rect().size)
+			_apply_look_filter(look_id)
 			return
 		display.material = null
+		_apply_look_filter(look_id)
 		return
 	if _display_glass == null:
 		_display_glass = ShaderMaterial.new()
@@ -11269,6 +11302,8 @@ func _apply_display_glass() -> void:
 	_push_sharp_uniforms(_display_glass, sharp)
 	if sharp:
 		display.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	else:
+		_apply_look_filter(look_id)
 
 
 func _push_sharp_uniforms(mat: ShaderMaterial, on: bool) -> void:

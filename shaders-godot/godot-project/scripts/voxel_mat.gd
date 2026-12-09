@@ -342,6 +342,23 @@ static func _get_sub_opaque_shader() -> Shader:
 
 static var _sub_opaque_mat_cache: Dictionary = {}
 
+# VISUAL_TRUTH #168 — matte dark soils vs blooming bright sands under direct beam.
+const _SUBSTRATE_BEAM_RESPONSE: Dictionary = {
+	1: 1.08,
+	2: 0.70,
+	3: 1.45,
+	4: 0.76,
+	5: 0.82,
+	7: 1.52,
+	8: 0.74,
+	10: 1.38,
+}
+
+
+static func substrate_beam_response(material_id: int) -> float:
+	return float(_SUBSTRATE_BEAM_RESPONSE.get(material_id, 1.0))
+
+
 static func make_substrate_opaque(color: Color, material_id: int = 0) -> ShaderMaterial:
 	var cache_key: String = "%d_%s" % [material_id, str(snappedf(color.r, 0.02))]
 	if _sub_opaque_mat_cache.has(cache_key):
@@ -351,6 +368,7 @@ static func make_substrate_opaque(color: Color, material_id: int = 0) -> ShaderM
 	m.set_shader_parameter("albedo", color)
 	m.set_shader_parameter("material_id", material_id)
 	m.set_shader_parameter("palette_saturation", 0.82)
+	m.set_shader_parameter("beam_response", substrate_beam_response(material_id))
 	_sub_opaque_mat_cache[cache_key] = m
 	return m
 

@@ -284,6 +284,20 @@ static func clamp_target(target: Vector3) -> Vector3:
 		clampf(target.z, TARGET_MIN.z, TARGET_MAX.z))
 
 
+# VISUAL_TRUTH #387 — handheld drift fades out as you zoom in (tripod-steady macro).
+const HANDHELD_AMP_MACRO_RADIUS: float = 4.0
+const HANDHELD_AMP_FULL_RADIUS: float = 14.0
+
+
+static func handheld_amplitude(radius: float) -> float:
+	if radius <= HANDHELD_AMP_MACRO_RADIUS:
+		return 0.0
+	if radius >= HANDHELD_AMP_FULL_RADIUS:
+		return 1.0
+	return (radius - HANDHELD_AMP_MACRO_RADIUS) \
+			/ (HANDHELD_AMP_FULL_RADIUS - HANDHELD_AMP_MACRO_RADIUS)
+
+
 # REAL_TANK_FIDELITY #187–188 — slow handheld drift + slight horizon roll.
 static func handheld_offset(t: float, amp: float = 1.0) -> Dictionary:
 	var pos := Vector3(

@@ -6,7 +6,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 40 / 500 (§01 20/20 + #021/#022/#026/#027/#060/#062/#074/#089/#101/#110/#112/#211/#219/#236/#412–#414/#417/#419/#434)
+- **Completed:** 55 / 500 (§01 20/20 + 35 visual/form/light/vessel/camera/UI items)
 
 ## Entries
 
@@ -37,7 +37,11 @@ records its capture or smoke verification path and a one-line verdict.
 | 026–027 | Continuous fog + red extinction | `ec4a349` | `shader_check.gd` (51/51), `smoke_water_column.gd` (PASS) | Exponential per-channel depth fog + ~3× red attenuation in clear water |
 | 074 | Filmic highlight shoulder | `ec4a349` | `shader_check.gd` (51/51), `check_warnings.sh` (0 warnings) | Hue-preserving shoulder above 0.78 in `look_common` + `palette_quantize` |
 | 412–414, 419 | UI token sweeps (4 panels) | `ec4a349` | `smoke_ui_theme_tokens.gd` (PASS), `check_warnings.sh` (0 warnings) | Notifications/Adopt/Library/Residents cleared of literal radii & colors |
-| 062, 089 | Foliage shadows & self-shading | pending | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | `foliage_overhead_shadow.gdshaderinc` + stem-near canopy darkening |
-| 101, 110, 112 | Wet silicone, green glass edge, smooth bowls | pending | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | `silicone.gdshader`, float-glass edge tint, 2× bowl segments w/ smooth normals |
-| 211, 219, 236 | Rounded eyes, gill slit, juvenile proportions | pending | `smoke_species_identity` + `smoke_fish_growth` (PASS) | Octahedral eye cluster, gill crescent, `FishGrowth.stage_proportions()` |
-| 417, 434 | Tank menu tokens + Colorblind in Accessibility | pending | `smoke_ui_theme_tokens` (PASS), `check_warnings.sh` (0 warnings) | `tank_menu.gd` cleared; colorblind synced in Accessibility + Render |
+| 062, 089 | Foliage shadows & self-shading | `8abc78e` | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | `foliage_overhead_shadow.gdshaderinc` + stem-near canopy darkening |
+| 101, 110, 112 | Wet silicone, green glass edge, smooth bowls | `8abc78e` | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | `silicone.gdshader`, float-glass edge tint, 2× bowl segments w/ smooth normals |
+| 211, 219, 236 | Rounded eyes, gill slit, juvenile proportions | `8abc78e` | `smoke_species_identity` + `smoke_fish_growth` (PASS) | Octahedral eye cluster, gill crescent, `FishGrowth.stage_proportions()` |
+| 417, 434 | Tank menu tokens + Colorblind in Accessibility | `8abc78e` | `smoke_ui_theme_tokens` (PASS), `check_warnings.sh` (0 warnings) | `tank_menu.gd` cleared; colorblind synced in Accessibility + Render |
+| 023, 024, 037, 090, 226 | Snell's window, waterline shear, lens bubbles, ventral lift, fin rays | pending | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | Analytic Snell cone, bubble lens, fauna shear/counter-shade/rays |
+| 072, 077, 168 | Beam-driven night wash, corner AO, substrate beam response | pending | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | `voxel.gdshader` uses `iaq_beam_at`, `substrate_opaque` corner AO + albedo curve |
+| 176, 186, 210 | Composite stones, base burial, stone smoke | pending | `smoke_stone_forms.gd` (920/920), `check_warnings.sh` (0 warnings) | `StoneForm` wired into `world.gd` with `-0.12*size.y` burial |
+| 384, 385, 387, 392 | Macro preset, ortho elevation, steady macro, per-look filter | pending | `smoke_camera_views` + `smoke_camera_controller` (PASS) | 30° macro, front ortho toggle, zoom-scaled drift, linear painterly upscale |

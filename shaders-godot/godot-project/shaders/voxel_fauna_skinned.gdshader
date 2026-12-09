@@ -47,6 +47,8 @@ void vertex() {
 	mat4 wm = bone * MODEL_MATRIX;
 	vec3 displaced = fauna_wave_displace(wm, VERTEX, v_bend, quiet_q,
 		fauna_wave_phase, TIME);
+	v_voxel_uv = displaced.xz;
+	displaced = fauna_waterline_shear(wm, displaced);
 	vec4 world = wm * vec4(displaced, 1.0);
 	v_world_pos = world.xyz;
 	// skip_vertex_transform: hand Godot view-space VERTEX/NORMAL ourselves.
