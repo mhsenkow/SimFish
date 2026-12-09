@@ -58,7 +58,11 @@ uniform float canopy_shade : hint_range(0.0, 1.0) = 0.0;
 #include "res://shaders/substrate_grain.gdshaderinc"
 #include "res://shaders/palette_tint.gdshaderinc"
 #include "res://shaders/beam_cone.gdshaderinc"
+#include "res://shaders/surface_field.gdshaderinc"
 #include "res://shaders/backlight.gdshaderinc"
+
+// VISUAL_TRUTH #352 / GlintBudget — same sparse threshold as water.gdshader #054.
+const float IAQ_OPEN_GLINT_THRESHOLD = 0.9962;
 
 float hash21(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -417,13 +421,26 @@ void fragment() {
 	vec3 n_ws = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 	vec3 pre_beam = col;
 	col = iaq_beam_light_n(v_wpos, n_ws, col);
+	float direct = iaq_beam_at(v_wpos).w * max(iaq_beam_cone.w, 0.0);
 	{
-		float direct = iaq_beam_at(v_wpos).w * max(iaq_beam_cone.w, 0.0);
 		float albedo_luma = dot(pre_beam, vec3(0.299, 0.587, 0.114));
 		float profile = beam_response
 			* mix(0.94, 1.08, smoothstep(0.16, 0.70, albedo_luma));
 		vec3 beam_delta = col - pre_beam;
 		col = pre_beam + beam_delta * mix(1.0, profile, clamp(direct * 1.35, 0.0, 1.0));
+	}
+	// VISUAL_TRUTH #091 — bright sand: rare specular winks on caustic peaks (#021 / #054).
+	if (material_id == 3 && n.y > 0.7 && direct > 0.52) {
+		float sand_luma = dot(pre_beam, vec3(0.299, 0.587, 0.114));
+		if (sand_luma > 0.44) {
+			vec4 caust_field = iaq_surface_caustic_field(world_pos.xz);
+			float peak = smoothstep(1.05, 1.42, caust_field.b) * caust_field.a;
+			vec2 glint_cell = floor(world_pos.xz * 22.0 + vec2(caust_field.b * 0.18));
+			float gh = hash21(glint_cell);
+			float rare = step(IAQ_OPEN_GLINT_THRESHOLD, gh);
+			float twinkle = 0.38 + 0.62 * sin(TIME * 4.6 + gh * 13.0);
+			col += vec3(0.90, 0.95, 1.0) * rare * twinkle * peak * direct * 0.38;
+		}
 	}
 	if (canopy_shade > 0.001) {
 		vec2 canopy_uv = (v_wpos.xz - canopy_bounds.xy) / max(canopy_bounds.zw, vec2(0.01));

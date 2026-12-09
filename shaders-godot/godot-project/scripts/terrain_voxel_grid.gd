@@ -54,6 +54,11 @@ const BASELINE_BY_MATERIAL: Dictionary = {
 # VISUAL_TRUTH_500 #153 — fresh substrate compacts from ~4 % loft to settled over a week.
 const FRESH_BED_LOFT: float = 1.04
 const FRESH_BED_SETTLE_DAYS: float = 7.0
+# VISUAL_TRUTH_500 #154 — compressed planting ring fades over one tank day.
+const PLANTING_MARK_FADE_DAYS: float = 1.0
+const PLANTING_RING_INNER_FRAC: float = 0.52
+# VISUAL_TRUTH_500 #155 — mulm/film on exposed cap cells (1 = fresh film).
+const BED_FILM_REGROW_PER_DAY: float = 0.22
 
 const LEAK_BY_MATERIAL: Dictionary = {
 	CellMaterial.GRAVEL: 0.0,
@@ -123,6 +128,8 @@ var base_rows: int = 0
 var materials: PackedByteArray = PackedByteArray()
 var nutrients: PackedFloat32Array = PackedFloat32Array()
 var _sculpt_touched_columns: Dictionary = {}
+var _planting_mark_strength: Dictionary = {}
+var _column_bed_film: Dictionary = {}
 
 
 static func material_from_substrate_type(substrate_key: String) -> int:
@@ -273,6 +280,8 @@ func configure(half_width: float, half_depth: float, substrate_top_y: float,
 	y_origin = floor_y
 	y_max = substrate_top_y
 	_sculpt_touched_columns.clear()
+	_planting_mark_strength.clear()
+	_column_bed_film.clear()
 	cols = maxi(1, int((build_half_w * 2.0) / CELL_SIZE))
 	depths = maxi(1, int((build_half_d * 2.0) / CELL_SIZE))
 	base_rows = maxi(1, int(ceil((y_max - y_origin) / CELL_SIZE)))
@@ -781,6 +790,14 @@ func material_color(mat: int, cy: int, cx: int, cz: int) -> Color:
 	var jitter_span: float = 0.012 if mat == CellMaterial.CLAY else 0.04
 	var jitter: float = float(cell_hash % 13) / 13.0 * jitter_span - jitter_span * 0.5
 	color = color.lightened(jitter)
+	if top.x >= 0 and cy == top.y:
+		var col_key: String = _column_key(cx, cz)
+		var mark: float = float(_planting_mark_strength.get(col_key, 0.0))
+		if mark > 0.001:
+			color = color.darkened(mark * 0.16)
+		var film: float = _bed_film_at(cx, cz)
+		if film < 0.98:
+			color = color.lightened((1.0 - film) * 0.11)
 	return _blend_neighbor_material_color(cx, cy, cz, mat, color)
 
 
@@ -941,3 +958,121 @@ func apply_save_dict(d: Dictionary) -> bool:
 		materials[i] = int(mat_arr[i])
 		nutrients[i] = float(nut_arr[i])
 	return true
+
+
+func _column_key(cx: int, cz: int) -> String:
+	return "%d,%d" % [cx, cz]
+
+
+func _bed_film_at(cx: int, cz: int) -> float:
+	return clampf(float(_column_bed_film.get(_column_key(cx, cz), 1.0)), 0.0, 1.0)
+
+
+func tick_bed_surface(sim_day_dt: float) -> void:
+	if sim_day_dt <= 0.0:
+		return
+	var fade: float = sim_day_dt / PLANTING_MARK_FADE_DAYS
+	if fade > 0.0 and not _planting_mark_strength.is_empty():
+		var stale: Array[String] = []
+		for key: String in _planting_mark_strength.keys():
+			var next: float = float(_planting_mark_strength[key]) - fade
+			if next <= 0.01:
+				stale.append(key)
+			else:
+				_planting_mark_strength[key] = next
+		for key in stale:
+			_planting_mark_strength.erase(key)
+	var regrow: float = sim_day_dt * BED_FILM_REGROW_PER_DAY
+	if regrow > 0.0 and not _column_bed_film.is_empty():
+		var healed: Array[String] = []
+		for key: String in _column_bed_film.keys():
+			var next_film: float = minf(1.0, float(_column_bed_film[key]) + regrow)
+			if next_film >= 0.995:
+				healed.append(key)
+			else:
+				_column_bed_film[key] = next_film
+		for key in healed:
+			_column_bed_film.erase(key)
+
+
+# VISUAL_TRUTH_500 #154 — darker, slightly raised ring where a stem was planted.
+func stamp_planting_ring(wx: float, wz: float, radius: float = 0.45) -> int:
+	var inner_r: float = maxf(radius * PLANTING_RING_INNER_FRAC, CELL_SIZE * 0.3)
+	var outer_r: float = maxf(radius, inner_r + CELL_SIZE * 0.2)
+	var r2_inner: float = inner_r * inner_r
+	var r2_outer: float = outer_r * outer_r
+	var center_cell: Vector3i = world_to_cell(Vector3(wx, y_max * 0.5, wz))
+	var reach: int = int(ceil(outer_r / CELL_SIZE)) + 1
+	var stamped: int = 0
+	for dx in range(-reach, reach + 1):
+		for dz in range(-reach, reach + 1):
+			var cx: int = center_cell.x + dx
+			var cz: int = center_cell.z + dz
+			if not _in_bounds(cx, 0, cz):
+				continue
+			var col_center: Vector3 = cell_center(cx, 0, cz)
+			var ddx: float = col_center.x - wx
+			var ddz: float = col_center.z - wz
+			var d2: float = ddx * ddx + ddz * ddz
+			if d2 < r2_inner or d2 > r2_outer:
+				continue
+			var key: String = _column_key(cx, cz)
+			_planting_mark_strength[key] = maxf(float(_planting_mark_strength.get(key, 0.0)), 1.0)
+			if _raise_planting_ring_cell(cx, cz):
+				stamped += 1
+	return stamped
+
+
+func _raise_planting_ring_cell(cx: int, cz: int) -> bool:
+	var top_y: int = _column_top_y(cx, cz)
+	if top_y < 0 or top_y + 1 >= rows:
+		return false
+	if get_material(cx, top_y + 1, cz) != CellMaterial.EMPTY:
+		return false
+	var mat: int = get_material(cx, top_y, cz)
+	if mat == CellMaterial.EMPTY or mat == CellMaterial.GRAVEL:
+		return false
+	var nut: float = get_nutrient(cx, top_y, cz)
+	nut = minf(nut + 0.05, 1.0)
+	_set_cell(cx, top_y + 1, cz, mat, nut)
+	_sculpt_touched_columns[_column_key(cx, cz)] = true
+	return true
+
+
+# VISUAL_TRUTH_500 #155 — gravel-vac clears film/detritus along a swept lane.
+func clear_vacuum_lane(from_xz: Vector2, to_xz: Vector2, half_width: float = 0.35) -> int:
+	var swept: Dictionary = {}
+	var delta: Vector2 = to_xz - from_xz
+	var span: float = delta.length()
+	var steps: int = 1
+	if span > 0.04:
+		steps = maxi(1, int(ceil(span / (CELL_SIZE * 0.42))))
+	var hw: float = maxf(half_width, CELL_SIZE * 0.25)
+	for step_i in steps + 1:
+		var t: float = float(step_i) / float(steps)
+		var at: Vector2 = from_xz.lerp(to_xz, t) if span > 0.04 else from_xz
+		_collect_vacuum_lane_columns(at.x, at.y, hw, swept)
+	for key: String in swept.keys():
+		_column_bed_film[key] = 0.0
+	return swept.size()
+
+
+func _collect_vacuum_lane_columns(wx: float, wz: float, half_width: float,
+		swept: Dictionary) -> void:
+	var center_cell: Vector3i = world_to_cell(Vector3(wx, y_max * 0.5, wz))
+	var reach: int = int(ceil(half_width / CELL_SIZE)) + 1
+	var hw2: float = half_width * half_width
+	for dx in range(-reach, reach + 1):
+		for dz in range(-reach, reach + 1):
+			var cx: int = center_cell.x + dx
+			var cz: int = center_cell.z + dz
+			if not _in_bounds(cx, 0, cz):
+				continue
+			var col_center: Vector3 = cell_center(cx, 0, cz)
+			var ddx: float = col_center.x - wx
+			var ddz: float = col_center.z - wz
+			if ddx * ddx + ddz * ddz > hw2:
+				continue
+			if _column_top_y(cx, cz) < 0:
+				continue
+			swept[_column_key(cx, cz)] = true

@@ -112,6 +112,18 @@ func _grouped() -> Array[Dictionary]:
 	return out
 
 
+func _preview_shape_id(tank_shape: String) -> int:
+	match tank_shape:
+		"cylinder":
+			return 1
+		"sphere":
+			return 2
+		"hex":
+			return 3
+		_:
+			return 0
+
+
 func _build_card(spec: Dictionary) -> Control:
 	var key: String = String(spec["key"])
 	var card := PanelContainer.new()
@@ -122,12 +134,43 @@ func _build_card(spec: Dictionary) -> Control:
 	vb.add_theme_constant_override("separation", 4)
 	card.add_child(vb)
 
+	var g: Dictionary = TankSpec.geometry(key)
+	var tank_shape: String = String(g.get("tank_shape", spec.get("shape", "box")))
+
+	var preview_host := Control.new()
+	preview_host.custom_minimum_size = Vector2(0, 156)
+	preview_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	preview_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(preview_host)
+
+	var water_prev := ColorRect.new()
+	water_prev.set_anchors_preset(Control.PRESET_FULL_RECT)
+	water_prev.offset_left = 4.0
+	water_prev.offset_top = 4.0
+	water_prev.offset_right = -4.0
+	water_prev.offset_bottom = -4.0
+	water_prev.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var prev_shader: Shader = load("res://shaders/tank_preview.gdshader") as Shader
+	if prev_shader != null:
+		var mat := ShaderMaterial.new()
+		mat.shader = prev_shader
+		mat.set_shader_parameter("top_color", Color(0.16, 0.34, 0.42))
+		mat.set_shader_parameter("bottom_color", Color(0.05, 0.10, 0.16))
+		mat.set_shader_parameter("fish_color", Color(0.85, 0.62, 0.30))
+		mat.set_shader_parameter("vessel_shape", _preview_shape_id(tank_shape))
+		mat.set_shader_parameter("seed", float(key.hash()) * 0.00001)
+		var shimmer: float = 0.35
+		if AccessibilityRuntime.reduced_motion_enabled():
+			shimmer = 0.0
+		mat.set_shader_parameter("shimmer_speed", shimmer)
+		water_prev.material = mat
+	preview_host.add_child(water_prev)
+
 	var sil := VesselSilhouette.new()
-	sil.custom_minimum_size = Vector2(0, 156)
-	sil.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sil.set_anchors_preset(Control.PRESET_FULL_RECT)
 	sil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sil.configure(spec)
-	vb.add_child(sil)
+	preview_host.add_child(sil)
 
 	var name_lbl := Label.new()
 	name_lbl.text = String(spec["label"])
@@ -139,7 +182,6 @@ func _build_card(spec: Dictionary) -> Control:
 	facts.add_theme_font_size_override("font_size", PanelTheme.SIZE_CAPTION)
 	vb.add_child(facts)
 
-	var g: Dictionary = TankSpec.geometry(key)
 	var stock := Label.new()
 	stock.text = TankSpec.stocking_hint(
 		String(g["tank_shape"]), float(g["tank_half_w"]),

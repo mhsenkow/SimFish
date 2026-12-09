@@ -148,7 +148,7 @@ surface. These items make the water *optically* coherent without screen reads.
 - [x] **027 [P2 S] Red dies first.** Tune the extinction constants in `palette_tint.gdshaderinc`'s water-column path so red attenuates ~3× faster than blue-green with depth — the single strongest "real water" colour cue.
 - [ ] **028 [P1 M] Wave spectrum.** `water.gdshader`'s two analytic waves become a 4-term sum with amplitudes on a spectrum and direction biased by the filter-outflow vector. Feed the same terms into 001 so everything agrees.
 - [x] **029 [P2 S] Floaters damp ripples.** Ripple/wave amplitude in the surface field multiplied down under floater cover (cover fraction already drives caustic holes — reuse that mask).
-- [ ] **030 [P2 S] Rings start where the pellet lands.** `surface_ripple.gdshader` ring origins come from actual feed entry points instead of generic centers; decay by floater cover (029).
+- [x] **030 [P2 S] Rings start where the pellet lands.** `surface_ripple.gdshader` ring origins come from actual feed entry points instead of generic centers; decay by floater cover (029).
 - [x] **031 [P2 S] Outflow standing wedge.** Persistent small standing-ripple wedge in the surface field at the filter return position, amplitude tied to filter strength.
 - [ ] **032 [P1 M] Persistent outflow foam.** Small foam strip mesh at the return: bubbles accumulate, drift, pop over tens of seconds, fed continuously — not only the `ChangeFoam` one-shot (`world.gd:10825`). Strength follows agitation.
 - [x] **033 [P2 M] Scum drifts to the dead corner.** Protein-film intensity (uniform exists, driven from `world.gd:1694`) becomes spatial: film accumulates where `iaq_flow_tex` surface velocity is lowest, visibly collecting in one corner.
@@ -219,7 +219,7 @@ VISUAL_POLISH #72.
 - [x] **088 [P3 S] Noon perimeter band.** Rim/trim and center braces cast a thin shadow band onto the substrate perimeter at high sun (one analytic strip from vessel bounds; pairs with 064).
 - [x] **089 [P2 S] Inner leaves are darker.** `foliage_mm.gdshader` darkens by leaf index/depth within a plant's own canopy — self-shading that makes a bush read as volume, not a texture.
 - [x] **090 [P2 S] Bellies stay light.** Fauna shading keeps the ventral ramp light even under strong top light (counter-shading response term in `fauna_mm_common.gdshaderinc`), matching how real fish are lit-compensated by their own gradient.
-- [ ] **091 [P3 S] Sand glints at the hotspots.** Single-cell specular winks on sand profiles exactly where 021's caustic peaks land (budget shared with 054/162).
+- [x] **091 [P3 S] Sand glints at the hotspots.** Single-cell specular winks on sand profiles exactly where 021's caustic peaks land (budget shared with 054/162).
 - [x] **092 [P3 S] Beam cookie.** Beam intensity ripples subtly with the surface field (001) — the column of light breathes with the water.
 - [ ] **093 [P3 M] Curved vessels focus light.** Sphere/cylinder vessels add a lens-caustic stripe on the floor offset from the beam axis (analytic, vessel-shape gated).
 - [x] **094 [P2 S] Key floor per scenario.** `IAQ_KEY_FLOOR` (0.62 in `beam_cone.gdshaderinc`) becomes a per-scenario override — blackwater sits dim, iwagumi sits bright, instead of one global floor.
@@ -267,8 +267,8 @@ is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 - [x] **127 [P3 S] One honest chip.** Tanks older than ~60 days may show a single tiny bright chip on the rim (same age-gating idiom as `glass.gdshader` scratches).
 - [ ] **128 [P3 L] Bowls bend the world.** Inside sphere-vessel silhouettes, the look pass applies a radial distortion so fish seen through the curve stretch at the edges. Region-masked in post (bowl bounds uniform); plan first.
 - [ ] **129 [P3 S] Braces shadow too.** 106's braces join 088's perimeter shadow band with their own crossing bands at high sun.
-- [ ] **130 [P3 S] The bottom pane exists.** From low camera angles, show the bottom pane's front edge and the base silicone line under the substrate — tanks currently sit on nothing.
-- [ ] **131 [P3 S] Corner caps.** Trimmed presets get small plastic corner-cap moldings where trim runs meet.
+- [x] **130 [P3 S] The bottom pane exists.** From low camera angles, show the bottom pane's front edge and the base silicone line under the substrate — tanks currently sit on nothing.
+- [x] **131 [P3 S] Corner caps.** Trimmed presets get small plastic corner-cap moldings where trim runs meet.
 - [x] **132 [P2 S] How the light sits.** Fixture mounting differs by vessel: clamp arms over rimless, resting feet on trim, housed in hood (107) — one table in `lighting_rig.gd`.
 - [x] **133 [P3 S] Two panes, twice the tint.** Looking through a corner (both panes), content picks up doubled glass tint + slight edge doubling — one view-angle term in `glass.gdshader`.
 - [x] **134 [P2 S] Cloche speaks glass.** `glass_cloche.gd` adopts the same edge-highlight/green-edge/meniscus language as the tank panes (currently its own dialect).
@@ -301,8 +301,8 @@ All density gains gate behind `form_detail` (013).
 - [ ] **151 [P3 S] Dawn furrows.** Tanks with trumpet snails show faint ridge furrows at dawn that smooth out during the day (tiny height offsets on a few cell rows, time-gated).
 - [ ] **152 [P2 S] Sand ripples under flow.** Strong outflow sculpts a ripple field into sand profiles (periodic half-cell height offsets aligned to flow direction).
 - [x] **153 [P3 S] Fresh beds are fluffy.** New substrate sits ~4 % taller and settles over the first week of tank time.
-- [ ] **154 [P3 S] Planting leaves a mark.** Placing a plant disturbs a small ring of cells (darker, raised) that fades over a day.
-- [ ] **155 [P2 S] Vacuum lanes.** The gravel-vac care action leaves visibly cleaner stripes (film/detritus cleared along swept lanes) that repopulate naturally.
+- [x] **154 [P3 S] Planting leaves a mark.** Placing a plant disturbs a small ring of cells (darker, raised) that fades over a day.
+- [x] **155 [P2 S] Vacuum lanes.** The gravel-vac care action leaves visibly cleaner stripes (film/detritus cleared along swept lanes) that repopulate naturally.
 - [ ] **156 [P3 S] Root tabs go in.** Fert-tab care action shows a small disc pressed in at the glass face for a few minutes before it "dissolves".
 - [x] **157 [P2 S] Bank the back.** The rear 20 % of the bed banks higher against the back glass by default (part of 136's plans) — depth-of-field composition for free.
 - [ ] **158 [P2 S] Islands read from all four sides.** The island relief preset verifies through 004's four angles: mound and slope visible from every inspect direction, not just the front.
@@ -469,7 +469,7 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [x] **285 [P3 S] Salvinia pairs.** Paired oval leaves with hair-row bright picks.
 - [x] **286 [P3 S] Lettuce funnels.** Water lettuce rosette funnels with ribbed leaves.
 - [x] **287 [P2 S] Duckweed clumps.** Duckweed mats cluster into drifting colonies (clump seeds in `floating_plant.gd` placement) — the uniform speck grid is the tell.
-- [ ] **288 [P3 S] Riccia tufts.** Bright mat tufts flagged as heavy pearlers (the pearling pool already exists; give it the right host).
+- [x] **288 [P3 S] Riccia tufts.** Bright mat tufts flagged as heavy pearlers (the pearling pool already exists; give it the right host).
 - [x] **289 [P3 S] Node roots.** Mature stems grow aerial root nubs at their lower nodes (static cells).
 - [ ] **290 [P3 S] Holes before the fall.** Senescent leaves get hole cells before shedding (`foliage_senescent_mm.gdshader` already fades; geometry should decay too).
 - [ ] **291 [P2 M] Melt is visible.** Crypt-melt leaves collapse visibly (droop pose + translucency ramp) before removal — consume the existing melt state, add the form.
@@ -567,13 +567,13 @@ room *value ladder* is HOLISTIC. These items are aquarist equipment + structure.
 - [x] **360 [P2 S] Stands match tanks.** Stand style per vessel class: metal frame for big braced tanks, cabinet for mid, desk for nano (one table beside `VESSEL_PRESETS`).
 - [ ] **361 [P3 M] The door ajar.** One cabinet door can sit ajar revealing a dark interior with filter-canister + bottle silhouettes.
 - [ ] **362 [P2 M] Keeper clutter.** Three-prop set: net hanging on the tank side, bucket by the stand, folded towel on the rim corner — per environment-preset flags.
-- [ ] **363 [P3 S] CO2 hardware.** Cylinder + regulator prop beside the stand on high-tech scenarios (338's source).
-- [ ] **364 [P3 S] Dosing row.** Small bottle row on the stand top (count by scenario tech level).
-- [ ] **365 [P3 S] Test kit.** Box + vial props (one vial tinted — a wink at the chemistry sim).
+- [x] **363 [P3 S] CO2 hardware.** Cylinder + regulator prop beside the stand on high-tech scenarios (338's source).
+- [x] **364 [P3 S] Dosing row.** Small bottle row on the stand top (count by scenario tech level).
+- [x] **365 [P3 S] Test kit.** Box + vial props (one vial tinted — a wink at the chemistry sim).
 - [ ] **366 [P3 S] The wall socket.** Power strip + timer on the wall; cable drops from fixture/filter/heater converge there (120/117/118's terminus).
 - [x] **367 [P2 S] Wall scallop.** The fixture throws an upward light scallop on the wall above the tank (analytic gradient on the wall quad) — every real tank wall has it.
 - [ ] **368 [P2 M] Window parallax.** Window frame and the outside plane sit at different depths so camera orbit shifts them slightly (two quads, not one).
-- [ ] **369 [P3 S] A rug.** Rug-under-stand option per environment preset (one flat quad, pattern from palette).
+- [x] **369 [P3 S] A rug.** Rug-under-stand option per environment preset (one flat quad, pattern from palette).
 - [x] **370 [P3 S] Skirting.** Skirting-board line at the wall/floor junction across presets — rooms stop being abstract planes.
 - [ ] **371 [P3 S] The print.** A small framed fish print on the wall of one preset (quiet nod; palette-safe).
 - [ ] **372 [P3 S] The shelf.** Wall shelf with spare jars/food tins above the tank for the den presets.
@@ -679,7 +679,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **451 [P1 M] Pseudo-loc smoke.** `scripts/smoke_ui_overflow.gd`: pseudo-localization at 1.4× length across chips, tabs, footer, buttons via 409's harness; fails on clip/overlap.
 - [x] **452 [P2 M] Library breathes at 1100.** Below 1100 px the library's 3-pane collapses to list+preview with the genome in a drawer.
 - [x] **453 [P3 S] Plate captions.** Library preview-plate caption gets a proper token style (today: raw font 11 + local color).
-- [ ] **454 [P2 S] Vessel cards show vessels.** `vessel_picker.gd` cards render silhouettes via `tank_preview.gdshader` (122) instead of text-only size bands.
+- [x] **454 [P2 S] Vessel cards show vessels.** `vessel_picker.gd` cards render silhouettes via `tank_preview.gdshader` (122) instead of text-only size bands.
 - [x] **455 [P2 S] Disc legend.** Tank-card status discs (0.42/0.76/0.46 greens today) get a hover legend tooltip naming each state.
 - [x] **456 [P3 S] Card actions on hover.** Rename/duplicate/delete become drawn glyph buttons revealed on card hover/focus (full-time text row goes away).
 - [x] **457 [P2 S] One z-index law.** `scripts/ui_layers.gd` constants file for the documented 0–500 bands; every overlay references it (coachmark-490 vs tutorial-500 style collisions end).

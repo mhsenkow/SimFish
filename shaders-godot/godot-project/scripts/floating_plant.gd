@@ -1,7 +1,7 @@
 # Floating surface plant (Floaters v2).
 #
 # Per-clump ecology: vitality, budding, turions, grazing API, shade radius,
-# root biofilm, flowering, and eight morphs. Lives in World._floaters — not
+# root biofilm, flowering, and ten morphs. Lives in World._floaters — not
 # rooted Plant instances.
 
 extends Node3D
@@ -9,8 +9,13 @@ class_name FloatingPlant
 
 const MORPHS: Array[String] = [
 	"duckweed", "frogbit", "salvinia", "water_lettuce", "red_root",
-	"azolla", "water_hyacinth", "water_spangle", "lily_pad",
+	"azolla", "water_hyacinth", "water_spangle", "lily_pad", "riccia",
 ]
+
+# Per-morph simulation/render flags consumed by World pearling + ecology.
+const MORPH_META: Dictionary = {
+	"riccia": {"heavy_pearler": true},
+}
 
 enum BudStage { NONE, SWELL, DETACH }
 enum FlowerStage { NONE, BUD, OPEN }
@@ -83,6 +88,19 @@ const CURTAIN_MORPHS: Array[String] = ["frogbit", "water_lettuce", "water_hyacin
 static var _root_curtain_mat: ShaderMaterial = null
 
 
+static func morph_metadata(morph_name: String) -> Dictionary:
+	var meta: Variant = MORPH_META.get(morph_name, {})
+	return meta if meta is Dictionary else {}
+
+
+static func morph_is_heavy_pearler(morph_name: String) -> bool:
+	return bool(morph_metadata(morph_name).get("heavy_pearler", false))
+
+
+func is_heavy_pearler() -> bool:
+	return morph_is_heavy_pearler(morph)
+
+
 func init_genome(g: Dictionary) -> void:
 	var e: Dictionary = FloaterGenome.enrich(g)
 	FloaterGenome.apply_to_floater(self, e)
@@ -96,6 +114,11 @@ func init_genome(g: Dictionary) -> void:
 		tip_color = Color8(118, 178, 88)
 		underside_tone = Color8(186, 52, 44)
 		spin_rate = randf_range(0.06, 0.18)
+	if morph == "riccia":
+		base_color = Color8(118, 214, 62)
+		tip_color = Color8(168, 248, 98)
+		leaf_size = minf(leaf_size, 0.26)
+		co2_independence = maxf(co2_independence, 0.92)
 	root_length_current = root_length
 	vitality = float(e.get("vitality_max", 1.0))
 	age_s = float(g.get("age_s", 0.0))
@@ -310,13 +333,13 @@ func _update_mat_lod() -> void:
 		return
 	# Dense duckweed/azolla mats: one leaf voxel per clump is enough; extras
 	# only cost draw calls and cast ugly substrate shadows.
-	if morph not in ["duckweed", "azolla"]:
+	if morph not in ["duckweed", "azolla", "riccia"]:
 		return
 	if DisplayServer.get_name() == "headless":
 		return
 	var compact: bool = _neighbor_density > 0.55
 	var leaf_i: int = 0
-	var max_compact_leaves: int = 2 if morph in ["duckweed", "azolla"] else 3
+	var max_compact_leaves: int = 2 if morph in ["duckweed", "azolla", "riccia"] else 3
 	for c in get_children():
 		if not (c is MeshInstance3D):
 			continue
@@ -371,7 +394,7 @@ func _update_root_lod() -> void:
 	# white pillars and cost a draw call each.
 	var hide_roots: bool = turion_buried
 	if not hide_roots:
-		if morph in ["duckweed", "azolla"]:
+		if morph in ["duckweed", "azolla", "riccia"]:
 			hide_roots = _neighbor_density > 0.12
 		elif morph in CURTAIN_MORPHS:
 			hide_roots = false
@@ -591,7 +614,7 @@ func canopy_radius() -> float:
 			k = 1.2
 		"water_lettuce", "water_hyacinth":
 			k = 1.05
-		"duckweed", "azolla":
+		"duckweed", "azolla", "riccia":
 			k = 0.65
 		"lily_pad":
 			k = 1.35
@@ -687,6 +710,7 @@ func _build() -> void:
 			"water_hyacinth": _build_water_hyacinth()
 			"water_spangle": _build_water_spangle()
 			"lily_pad": _build_lily_pad()
+			"riccia": _build_riccia()
 			_: _build_duckweed()
 		if flower_stage != FlowerStage.NONE:
 			_add_flower_voxel()
@@ -1082,6 +1106,31 @@ func _build_azolla() -> void:
 			Vector3(s * 0.45, 0.04, s * 0.7), Color8(78, 150, 62),
 			Vector3(0.0, ang, 0.4))
 	_root_strands(1, root_length_current * 0.35, 0.3)
+
+
+# VISUAL_TRUTH #288 — bright lime mat tuft; heavy_pearler in MORPH_META.
+func _build_riccia() -> void:
+	var rng: RandomNumberGenerator = _clump_rng()
+	var n: int = clampi(maxi(leaf_count, 5), 5, 12)
+	var hub: Color = Color8(118, 214, 62)
+	var tip: Color = Color8(168, 248, 98)
+	var cell: float = leaf_size * 0.14
+	const GOLDEN_ANGLE: float = 2.39996323
+	for i in n:
+		var theta: float = float(i) * GOLDEN_ANGLE + rng.randf_range(-0.08, 0.08)
+		var r: float = minf(cell * sqrt(float(i) + 1.0) * rng.randf_range(0.82, 1.05),
+			leaf_size * 0.44)
+		var y: float = rng.randf_range(-0.012, 0.028)
+		var col: Color = hub.lerp(tip, float(i) / float(maxi(1, n - 1)))
+		var sz: float = cell * rng.randf_range(0.9, 1.1)
+		_leaf(
+			Vector3(cos(theta) * r, y, sin(theta) * r),
+			Vector3(sz, 0.04, sz * 0.9), col)
+		if i % 3 == 0:
+			_leaf(
+				Vector3(cos(theta) * r * 0.55, y + 0.018, sin(theta) * r * 0.55),
+				Vector3(sz * 0.62, 0.032, sz * 0.62), col.lightened(0.1))
+	_root_strands(1, root_length_current * 0.22, 0.22)
 
 
 func _build_water_hyacinth() -> void:

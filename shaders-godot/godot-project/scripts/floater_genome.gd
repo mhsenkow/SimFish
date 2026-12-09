@@ -60,6 +60,11 @@ static func enrich(src: Dictionary) -> Dictionary:
 		"water_spangle":
 			out.palatability = 0.75
 			out.shade_radius = 0.38
+		"riccia":
+			out.palatability = 0.78
+			out.shade_radius = 0.22
+			out.leaf_size = minf(float(out.leaf_size), 0.26)
+			out.co2_independence = maxf(float(out.co2_independence), 0.92)
 	out.spread_rate = float(out.spread_rate) * WorldFloaterManager.morph_spread_bias(morph)
 	if out.plant_name == "":
 		out.plant_name = _default_label(morph)
@@ -75,6 +80,8 @@ static func _default_label(morph: String) -> String:
 		"azolla": return "Azolla"
 		"water_hyacinth": return "Water hyacinth"
 		"water_spangle": return "Water spangle"
+		"lily_pad": return "Lily pad"
+		"riccia": return "Riccia"
 	return "Duckweed"
 
 
@@ -145,7 +152,7 @@ static func duplicate_mutate(src: Dictionary, generation: int) -> Dictionary:
 	if randf() < 0.04:
 		var morphs: Array[String] = [
 			"duckweed", "frogbit", "salvinia", "water_lettuce", "red_root",
-			"azolla", "water_hyacinth", "water_spangle",
+			"azolla", "water_hyacinth", "water_spangle", "lily_pad", "riccia",
 		]
 		out.morph = morphs[randi() % morphs.size()]
 		out.plant_name = ""

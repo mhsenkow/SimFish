@@ -363,6 +363,19 @@ void fragment() {
 		col += vec3(1.0, 0.95, 0.82) * lip_line * night_amb * fixture_on
 			* (0.42 + lamp_near * 0.48) * bar_fall * 0.55;
 	}
+	// VISUAL_TRUTH #131 — dark molded corner caps where top trim runs meet.
+	if (rim_chrome > 0.2) {
+		float cap_cx = abs(world_pos.x);
+		float cap_cz = abs(world_pos.z);
+		float cap_corner = smoothstep(0.70, 0.92, min(cap_cx, cap_cz))
+			* smoothstep(0.52, 0.86, max(cap_cx, cap_cz));
+		float cap_top = smoothstep(tank_top_y - 0.40, tank_top_y - 0.06, world_pos.y);
+		float cap_vert = smoothstep(0.38, 0.84, n.y) + smoothstep(0.58, 0.94, fresnel) * 0.32;
+		float cap_mold = cap_corner * cap_top * cap_vert * rim_chrome;
+		col = mix(col, col * 0.68 + vec3(0.03, 0.03, 0.04), cap_mold * 0.46);
+		float cap_glint = cap_corner * smoothstep(0.90, 0.995, n.y) * cap_top;
+		col += vec3(0.90, 0.88, 0.84) * cap_glint * rim_chrome * 0.09;
+	}
 
 	// Rare sparkle pixels when light grazes.
 	float sp = pow(max(dot(n, normalize(view_dir + vec3(0.2, 0.8, 0.1))), 0.0), 48.0);
@@ -382,6 +395,27 @@ void fragment() {
 	float streak = smoothstep(0.38, 0.52, sin(streak_phase * 2.4))
 		* (1.0 - smoothstep(0.58, 0.72, sin(streak_phase * 2.4 + 1.9)));
 	col += vec3(0.96, 0.99, 1.0) * streak * front_face * mix(0.22, 0.42, fresnel);
+
+	// VISUAL_TRUTH #130 — bottom-pane lip + base silicone from low camera angles.
+	if (view_dir.y < 0.25) {
+		float low_cam = 1.0 - smoothstep(-0.02, 0.25, view_dir.y);
+		float floor_base = 0.06;
+		if (abs(n.y) < 0.42) {
+			float front_face_lo = pow(max(dot(n, view_dir), 0.0), 0.48);
+			float bottom_lip = 1.0 - smoothstep(0.0, 0.11, abs(world_pos.y - floor_base));
+			col += vec3(0.90, 0.95, 1.0) * bottom_lip * front_face_lo * low_cam
+				* mix(0.22, 0.42, fresnel) * 0.36;
+			float silicone = (1.0 - smoothstep(0.0, 0.030, abs(world_pos.y - (floor_base - 0.05))))
+				* front_face_lo * low_cam;
+			col = mix(col, col * 0.76 + vec3(0.05, 0.06, 0.08), silicone * 0.40);
+		}
+		if (n.y > 0.62 && world_pos.y < floor_base + 0.14) {
+			float pane_front = pow(max(abs(n.z), abs(n.x)), 0.35);
+			float edge_run = (1.0 - smoothstep(0.0, 0.09, abs(world_pos.y - floor_base)))
+				* smoothstep(0.35, 0.82, pane_front) * low_cam;
+			col += vec3(0.86, 0.93, 0.98) * edge_run * mix(0.14, 0.32, fresnel);
+		}
+	}
 
 	// Grazing / end-face edge read — pane section and silhouette.
 	float edge_section = smoothstep(0.62, 0.94, fresnel) * (1.0 - smoothstep(0.72, 0.98, abs(n.y)));
