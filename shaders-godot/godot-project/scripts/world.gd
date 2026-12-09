@@ -594,6 +594,8 @@ const _ROOM_AMBIENT_CAP: float = 0.32
 # Lofi room environment dynamic variables
 var _room_sky_mat: ShaderMaterial = null
 var _sun_patch: MeshInstance3D = null
+var _room_sun_patch_wall: MeshInstance3D = null
+var _room_window_dust: GPUParticles3D = null
 var _room_window_state: Dictionary = {}
 var _room_stars: Array[MeshInstance3D] = []
 var _room_tank_spill: OmniLight3D = null
@@ -816,12 +818,8 @@ func _process(dt: float) -> void:
 		var deep_night: float = ln["deep_night"]
 		_maybe_glimmer(sunset_hour)
 		_maybe_anniversary()
-		if _sun_patch != null and sim != null:
-			var sun_phase: float = fposmod(float(sim.day_phase), 1.0)
-			_sun_patch.position.x = lerpf(-5.5, 5.5, sun_phase)
-			if _glass_material_ref != null:
-				var touch: float = 1.0 - clampf(absf(_sun_patch.position.x) / 4.0, 0.0, 1.0)
-				_glass_material_ref.set_shader_parameter("caustic_band", lerpf(0.08, 0.42, touch))
+		var sun_phase: float = fposmod(float(sim.day_phase), 1.0)
+		_tick_room_sun_patches(dl, sun_phase, sunset_hour)
 		if _heater_glow != null and _cfg_node != null:
 			var hon: bool = not not _cfg_node.heater_enabled
 			if hon:
@@ -963,6 +961,11 @@ func _process(dt: float) -> void:
 			_room_curtain_sway.rotation.z = 0.0
 		else:
 			_room_curtain_sway.rotation.z = sin(_room_time_passed * 0.22) * 0.042
+	if _ambient_due and _room_window_dust != null:
+		var shaft_dl: float = float(_cached_lighting.get("dl", 0.0))
+		var shaft_on: bool = shaft_dl > 0.18 \
+				and not AccessibilityRuntime.reduced_motion_enabled()
+		_room_window_dust.emitting = shaft_on
 	if _ambient_due and _tank_backdrop != null and sim != null \
 			and _backdrop_mode in ["gradient", "frosted_film"]:
 		var grad: Color
@@ -12364,7 +12367,7 @@ func _build_disk_aerator(parent: Node, anchor_x: float, flow_rate: float) -> voi
 	var bubble_r: float = 0.032 if wooden else 0.06
 	_emit_rising_bubbles(parent, Vector3(anchor_x, disk_y + 0.08, sz),
 		Vector3(0.22, 0.02, 0.22), rise_dist, bubble_n, bubble_r)
-	_maybe_sponge_filter(parent, Vector3(anchor_x, disk_y + 0.16, sz))
+	_build_sponge_filtration_rig(parent, Vector3(anchor_x, disk_y, sz), flow_rate)
 	# Surface pop ripples at the meniscus directly above the disk.
 	_spawn_surface_pop_emitter(parent, Vector3(anchor_x, WATER_HEIGHT - 0.05, sz),
 		clampf(rise_dist / 1.3, 2.5, 6.0), 18)
@@ -12411,6 +12414,7 @@ func _build_stick_aerator(parent: Node, anchor_x: float, flow_rate: float) -> vo
 	var rise_dist: float = WATER_HEIGHT - bar_y
 	_emit_rising_bubbles(parent, Vector3(center_x, bar_y + 0.12, sz),
 		Vector3(span, 0.02, 0.08), rise_dist, 28, 0.05)
+	_build_sponge_filtration_rig(parent, Vector3(center_x, bar_y, sz), flow_rate)
 	# Surface pops along the bar.
 	_spawn_surface_pop_emitter(parent, Vector3(center_x, WATER_HEIGHT - 0.05, sz),
 		clampf(rise_dist / 1.3, 2.5, 6.0), 24)
@@ -12427,15 +12431,74 @@ func _build_stick_aerator(parent: Node, anchor_x: float, flow_rate: float) -> vo
 # horizontal spout pushes water (and a trickle of air-entrained bubbles)
 # outward into the tank.
 func _build_filter_aerator(parent: Node, anchor_x: float, flow_rate: float) -> void:
-	var sz: float = -TANK_HALF_D * 0.82       # mount on the back wall
+	if _filtration_visual_kind() == "canister":
+		_build_canister_filtration(parent, anchor_x, flow_rate)
+	else:
+		_build_hob_filtration(parent, anchor_x, flow_rate)
+
+
+func _filtration_visual_kind() -> String:
+	if _cfg_node == null:
+		return "none"
+	match String(_cfg_node.aeration_type):
+		"disk", "stick":
+			return "sponge"
+		"filter":
+			if SaveHelpers._flag(_cfg_node.get("lily_pipes"), false):
+				return "canister"
+			return "hob"
+		_:
+			return "none"
+
+
+func _filter_mount_z(anchor_x: float) -> float:
+	var sz: float = -TANK_HALF_D * 0.82
 	if not _is_inside_tank(anchor_x, sz, 0.4):
 		sz = -TANK_HALF_D * 0.3
+	return sz
+
+
+func _attach_filter_standby_led(parent: Node, anchor_x: float, top_y: float, sz: float) -> void:
+	var led := MeshInstance3D.new()
+	led.name = "FilterStandbyLed"
+	led.mesh = VoxelMat.get_box(Vector3(0.055, 0.055, 0.055))
+	led.material_override = VoxelMat.make_emissive(Color(0.22, 0.78, 0.38))
+	led.position = Vector3(anchor_x + 0.22, top_y - 0.08, sz + 0.12)
+	led.visible = false
+	parent.add_child(led)
+	_filter_standby_led = led
+
+
+func _spawn_filter_intake_strainer(parent: Node, anchor_x: float, sz: float, trim: Color) \
+		-> MeshInstance3D:
+	var base_y: float = SUBSTRATE_DEPTH + 0.2
+	var intake := MeshInstance3D.new()
+	intake.name = "FilterIntakeStrainer"
+	intake.mesh = VoxelMat.get_box(Vector3(0.55, 0.32, 0.45))
+	var grimy: Color = trim.lerp(Color8(48, 78, 42), 0.55)
+	intake.material_override = VoxelMat.make(grimy)
+	intake.position = Vector3(anchor_x, base_y - 0.05, sz)
+	parent.add_child(intake)
+	for fi in 3:
+		var fuzz := MeshInstance3D.new()
+		fuzz.name = "FilterIntakeFuzz"
+		fuzz.mesh = VoxelMat.get_box(Vector3(0.12, 0.08, 0.12))
+		fuzz.material_override = VoxelMat.make(Color8(55, 92, 48))
+		fuzz.position = intake.position + Vector3(
+			randf_range(-0.18, 0.18), 0.12, randf_range(-0.1, 0.15))
+		parent.add_child(fuzz)
+	if sim != null:
+		sim.filter_intake_pos = intake.position
+	_emit_filter_intake_stream(parent, intake.position)
+	_emit_filter_intake_motes(parent, intake.position)
+	return intake
+
+
+func _build_hob_filtration(parent: Node, anchor_x: float, flow_rate: float) -> void:
+	var sz: float = _filter_mount_z(anchor_x)
 	var gear := Color8(46, 48, 52)
-	var lily: bool = _cfg_node != null and SaveHelpers._flag(_cfg_node.get("lily_pipes"), false)
-	var tube_color: Color = Color(0.78, 0.86, 0.82, 0.28) if lily else gear
-	var trim: Color = tube_color
-	var spout_color: Color = tube_color
-	# Vertical tube: stack thin voxels from substrate to just above water.
+	var trim: Color = gear
+	var spout_color: Color = gear
 	var base_y: float = SUBSTRATE_DEPTH + 0.2
 	var top_y: float = WATER_HEIGHT + 0.3
 	var n_seg: int = int((top_y - base_y) / 0.4) + 1
@@ -12443,81 +12506,117 @@ func _build_filter_aerator(parent: Node, anchor_x: float, flow_rate: float) -> v
 		var t: float = float(i) / float(maxi(1, n_seg - 1))
 		var y: float = lerpf(base_y, top_y, t)
 		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.16, 0.42, 0.16) if lily else Vector3(0.32, 0.42, 0.32)
-		mi.mesh = bm
-	# Top + bottom voxels are accent colored.
-		var col: Color = trim if (i == 0 or i == n_seg - 1) else tube_color
-		mi.material_override = _gear_material(col, lily)
+		mi.name = "HobFilterTube"
+		mi.mesh = VoxelMat.get_box(Vector3(0.32, 0.42, 0.32))
+		var col: Color = trim if (i == 0 or i == n_seg - 1) else gear
+		mi.material_override = _gear_material(col, false)
 		mi.position = Vector3(anchor_x, y, sz)
 		parent.add_child(mi)
-	# VISUAL_TRUTH_500 #373 — filter power pin (night-gated in _tick_standby_pins).
-	var led := MeshInstance3D.new()
-	led.name = "FilterStandbyLed"
-	var lbm := BoxMesh.new()
-	lbm.size = Vector3(0.055, 0.055, 0.055)
-	led.mesh = lbm
-	led.material_override = VoxelMat.make_emissive(Color(0.22, 0.78, 0.38))
-	led.position = Vector3(anchor_x + 0.22, top_y - 0.08, sz + 0.12)
-	led.visible = false
-	parent.add_child(led)
-	_filter_standby_led = led
-	# Intake strainer at the bottom - a wider voxel with little slots (just one
-	# bigger box for visual chunk; the "slots" come from the palette dither).
-	# REAL_TANK_FIDELITY #157 — intakes furred with algae / biofilm.
-	var intake := MeshInstance3D.new()
-	var ibm := BoxMesh.new()
-	ibm.size = Vector3(0.55, 0.32, 0.45)
-	intake.mesh = ibm
-	var grimy: Color = trim.lerp(Color8(48, 78, 42), 0.55)
-	intake.material_override = VoxelMat.make(grimy)
-	intake.position = Vector3(anchor_x, base_y - 0.05, sz)
-	parent.add_child(intake)
-	# Soft algae fuzz on the strainer.
-	for fi in 3:
-		var fuzz := MeshInstance3D.new()
-		fuzz.mesh = VoxelMat.get_box(Vector3(0.12, 0.08, 0.12))
-		fuzz.material_override = VoxelMat.make(Color8(55, 92, 48))
-		fuzz.position = intake.position + Vector3(
-			randf_range(-0.18, 0.18), 0.12, randf_range(-0.1, 0.15))
-		parent.add_child(fuzz)
-	# Publish the intake world position so microfauna + waste particles can
-	# drift toward it and despawn — the visible "filter is doing something"
-	# loop. Only set when this fixture is the active one; disk/stick/none
-	# leave sim.filter_intake_pos at Vector3.ZERO (microfauna_swarm.gd treats
-	# that as "no intake, ignore").
-	if sim != null:
-		sim.filter_intake_pos = intake.position
-	# Continuous bubble column rising from the intake to the surface.
-	# Distinct from substrate gas-escape: this is a steady, fine stream of
-	# pale micro-bubbles that curl gently downstream (toward the spout end
-	# of the tank) on their way up. Sells "the intake is alive" even
-	# without any extra geometry around it.
-	_emit_filter_intake_stream(parent, intake.position)
-	_emit_filter_intake_motes(parent, intake.position)
-	# Horizontal spout near the top, sticking forward (toward +Z, away from
-	# the back wall). 3-4 voxels.
+	_attach_filter_standby_led(parent, anchor_x, top_y, sz)
+	var hob_body := MeshInstance3D.new()
+	hob_body.name = "HobFilterBody"
+	hob_body.mesh = VoxelMat.get_box(Vector3(0.58, 0.44, 0.30))
+	hob_body.material_override = VoxelMat.make(Color8(34, 36, 40))
+	hob_body.position = Vector3(anchor_x, WATER_HEIGHT + 0.14, -TANK_HALF_D + 0.10)
+	parent.add_child(hob_body)
+	var intake := _spawn_filter_intake_strainer(parent, anchor_x, sz, trim)
 	var spout_y: float = WATER_HEIGHT - 0.05
 	for j in 4:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.3, 0.3, 0.34)
-		mi.mesh = bm
-		mi.material_override = VoxelMat.make(spout_color)
-		mi.position = Vector3(anchor_x, spout_y, sz + 0.32 + j * 0.32)
-		parent.add_child(mi)
-	# Output stream: bubbles + flow emitting forward from the spout end.
+		var spout_seg := MeshInstance3D.new()
+		spout_seg.name = "HobFilterSpout"
+		spout_seg.mesh = VoxelMat.get_box(Vector3(0.3, 0.3, 0.34))
+		spout_seg.material_override = VoxelMat.make(spout_color)
+		spout_seg.position = Vector3(anchor_x, spout_y, sz + 0.32 + j * 0.32)
+		parent.add_child(spout_seg)
 	var spout_end := Vector3(anchor_x, spout_y, sz + 0.32 + 3.5 * 0.32)
 	_configure_substrate_flow(intake.position, spout_end, flow_rate)
-	# The return pours forward and a little down off the lip.
 	_flow_equipment = {"kind": "filter", "outlet": spout_end + Vector3(0.0, -0.25, 0.25),
 		"dir": Vector3(0.0, -0.3, 1.0), "intake": intake.position}
 	_emit_filter_outflow(parent, spout_end)
-	# Surface pop ripples downstream of the spout end.
 	for fan in [-0.35, 0.0, 0.35]:
 		_spawn_surface_pop_emitter(parent,
 			Vector3(spout_end.x + fan, WATER_HEIGHT - 0.05, spout_end.z + 0.28 + absf(fan)),
 			1.6, 10)
+
+
+func _build_lily_pipe_tube(parent: Node, waypoints: Array, name_prefix: String) -> void:
+	var glass_mat := _lily_glass_material()
+	var pts: Array[Vector3] = []
+	for wp in waypoints:
+		if wp is Vector3:
+			pts.append(wp)
+	if pts.size() < 2:
+		return
+	var path: Array[Vector3] = _chain_sag_path(pts, 0.62)
+	for p in path:
+		var mi := MeshInstance3D.new()
+		mi.name = name_prefix
+		mi.mesh = VoxelMat.get_box(Vector3(0.07, 0.07, 0.07))
+		mi.material_override = glass_mat
+		mi.position = p
+		parent.add_child(mi)
+
+
+func _build_canister_filtration(parent: Node, anchor_x: float, flow_rate: float) -> void:
+	var sz: float = _filter_mount_z(anchor_x)
+	var trim: Color = Color(0.78, 0.86, 0.82, 0.45)
+	var intake_x: float = anchor_x - clampf(TANK_HALF_W * 0.42, 0.8, 2.4)
+	var out_x: float = anchor_x + clampf(TANK_HALF_W * 0.38, 0.7, 2.1)
+	var top_y: float = WATER_HEIGHT + 0.28
+	_attach_filter_standby_led(parent, out_x, top_y, sz)
+	var intake := _spawn_filter_intake_strainer(parent, intake_x, sz, trim)
+	var glass_rim_z: float = -TANK_HALF_D + 0.12
+	# VISUAL_TRUTH_500 #376 — curved glass inflow / outflow lily pipes.
+	_build_lily_pipe_tube(parent, [
+		Vector3(intake_x, intake.position.y, sz),
+		Vector3(intake_x, WATER_HEIGHT - 0.35, sz - 0.08),
+		Vector3(intake_x, WATER_HEIGHT + 0.10, glass_rim_z),
+		Vector3(intake_x, WATER_HEIGHT + 0.24, glass_rim_z + 0.22),
+		Vector3(intake_x + 0.18, WATER_HEIGHT + 0.18, glass_rim_z + 0.42),
+	], "LilyInflow")
+	_build_lily_pipe_tube(parent, [
+		Vector3(out_x, WATER_HEIGHT + 0.22, glass_rim_z + 0.18),
+		Vector3(out_x, WATER_HEIGHT + 0.08, glass_rim_z + 0.42),
+		Vector3(out_x, WATER_HEIGHT - 0.12, glass_rim_z + 0.55),
+		Vector3(out_x, WATER_HEIGHT - 0.35, sz + 0.42),
+		Vector3(out_x, WATER_HEIGHT - 0.42, sz + 0.82),
+	], "LilyOutflow")
+	var lily_out: Vector3 = Vector3(out_x, WATER_HEIGHT - 0.42, sz + 0.82)
+	_configure_substrate_flow(intake.position, lily_out, flow_rate)
+	_flow_equipment = {"kind": "filter", "outlet": lily_out + Vector3(0.0, -0.1, 0.12),
+		"dir": Vector3(0.0, -0.22, 0.95), "intake": intake.position}
+	_emit_filter_outflow(parent, lily_out)
+	_spawn_surface_pop_emitter(parent,
+		Vector3(lily_out.x, WATER_HEIGHT - 0.05, lily_out.z + 0.18), 1.5, 10)
+
+
+func _build_sponge_filtration_rig(parent: Node, stone_pos: Vector3, _flow_rate: float) -> void:
+	if _filtration_visual_kind() != "sponge":
+		return
+	var sponge := MeshInstance3D.new()
+	sponge.name = "SpongeFilter"
+	sponge.mesh = VoxelMat.get_box(Vector3(0.46, 0.58, 0.46))
+	sponge.material_override = VoxelMat.make(Color8(78, 96, 62))
+	sponge.position = stone_pos + Vector3(0.0, 0.22, 0.0)
+	parent.add_child(sponge)
+	var lift_x: float = stone_pos.x + 0.22
+	var lift_bottom: float = stone_pos.y + 0.42
+	var lift_top: float = WATER_HEIGHT - 0.18
+	var n_lift: int = int((lift_top - lift_bottom) / 0.38) + 1
+	for li in n_lift:
+		var t: float = float(li) / float(maxi(1, n_lift - 1))
+		var seg := MeshInstance3D.new()
+		seg.name = "SpongeLiftTube"
+		seg.mesh = VoxelMat.get_box(Vector3(0.12, 0.36, 0.12))
+		seg.material_override = VoxelMat.make(Color8(52, 56, 60))
+		seg.position = Vector3(lift_x, lerpf(lift_bottom, lift_top, t), stone_pos.z)
+		parent.add_child(seg)
+	var stone := MeshInstance3D.new()
+	stone.name = "SpongeAirStone"
+	stone.mesh = VoxelMat.get_box(Vector3(0.28, 0.10, 0.28))
+	stone.material_override = VoxelMat.make(Color8(70, 72, 76))
+	stone.position = stone_pos + Vector3(0.0, 0.06, 0.0)
+	parent.add_child(stone)
 
 
 const _SAG_TUBE_STEP: float = 0.18
@@ -12825,10 +12924,17 @@ func _stamp_filter_jet() -> void:
 func _gear_material(col: Color, glassy: bool) -> Material:
 	if not glassy:
 		return VoxelMat.make(col)
+	return _lily_glass_material(col)
+
+
+func _lily_glass_material(tint: Color = Color(0.82, 0.92, 0.88, 0.26)) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(col.r, col.g, col.b, 0.22)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = tint
+	m.roughness = 0.06
+	m.metallic = 0.0
 	return m
 
 
@@ -12852,20 +12958,6 @@ func _emit_filter_intake_motes(parent: Node, intake_pos: Vector3) -> void:
 	bm.material = VoxelMat.make(Color(0.62, 0.66, 0.6, 0.45))
 	p.draw_pass_1 = bm
 	parent.add_child(p)
-
-
-func _maybe_sponge_filter(parent: Node, at: Vector3) -> void:
-	if _cfg_node == null or not _cfg_node.has_method("current_tank_preset"):
-		return
-	var stock: Dictionary = _cfg_node.current_tank_preset().get("stocking", {})
-	if int(stock.get("shrimp", 0)) <= 0:
-		return
-	var sponge := MeshInstance3D.new()
-	sponge.name = "SpongeFilter"
-	sponge.mesh = VoxelMat.get_box(Vector3(0.42, 0.55, 0.42))
-	sponge.material_override = VoxelMat.make(Color8(78, 96, 62))
-	sponge.position = at
-	parent.add_child(sponge)
 
 
 func _add_thermometer(parent: Node3D, x: float, z: float) -> void:
@@ -13266,10 +13358,6 @@ func _dress_room_look(room: Node3D, preset_name: String, desk_y: float,
 	if preset_name == "bedroom_desk":
 		_add_light_pool(room, Vector3(-desk_half_w + 2.2, desk_y + 0.04, -desk_half_d + 2.2),
 			Color(light_color.r, light_color.g * 0.82, light_color.b * 0.55, 0.22), 2.4)
-	elif preset_name == "sunny_window":
-		var patch := _add_light_pool(room, Vector3(-2.0, desk_y + 3.2, wall_z + 0.2),
-			Color(1.0, 0.94, 0.78, 0.28), 3.2)
-		_sun_patch = patch
 	elif preset_name == "dark_cabinet":
 		var rim := MeshInstance3D.new()
 		rim.name = "CabinetRim"
@@ -13336,6 +13424,124 @@ func _add_light_pool(room: Node3D, at: Vector3, col: Color, span: float) -> Mesh
 	pool.position = at
 	room.add_child(pool)
 	return pool
+
+
+func _make_room_sun_patch_material(col: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = col
+	return mat
+
+
+func _build_room_sun_patches(parent: Node3D, wall_z: float, desk_y: float,
+		desk_half_d: float, light_color: Color) -> void:
+	# VISUAL_TRUTH_500 #097 — sun patch slides across floor + wall with day phase.
+	var warm := Color(light_color.r, light_color.g * 0.94, light_color.b * 0.82, 0.24)
+	var floor_patch := MeshInstance3D.new()
+	floor_patch.name = "RoomSunPatchFloor"
+	var floor_quad := QuadMesh.new()
+	floor_quad.size = Vector2(3.6, 2.8)
+	floor_patch.mesh = floor_quad
+	floor_patch.material_override = _make_room_sun_patch_material(warm)
+	floor_patch.rotation.x = -PI * 0.5
+	var floor_base := Vector3(0.0, desk_y + 0.05, wall_z + desk_half_d * 0.34)
+	floor_patch.position = floor_base
+	floor_patch.set_meta("base_pos", floor_base)
+	parent.add_child(floor_patch)
+	_sun_patch = floor_patch
+	var wall_patch := MeshInstance3D.new()
+	wall_patch.name = "RoomSunPatchWall"
+	var wall_quad := QuadMesh.new()
+	wall_quad.size = Vector2(2.6, 3.0)
+	wall_patch.mesh = wall_quad
+	wall_patch.material_override = _make_room_sun_patch_material(
+		Color(warm.r, warm.g, warm.b, 0.16))
+	var wall_base := Vector3(0.0, desk_y + 4.15, wall_z + 0.22)
+	wall_patch.position = wall_base
+	wall_patch.rotation.y = PI
+	wall_patch.set_meta("base_pos", wall_base)
+	parent.add_child(wall_patch)
+	_room_sun_patch_wall = wall_patch
+
+
+func _tick_room_sun_patches(dl: float, sun_phase: float, sunset_w: float) -> void:
+	var daytime: bool = dl > 0.32 and sun_phase > 0.09 and sun_phase < 0.88
+	var slide: float = lerpf(-1.0, 1.0, sun_phase)
+	var bright: float = clampf(dl * 0.9 - sunset_w * 0.3, 0.0, 1.0)
+	if _sun_patch != null and is_instance_valid(_sun_patch):
+		_sun_patch.visible = daytime
+		if daytime:
+			var floor_base: Vector3 = _sun_patch.get_meta("base_pos", _sun_patch.position)
+			_sun_patch.position = floor_base + Vector3(slide * 4.8, 0.0, slide * 0.42)
+			if _sun_patch.material_override is StandardMaterial3D:
+				var fm: StandardMaterial3D = _sun_patch.material_override as StandardMaterial3D
+				fm.albedo_color.a = 0.06 + bright * 0.24
+			if _glass_material_ref != null:
+				var touch: float = 1.0 - clampf(absf(_sun_patch.position.x) / 4.5, 0.0, 1.0)
+				_glass_material_ref.set_shader_parameter(
+					"caustic_band", lerpf(0.08, 0.42, touch))
+	if _room_sun_patch_wall != null and is_instance_valid(_room_sun_patch_wall):
+		_room_sun_patch_wall.visible = daytime
+		if daytime:
+			var wall_base: Vector3 = _room_sun_patch_wall.get_meta(
+				"base_pos", _room_sun_patch_wall.position)
+			_room_sun_patch_wall.position = wall_base + Vector3(slide * 1.6, slide * 0.62, 0.0)
+			if _room_sun_patch_wall.material_override is StandardMaterial3D:
+				var wm: StandardMaterial3D = _room_sun_patch_wall.material_override \
+						as StandardMaterial3D
+				wm.albedo_color.a = 0.04 + bright * 0.16
+
+
+func _build_room_window_shaft_dust(parent: Node3D, wall_z: float, sky_y: float) -> void:
+	# VISUAL_TRUTH_500 #377 — motes only in the window light shaft (room-side).
+	var dust := GPUParticles3D.new()
+	dust.name = "WindowShaftDust"
+	dust.amount = _ROOM_SHAFT_DUST_AMOUNT
+	dust.lifetime = 11.0
+	dust.preprocess = dust.lifetime * 0.45
+	dust.randomness = 0.42
+	dust.local_coords = false
+	var half_w: float = _ROOM_WINDOW_SKY_W * 0.44
+	var half_h: float = _ROOM_WINDOW_SKY_H * 0.48
+	dust.position = Vector3(0.0, sky_y, wall_z + 0.58)
+	dust.visibility_aabb = AABB(
+		Vector3(-half_w - 0.15, sky_y - half_h, wall_z + 0.05),
+		Vector3(half_w * 2.0 + 0.3, half_h * 2.0, 1.2))
+	var shaft_pm := ParticleProcessMaterial.new()
+	shaft_pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	shaft_pm.emission_box_extents = Vector3(half_w, half_h, 0.48)
+	shaft_pm.gravity = Vector3(0.0, -0.012, 0.0)
+	shaft_pm.initial_velocity_min = 0.008
+	shaft_pm.initial_velocity_max = 0.04
+	shaft_pm.direction = Vector3(0.02, -0.2, 0.08).normalized()
+	shaft_pm.spread = 28.0
+	shaft_pm.turbulence_enabled = true
+	shaft_pm.turbulence_noise_strength = 0.05
+	shaft_pm.turbulence_noise_speed_random = 0.35
+	shaft_pm.turbulence_noise_scale = 1.1
+	shaft_pm.scale_min = 0.02
+	shaft_pm.scale_max = 0.048
+	var shaft_alpha := CurveTexture.new()
+	var sac := Curve.new()
+	sac.add_point(Vector2(0.0, 0.0))
+	sac.add_point(Vector2(0.12, 0.38))
+	sac.add_point(Vector2(0.8, 0.32))
+	sac.add_point(Vector2(1.0, 0.0))
+	shaft_alpha.curve = sac
+	shaft_pm.alpha_curve = shaft_alpha
+	dust.process_material = shaft_pm
+	var dust_mesh := SphereMesh.new()
+	dust_mesh.radius = 0.014
+	dust_mesh.height = 0.028
+	dust_mesh.radial_segments = 4
+	dust_mesh.rings = 2
+	dust_mesh.material = VoxelMat.make_bubble(Color(0.98, 0.94, 0.84, 0.34))
+	dust.draw_pass_1 = dust_mesh
+	dust.emitting = not AccessibilityRuntime.reduced_motion_enabled()
+	parent.add_child(dust)
+	_room_window_dust = dust
 
 
 func _room_calm_color(c: Color, darken: float, desat: float) -> Color:
@@ -13598,6 +13804,9 @@ func _build_room_environment() -> void:
 	# Build window frame/sky if active
 	if include_window:
 		_build_room_window(room, wall_z, wall_mat, desk_dark_mat, preset)
+		var sky_y_win: float = float(_room_window_state.get("sky_y", desk_y + 4.5))
+		_build_room_sun_patches(room, wall_z, desk_y, desk_half_d, light_color)
+		_build_room_window_shaft_dust(room, wall_z, sky_y_win)
 
 	# Soft warm room light from the side — simulates a window or lamp.
 	var room_light := OmniLight3D.new()
@@ -13665,55 +13874,6 @@ func _build_room_environment() -> void:
 	window_glow.position = Vector3(0.0, desk_y + 4.2, wall_z + 0.6)
 	room.add_child(window_glow)
 	_room_window_glow = window_glow
-
-	# Room dust motes. Sparse slow-drifting particles in the air above
-	# the desk for ambient atmosphere. Distinct from the in-beam motes
-	# inside the tank (those live INSIDE the god-ray cones); these are
-	# in the room volume and visible against the wall + ceiling.
-	var room_motes := GPUParticles3D.new()
-	room_motes.name = "RoomDustMotes"
-	room_motes.amount = 18
-	room_motes.lifetime = 14.0
-	room_motes.preprocess = room_motes.lifetime * 0.5
-	room_motes.randomness = 0.55
-	room_motes.local_coords = false
-	room_motes.visibility_aabb = AABB(
-		Vector3(-desk_half_w, desk_y, wall_z),
-		Vector3(desk_half_w * 2.0, 12.0, desk_half_d * 2.0 + 4.0))
-	room_motes.position = Vector3(0.0, desk_y + 5.0, wall_z + desk_half_d)
-	var room_pm := ParticleProcessMaterial.new()
-	room_pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	room_pm.emission_box_extents = Vector3(desk_half_w, 3.5, desk_half_d)
-	# Very gentle downdrift — room dust slowly settles. Turbulence
-	# makes the path organic.
-	room_pm.gravity = Vector3(0.0, -0.02, 0.0)
-	room_pm.initial_velocity_min = 0.01
-	room_pm.initial_velocity_max = 0.05
-	room_pm.direction = Vector3(0.0, -1.0, 0.0)
-	room_pm.spread = 90.0
-	room_pm.turbulence_enabled = true
-	room_pm.turbulence_noise_strength = 0.08
-	room_pm.turbulence_noise_speed_random = 0.4
-	room_pm.turbulence_noise_scale = 1.4
-	room_pm.scale_min = 0.025
-	room_pm.scale_max = 0.060
-	var room_alpha := CurveTexture.new()
-	var rac := Curve.new()
-	rac.add_point(Vector2(0.0, 0.0))
-	rac.add_point(Vector2(0.15, 0.45))
-	rac.add_point(Vector2(0.75, 0.40))
-	rac.add_point(Vector2(1.0, 0.0))
-	room_alpha.curve = rac
-	room_pm.alpha_curve = room_alpha
-	room_motes.process_material = room_pm
-	var rmote_mesh := SphereMesh.new()
-	rmote_mesh.radius = 0.018
-	rmote_mesh.height = 0.036
-	rmote_mesh.radial_segments = 4
-	rmote_mesh.rings = 2
-	rmote_mesh.material = VoxelMat.make_bubble(Color(0.98, 0.92, 0.80, 0.38))
-	room_motes.draw_pass_1 = rmote_mesh
-	room.add_child(room_motes)
 
 	# Lamp (preset-controlled). Tall thin stand + a glowing shade on the
 	# left side of the desk, just outside the tank's footprint.
@@ -14538,6 +14698,7 @@ func _build_room_window(parent: Node3D, wall_z: float, _wall_mat: Material,
 
 const _ROOM_WINDOW_SKY_W: float = 7.0
 const _ROOM_WINDOW_SKY_H: float = 5.0
+const _ROOM_SHAFT_DUST_AMOUNT: int = 10
 
 
 func _apply_room_window_parallax(parent: Node3D, wall_z: float, sky_y: float) -> void:

@@ -86,11 +86,27 @@ uniform float window_sun = 0.0;
 uniform float keeper_reflect = 0.0;
 uniform vec3 wipe_center = vec3(0.0);
 uniform float wipe_radius = 0.0;
+// VISUAL_TRUTH #042 — old waterline ghost after evaporation (distinct from scum/mineral).
+uniform float evap_ghost_y = 0.0;
+uniform float evap_ghost_strength : hint_range(0.0, 1.0) = 0.0;
+// VISUAL_TRUTH #125 — squeegee sweep clears dust arcs, ghost line, and film patches.
+uniform float wipe_sweep_x = 0.0;
+uniform float wipe_clear_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float clean_sparkle = 0.0;
 uniform float spot_algae = 0.0;
 
 float fp_hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float iaq_wipe_sweep_clear(vec3 wp, float sweep_x, float clear_str, float surf_y) {
+	if (clear_str < 0.001) {
+		return 0.0;
+	}
+	float passed = 1.0 - smoothstep(sweep_x - 0.20, sweep_x + 0.03, wp.x);
+	float vert = smoothstep(-0.06, 0.14, wp.y);
+	vert *= 1.0 - smoothstep(surf_y + 0.92, surf_y + 1.38, wp.y);
+	return passed * clear_str * vert;
 }
 
 varying vec3 world_pos;
@@ -110,6 +126,7 @@ void fragment() {
 	vec3 view_dir = normalize(VIEW);
 	float fresnel = pow(1.0 - abs(dot(n, view_dir)), 2.5);
 	vec3 col = glass_color.rgb;
+	float sweep_clear = iaq_wipe_sweep_clear(world_pos, wipe_sweep_x, wipe_clear_strength, water_surface_y);
 	float is_acrylic = step(0.5, acrylic);
 	// VISUAL_TRUTH #111 — cast acrylic reads warmer than float glass overall.
 	col = mix(col, col * vec3(1.05, 1.01, 0.93) + vec3(0.03, 0.01, 0.0), is_acrylic * 0.62);
@@ -266,6 +283,14 @@ void fragment() {
 		float chalk = mix(0.6, 1.0, fp_hash(floor(world_pos.xz * 18.0)));
 		col = mix(col, vec3(0.74, 0.71, 0.62), mineral * mineral_line * chalk);
 	}
+	// VISUAL_TRUTH #042 — faint mineral/waterline ghost at the pre-evaporation level.
+	float evap_ghost_live = evap_ghost_strength * (1.0 - sweep_clear * 0.96);
+	if (evap_ghost_live > 0.01 && abs(n.y) < 0.48) {
+		float wl_ghost = 1.0 - smoothstep(0.0, 0.022, abs(world_pos.y - evap_ghost_y));
+		float mineral_grit = mix(0.58, 1.0, fp_hash(floor(world_pos.xz * 24.0 + evap_ghost_y * 3.1)));
+		col = mix(col, col * 0.90 + vec3(0.10, 0.09, 0.07),
+			wl_ghost * evap_ghost_live * mineral_grit * 0.48);
+	}
 
 	// Biofilm + condensation green/brown creep from corners. The biofilm
 	// here gets a thin-film iridescent shimmer — real glass-side biofilm
@@ -293,6 +318,7 @@ void fragment() {
 		float film_edge = smoothstep(0.45, 1.5, max(abs(world_pos.x), abs(world_pos.z)));
 		float film_line = 1.0 - smoothstep(0.0, 0.9, abs(world_pos.y - water_surface_y));
 		float film_mask = biofilm * max(film_edge, film_line) * mix(0.3, 1.0, film_patch);
+		film_mask *= 1.0 - sweep_clear * 0.94;
 		col = mix(col, biofilm_col, film_mask * 0.55);
 	}
 	col = mix(col, vec3(0.78, 0.84, 0.92), condensation * top_rim * 0.65);
@@ -486,6 +512,7 @@ void fragment() {
 			}
 		}
 		dust_cov *= 1.0 - clear * 0.92;
+		dust_cov *= 1.0 - sweep_clear * 0.95;
 		if (wipe_radius > 0.02) {
 			float wd = length(world_pos - wipe_center);
 			float cleared = 1.0 - smoothstep(wipe_radius * 0.7, wipe_radius, wd);
@@ -522,6 +549,7 @@ void fragment() {
 		arc_cov = max(arc_cov, smoothstep(0.54, 0.80, fp_hash(floor(vec2(arc_a * 3.2, world_pos.y * 4.8)))));
 		arc_cov = max(arc_cov, smoothstep(0.56, 0.82, fp_hash(floor(vec2(arc_b * 2.6 - 1.7, world_pos.y * 3.6)))));
 		float dust_above = arc_cov * above_wl * outer_face * clamp(green_dust * 0.92 + 0.12, 0.08, 1.0);
+		dust_above *= 1.0 - sweep_clear * 0.94;
 		if (wipe_radius > 0.02) {
 			float wd3 = length(world_pos - wipe_center);
 			float cleared = 1.0 - smoothstep(wipe_radius * 0.62, wipe_radius * 1.02, wd3);
@@ -533,6 +561,11 @@ void fragment() {
 			dust_above *= 1.0 - cleared * 0.93;
 		}
 		col = mix(col, col * 0.91 + vec3(0.07, 0.06, 0.05), dust_above * 0.36);
+	}
+	if (wipe_clear_strength > 0.01) {
+		float edge_w = 1.0 - smoothstep(0.0, 0.07, abs(world_pos.x - wipe_sweep_x));
+		float pane_face_w = pow(max(dot(n, view_dir), 0.0), 0.5);
+		col += vec3(0.84, 0.94, 1.0) * edge_w * wipe_clear_strength * pane_face_w * 0.38;
 	}
 
 	// Chromatic fringe on high-contrast glass edges (#35).

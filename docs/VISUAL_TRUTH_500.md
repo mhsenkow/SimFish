@@ -160,7 +160,7 @@ surface. These items make the water *optically* coherent without screen reads.
 - [x] **039 [P3 S] Dorsal wake.** A fish breaking the surface drags a V-ripple (two ring spawns offset behind motion dir into 030's system).
 - [x] **040 [P3 S] Feed splash beads.** 2–4 tiny above-surface droplets for 0.3 s when food hits water. Reduced-motion: skip.
 - [x] **041 [P3 S] Drip rings under the lid.** Lidded vessels (style 6): occasional condensation drop falls and rings the surface. (The *lid droplets themselves* are VISUAL_POLISH #66 — only the fall + ring live here.)
-- [ ] **042 [P2 M] Evaporation line.** The waterline level drops ~1 mm/day of tank time; water-change care restores it. Old level leaves a faint ghost line on the glass until wiped (distinct from the static mineral/scum uniforms already in `glass.gdshader`).
+- [x] **042 [P2 M] Evaporation line.** The waterline level drops ~1 mm/day of tank time; water-change care restores it. Old level leaves a faint ghost line on the glass until wiped (distinct from the static mineral/scum uniforms already in `glass.gdshader`).
 - [x] **043 [P3 S] Floater dimples.** Water-surface tension dimple (slight dark ring) under each floater cluster in the surface field.
 - [x] **044 [P2 M] Under-surface mirror fallback.** The `under_screen_tex` mirror in `water.gdshader` is Metal-fragile; add an analytic fallback (mirror of beam/fixture highlights only) selected when the texture path is unavailable.
 - [x] **045 [P2 S] Side veil earns its value.** `side_veil` (default 0.42) becomes dynamic: clearer in an established, filtered tank; veiled when new or disturbed. One curve in `world.gd`'s water param push.
@@ -169,7 +169,7 @@ surface. These items make the water *optically* coherent without screen reads.
 - [ ] **048 [P2 L] Visible water change.** During the water-change care action: waterline visibly descends and refills, exposed glass keeps a wet sheen band, tall stems slump above the falling line and recover. Plan first; it touches care flow timing.
 - [x] **049 [P3 S] Rolling boil.** Strong airstones dome the surface field directly above the column (small persistent bump + extra ripple emission).
 - [x] **050 [P3 S] Thermocline shimmer.** First minutes after the heater engages in a cold tank: a faint horizontal shimmer line at mid-height that dissolves as the tank mixes.
-- [ ] **051 [P3 M] Ceiling ghost.** The followed fish gets a dim inverted ghost quad mirrored above the surface plane when near it (total internal reflection of bright bodies — one fish only, follow mode only).
+- [x] **051 [P3 M] Ceiling ghost.** The followed fish gets a dim inverted ghost quad mirrored above the surface plane when near it (total internal reflection of bright bodies — one fish only, follow mode only).
 - [x] **052 [P2 S] Meniscus everywhere.** The glass-contact meniscus brightening (`water.gdshader` ≈ 766–773, corners ≈ 854–857) extends correctly to cylinder and sphere vessels (currently box-tuned).
 - [x] **053 [P2 S] Pixel-look fog quantize.** The new continuous fog (026) quantizes through a `leaf_hold.gdshaderinc`-style step in the pixel look so it bands *on palette terms*, not on float terms.
 - [x] **054 [P3 S] Sparkle budget.** Rare 1–2 px specular glints in open water at high light (palette-safe, shared budget with 162; cap enforced by one constant).
@@ -225,7 +225,7 @@ VISUAL_POLISH #72.
 - [x] **094 [P2 S] Key floor per scenario.** `IAQ_KEY_FLOOR` (0.62 in `beam_cone.gdshaderinc`) becomes a per-scenario override — blackwater sits dim, iwagumi sits bright, instead of one global floor.
 - [x] **095 [P3 S] Lights-on adaptation.** For ~2 s after lights-on, the frame runs slightly overexposed and settles (exposure-adaptation grade in the post pass; reduced-motion: instant).
 - [x] **096 [P3 S] Golden hour choreography.** The 20 minutes before lights-off ramp `sunset_warmth` + shadow length (064) together as one scripted curve instead of two uncoupled uniforms.
-- [ ] **097 [P3 M] The window patch travels.** The room window's sun patch moves across the floor/wall with ToD and can clip the stand — parallax life behind the tank at zero tank cost.
+- [x] **097 [P3 M] The window patch travels.** The room window's sun patch moves across the floor/wall with ToD and can clip the stand — parallax life behind the tank at zero tank cost.
 - [x] **098 [P3 S] Old-tube flicker.** Opt-in fluorescent flicker for retro scenarios: rare 1-frame dips, off by default, hard-gated by reduced motion.
 - [ ] **099 [P1 S] New light under every look.** Audit 061–096 under all 11 looks: `iaq_look_flat` flattening must still suppress what each look flattens. One capture row per look in the ledger.
 - [x] **100 [P1 S] Soft-shadow smoke.** `scripts/smoke_soft_shadow.gd`: shadow include outputs in [0,1], uniform-array caps respected, shadow direction tracks the ToD uniform (064).
@@ -262,7 +262,7 @@ is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 - [x] **122 [P2 M] Previews tell the truth.** `tank_preview.gdshader` silhouettes match all 17 `VESSEL_PRESETS` (bowl, column, hex, cube…) — the menu card should show the vessel you own.
 - [x] **123 [P3 S] Algae magnet.** A magnetic cleaner pair parked on the front pane (inner block + outer handle) as an age-gated prop.
 - [x] **124 [P3 S] Feeding ring.** Small floating feed ring prop at the feed point; rings (030) and food spawn inside it when present.
-- [ ] **125 [P2 S] Wipe the glass.** The glass-wipe care action visibly clears 115's dust arcs, 042's ghost line, and the film patches in squeegee strokes over ~1 s.
+- [x] **125 [P2 S] Wipe the glass.** The glass-wipe care action visibly clears 115's dust arcs, 042's ghost line, and the film patches in squeegee strokes over ~1 s.
 - [x] **126 [P3 S] Corners are darker.** Vertical corner joins show the darker double-glass line (two panes seen edge-on through each other).
 - [x] **127 [P3 S] One honest chip.** Tanks older than ~60 days may show a single tiny bright chip on the rim (same age-gating idiom as `glass.gdshader` scratches).
 - [ ] **128 [P3 L] Bowls bend the world.** Inside sphere-vessel silhouettes, the look pass applies a radial distortion so fish seen through the curve stretch at the edges. Region-masked in post (bowl bounds uniform); plan first.
@@ -478,8 +478,8 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [x] **294 [P3 S] Underside ribs.** Single-voxel midrib ridge on the underside of large leaves (visible when flow flips a leaf).
 - [x] **295 [P3 S] Bolbitis.** Dark craggy pinnate template distinct from java fern.
 - [x] **296 [P2 M] True pinnate.** Pinnate constructor with real leaflet pairs along a rachis (watersprite, bolbitis share it).
-- [ ] **297 [P2 M] Moss grips the wood.** Epiphyte placement consumes 204's anchor sockets: pads conform to the anchor curvature, roots wrap a half-voxel — no more floating moss pads.
-- [ ] **298 [P3 S] Plantlet drift.** Fern plantlets occasionally detach and lodge downstream (slow, rare; the one §08 item with motion — reduced-motion gated and flow-driven).
+- [x] **297 [P2 M] Moss grips the wood.** Epiphyte placement consumes 204's anchor sockets: pads conform to the anchor curvature, roots wrap a half-voxel — no more floating moss pads.
+- [x] **298 [P3 S] Plantlet drift.** Fern plantlets occasionally detach and lodge downstream (slow, rare; the one §08 item with motion — reduced-motion gated and flow-driven).
 - [x] **299 [P1 M] Constructor coverage.** Map all 58 catalog IDs → constructor; publish the table in the ledger; fix the 8 worst still-generic species.
 - [x] **300 [P1 S] Plant form smoke.** `scripts/smoke_plant_form.gd`: builds the catalog; asserts per-family constructor assignment (299's table) + instance budgets.
 
@@ -528,26 +528,26 @@ Debris is where the eye checks whether a tank is *lived in*.
 - [x] **329 [P2 M] Bloodworms.** Worm treat subtype: short red 3-segment chains with a slow wriggle (chain phase, not new bones).
 - [x] **330 [P3 S] Stringy waste.** Fish occasionally trail a 2–3 segment waste string briefly (rare, tasteful, reduced-motion gated).
 - [x] **331 [P3 S] Shrimp pellets.** Shrimp waste kind renders as tiny cylinders, not cubes.
-- [ ] **332 [P2 M] Floc.** Bacterial-bloom events spawn soft translucent clumps that shear apart in flow (3–5 cell clusters sampling `iaq_flow_tex`).
+- [x] **332 [P2 M] Floc.** Bacterial-bloom events spawn soft translucent clumps that shear apart in flow (3–5 cell clusters sampling `iaq_flow_tex`).
 - [x] **333 [P2 S] Floor drift.** Near-floor detritus tumbles slowly along the bed (distinct layer from midwater snow), settling into 143's berm corners.
 - [x] **334 [P2 S] Bubbles wobble by size.** `bubble.gdshader` vertex deform scaled by radius — big bubbles wobble, small ones stay spherical.
 - [x] **335 [P3 S] Bubbles merge.** Two touching surface bubbles combine with a brief film bulge (038's raft system).
 - [x] **336 [P3 S] Pop rings.** A popping raft bubble leaves a ring (030) + a 1-frame droplet speck.
 - [x] **337 [P2 S] Pearling releases.** Leaf pearling bubbles grow in place, then detach on flow gusts (the pooled particles get a hold-then-release phase; pairs 055).
-- [ ] **338 [P2 M] CO2 mist.** Diffuser prop emits a micro-bubble stream that visibly dissolves mid-column (shrinking particles), for high-tech scenarios (pairs 376).
+- [x] **338 [P2 M] CO2 mist.** Diffuser prop emits a micro-bubble stream that visibly dissolves mid-column (shrinking particles), for high-tech scenarios (pairs 376).
 - [x] **339 [P2 S] Mixed bubble spectrum.** Airstone emits a size mix (fine + occasional coarse), not uniform spheres.
 - [x] **340 [P3 S] Crumb clouds.** A feeding strike on a pellet breaks off 2–3 crumb specks that nearby fish chase — the frenzy multiplier.
 - [x] **341 [P2 S] Near motes are bigger.** Mote size + glint scale with camera distance band (parallax depth cue in `mote.gdshader`).
 - [x] **342 [P2 S] Dirty filter, dirty water.** Suspended mote density follows filter maintenance state — the water itself reports neglect.
 - [x] **343 [P3 S] Eddy orbits.** Motes behind hardscape orbit briefly in the wake (sample flow curl) — the tell-tale eddy behind every real rock.
-- [ ] **344 [P3 S] Grazing dots.** Snail paths leave faint dotted waste trails on glass film (clears with the film).
-- [ ] **345 [P3 S] Leaf fragments.** Shed senescent leaves (290) break into 2–3 drifting fragments that settle as litter.
-- [ ] **346 [P3 S] Tannin wisps.** New wood emits faint dark tendril wisps for its first days (shader tendrils near the wood, not pigment).
+- [x] **344 [P3 S] Grazing dots.** Snail paths leave faint dotted waste trails on glass film (clears with the film).
+- [x] **345 [P3 S] Leaf fragments.** Shed senescent leaves (290) break into 2–3 drifting fragments that settle as litter.
+- [x] **346 [P3 S] Tannin wisps.** New wood emits faint dark tendril wisps for its first days (shader tendrils near the wood, not pigment).
 - [x] **347 [P2 S] Dig clouds.** Digging fish kick a sand puff that drifts with flow and settles (puff density by substrate profile).
 - [x] **348 [P3 S] Mold whiskers.** Uneaten food older than a day grows white whisker cells before it converts to waste — neglect made visible.
-- [ ] **349 [P3 S] The pour.** Water-change refill disturbs a visible swirl + bubble burst at the pour point (048's companion).
-- [ ] **350 [P3 S] Net wake.** Care-action sweeps stir a brief particle wake along the tool path.
-- [ ] **351 [P2 S] Film specks ride.** Surface dust specks slide toward the outflow along surface velocity (033's mask drives them).
+- [x] **349 [P3 S] The pour.** Water-change refill disturbs a visible swirl + bubble burst at the pour point (048's companion).
+- [x] **350 [P3 S] Net wake.** Care-action sweeps stir a brief particle wake along the tool path.
+- [x] **351 [P2 S] Film specks ride.** Surface dust specks slide toward the outflow along surface velocity (033's mask drives them).
 - [x] **352 [P2 S] One glint budget.** Consolidate 054/091/162/323 glints under one budget constant + the 059 probe — sparkle is a spice, meter it.
 - [x] **353 [P1 M] Debris LOD.** Beyond a radius, waste chips merge into batch imposters (`WasteParticleBatch` already exists — extend with a far tier) so §10's additions stay free.
 - [x] **354 [P1 S] Reduced-motion ledger.** One table in the ledger listing every §02/§09/§10 motion item and its gate; `AccessibilityRuntime` audit confirms each.
@@ -579,9 +579,9 @@ room *value ladder* is HOLISTIC. These items are aquarist equipment + structure.
 - [x] **372 [P3 S] The shelf.** Wall shelf with spare jars/food tins above the tank for the den presets.
 - [x] **373 [P2 S] Standby LEDs.** At night, tiny emissive pin lights: filter status, heater pilot (374), power strip — the constellation of a fishroom after dark.
 - [x] **374 [P3 S] Heater pilot.** In-tank heater shows its red/green pilot dot tied to actual heating state.
-- [ ] **375 [P2 M] Filtration is visible.** Intake/outflow props match the filtration setting: sponge (stone + lift tube), HOB (116), canister (intake strainer + spray bar or lily pipes).
-- [ ] **376 [P3 M] Lily pipes.** Clear glass inflow/outflow curves for high-tech scenarios (010's generator; glass shader).
-- [ ] **377 [P3 S] Room dust.** Dust motes in the window shaft only (room-side mote layer, separate budget from tank motes).
+- [x] **375 [P2 M] Filtration is visible.** Intake/outflow props match the filtration setting: sponge (stone + lift tube), HOB (116), canister (intake strainer + spray bar or lily pipes).
+- [x] **376 [P3 M] Lily pipes.** Clear glass inflow/outflow curves for high-tech scenarios (010's generator; glass shader).
+- [x] **377 [P3 S] Room dust.** Dust motes in the window shaft only (room-side mote layer, separate budget from tank motes).
 - [x] **378 [P3 S] Somewhere to sit.** Chair/stool silhouette by the desk presets — a keeper lives here.
 - [x] **379 [P3 S] Curtains breathe.** Window curtain edge with a very slow sway (reduced-motion: static).
 - [x] **380 [P1 S] Room prop smoke.** `scripts/smoke_room_props.gd`: builds all 11 `ENVIRONMENT_PRESETS`; prop counts per preset flag table, footprint sanity, no tank-palette contamination.

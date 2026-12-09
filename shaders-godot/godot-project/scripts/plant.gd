@@ -509,6 +509,13 @@ const RUNNER_COOLDOWN_MAX: float = 240.0
 const RUNNER_DISTANCE_MIN: float = 1.4
 const RUNNER_DISTANCE_MAX: float = 2.1
 
+# VISUAL_TRUTH #298 — rare fern plantlet detach + slow flow drift (reduced-motion gated).
+var _plantlet_drift_motes: Array = []
+var _plantlet_drift_cooldown: float = 0.0
+const PLANTLET_DRIFT_COOLDOWN_MIN_S: float = 200.0
+const PLANTLET_DRIFT_COOLDOWN_MAX_S: float = 380.0
+const PLANTLET_DRIFT_MAX_S: float = 28.0
+
 
 func get_plant_genome() -> Dictionary:
 	_ensure_plant_named()
@@ -595,7 +602,11 @@ func init(initial_height: int = 1, params: Dictionary = {}) -> void:
 	if not is_epiphyte:
 		_build_initial_roots()
 	else:
+		_apply_epiphyte_socket_placement(params)
 		_build_holdfast_anchor()
+	if has_plantlets and (_is_java_fern_species() or _is_bolbitis_species()):
+		_plantlet_drift_cooldown = randf_range(
+			PLANTLET_DRIFT_COOLDOWN_MIN_S * 0.35, PLANTLET_DRIFT_COOLDOWN_MAX_S * 0.55)
 	# Ribbon blades are re-laid on every growth step; replaying a whole
 	# saved height would lay them `initial_height` times, so the replay only
 	# books the blades and they are built once at the end.
@@ -611,6 +622,8 @@ func init(initial_height: int = 1, params: Dictionary = {}) -> void:
 	_warm_start_growth_vitals()
 	_apply_sway_personality()
 	_apply_rooted_visibility_ranges()
+	if is_epiphyte and _moss_growth_front_applies():
+		_conform_moss_pad_to_anchor(_epiphyte_anchor_normal, _epiphyte_anchor_curvature)
 
 
 func _resolve_lineage_registry() -> PlantLineageRegistry:
@@ -1326,6 +1339,10 @@ var _rhizome_dir: Vector3 = Vector3.RIGHT
 var _rhizome_segments: int = 0
 const RHIZOME_MAX_SEGMENTS: int = 14
 const RHIZOME_STEP: float = VOXEL_SIZE * 0.55
+# VISUAL_TRUTH #297 — moss/epiphyte pads seated on wood anchor sockets.
+var _epiphyte_grip_applied: bool = false
+var _epiphyte_anchor_normal: Vector3 = Vector3.UP
+var _epiphyte_anchor_curvature: float = 0.0
 
 # Root/rhizome geometry is static in plant-local space. Preserve its shape,
 # color and growth records while sharing one draw instead of one per hair.
@@ -1414,6 +1431,216 @@ func _build_holdfast_anchor() -> void:
 			root_voxels.append(_bake_root_voxel(claw))
 	_rhizome_segments = rhizome_len
 	_root_count = root_voxels.size()
+
+
+func _apply_epiphyte_socket_placement(params: Dictionary) -> void:
+	var anchor_pos: Vector3 = global_position
+	if params.has("anchor_pos"):
+		var pos_v: Variant = params["anchor_pos"]
+		if pos_v is Vector3:
+			anchor_pos = pos_v
+	var anchor_normal: Vector3 = Vector3.ZERO
+	if params.has("anchor_normal"):
+		var norm_v: Variant = params["anchor_normal"]
+		if norm_v is Vector3:
+			anchor_normal = norm_v
+		elif norm_v is Array and (norm_v as Array).size() >= 3:
+			var na: Array = norm_v
+			anchor_normal = Vector3(float(na[0]), float(na[1]), float(na[2]))
+	if anchor_normal.length_squared() < 1e-6:
+		anchor_normal = _default_epiphyte_host_normal()
+	var curvature: float = 0.0
+	if params.has("anchor_curvature"):
+		curvature = float(params["anchor_curvature"])
+	else:
+		curvature = _epiphyte_socket_curvature_from_seed()
+	apply_epiphyte_anchor_grip(anchor_pos, anchor_normal, curvature)
+
+
+func _default_epiphyte_host_normal() -> Vector3:
+	var outward: Vector3 = Vector3(global_position.x, 0.0, global_position.z)
+	if outward.length_squared() < 1e-4:
+		outward = Vector3.FORWARD
+	else:
+		outward = outward.normalized()
+	return (outward * 0.82 + Vector3.UP * 0.38).normalized()
+
+
+func _epiphyte_socket_curvature_from_seed() -> float:
+	var h: int = (asymmetry_seed ^ 0x6C62272E) & 0x7FFFFFFF
+	return lerpf(-0.32, 0.32, float(h % 1000) / 1000.0)
+
+
+# VISUAL_TRUTH #297 — conform epiphyte/moss pads to anchor curvature; half-voxel root grip.
+func apply_epiphyte_anchor_grip(anchor_pos: Vector3, anchor_normal: Vector3,
+		curvature: float) -> void:
+	if not is_epiphyte:
+		return
+	var n: Vector3 = anchor_normal
+	if n.length_squared() < 1e-6:
+		n = Vector3.UP
+	else:
+		n = n.normalized()
+	var ref: Vector3 = Vector3.UP
+	if absf(n.dot(ref)) > 0.92:
+		ref = Vector3.FORWARD
+	var tangent: Vector3 = ref.cross(n).normalized()
+	if tangent.length_squared() < 1e-6:
+		tangent = Vector3.RIGHT
+	var bitangent: Vector3 = n.cross(tangent).normalized()
+	var grip_basis: Basis = Basis(tangent, n, bitangent)
+	var bend: float = clampf(curvature, -0.55, 0.55)
+	if absf(bend) > 1e-5:
+		grip_basis = grip_basis.rotated(tangent, bend)
+	var seat: Vector3 = anchor_pos - n * (VOXEL_SIZE * 0.24)
+	global_transform = Transform3D(grip_basis, seat)
+	_epiphyte_anchor_normal = n
+	_epiphyte_anchor_curvature = bend
+	if _epiphyte_grip_applied:
+		_conform_moss_pad_to_anchor(n, bend)
+		return
+	_epiphyte_grip_applied = true
+	_add_epiphyte_anchor_grip_voxels(n, tangent, bend)
+	_conform_moss_pad_to_anchor(n, bend)
+
+
+func _add_epiphyte_anchor_grip_voxels(host_normal: Vector3, tangent: Vector3,
+		curvature: float) -> void:
+	var ramp: Array = ramp_override if ramp_override.size() == 6 else PLANT_RAMP
+	var grip_col: Color = Color(0.86, 0.84, 0.74)
+	if ramp.size() > 1:
+		grip_col = (ramp[0] as Color).lerp(Color(0.86, 0.84, 0.74), 0.45)
+	if _moss_growth_front_applies():
+		grip_col = (ramp[1] as Color).darkened(0.18)
+	var into_host: Vector3 = -host_normal.normalized() * VOXEL_SIZE * 0.5
+	var pad := MeshInstance3D.new()
+	pad.mesh = VoxelMat.get_box(Vector3(
+		VOXEL_SIZE * 0.86, VOXEL_SIZE * 0.24, VOXEL_SIZE * 0.86))
+	pad.material_override = VoxelMat.make_foliage(grip_col)
+	pad.position = into_host * 0.42 + tangent * curvature * VOXEL_SIZE * 0.18
+	root_voxels.append(_bake_root_voxel(pad))
+	for side in [-1.0, 1.0]:
+		var wrap_node := MeshInstance3D.new()
+		wrap_node.mesh = VoxelMat.get_box(Vector3(
+			VOXEL_SIZE * 0.20, VOXEL_SIZE * 0.16, VOXEL_SIZE * 0.20))
+		wrap_node.material_override = VoxelMat.make_foliage(grip_col.darkened(0.12))
+		wrap_node.position = into_host \
+			+ tangent * side * VOXEL_SIZE * 0.26 \
+			+ host_normal.cross(tangent).normalized() * curvature * VOXEL_SIZE * 0.10
+		root_voxels.append(_bake_root_voxel(wrap_node))
+	_root_count = root_voxels.size()
+
+
+func _conform_moss_pad_to_anchor(host_normal: Vector3, curvature: float) -> void:
+	if not _moss_growth_front_applies() or voxels.is_empty():
+		return
+	var n: int = mini(2, voxels.size())
+	for i in n:
+		var h: VoxelBatch.Handle = voxels[i]
+		if h == null or not h.alive:
+			continue
+		var xf: Transform3D = h.transform
+		var along: float = float(i) * VOXEL_SIZE * 0.08 * curvature
+		xf.origin += -host_normal * (VOXEL_SIZE * 0.10 * float(n - i)) \
+			+ xf.basis.x * along
+		var squash: Vector3 = xf.basis.get_scale()
+		squash.y = maxf(VOXEL_SIZE * 0.42, squash.y * 0.78)
+		xf.basis = xf.basis.orthonormalized() * Basis.from_scale(squash)
+		h.set_transform(xf)
+	if _stem_batch != null:
+		_stem_batch.flush()
+
+
+func _fern_plantlet_drift_eligible() -> bool:
+	return has_plantlets and (_is_java_fern_species() or _is_bolbitis_species())
+
+
+# VISUAL_TRUTH #298 — mature fern plantlets detach rarely and drift with flow.
+func tick_fern_plantlet_drift(dt: float, flow_vel: Vector3) -> void:
+	if AccessibilityRuntime.reduced_motion_enabled():
+		return
+	if not _fern_plantlet_drift_eligible():
+		_plantlet_drift_motes.clear()
+		return
+	_tick_plantlet_drift_motes(dt, flow_vel)
+	if current_height < 4 or growth_progress < 0.45 or health < 0.5 or is_dying:
+		return
+	_plantlet_drift_cooldown -= dt
+	if _plantlet_drift_cooldown > 0.0:
+		return
+	_plantlet_drift_cooldown = randf_range(
+		PLANTLET_DRIFT_COOLDOWN_MIN_S, PLANTLET_DRIFT_COOLDOWN_MAX_S)
+	if _plantlet_drift_motes.size() >= 2:
+		return
+	if randf() > 0.28:
+		return
+	_detach_fern_plantlet(flow_vel)
+
+
+func _tick_plantlet_drift_motes(dt: float, flow_vel: Vector3) -> void:
+	var world: Node = _footprint_world()
+	var floor_y: float = 0.12
+	if world != null and world.get("SUBSTRATE_DEPTH") != null:
+		floor_y = float(world.get("SUBSTRATE_DEPTH")) + 0.10
+	var glide: Vector3 = flow_vel * 0.14 + Vector3(0.0, -0.035, 0.0)
+	for i in range(_plantlet_drift_motes.size() - 1, -1, -1):
+		var st: Dictionary = _plantlet_drift_motes[i]
+		var node: Node3D = st.get("node") as Node3D
+		if node == null or not is_instance_valid(node):
+			_plantlet_drift_motes.remove_at(i)
+			continue
+		st.life = float(st.get("life", 0.0)) + dt
+		var pos: Vector3 = node.global_position + glide * dt
+		pos.y = maxf(pos.y, floor_y)
+		node.global_position = pos
+		node.rotate_y(dt * 0.35)
+		var settle: bool = st.life >= PLANTLET_DRIFT_MAX_S \
+			or pos.y <= floor_y + 0.02 \
+			or (st.life > 6.0 and glide.length_squared() < 0.0004)
+		if settle:
+			_lodge_drifted_fern_plantlet(pos)
+			node.queue_free()
+			_plantlet_drift_motes.remove_at(i)
+
+
+func _detach_fern_plantlet(flow_vel: Vector3) -> void:
+	var world: Node = _footprint_world()
+	if world == null:
+		return
+	var ramp: Array = ramp_override if ramp_override.size() == 6 else PLANT_RAMP
+	var bud_col: Color = Color(0.38, 0.64, 0.34)
+	if ramp.size() > 2:
+		bud_col = (ramp[2] as Color).lightened(0.12)
+	var start: Vector3 = global_position + Vector3(0.0, _get_stem_top() * 0.82, 0.0)
+	start += global_transform.basis.x * randf_range(-0.12, 0.12)
+	start += global_transform.basis.z * randf_range(-0.10, 0.10)
+	var mote := MeshInstance3D.new()
+	mote.mesh = VoxelMat.get_box(Vector3(
+		VOXEL_SIZE * 0.14, VOXEL_SIZE * 0.12, VOXEL_SIZE * 0.14))
+	mote.material_override = VoxelMat.make_foliage(bud_col)
+	world.add_child(mote)
+	mote.global_position = start + flow_vel * 0.04
+	_plantlet_drift_motes.append({
+		"node": mote,
+		"life": 0.0,
+	})
+
+
+func _lodge_drifted_fern_plantlet(world_pos: Vector3) -> void:
+	var sim_d: Node = _find_sim()
+	if sim_d == null:
+		return
+	var w: Node = sim_d.get_parent()
+	if w == null or not w.has_method("spawn_seedling"):
+		return
+	if w.has_method("fits_plant_at") \
+			and not w.fits_plant_at(world_pos.x, world_pos.z, VOXEL_SIZE * 1.2, 0.25):
+		return
+	var cfg: Dictionary = get_seed_config()
+	cfg["autonomous_spread"] = true
+	cfg["no_mutate"] = true
+	var ramp: Array = ramp_override if ramp_override.size() == 6 else PLANT_RAMP
+	w.spawn_seedling(world_pos, ramp, generation + 1, cfg)
 
 
 # This individual's persistent rhizome curl, radians per segment. Always at
@@ -5017,6 +5244,7 @@ func tick(dt: float, substrate: SubstrateGrid) -> void:
 
 	# Vegetative spread via runners (ribbon-form plants only).
 	_tick_runner(dt)
+	tick_fern_plantlet_drift(dt, _sample_plant_flow_velocity())
 
 	# Emersed → submersed transition. Skipped entirely once the timer
 	# has run out (which is the case for any plant older than ~1 minute).
@@ -5078,6 +5306,7 @@ func _tick_canopy(dt: float, _nutrient_mult: float, substrate: SubstrateGrid) ->
 	_tick_seeding(dt)
 	_tick_pearling(dt)
 	_tick_runner(dt)
+	tick_fern_plantlet_drift(dt, _sample_plant_flow_velocity())
 	if life_phase == LifePhase.CANOPY and not has_flower and uses_flowering \
 			and not monocarpic and not is_dying:
 		_canopy_timer += dt
@@ -6152,8 +6381,15 @@ func _flutter_leaves(_dt: float) -> void:
 
 # ---- Flow response ----
 
+func _sample_plant_flow_velocity() -> Vector3:
+	var w: Node = _footprint_world()
+	if w != null and w.has_method("sample_flow"):
+		return w.sample_flow(_world_pos)
+	return Vector3.ZERO
+
+
 func _get_flow_bias() -> float:
-	var w: Node = get_parent()
+	var w: Node = _footprint_world()
 	if w != null and w.has_method("sample_flow"):
 		var flow: Vector3 = w.sample_flow(_world_pos)
 		return clampf(flow.x * 0.55 + flow.z * 0.35, -0.65, 0.65)

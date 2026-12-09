@@ -248,6 +248,38 @@ static func tick_lid_drip_rings(state: Dictionary, dt: float, has_lid: bool,
 	return rings
 
 
+## VISUAL_TRUTH #042 — surface drop from evaporation (~1 mm/day tank time, capped).
+const _EVAP_MM_PER_DAY: float = 1.0
+const _EVAP_MM_CAP: float = 45.0
+const _EVAP_Y_PER_MM: float = 0.01
+
+
+static func evaporation_drop_y(days_since_change: float) -> float:
+	var days: float = maxf(days_since_change, 0.0)
+	var mm: float = minf(days * _EVAP_MM_PER_DAY, _EVAP_MM_CAP)
+	return mm * _EVAP_Y_PER_MM
+
+
+## VISUAL_TRUTH #051 — dim inverted ghost quad mirrored above the surface (follow + near surface).
+static func update_ceiling_ghost(ghost_node: Node3D, fish_pos: Vector3, surface_y: float,
+		is_followed: bool) -> void:
+	if ghost_node == null or not is_instance_valid(ghost_node):
+		return
+	if not is_followed or AccessibilityRuntime.reduced_motion_enabled():
+		ghost_node.visible = false
+		return
+	var below: float = surface_y - fish_pos.y
+	if below < -0.04 or below > 0.62:
+		ghost_node.visible = false
+		return
+	ghost_node.visible = true
+	var mirror_y: float = surface_y + below
+	ghost_node.global_position = Vector3(fish_pos.x, mirror_y, fish_pos.z)
+	var near_k: float = 1.0 - clampf(below / 0.62, 0.0, 1.0)
+	var dim: float = lerpf(0.28, 0.92, near_k)
+	ghost_node.scale = Vector3(dim, -dim, dim)
+
+
 static func _spawn_feed_bead(parent: Node3D, pos: Vector3, surface_y: float, seed_i: int) -> void:
 	var bead := MeshInstance3D.new()
 	var mesh := SphereMesh.new()
