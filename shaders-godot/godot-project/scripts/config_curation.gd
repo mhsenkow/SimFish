@@ -208,6 +208,7 @@ const MANIFEST: Dictionary = {
 	"walkthrough_step": [TIER_STATE, "onboarding"],
 	"walkthrough_completed": [TIER_STATE, "onboarding"],
 	"walkthrough_scenario_preset": [TIER_STATE, "onboarding"],
+	"scenario_template_id": [TIER_STATE, "onboarding"],
 	"last_quit_unix": [TIER_STATE, "onboarding"],
 	"light_spectrum": [TIER_ADVANCED, "lighting"],
 	"co2_level": [TIER_COMMON, "water"],

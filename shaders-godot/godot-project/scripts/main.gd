@@ -489,7 +489,18 @@ func _default_camera_for_tank() -> Dictionary:
 	var yaw_v: float = float(orbit["yaw"])
 	var pitch_v: float = float(orbit["pitch"])
 	var target_v: Vector3 = orbit["target"] as Vector3
-	if shape == "cylinder" and portrait:
+	# VISUAL_TRUTH_500 #386 — scenario picker hero_cam table (012).
+	var scenario_id := String(cfg.scenario_template_id) if cfg != null else ""
+	var hero_tbl: Dictionary = {}
+	var authored_radius: float = 0.0
+	if not scenario_id.is_empty():
+		hero_tbl = ScenarioPicker.hero_cam_for(scenario_id)
+		if not hero_tbl.is_empty():
+			yaw_v = float(hero_tbl.get("yaw", yaw_v))
+			pitch_v = float(hero_tbl.get("pitch", pitch_v))
+			target_v.y = float(hero_tbl.get("height", target_v.y))
+			authored_radius = float(hero_tbl.get("radius", 0.0))
+	if shape == "cylinder" and portrait and hero_tbl.is_empty():
 		var radius_px: float = CameraController.hero_fit_radius(tank_hw, tank_hd, tank_h, fov,
 			aspect, PORTRAIT_DEFAULT_YAW, PORTRAIT_DEFAULT_PITCH, 0.78)
 		_refresh_vessel_speed_scale(radius_px, maxf(tank_hw, tank_hd))
@@ -499,15 +510,26 @@ func _default_camera_for_tank() -> Dictionary:
 			"yaw": PORTRAIT_DEFAULT_YAW,
 			"pitch": PORTRAIT_DEFAULT_PITCH,
 		}
+	if shape == "cylinder" and portrait and not hero_tbl.is_empty():
+		var cyl_r: float = authored_radius if authored_radius > 0.0 else \
+			CameraController.hero_fit_radius(tank_hw, tank_hd, tank_h, fov, aspect, yaw_v, pitch_v, 0.78)
+		_refresh_vessel_speed_scale(cyl_r, maxf(tank_hw, tank_hd))
+		return {
+			"target": Vector3(0.0, target_v.y, 0.0),
+			"radius": clampf(cyl_r, MIN_RADIUS, MAX_RADIUS),
+			"yaw": yaw_v,
+			"pitch": pitch_v,
+		}
 	# Hero 3/4 — optical centre, scenario pitch/yaw. Radius fits tank + capped
 	# stand to ~68% of the usable view at the live fov and aspect.
-	var hero_r: float = CameraController.hero_fit_radius(tank_hw, tank_hd, tank_h, fov, aspect,
-		yaw_v, pitch_v, 0.75)
+	var hero_r: float = authored_radius if authored_radius > 0.0 else \
+		CameraController.hero_fit_radius(tank_hw, tank_hd, tank_h, fov, aspect, yaw_v, pitch_v, 0.75)
 	var section_pan: bool = tank_hw > tank_hd * 2.2 and not portrait
-	if section_pan:
+	if section_pan and authored_radius <= 0.0:
 		hero_r *= 0.72
 	if aspect > 2.15:
-		hero_r *= 1.12
+		if authored_radius <= 0.0:
+			hero_r *= 1.12
 		target_v.x = 0.0
 	_refresh_vessel_speed_scale(hero_r, maxf(tank_hw, tank_hd))
 	return {
@@ -2231,6 +2253,12 @@ func _apply_look_filter(look_id: String) -> void:
 
 func _apply_finish_pass(look_id: String) -> void:
 	if display == null:
+		return
+	var cfg := _cfg()
+	if cfg != null and _display_glass_active(cfg) \
+			and not _RenderLook.allows_finish(look_id, "crt"):
+		if display.material != null:
+			display.material = null
 		return
 	var shader: Shader = _RenderLook.finish_shader_for(look_id)
 	if shader == null:
@@ -6680,8 +6708,8 @@ func _refresh_favorite_halos() -> void:
 		star.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		star.fixed_size = true
 		star.pixel_size = 0.0006
-		star.outline_modulate = Color(0, 0, 0, 0.75)
-		star.outline_size = 8
+		star.outline_modulate = PanelTheme.HUD_TEXT_OUTLINE_COLOR
+		star.outline_size = PanelTheme.HUD_TEXT_OUTLINE_SIZE
 		star.position = Vector3(0.0, 0.55, 0.0)
 		c.add_child(star)
 		_fav_halos[id] = star
@@ -7299,8 +7327,8 @@ func _float_question_glyph(f: Fish) -> void:
 	lbl.fixed_size = true
 	lbl.pixel_size = 0.0009
 	lbl.modulate = Color(0.86, 0.9, 0.78, 0.0)
-	lbl.outline_modulate = Color(0.0, 0.0, 0.0, 0.4)
-	lbl.outline_size = 6
+	lbl.outline_modulate = PanelTheme.HUD_TEXT_OUTLINE_COLOR
+	lbl.outline_size = PanelTheme.HUD_TEXT_OUTLINE_SIZE
 	lbl.position = Vector3(0.0, 0.55, 0.0)
 	f.add_child(lbl)
 	var tw := lbl.create_tween()
@@ -7446,8 +7474,8 @@ func _present_chatter_line(entry: Dictionary, gen: int) -> void:
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl.width = 360.0
 	lbl.modulate = Color(0.8, 0.88, 0.84, 0.0)
-	lbl.outline_modulate = Color(0.0, 0.0, 0.0, 0.45)
-	lbl.outline_size = 6
+	lbl.outline_modulate = PanelTheme.HUD_TEXT_OUTLINE_COLOR
+	lbl.outline_size = PanelTheme.HUD_TEXT_OUTLINE_SIZE
 	lbl.position = Vector3(0.0, 0.62, 0.0)
 	f.add_child(lbl)
 	var hold: float = 2.2 + float(line.length()) * 0.03
@@ -7739,8 +7767,8 @@ func _ensure_follow_thought_symbol(speaker: Fish) -> void:
 	_follow_thought_symbol.fixed_size = true
 	_follow_thought_symbol.pixel_size = 0.0018
 	_follow_thought_symbol.modulate = Color(0.75, 0.88, 1.0, 0.85)
-	_follow_thought_symbol.outline_modulate = Color(0, 0, 0, 0.65)
-	_follow_thought_symbol.outline_size = 8
+	_follow_thought_symbol.outline_modulate = PanelTheme.HUD_TEXT_OUTLINE_COLOR
+	_follow_thought_symbol.outline_size = PanelTheme.HUD_TEXT_OUTLINE_SIZE
 	_follow_thought_symbol.position = Vector3(0.0, 0.78, 0.0)
 	_follow_thought_symbol.font_size = 28
 	speaker.add_child(_follow_thought_symbol)
@@ -11240,6 +11268,32 @@ func _hold_pixel_post_frame() -> void:
 		_post_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
+func _display_glass_active(cfg: Node) -> bool:
+	if cfg == null:
+		return false
+	var mode: float = float(cfg.get("crt_mode"))
+	var curve: float = float(cfg.get("crt_curve"))
+	var bloom: float = float(cfg.get("phosphor_bloom"))
+	var bezel_amt: float = float(cfg.get("display_bezel"))
+	var kind: float = float(cfg.get("display_mode"))
+	return mode >= 3.0 or curve > 0.001 or bloom > 0.001 \
+		or bezel_amt > 0.001 or kind > 0.5
+
+
+func _sharp_upscale_active(cfg: Node, look_id: String) -> bool:
+	if cfg == null or look_id != "pixel":
+		return false
+	if String(cfg.get("upscale_mode")) != "sharp":
+		return false
+	if not is_instance_valid(sub_viewport):
+		return false
+	var src: Vector2i = sub_viewport.size
+	var win: Vector2 = get_viewport().get_visible_rect().size
+	var aspect: float = clampf(float(cfg.get("pixel_aspect")), 1.0, 1.2)
+	var integer: bool = bool(cfg.get("integer_upscale"))
+	return RenderResolutionAudit.sharp_upscale_ok(src, win, aspect, integer)
+
+
 func _apply_display_glass() -> void:
 	if display == null:
 		return
@@ -11255,13 +11309,13 @@ func _apply_display_glass() -> void:
 		bloom = float(cfg.get("phosphor_bloom"))
 		bezel_amt = float(cfg.get("display_bezel"))
 		kind = float(cfg.get("display_mode"))
-	var glass_on: bool = mode >= 3.0 or curve > 0.001 or bloom > 0.001 \
-		or bezel_amt > 0.001 or kind > 0.5
 	var look_id := "pixel"
 	if cfg != null:
 		look_id = _RenderLook.resolve_id(String(cfg.get("render_look")))
-	var sharp: bool = look_id == "pixel" and cfg != null \
-		and String(cfg.get("upscale_mode")) == "sharp"
+	var glass_on: bool = _display_glass_active(cfg)
+	if glass_on and not _RenderLook.allows_finish(look_id, "crt"):
+		glass_on = false
+	var sharp: bool = _sharp_upscale_active(cfg, look_id)
 	if not glass_on:
 		if sharp and _RenderLook.uses_finish_pass(look_id):
 			_apply_finish_pass(look_id)
@@ -11402,7 +11456,9 @@ func _apply_display_layout() -> void:
 	display.offset_top = margin_y
 	display.offset_right = -margin_x
 	display.offset_bottom = -margin_y
-	_ensure_letterbox().visible = true
+	var letterbox := _ensure_letterbox()
+	letterbox.color = _integer_letterbox_color()
+	letterbox.visible = true
 	_push_display_scale(win, src)
 	_push_finish_resolution(win)
 	_sync_photo_grid()
@@ -11426,12 +11482,32 @@ func _push_display_scale(win: Vector2, src: Vector2i) -> void:
 	_set_post_uniform(_quantize_material(), &"display_scale", scale)
 
 
+func _integer_letterbox_color() -> Color:
+	# VISUAL_TRUTH_500 #393 — continue the room wall into letterbox gutters.
+	var cfg := _cfg()
+	var wall := Color(0.04, 0.05, 0.06)
+	if cfg != null and cfg.has_method("current_environment_profile"):
+		var prof: Dictionary = cfg.current_environment_profile()
+		var rgb: Variant = prof.get("wall_color", [])
+		if rgb is Array and (rgb as Array).size() >= 3:
+			var arr: Array = rgb as Array
+			wall = Color8(int(arr[0]), int(arr[1]), int(arr[2]))
+	wall = wall.darkened(0.48)
+	var luma: float = wall.r * 0.299 + wall.g * 0.587 + wall.b * 0.114
+	wall = wall.lerp(Color(luma, luma, luma), 0.52)
+	if cfg != null:
+		var look_id := _RenderLook.resolve_id(String(cfg.get("render_look")))
+		if look_id != "pixel":
+			wall = wall.lerp(Color(0.07, 0.07, 0.09), 0.18)
+	return wall
+
+
 func _ensure_letterbox() -> ColorRect:
 	if _letterbox != null and is_instance_valid(_letterbox):
 		return _letterbox
 	_letterbox = ColorRect.new()
 	_letterbox.name = "IntegerLetterbox"
-	_letterbox.color = Color(0.04, 0.05, 0.06)
+	_letterbox.color = _integer_letterbox_color()
 	_letterbox.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_letterbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_letterbox.visible = false
@@ -13199,8 +13275,7 @@ func _ensure_hover_name() -> void:
 	_hover_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	PanelTheme.as_serif(_hover_name, PanelTheme.SIZE_CAPTION)
 	PanelTheme.paint_fg(_hover_name, "title")
-	_hover_name.add_theme_constant_override("outline_size", 3)
-	_hover_name.add_theme_color_override("font_outline_color", Color(0.62, 0.78, 0.92, 0.55))
+	PanelTheme.apply_hud_text_shadow(_hover_name)
 	add_child(_hover_name)
 
 
@@ -16376,8 +16451,7 @@ func _spawn_welcome_label(text: String) -> void:
 	var lab := Label.new()
 	lab.text = text
 	lab.add_theme_color_override("font_color", Color(1, 1, 0.85, 1))
-	lab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	lab.add_theme_constant_override("outline_size", 4)
+	PanelTheme.apply_hud_text_shadow(lab)
 	lab.add_theme_font_size_override("font_size", 14 if _is_mobile() else 13)
 	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

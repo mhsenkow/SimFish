@@ -59,6 +59,34 @@ static func post_matches_3d(render_w: int, render_h: int, post_w: int, post_h: i
 	return post_w == render_w and post_h == render_h
 
 
+# VISUAL_TRUTH_500 #394 — whole-pixel upscale factor for integer letterbox /
+# sharp bilinear gating (matches main._apply_display_layout scale).
+static func integer_upscale_factor(src: Vector2i, win: Vector2, pixel_aspect: float = 1.0) -> int:
+	if src.x < 1 or src.y < 1 or win.x < 1.0 or win.y < 1.0:
+		return 1
+	var aspect: float = clampf(pixel_aspect, 1.0, 1.2)
+	return maxi(1, mini(int(win.x / (float(src.x) * aspect)), int(win.y / float(src.y))))
+
+
+# Effective min-axis upscale (integer path uses integer_upscale_factor).
+static func display_upscale_factor(src: Vector2i, win: Vector2, pixel_aspect: float,
+		integer_mode: bool) -> float:
+	if integer_mode:
+		return float(integer_upscale_factor(src, win, pixel_aspect))
+	if src.x < 1 or src.y < 1 or win.x < 1.0 or win.y < 1.0:
+		return 1.0
+	var aspect: float = clampf(pixel_aspect, 1.0, 1.2)
+	return minf(win.x / (float(src.x) * aspect), win.y / float(src.y))
+
+
+static func sharp_upscale_ok(src: Vector2i, win: Vector2, pixel_aspect: float,
+		integer_mode: bool) -> bool:
+	var factor: float = display_upscale_factor(src, win, pixel_aspect, integer_mode)
+	if factor < 2.0 - 0.001:
+		return false
+	return absf(factor - roundf(factor)) < 0.02
+
+
 # Design frame. The project viewport starts here; stretch/aspect=expand grows
 # one axis so a wider or taller window is not letterboxed in black.
 const DESIGN_ASPECT: float = 1536.0 / 864.0

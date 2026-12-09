@@ -64,7 +64,7 @@ static func entries() -> Dictionary:
 			"body_elongation": 1.28, "body_depth_factor": 0.96,
 			"tail_color": Color8(16, 14, 16),
 			"dorsal_height_factor": 0.78, "fin_length_factor": 1.7,
-			"finnage": 1.45, "pattern_type": 10, "tail_shape": 0,
+			"finnage": 1.45, "pattern_type": 10, "tail_shape": 9,
 			"swim_pattern": "cruise", "adult_voxel_scale": 0.18,
 			"snout_pointed": true,
 		}))
@@ -75,7 +75,7 @@ static func entries() -> Dictionary:
 			"tail_color": Color8(240, 204, 48),
 			"metallic_scales": true,
 			"dorsal_height_factor": 0.8, "fin_length_factor": 1.55,
-			"pattern_type": 1, "tail_shape": 0, "swim_pattern": "cruise",
+			"pattern_type": 1, "tail_shape": 9, "swim_pattern": "cruise",
 			"adult_voxel_scale": 0.18, "snout_pointed": true,
 		}))
 	_add(out, "mosquito_fish", "Mosquitofish",
@@ -84,7 +84,7 @@ static func entries() -> Dictionary:
 			"body_elongation": 1.36, "body_depth_factor": 0.7,
 			"dorsal_height_factor": 0.55, "fin_length_factor": 0.7,
 			"pattern_type": 6, "pattern_type_b": 8, "pattern_blend": 0.4,
-			"tail_shape": 0, "swim_pattern": "shoal",
+			"tail_shape": 7, "swim_pattern": "shoal",
 			"adult_voxel_scale": 0.09, "dimorphic": false,
 		}))
 	_cichlid(out, "ram", "Ram cichlid", "Gold ram with blue spangles, a red belly, and a black eye bar.",
@@ -171,6 +171,7 @@ static func entries() -> Dictionary:
 	out["congo_tetra"]["genome"]["fin_length_factor"] = 1.45
 	out["congo_tetra"]["genome"]["metallic_scales"] = true
 	out["congo_tetra"]["genome"]["tail_color"] = Color8(214, 216, 208)
+	out["congo_tetra"]["genome"]["tail_shape"] = 6
 	_schooler(out, "chili_rasbora", "Chili rasbora", "Tiny red rasbora with a dark stripe and red-edged fins.",
 		Color8(206, 32, 36), Color8(28, 16, 18), 0.08, 0.68, 1.05, 1, "shoal")
 	out["chili_rasbora"]["genome"]["tail_color"] = Color8(196, 28, 32)
@@ -181,7 +182,7 @@ static func entries() -> Dictionary:
 	_schooler(out, "scissortail", "Scissortail rasbora", "Silver rasbora with a forked, marked tail.",
 		Color8(196, 204, 208), Color8(28, 30, 34), 0.16, 0.84, 1.2, 0, "school")
 	out["scissortail"]["genome"]["caudal_stripes"] = true
-	out["scissortail"]["genome"]["tail_shape"] = 0
+	out["scissortail"]["genome"]["tail_shape"] = 6
 	_schooler(out, "lambchop", "Lambchop rasbora", "Thinner orange wedge than a harlequin, on a hotter body.",
 		Color8(236, 104, 28), Color8(18, 14, 16), 0.14, 0.82, 1.06, 5, "shoal")
 	out["lambchop"]["genome"]["pattern_scale"] = 0.55
@@ -194,6 +195,7 @@ static func entries() -> Dictionary:
 	out["pygmy_cory"]["genome"]["preferred_y"] = 3.2
 	_bottom(out, "julii_cory", "Julii cory", "Fine black net of spots on the head and a line on the flank.",
 		Color8(196, 176, 132), Color8(20, 18, 16), 0.15, 1.06, 6)
+	out["julii_cory"]["genome"]["tail_shape"] = 8
 	_bottom(out, "clown_loach", "Clown loach", "Orange loach with black bands. Needs a group.",
 		Color8(228, 108, 28), Color8(14, 12, 12), 0.22, 1.32, 3)
 	out["clown_loach"]["genome"]["tail_color"] = Color8(196, 32, 28)

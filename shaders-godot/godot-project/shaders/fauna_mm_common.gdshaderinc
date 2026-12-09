@@ -326,8 +326,11 @@ void fragment() {
 	}
 	if (fin_translucency > 0.001) {
 		float fin_rim = pow(1.0 - clamp(dot(n, normalize(VIEW)), 0.0, 1.0), 2.0);
-		col = mix(col, col * 0.52 + sss_color * 0.42, fin_rim * fin_translucency);
-		col *= 1.0 - fin_translucency * 0.10;
+		// VISUAL_TRUTH #229 — denser pigment at the fin root, washier toward the trailing edge.
+		float from_root = smoothstep(-0.48, 0.52, v_voxel_uv.y);
+		float fin_t = fin_translucency * mix(0.32, 1.0, from_root * membrane);
+		col = mix(col, col * 0.52 + sss_color * 0.42, fin_rim * fin_t);
+		col *= 1.0 - fin_t * 0.10;
 	}
 	// VISUAL_TRUTH #226 — ray striping on fin membranes (UV-aligned darkening).
 	{

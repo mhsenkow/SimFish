@@ -2313,6 +2313,38 @@ func _vessel_style() -> float:
 	return 0.0
 
 
+func _vessel_trim_profile() -> String:
+	if _cfg_node != null and _cfg_node.has_method("resolve_vessel_trim_profile"):
+		return str(_cfg_node.call("resolve_vessel_trim_profile"))
+	return "black_plastic"
+
+
+func _vessel_trim_kit_colors(profile: String) -> Dictionary:
+	# VISUAL_TRUTH_500 #108 — trim strip + highlight per kit profile.
+	match profile:
+		"oak_veneer":
+			return {
+				"top_strip": Color8(72, 46, 28),
+				"top_hi": Color8(168, 122, 80),
+				"base_strip": Color8(86, 52, 30),
+				"base_hi": Color8(150, 106, 68),
+			}
+		"aluminium":
+			return {
+				"top_strip": Color8(96, 100, 106),
+				"top_hi": Color8(210, 216, 224),
+				"base_strip": Color8(104, 108, 114),
+				"base_hi": Color8(196, 202, 210),
+			}
+		_:
+			return {
+				"top_strip": Color8(18, 18, 22),
+				"top_hi": Color8(214, 224, 232),
+				"base_strip": Color8(8, 8, 10),
+				"base_hi": Color8(70, 74, 78),
+			}
+
+
 # Shape-aware particle emission — box tanks use rectangular extents; curved
 # tanks use ring/sphere so ripples and haze don't spawn in the void outside glass.
 func configure_meniscus_emission(pm: ParticleProcessMaterial, band_height: float = 0.02) -> void:
@@ -5195,12 +5227,14 @@ func _build_glass() -> void:
 
 func _add_open_top_rim(parent: Node3D, corners: Array[Vector3]) -> void:
 	# REAL_TANK_FIDELITY #159 — open-top rim lip (Tanks A/C have no lid;
-	# the edge silhouette is what sells rimless/open aquariums).
+	# VISUAL_TRUTH_500 #105 rimless polish / #108 trim kit profiles.
 	if corners.size() < 3:
 		return
-	var rim_mat := VoxelMat.make(Color8(18, 18, 22))
+	var profile := _vessel_trim_profile()
 	const RIM_H: float = 0.11
 	const RIM_D: float = 0.14
+	var rimless: bool = profile == "rimless"
+	var kit: Dictionary = _vessel_trim_kit_colors(profile)
 	for i in corners.size():
 		var p1: Vector3 = corners[i]
 		var p2: Vector3 = corners[(i + 1) % corners.size()]
@@ -5208,27 +5242,44 @@ func _add_open_top_rim(parent: Node3D, corners: Array[Vector3]) -> void:
 		if length < 0.05:
 			continue
 		var mid: Vector3 = (p1 + p2) * 0.5
-		mid.y = TANK_HEIGHT + RIM_H * 0.35
 		var edge: Vector3 = p2 - p1
 		edge.y = 0.0
 		var outward: Vector3 = Vector3(edge.z, 0.0, -edge.x).normalized()
 		if outward.dot(Vector3(mid.x, 0.0, mid.z)) < 0.0:
 			outward = -outward
 		mid += outward * 0.04
-		var lip := MeshInstance3D.new()
-		lip.name = "OpenTopRim"
-		lip.mesh = VoxelMat.get_box(Vector3(length * 1.01, RIM_H, RIM_D))
-		lip.material_override = rim_mat
-		parent.add_child(lip)
-		lip.global_position = mid
-		lip.rotation.y = -atan2(p2.z - p1.z, p2.x - p1.x)
+		var rot_y: float = -atan2(p2.z - p1.z, p2.x - p1.x)
+		if not rimless:
+			mid.y = TANK_HEIGHT + RIM_H * 0.35
+			var lip := MeshInstance3D.new()
+			lip.name = "OpenTopRim"
+			lip.mesh = VoxelMat.get_box(Vector3(length * 1.01, RIM_H, RIM_D))
+			lip.material_override = VoxelMat.make(kit["top_strip"])
+			parent.add_child(lip)
+			lip.position = mid
+			lip.rotation.y = rot_y
+		else:
+			mid.y = TANK_HEIGHT
 		var shine := MeshInstance3D.new()
 		shine.name = "RimHighlight"
-		shine.mesh = VoxelMat.get_box(Vector3(length * 1.01, 0.02, RIM_D * 0.72))
-		shine.material_override = VoxelMat.make(Color8(214, 224, 232))
+		if rimless:
+			shine.mesh = VoxelMat.get_box(Vector3(length * 1.02, 0.028, RIM_D * 0.55))
+			shine.material_override = VoxelMat.make(Color8(236, 244, 252))
+			shine.position = mid + Vector3(0.0, 0.03, 0.0)
+		else:
+			shine.mesh = VoxelMat.get_box(Vector3(length * 1.01, 0.02, RIM_D * 0.72))
+			shine.material_override = VoxelMat.make(kit["top_hi"])
+			shine.position = mid + Vector3(0.0, RIM_H * 0.55, 0.0)
 		parent.add_child(shine)
-		shine.global_position = mid + Vector3(0.0, RIM_H * 0.55, 0.0)
-		shine.rotation.y = lip.rotation.y
+		shine.rotation.y = rot_y
+		if rimless:
+			var pane_top := MeshInstance3D.new()
+			pane_top.name = "RimPaneTop"
+			pane_top.mesh = VoxelMat.get_box(Vector3(length * 1.0, 0.018, 0.09))
+			pane_top.material_override = VoxelMat.make(Color8(198, 214, 228))
+			parent.add_child(pane_top)
+			pane_top.position = mid + Vector3(0.0, -0.01, 0.0)
+			pane_top.rotation.y = rot_y
 
 
 func _add_glass_silicone_seams(parent: Node3D, corners: Array[Vector3]) -> void:
@@ -5271,10 +5322,14 @@ func _add_glass_silicone_seams(parent: Node3D, corners: Array[Vector3]) -> void:
 
 
 func _add_black_base_trim(parent: Node3D, corners: Array[Vector3]) -> void:
-	# REAL_TANK_FIDELITY #27 — hard dark stripe under the substrate.
+	# REAL_TANK_FIDELITY #27 — hard dark stripe under the substrate (#108 trim kit).
 	if corners.size() < 3:
 		return
-	var trim_mat := VoxelMat.make(Color8(8, 8, 10))
+	var profile := _vessel_trim_profile()
+	if profile == "rimless":
+		return
+	var kit: Dictionary = _vessel_trim_kit_colors(profile)
+	var trim_mat := VoxelMat.make(kit["base_strip"])
 	const TRIM_H: float = 0.14
 	for i in corners.size():
 		var p1: Vector3 = corners[i]
@@ -5300,7 +5355,7 @@ func _add_black_base_trim(parent: Node3D, corners: Array[Vector3]) -> void:
 		var lip_hi := MeshInstance3D.new()
 		lip_hi.name = "BaseTrimHighlight"
 		lip_hi.mesh = VoxelMat.get_box(Vector3(length * 1.02, 0.02, 0.12))
-		lip_hi.material_override = VoxelMat.make(Color8(70, 74, 78))
+		lip_hi.material_override = VoxelMat.make(kit["base_hi"])
 		parent.add_child(lip_hi)
 		lip_hi.global_position = mid + Vector3(0.0, TRIM_H * 0.48, 0.0)
 		lip_hi.rotation.y = strip.rotation.y
@@ -5554,6 +5609,18 @@ func _build_sphere_glass(parent: Node3D, mat: Material) -> void:
 	wall.mesh = mesh
 	wall.material_override = mat
 	parent.add_child(wall)
+	if _render_form_detail() >= 1:
+		var R: float = float(bowl["R"])
+		var cy: float = float(bowl["cy"])
+		var lip_r: float = _bowl_ring_radius(R + 0.02, cy, y_lip)
+		var lip_mesh: ArrayMesh = FormMesh.torus_ring(
+			lip_r, 0.065, 48 if _render_form_detail() >= 2 else 36, 8)
+		var rolled := MeshInstance3D.new()
+		rolled.name = "BowlRolledLip"
+		rolled.mesh = lip_mesh
+		rolled.material_override = mat
+		rolled.position = Vector3(0.0, y_lip, 0.0)
+		parent.add_child(rolled)
 
 
 # Remove every Snails container immediately. queue_free() leaves a stale empty
@@ -12438,6 +12505,23 @@ func _build_heater() -> void:
 	cap.material_override = outer_mat
 	cap.position = Vector3(heater_x, heater_base_y + rod_h + 0.06, heater_z)
 	c.add_child(cap)
+	# VISUAL_TRUTH_500 #118 — rubber cups pressed on the rear pane.
+	var cup_mat := VoxelMat.make(Color8(18, 20, 22))
+	var glass_z: float = -TANK_HALF_D + 0.05
+	for cup_i in 2:
+		var cup_y: float = heater_base_y + rod_h * (0.32 + float(cup_i) * 0.38)
+		var cup := MeshInstance3D.new()
+		cup.name = "HeaterSuctionCup"
+		cup.mesh = VoxelMat.get_box(Vector3(0.32, 0.07, 0.1))
+		cup.material_override = cup_mat
+		cup.position = Vector3(heater_x, cup_y, glass_z)
+		c.add_child(cup)
+		var cup_lip := MeshInstance3D.new()
+		cup_lip.name = "HeaterSuctionLip"
+		cup_lip.mesh = VoxelMat.get_box(Vector3(0.26, 0.04, 0.06))
+		cup_lip.material_override = VoxelMat.make(Color8(10, 10, 12))
+		cup_lip.position = Vector3(heater_x, cup_y, glass_z - 0.05)
+		c.add_child(cup_lip)
 	# #155 — indicator LED on the top of the heater.
 	var led := MeshInstance3D.new()
 	led.mesh = VoxelMat.get_box(Vector3(0.08, 0.08, 0.08))
@@ -12447,14 +12531,34 @@ func _build_heater() -> void:
 	_heater_led = led
 	_add_thermometer(c, heater_x - 0.55, heater_z)
 	_add_co2_checker(c, heater_x - 1.1, heater_z)
-	# Cable up the back glass and off-frame (#155 / #161).
+	# Cable up the back glass and off-frame (#155 / #161 / #118 rim exit).
 	var cable_mat := VoxelMat.make(Color8(28, 28, 32))
-	for i in 8:
-		var t: float = float(i) / 7.0
+	var rim_y: float = TANK_HEIGHT + 0.14
+	var cord_x: float = heater_x + 0.06
+	for i in 6:
+		var t: float = float(i) / 5.0
 		_add_cube(c, Vector3(
-			heater_x + 0.05,
-			heater_base_y + rod_h + 0.2 + t * (TANK_HEIGHT - heater_base_y - rod_h + 0.4),
-			heater_z - 0.08 - t * 0.15), Vector3(0.06, 0.06, 0.06), cable_mat)
+			cord_x,
+			heater_base_y + rod_h + 0.16 + t * (rim_y - heater_base_y - rod_h - 0.1),
+			lerpf(heater_z - 0.06, glass_z + 0.04, t)), Vector3(0.05, 0.05, 0.05), cable_mat)
+	var over_rim := MeshInstance3D.new()
+	over_rim.name = "HeaterCordOverRim"
+	over_rim.mesh = VoxelMat.get_box(Vector3(0.05, 0.05, 0.42))
+	over_rim.material_override = cable_mat
+	over_rim.position = Vector3(cord_x, rim_y + 0.04, glass_z + 0.12)
+	c.add_child(over_rim)
+	var cord_drop := MeshInstance3D.new()
+	cord_drop.name = "HeaterCordDrop"
+	cord_drop.mesh = VoxelMat.get_box(Vector3(0.05, 0.34, 0.05))
+	cord_drop.material_override = cable_mat
+	cord_drop.position = Vector3(cord_x, rim_y - 0.08, glass_z + 0.28)
+	c.add_child(cord_drop)
+	for i in 5:
+		var t: float = float(i) / 4.0
+		_add_cube(c, Vector3(
+			cord_x,
+			rim_y - 0.28 - t * 0.55,
+			glass_z + 0.28 + t * 0.12), Vector3(0.05, 0.05, 0.05), cable_mat)
 	# Power strip / cable run behind the tank (#161).
 	var strip := MeshInstance3D.new()
 	strip.name = "PowerStrip"

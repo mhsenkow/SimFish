@@ -377,6 +377,8 @@ var walkthrough_step: int = 0
 var walkthrough_completed: bool = false
 # Preset to restore if the player skips mid guided tour (#5).
 var walkthrough_scenario_preset: String = ""
+# Scenario picker template id (VISUAL_TRUTH #386 hero_cam lookup).
+var scenario_template_id: String = ""
 # Unix seconds at last clean quit. Used to show "you were away for X" on
 # resume. 0 = never quit cleanly (first launch).
 var last_quit_unix: int = 0
@@ -1106,14 +1108,21 @@ func current_environment_profile() -> Dictionary:
 # 1 : 0.50 deep regardless of the tank it claimed to be (a real 75 is 0.375),
 # and neither "cube" was a cube (1 : 1 : 0.56). Generated from the catalogue,
 # the proportions are right by construction.
+const VESSEL_TRIM_PROFILES: Array[String] = [
+	"rimless", "black_plastic", "oak_veneer", "aluminium",
+]
+
+
 const VESSEL_PRESETS: Dictionary = {
 	"custom": {
 		"label": "Custom",
 		"description": "Manual shape and size sliders. Pick a preset below to start from a known vessel.",
+		"trim_profile": "black_plastic",
 	},
 	"nano_5g": {
 		"label": "5 gallon nano",
 		"description": "Desk-scale starter. Shrimp, a betta, or a tiny nano school.",
+		"trim_profile": "black_plastic",
 		"tank_shape": "box",
 		"tank_half_w": 4.3753,
 		"tank_half_d": 2.5970,
@@ -1124,6 +1133,7 @@ const VESSEL_PRESETS: Dictionary = {
 	"standard_10g": {
 		"label": "10 gallon",
 		"description": "The classic first tank. Cheap, forgiving, everywhere.",
+		"trim_profile": "black_plastic",
 		"tank_shape": "box",
 		"tank_half_w": 5.1751,
 		"tank_half_d": 3.0719,
@@ -1134,6 +1144,7 @@ const VESSEL_PRESETS: Dictionary = {
 	"long_20g": {
 		"label": "20 gallon long",
 		"description": "Low and wide — more floor for corys and carpeting than a 29.",
+		"trim_profile": "black_plastic",
 		"tank_shape": "box",
 		"tank_half_w": 7.0215,
 		"tank_half_d": 3.5236,
@@ -1144,6 +1155,7 @@ const VESSEL_PRESETS: Dictionary = {
 	"standard_29g": {
 		"label": "29 gallon",
 		"description": "Tall community tank. Room for stem plants to reach the light.",
+		"trim_profile": "black_plastic",
 		"tank_shape": "box",
 		"tank_half_w": 7.0215,
 		"tank_half_d": 3.5236,
@@ -1154,6 +1166,7 @@ const VESSEL_PRESETS: Dictionary = {
 	"breeder_40g": {
 		"label": "40 gallon breeder",
 		"description": "Deep front-to-back. The aquascaper's favourite footprint.",
+		"trim_profile": "black_plastic",
 		"tank_shape": "box",
 		"tank_half_w": 8.0541,
 		"tank_half_d": 4.7808,
@@ -1164,6 +1177,7 @@ const VESSEL_PRESETS: Dictionary = {
 	"standard_55g": {
 		"label": "55 gallon",
 		"description": "Long and narrow — a corridor for schooling fish.",
+		"trim_profile": "black_plastic",
 		"tank_shape": "box",
 		"tank_half_w": 10.0008,
 		"tank_half_d": 3.7424,
@@ -1174,6 +1188,7 @@ const VESSEL_PRESETS: Dictionary = {
 	"standard_75g": {
 		"label": "75 gallon",
 		"description": "Wide community centrepiece. Stable, forgiving, heavy.",
+		"trim_profile": "black_plastic",
 		"tank_shape": "box",
 		"tank_half_w": 10.0008,
 		"tank_half_d": 4.7808,
@@ -1184,6 +1199,7 @@ const VESSEL_PRESETS: Dictionary = {
 	"standard_120g": {
 		"label": "120 gallon",
 		"description": "Deep enough to aquascape in layers. A serious piece of furniture.",
+		"trim_profile": "oak_veneer",
 		"tank_shape": "box",
 		"tank_half_w": 10.0008,
 		"tank_half_d": 5.9362,
@@ -1194,6 +1210,7 @@ const VESSEL_PRESETS: Dictionary = {
 	"rimless_60p": {
 		"label": "60P rimless",
 		"description": "60 × 30 × 36 cm. The standard planted-tank canvas.",
+		"trim_profile": "rimless",
 		"tank_shape": "box",
 		"tank_half_w": 5.8616,
 		"tank_half_d": 3.4792,
@@ -1204,6 +1221,7 @@ const VESSEL_PRESETS: Dictionary = {
 	"cube_30c": {
 		"label": "30C cube",
 		"description": "A true 30 cm cube. Iwagumi in miniature.",
+		"trim_profile": "rimless",
 		"tank_shape": "cube",
 		"tank_half_w": 3.4792,
 		"tank_half_d": 3.4792,
@@ -1214,6 +1232,7 @@ const VESSEL_PRESETS: Dictionary = {
 	"reef_cube_20": {
 		"label": "Reef cube",
 		"description": "Rimless saltwater cube. Viewable from three sides.",
+		"trim_profile": "rimless",
 		"tank_shape": "cube",
 		"tank_half_w": 5.1751,
 		"tank_half_d": 5.1751,
@@ -1224,6 +1243,7 @@ const VESSEL_PRESETS: Dictionary = {
 	"column_blackwater": {
 		"label": "Column",
 		"description": "Tall and narrow. Tannins, driftwood, dim light.",
+		"trim_profile": "black_plastic",
 		"tank_shape": "box",
 		"tank_half_w": 5.9362,
 		"tank_half_d": 3.5236,
@@ -1234,6 +1254,7 @@ const VESSEL_PRESETS: Dictionary = {
 	"breeder_shallow": {
 		"label": "Shallow breeder",
 		"description": "Riparium proportions — wide surface, low water.",
+		"trim_profile": "black_plastic",
 		"tank_shape": "box",
 		"tank_half_w": 8.0541,
 		"tank_half_d": 4.7808,
@@ -1244,6 +1265,7 @@ const VESSEL_PRESETS: Dictionary = {
 	"round_column": {
 		"label": "Round column",
 		"description": "Cylindrical tower. Unusual sightlines, awkward to scape.",
+		"trim_profile": "aluminium",
 		"tank_shape": "cylinder",
 		"tank_half_w": 4.7808,
 		"tank_half_d": 4.7808,
@@ -1254,6 +1276,7 @@ const VESSEL_PRESETS: Dictionary = {
 	"hex_pan": {
 		"label": "Hex",
 		"description": "Six-sided shallow pan. Viewed from above as much as the side.",
+		"trim_profile": "black_plastic",
 		"tank_shape": "hex",
 		"tank_half_w": 5.9362,
 		"tank_half_d": 5.9362,
@@ -1264,6 +1287,7 @@ const VESSEL_PRESETS: Dictionary = {
 	"fishbowl": {
 		"label": "Fishbowl",
 		"description": "Charming and cruel. Almost no surface area for gas exchange.",
+		"trim_profile": "rimless",
 		"tank_shape": "sphere",
 		"tank_half_w": 3.5236,
 		"tank_half_d": 3.5236,
@@ -1276,6 +1300,17 @@ const VESSEL_PRESETS: Dictionary = {
 
 func current_vessel_profile() -> Dictionary:
 	return VESSEL_PRESETS.get(vessel_preset, VESSEL_PRESETS["custom"])
+
+
+func resolve_vessel_trim_profile(preset_slug: String = "") -> String:
+	var slug: String = preset_slug if preset_slug != "" else vessel_preset
+	if VESSEL_PRESETS.has(slug):
+		var preset: Dictionary = VESSEL_PRESETS[slug]
+		if preset.has("trim_profile"):
+			var profile: String = str(preset["trim_profile"])
+			if profile in VESSEL_TRIM_PROFILES:
+				return profile
+	return "black_plastic"
 
 
 func apply_vessel_preset(slug: String) -> void:
@@ -3886,6 +3921,7 @@ func _build_save_config_file() -> ConfigFile:
 	cfg.set_value("onboarding", "walkthrough_step", walkthrough_step)
 	cfg.set_value("onboarding", "walkthrough_completed", walkthrough_completed)
 	cfg.set_value("onboarding", "walkthrough_scenario_preset", walkthrough_scenario_preset)
+	cfg.set_value("onboarding", "scenario_template_id", scenario_template_id)
 	cfg.set_value("mobile", "last_quit_unix", last_quit_unix)
 	cfg.set_value("mobile", "guardian_mind_consent", guardian_mind_consent)
 	cfg.set_value("mobile", "guardian_mind_info_seen", guardian_mind_info_seen)
@@ -4334,6 +4370,7 @@ func load_from_disk() -> void:
 	walkthrough_step = int(cfg.get_value("onboarding", "walkthrough_step", walkthrough_step))
 	walkthrough_completed = cfg.get_value("onboarding", "walkthrough_completed", walkthrough_completed)
 	walkthrough_scenario_preset = String(cfg.get_value("onboarding", "walkthrough_scenario_preset", walkthrough_scenario_preset))
+	scenario_template_id = String(cfg.get_value("onboarding", "scenario_template_id", scenario_template_id))
 	last_quit_unix = cfg.get_value("mobile", "last_quit_unix", last_quit_unix)
 	guardian_mind_consent = String(cfg.get_value("mobile", "guardian_mind_consent", guardian_mind_consent))
 	guardian_mind_info_seen = cfg.get_value("mobile", "guardian_mind_info_seen", guardian_mind_info_seen)

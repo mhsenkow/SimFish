@@ -132,6 +132,7 @@ var _aquascape_feedback: Label
 var _panel_snapshot: Dictionary = {}
 var _pending_preset: String = "community"
 var _pending_substrate: String = "aquasoil"
+var _search_roots: Array[Control] = []
 
 
 func _ready() -> void:
@@ -215,6 +216,12 @@ func _build_ui() -> void:
 	add_child(outer)
 
 	outer.add_child(PanelTheme.make_panel_header("Settings", _close_panel, "O"))
+	var search := LineEdit.new()
+	search.name = "SettingsSearch"
+	search.placeholder_text = tr("Search tank, fauna, voice, accessibility…")
+	search.clear_button_enabled = true
+	search.text_changed.connect(_apply_settings_search)
+	outer.add_child(search)
 	outer.add_child(PanelTheme.make_rule())
 
 	_settings_tabs = TabContainer.new()
@@ -1186,6 +1193,7 @@ func _build_ui() -> void:
 	apply.pressed.connect(_on_apply)
 	# Actions only — Close is the header ×.
 	outer.add_child(PanelTheme.make_panel_footer(Callable(), apply))
+	_search_roots = [vbox_tank, vbox_stock, vbox_env, vbox_fauna, vbox_ai, vbox_access, vbox_adv]
 	PanelTheme.arm_explore_sections(outer)
 	PanelTheme.fit_panel_content(outer)
 
@@ -1266,7 +1274,47 @@ func _fauna_speed_caption(v: float) -> String:
 # instead of running into the previous slider row.
 func _add_section(parent: Node, label: String) -> void:
 	parent.add_child(PanelTheme.make_spacer(4))
-	parent.add_child(PanelTheme.make_section(label))
+	var head := PanelTheme.make_section(label)
+	head.set_meta("search_words", label)
+	parent.add_child(head)
+
+
+func _apply_settings_search(query: String) -> void:
+	var q := query.strip_edges().to_lower()
+	for root in _search_roots:
+		for child in root.get_children():
+			if not child is CanvasItem:
+				continue
+			if q.is_empty():
+				(child as CanvasItem).visible = true
+			else:
+				(child as CanvasItem).visible = _search_hit(child, q)
+
+
+func _search_hit(node: Node, q: String) -> bool:
+	var blob := ""
+	if node.has_meta("search_words"):
+		blob += String(node.get_meta("search_words"))
+	if node is Button:
+		blob += " " + (node as Button).text
+	elif node is Label:
+		blob += " " + (node as Label).text
+	elif node is CheckBox:
+		blob += " " + (node as CheckBox).text
+	elif node is LineEdit:
+		blob += " " + (node as LineEdit).placeholder_text
+	elif node is OptionButton:
+		var ob := node as OptionButton
+		for i in ob.item_count:
+			blob += " " + ob.get_item_text(i)
+	elif node is RichTextLabel:
+		blob += " " + (node as RichTextLabel).get_parsed_text()
+	if blob.to_lower().contains(q):
+		return true
+	for child in node.get_children():
+		if _search_hit(child, q):
+			return true
+	return false
 
 
 # ---- Density & limits ----------------------------------------------------

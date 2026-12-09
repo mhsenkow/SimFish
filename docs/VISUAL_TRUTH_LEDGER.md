@@ -6,7 +6,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 70 / 500 (§01 20/20 + 50 visual/form/light/vessel/plant/invert/debris/camera/UI items)
+- **Completed:** 86 / 500 (§01 20/20 + 66 visual/form/light/vessel/plant/invert/debris/camera/UI items)
 
 ## Entries
 
@@ -45,7 +45,11 @@ records its capture or smoke verification path and a one-line verdict.
 | 072, 077, 168 | Beam-driven night wash, corner AO, substrate beam response | `035b35d` | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | `voxel.gdshader` uses `iaq_beam_at`, `substrate_opaque` corner AO + albedo curve |
 | 176, 186, 210 | Composite stones, base burial, stone smoke | `035b35d` | `smoke_stone_forms.gd` (920/920), `check_warnings.sh` (0 warnings) | `StoneForm` wired into `world.gd` with `-0.12*size.y` burial |
 | 384, 385, 387, 392 | Macro preset, ortho elevation, steady macro, per-look filter | `035b35d` | `smoke_camera_views` + `smoke_camera_controller` (PASS) | 30° macro, front ortho toggle, zoom-scaled drift, linear painterly upscale |
-| 261–263, 279, 293 | Sword blades, crypt ruffles, val twists, golden-angle crowns, veins | pending | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | Leaf architecture + golden-angle rosette + UV midrib/chevron veins |
-| 301, 307, 314, 317 | Shrimp carapace, 2× snail whorls, clam gape/rings, 6 microfauna | pending | `check_warnings.sh` (0 warnings) | Translucent carapace, smooth spirals, hinged clam, 6 microfauna morphs |
-| 326–327, 334, 341 | Flat flutter flakes, bouncing pellets, wobbling bubbles, near motes | pending | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | Reduced-motion-safe flake/pellet physics + radius bubble wobble + mote parallax |
-| 432, 457 | Achievements panel + z-index law | pending | `check_warnings.sh` (0 warnings) | `MilestonesPanel` (`PanelTheme.panel_card`) + `UiLayers` (0–500 bands) |
+| 261–263, 279, 293 | Sword blades, crypt ruffles, val twists, golden-angle crowns, veins | `4cbc648` | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | Leaf architecture + golden-angle rosette + UV midrib/chevron veins |
+| 301, 307, 314, 317 | Shrimp carapace, 2× snail whorls, clam gape/rings, 6 microfauna | `4cbc648` | `check_warnings.sh` (0 warnings) | Translucent carapace, smooth spirals, hinged clam, 6 microfauna morphs |
+| 326–327, 334, 341 | Flat flutter flakes, bouncing pellets, wobbling bubbles, near motes | `4cbc648` | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | Reduced-motion-safe flake/pellet physics + radius bubble wobble + mote parallax |
+| 432, 457 | Achievements panel + z-index law | `4cbc648` | `check_warnings.sh` (0 warnings) | `MilestonesPanel` (`PanelTheme.panel_card`) + `UiLayers` (0–500 bands) |
+| 105, 108, 113, 118 | Rimless polish, trim kit, rolled bowl lip, heater mount | pending | `smoke_tank_shapes.gd` (PASS), `check_warnings.sh` (0 warnings) | 4 vessel trim profiles, `FormMesh.torus_ring()` bowl lip, suction cups + cord |
+| 224, 229, 231, 245 | Tails 6–9, fin fade, rounded hull, mouth cavity | pending | `smoke_species_identity` (157/157), `shader_check` (52/52) | 4 new caudal templates, UV fin fade, sub-voxel hull rounding, mouth cavity |
+| 386, 393, 394, 405 | Hero framing, wall letterbox, integer sharp, finish matrix | pending | `check_warnings.sh` (0 warnings) | `hero_cam_for()` default framing, env-wall bars, ≥2× int sharp, CRT-painterly guard |
+| 418, 435, 439, 445 | Adopt house chrome, settings search, focus ring, HUD text shadow | pending | `smoke_ui_theme_tokens` (PASS), `check_warnings.sh` (0 warnings) | `panel_card()` adopt cards, 7-tab search, `make_focus_stylebox()`, unified outline |

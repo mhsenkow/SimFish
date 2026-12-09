@@ -80,6 +80,9 @@ const ACCENT_GOOD: Color = Color(0.42, 0.78, 0.55, 0.85)
 const ACCENT_CARE: Color = Color(0.90, 0.68, 0.32, 0.90)
 const HUD_BG: Color = Color(0.06, 0.07, 0.12, 0.62)
 const HUD_BORDER: Color = Color(0.35, 0.45, 0.6, 0.45)
+# Unified outline for labels drawn over the tank viewport (VISUAL_TRUTH #445).
+const HUD_TEXT_OUTLINE_SIZE: int = 3
+const HUD_TEXT_OUTLINE_COLOR: Color = Color(0, 0, 0, 0.65)
 const RAIL_ACTIVE_BG: Color = Color(0.42, 0.62, 0.86, 0.96)
 const RAIL_ACTIVE_BORDER: Color = Color(0.72, 0.88, 1.0, 0.85)
 const SHELF_BG: Color = Color(0.05, 0.04, 0.07, 1.0)
@@ -547,11 +550,16 @@ static func _apply_couch_focus_recursive(n: Node, enabled: bool, force_none: boo
 
 
 static func _couch_focus_ring() -> StyleBoxFlat:
+	return make_focus_stylebox()
+
+
+# Visible keyboard focus — warm care accent on a PRIMARY_BG hint (VISUAL_TRUTH #439).
+static func make_focus_stylebox() -> StyleBoxFlat:
 	var ring := StyleBoxFlat.new()
-	ring.bg_color = Color(0, 0, 0, 0)
-	ring.border_color = Color(0.85, 0.92, 1.0, 0.95)
+	ring.bg_color = Color(PRIMARY_BG.r, PRIMARY_BG.g, PRIMARY_BG.b, 0.22)
+	ring.border_color = Color(ACCENT_CARE.r, ACCENT_CARE.g, ACCENT_CARE.b, 0.95)
 	ring.set_border_width_all(2)
-	ring.set_corner_radius_all(6)
+	ring.set_corner_radius_all(CORNER_CHIP)
 	return ring
 
 
@@ -731,6 +739,43 @@ static func panel_card_body(card: PanelContainer) -> VBoxContainer:
 		if v is VBoxContainer:
 			return v as VBoxContainer
 	return null
+
+
+# HUD-family nested card (adopt arrivals, etc.) — toast translucency with optional
+# warm accent border for hover/press feedback (VISUAL_TRUTH #418).
+static func make_hud_arrival_card_style(border: Color = HUD_BORDER) -> StyleBoxFlat:
+	var s := make_toast_style()
+	s.border_color = border
+	var accent: bool = border != HUD_BORDER
+	s.border_width_left = 2 if accent else 1
+	s.border_width_top = 2 if accent else 1
+	s.border_width_right = 2 if accent else 1
+	s.border_width_bottom = 2 if accent else 1
+	return s
+
+
+static func bind_hud_arrival_card_states(card: PanelContainer) -> void:
+	var normal := make_hud_arrival_card_style()
+	var hover := make_hud_arrival_card_style(ACCENT_CARE)
+	var pressed := make_hud_arrival_card_style(ACCENT_CARE.darkened(0.12))
+	pressed.bg_color = Color(HUD_BG.r, HUD_BG.g, HUD_BG.b, 0.88)
+	card.add_theme_stylebox_override("panel", normal)
+	card.mouse_entered.connect(func() -> void:
+		card.add_theme_stylebox_override("panel", hover))
+	card.mouse_exited.connect(func() -> void:
+		card.add_theme_stylebox_override("panel", normal))
+	card.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton:
+			var mb := ev as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				card.add_theme_stylebox_override("panel",
+					pressed if mb.pressed else hover))
+
+
+# One shadow/outline token for text drawn over the live tank (VISUAL_TRUTH #445).
+static func apply_hud_text_shadow(label: Control) -> void:
+	label.add_theme_constant_override("outline_size", HUD_TEXT_OUTLINE_SIZE)
+	label.add_theme_color_override("font_outline_color", HUD_TEXT_OUTLINE_COLOR)
 
 
 # Transient surface chrome shared by notification toasts, the feed toast, the
@@ -1178,10 +1223,7 @@ static func make_header_close_button(on_close: Callable = Callable()) -> Button:
 		_icon_button_stylebox(Color(0.22, 0.28, 0.36, 0.7)))
 	b.add_theme_stylebox_override("pressed",
 		_icon_button_stylebox(Color(0.32, 0.38, 0.48, 0.8)))
-	var focus_sb := _icon_button_stylebox(Color(0.22, 0.28, 0.36, 0.5))
-	focus_sb.border_color = Color(0.85, 0.92, 1.0, 0.95)
-	focus_sb.set_border_width_all(2)
-	b.add_theme_stylebox_override("focus", focus_sb)
+	b.add_theme_stylebox_override("focus", make_focus_stylebox())
 	if on_close.is_valid():
 		b.pressed.connect(on_close)
 	return b
@@ -1848,15 +1890,8 @@ static func make_primary_button(text: String) -> Button:
 	b.add_theme_stylebox_override("hover", _filled_stylebox(PRIMARY_BG_HOVER))
 	b.add_theme_stylebox_override("pressed",
 		_filled_stylebox(PRIMARY_BG.darkened(0.15)))
-	# Distinct focus ring so DualSense / D-pad selection is obvious.
-	var focus_sb := _filled_stylebox(PRIMARY_BG_HOVER)
-	focus_sb.border_color = Color(0.95, 0.97, 1.0, 0.95)
-	focus_sb.border_width_left = 2
-	focus_sb.border_width_top = 2
-	focus_sb.border_width_right = 2
-	focus_sb.border_width_bottom = 2
-	b.add_theme_stylebox_override("focus", focus_sb)
-	b.focus_mode = _chrome_focus_mode()
+	b.add_theme_stylebox_override("focus", make_focus_stylebox())
+	b.focus_mode = Control.FOCUS_ALL
 	b.set_meta("couch_was_none", true)
 	_seal_button(b)
 	return b
@@ -1872,14 +1907,8 @@ static func make_secondary_button(text: String) -> Button:
 	b.add_theme_stylebox_override("normal", _outlined_stylebox())
 	b.add_theme_stylebox_override("hover", _filled_stylebox(Color(0.22, 0.28, 0.36, 0.7)))
 	b.add_theme_stylebox_override("pressed", _filled_stylebox(Color(0.32, 0.38, 0.48, 0.8)))
-	var focus_sb := _outlined_stylebox()
-	focus_sb.border_color = Color(0.85, 0.92, 1.0, 0.95)
-	focus_sb.border_width_left = 2
-	focus_sb.border_width_top = 2
-	focus_sb.border_width_right = 2
-	focus_sb.border_width_bottom = 2
-	b.add_theme_stylebox_override("focus", focus_sb)
-	b.focus_mode = _chrome_focus_mode()
+	b.add_theme_stylebox_override("focus", make_focus_stylebox())
+	b.focus_mode = Control.FOCUS_ALL
 	b.set_meta("couch_was_none", true)
 	_seal_button(b)
 	return b
@@ -1904,7 +1933,8 @@ static func make_chip_button(text: String) -> Button:
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", _filled_stylebox(Color(0.16, 0.20, 0.28, 0.82)))
 	b.add_theme_stylebox_override("pressed", _filled_stylebox(Color(0.20, 0.26, 0.34, 0.9)))
-	b.add_theme_stylebox_override("focus", normal)
+	b.add_theme_stylebox_override("focus", make_focus_stylebox())
+	b.focus_mode = Control.FOCUS_ALL
 	_seal_button(b)
 	return b
 
@@ -1916,7 +1946,7 @@ static func make_icon_button(glyph: String) -> Button:
 	var b := Button.new()
 	b.text = glyph
 	b.set_meta("couch_was_none", true)
-	b.focus_mode = _chrome_focus_mode()
+	b.focus_mode = Control.FOCUS_ALL
 	var side: int = 40 if _button_min_height() >= 48 else 32
 	b.custom_minimum_size = Vector2(side, side)
 	apply_font(b, FONT_SANS, SIZE_ITEM)
@@ -1929,7 +1959,7 @@ static func make_icon_button(glyph: String) -> Button:
 		_icon_button_stylebox(Color(0.16, 0.20, 0.28, 0.82)))
 	b.add_theme_stylebox_override("pressed",
 		_icon_button_stylebox(Color(0.20, 0.26, 0.34, 0.9)))
-	b.add_theme_stylebox_override("focus", normal)
+	b.add_theme_stylebox_override("focus", make_focus_stylebox())
 	_seal_button(b)
 	return b
 
@@ -2003,9 +2033,10 @@ static func make_menu_item_button(text: String) -> Button:
 		sb.content_margin_top = 3
 		sb.content_margin_bottom = 3
 		if pair[0] == "focus":
-			sb.border_color = Color(0.85, 0.92, 1.0, 0.95)
-			sb.set_border_width_all(2)
+			b.add_theme_stylebox_override("focus", make_focus_stylebox())
+			continue
 		b.add_theme_stylebox_override(String(pair[0]), sb)
+	b.focus_mode = Control.FOCUS_ALL
 	return b
 
 
@@ -2146,8 +2177,7 @@ static func style_rail_button(btn: Button, active: bool = false) -> void:
 		_rail_button_stylebox(Color(0.18, 0.24, 0.34, 0.55)))
 	btn.add_theme_stylebox_override("pressed",
 		_rail_button_stylebox(Color(0.32, 0.46, 0.62, 0.7)))
-	btn.add_theme_stylebox_override("focus",
-		_rail_button_stylebox(Color(0, 0, 0, 0)))
+	btn.add_theme_stylebox_override("focus", make_focus_stylebox())
 	if active:
 		var active_box := _rail_button_stylebox(RAIL_ACTIVE_BG)
 		active_box.border_color = RAIL_ACTIVE_BORDER
@@ -2184,7 +2214,7 @@ static func style_compact_tool_button(btn: Button, active: bool = false) -> void
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", _filled_stylebox(Color(0.16, 0.20, 0.28, 0.78)))
 	btn.add_theme_stylebox_override("pressed", _filled_stylebox(Color(0.20, 0.26, 0.34, 0.9)))
-	btn.add_theme_stylebox_override("focus", normal)
+	btn.add_theme_stylebox_override("focus", make_focus_stylebox())
 
 
 # Top aquascape toolbar — lighter than a full side panel, same HUD family.

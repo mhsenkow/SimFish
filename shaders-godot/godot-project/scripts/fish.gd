@@ -703,7 +703,9 @@ var _food_glow: OmniLight3D = null
 #  - ventral_profile  1.0 = symmetric, <1 = flat-bellied (bottom dweller),
 #                   >1 = round-bellied (puffer, gravid)
 #  - back_arch     1.0 = symmetric, >1 = hump-backed (angelfish, gourami)
-#  - tail_shape    0=forked, 1=fan/round, 2=lyre (long top+bottom), 3=square
+#  - tail_shape    0=forked, 1=fan/round, 2=lyre, 3=square, 4=lunate,
+#                  5=lanceolate, 6=deep-fork lyre, 7=pintail, 8=spade,
+#                  9=double-sword
 #  - armor_plates  cory-style lateral plate accents (dark vertical stripes
 #                  drawn over the body sides)
 var has_barbels: bool = false
@@ -859,7 +861,7 @@ func morph_label() -> String:
 	var tags: Array[String] = []
 	# Discrete trait changes - each maps to a single distinct morph letter.
 	if int(template.get("tail_shape", 0)) != tail_shape:
-		tags.append(["F", "R", "L", "S", "C", "P"][clampi(tail_shape, 0, 5)])
+		tags.append(["F", "R", "L", "S", "C", "P", "Y", "T", "E", "W"][clampi(tail_shape, 0, 9)])
 	if (not not template.get("has_barbels", false)) != has_barbels:
 		tags.append("B" if has_barbels else "b")
 	if (not not template.get("armor_plates", false)) != armor_plates:
@@ -3259,6 +3261,10 @@ func _build_body() -> void:
 	_add_voxel_to(head, Vector3(0, mouth_y, -3.0 * v),
 		Vector3(v * 0.35 * hp, v * 0.12 * hp, v * 0.16 * hp),
 		_make_mat(base_color.darkened(0.42)))
+	# Dark mouth cavity behind the jaw hinge (#245) — reads when the jaw drops.
+	_add_voxel_to(head, Vector3(0, mouth_y * 0.22, -2.84 * v),
+		Vector3(v * 0.24 * hp, v * 0.18 * hp, v * 0.16 * hp),
+		VoxelMat.make(Color8(10, 8, 14)))
 	if jaw_claw_size > 0.08:
 		var mat_claw := _make_mat(base_color.darkened(0.35).lerp(accent_color, 0.22))
 		var hook_len: float = v * (0.12 + jaw_claw_size * 0.28) * hp
@@ -3349,6 +3355,9 @@ func _build_body() -> void:
 	# (angelfish). Together these let one skeleton produce visibly different
 	# silhouettes.
 	var seg_widths: Array[float] = [1.15, 1.20, 1.0]
+	var round_hull: bool = body_shape in ["fusiform", "sagittiform"]
+	var hull_hs: float = v * FaunaVoxelBuilder.HALF_STEP
+	var hull_qs: float = v * FaunaVoxelBuilder.QUARTER_STEP
 	for i in seg_widths.size():
 		var bw: float = seg_widths[i]
 		var bs: float = v * bw
@@ -3359,11 +3368,20 @@ func _build_body() -> void:
 		_add_voxel_to(_body_mid_pivot, Vector3(0, body_y_offset, bz),
 			Vector3(bs * 0.95, body_h, v), mat_body)
 		# Top accent - pushed up by back_arch.
+		var dorsal_off := Vector3.ZERO
+		var ventral_off := Vector3.ZERO
+		if round_hull:
+			var along: float = float(i) / maxf(float(seg_widths.size() - 1), 1.0)
+			dorsal_off = Vector3(0, hull_qs * 0.35, hull_qs * lerpf(-0.35, 0.35, along))
+			ventral_off = Vector3(0, -hull_qs * 0.35, hull_qs * lerpf(0.35, -0.35, along))
+			if i == 1:
+				dorsal_off.x += hull_hs * 0.12
+				ventral_off.x += hull_hs * 0.12
 		_add_voxel_to(_body_mid_pivot, Vector3(0, body_h * 0.5 * back_arch, bz),
-			Vector3(bs * 0.55, v * 0.25 * stage_body_depth, v), mat_top)
+			Vector3(bs * 0.55, v * 0.25 * stage_body_depth, v), mat_top, dorsal_off)
 		# Belly accent - pushed down by ventral_profile.
 		_add_voxel_to(_body_mid_pivot, Vector3(0, -body_h * 0.5 * ventral_profile, bz),
-			Vector3(bs * 0.55, v * 0.25 * stage_body_depth, v), mat_belly)
+			Vector3(bs * 0.55, v * 0.25 * stage_body_depth, v), mat_belly, ventral_off)
 		_add_voxel_to(_body_mid_pivot, Vector3(bs * 0.42, body_y_offset + body_h * 0.08, bz),
 			Vector3(v * 0.1, v * 0.14 * stage_body_depth, v * 0.85), mat_flank)
 		_add_voxel_to(_body_mid_pivot, Vector3(-bs * 0.42, body_y_offset + body_h * 0.08, bz),
@@ -3735,13 +3753,8 @@ func _build_body() -> void:
 			Vector3(float(asym["nick_side"]) * v * 0.22,
 				float(asym["nick_y"]) * v, v * 0.28),
 			Vector3(v * 0.14, v * 0.16, v * 0.20), mat_belly)
-	# Tail fin shape - one of four templates picked by `tail_shape`. Each
-	# uses fin_length_factor for overall size + tail_fork_depth for the
-	# fork separation, but the silhouette differs.
-	#   0 = forked     (default - tuna / glassdart - top + bottom prongs)
-	#   1 = fan        (round paddle - guppy / goldfish)
-	#   2 = lyre       (long upper + lower trailing rays - betta / angelfish)
-	#   3 = square     (paddle - corydoras / loach)
+	# Tail fin shape — templates picked by `tail_shape` (0–9). Each uses
+	# fin_length_factor for overall size + tail_fork_depth for fork spread.
 	var fl: float = fin_length_factor
 	var tf: float = tail_fork_depth
 	# Tail voxels use mat_tail (the bright zone). Dorsal / anal / pectorals
@@ -3805,6 +3818,48 @@ func _build_body() -> void:
 				Vector3(v * 0.12, v * 0.32, v * (0.55 * fl)), mat_tail)
 			_add_tail_fin_voxel(Vector3(0, 0, v * (2.55 * fl)),
 				Vector3(v * 0.08, v * 0.07, v * (0.38 * fl)), mat_tail)
+		6:  # deep-fork lyre — long outer lobes, wide central notch (scissortails)
+			for fork_i in 4:
+				var fork_y: float = lerpf(0.65, 1.55, float(fork_i) / 3.0) * tf
+				var fork_z: float = lerpf(0.85, 1.55, float(fork_i) / 3.0) * fl
+				_add_tail_fin_voxel(Vector3(0, v * fork_y, v * fork_z),
+					Vector3(v * 0.10, v * 0.20, v * (0.36 + 0.06 * float(fork_i))), mat_tail)
+				_add_tail_fin_voxel(Vector3(0, -v * fork_y, v * fork_z),
+					Vector3(v * 0.10, v * 0.20, v * (0.36 + 0.06 * float(fork_i))), mat_tail)
+			_add_tail_fin_voxel(Vector3(0, v * (1.85 * fl * tf), v * (2.0 * fl)),
+				Vector3(v * 0.09, v * (0.42 * fl), v * (0.38 * fl)), mat_tail)
+			_add_tail_fin_voxel(Vector3(0, v * (-1.85 * fl * tf), v * (2.0 * fl)),
+				Vector3(v * 0.09, v * (0.42 * fl), v * (0.38 * fl)), mat_tail)
+		7:  # pintail — one long central ray, shallow upper/lower prongs
+			_add_tail_fin_voxel(Vector3(0, v * 0.22 * tf, v * (0.72 * fl)),
+				Vector3(v * 0.12, v * 0.18, v * (0.34 * fl)), mat_tail)
+			_add_tail_fin_voxel(Vector3(0, -v * 0.22 * tf, v * (0.72 * fl)),
+				Vector3(v * 0.12, v * 0.18, v * (0.34 * fl)), mat_tail)
+			_add_tail_fin_voxel(Vector3(0, 0, v * (1.35 * fl)),
+				Vector3(v * 0.14, v * 0.55, v * (0.62 * fl)), mat_tail)
+			_add_tail_fin_voxel(Vector3(0, 0, v * (2.05 * fl)),
+				Vector3(v * 0.10, v * 0.28, v * (0.48 * fl)), mat_tail)
+		8:  # spade — broad rounded paddle tapering to a soft point
+			for strip in 5:
+				var progress: float = float(strip + 1) / 5.0
+				var half_h: float = v * lerpf(0.42, 1.05, progress)
+				if strip >= 3:
+					half_h *= lerpf(1.0, 0.42, float(strip - 3) / 2.0)
+				var strip_z: float = v * (0.38 + float(strip) * 0.34 * fl)
+				_add_tail_fin_voxel(Vector3(0, 0, strip_z),
+					Vector3(v * lerpf(0.16, 0.07, progress), half_h * 2.0,
+						v * (0.34 + 0.06 * progress) * fl), mat_tail)
+		9:  # double-sword — extended upper + lower swords (livebearer swords)
+			_add_tail_fin_voxel(Vector3(0, 0, v * (0.55 * fl)),
+				Vector3(v * 0.14, v * 0.62, v * (0.42 * fl)), mat_tail)
+			_add_tail_fin_voxel(Vector3(0, v * (0.45 * tf), v * (0.95 * fl)),
+				Vector3(v * 0.11, v * 0.22, v * (0.44 * fl)), mat_tail)
+			_add_tail_fin_voxel(Vector3(0, -v * (0.45 * tf), v * (0.95 * fl)),
+				Vector3(v * 0.11, v * 0.22, v * (0.44 * fl)), mat_tail)
+			_add_tail_fin_voxel(Vector3(0, v * (0.55 * tf), v * (1.85 * fl)),
+				Vector3(v * 0.08, v * 0.14, v * (0.78 * fl)), mat_tail)
+			_add_tail_fin_voxel(Vector3(0, -v * (0.55 * tf), v * (1.85 * fl)),
+				Vector3(v * 0.08, v * 0.14, v * (0.78 * fl)), mat_tail)
 		_:  # 0 = forked (default) — open notch, tips apart
 			for fork_i in 3:
 				var fork_y: float = lerpf(0.55, 1.3, float(fork_i) / 2.0) * tf
@@ -4116,14 +4171,17 @@ func _build_rounded_eye_cluster(pivot: Node3D, eye_core: float,
 		Vector3(eye_core * 1.08, eye_core * 1.08, eye_core * 0.38), mat_iris)
 
 
-func _add_voxel_to(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -> void:
+func _add_voxel_to(parent: Node3D, pos: Vector3, size: Vector3, mat: Material,
+		sub_offset: Vector3 = Vector3.ZERO) -> void:
 	if _voxel_builder == null:
 		_voxel_builder = FaunaVoxelBuilder.new()
 	if parent == _body_mid_pivot and _taper_v > 0.0:
 		var k: float = _body_depth_profile(pos.z)
 		pos.y *= k
 		size.y *= k
-	_voxel_builder.add_voxel(parent, pos, size, mat)
+		if sub_offset.y != 0.0:
+			sub_offset.y *= k
+	_voxel_builder.add_voxel(parent, pos, size, mat, sub_offset)
 	if not _voxel_builder.handles.is_empty():
 		var tagged: VoxelBatch.Handle = _voxel_builder.handles[_voxel_builder.handles.size() - 1]
 		if tagged != null:

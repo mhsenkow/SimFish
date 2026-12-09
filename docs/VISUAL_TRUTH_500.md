@@ -242,20 +242,20 @@ is the cheapest realism we're missing. **Dodge:** lid condensation droplets
 - [ ] **102 [P2 M] Fillet, not slab.** Corner beads become a 3-step half-voxel fillet profile (concave run) instead of one box — the bead *curves* into the join.
 - [ ] **103 [P3 S] Squeeze-out.** Base bead width varies ±15 % along its run with a seeded noise — hand-applied, not extruded.
 - [ ] **104 [P2 S] Black or clear silicone.** Per-vessel silicone colour (clear-grey vs black) in `TankConfig.VESSEL_PRESETS`; black for the big braced presets, clear for rimless.
-- [ ] **105 [P2 M] Rimless means polished.** Rimless presets drop the dark strip entirely: a bright polished top-edge highlight line and visible pane tops. The current universal `RIM_H=0.11` strip marks every tank as the same tank.
+- [x] **105 [P2 M] Rimless means polished.** Rimless presets drop the dark strip entirely: a bright polished top-edge highlight line and visible pane tops. The current universal `RIM_H=0.11` strip marks every tank as the same tank.
 - [ ] **106 [P2 M] Braces for the big tanks.** Presets ≥ 90 cm get a center cross-brace (and twin braces at 120 cm) via `_add_braced_rim`; braces occlude light (088).
 - [ ] **107 [P2 L] A real hood.** Vessel style 6 upgrades from flat lid to a hinged hood body: vent slots, feed hatch outline, fixture housed inside (emission through the slot). Plan first.
-- [ ] **108 [P1 M] Trim kit.** Three trim profiles — black plastic, oak veneer, aluminium — selected per `VESSEL_PRESETS` entry, replacing the one dark strip for trimmed tanks.
+- [x] **108 [P1 M] Trim kit.** Three trim profiles — black plastic, oak veneer, aluminium — selected per `VESSEL_PRESETS` entry, replacing the one dark strip for trimmed tanks.
 - [ ] **109 [P2 S] Glass has thickness.** Top pane edges render a double line (inner + outer face edges) — read at every real waterline photo, absent in ours.
 - [x] **110 [P2 S] Float glass is green on edge.** End faces of panes tint green (classic float-glass cue) in `glass.gdshader`; acrylic presets skip it.
 - [ ] **111 [P2 M] Acrylic is its own material.** Column/cube acrylic presets: warmer tint, seamless (no silicone items), larger corner radii, slight internal glow at edges.
 - [x] **112 [P1 M] Kill the facets.** Double the ring/segment counts in the cylinder/sphere `SurfaceTool` builds and smooth normals — bowls currently read as gems, not glass. Gate higher density behind `form_detail` (013).
-- [ ] **113 [P2 S] Rolled lip.** Bowl rims get a small torus ring (010's generator) — the rolled lip every real bowl has.
+- [x] **113 [P2 S] Rolled lip.** Bowl rims get a small torus ring (010's generator) — the rolled lip every real bowl has.
 - [ ] **114 [P3 S] Cylinder seam.** Column vessels show one faint vertical seam highlight where the wrap joins.
 - [ ] **115 [P3 S] Dust above the waterline.** Outer glass above the waterline accumulates faint dust wiped away in arcs (`glass.gdshader` wipe uniforms exist — give them this spatial pattern).
 - [ ] **116 [P2 L] The filter you can see.** Hang-on-back filter body on the rim for applicable filtration settings: intake tube into the water, return lip with its waterfall ripple patch feeding 031/032. Plan first.
 - [ ] **117 [P2 M] Airline sag.** Airstone tanks show the airline: pump prop (room) → rim → stone, as a catenary-sagging thin tube path.
-- [ ] **118 [P2 S] Heaters hang on something.** Heater gets suction-cup discs against the glass and a cable exiting over the rim — currently it floats.
+- [x] **118 [P2 S] Heaters hang on something.** Heater gets suction-cup discs against the glass and a cable exiting over the rim — currently it floats.
 - [ ] **119 [P3 S] Thermometer.** A small glass thermometer or stick-on strip prop on the front pane per scenario flag.
 - [ ] **120 [P3 S] Cable drop.** Fixture power cable drops behind the tank to the stand with sag (static path mesh; pairs with 366).
 - [ ] **121 [P2 S] Reflections need a lit room.** Gate `screen_reflection` (driven ≈ `world.gd:8120–8130`) by actual room-light level: dark room at night = strong reflections; bright day = faint. Currently a constant.
@@ -395,14 +395,14 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [ ] **221 [P2 M] Nuchal humps.** Mature male cichlids grow a forehead volume (static cells added at adult + condition gates).
 - [ ] **222 [P3 S] Keels.** Compressed-body species get a ventral keel edge row — the knife-edge belly that makes an angel read side-on.
 - [ ] **223 [P2 S] Adipose fins.** Characins and corys get their missing tiny adipose fin nub (static, one cell).
-- [ ] **224 [P1 M] Four more tails.** `tail_shape` 6–9: deep-fork lyre, pintail, spade, double-sword — assigned across the shelf so the caudal silhouette stops repeating every third species.
+- [x] **224 [P1 M] Four more tails.** `tail_shape` 6–9: deep-fork lyre, pintail, spade, double-sword — assigned across the shelf so the caudal silhouette stops repeating every third species.
 - [ ] **225 [P2 S] Sailfins.** Tall dorsal ray-fan template for sailfin molly (and any shelf species flagged), distinct from the generic dorsal.
 - [x] **226 [P2 M] Fin rays.** Shader-space ray stripes along fin voxel runs (UV-aligned darkening in `fauna_mm_common`) — fins stop being flat flags at macro distance.
 - [ ] **227 [P2 S] Crowntail.** Betta crowntail morph: alternating ray-gap silhouette via alpha notches on fin edge cells.
 - [ ] **228 [P3 S] Veil depth.** Veil-tail morphs run two offset chain layers so the tail has thickness in three-quarter views.
-- [ ] **229 [P2 S] Membranes fade out.** `fin_translucency` ramps with distance from fin base (more transparent toward trailing edge) instead of one uniform value.
+- [x] **229 [P2 S] Membranes fade out.** `fin_translucency` ramps with distance from fin base (more transparent toward trailing edge) instead of one uniform value.
 - [ ] **230 [P3 S] Gourami feelers.** Pelvic fins on gouramis are single long feeler chains, not fin fans (soft chains exist; the assignment doesn't).
-- [ ] **231 [P1 M] Round the hull.** Half-voxel stepped offsets (009) along dorsal and ventral profile rows on the core body plans — the staircase silhouette is the #1 "voxel toy" tell at portrait distance.
+- [x] **231 [P1 M] Round the hull.** Half-voxel stepped offsets (009) along dorsal and ventral profile rows on the core body plans — the staircase silhouette is the #1 "voxel toy" tell at portrait distance.
 - [ ] **232 [P2 S] Snouts.** Nose-cell offset templates: upturned (hatchet), pointed (pencilfish), blunt (puffer) — three reusable snout profiles keyed from the genome.
 - [ ] **233 [P3 S] Hatchet keel.** Deep-chest keel template for hatchetfish (the species *is* that silhouette).
 - [ ] **234 [P3 S] The schnauzenorgan.** Elephantnose gets its curved chin extension as a static chain.
@@ -416,7 +416,7 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [ ] **242 [P2 M] Scales at close range.** Distance-gated scale-lattice shimmer in `fauna_mm_common` (UV-space diamond grid modulating specular) — appears inside macro radius only.
 - [ ] **243 [P2 S] Mucous sheen.** Soft fresnel band over the body, slightly stronger on healthy fish (hook `health_grade.gdshaderinc`).
 - [ ] **244 [P2 S] Counter-shading audit.** Table-check all 76 species for dorsal-darker/ventral-lighter ramps; fix violators (a handful of shelf species are flat-shaded).
-- [ ] **245 [P2 S] Open mouths have insides.** The jaw pivot's open pose reveals a dark mouth-interior cell — feeding strikes currently open onto nothing.
+- [x] **245 [P2 S] Open mouths have insides.** The jaw pivot's open pose reveals a dark mouth-interior cell — feeding strikes currently open onto nothing.
 - [ ] **246 [P3 S] Teeth where due.** Predator species get a bright tooth-row hint inside the open mouth; pea puffer gets its beak plate.
 - [ ] **247 [P3 S] Nostrils.** Two tiny dark cells above the lip. Absurdly cheap; faces stop being blank.
 - [ ] **248 [P2 M] Eye-placement audit.** Eye height + snout distance per family checked against 020's spec table; fix the worst offenders (several shelf species have centered cyclops eyes).
@@ -599,15 +599,15 @@ are HOLISTIC #026–#039.
 - [ ] **383 [P1 L] Pixel-snap the HUD.** VD #10: in the pixel look, HUD font sizes and panel positions quantize to integer multiples of the internal pixel (world 1024×576 vs window 1536×864 = 1.5× mismatch today). `PanelTheme.scaled_size` gains a snap mode. Plan first — this is the doc's largest display change.
 - [x] **384 [P2 S] Macro form preset.** Camera preset in `camera_views_panel.gd`: FOV 30°, radius 2.2, for form review (ships to players as "Macro").
 - [x] **385 [P2 S] Ortho elevation.** True orthographic front-elevation toggle in the same panel — how aquascapers actually judge a layout.
-- [ ] **386 [P1 M] Default framing per scenario.** Apply 012's `hero_cam` table as each scenario's starting camera — closes VD #8's "close-up default still wide". Review all 18 in §14 (483).
+- [x] **386 [P1 M] Default framing per scenario.** Apply 012's `hero_cam` table as each scenario's starting camera — closes VD #8's "close-up default still wide". Review all 18 in §14 (483).
 - [x] **387 [P2 S] Steady hands at macro.** Handheld drift amplitude in `camera_controller.gd` scales inversely with zoom — macro shots go near-tripod.
 - [ ] **388 [P2 M] Never clip the glass.** Camera entering a pane fades that pane's `face_veil` instead of clipping through geometry (one near-plane check + glass uniform).
 - [ ] **389 [P3 S] Photo grids.** `pixel_grid.gdshader` gains thirds + golden-ratio overlay modes for photo mode.
 - [ ] **390 [P3 S] Crop guides.** Photo-mode aspect masks: 4:5, 1:1, 16:9 (letterbox preview before export).
 - [ ] **391 [P3 S] Cinema bars.** Optional 2.35:1 bars as a photo-mode toggle (bars take the room-wall value from 393, not pure black).
 - [x] **392 [P1 S] Filter per look.** Display blit filtering becomes a `RenderLook` flag: nearest for pixel, linear for the painterly looks — watercolor currently upscales with pixel-crisp edges on some paths.
-- [ ] **393 [P2 S] Letterbox is a wall.** Integer-upscale letterbox bars take the room-wall value (`Color(0.04,0.05,0.06)` today) so the frame continues the room instead of amputating it.
-- [ ] **394 [P2 S] Sharp only when integer.** `display_sharp` auto-mode engages only when the upscale is an integer ≥2× (`RenderResolutionAudit` exposes the factor).
+- [x] **393 [P2 S] Letterbox is a wall.** Integer-upscale letterbox bars take the room-wall value (`Color(0.04,0.05,0.06)` today) so the frame continues the room instead of amputating it.
+- [x] **394 [P2 S] Sharp only when integer.** `display_sharp` auto-mode engages only when the upscale is an integer ≥2× (`RenderResolutionAudit` exposes the factor).
 - [ ] **395 [P3 S] Gentle fullscreen.** Fullscreen/windowed toggle crossfades 0.2 s instead of snapping (reduced motion: instant).
 - [ ] **396 [P2 S] DPI floor.** `PanelTheme` clamps effective font pixel size on small hiDPI windows so captions never fall under ~9 physical px.
 - [ ] **397 [P3 S] Multi-view seams.** Multi-view layout gets equal gutters + a themed divider line (token from §13) — currently raw viewport edges.
@@ -618,7 +618,7 @@ are HOLISTIC #026–#039.
 - [ ] **402 [P1 S] Resize smoke.** `scripts/smoke_hud_resize.gd`: HUD regions (`hud_layout.gd`) non-overlapping and on-screen at 1024×640, 1366×768, 1920×1080, 3440×1440.
 - [ ] **403 [P3 S] Ultra-wide caps.** Beyond ~21:9, cap world FOV widening and offer room-value side bars (393's idiom) instead of stretching the tank.
 - [ ] **404 [P3 S] Portrait floor.** Minimum supported aspect guard: below it, HUD regions stack vertically rather than colliding (mobile portrait path already half-exists in `MobileHUD`).
-- [ ] **405 [P2 S] Finish combos matrix.** `RenderLook` gains an allowed-finish matrix: CRT + painterly combinations that fight each other are blocked (e.g. crt over watercolor finish).
+- [x] **405 [P2 S] Finish combos matrix.** `RenderLook` gains an allowed-finish matrix: CRT + painterly combinations that fight each other are blocked (e.g. crt over watercolor finish).
 - [ ] **406 [P2 S] Home means home.** Double-tap/Home key eases the camera to the scenario hero framing (386) over 0.6 s (reduced motion: cut).
 - [ ] **407 [P3 S] Idle reveal.** After 60 s of no input with no panel open, HUD chrome fades to near-zero and the frame becomes the screenshot; any input restores. (The screensaver *tour* is HOLISTIC #039 — this is only the chrome fade.)
 - [ ] **408 [P3 S] Focus pulls, not snaps.** Follow-mode DOF parameter changes ease over 0.4 s (`main._update_follow_dof`) — grep BEAUTY 16xx first; if its follow-DOF item covers easing, tick there.
@@ -643,7 +643,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [ ] **415 [P2 S] Token sweep: HUD cluster.** `main.tscn` cluster radius 10/6 mix + rail styleboxes 8 → `PanelTheme` constants (via 411's resource where possible).
 - [ ] **416 [P3 S] Token sweep: tooltips.** Tooltip stylebox (radius 4, `Color(0.07,0.08,0.13,0.96)`, 0.3 s delay) → CORNER_CHIP + BG tokens + one delay constant.
 - [x] **417 [P2 S] Token sweep: tank menu.** `tank_menu.gd` thumb/status/delete-hover colors → roles that track paper/high-contrast modes.
-- [ ] **418 [P2 M] Adopt joins the house.** Restyle the arcade-cyan adopt cards to house chrome (keep the warmth; lose the IAP-shop glow) + proper hover/pressed states.
+- [x] **418 [P2 M] Adopt joins the house.** Restyle the arcade-cyan adopt cards to house chrome (keep the warmth; lose the IAP-shop glow) + proper hover/pressed states.
 - [x] **419 [P2 S] Token sweep: residents.** `residents_panel.gd` incl. the hardcoded `Color8(255,215,80)` "Now following" gold → an accent role.
 - [ ] **420 [P2 S] Spacing sweep A.** Notifications/adopt/library content margins and separations (observed 6/7/10/14 strays) → nearest SPACE_*.
 - [ ] **421 [P2 S] Spacing sweep B.** Residents/mind/chronicle/camera panels — same normalization.
@@ -660,17 +660,17 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **432 [P1 M] An achievements panel.** `Milestones.rows()` is UI-ready with no UI: list panel with earned/unearned states + dates, reached from the rail or settings. The game has 250+ shipped systems and no trophy room.
 - [ ] **433 [P3 S] Toast → trophy.** Milestone toasts deep-link to 432's panel.
 - [x] **434 [P2 S] Colorblind lives in Accessibility.** Move (or mirror) the protan/deutan/tritan selector from Render → "Pixel-art polish" into Settings → Accessibility, with a link chip back.
-- [ ] **435 [P2 M] Search all settings.** Mount `SettingsSearch` (exists only in `render_panel.gd`) across all seven settings tabs.
+- [x] **435 [P2 M] Search all settings.** Mount `SettingsSearch` (exists only in `render_panel.gd`) across all seven settings tabs.
 - [ ] **436 [P3 S] Sections remember.** Settings fold-sections persist open/closed state per user.
 - [ ] **437 [P3 S] Tab economy.** Settings tab icons + shorter localization-safe labels ("Accessibility" overflows at 1.3× string growth today).
 - [ ] **438 [P2 S] Danger reads as danger.** Advanced-tab destructive actions get the danger tokens + a confirm step (currently styled like any button).
-- [ ] **439 [P1 M] Focus you can see.** Fill `main.tscn`'s empty focus styleboxes from `PanelTheme`'s focus ring — keyboard focus visible always, not only after couch mode injects it.
+- [x] **439 [P1 M] Focus you can see.** Fill `main.tscn`'s empty focus styleboxes from `PanelTheme`'s focus ring — keyboard focus visible always, not only after couch mode injects it.
 - [ ] **440 [P2 M] Focus walks straight.** Audit Tab/arrow traversal in every panel; `scripts/smoke_ui_focus.gd` walks `focus_next` chains for cycles and dead ends.
 - [ ] **441 [P2 M] One toast region.** Reconcile `TOAST_STACK_H=160` vs the `BOTTOM_LEFT_STACK` min-height 320 — one region owner; multi-line toasts never clip under an open left panel.
 - [ ] **442 [P2 M] Empty states with a face.** Procedural line-art tank sketch (Control `_draw`, token colors) for Mind-empty, Notifications-empty, and the empty shelf hero — dim labels become moments.
 - [ ] **443 [P2 S] Font scale coverage A.** Route raw `font_size` 10/11/12 overrides through `PanelTheme.scaled_size` in library/notifications/adopt.
 - [ ] **444 [P2 S] Font scale coverage B.** Same in residents/mind/chronicle/tank_menu; then a smoke asserts no `add_theme_font_size_override` with a literal outside `PanelTheme` helpers.
-- [ ] **445 [P1 S] One shadow for text-over-tank.** Single HUD text outline/shadow token applied to hover names (3px outline today), follow symbols (6–8px), and captions (4px) — three dialects become one.
+- [x] **445 [P1 S] One shadow for text-over-tank.** Single HUD text outline/shadow token applied to hover names (3px outline today), follow symbols (6–8px), and captions (4px) — three dialects become one.
 - [ ] **446 [P2 M] Panels enter from their edge.** `PanelTheme.transition_panel` gains a direction: left panels slide +8 px from the left, right from the right, modals stay scale+fade. Reduced motion: fade only, as now.
 - [ ] **447 [P3 S] One frost.** `glass_panel.gdshader` blur radius and `modal_scrim.gdshader` blur share one constant — two frost strengths currently coexist.
 - [ ] **448 [P2 S] Scenario grid, no 1-col flash.** Compute `scenario_picker.gd` grid columns before first layout; card min-width becomes a token.

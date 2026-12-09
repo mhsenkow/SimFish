@@ -639,6 +639,19 @@ static func finish_shader_for(id: String) -> Shader:
 	return load(String(entry(id).get("finish_shader", ""))) as Shader
 
 
+# VISUAL_TRUTH_500 #405 — display finish combos that fight each other.
+const _PAINTERLY_FINISH_LOOKS: Array[String] = [
+	"watercolor", "ink", "gouache", "woodblock", "pastel", "cyanotype", "oil",
+]
+
+
+static func allows_finish(look_id: String, finish_id: String) -> bool:
+	var resolved := resolve_id(look_id)
+	if String(finish_id) == "crt":
+		return not _PAINTERLY_FINISH_LOOKS.has(resolved)
+	return true
+
+
 static func apply_preset(cfg: Node, look_id: String, preset_id: String) -> void:
 	if cfg == null:
 		return

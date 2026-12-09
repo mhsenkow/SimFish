@@ -7,8 +7,7 @@
 # no microtransactions. Valve build review #24083947 flagged shop-looking
 # UI as IAP; keep player-facing copy on "adopt / arrivals", never buy/store/$.
 #
-# Visual vibe: arcade hatchery. Neon borders, monospace text, big shouty
-# header. The actual fish-card content (color swatches, traits) is built
+# Fish-card content (color swatches, traits) is built
 # dynamically so the generator and the rendering aren't coupled.
 
 extends PanelContainer
@@ -76,8 +75,6 @@ func toggle() -> void:
 
 func _build_ui() -> void:
 	custom_minimum_size = Vector2(PanelTheme.PANEL_MIN_W, 0)
-	# Use the shared dark rounded chrome so the panel reads as part of the
-	# same panel family. Cards inside keep their arcade-cyan border.
 	PanelTheme.apply_modal_chrome(self)
 
 	# Outer layout — title, subtitle, status, cards, footer.
@@ -85,7 +82,6 @@ func _build_ui() -> void:
 	outer.add_theme_constant_override("separation", 8)
 	add_child(outer)
 
-	# House header: title + ×. The cards keep their arcade flavour.
 	outer.add_child(PanelTheme.make_panel_header(tr("Adopt Fish"), close))
 	outer.add_child(PanelTheme.make_subtitle(tr("Free · take home up to 2 of 3")))
 
@@ -151,27 +147,15 @@ func _swatch(color: Color, width: float) -> Panel:
 
 func _make_card(idx: int) -> Control:
 	var g: Dictionary = _options[idx]
-	# Outer card frame. Cyan-on-dark-blue arcade hatchery look —
-	# kept intentionally distinct from the muted panel chrome so the cards
-	# read as arrivals rather than form rows.
-	var frame := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(PanelTheme.BG.r, PanelTheme.BG.g, PanelTheme.BG.b, 0.92)
-	style.border_color = PanelTheme.PRIMARY_BG
-	style.border_width_left = 2
-	style.border_width_right = 2
-	style.border_width_top = 2
-	style.border_width_bottom = 2
-	style.set_corner_radius_all(PanelTheme.CORNER_CHIP)
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 10
-	style.content_margin_bottom = 10
-	frame.add_theme_stylebox_override("panel", style)
-
+	var frame := PanelTheme.panel_card()
+	PanelTheme.bind_hud_arrival_card_states(frame)
+	var body := PanelTheme.panel_card_body(frame)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 12)
-	frame.add_child(hb)
+	if body != null:
+		body.add_child(hb)
+	else:
+		frame.add_child(hb)
 
 	# Body, accent and tail swatches: the palette is what you choose a fish by.
 	# A water tile with a 2-px swimmer here hid all three colours.
@@ -199,28 +183,9 @@ func _make_card(idx: int) -> Control:
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(desc)
 
-	# Adopt button — cyan bezel action (free; never a purchase).
-	var adopt := Button.new()
-	adopt.text = tr("ADOPT")
-	adopt.custom_minimum_size = Vector2(64, 32)
+	var adopt := PanelTheme.make_primary_button(tr("ADOPT"))
+	adopt.custom_minimum_size.x = 64
 	adopt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	adopt.add_theme_color_override("font_color", PanelTheme.PRIMARY_FG)
-	adopt.add_theme_color_override("font_hover_color", PanelTheme.PRIMARY_FG)
-	adopt.add_theme_color_override("font_pressed_color", PanelTheme.PRIMARY_FG)
-	var adopt_normal := StyleBoxFlat.new()
-	adopt_normal.bg_color = PanelTheme.PRIMARY_BG
-	adopt_normal.set_corner_radius_all(PanelTheme.CORNER_CHIP)
-	adopt_normal.content_margin_left = PanelTheme.SPACE_3
-	adopt_normal.content_margin_right = PanelTheme.SPACE_3
-	adopt_normal.content_margin_top = 6
-	adopt_normal.content_margin_bottom = 6
-	adopt.add_theme_stylebox_override("normal", adopt_normal)
-	var adopt_hover := adopt_normal.duplicate() as StyleBoxFlat
-	adopt_hover.bg_color = PanelTheme.PRIMARY_BG_HOVER
-	adopt.add_theme_stylebox_override("hover", adopt_hover)
-	var adopt_pressed := adopt_normal.duplicate() as StyleBoxFlat
-	adopt_pressed.bg_color = PanelTheme.PRIMARY_BG.darkened(0.15)
-	adopt.add_theme_stylebox_override("pressed", adopt_pressed)
 	adopt.pressed.connect(_on_adopt.bind(idx))
 	hb.add_child(adopt)
 	return frame

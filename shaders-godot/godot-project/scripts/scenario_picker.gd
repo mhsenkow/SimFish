@@ -1344,6 +1344,7 @@ func _unhandled_input(event: InputEvent) -> void:
 static func apply_scenario(scenario: Dictionary, cfg: Node) -> void:
 	if cfg == null:
 		return
+	cfg.set("scenario_template_id", String(scenario.get("id", "")))
 	var config: Dictionary = scenario.get("config", {})
 	var lighting_slug: String = ""
 	if config.has("vessel_preset") and cfg.has_method("apply_vessel_preset"):
