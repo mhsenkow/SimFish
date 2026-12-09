@@ -12079,14 +12079,12 @@ func _apply_available_center_framing() -> void:
 # are showing, the follow-thought strip + say box sit directly above them.
 func _bottom_stack_rects(regions: Dictionary) -> Dictionary:
 	var stack: Rect2 = regions[HudLayout.BOTTOM_LEFT_STACK]
+	if _notification_toast_active > 0 and not _keeper_input_active():
+		return HudLayout.bottom_stack_rects(stack)
+	var strip := Rect2(stack.position.x, stack.position.y, stack.size.x, stack.size.y)
 	var th: float = minf(PanelTheme.TOAST_STACK_H, stack.size.y)
 	var toasts := Rect2(stack.position.x, stack.end.y - th,
-		minf(PanelTheme.TOAST_STACK_W, stack.size.x), th)
-	var strip_bottom: float = stack.end.y
-	if _notification_toast_active > 0 and not _keeper_input_active():
-		strip_bottom = toasts.position.y - HudLayout.GAP
-	var strip := Rect2(stack.position.x, stack.position.y, stack.size.x,
-		maxf(0.0, strip_bottom - stack.position.y))
+			minf(PanelTheme.TOAST_STACK_W, stack.size.x), th)
 	return {"toasts": toasts, "strip": strip}
 
 

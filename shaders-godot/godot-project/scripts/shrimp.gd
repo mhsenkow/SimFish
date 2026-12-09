@@ -356,6 +356,24 @@ func _maturity_scale() -> float:
 		_: return 1.0
 
 
+# VISUAL_TRUTH #324 — pale amano / ghost / glassy caridina morphs (not cleaners
+# or bamboo filter-feeders).
+func is_ghost_shrimp() -> bool:
+	if body_shape != "caridean" or filter_fans or is_cleaner:
+		return false
+	var lum: float = base_color.r * 0.299 + base_color.g * 0.587 + base_color.b * 0.114
+	var mx: float = maxf(base_color.r, maxf(base_color.g, base_color.b))
+	var mn: float = minf(base_color.r, minf(base_color.g, base_color.b))
+	var chroma: float = mx - mn
+	if lum >= 0.50 and chroma <= 0.30 and pattern_intensity <= 0.40:
+		return true
+	if pattern_type == 2 and base_color.b >= base_color.r * 0.82 and lum >= 0.36:
+		return true
+	if pattern_type == 3 and pattern_intensity <= 0.22:
+		return true
+	return false
+
+
 func _build_body() -> void:
 	_voxel_builder = FaunaVoxelBuilder.new()
 	# Crustaceans flex the abdomen in pitch; the shader's lateral fish wave
@@ -373,10 +391,15 @@ func _build_body() -> void:
 	# through the carapace. Body + belly use the translucent voxel shader
 	# with alpha baked into the color; eyes/claws/antennae stay opaque so
 	# they read as solid against the see-through body.
+	var ghost_crystal: bool = is_ghost_shrimp()
 	var body_color: Color = Color(base_color.r, base_color.g, base_color.b, 0.70)
-	if base_color.r > base_color.b * 1.15 and base_color.r > 0.35:
+	if ghost_crystal:
+		body_color = Color(0.80, 0.85, 0.82, 0.18)
+	elif base_color.r > base_color.b * 1.15 and base_color.r > 0.35:
 		body_color.a = lerpf(0.36, 0.92, clampf(pattern_intensity, 0.0, 1.0))
 	var belly_color: Color = Color(accent_color.r, accent_color.g, accent_color.b, 0.65)
+	if ghost_crystal:
+		belly_color = Color(0.92, 0.93, 0.90, 0.14)
 	var mat_body := VoxelMat.make_translucent(body_color)
 	var mat_belly := VoxelMat.make_translucent(belly_color)
 	var mat_eye := VoxelMat.make(Color8(11, 11, 14))
@@ -498,6 +521,8 @@ func _build_body() -> void:
 
 	# Stagger first molt so the population doesn't molt in lock-step.
 	_molt_timer = randf_range(MOLT_INTERVAL_MIN, MOLT_INTERVAL_MAX)
+	if ghost_crystal and body_shape == "caridean":
+		_reinforce_ghost_gut_line(v, lenf)
 	if _voxel_builder != null:
 		_voxel_builder.flush_all()
 
@@ -780,10 +805,24 @@ func _build_shrimp_pattern(v: float, lenf: float) -> void:
 
 func _stamp_gut(v: float, lenf: float) -> void:
 	var before: int = _voxel_builder.handles.size() if _voxel_builder != null else 0
+	var gut_size: Vector3 = Vector3(v * 0.08, v * 0.06, v * 1.15 * lenf)
+	if is_ghost_shrimp():
+		_gut_color = Color8(24, 16, 12)
+		gut_size = Vector3(v * 0.055, v * 0.045, v * 1.18 * lenf)
 	_voxel(_bank_pivot, Vector3(0, v * 0.55, -v * 0.15 * lenf),
-		Vector3(v * 0.08, v * 0.06, v * 1.15 * lenf), VoxelMat.make(_gut_color))
+		gut_size, VoxelMat.make(_gut_color))
 	if _voxel_builder != null and _voxel_builder.handles.size() > before:
 		_gut_handle = _voxel_builder.handles[_voxel_builder.handles.size() - 1]
+
+
+# Extra opaque gut tract for ghost morphs (#235 idiom — reads through shell).
+func _reinforce_ghost_gut_line(v: float, lenf: float) -> void:
+	var mat_gut: Material = VoxelMat.make(Color8(22, 14, 10))
+	_voxel(_bank_pivot, Vector3(0, v * 0.52, -v * 0.08 * lenf),
+		Vector3(v * 0.05, v * 0.04, v * 1.22 * lenf), mat_gut)
+	if _form_detail_tier() >= 1:
+		_voxel(_bank_pivot, Vector3(0, v * 0.50, v * 0.35 * lenf),
+			Vector3(v * 0.07, v * 0.05, v * 0.22), mat_gut)
 
 
 func _note_gut(food: Color) -> void:
@@ -1355,7 +1394,15 @@ func tick(dt: float, plants: Array, algae_array: Array, waste: Array, _fry_array
 			var stand_off: Vector3 = Vector3(cos(ring), 0.0, sin(ring)) * 0.24
 			var to_w: Vector3 = (wpos + stand_off) - position
 			if to_w.length() < 0.3:
-				events["eat_waste"] = best_w
+				if best_w.kind == 3 and best_w.food_subtype == WasteParticle.FOOD_SUB_WAFER \
+						and best_w.has_method("rasp_wafer"):
+					if best_w.rasp_wafer(0.14):
+						events["eat_waste"] = best_w
+					else:
+						finish_detritus_meal()
+						_note_gut(Color8(120, 88, 48))
+				else:
+					events["eat_waste"] = best_w
 				# SimDriver grants nutrition only to the successful claimant.
 				_apply_target(target_velocity * 0.15)
 				return events

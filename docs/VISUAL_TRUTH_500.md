@@ -206,10 +206,10 @@ VISUAL_POLISH #72.
 - [x] **075 [P2 S] Sun catch rides the day.** `FAUNA_CATCH_OPACITY` (0.22 in `fauna_reflection.gdshaderinc`) modulates with sun elevation: fish backs flash at midday angles, go matte at dusk.
 - [x] **076 [P3 S] Rim light at night.** Top glass edges catch a thin bright line from the fixture after dark (glass shader term gated by night + fixture state).
 - [x] **077 [P2 S] Corner AO.** Darken the water column + substrate junction in the base corners (analytic corner term in `water.gdshader` / `substrate_opaque.gdshader`) — boxes of water read hollow without it.
-- [ ] **078 [P2 M] God-ray occluders earn their eight slots.** `god_ray.gdshader`'s fish-occluder array (8) gets nearest-to-beam sorting and per-size soft widths; big fish cut rays visibly, small ones dim them.
+- [x] **078 [P2 M] God-ray occluders earn their eight slots.** `god_ray.gdshader`'s fish-occluder array (8) gets nearest-to-beam sorting and per-size soft widths; big fish cut rays visibly, small ones dim them.
 - [x] **079 [P2 S] Rays need dust.** God-ray visibility scales with local mote density — shafts appear *because* there is something to light, which is why real shafts come and go.
 - [x] **080 [P2 S] Beam temperature ramp.** Beam colour runs 2700 K→6500 K across the `_TOD_DAWN/DAY/DUSK/NIGHT` anchors (one ramp constant set in `main.gd`'s tint push), so dawn light is *warm*, not just dim.
-- [ ] **081 [P3 S] Clouds pass.** When the room window weather runs overcast, beam energy dips slowly (±8 % over tens of seconds) — the tank answers the sky.
+- [x] **081 [P3 S] Clouds pass.** When the room window weather runs overcast, beam energy dips slowly (±8 % over tens of seconds) — the tank answers the sky.
 - [ ] **082 [P2 M] Fixture-off truth.** With the fixture off in daytime, the tank is lit only by room ambient: silhouettes readable, colours muted, glass reflections dominant. Audit the state end-to-end; it currently half-exists.
 - [x] **083 [P3 S] Backlight halo discipline.** `backlight.gdshaderinc` halo tightens so backlit plant glow hugs the leaf tops near the light rather than washing the upper third.
 - [ ] **084 [P3 S] Front fill option.** Scenario-level 10 % front fill term (second faint beam direction) for display-style scenarios; default off.
@@ -223,10 +223,10 @@ VISUAL_POLISH #72.
 - [x] **092 [P3 S] Beam cookie.** Beam intensity ripples subtly with the surface field (001) — the column of light breathes with the water.
 - [ ] **093 [P3 M] Curved vessels focus light.** Sphere/cylinder vessels add a lens-caustic stripe on the floor offset from the beam axis (analytic, vessel-shape gated).
 - [x] **094 [P2 S] Key floor per scenario.** `IAQ_KEY_FLOOR` (0.62 in `beam_cone.gdshaderinc`) becomes a per-scenario override — blackwater sits dim, iwagumi sits bright, instead of one global floor.
-- [ ] **095 [P3 S] Lights-on adaptation.** For ~2 s after lights-on, the frame runs slightly overexposed and settles (exposure-adaptation grade in the post pass; reduced-motion: instant).
+- [x] **095 [P3 S] Lights-on adaptation.** For ~2 s after lights-on, the frame runs slightly overexposed and settles (exposure-adaptation grade in the post pass; reduced-motion: instant).
 - [ ] **096 [P3 S] Golden hour choreography.** The 20 minutes before lights-off ramp `sunset_warmth` + shadow length (064) together as one scripted curve instead of two uncoupled uniforms.
 - [ ] **097 [P3 M] The window patch travels.** The room window's sun patch moves across the floor/wall with ToD and can clip the stand — parallax life behind the tank at zero tank cost.
-- [ ] **098 [P3 S] Old-tube flicker.** Opt-in fluorescent flicker for retro scenarios: rare 1-frame dips, off by default, hard-gated by reduced motion.
+- [x] **098 [P3 S] Old-tube flicker.** Opt-in fluorescent flicker for retro scenarios: rare 1-frame dips, off by default, hard-gated by reduced motion.
 - [ ] **099 [P1 S] New light under every look.** Audit 061–096 under all 11 looks: `iaq_look_flat` flattening must still suppress what each look flattens. One capture row per look in the ledger.
 - [x] **100 [P1 S] Soft-shadow smoke.** `scripts/smoke_soft_shadow.gd`: shadow include outputs in [0,1], uniform-array caps respected, shadow direction tracks the ToD uniform (064).
 
@@ -406,7 +406,7 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [x] **232 [P2 S] Snouts.** Nose-cell offset templates: upturned (hatchet), pointed (pencilfish), blunt (puffer) — three reusable snout profiles keyed from the genome.
 - [x] **233 [P3 S] Hatchet keel.** Deep-chest keel template for hatchetfish (the species *is* that silhouette).
 - [x] **234 [P3 S] The schnauzenorgan.** Elephantnose gets its curved chin extension as a static chain.
-- [ ] **235 [P2 M] Glass catfish are glass.** Body on `voxel_translucent.gdshader` with visible spine + organ-sac cells inside — a species the engine is uniquely equipped to do justice.
+- [x] **235 [P2 M] Glass catfish are glass.** Body on `voxel_translucent.gdshader` with visible spine + organ-sac cells inside — a species the engine is uniquely equipped to do justice.
 - [x] **236 [P1 M] Juveniles are not small adults.** `FishGrowth` gains per-stage proportion factors (head_frac, eye_frac, body_depth) consumed by `_build_body`: fry get big eyes, short snouts, thin bodies.
 - [x] **237 [P2 S] Yolk-sac stage.** Newborn stage (scale 0.22) renders as 2–3 cells + visible yolk-sac bulge before the fry proportions kick in.
 - [x] **238 [P2 M] Gravid truth.** Livebearer females: belly arc grows across pregnancy (scale on existing belly voxels) + dark gravid spot cells near the vent.
@@ -425,7 +425,7 @@ Verify with `scripts/fish_portrait_roster.sh` batches; budget via
 - [x] **251 [P3 S] Betta pelvics.** Long paired ventral streamer chains on bettas (currently underscaled).
 - [x] **252 [P3 S] Cory armor.** Two staggered scute-row shading lines along the flank (shader-space, pairs with 226).
 - [x] **253 [P3 S] Pleco ridges.** Raised dorsal ridge row cells + the omega-iris eye paint plecos are known for.
-- [ ] **254 [P3 M] Puffers puff.** Threat response swaps to an inflated body template (scale on existing voxels, like pregnancy — no new moving parts), rare and brief.
+- [x] **254 [P3 M] Puffers puff.** Threat response swaps to an inflated body template (scale on existing voxels, like pregnancy — no new moving parts), rare and brief.
 - [x] **255 [P3 S] Bottom-huggers flatten.** Flattened disc body template for hillstream-type shelf species (wide pectoral skirt, low profile).
 - [x] **256 [P2 S] Angels are tall.** Angelfish ratio audit (height ≥ 1.4× length at adult) + 3-link pelvic streamer chains.
 - [x] **257 [P3 S] Swords.** Swordtail males get the lower-caudal sword extension template.
@@ -508,11 +508,11 @@ Inverts carry disproportionate "it's alive" weight at macro distance.
 - [x] **317 [P2 M] Six microfauna.** `microfauna_swarm.gd` 3 → 6 morphs: copepod (teardrop + antennae), ostracod (bean), daphnia (round + dark eye spot) join the existing three, at the same 0.020–0.038 scales.
 - [x] **318 [P3 S] Seed shrimp scurry.** Flat-oval bottom morph assigned to the substrate-dwelling share of the swarm.
 - [ ] **319 [P3 M] Hydra tentacles.** 4–6 fine chains from the column tip (slow sway; reduced-motion aware; the one §09 motion item).
-- [ ] **320 [P3 S] Planaria.** Flat arrow-head glider on glass (rare pest visual, scenario-gated).
+- [x] **320 [P3 S] Planaria.** Flat arrow-head glider on glass (rare pest visual, scenario-gated).
 - [x] **321 [P3 S] Scuds.** Side-swimming comma form for amphipod scenarios.
 - [ ] **322 [P2 S] Egg clutches.** Nerite white dots on wood/glass; mystery-snail pink clutch above the waterline — static props from the existing breeding hooks.
 - [ ] **323 [P3 S] Fry glint.** Fry (236/237 proportions) get a single glint cell — the flash that betrays a fry cloud in a real tank.
-- [ ] **324 [P3 S] Ghost shrimp.** Translucent-body variant on `voxel_translucent.gdshader` with a visible gut line (235's idiom).
+- [x] **324 [P3 S] Ghost shrimp.** Translucent-body variant on `voxel_translucent.gdshader` with a visible gut line (235's idiom).
 - [x] **325 [P1 S] Invert form smoke.** `scripts/smoke_invert_form.gd`: builds shrimp/snail/clam/worm/microfauna variants; part presence + budgets.
 
 ## §10 Particles & debris (326–355)
@@ -524,8 +524,8 @@ Debris is where the eye checks whether a tank is *lived in*.
 
 - [x] **326 [P1 M] Flakes are flat.** Flake food becomes flat irregular quads that flutter-descend (rock side to side), darken as they soak, then sink faster (`waste_particle.gd` FOOD subtype flake).
 - [x] **327 [P2 S] Pellets bounce once.** Pellet subtype: round form, single small bounce on substrate contact.
-- [ ] **328 [P2 M] Wafers get rasped.** Wafer subtype sinks flat; when shrimp/pleco feed on it, it shrinks from the rim inward (radius decay, not uniform scale).
-- [ ] **329 [P2 M] Bloodworms.** Worm treat subtype: short red 3-segment chains with a slow wriggle (chain phase, not new bones).
+- [x] **328 [P2 M] Wafers get rasped.** Wafer subtype sinks flat; when shrimp/pleco feed on it, it shrinks from the rim inward (radius decay, not uniform scale).
+- [x] **329 [P2 M] Bloodworms.** Worm treat subtype: short red 3-segment chains with a slow wriggle (chain phase, not new bones).
 - [ ] **330 [P3 S] Stringy waste.** Fish occasionally trail a 2–3 segment waste string briefly (rare, tasteful, reduced-motion gated).
 - [x] **331 [P3 S] Shrimp pellets.** Shrimp waste kind renders as tiny cylinders, not cubes.
 - [ ] **332 [P2 M] Floc.** Bacterial-bloom events spawn soft translucent clumps that shear apart in flow (3–5 cell clusters sampling `iaq_flow_tex`).
@@ -610,14 +610,14 @@ are HOLISTIC #026–#039.
 - [x] **394 [P2 S] Sharp only when integer.** `display_sharp` auto-mode engages only when the upscale is an integer ≥2× (`RenderResolutionAudit` exposes the factor).
 - [ ] **395 [P3 S] Gentle fullscreen.** Fullscreen/windowed toggle crossfades 0.2 s instead of snapping (reduced motion: instant).
 - [x] **396 [P2 S] DPI floor.** `PanelTheme` clamps effective font pixel size on small hiDPI windows so captions never fall under ~9 physical px.
-- [ ] **397 [P3 S] Multi-view seams.** Multi-view layout gets equal gutters + a themed divider line (token from §13) — currently raw viewport edges.
+- [x] **397 [P3 S] Multi-view seams.** Multi-view layout gets equal gutters + a themed divider line (token from §13) — currently raw viewport edges.
 - [ ] **398 [P2 M] No half-built first frame.** Hold the display black (or on the menu) until the World's ~200-frame build settles — boot currently flashes an empty tank before plants arrive.
 - [x] **399 [P3 S] Paused looks paused.** Subtle desaturation grade while the sim is paused (distinct from photo mode's grade), reduced-motion safe.
 - [ ] **400 [P2 M] Honest exports.** Photo export writes PNG at 2× internal resolution with a caption strip (scenario, day, look) via the existing photo path.
 - [ ] **401 [P2 M] Cards show your tank.** `tank_menu.tscn` slot cards use a real saved snapshot thumbnail (captured on save) with `tank_preview.gdshader` as the fallback for never-opened slots.
 - [x] **402 [P1 S] Resize smoke.** `scripts/smoke_hud_resize.gd`: HUD regions (`hud_layout.gd`) non-overlapping and on-screen at 1024×640, 1366×768, 1920×1080, 3440×1440.
 - [x] **403 [P3 S] Ultra-wide caps.** Beyond ~21:9, cap world FOV widening and offer room-value side bars (393's idiom) instead of stretching the tank.
-- [ ] **404 [P3 S] Portrait floor.** Minimum supported aspect guard: below it, HUD regions stack vertically rather than colliding (mobile portrait path already half-exists in `MobileHUD`).
+- [x] **404 [P3 S] Portrait floor.** Minimum supported aspect guard: below it, HUD regions stack vertically rather than colliding (mobile portrait path already half-exists in `MobileHUD`).
 - [x] **405 [P2 S] Finish combos matrix.** `RenderLook` gains an allowed-finish matrix: CRT + painterly combinations that fight each other are blocked (e.g. crt over watercolor finish).
 - [x] **406 [P2 S] Home means home.** Double-tap/Home key eases the camera to the scenario hero framing (386) over 0.6 s (reduced motion: cut).
 - [ ] **407 [P3 S] Idle reveal.** After 60 s of no input with no panel open, HUD chrome fades to near-zero and the frame becomes the screenshot; any input restores. (The screensaver *tour* is HOLISTIC #039 — this is only the chrome fade.)
@@ -666,7 +666,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **438 [P2 S] Danger reads as danger.** Advanced-tab destructive actions get the danger tokens + a confirm step (currently styled like any button).
 - [x] **439 [P1 M] Focus you can see.** Fill `main.tscn`'s empty focus styleboxes from `PanelTheme`'s focus ring — keyboard focus visible always, not only after couch mode injects it.
 - [x] **440 [P2 M] Focus walks straight.** Audit Tab/arrow traversal in every panel; `scripts/smoke_ui_focus.gd` walks `focus_next` chains for cycles and dead ends.
-- [ ] **441 [P2 M] One toast region.** Reconcile `TOAST_STACK_H=160` vs the `BOTTOM_LEFT_STACK` min-height 320 — one region owner; multi-line toasts never clip under an open left panel.
+- [x] **441 [P2 M] One toast region.** Reconcile `TOAST_STACK_H=160` vs the `BOTTOM_LEFT_STACK` min-height 320 — one region owner; multi-line toasts never clip under an open left panel.
 - [ ] **442 [P2 M] Empty states with a face.** Procedural line-art tank sketch (Control `_draw`, token colors) for Mind-empty, Notifications-empty, and the empty shelf hero — dim labels become moments.
 - [x] **443 [P2 S] Font scale coverage A.** Route raw `font_size` 10/11/12 overrides through `PanelTheme.scaled_size` in library/notifications/adopt.
 - [ ] **444 [P2 S] Font scale coverage B.** Same in residents/mind/chronicle/tank_menu; then a smoke asserts no `add_theme_font_size_override` with a literal outside `PanelTheme` helpers.

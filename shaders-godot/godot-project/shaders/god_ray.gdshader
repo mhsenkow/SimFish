@@ -158,6 +158,7 @@ void fragment() {
 	alpha *= mix(1.0, 0.08, air_gap);
 	alpha *= 1.0 - occlusion * 0.72;
 
+	// VISUAL_TRUTH #078 — radius sets edge hardness and dim strength.
 	float fish_block = 0.0;
 	for (int i = 0; i < 8; i++) {
 		vec4 oc = occluders[i];
@@ -165,9 +166,13 @@ void fragment() {
 			continue;
 		}
 		float d = distance(world_vertex, oc.xyz);
-		fish_block = max(fish_block, smoothstep(oc.w, oc.w * 0.35, d));
+		float r_norm = clamp((oc.w - 0.25) / 0.60, 0.0, 1.0);
+		float inner_frac = mix(0.18, 0.58, r_norm);
+		float edge = smoothstep(oc.w, oc.w * inner_frac, d);
+		float slot_gain = mix(0.30, 1.0, r_norm) * occluder_strength;
+		fish_block = max(fish_block, edge * slot_gain);
 	}
-	alpha *= 1.0 - fish_block * occluder_strength;
+	alpha *= 1.0 - fish_block;
 	if (tank_plane_count > 0) {
 		float outside = -1e9;
 		for (int i = 0; i < 8; i++) {

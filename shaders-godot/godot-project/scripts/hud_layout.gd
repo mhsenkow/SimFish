@@ -91,9 +91,13 @@ const GAP: float = 8.0
 # Bottom-left stack (notification toasts + follow-thought strip + say box).
 const STACK_W: float = 440.0
 const STACK_FRAC: float = 0.45
-# Toasts (160) + gap + a strip with name, one body line, history and say box.
-const STACK_MIN_H: float = 320.0
+# Follow-thought strip above the toast band (#441 — paired with PanelTheme.TOAST_STACK_H).
+const STACK_STRIP_MIN_H: float = 152.0
+# Toasts + gap + strip minimum; kept named for smokes (equals stack_min_height()).
+const STACK_MIN_H: float = PanelTheme.TOAST_STACK_H + GAP + STACK_STRIP_MIN_H
 const STACK_MAX_FRAC: float = 0.70
+# Below this width:height ratio, bottom HUD bands stack full-width (#404).
+const PORTRAIT_ASPECT_FLOOR: float = 0.85
 # Bottom-centre slot (feed hint, status toast, onboarding nudge): a queue that
 # stacks upward, two lanes tall.
 const CENTRE_W: float = 460.0
@@ -106,6 +110,30 @@ const MODAL_MARGIN: float = 24.0
 # Width of a side column (left or right) for a viewport width.
 static func column_width(viewport_w: float) -> float:
 	return clampf(viewport_w * 0.33, PanelTheme.PANEL_MIN_W, PanelTheme.PANEL_MAX_W)
+
+
+# Minimum BOTTOM_LEFT_STACK height: toast band + breathing room + strip (#441).
+static func stack_min_height() -> float:
+	return PanelTheme.TOAST_STACK_H + GAP + STACK_STRIP_MIN_H
+
+
+static func is_portrait_stacked(vp_size: Vector2) -> bool:
+	if vp_size.y < 1.0:
+		return false
+	return (vp_size.x / vp_size.y) < PORTRAIT_ASPECT_FLOOR
+
+
+# Single partition owner for notification toasts vs follow-thought chrome (#441).
+static func bottom_stack_rects(stack: Rect2) -> Dictionary:
+	var strip_reserve: float = STACK_STRIP_MIN_H + GAP
+	var toast_h: float = maxf(PanelTheme.TOAST_STACK_H, stack.size.y - strip_reserve)
+	toast_h = minf(toast_h, stack.size.y)
+	var toasts := Rect2(stack.position.x, stack.end.y - toast_h,
+			minf(PanelTheme.TOAST_STACK_W, stack.size.x), toast_h)
+	var strip_bottom: float = toasts.position.y - GAP
+	var strip := Rect2(stack.position.x, stack.position.y, stack.size.x,
+			maxf(0.0, strip_bottom - stack.position.y))
+	return {"toasts": toasts, "strip": strip}
 
 
 # vp: viewport size. safe_pad: (left, top, right, bottom) safe-area insets.
@@ -143,23 +171,31 @@ static func regions(vp: Vector2, safe_pad: Vector4, rail_dock: String,
 		right_limit = rl - GAP
 	var h: float = maxf(0.0, work_bottom - work_top)
 	var col_w: float = minf(column_width(vp.x), maxf(0.0, right_limit - edge_l))
-	out[LEFT_COLUMN] = Rect2(edge_l, work_top, col_w, h)
-	out[RIGHT_COLUMN] = Rect2(right_limit - col_w, work_top, col_w, h)
+	var stack_h: float = clampf(maxf(h * STACK_FRAC, stack_min_height()), 0.0, h * STACK_MAX_FRAC)
+	var portrait_stack: bool = is_portrait_stacked(vp)
+	var col_h: float = h
+	if portrait_stack:
+		var band_total: float = minf(stack_h + GAP + CENTRE_H, h)
+		col_h = maxf(0.0, h - band_total - GAP)
+	out[LEFT_COLUMN] = Rect2(edge_l, work_top, col_w, col_h)
+	out[RIGHT_COLUMN] = Rect2(right_limit - col_w, work_top, col_w, col_h)
 	var exclusive: bool = right_limit - edge_l < col_w * 2.0 + GAP * 2.0 + CENTRE_MIN_W
 	out[COLUMNS_EXCLUSIVE] = exclusive
 	if exclusive and left_open and right_open:
 		right_open = false
 	var cx0: float = edge_l
-	if left_open:
-		cx0 = maxf(edge_l + col_w, minf(left_extent, right_limit * 0.75)) + GAP
 	var cx1: float = right_limit
-	if right_open:
+	if portrait_stack:
+		cx0 = edge_l
+		cx1 = right_limit
+	elif left_open:
+		cx0 = maxf(edge_l + col_w, minf(left_extent, right_limit * 0.75)) + GAP
+	if not portrait_stack and right_open:
 		var rx: float = right_limit - col_w
 		if right_extent > 0.0:
 			rx = minf(rx, maxf(right_extent, cx0 + CENTRE_MIN_W))
 		cx1 = rx - GAP
 	var band_w: float = maxf(0.0, cx1 - cx0)
-	var stack_h: float = clampf(maxf(h * STACK_FRAC, STACK_MIN_H), 0.0, h * STACK_MAX_FRAC)
 	if band_w >= STACK_W + GAP + CENTRE_MIN_W:
 		# Wide band: stack at its left, centre slot beside it (centred on the
 		# screen when that still clears the stack).
@@ -188,7 +224,8 @@ static func regions(vp: Vector2, safe_pad: Vector4, rail_dock: String,
 	out[CENTRE_MODAL] = Rect2(m0, work_top, maxf(0.0, m1 - m0), h)
 	# Usable tank view: full work height, same horizontal band as the bottom
 	# stack/centre slot (clears open columns). Feed this into camera framing.
-	out[AVAILABLE_CENTER] = Rect2(cx0, work_top, maxf(0.0, cx1 - cx0), h)
+	var avail_h: float = col_h if portrait_stack else h
+	out[AVAILABLE_CENTER] = Rect2(cx0, work_top, maxf(0.0, cx1 - cx0), avail_h)
 	return out
 
 

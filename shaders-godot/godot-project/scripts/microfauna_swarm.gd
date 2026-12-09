@@ -26,13 +26,15 @@ const FILTER_PULL_RADIUS: float = 0.6
 const FILTER_PULL_STRENGTH: float = 0.55
 const FILTER_CONSUME_DIST: float = 0.10
 const STEP: float = 1.0 / 30.0
-const MORPHS: int = 8
+const MORPHS: int = 9
 const INSTANCE_CAP: int = 320
 const SEED_SHRIMP_MORPH: int = 6
 const SCUD_MORPH: int = 7
+const MORPH_PLANARIA: int = 8
 const SUBSTRATE_DWELL_FRAC: float = 0.32
 const SEED_SHRIMP_SUBSTRATE_SHARE: float = 0.42
 const SCUD_PLANTED_SHARE: float = 0.10
+const PLANARIA_PEST_SHARE: float = 0.035
 
 
 class Plankton:
@@ -64,12 +66,12 @@ var _mmi: Array = []          # Array[MultiMeshInstance3D]
 var MORPH_BODY: Array = [
 	Color8(232, 228, 215), Color8(198, 188, 168), Color8(190, 215, 225),
 	Color8(228, 224, 210), Color8(208, 226, 196), Color8(216, 210, 198),
-	Color8(210, 206, 188), Color8(196, 178, 142),
+	Color8(210, 206, 188), Color8(196, 178, 142), Color8(208, 202, 188),
 ]
 var MORPH_GLOW: Array = [
 	Color8(200, 200, 180), Color8(165, 155, 138), Color8(150, 180, 200),
 	Color8(188, 184, 168), Color8(176, 206, 160), Color8(182, 176, 162),
-	Color8(178, 172, 148), Color8(168, 150, 118),
+	Color8(178, 172, 148), Color8(168, 150, 118), Color8(182, 176, 158),
 ]
 
 
@@ -242,6 +244,14 @@ func _step(dt: float) -> void:
 			p.pos.x += cos(p.bob * 2.4) * 0.05 * dt
 			p.pos.z += sin(p.bob * 2.4) * 0.04 * dt
 			p.pos.y += sin(p.bob * 1.6) * BOB_AMP * dt * 3.5
+		elif p.morph == MORPH_PLANARIA:
+			# VISUAL_TRUTH #320 — flat arrow-head glides along the back glass.
+			var glass_z: float = _planaria_glass_z(w)
+			p.pos.z = lerpf(p.pos.z, glass_z, dt * 4.2)
+			p.pos.x += sin(p.bob * 0.75 + float(p.age) * 0.02) * 0.042 * dt
+			var bed: float = _substrate_y() + 0.35
+			var surf: float = bed + _water_column_span() * 0.72
+			p.pos.y = clampf(p.pos.y + sin(p.bob * 1.1) * 0.018 * dt, bed, surf)
 		else:
 			p.pos.y += sin(p.bob) * BOB_AMP * dt * 6.0
 		if w != null:
@@ -403,7 +413,36 @@ func _roll_spawn_morph(pos: Vector3) -> int:
 	if _tank_has_plants() and depth_frac > 0.18 and depth_frac < 0.72 \
 			and randf() < SCUD_PLANTED_SHARE:
 		return SCUD_MORPH
+	if _scenario_allows_planaria() and randf() < PLANARIA_PEST_SHARE:
+		return MORPH_PLANARIA
 	return randi() % 6
+
+
+func _scenario_allows_planaria() -> bool:
+	var world: Node = get_parent()
+	if world == null:
+		return false
+	var cfg: Object = world.get("_cfg_node")
+	if cfg != null:
+		var preset: String = String(cfg.get("tank_preset")).to_lower()
+		if preset in ["polyp_lab", "shrimp_sanctuary", "beginner_sandbox"]:
+			return true
+		if preset.contains("fishless") or preset.contains("biosphere"):
+			return true
+	var mulm_v: Variant = world.get("_mulm_voxels")
+	if mulm_v is Array and (mulm_v as Array).size() > 70:
+		return true
+	if world.has_method("_hardscape_age_days"):
+		var age_days: float = float(world.call("_hardscape_age_days"))
+		if age_days > 21.0:
+			return true
+	return false
+
+
+func _planaria_glass_z(w: Node) -> float:
+	if w != null and w.get("TANK_HALF_D") != null:
+		return float(w.TANK_HALF_D) - 0.07
+	return 0.0
 
 
 func _free_slot() -> Plankton:
@@ -438,6 +477,9 @@ func _write_instances() -> void:
 			SCUD_MORPH:
 				b = b.rotated(Vector3.FORWARD, PI * 0.5) \
 					.rotated(Vector3.UP, swim_yaw + PI * 0.25)
+			MORPH_PLANARIA:
+				b = b.rotated(Vector3.RIGHT, PI * 0.5) \
+					.rotated(Vector3.UP, PI + sin(p.bob * 0.5) * 0.12)
 			_:
 				b = b.rotated(Vector3.UP, swim_yaw)
 		var xform := Transform3D(b, p.pos)
@@ -508,6 +550,10 @@ func _bake_morph_mesh(morph: int) -> ArrayMesh:
 			_append_box(st, Vector3(s * 0.14, 0.0, 0.0), Vector3(s * 0.58, s * 0.34, s * 0.40))
 			_append_box(st, Vector3(-s * 0.34, s * 0.05, 0.0), Vector3(s * 0.42, s * 0.24, s * 0.30))
 			_append_box(st, Vector3(-s * 0.52, s * 0.12, s * 0.06), Vector3(s * 0.22, s * 0.14, s * 0.18))
+		8:  # planaria (#320): flat arrow-head glider on glass
+			_append_box(st, Vector3(s * 0.08, 0.0, 0.0), Vector3(s * 0.52, s * 0.11, s * 0.22))
+			_append_box(st, Vector3(s * 0.42, 0.0, 0.0), Vector3(s * 0.38, s * 0.13, s * 0.48))
+			_append_box(st, Vector3(-s * 0.34, 0.0, 0.0), Vector3(s * 0.20, s * 0.09, s * 0.16))
 		_:  # legacy larval: segmented chain + side fins
 			_append_box(st, Vector3.ZERO, Vector3.ONE * s * 0.88)
 			for i in 3:

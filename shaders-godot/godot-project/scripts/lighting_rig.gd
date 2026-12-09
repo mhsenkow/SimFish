@@ -635,6 +635,28 @@ static func day_ease(daylight: float) -> float:
 	return 0.5 - 0.5 * cos(u * PI)
 
 
+# VISUAL_TRUTH #081 — beam energy breathes with passing cloud cover.
+const OVERCAST_CLOUD_PERIOD_S: float = 36.0
+
+
+static func overcast_cloud_mod(time_s: float, is_overcast: bool) -> float:
+	if not is_overcast:
+		return 1.0
+	var phase: float = (time_s / OVERCAST_CLOUD_PERIOD_S) * TAU
+	return 1.0 + 0.08 * sin(phase)
+
+
+# VISUAL_TRUTH #098 — rare single-frame fluorescent dips (opt-in; not for RM).
+static func fluorescent_flicker_gain(time_s: float, enabled: bool, reduced_motion: bool) -> float:
+	if not enabled or reduced_motion:
+		return 1.0
+	var frame: int = int(floor(time_s * 60.0))
+	var h: float = fposmod(sin(float(frame) * 12.9898) * 43758.5453, 1.0)
+	if h > 0.9925:
+		return 0.76
+	return 1.0
+
+
 # Independent lamp dimmer, shared by rendering and photosynthesis. The
 # optional schedule follows the solar bell without changing the animal clock.
 # A manual lamp still works at any hour; a disabled lamp has exactly zero output.

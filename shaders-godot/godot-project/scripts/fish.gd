@@ -1122,8 +1122,37 @@ func _apply_panic_burst(amount: float) -> void:
 		return
 	burst_remaining = maxf(burst_remaining, amount)
 	motion_stamina = maxf(0.0, motion_stamina - amount * 0.35)
+	if _is_puffer_species() and amount > 0.28 and _behavior_rng().randf() < 0.38:
+		trigger_puff()
 	if FeltSelfLayer.layer_enabled() and (stress > 0.45 or spooked > 0.35):
 		FishVolition.try_veto(self)
+
+
+func _is_puffer_species() -> bool:
+	var sp: String = species.to_lower()
+	return sp == "pea_puffer" or sp == "puffer" or sp.contains("puffer")
+
+
+func trigger_puff() -> void:
+	if not _is_puffer_species():
+		return
+	_puff_timer = PUFF_THREAT_DURATION_S
+	if has_meta("_p2_puffer"):
+		remove_meta("_p2_puffer")
+
+
+func _puff_threat_body_scale() -> float:
+	if _puff_timer <= 0.0:
+		return 1.0
+	var elapsed: float = PUFF_THREAT_DURATION_S - _puff_timer
+	if elapsed < PUFF_THREAT_RISE_S:
+		var rise: float = elapsed / PUFF_THREAT_RISE_S
+		rise = rise * rise * (3.0 - 2.0 * rise)
+		return lerpf(1.0, PUFF_THREAT_PEAK_SCALE, rise)
+	var fall_dur: float = PUFF_THREAT_DURATION_S - PUFF_THREAT_RISE_S
+	var fall: float = (elapsed - PUFF_THREAT_RISE_S) / maxf(fall_dur, 0.001)
+	fall = fall * fall * (3.0 - 2.0 * fall)
+	return lerpf(PUFF_THREAT_PEAK_SCALE, 1.0, fall)
 
 
 func sync_sleep_stage_from_depth() -> void:
@@ -2034,6 +2063,11 @@ var _glitter_cd: float = 0.0
 # group's startle vector.
 var _startle_remaining: float = 0.0
 var _startle_heading: Vector3 = Vector3.ZERO
+# VISUAL_TRUTH #254 — puffer threat inflation (scale-only, no new geometry).
+const PUFF_THREAT_DURATION_S: float = 3.0
+const PUFF_THREAT_PEAK_SCALE: float = 1.35
+const PUFF_THREAT_RISE_S: float = 0.42
+var _puff_timer: float = 0.0
 
 # Size growth from feeding. Well-fed adults slowly grow above their starting
 # size; chronically hungry ones shrink. effective_size() is the property
@@ -3087,8 +3121,9 @@ func _build_body() -> void:
 		Color(base_color.r, base_color.g, base_color.b, 0.26))
 	if species == "glass_cat":
 		mat_body = VoxelMat.make_translucent(Color(0.78, 0.84, 0.8, 0.22))
-		mat_top = VoxelMat.make_translucent(Color(0.42, 0.48, 0.46, 0.7))
-		mat_belly = VoxelMat.make_translucent(Color(0.9, 0.91, 0.84, 0.5))
+		mat_top = VoxelMat.make_translucent(Color(0.42, 0.48, 0.46, 0.28))
+		mat_belly = VoxelMat.make_translucent(Color(0.9, 0.91, 0.84, 0.35))
+		mat_flank = VoxelMat.make_translucent(Color(0.72, 0.78, 0.76, 0.18))
 	elif species == "ropefish":
 		mat_pec = VoxelMat.make_translucent(Color(0.16, 0.12, 0.1, 0.75))
 	# Marking material: the secondary ornament color zone (tetra blue band,
@@ -3383,6 +3418,17 @@ func _build_body() -> void:
 			Vector3(v * 0.1, v * 0.14 * stage_body_depth, v * 0.85), mat_flank)
 		_add_voxel_to(_body_mid_pivot, Vector3(-bs * 0.42, body_y_offset + body_h * 0.08, bz),
 			Vector3(v * 0.1, v * 0.14 * stage_body_depth, v * 0.85), mat_flank)
+	# VISUAL_TRUTH #235 — glass catfish: translucent hull, opaque spine + gut sac.
+	if species == "glass_cat":
+		var mat_spine: ShaderMaterial = _make_mat(Color8(108, 118, 124))
+		var mat_gut_sac: ShaderMaterial = _make_mat(Color8(186, 194, 202))
+		for i in seg_widths.size():
+			var bz_gc: float = i * v
+			_add_voxel_to(_body_mid_pivot, Vector3(0.0, v * 0.06, bz_gc),
+				Vector3(v * 0.11, v * 0.09, v * 0.9), mat_spine)
+			if i == 1:
+				_add_voxel_to(_body_mid_pivot, Vector3(v * 0.15, -v * 0.14, bz_gc + v * 0.12),
+					Vector3(v * 0.24, v * 0.2, v * 0.42), mat_gut_sac)
 	# VISUAL_TRUTH #237 — yolk-sac bulge while still at newborn scale (~0.22).
 	if maturity == MATURITY_FRY and _maturity_scale() <= FishGrowth.NEWBORN + 0.03:
 		var mat_yolk := _make_mat(Color(1.0, 0.86, 0.50).lerp(belly_col, 0.10))
@@ -5343,7 +5389,12 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 		if slap_world != null and slap_world.has_method("spawn_substrate_dust"):
 			slap_world.spawn_substrate_dust(global_position)
 	set_meta("_startle_was", _startle_remaining)
+	if _is_puffer_species() and _startle_remaining > startle_was + 0.12 \
+			and _behavior_rng().randf() < 0.42:
+		trigger_puff()
 	_startle_remaining = maxf(0.0, _startle_remaining - dt)
+	if _puff_timer > 0.0:
+		_puff_timer = maxf(0.0, _puff_timer - dt)
 	if schooling_strength > 0.45 and maturity != MATURITY_FRY and heading.length_squared() > 0.01:
 		_glitter_cd = maxf(0.0, _glitter_cd - dt)
 		var glitter_now: Vector3 = heading.normalized()
@@ -9859,6 +9910,9 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 			_body_mid_pivot.scale.y *= 1.0 + sq * 0.5
 		FishPhase2Pose.apply_body_scale(self, dt,
 			1.0 - clampf(speed / maxf(max_speed, 0.1), 0.0, 1.0))
+		if _puff_timer > 0.0:
+			var puff_mul: float = _puff_threat_body_scale()
+			_body_mid_pivot.scale *= Vector3(puff_mul, puff_mul, puff_mul)
 	# Livebearer sigmoid display (FishLifeBouts): the male bends into an S -
 	# tail one way, mid-body the other, head back - fins wide, quivering.
 	var lb_sig: float = _FishLifeBouts.sigmoid_env(self, dt) if is_livebearer else 0.0

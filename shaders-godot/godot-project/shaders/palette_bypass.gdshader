@@ -8,10 +8,15 @@ uniform vec3 palette_tint = vec3(1.0, 1.0, 1.0);
 uniform float vignette_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float film_grain_strength : hint_range(0.0, 0.25) = 0.0;
 uniform float look_time = 0.0;
+// VISUAL_TRUTH #095 — brief overexposure after lights-on (CPU eases over ~2 s).
+uniform float lights_on_adapt : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
 	vec4 src = texture(TEXTURE, UV);
 	vec3 col = clamp(src.rgb * palette_tint, vec3(0.0), vec3(1.0));
+	if (lights_on_adapt > 0.001) {
+		col *= 1.0 + 0.14 * lights_on_adapt;
+	}
 	if (vignette_strength > 0.001) {
 		vec2 d = UV - vec2(0.5);
 		float vig = clamp(1.0 - dot(d, d) * 2.2 * vignette_strength, 0.0, 1.0);

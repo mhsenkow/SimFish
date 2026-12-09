@@ -90,6 +90,8 @@ uniform float material_hue_shift : hint_range(-0.5, 0.5) = 0.0;
 uniform float material_saturation : hint_range(0.5, 1.5) = 1.0;
 uniform float material_warmth : hint_range(-1.0, 1.0) = 0.0;
 uniform float material_value : hint_range(0.7, 1.3) = 1.0;
+// VISUAL_TRUTH #095 — brief overexposure after lights-on (CPU eases over ~2 s).
+uniform float lights_on_adapt : hint_range(0.0, 1.0) = 0.0;
 // Tank health read — 1 = crisp/thriving, 0 = stressed/murky (#66).
 uniform float health_grade : hint_range(0.0, 1.0) = 1.0;
 // Palette-locked paper grain (#77).
@@ -368,6 +370,9 @@ void fragment() {
 	if (pixel_pigment > 0.001) {
 		src += texture(pigment_tex, UV).rgb * pixel_pigment;
 		src = clamp(src, vec3(0.0), vec3(1.0));
+	}
+	if (lights_on_adapt > 0.001) {
+		src *= 1.0 + 0.14 * lights_on_adapt;
 	}
 	src = apply_global_palette_tint(src, material_hue_shift, material_saturation,
 		material_warmth, material_value);

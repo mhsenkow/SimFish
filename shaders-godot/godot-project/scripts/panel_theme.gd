@@ -61,6 +61,8 @@ static func _list_edge_fade(top: bool) -> ColorRect:
 
 
 const SPACE_1: int = 4
+# Equal gutters between split tank viewports (VISUAL_TRUTH #397 / #468).
+const MULTIVIEW_GUTTER_PX: int = SPACE_1
 const SPACE_2: int = 8
 const SPACE_3: int = 12
 const SPACE_4: int = 16
@@ -2319,6 +2321,18 @@ static func _outlined_stylebox() -> StyleBoxFlat:
 
 
 # ---- HUD / rail chrome -------------------------------------------------------
+
+# Vertical seam between multi-view subports — gutters match MULTIVIEW_GUTTER_PX (#397).
+static func multiview_divider_stylebox() -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = HUD_BG
+	s.border_color = HUD_BORDER
+	s.border_width_left = RULE_THICKNESS
+	s.border_width_right = RULE_THICKNESS
+	s.content_margin_left = MULTIVIEW_GUTTER_PX
+	s.content_margin_right = MULTIVIEW_GUTTER_PX
+	return s
+
 
 # Top-bar cluster backdrop — matches main.tscn SBF_cluster but sourced here
 # so future tweaks stay in one place.

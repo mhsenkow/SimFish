@@ -23,6 +23,9 @@ const FOOD_SUB_FLAKE: int = 0   # floats on surface — top feeders rush
 const FOOD_SUB_PELLET: int = 1  # sinks to substrate — bottom feeders
 const FOOD_SUB_WORM: int = 2    # mid-water wriggle — carnivores frenzy
 const FOOD_SUB_WAFER: int = 3   # slow sink — herbivores / algae grazers
+const FOOD_SUB_BLOODWORM: int = 4  # frozen bloodworm chains — carnivore treat
+
+const WAFER_MIN_RADIUS_FRAC: float = 0.16
 
 var nutrient_value: float = 0.2
 var substrate_top_y: float = 1.6
@@ -53,6 +56,9 @@ var _pellet_bouncing: bool = false
 var _pellet_bounce_spent: bool = false
 var _pellet_bounce_vy: float = 0.0
 var _fallback_mesh: MeshInstance3D = null
+var _wafer_radius_frac: float = 1.0
+var _wafer_start_nv: float = 0.55
+var _worm_segments: Array[MeshInstance3D] = []
 
 
 func prepare_for_pool() -> void:
@@ -66,6 +72,9 @@ func prepare_for_pool() -> void:
 	_pellet_bounce_spent = false
 	_pellet_bounce_vy = 0.0
 	_pellet_trailed = false
+	_wafer_radius_frac = 1.0
+	_wafer_start_nv = 0.55
+	_clear_worm_segments()
 	_release_batch_slot()
 	_hide_fallback_mesh()
 	visible = false
@@ -118,12 +127,15 @@ func init(value: float, top_y: float, particle_kind: int = KIND_FISH,
 				FOOD_SUB_FLAKE:
 					voxel_size = 0.11
 					color = Color8(255, 235, 120)
-				FOOD_SUB_WORM:
+				FOOD_SUB_WORM, FOOD_SUB_BLOODWORM:
 					voxel_size = 0.13
-					color = Color8(220, 70, 55)
+					color = Color8(220, 70, 55) if food_subtype == FOOD_SUB_WORM \
+						else Color8(196, 42, 38)
 				FOOD_SUB_WAFER:
 					voxel_size = 0.30
 					color = Color8(150, 230, 95)
+					_wafer_radius_frac = 1.0
+					_wafer_start_nv = value
 				_:
 					voxel_size = 0.22
 					color = Color8(255, 200, 110)  # sinking pellet — bright enough to spot
@@ -212,7 +224,7 @@ func tick(dt: float, substrate: SubstrateGrid) -> bool:
 							var face: Color = Color8(255, 235, 120)
 							var edge: Color = Color8(196, 150, 62)
 							_vis_color = face.lerp(edge, absf(rock)).lerp(Color(0.45, 0.38, 0.22), soaked * 0.45)
-					FOOD_SUB_WORM:
+					FOOD_SUB_WORM, FOOD_SUB_BLOODWORM:
 						if _life < 12.0:
 							can_fall = false
 							var hop: float = sin(_life * 9.0)
@@ -220,6 +232,9 @@ func tick(dt: float, substrate: SubstrateGrid) -> bool:
 								position.y += 0.35 * dt
 								position.x += sin(_life * 4.0) * 0.2 * dt
 							position.z += cos(_life * 3.2) * 0.08 * dt
+						if motion_k > 0.0:
+							var wrig: Vector3 = _worm_wriggle_offset(dt)
+							position += wrig
 					FOOD_SUB_WAFER:
 						if _life < 6.0:
 							can_fall = false
@@ -285,6 +300,10 @@ func tick(dt: float, substrate: SubstrateGrid) -> bool:
 				w.spawn_substrate_dust(global_position)
 	else:
 		_settle_timer += dt
+		if kind == KIND_FOOD and food_subtype == FOOD_SUB_WAFER:
+			var graze_bite: float = _wafer_graze_bite(sim_n, w, dt)
+			if graze_bite > 0.0 and rasp_wafer(graze_bite):
+				return true
 		_interp_to = position
 		_push_visual()
 		if _settle_timer > 4.0:
@@ -391,6 +410,59 @@ func _spawn_pellet_bubbles() -> void:
 		get_tree().create_timer(0.8).timeout.connect(puff.queue_free)
 
 
+# VISUAL_TRUTH #328 — wafer rim decays in XZ; Y thickness stays flat.
+func rasp_wafer(amount: float) -> bool:
+	if kind != KIND_FOOD or food_subtype != FOOD_SUB_WAFER:
+		return true
+	nutrient_value = maxf(0.0, nutrient_value - amount)
+	var spent: float = 1.0 - clampf(
+		nutrient_value / maxf(_wafer_start_nv, 0.05), 0.0, 1.0)
+	_wafer_radius_frac = maxf(WAFER_MIN_RADIUS_FRAC, 1.0 - spent * 0.84)
+	_push_visual()
+	return nutrient_value <= 0.04
+
+
+func _wafer_graze_bite(sim_n: Variant, _w: Node, dt: float) -> float:
+	var pull: float = 0.0
+	if sim_n != null and sim_n.has_method("feeders_near"):
+		pull = maxf(pull, float(sim_n.feeders_near(global_position, 0.52)))
+	if sim_n != null and sim_n.get("shrimp") != null:
+		var shrimp_arr: Variant = sim_n.get("shrimp")
+		if shrimp_arr is Array:
+			for sh_v in shrimp_arr as Array:
+				if sh_v == null or not is_instance_valid(sh_v):
+					continue
+				var d2: float = (sh_v as Node3D).global_position.distance_squared_to(global_position)
+				if d2 < 0.22 * 0.22:
+					pull = maxf(pull, 1.0 - sqrt(d2) / 0.22)
+	if pull < 0.18:
+		return 0.0
+	return pull * dt * 0.85
+
+
+func _worm_wriggle_phase() -> float:
+	var rate: float = 2.1 if food_subtype == FOOD_SUB_BLOODWORM else 3.4
+	return sin(_life * rate + position.x * 4.7 + position.z * 3.9)
+
+
+func _worm_wriggle_offset(dt: float) -> Vector3:
+	if food_subtype != FOOD_SUB_WORM and food_subtype != FOOD_SUB_BLOODWORM:
+		return Vector3.ZERO
+	var phase: float = _worm_wriggle_phase()
+	var amp: float = 0.018 if food_subtype == FOOD_SUB_BLOODWORM else 0.012
+	return Vector3(
+		sin(phase * 1.7) * amp,
+		cos(phase) * amp * 0.35,
+		sin(phase * 0.85 + 1.2) * amp * 0.65) * maxf(dt, 0.001) * 30.0
+
+
+func _clear_worm_segments() -> void:
+	for seg in _worm_segments:
+		if seg != null and is_instance_valid(seg):
+			seg.queue_free()
+	_worm_segments.clear()
+
+
 func _apply_food_expire_visual() -> void:
 	if _fallback_mesh == null or not is_instance_valid(_fallback_mesh):
 		return
@@ -405,7 +477,13 @@ func _apply_food_expire_visual() -> void:
 func _sync_fallback_mesh() -> void:
 	if kind != KIND_FOOD:
 		_hide_fallback_mesh()
+		_clear_worm_segments()
 		return
+	if food_subtype == FOOD_SUB_BLOODWORM or food_subtype == FOOD_SUB_WORM:
+		_hide_fallback_mesh()
+		_sync_worm_chain_visual()
+		return
+	_clear_worm_segments()
 	if _fallback_mesh == null:
 		_fallback_mesh = MeshInstance3D.new()
 		_fallback_mesh.name = "FoodFallback"
@@ -427,19 +505,49 @@ func _sync_fallback_mesh() -> void:
 					sin(_life * 3.4) * 1.1 if not AccessibilityRuntime.reduced_motion_enabled() else 0.0,
 					flake_yaw,
 					sin(_life * 2.7 + flake_yaw) * 0.22 if not AccessibilityRuntime.reduced_motion_enabled() else 0.0)
-			FOOD_SUB_WORM:
-				shape = Vector3(s * 0.35, s * 0.35, s * 1.8)
 			FOOD_SUB_WAFER:
-				shape = Vector3(s * 1.6, s * 0.28, s * 1.6)
+				shape = Vector3(s * 1.6 * _wafer_radius_frac, s * 0.28, s * 1.6 * _wafer_radius_frac)
 				if settled:
 					_fallback_mesh.rotation = Vector3.ZERO
-					var soft: float = clampf(_life / MAX_LIFE, 0.0, 1.0)
-					shape *= lerpf(1.0, 0.72, soft)
 			_:
 				shape = Vector3(s * 0.7, s * 0.7, s * 0.7)
 	_fallback_mesh.scale = shape
 	if _fallback_mesh.material_override is ShaderMaterial:
 		(_fallback_mesh.material_override as ShaderMaterial).set_shader_parameter("albedo", _vis_color)
+
+
+func _sync_worm_chain_visual() -> void:
+	var seg_n: int = 3 if food_subtype == FOOD_SUB_BLOODWORM else 2
+	var s: float = maxf(voxel_size, 0.08)
+	while _worm_segments.size() < seg_n:
+		var seg := MeshInstance3D.new()
+		seg.name = "WormSeg%d" % _worm_segments.size()
+		seg.mesh = VoxelMat.get_box(Vector3.ONE)
+		var seg_mat: ShaderMaterial = VoxelMat.make_voxel_mm().duplicate() as ShaderMaterial
+		seg_mat.set_shader_parameter("albedo", _vis_color)
+		seg.material_override = seg_mat
+		seg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(seg)
+		_worm_segments.append(seg)
+	while _worm_segments.size() > seg_n:
+		var extra: MeshInstance3D = _worm_segments.pop_back()
+		if extra != null and is_instance_valid(extra):
+			extra.queue_free()
+	var phase: float = _worm_wriggle_phase()
+	var motion_k: float = 0.0 if AccessibilityRuntime.reduced_motion_enabled() else 1.0
+	for i in seg_n:
+		var seg: MeshInstance3D = _worm_segments[i]
+		if seg == null or not is_instance_valid(seg):
+			continue
+		seg.visible = true
+		var t: float = float(i) / float(maxi(1, seg_n - 1))
+		var bulge: float = 1.0 - absf(t - 0.5) * 0.35
+		var seg_len: float = s * (0.38 if food_subtype == FOOD_SUB_BLOODWORM else 0.42)
+		seg.scale = Vector3(s * 0.32 * bulge, s * 0.30 * bulge, seg_len)
+		var wave: float = sin(phase + float(i) * 0.9) * motion_k
+		var base_z: float = -s * 0.55 + t * s * 1.1
+		seg.position = Vector3(wave * s * 0.22, wave * s * 0.08, base_z)
+		seg.rotation = Vector3(wave * 0.35, 0.0, wave * 0.48)
 
 
 func _resolve_world() -> Node:
