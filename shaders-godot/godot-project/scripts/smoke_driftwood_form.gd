@@ -19,7 +19,7 @@ func _init() -> void:
 	var water := 17.1
 	var span: float = water - sub
 
-	for name in ["log", "branch", "spider", "stump"]:
+	for name in ["log", "branch", "spider", "stump", "manzanita"]:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 99
 		var form: int = D.form_id(name)
@@ -79,7 +79,12 @@ func _init() -> void:
 	for limb in spider:
 		widest = maxf(widest, absf(float(limb["p3"].x)))
 		s_top = maxf(s_top, float(limb["p3"].y))
-	t.check(spider.size() >= 6, "spiderwood has many thin legs")
+	t.check(spider.size() >= 18, "spiderwood has forked lattice legs")
+	var spider_forked: int = 0
+	for limb in spider:
+		if int(limb.get("depth", 0)) >= 1:
+			spider_forked += 1
+	t.check(spider_forked >= 12, "spiderwood has two generations of tip forks")
 	t.check(widest > hw * 0.3, "and reaches outward (%.2f)" % widest)
 	t.check(s_top - sub < span * 0.55, "while staying low")
 
@@ -100,6 +105,25 @@ func _init() -> void:
 	t.check(D.limb_steps({"depth": 2}, 80) < D.limb_steps({"depth": 0}, 80),
 		"deeper limbs use fewer voxels")
 	t.check(D.limb_steps({"depth": 4}, 80) >= 4, "but never zero")
+
+	# VISUAL_TRUTH_500 #188 — cubic taper stays thick longer, pinches at the tip.
+	var r_base: float = D.limb_radius_at(0.8, 0.2, 0.0)
+	var r_mid: float = D.limb_radius_at(0.8, 0.2, 0.5)
+	var r_tip: float = D.limb_radius_at(0.8, 0.2, 1.0)
+	t.approx(r_base, 0.8, "taper radius at base")
+	t.approx(r_tip, 0.2, "taper radius at tip")
+	t.check(r_mid > lerpf(0.2, 0.8, 0.5),
+		"cubic taper stays thicker than linear mid-stem")
+
+	var rng_m := RandomNumberGenerator.new()
+	rng_m.seed = 5
+	var manz: Array = D.limbs(D.MANZANITA, rng_m, hw, hd, sub, water)
+	t.check(manz.size() >= 8, "manzanita fans into multiple slender limbs")
+	var manz_tips: int = 0
+	for limb in manz:
+		if int(limb.get("depth", 0)) >= 2:
+			manz_tips += 1
+	t.check(manz_tips >= 6, "manzanita ends in fine multi-tip forks")
 
 	# --- octagonal cross-section (#019) -------------------------------------
 	t.equals(D.octagonal_section_offsets(0.5, Vector3.RIGHT, Vector3.FORWARD,
@@ -127,7 +151,7 @@ func _init() -> void:
 		var pd: Dictionary = t2.TANK_PRESETS[preset_key]
 		if pd.has("wood_form"):
 			used[String(pd["wood_form"])] = true
-	for form_name in ["log", "branch", "spider", "stump"]:
+	for form_name in ["log", "branch", "spider", "stump", "manzanita"]:
 		t.check(used.has(form_name) or form_name == "log",
 			"%s is reachable without editing source" % form_name)
 	# And selectable directly.
@@ -138,7 +162,7 @@ func _init() -> void:
 	var sp: String = _read("res://scripts/settings_panel.gd")
 	t.check(sp.contains("_wood_form_option"), "Settings exposes it")
 	for opt in ["\"auto\"", "\"log\"", "\"branch\"", "\"spider\"",
-			"\"stump\"", "\"none\""]:
+			"\"stump\"", "\"manzanita\"", "\"none\""]:
 		t.check(sp.contains(opt), "Settings offers %s" % opt)
 	t2.free()
 
@@ -163,7 +187,12 @@ func _init() -> void:
 	var rng_st := RandomNumberGenerator.new()
 	rng_st.seed = 11
 	var stump: Array = D.limbs(D.STUMP, rng_st, hw, hd, sub, water)
-	t.check(stump.size() >= 8, "a stump has a cap, prongs, and root flares")
+	t.check(stump.size() >= 14, "a stump has a cap, prongs, and root wads")
+	var root_wads: int = 0
+	for limb in stump:
+		if int(limb.get("depth", 0)) == 2:
+			root_wads += 1
+	t.check(root_wads >= 10, "stump grows radial substrate roots")
 	t.check(float(stump[0]["thick0"]) > 1.0, "the stump base is broad")
 	var wood_lib: GDScript = load("res://scripts/wood_kinds.gd") as GDScript
 	t.check(wood_lib != null and wood_lib.KINDS.has("pale") and wood_lib.KINDS.has("red_brown") \

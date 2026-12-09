@@ -1141,6 +1141,19 @@ static func _blob_shadow_texture(points: Array[Vector4]) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
+static func update_substrate_sun_shadow(sun_offset: Vector2) -> void:
+	for mat in _sub_caustic_mat_cache.values():
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("sun_shadow_offset", sun_offset)
+
+
+static func update_substrate_shadow_clarity(clarity: float) -> void:
+	var c := clampf(clarity, 0.0, 1.0)
+	for mat in _sub_caustic_mat_cache.values():
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("shadow_clarity", c)
+
+
 static func update_substrate_shadow_choreo(
 		gain: float,
 		flash: float,

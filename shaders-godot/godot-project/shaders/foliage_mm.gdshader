@@ -180,6 +180,21 @@ void vertex() {
 		vec2 coff = (chain_bend + cwave * chain_sway_amp * blade_amp * dist_fade) * cshape;
 		VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(coff.x, 0.0, coff.y);
 	}
+
+	// VISUAL_TRUTH #025 — emersed stem voxels shear at the waterline (fauna #024).
+	if (iaq_tank_box.x > 0.001) {
+		float surface_y = iaq_tank_box.w;
+		float above = smoothstep(surface_y - 0.03, surface_y + 0.04, world_pos.y);
+		if (above > 0.001) {
+			vec3 ax_x = MODEL_MATRIX[0].xyz;
+			float sx = max(length(ax_x), 1e-4);
+			vec3 shear_dir = ax_x / sx;
+			VERTEX += shear_dir * (0.06 * above);
+			// One-voxel ghost band right at the line so the stem reads doubled.
+			float at_line = 1.0 - smoothstep(0.0, 0.06, abs(world_pos.y - surface_y));
+			VERTEX += shear_dir * (0.03 * at_line);
+		}
+	}
 }
 
 void fragment() {

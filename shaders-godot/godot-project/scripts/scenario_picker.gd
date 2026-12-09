@@ -847,7 +847,8 @@ func _ready() -> void:
 	var panel := PanelContainer.new()
 	_panel = panel
 	PanelTheme.apply_modal_chrome(panel)
-	_layout_templates()
+	var layout0: Dictionary = _template_layout_metrics()
+	_apply_template_panel_size(layout0["target"])
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.gui_input.connect(func(_e): pass)
 	center.add_child(panel)
@@ -874,7 +875,7 @@ func _ready() -> void:
 
 	var grid := GridContainer.new()
 	_template_grid = grid
-	grid.columns = 1
+	grid.columns = int(layout0["columns"])
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -978,6 +979,11 @@ func _build_card(sc: Dictionary) -> Control:
 	tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tag.custom_minimum_size.y = 52.0
 	vb.add_child(tag)
+	var body_blurb := PanelTheme.make_subtitle(String(sc.get("body", "")))
+	body_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body_blurb.max_lines_visible = 3
+	body_blurb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	vb.add_child(body_blurb)
 	var size_lbl := PanelTheme.make_subtitle("")
 	size_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(size_lbl)
@@ -990,6 +996,8 @@ func _build_card(sc: Dictionary) -> Control:
 		Ol.scenario_whats_in_tank(sc.get("config", {}))]:
 		var line := PanelTheme.make_subtitle(text)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.max_lines_visible = 3
+		line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		details.add_child(line)
 	if bool(meta.get("maint_warning", false)):
 		var warning := PanelTheme.make_subtitle("Higher maintenance · best after your first tank")
@@ -1023,9 +1031,7 @@ func _build_card(sc: Dictionary) -> Control:
 	return card
 
 
-func _layout_templates() -> void:
-	if _panel == null:
-		return
+func _template_layout_metrics() -> Dictionary:
 	var vp: Vector2 = get_viewport().get_visible_rect().size
 	var pad: Vector4 = SafeArea.insets(get_viewport())
 	var available := Vector2(vp.x - pad.x - pad.z, vp.y - pad.y - pad.w)
@@ -1033,10 +1039,25 @@ func _layout_templates() -> void:
 	if available.x >= 1000.0 and not _showing_all:
 		height = minf(height, 520.0)
 	var target := Vector2(minf(1200.0, available.x - 32.0), height)
+	var inner_w: float = maxf(1.0, target.x - 32.0)
+	var columns: int = clampi(int(floor(inner_w / PanelTheme.SHELF_CARD_MAX_W)), 1, 3)
+	return {"target": target, "columns": columns}
+
+
+func _apply_template_panel_size(target: Vector2) -> void:
+	if _panel == null:
+		return
 	_panel.custom_minimum_size = target
 	_panel.size = target
+
+
+func _layout_templates() -> void:
+	if _panel == null:
+		return
+	var metrics: Dictionary = _template_layout_metrics()
+	_apply_template_panel_size(metrics["target"])
 	if _template_grid != null:
-		_template_grid.columns = clampi(int(floor((target.x - 32.0) / 320.0)), 1, 3)
+		_template_grid.columns = int(metrics["columns"])
 
 
 # Compute a rough "this tank wants to settle around N residents" line from the

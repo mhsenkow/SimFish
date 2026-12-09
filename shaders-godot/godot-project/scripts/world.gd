@@ -1468,6 +1468,7 @@ func _process(dt: float) -> void:
 			_caustics_mat.set_shader_parameter("caustic_phase", caustic_phase)
 			_caustics_mat.set_shader_parameter("caustic_speed", 0.8 * caustic_speed_scale)
 			VoxelMat.update_caustic_uniforms(intensity if show_caustics else 0.0, caustic_color, caustic_speed_scale, WATER_HEIGHT, caustic_phase)
+		_push_substrate_shadow_clarity()
 
 		_sync_glass_lighting(dl, fixture_energy, deep_night, master_on)
 
@@ -1669,8 +1670,13 @@ func _tick_tank_fidelity(sdt: float) -> void:
 		if low_tier:
 			shimmer = 0.0
 			seam = 0.0
-		ShaderUniformLedger.write(water_mat, &"heater_world_pos", _heater_world_pos)
+		var heater_shader_pos := Vector3(0.0, -999.0, 0.0)
+		if shimmer > 0.01:
+			heater_shader_pos = _heater_world_pos
+		ShaderUniformLedger.write(water_mat, &"heater_pos", heater_shader_pos)
 		ShaderUniformLedger.write(water_mat, &"heater_shimmer", shimmer)
+		var side_veil_val := _water_side_veil_amount()
+		ShaderUniformLedger.write(water_mat, &"side_veil", side_veil_val)
 		ShaderUniformLedger.write(water_mat, &"thermal_seam", seam)
 		ShaderUniformLedger.write(water_mat, &"thermal_seam_y",
 			lerpf(SUBSTRATE_DEPTH, WATER_HEIGHT, 0.62))
@@ -4205,7 +4211,7 @@ func _build_hardscape(populate: bool = true) -> void:
 		for s in range(steps + 1):
 			var t := float(s) / float(steps)
 			var p: Vector3 = bezier.call(l0, l1, l2, l3, t)
-			var size := lerpf(thick0, thick1, t)
+			var size := DriftwoodForm.limb_radius_at(thick0, thick1, t)
 			var limb_depth: int = int(limb.get("depth", 0))
 			var next_t := minf(t + 0.01, 1.0)
 			var prev_t := maxf(t - 0.01, 0.0)
@@ -4219,15 +4225,17 @@ func _build_hardscape(populate: bool = true) -> void:
 			else:
 				normal = normal.normalized()
 			var band: float = 0.5 + 0.5 * sin(t * TAU * 3.0)
-			var core: Material = mat_dark if band < 0.62 else mat_light
-			var shell: Material = mat_bark if band > 0.78 else mat_light
+			var smooth_bark: bool = wood_form == DriftwoodForm.MANZANITA
+			var core: Material = mat_light if smooth_bark else (mat_dark if band < 0.62 else mat_light)
+			var shell: Material = mat_light if smooth_bark else (mat_bark if band > 0.78 else mat_light)
 			var hollow_end: bool = wood_form == DriftwoodForm.LOG and limb_depth == 0 and t > 0.9
-			var pale_tip: bool = wood_form == DriftwoodForm.BRANCH and limb_depth > 0 and t > 0.86
+			var pale_tip: bool = (wood_form == DriftwoodForm.BRANCH and limb_depth > 0 and t > 0.86) \
+				or (wood_form == DriftwoodForm.MANZANITA and t > 0.78)
 			if pale_tip:
 				size *= 0.72
 				shell = mat_pale
 				core = mat_pale
-			if s % 13 == 4:
+			if not smooth_bark and s % 13 == 4:
 				core = mat_knot
 			var mi_d: MeshInstance3D = add_driftwood_cube.call(p, Vector3(size, size, size), core)
 			if mi_d != null:
@@ -8235,6 +8243,17 @@ func irradiance_at(pos: Vector3) -> float:
 	return clampf(maxf(_plant_solar_light, fixture), 0.0, 1.5)
 
 
+# VISUAL_TRUTH #085 — murky water weakens substrate blob shadows.
+func _push_substrate_shadow_clarity() -> void:
+	if _water_material_ref == null:
+		return
+	var turb: float = float(_water_material_ref.get_shader_parameter("turbidity_haze"))
+	var aerial: float = float(_water_material_ref.get_shader_parameter("aerial_haze"))
+	var bloom_h: float = float(_water_material_ref.get_shader_parameter("bacterial_bloom"))
+	var murk: float = clampf(turb + aerial * 0.42 + bloom_h * 0.28, 0.0, 1.0)
+	VoxelMat.update_substrate_shadow_clarity(lerpf(1.0, 0.18, murk))
+
+
 # Glass is a receiving interface, independent of whether caustics changed.
 func _sync_glass_lighting(dl: float, fixture: float, deep_night: float,
 		master_on: bool) -> void:
@@ -10920,6 +10939,29 @@ func _apply_water_sparkle() -> void:
 		return
 	var spec: float = float(_water_material_ref.get_shader_parameter("surface_spec_gain"))
 	_water_material_ref.set_shader_parameter("surface_spec_gain", spec * sparkle)
+
+
+# VISUAL_TRUTH #045 — side veil tracks clarity and disturbance, not a fixed 0.42.
+func _water_side_veil_amount() -> float:
+	const BASE := 0.42
+	const CLEAR_MIN := 0.20
+	const MURK_MAX := 0.52
+	var clear_bias := 0.0
+	if sim != null:
+		var age_days: float = float(sim.tank_age_s) / WaterChemistry.SIM_DAY_S
+		clear_bias += clampf(age_days / 50.0, 0.0, 0.18)
+	if not _cached_water_column.is_empty():
+		var trans: float = float(_cached_water_column.get("transmittance", 0.55))
+		clear_bias += clampf((trans - 0.4) * 0.35, 0.0, 0.16)
+		var bact: float = float(_cached_water_column.get("bacterial_bloom", 0.0))
+		clear_bias -= bact * 0.14
+	if sim != null and sim.filter_intake_pos != Vector3.ZERO:
+		clear_bias += 0.1
+	var murk := 0.0
+	if fidelity != null:
+		murk += clampf(fidelity.turbidity_spike * 0.55, 0.0, 0.22)
+	murk += clampf(_water_fresh_t / 60.0, 0.0, 1.0) * 0.14
+	return clampf(BASE - clear_bias + murk, CLEAR_MIN, MURK_MAX)
 
 
 func _apply_water_clarity() -> void:

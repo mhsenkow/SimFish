@@ -74,6 +74,10 @@ uniform int blob_shadow_tex_count = 0;
 uniform sampler2D baked_caustics_tex : filter_linear, repeat_enable;
 uniform float caustic_baked = 0.0;
 uniform float shadow_calm : hint_range(0.0, 1.0) = 0.0;
+// VISUAL_TRUTH #064 — shadow centres slide with outdoor sun arc (main.gd).
+uniform vec2 sun_shadow_offset = vec2(0.0, 0.0);
+// VISUAL_TRUTH #085 — murky water softens floor shadows (world turbidity).
+uniform float shadow_clarity : hint_range(0.0, 1.0) = 1.0;
 uniform float caustic_beat_pulse : hint_range(0.0, 1.0) = 0.0;
 uniform float palette_hue_shift : hint_range(-0.5, 0.5) = 0.0;
 uniform float palette_saturation : hint_range(0.5, 1.5) = 1.0;
@@ -166,7 +170,9 @@ float compute_blob_shadow(vec3 world_pos) {
 		strength *= 1.0 - smoothstep(0.60, 0.85, rel_h);
 		strength *= mix(1.0, 0.35, shadow_calm);
 		strength *= 1.0 + blob_shadow_flash * 0.55;
-		float disc = soft_shadow_ellipse(xz, vec2(p.x, p.z), vec2(0.0), 0.0, radius, softness);
+		strength *= shadow_clarity;
+		vec2 shadow_ctr = vec2(p.x, p.z) + sun_shadow_offset * clamp(rel_h, 0.0, 1.0);
+		float disc = soft_shadow_ellipse(xz, shadow_ctr, vec2(0.0), 0.0, radius, softness);
 		float local = strength * disc;
 		if (!have) {
 			occ = local;

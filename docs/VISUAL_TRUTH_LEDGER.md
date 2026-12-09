@@ -6,7 +6,7 @@ records its capture or smoke verification path and a one-line verdict.
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 86 / 500 (§01 20/20 + 66 visual/form/light/vessel/plant/invert/debris/camera/UI items)
+- **Completed:** 102 / 500 (§01 20/20 + 82 visual/form/light/vessel/plant/invert/debris/camera/UI items)
 
 ## Entries
 
@@ -49,7 +49,11 @@ records its capture or smoke verification path and a one-line verdict.
 | 301, 307, 314, 317 | Shrimp carapace, 2× snail whorls, clam gape/rings, 6 microfauna | `4cbc648` | `check_warnings.sh` (0 warnings) | Translucent carapace, smooth spirals, hinged clam, 6 microfauna morphs |
 | 326–327, 334, 341 | Flat flutter flakes, bouncing pellets, wobbling bubbles, near motes | `4cbc648` | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | Reduced-motion-safe flake/pellet physics + radius bubble wobble + mote parallax |
 | 432, 457 | Achievements panel + z-index law | `4cbc648` | `check_warnings.sh` (0 warnings) | `MilestonesPanel` (`PanelTheme.panel_card`) + `UiLayers` (0–500 bands) |
-| 105, 108, 113, 118 | Rimless polish, trim kit, rolled bowl lip, heater mount | pending | `smoke_tank_shapes.gd` (PASS), `check_warnings.sh` (0 warnings) | 4 vessel trim profiles, `FormMesh.torus_ring()` bowl lip, suction cups + cord |
-| 224, 229, 231, 245 | Tails 6–9, fin fade, rounded hull, mouth cavity | pending | `smoke_species_identity` (157/157), `shader_check` (52/52) | 4 new caudal templates, UV fin fade, sub-voxel hull rounding, mouth cavity |
-| 386, 393, 394, 405 | Hero framing, wall letterbox, integer sharp, finish matrix | pending | `check_warnings.sh` (0 warnings) | `hero_cam_for()` default framing, env-wall bars, ≥2× int sharp, CRT-painterly guard |
-| 418, 435, 439, 445 | Adopt house chrome, settings search, focus ring, HUD text shadow | pending | `smoke_ui_theme_tokens` (PASS), `check_warnings.sh` (0 warnings) | `panel_card()` adopt cards, 7-tab search, `make_focus_stylebox()`, unified outline |
+| 105, 108, 113, 118 | Rimless polish, trim kit, rolled bowl lip, heater mount | `c115ef0` | `smoke_tank_shapes.gd` (PASS), `check_warnings.sh` (0 warnings) | 4 vessel trim profiles, `FormMesh.torus_ring()` bowl lip, suction cups + cord |
+| 224, 229, 231, 245 | Tails 6–9, fin fade, rounded hull, mouth cavity | `c115ef0` | `smoke_species_identity` (157/157), `shader_check` (52/52) | 4 new caudal templates, UV fin fade, sub-voxel hull rounding, mouth cavity |
+| 386, 393, 394, 405 | Hero framing, wall letterbox, integer sharp, finish matrix | `c115ef0` | `check_warnings.sh` (0 warnings) | `hero_cam_for()` default framing, env-wall bars, ≥2× int sharp, CRT-painterly guard |
+| 418, 435, 439, 445 | Adopt house chrome, settings search, focus ring, HUD text shadow | `c115ef0` | `smoke_ui_theme_tokens` (PASS), `check_warnings.sh` (0 warnings) | `panel_card()` adopt cards, 7-tab search, `make_focus_stylebox()`, unified outline |
+| 025, 035, 045, 052 | Stem shear, heater shimmer column, dynamic veil, radial meniscus | pending | `shader_check.gd` (52/52), `check_warnings.sh` (0 warnings) | Foliage waterline shear, local heater shimmer, clarity-driven veil, radial meniscus |
+| 064, 080, 085, 094 | Sun shadow offset, 2700–6500K ramp, turbidity shadows, scenario key floor | pending | `shader_check.gd` (52/52), `smoke_autoload_contract` (PASS) | ToD shadow direction, Kelvin beam ramp, clarity-scaled shadows, `iaq_key_floor` |
+| 188–190, 194 | Cubic limb taper, stump root wads, spiderwood forks, Manzanita | pending | `smoke_driftwood_form.gd` (2195/2195), `check_warnings.sh` (0 warnings) | 5th driftwood form + cubic taper + recursive forks + radial root flares |
+| 446, 448–450 | Edge slide panels, instant scenario grid, 3-line prose clamp, wrapping footer | pending | `smoke_panel_motion` + `smoke_menu_ui` (PASS) | Directional 8px panel enter, pre-computed grid cols, 3-line cards, smart wrap footer |

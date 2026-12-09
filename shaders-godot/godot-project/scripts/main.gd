@@ -5490,7 +5490,7 @@ func _close_residents_panel() -> void:
 func _close_camera_views_panel() -> void:
 	if _camera_views_panel == null:
 		return
-	PanelTheme.transition_panel(_camera_views_panel, false)
+	PanelTheme.transition_panel(_camera_views_panel, false, "right")
 
 
 # Browse tanks the way you would in a shop. Lazy-built like the other
@@ -5521,7 +5521,7 @@ func _toggle_vessel_picker() -> void:
 func close_vessel_picker() -> void:
 	if _vessel_picker == null:
 		return
-	PanelTheme.transition_panel(_vessel_picker, false)
+	PanelTheme.transition_panel(_vessel_picker, false, "modal")
 	_sync_rail_toggles()
 
 
@@ -5539,14 +5539,14 @@ func _on_vessel_chosen(key: String) -> void:
 func close_mind_panel() -> void:
 	if _mind_panel == null:
 		return
-	PanelTheme.transition_panel(_mind_panel, false)
+	PanelTheme.transition_panel(_mind_panel, false, "left")
 	_sync_rail_toggles()
 
 
 func close_chronicle_panel() -> void:
 	if _chronicle_panel == null:
 		return
-	PanelTheme.transition_panel(_chronicle_panel, false)
+	PanelTheme.transition_panel(_chronicle_panel, false, "left")
 	_sync_rail_toggles()
 
 
@@ -9851,6 +9851,8 @@ func _setup_footer_bar() -> void:
 		controls_hint.label_settings = null
 		PanelTheme.apply_font(controls_hint, PanelTheme.FONT_MONO, PanelTheme.SIZE_SMALL)
 		controls_hint.add_theme_color_override("font_color", PanelTheme.DIM_FG)
+		controls_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		controls_hint.clip_text = false
 		# Keybind strip dirties every screenshot — hide by default (#178).
 		controls_hint.visible = false
 		controls_hint.modulate.a = 0.0
@@ -10980,6 +10982,11 @@ const _TOD_DAWN: Vector3 = Vector3(1.02, 0.88, 0.82)
 const _TOD_DAY: Vector3 = Vector3(1.00, 1.00, 1.00)
 const _TOD_DUSK: Vector3 = Vector3(1.04, 0.82, 0.70)
 const _TOD_NIGHT: Vector3 = Vector3(0.38, 0.42, 0.52)
+# VISUAL_TRUTH #080 — beam colour temperature anchors (main ↔ iaq_beam_temp_mul).
+const _TOD_BEAM_KELVIN_DAWN: float = 2700.0
+const _TOD_BEAM_KELVIN_DAY: float = 6500.0
+const _TOD_BEAM_KELVIN_DUSK: float = 2700.0
+const _TOD_BEAM_KELVIN_NIGHT: float = 2700.0
 var _palette_tint_smooth: Vector3 = Vector3(1.0, 1.0, 1.0)
 var _palette_night_blend_smooth: float = 0.0
 var _lamp_on_known: bool = false
@@ -11034,6 +11041,12 @@ func _update_palette_tod_tint() -> void:
 		t = dusk_v.lerp(night_v, (phase - 0.5) / 0.25)
 	else:
 		t = night_v.lerp(dawn_v, (phase - 0.75) / 0.25)
+	var beam_k: float = _tod_beam_kelvin(phase)
+	var beam_k_mul: Vector3 = _kelvin_rgb_normalized(beam_k)
+	t *= beam_k_mul
+	RenderingServer.global_shader_parameter_set("iaq_beam_temp_mul", beam_k_mul)
+	RenderingServer.global_shader_parameter_set("iaq_key_floor", _scenario_key_floor())
+	VoxelMat.update_substrate_sun_shadow(_tod_sun_shadow_offset(phase))
 	# Apply user controls so the sliders are NOT cosmetic. Order matters:
 	#   1. Intensity scales overall brightness (cfg.light_energy 0..1).
 	#   2. Warmth nudges hue between cool and warm (cfg.light_warmth 0..1).
@@ -14836,6 +14849,63 @@ func _warmth_kelvin(v: float) -> int:
 	return int(round(lerpf(7500.0, 2700.0, clampf(v, 0.0, 1.0))))
 
 
+func _tod_beam_kelvin(phase: float) -> float:
+	if phase < 0.25:
+		return lerpf(_TOD_BEAM_KELVIN_DAWN, _TOD_BEAM_KELVIN_DAY, phase / 0.25)
+	if phase < 0.5:
+		return lerpf(_TOD_BEAM_KELVIN_DAY, _TOD_BEAM_KELVIN_DUSK, (phase - 0.25) / 0.25)
+	if phase < 0.75:
+		return lerpf(_TOD_BEAM_KELVIN_DUSK, _TOD_BEAM_KELVIN_NIGHT, (phase - 0.5) / 0.25)
+	return lerpf(_TOD_BEAM_KELVIN_NIGHT, _TOD_BEAM_KELVIN_DAWN, (phase - 0.75) / 0.25)
+
+
+func _kelvin_srgb(k: float) -> Vector3:
+	var temp: float = maxf(k, 1000.0) / 100.0
+	var r: float = 1.0
+	var g: float
+	var b: float
+	if temp <= 66.0:
+		g = 0.3900815787690196 * log(temp) - 0.6318414437886275
+	else:
+		r = 1.292936186062745 * pow(temp - 60.0, -0.1332047592)
+		g = 1.129890859895294 * pow(temp - 60.0, -0.0755148492)
+	if temp >= 66.0:
+		b = 1.0
+	elif temp <= 19.0:
+		b = 0.0
+	else:
+		b = 0.543206789110178 * log(temp - 10.0) - 1.196254089147332
+	return Vector3(clampf(r, 0.0, 1.0), clampf(g, 0.0, 1.0), clampf(b, 0.0, 1.0))
+
+
+func _kelvin_rgb_normalized(k: float) -> Vector3:
+	var raw: Vector3 = _kelvin_srgb(k)
+	var ref: Vector3 = _kelvin_srgb(_TOD_BEAM_KELVIN_DAY)
+	return Vector3(
+		raw.x / maxf(ref.x, 1e-4),
+		raw.y / maxf(ref.y, 1e-4),
+		raw.z / maxf(ref.z, 1e-4))
+
+
+func _tod_sun_shadow_offset(phase: float) -> Vector2:
+	var arc: float = (phase - 0.25) * TAU
+	var elev: float = cos(arc)
+	var stretch: float = (1.0 - elev) * 0.42
+	return Vector2(sin(arc) * stretch, cos(arc) * stretch * 0.15)
+
+
+func _scenario_key_floor() -> float:
+	var cfg_k := _cfg()
+	if cfg_k == null:
+		return 0.62
+	var preset: String = String(cfg_k.tank_preset).to_lower()
+	if preset.contains("iwagumi"):
+		return 0.72
+	if preset.contains("blackwater") or preset.contains("tea"):
+		return 0.48
+	return 0.62
+
+
 func _on_day_phase_changed(v: float) -> void:
 	var phase: float = fposmod(v, 1.0)
 	if _light_day_phase_dragging and is_instance_valid(_sim):
@@ -16746,13 +16816,13 @@ func _dismiss_blocking_overlays() -> bool:
 		if settings_panel.has_method("toggle"):
 			settings_panel.toggle()
 		else:
-			PanelTheme.transition_panel(settings_panel, false)
+			PanelTheme.transition_panel(settings_panel, false, "right")
 		if _ui_panels != null:
 			_ui_panels.notify_side_closed(UiPanelManager.SIDE_SETTINGS)
 		_sync_rail_toggles()
 		return true
 	if PanelTheme.is_panel_open(render_panel):
-		PanelTheme.transition_panel(render_panel, false)
+		PanelTheme.transition_panel(render_panel, false, "right")
 		if _ui_panels != null:
 			_ui_panels.notify_side_closed(UiPanelManager.SIDE_RENDER)
 		_sync_rail_toggles()
@@ -16761,7 +16831,7 @@ func _dismiss_blocking_overlays() -> bool:
 		if sound_panel.has_method("_close"):
 			sound_panel._close()
 		else:
-			PanelTheme.transition_panel(sound_panel, false)
+			PanelTheme.transition_panel(sound_panel, false, "right")
 		if _ui_panels != null:
 			_ui_panels.notify_side_closed(UiPanelManager.SIDE_SOUND)
 		_sync_rail_toggles()

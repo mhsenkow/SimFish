@@ -72,6 +72,14 @@ iaq_beam_tint={
 "type": "vec4",
 "value": Vector4(1, 0.9, 0.7, 1)
 }
+iaq_beam_temp_mul={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+iaq_key_floor={
+"type": "float",
+"value": 0.62
+}
 iaq_beam_axis={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

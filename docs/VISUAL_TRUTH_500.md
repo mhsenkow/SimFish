@@ -143,7 +143,7 @@ surface. These items make the water *optically* coherent without screen reads.
 - [x] **022 [P1 S] One surface, one floor.** `substrate_caustic.gdshader` reads the same field so floor and hardscape caustics agree with the cap's wave phase — no more two uncorrelated patterns.
 - [x] **023 [P2 M] Snell's window.** Under-surface camera: bright circular window overhead (~97° cone), total-internal-reflection darkening beyond it. Computed in `water.gdshader`'s underside path from view angle; no screen texture.
 - [x] **024 [P1 M] Waterline shear.** `fauna_mm_common.gdshaderinc` vertex stage: body parts above the waterline shift laterally ~0.3 voxel relative to submerged parts — the classic "pencil bent at the surface" cue, free of refraction tech.
-- [ ] **025 [P2 M] Stems double at the surface.** Same shear for plant stems crossing the waterline (`foliage_mm.gdshader` vertex), with a 1-cell ghost offset band right at the line.
+- [x] **025 [P2 M] Stems double at the surface.** Same shear for plant stems crossing the waterline (`foliage_mm.gdshader` vertex), with a 1-cell ghost offset band right at the line.
 - [x] **026 [P1 M] Continuous depth fog.** Replace the posterized fog bands in `water.gdshader` with a smooth exponential falloff + per-channel extinction, dithered so the palette still holds. The bands read as a *toy* tell at every distance.
 - [x] **027 [P2 S] Red dies first.** Tune the extinction constants in `palette_tint.gdshaderinc`'s water-column path so red attenuates ~3× faster than blue-green with depth — the single strongest "real water" colour cue.
 - [ ] **028 [P1 M] Wave spectrum.** `water.gdshader`'s two analytic waves become a 4-term sum with amplitudes on a spectrum and direction biased by the filter-outflow vector. Feed the same terms into 001 so everything agrees.
@@ -153,7 +153,7 @@ surface. These items make the water *optically* coherent without screen reads.
 - [ ] **032 [P1 M] Persistent outflow foam.** Small foam strip mesh at the return: bubbles accumulate, drift, pop over tens of seconds, fed continuously — not only the `ChangeFoam` one-shot (`world.gd:10825`). Strength follows agitation.
 - [ ] **033 [P2 M] Scum drifts to the dead corner.** Protein-film intensity (uniform exists, driven from `world.gd:1694`) becomes spatial: film accumulates where `iaq_flow_tex` surface velocity is lowest, visibly collecting in one corner.
 - [ ] **034 [P2 S] Film breaks in a wake.** A surfacing fish clears a trailing gap through the film (stamp into the film mask; heals over minutes).
-- [ ] **035 [P2 S] Heater shimmer is a column.** The existing heater-shimmer term localizes to a vertical wobble column above the heater's actual position (pass `heater_pos` uniform) instead of acting tank-wide.
+- [x] **035 [P2 S] Heater shimmer is a column.** The existing heater-shimmer term localizes to a vertical wobble column above the heater's actual position (pass `heater_pos` uniform) instead of acting tank-wide.
 - [ ] **036 [P2 M] Micro-bubble haze after a water change.** In-volume fine bubble fog (shader density term, not particles) that clears over ~10 minutes — the thing every real tank does and no screenshot of ours has ever shown.
 - [x] **037 [P2 S] Bubbles are lenses.** `bubble.gdshader`: rim darkening + bright center from sphere normals (fake refraction), one bright specular point opposite the key light.
 - [ ] **038 [P2 M] Bubbles linger and raft.** Risen bubbles survive 1–3 s at the surface, slide along the surface flow, merge into small rafts, then pop (mesh sprites at the surface plane; cap ~24).
@@ -163,14 +163,14 @@ surface. These items make the water *optically* coherent without screen reads.
 - [ ] **042 [P2 M] Evaporation line.** The waterline level drops ~1 mm/day of tank time; water-change care restores it. Old level leaves a faint ghost line on the glass until wiped (distinct from the static mineral/scum uniforms already in `glass.gdshader`).
 - [ ] **043 [P3 S] Floater dimples.** Water-surface tension dimple (slight dark ring) under each floater cluster in the surface field.
 - [ ] **044 [P2 M] Under-surface mirror fallback.** The `under_screen_tex` mirror in `water.gdshader` is Metal-fragile; add an analytic fallback (mirror of beam/fixture highlights only) selected when the texture path is unavailable.
-- [ ] **045 [P2 S] Side veil earns its value.** `side_veil` (default 0.42) becomes dynamic: clearer in an established, filtered tank; veiled when new or disturbed. One curve in `world.gd`'s water param push.
+- [x] **045 [P2 S] Side veil earns its value.** `side_veil` (default 0.42) becomes dynamic: clearer in an established, filtered tank; veiled when new or disturbed. One curve in `world.gd`'s water param push.
 - [ ] **046 [P3 S] Flow lanes.** At high suspended-particle load, fine motes align into faint streaks along `iaq_flow_tex` — flow becomes *visible* exactly when the water is dirty enough to show it.
 - [ ] **047 [P2 S] Glare stretches along waves.** The fixture's specular streak on the surface elongates along the dominant wave direction (field 001), not a static blob.
 - [ ] **048 [P2 L] Visible water change.** During the water-change care action: waterline visibly descends and refills, exposed glass keeps a wet sheen band, tall stems slump above the falling line and recover. Plan first; it touches care flow timing.
 - [ ] **049 [P3 S] Rolling boil.** Strong airstones dome the surface field directly above the column (small persistent bump + extra ripple emission).
 - [ ] **050 [P3 S] Thermocline shimmer.** First minutes after the heater engages in a cold tank: a faint horizontal shimmer line at mid-height that dissolves as the tank mixes.
 - [ ] **051 [P3 M] Ceiling ghost.** The followed fish gets a dim inverted ghost quad mirrored above the surface plane when near it (total internal reflection of bright bodies — one fish only, follow mode only).
-- [ ] **052 [P2 S] Meniscus everywhere.** The glass-contact meniscus brightening (`water.gdshader` ≈ 766–773, corners ≈ 854–857) extends correctly to cylinder and sphere vessels (currently box-tuned).
+- [x] **052 [P2 S] Meniscus everywhere.** The glass-contact meniscus brightening (`water.gdshader` ≈ 766–773, corners ≈ 854–857) extends correctly to cylinder and sphere vessels (currently box-tuned).
 - [ ] **053 [P2 S] Pixel-look fog quantize.** The new continuous fog (026) quantizes through a `leaf_hold.gdshaderinc`-style step in the pixel look so it bands *on palette terms*, not on float terms.
 - [ ] **054 [P3 S] Sparkle budget.** Rare 1–2 px specular glints in open water at high light (palette-safe, shared budget with 162; cap enforced by one constant).
 - [ ] **055 [P2 S] Pearling physics read.** Pearling bubbles (pooled `GPUParticles3D`, pool 22) rise with size-dependent speed and a slight wobble — currently uniform and straight.
@@ -192,7 +192,7 @@ VISUAL_POLISH #72.
 - [ ] **061 [P1 M] Fish shadows are capsules.** First 002 consumer beyond the floor swap: per-fish soft ellipse/capsule shadows on the substrate, elongated along heading, sized by species scale. Replaces the circular blobs that make every fish read as a marble.
 - [x] **062 [P1 M] Shadows land on leaves.** `foliage.gdshader` / `foliage_mm.gdshader` sample `soft_shadow.gdshaderinc` too: a fish passing over a sword leaf darkens it. The single cheapest "things exist in one space" cue we don't have.
 - [ ] **063 [P1 M] Hardscape shadows have footprints.** Wood/stone shadow shapes come from projected corner sets (soft-union of 2–4 capsules per piece) instead of one disk per object. Upload path beside the existing point list in `world.gd`.
-- [ ] **064 [P2 M] Shadows follow the sun.** Shadow offset direction + length track the day cycle's sun elevation (long west at dawn, tight at noon, long east at dusk) via one shared uniform from the ToD anchors in `main.gd`.
+- [x] **064 [P2 M] Shadows follow the sun.** Shadow offset direction + length track the day cycle's sun elevation (long west at dawn, tight at noon, long east at dusk) via one shared uniform from the ToD anchors in `main.gd`.
 - [ ] **065 [P2 S] Penumbra per fixture.** `beam_cone.gdshaderinc` edge softness becomes per-fixture-type penumbra width from 011's table (bar soft, spotlight crisp, gooseneck mid).
 - [ ] **066 [P2 S] Beam matches the bar.** Bar-fixture beam length equals the actual bar mesh length per vessel (currently one size); `_build_light_fixture` (`world.gd:7575`) passes it through 011.
 - [ ] **067 [P2 S] Gooseneck pool offsets.** Gooseneck fixtures light an elliptical off-center pool matching the head's bend, not a centered cone.
@@ -208,12 +208,12 @@ VISUAL_POLISH #72.
 - [x] **077 [P2 S] Corner AO.** Darken the water column + substrate junction in the base corners (analytic corner term in `water.gdshader` / `substrate_opaque.gdshader`) — boxes of water read hollow without it.
 - [ ] **078 [P2 M] God-ray occluders earn their eight slots.** `god_ray.gdshader`'s fish-occluder array (8) gets nearest-to-beam sorting and per-size soft widths; big fish cut rays visibly, small ones dim them.
 - [ ] **079 [P2 S] Rays need dust.** God-ray visibility scales with local mote density — shafts appear *because* there is something to light, which is why real shafts come and go.
-- [ ] **080 [P2 S] Beam temperature ramp.** Beam colour runs 2700 K→6500 K across the `_TOD_DAWN/DAY/DUSK/NIGHT` anchors (one ramp constant set in `main.gd`'s tint push), so dawn light is *warm*, not just dim.
+- [x] **080 [P2 S] Beam temperature ramp.** Beam colour runs 2700 K→6500 K across the `_TOD_DAWN/DAY/DUSK/NIGHT` anchors (one ramp constant set in `main.gd`'s tint push), so dawn light is *warm*, not just dim.
 - [ ] **081 [P3 S] Clouds pass.** When the room window weather runs overcast, beam energy dips slowly (±8 % over tens of seconds) — the tank answers the sky.
 - [ ] **082 [P2 M] Fixture-off truth.** With the fixture off in daytime, the tank is lit only by room ambient: silhouettes readable, colours muted, glass reflections dominant. Audit the state end-to-end; it currently half-exists.
 - [ ] **083 [P3 S] Backlight halo discipline.** `backlight.gdshaderinc` halo tightens so backlit plant glow hugs the leaf tops near the light rather than washing the upper third.
 - [ ] **084 [P3 S] Front fill option.** Scenario-level 10 % front fill term (second faint beam direction) for display-style scenarios; default off.
-- [ ] **085 [P2 S] Murky water, weak shadows.** Shadow opacity from 002 scales down with turbidity/veil so shadows and water state never contradict.
+- [x] **085 [P2 S] Murky water, weak shadows.** Shadow opacity from 002 scales down with turbidity/veil so shadows and water state never contradict.
 - [ ] **086 [P2 S] Caustics conserve energy.** As 021's pattern focuses, total brightness stays constant (bright cells narrow *and* intensify; dim field compensates) — focused caustics stop looking additive-cheap.
 - [ ] **087 [P3 S] The bar in the mirror.** Top-down and high camera angles show the fixture's reflection as a defined bar on the surface (surface field specular aligned to fixture geometry), not a generic sheen.
 - [ ] **088 [P3 S] Noon perimeter band.** Rim/trim and center braces cast a thin shadow band onto the substrate perimeter at high sun (one analytic strip from vessel bounds; pairs with 064).
@@ -222,7 +222,7 @@ VISUAL_POLISH #72.
 - [ ] **091 [P3 S] Sand glints at the hotspots.** Single-cell specular winks on sand profiles exactly where 021's caustic peaks land (budget shared with 054/162).
 - [ ] **092 [P3 S] Beam cookie.** Beam intensity ripples subtly with the surface field (001) — the column of light breathes with the water.
 - [ ] **093 [P3 M] Curved vessels focus light.** Sphere/cylinder vessels add a lens-caustic stripe on the floor offset from the beam axis (analytic, vessel-shape gated).
-- [ ] **094 [P2 S] Key floor per scenario.** `IAQ_KEY_FLOOR` (0.62 in `beam_cone.gdshaderinc`) becomes a per-scenario override — blackwater sits dim, iwagumi sits bright, instead of one global floor.
+- [x] **094 [P2 S] Key floor per scenario.** `IAQ_KEY_FLOOR` (0.62 in `beam_cone.gdshaderinc`) becomes a per-scenario override — blackwater sits dim, iwagumi sits bright, instead of one global floor.
 - [ ] **095 [P3 S] Lights-on adaptation.** For ~2 s after lights-on, the frame runs slightly overexposed and settles (exposure-adaptation grade in the post pass; reduced-motion: instant).
 - [ ] **096 [P3 S] Golden hour choreography.** The 20 minutes before lights-off ramp `sunset_warmth` + shadow length (064) together as one scripted curve instead of two uncoupled uniforms.
 - [ ] **097 [P3 M] The window patch travels.** The room window's sun patch moves across the floor/wall with ToD and can clip the stand — parallax life behind the tank at zero tank cost.
@@ -345,13 +345,13 @@ HOLISTIC #067–#072; wet specular is VISUAL_POLISH #96. Gate density behind
 - [ ] **185 [P1 L] Generative iwagumi.** Replace the fixed `_build_iwagumi_clusters` (`world.gd:4855`) recipe with a placement solver: oyaishi at a thirds point, fukuishi/soeishi by size ratio, all strata parallel, flow-facing lean. Seed-deterministic. Plan first.
 - [x] **186 [P2 S] Stones sit in the bed.** Every stone's base cells sink below the substrate line (clip or bury the bottom row) — nothing floats on the sand. Pairs with 174's skirts.
 - [ ] **187 [P2 M] Wood is octagonal.** Land 019 across all 4 driftwood forms; verify no silhouette regressions at the four inspect angles.
-- [ ] **188 [P2 S] Taper to the tip.** Limb radius tapers continuously along each bezier (thick base → fine tip), replacing the current stepped size lerp.
-- [ ] **189 [P2 M] Root wads.** `STUMP` form grows a radial root flare at its base, roots running into the substrate (joins 174/186).
-- [ ] **190 [P2 M] Spiderwood forks.** `SPIDER` form adds recursive 2-way tip splits (two generations of finer branches) — the signature spiderwood lattice.
+- [x] **188 [P2 S] Taper to the tip.** Limb radius tapers continuously along each bezier (thick base → fine tip), replacing the current stepped size lerp.
+- [x] **189 [P2 M] Root wads.** `STUMP` form grows a radial root flare at its base, roots running into the substrate (joins 174/186).
+- [x] **190 [P2 M] Spiderwood forks.** `SPIDER` form adds recursive 2-way tip splits (two generations of finer branches) — the signature spiderwood lattice.
 - [ ] **191 [P3 S] Bark ridges.** Lengthwise raised ridge lines (single-cell runs) along thick limbs.
 - [ ] **192 [P3 S] Knots.** Dark knot discs where a branch was shed, 1–2 per thick limb, seeded.
 - [ ] **193 [P3 M] The hollow log.** `LOG` variant with a bore hole through it (swim-through) — interior darkened, rim worn bright.
-- [ ] **194 [P2 M] Manzanita.** Fifth driftwood form: wide fan angles, smooth bark (no ridges), fine multi-tip ends. Named in `driftwood_form.gd` beside the existing four.
+- [x] **194 [P2 M] Manzanita.** Fifth driftwood form: wide fan angles, smooth bark (no ridges), fine multi-tip ends. Named in `driftwood_form.gd` beside the existing four.
 - [ ] **195 [P3 S] Wood wears the waterline.** Tall emergent wood shows 162's wet-dry band at the surface line.
 - [ ] **196 [P3 S] Wood sits in the bed too.** Same base-burial rule as 186 for all wood forms.
 - [ ] **197 [P3 S] Arches have keystones.** Stone arches place a visible keystone contact (touching cells, slight mutual flattening) — no floating spans.
@@ -671,11 +671,11 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [ ] **443 [P2 S] Font scale coverage A.** Route raw `font_size` 10/11/12 overrides through `PanelTheme.scaled_size` in library/notifications/adopt.
 - [ ] **444 [P2 S] Font scale coverage B.** Same in residents/mind/chronicle/tank_menu; then a smoke asserts no `add_theme_font_size_override` with a literal outside `PanelTheme` helpers.
 - [x] **445 [P1 S] One shadow for text-over-tank.** Single HUD text outline/shadow token applied to hover names (3px outline today), follow symbols (6–8px), and captions (4px) — three dialects become one.
-- [ ] **446 [P2 M] Panels enter from their edge.** `PanelTheme.transition_panel` gains a direction: left panels slide +8 px from the left, right from the right, modals stay scale+fade. Reduced motion: fade only, as now.
+- [x] **446 [P2 M] Panels enter from their edge.** `PanelTheme.transition_panel` gains a direction: left panels slide +8 px from the left, right from the right, modals stay scale+fade. Reduced motion: fade only, as now.
 - [ ] **447 [P3 S] One frost.** `glass_panel.gdshader` blur radius and `modal_scrim.gdshader` blur share one constant — two frost strengths currently coexist.
-- [ ] **448 [P2 S] Scenario grid, no 1-col flash.** Compute `scenario_picker.gd` grid columns before first layout; card min-width becomes a token.
-- [ ] **449 [P3 S] Scenario prose clamps.** Card bodies clamp to 3 lines with ellipsis + a "more" expansion — long scenario prose currently stretches cards unevenly.
-- [ ] **450 [P2 S] Footer that fits.** `ControlsHint` wraps to two lines on narrow widths with icon + short-verb form; no mid-word `clip_text` truncation.
+- [x] **448 [P2 S] Scenario grid, no 1-col flash.** Compute `scenario_picker.gd` grid columns before first layout; card min-width becomes a token.
+- [x] **449 [P3 S] Scenario prose clamps.** Card bodies clamp to 3 lines with ellipsis + a "more" expansion — long scenario prose currently stretches cards unevenly.
+- [x] **450 [P2 S] Footer that fits.** `ControlsHint` wraps to two lines on narrow widths with icon + short-verb form; no mid-word `clip_text` truncation.
 - [ ] **451 [P1 M] Pseudo-loc smoke.** `scripts/smoke_ui_overflow.gd`: pseudo-localization at 1.4× length across chips, tabs, footer, buttons via 409's harness; fails on clip/overlap.
 - [ ] **452 [P2 M] Library breathes at 1100.** Below 1100 px the library's 3-pane collapses to list+preview with the genome in a drawer.
 - [ ] **453 [P3 S] Plate captions.** Library preview-plate caption gets a proper token style (today: raw font 11 + local color).

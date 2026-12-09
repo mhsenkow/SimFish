@@ -3022,9 +3022,9 @@ const TANK_PRESETS: Dictionary = {
 	},
 	"valli_jungle": {
 		"label": "Vallisneria jungle (snail bed)",
-		# A branch climbing through the blades is what the reference tanks
-		# actually look like; a log on the floor disappears under the valli.
-		"wood_form": "branch",
+		# Manzanita fan through the blades reads like the slender reference
+		# wood; a low log disappears under the valli.
+		"wood_form": "manzanita",
 		# Livebearers + fry + a small mid-water school. The fry matter: in
 		# the reference photo half the visible fish are juveniles hiding in
 		# the blades, which is what makes the jungle read as *lived in*.

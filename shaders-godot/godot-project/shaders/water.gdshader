@@ -117,7 +117,7 @@ uniform vec2 botanical_xz = vec2(999.0, 999.0);
 uniform float botanical_tint : hint_range(0.0, 1.0) = 0.0;
 uniform float thermal_seam : hint_range(0.0, 1.0) = 0.0;
 uniform float thermal_seam_y = 4.5;
-uniform vec3 heater_world_pos = vec3(0.0);
+uniform vec3 heater_pos = vec3(0.0, -999.0, 0.0);
 uniform float heater_shimmer : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 bubble_column_pos = vec3(0.0);
 uniform float bubble_column_glow : hint_range(0.0, 1.0) = 0.0;
@@ -393,6 +393,19 @@ void vertex() {
 		}
 		VERTEX.y += surface_lift;
 	}
+}
+
+// Distance from the nearest glass wall (box edge or curved rim).
+float iaq_glass_wall_dist(vec3 wp) {
+	if (tank_shape_id < 0.5) {
+		float ex = tank_half_width - abs(wp.x);
+		float ez = tank_half_depth - abs(wp.z);
+		return min(ex, ez);
+	}
+	if (edge_radius > 0.01) {
+		return edge_radius - length(wp.xz);
+	}
+	return 0.0;
 }
 
 void fragment() {
@@ -769,9 +782,12 @@ void fragment() {
 	// Meniscus bright ring — day side brighter than the water below (#46).
 	col += vec3(1.0, 1.0, 0.98) * meniscus * max(0.0, n.y - 0.50) * 0.18;
 	col = mix(col, col * vec3(1.08, 1.06, 1.02), near_surface * surface * 0.22);
+	float wall_d = iaq_glass_wall_dist(world_pos);
+	float at_glass = 1.0 - smoothstep(0.0, 0.14, wall_d);
 	float front = smoothstep(tank_half_depth * 0.45, tank_half_depth * 0.9, world_pos.z);
-	float bright_line = (1.0 - smoothstep(0.0, 0.035, abs(world_pos.y - water_surface_y))) * vertical * front;
-	float dark_line = (1.0 - smoothstep(0.0, 0.04, abs(world_pos.y - (water_surface_y - 0.07)))) * vertical * front;
+	float glass_face = tank_shape_id < 0.5 ? front : at_glass;
+	float bright_line = (1.0 - smoothstep(0.0, 0.035, abs(world_pos.y - water_surface_y))) * vertical * glass_face;
+	float dark_line = (1.0 - smoothstep(0.0, 0.04, abs(world_pos.y - (water_surface_y - 0.07)))) * vertical * glass_face;
 	col += vec3(0.96, 0.98, 1.0) * bright_line * 0.42;
 	col *= 1.0 - dark_line * (1.0 - bright_line) * 0.28;
 	if (floater_count > 0 && surface > 0.2) {
@@ -848,10 +864,13 @@ void fragment() {
 		spec_alpha = clamp(spec * surface_spec_gain * direct_response, 0.0, 1.0);
 	}
 
-	// Corner meniscus on polygon tanks only; curved volumes use the top ring.
+	// Glass-contact meniscus — box corners or curved wall ring (#052).
 	float corner_meniscus = near_surface * vertical;
 	if (tank_shape_id < 0.5) {
 		col += vec3(0.92, 0.98, 1.0) * corner_meniscus * 0.09;
+	} else if (edge_radius > 0.01) {
+		float rim_glass = smoothstep(0.72, 0.98, length(world_pos.xz) / edge_radius) * at_glass;
+		col += vec3(0.92, 0.98, 1.0) * corner_meniscus * rim_glass * 0.11;
 	}
 	// Bright rim where water meets vertical glass (#54).
 	float glass_rim = (1.0 - smoothstep(0.0, 0.10, abs(world_pos.y - water_surface_y)))
@@ -881,10 +900,10 @@ void fragment() {
 	// #46 — surface-to-substrate light attenuation darkens the bed.
 	float bed = smoothstep(0.55, 1.0, depth_norm);
 	col *= 1.0 - bed_attenuation * bed * bed * 0.55;
-	// #50 — convection shimmer near the heater (vertical refraction read).
-	if (heater_shimmer > 0.01) {
-		float hd = length(world_pos.xz - heater_world_pos.xz);
-		float column = exp(-hd * hd * 1.55) * heater_shimmer;
+	// #50 / #035 — convection shimmer in a column above the heater rod.
+	if (heater_shimmer > 0.01 && heater_pos.y > -100.0) {
+		float hd = length(world_pos.xz - heater_pos.xz);
+		float column = (1.0 - smoothstep(0.25, 0.9, hd)) * heater_shimmer;
 		float shim = sin(world_pos.y * 11.0 - TIME * 2.8 + world_pos.x * 2.0) * 0.5 + 0.5;
 		float shim2 = sin(world_pos.y * 17.0 + TIME * 3.6) * 0.5 + 0.5;
 		float mix_s = mix(shim, shim2, 0.35);

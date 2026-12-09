@@ -19,13 +19,14 @@ class_name DriftwoodForm
 # and the substrate-to-water span, so a form reads the same in a nano cube
 # and a six-footer.
 
-enum { LOG, BRANCH, SPIDER, STUMP }
+enum { LOG, BRANCH, SPIDER, STUMP, MANZANITA }
 
 const FORM_NAMES := {
 	"log": LOG,        # the original: a low arc across the floor
 	"branch": BRANCH,  # climbs and forks up into the water column
 	"spider": SPIDER,  # low centre, many thin limbs radiating outward
 	"stump": STUMP,    # squat root mass with short upward prongs
+	"manzanita": MANZANITA,  # wide fan, smooth slender limbs, fine tips
 }
 
 # How much of the water column the tallest forms are allowed to occupy.
@@ -34,6 +35,7 @@ const FORM_NAMES := {
 const BRANCH_REACH: float = 0.74
 const SPIDER_REACH: float = 0.34
 const STUMP_REACH: float = 0.30
+const MANZANITA_REACH: float = 0.80
 
 
 static func form_id(name: String) -> int:
@@ -67,6 +69,8 @@ static func limbs(form: int, rng: RandomNumberGenerator,
 			return _spider(rng, half_w, half_d, substrate_y, span)
 		STUMP:
 			return _stump(rng, half_w, half_d, substrate_y, span)
+		MANZANITA:
+			return _manzanita(rng, half_w, half_d, substrate_y, span)
 		_:
 			return _log(rng, half_w, half_d, substrate_y, span)
 
@@ -158,7 +162,38 @@ static func _spider(rng: RandomNumberGenerator, hw: float, hd: float,
 			hub.lerp(to, 0.3) + Vector3(0.0, span * 0.05, 0.0),
 			hub.lerp(to, 0.72) + Vector3(0.0, span * 0.02, 0.0),
 			to, 0.34, 0.13, 0))
+		# VISUAL_TRUTH_500 #190 — recursive 2-way tip forks (two generations).
+		_spider_fork(out, rng, hub, to, hw, hd, span, 1)
 	return out
+
+
+static func _spider_fork(out: Array[Dictionary], rng: RandomNumberGenerator,
+		base: Vector3, tip: Vector3, hw: float, hd: float, span: float,
+		depth: int) -> void:
+	if depth > 2:
+		return
+	var fork_from: Vector3 = base.lerp(tip, rng.randf_range(0.58, 0.82))
+	var limb_dir: Vector3 = (tip - fork_from)
+	if limb_dir.length_squared() < 0.0001:
+		limb_dir = Vector3.FORWARD
+	else:
+		limb_dir = limb_dir.normalized()
+	var horiz := Vector3(-limb_dir.z, 0.0, limb_dir.x).normalized()
+	var reach: float = (0.26 if depth == 1 else 0.16) * (1.15 - float(depth) * 0.22)
+	for side in [-1.0, 1.0]:
+		var ang_jitter: float = rng.randf_range(-0.22, 0.22)
+		var perp: Vector3 = horiz.rotated(Vector3.UP, ang_jitter * side)
+		var to: Vector3 = fork_from + limb_dir * hw * reach * 0.42 \
+			+ perp * side * hw * reach * 0.58
+		to.y += span * (0.05 if depth == 1 else 0.025)
+		to.x = clampf(to.x, -hw * 0.92, hw * 0.92)
+		to.z = clampf(to.z, -hd * 0.92, hd * 0.92)
+		var t0: float = 0.22 if depth == 1 else 0.12
+		out.append(_limb(fork_from,
+			fork_from.lerp(to, 0.35) + Vector3(0.0, span * 0.02, 0.0),
+			fork_from.lerp(to, 0.72),
+			to, t0, t0 * 0.30, depth))
+		_spider_fork(out, rng, fork_from, to, hw, hd, span, depth + 1)
 
 
 # A squat root mass - wide and low, with short prongs.
@@ -193,7 +228,91 @@ static func _stump(rng: RandomNumberGenerator, hw: float, hd: float,
 		var flare: Vector3 = c + Vector3(cos(ang) * hw * 0.24, span * 0.03, sin(ang) * hd * 0.24)
 		out.append(_limb(c,
 			c.lerp(flare, 0.35), c.lerp(flare, 0.7), flare, 0.62, 0.16, 1))
+	# VISUAL_TRUTH_500 #189 — root wads: short ground-hugging roots into substrate.
+	var root_n: int = rng.randi_range(10, 14)
+	for i in root_n:
+		var rang: float = TAU * float(i) / float(root_n) + rng.randf_range(-0.28, 0.28)
+		var rad: float = rng.randf_range(0.16, 0.40)
+		var root_base := c + Vector3(0.0, sub - 0.04, 0.0)
+		var root_tip := c + Vector3(
+			cos(rang) * hw * rad,
+			sub - rng.randf_range(0.10, 0.26),
+			sin(rang) * hd * rad)
+		out.append(_limb(root_base,
+			root_base.lerp(root_tip, 0.32) + Vector3(0.0, -0.05, 0.0),
+			root_base.lerp(root_tip, 0.68) + Vector3(0.0, -0.02, 0.0),
+			root_tip, 0.48, 0.12, 2))
 	return out
+
+
+# Manzanita: open fan of smooth, slender branches with fine multi-tip ends.
+static func _manzanita(rng: RandomNumberGenerator, hw: float, hd: float,
+		sub: float, span: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var base := Vector3(
+		rng.randf_range(-0.35, 0.35) * hw, sub - 0.12,
+		rng.randf_range(-0.35, 0.35) * hd)
+	var trunk_top := base + Vector3(0.0, span * MANZANITA_REACH * 0.18, 0.0)
+	out.append(_limb(base,
+		base + Vector3(0.0, span * 0.06, 0.0),
+		base + Vector3(0.0, span * 0.12, 0.0),
+		trunk_top, 0.52, 0.28, 0))
+	var main_n: int = rng.randi_range(4, 6)
+	var fan_offset: float = rng.randf_range(0.0, TAU)
+	for i in main_n:
+		# Wide fan — limbs spread with generous yaw between neighbours.
+		var ang: float = fan_offset + TAU * (float(i) + rng.randf_range(-0.12, 0.12)) \
+			/ float(main_n) * 1.35
+		var reach: float = rng.randf_range(0.62, 0.92)
+		var lift: float = span * MANZANITA_REACH * rng.randf_range(0.72, 1.0)
+		var tip: Vector3 = trunk_top + Vector3(
+			cos(ang) * hw * reach * 0.78,
+			lift,
+			sin(ang) * hd * reach * 0.78)
+		tip.x = clampf(tip.x, -hw * 0.90, hw * 0.90)
+		tip.z = clampf(tip.z, -hd * 0.90, hd * 0.90)
+		out.append(_limb(trunk_top,
+			trunk_top.lerp(tip, 0.28) + Vector3(0.0, span * 0.10, 0.0),
+			trunk_top.lerp(tip, 0.68),
+			tip, 0.36, 0.10, 0))
+		_manzanita_tips(out, rng, trunk_top, tip, hw, hd, span, 1)
+	return out
+
+
+static func _manzanita_tips(out: Array[Dictionary], rng: RandomNumberGenerator,
+		base: Vector3, tip: Vector3, hw: float, hd: float, span: float,
+		depth: int) -> void:
+	if depth > 2:
+		return
+	var fork_from: Vector3 = base.lerp(tip, rng.randf_range(0.62, 0.88))
+	var along: Vector3 = (tip - fork_from)
+	if along.length_squared() < 0.0001:
+		along = Vector3.UP
+	else:
+		along = along.normalized()
+	var horiz := Vector3(-along.z, 0.0, along.x).normalized()
+	var branch_n: int = 3 if depth == 1 else 2
+	for j in branch_n:
+		var spread: float = TAU * float(j) / float(branch_n) + rng.randf_range(-0.2, 0.2)
+		var dir: Vector3 = (horiz.rotated(Vector3.UP, spread) * 0.65 + along * 0.35).normalized()
+		var reach: float = (0.24 if depth == 1 else 0.14) * rng.randf_range(0.85, 1.0)
+		var to: Vector3 = fork_from + dir * hw * reach
+		to.y += span * (0.04 if depth == 1 else 0.02)
+		var t0: float = 0.18 if depth == 1 else 0.09
+		out.append(_limb(fork_from,
+			fork_from.lerp(to, 0.34),
+			fork_from.lerp(to, 0.72) + Vector3(0.0, span * 0.01, 0.0),
+			to, t0, t0 * 0.28, depth))
+		if depth < 2:
+			_manzanita_tips(out, rng, fork_from, to, hw, hd, span, depth + 1)
+
+
+# VISUAL_TRUTH_500 #188 — cubic ease along the bezier: thick at the base,
+# pinching smoothly to a fine tip (replaces flat linear lerp at voxel time).
+static func limb_radius_at(thick0: float, thick1: float, t: float) -> float:
+	var along: float = clampf(t, 0.0, 1.0)
+	var taper_t: float = along * along * along
+	return lerpf(thick0, thick1, taper_t)
 
 
 # Total limb count, for a caller budgeting voxels.

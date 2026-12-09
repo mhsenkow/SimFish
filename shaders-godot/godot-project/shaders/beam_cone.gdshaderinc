@@ -24,6 +24,10 @@ global uniform vec3 iaq_beam_origin;
 global uniform vec3 iaq_beam_dir;
 global uniform vec4 iaq_beam_cone;
 global uniform vec4 iaq_beam_tint;
+// VISUAL_TRUTH #080 — multiplies beam rgb after world pushes iaq_beam_tint (main.gd ToD kelvin ramp).
+global uniform vec3 iaq_beam_temp_mul;
+// VISUAL_TRUTH #094 — scenario key-side floor (blackwater dim, iwagumi bright).
+global uniform float iaq_key_floor;
 global uniform vec4 iaq_beam_falloff;
 // x = penumbra width (cos-space fringe), y = fringe gain (VISUAL_TRUTH #011).
 global uniform vec2 iaq_beam_penumbra;
@@ -245,7 +249,7 @@ float iaq_shadow(vec3 world_pos, vec3 light_pos) {
 
 // How dark a face turned AWAY from the lamp goes while still inside the cone.
 // Not 0: the unlit side of a leaf is in shadow, not absent.
-const float IAQ_KEY_FLOOR = 0.62;
+const float IAQ_KEY_FLOOR_DEFAULT = 0.62;
 
 
 // One shared source/coverage calculation for surfaces, leaves, fish and water.
@@ -330,21 +334,23 @@ vec3 iaq_beam_light_surface_n(vec3 world_pos, vec3 world_normal, vec3 base_col,
 	}
 	// Shadow attenuates DIRECT light only — ambient is what fills a shadow in.
 	float shadow = energy > 0.0 ? iaq_shadow(world_pos, iaq_beam_source(world_pos)) : 1.0;
-	float spectrum_peak = max(max(iaq_beam_tint.r, iaq_beam_tint.g), iaq_beam_tint.b);
-	float direct = cone * shadow * clamp(energy * max(spectrum_peak, 0.0) * 2.0, 0.0, 1.0)
+	vec3 beam_rgb = iaq_beam_tint.rgb * iaq_beam_temp_mul;
+	float beam_peak = max(max(beam_rgb.r, beam_rgb.g), beam_rgb.b);
+	float direct = cone * shadow * clamp(energy * max(beam_peak, 0.0) * 2.0, 0.0, 1.0)
 		* iaq_tank_direct_mul(world_pos);
 	float ambient = iaq_beam_tint.w * iaq_room_light * iaq_tank_ambient_mul(world_pos);
-	float lit_side = mix(IAQ_KEY_FLOOR, 1.0, ndl);
+	float key_floor = mix(IAQ_KEY_FLOOR_DEFAULT, iaq_key_floor, step(0.001, iaq_key_floor));
+	float lit_side = mix(key_floor, 1.0, ndl);
 	// Adding a source cannot darken an existing ambient reflection. Keep
 	// the diffuse addition in the source spectrum, including a black RGB lamp.
-	vec3 source_hue = iaq_beam_tint.rgb / max(spectrum_peak, 1e-4);
+	vec3 source_hue = beam_rgb / max(beam_peak, 1e-4);
 	vec3 lit = base_col * ambient
 		+ base_col * source_hue * max(lit_side - ambient, 0.0) * direct;
 	// Light reflects the surface pigment. A uniform white wash erased the
 	// colour relationship between adjacent leaves, stones and markings.
 	float pigment_luma = dot(base_col, vec3(0.299, 0.587, 0.114));
 	vec3 pigment = mix(vec3(pigment_luma), base_col, 0.72);
-	lit += pigment * iaq_beam_tint.rgb * direct * energy * 0.40;
+	lit += pigment * beam_rgb * direct * energy * 0.40;
 	// Hot core: the term that lets a face turned up at the bar reach the
 	// bright end of the palette, which nothing in the frame did before
 	// (VISUAL_DIRECTIONS #3 — a measured p99 of 158 out of 255).
@@ -357,7 +363,7 @@ vec3 iaq_beam_light_surface_n(vec3 world_pos, vec3 world_normal, vec3 base_col,
 	// glints where a face turns straight at it - it is the pool around the
 	// glint that dims. Linear energy left a 0.28 fixture no highlight at all.
 	float core_e = energy < 1.0 ? sqrt(energy) : energy;
-	lit += iaq_beam_tint.rgb * pow(ndl, 3.0) * direct * direct * core_e * 0.62
+	lit += beam_rgb * pow(ndl, 3.0) * direct * direct * core_e * 0.62
 		* catch_opacity;
 	lit *= iaq_tank_depth_gain(world_pos);
 	lit += iaq_directional_light(pigment, n, iaq_sun_light, iaq_sun_tint.rgb);

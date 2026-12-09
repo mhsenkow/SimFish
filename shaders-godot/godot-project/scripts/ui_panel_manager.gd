@@ -98,12 +98,25 @@ func is_region_open(region: String) -> bool:
 	return open_in(region) != ""
 
 
+func _motion_edge(id: String) -> String:
+	return PanelTheme.motion_edge_for_region(region_of(id))
+
+
+func _motion_edge_for_control(c: Control) -> String:
+	if c == null:
+		return "modal"
+	for id in _entries.keys():
+		if control_of(String(id)) == c:
+			return _motion_edge(String(id))
+	return "right"
+
+
 func open(id: String) -> void:
 	var c: Control = control_of(id)
 	if c == null:
 		return
 	_prepare_open()
-	PanelTheme.transition_panel(c, true)
+	PanelTheme.transition_panel(c, true, _motion_edge(id))
 	# Already visible (re-open inside a fade-out) emits no visibility_changed.
 	_mark_open(id)
 
@@ -129,7 +142,7 @@ func close(id: String) -> void:
 	else:
 		var c: Control = control_of(id)
 		if c != null:
-			PanelTheme.transition_panel(c, false)
+			PanelTheme.transition_panel(c, false, _motion_edge(id))
 
 
 func toggle(id: String) -> void:
@@ -398,7 +411,7 @@ func open_modal(id: String) -> void:
 				# store closes via _hide_panel(), so a re-open inside the
 				# out-tween has to cancel that tween or its completion
 				# callback hides the panel again a frame later.
-				PanelTheme.transition_panel(sp, true)
+				PanelTheme.transition_panel(sp, true, _motion_edge(MODAL_ADOPT))
 				sp.z_index = PanelTheme.Z_MENU_MODAL
 				if sp.has_method("_regenerate"):
 					sp._regenerate()
@@ -424,7 +437,8 @@ func _toggle_settings() -> void:
 		panel.toggle()
 		return
 	if panel.has_method("_pull_from_config"):
-		PanelTheme.transition_panel(panel, true)
+		PanelTheme.transition_panel(panel, true, PanelTheme.motion_edge_for_region(
+				HudLayout.RIGHT_COLUMN))
 		panel._pull_from_config()
 
 
@@ -435,10 +449,11 @@ func _toggle_render() -> void:
 	if panel.has_method("toggle"):
 		panel.toggle()
 		return
+	var edge := PanelTheme.motion_edge_for_region(HudLayout.RIGHT_COLUMN)
 	if PanelTheme.is_panel_open(panel):
-		PanelTheme.transition_panel(panel, false)
+		PanelTheme.transition_panel(panel, false, edge)
 	else:
-		PanelTheme.transition_panel(panel, true)
+		PanelTheme.transition_panel(panel, true, edge)
 		if panel.has_method("_pull_from_config"):
 			panel._pull_from_config()
 
@@ -453,7 +468,8 @@ func _toggle_sound() -> void:
 	if PanelTheme.is_panel_open(panel) and panel.has_method("_close"):
 		panel._close()
 	elif panel.has_method("_pull_from_config"):
-		PanelTheme.transition_panel(panel, true)
+		PanelTheme.transition_panel(panel, true, PanelTheme.motion_edge_for_region(
+				HudLayout.RIGHT_COLUMN))
 		panel._pull_from_config()
 		if panel.has_method("_refresh_live_readout"):
 			panel._refresh_live_readout()
@@ -464,19 +480,22 @@ func _show_panel(panel: Variant) -> void:
 		return
 	if panel.has_method("toggle"):
 		if not PanelTheme.is_panel_open(panel):
-			PanelTheme.transition_panel(panel, true)
+			PanelTheme.transition_panel(panel, true, PanelTheme.motion_edge_for_region(
+					HudLayout.CENTRE_MODAL))
 			if panel.has_method("_pull_from_config"):
 				panel._pull_from_config()
 			elif panel.has_method("_regenerate"):
 				panel._regenerate()
 	else:
-		PanelTheme.transition_panel(panel, true)
+		PanelTheme.transition_panel(panel, true, PanelTheme.motion_edge_for_region(
+				HudLayout.CENTRE_MODAL))
 
 
 func _hide_panel(panel: Variant) -> void:
 	if panel == null:
 		return
-	PanelTheme.transition_panel(panel, false)
+	var c: Control = panel as Control
+	PanelTheme.transition_panel(c, false, _motion_edge_for_control(c))
 
 
 func _close_side(id: String) -> void:

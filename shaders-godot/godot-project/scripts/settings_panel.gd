@@ -284,6 +284,7 @@ func _build_ui() -> void:
 			{"key": "branch", "label": "Branch - climbs and forks upward"},
 			{"key": "spider", "label": "Spiderwood - thin limbs, spreading"},
 			{"key": "stump",  "label": "Stump - squat root mass"},
+			{"key": "manzanita", "label": "Manzanita - wide fan, fine tips"},
 			{"key": "none",   "label": "None - stone only"},
 		]:
 		_wood_form_option.add_item(String(entry["label"]))

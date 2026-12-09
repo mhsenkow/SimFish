@@ -1068,9 +1068,11 @@ const PANEL_FADE_OUT_S: float = 0.12
 # panel parked wherever the tween stopped. scale/pivot_offset are pure draw
 # transforms — layout never sees them.
 const PANEL_SETTLE_SCALE: float = 0.965
+const PANEL_SLIDE_PX: float = 8.0
 
 const _META_TWEEN: StringName = &"panel_transition_tween"
 const _META_CLOSING: StringName = &"panel_closing"
+const _META_SLIDE_BASE: StringName = &"panel_slide_base"
 
 
 # True while a panel is on screen and not already fading away. Callers that
@@ -1102,6 +1104,54 @@ static func _reset_panel_transform(panel: Control) -> void:
 	panel.modulate.a = 1.0
 	panel.scale = Vector2.ONE
 	panel.pivot_offset = Vector2.ZERO
+	_restore_panel_slide(panel)
+
+
+static func motion_edge_for_region(region: String) -> String:
+	match region:
+		HudLayout.LEFT_COLUMN:
+			return "left"
+		HudLayout.RIGHT_COLUMN:
+			return "right"
+		_:
+			return "modal"
+
+
+static func _dock_slide(edge: String) -> bool:
+	return edge == "left" or edge == "right"
+
+
+static func _slide_delta(edge: String) -> float:
+	return -PANEL_SLIDE_PX if edge == "left" else PANEL_SLIDE_PX
+
+
+static func _capture_offsets(panel: Control) -> Vector4:
+	return Vector4(panel.offset_left, panel.offset_top, panel.offset_right,
+			panel.offset_bottom)
+
+
+static func _restore_panel_slide(panel: Control) -> void:
+	if not panel.has_meta(_META_SLIDE_BASE):
+		return
+	var base: Vector4 = panel.get_meta(_META_SLIDE_BASE)
+	panel.offset_left = base.x
+	panel.offset_top = base.y
+	panel.offset_right = base.z
+	panel.offset_bottom = base.w
+	panel.remove_meta(_META_SLIDE_BASE)
+
+
+static func _stash_slide_base(panel: Control) -> Vector4:
+	var base := _capture_offsets(panel)
+	panel.set_meta(_META_SLIDE_BASE, base)
+	return base
+
+
+static func _apply_slide_offsets(panel: Control, base: Vector4, delta: float) -> void:
+	panel.offset_left = base.x + delta
+	panel.offset_top = base.y
+	panel.offset_right = base.z + delta
+	panel.offset_bottom = base.w
 
 
 # Grow the panel out of the edge it is docked against: pivot on that edge so
@@ -1127,6 +1177,7 @@ static func transition_panel(panel: Control, open: bool, edge: String = "right")
 		panel.set_meta(_META_CLOSING, not open)
 		panel.visible = true
 		panel.scale = Vector2.ONE
+		_restore_panel_slide(panel)
 		panel.modulate.a = 0.0 if open else 1.0
 		panel.mouse_filter = Control.MOUSE_FILTER_STOP if open else Control.MOUSE_FILTER_IGNORE
 		var soft: Tween = panel.create_tween()
@@ -1139,23 +1190,55 @@ static func transition_panel(panel: Control, open: bool, edge: String = "right")
 					panel.set_meta(_META_CLOSING, false))
 		panel.set_meta(_META_TWEEN, soft)
 		return
+	var docked := _dock_slide(edge)
 	if open:
 		panel.set_meta(_META_CLOSING, false)
 		panel.visible = true
 		panel.mouse_filter = Control.MOUSE_FILTER_STOP
-		_set_dock_pivot(panel, edge)
 		panel.modulate.a = 0.0
-		panel.scale = Vector2(PANEL_SETTLE_SCALE, PANEL_SETTLE_SCALE)
-		var tw_in: Tween = panel.create_tween().set_parallel(true)
-		tw_in.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-		tw_in.tween_property(panel, "modulate:a", 1.0, PANEL_FADE_IN_S)
-		tw_in.tween_property(panel, "scale", Vector2.ONE, PANEL_FADE_IN_S)
-		panel.set_meta(_META_TWEEN, tw_in)
+		if docked:
+			panel.scale = Vector2.ONE
+			panel.pivot_offset = Vector2.ZERO
+			var base_in: Vector4 = _stash_slide_base(panel)
+			_apply_slide_offsets(panel, base_in, _slide_delta(edge))
+			var tw_slide_in: Tween = panel.create_tween().set_parallel(true)
+			tw_slide_in.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+			tw_slide_in.tween_property(panel, "modulate:a", 1.0, PANEL_FADE_IN_S)
+			tw_slide_in.tween_property(panel, "offset_left", base_in.x, PANEL_FADE_IN_S)
+			tw_slide_in.tween_property(panel, "offset_right", base_in.z, PANEL_FADE_IN_S)
+			panel.set_meta(_META_TWEEN, tw_slide_in)
+		else:
+			_set_dock_pivot(panel, edge)
+			panel.scale = Vector2(PANEL_SETTLE_SCALE, PANEL_SETTLE_SCALE)
+			var tw_in: Tween = panel.create_tween().set_parallel(true)
+			tw_in.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+			tw_in.tween_property(panel, "modulate:a", 1.0, PANEL_FADE_IN_S)
+			tw_in.tween_property(panel, "scale", Vector2.ONE, PANEL_FADE_IN_S)
+			panel.set_meta(_META_TWEEN, tw_in)
 		return
 	panel.set_meta(_META_CLOSING, true)
 	# Stop taking input the instant the close starts — a fading panel must not
 	# swallow the tap that lands behind it.
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if docked:
+		panel.scale = Vector2.ONE
+		panel.pivot_offset = Vector2.ZERO
+		var base_out: Vector4 = _capture_offsets(panel)
+		if not panel.has_meta(_META_SLIDE_BASE):
+			panel.set_meta(_META_SLIDE_BASE, base_out)
+		var out_delta: float = _slide_delta(edge)
+		var tw_slide_out: Tween = panel.create_tween().set_parallel(true)
+		tw_slide_out.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+		tw_slide_out.tween_property(panel, "modulate:a", 0.0, PANEL_FADE_OUT_S)
+		tw_slide_out.tween_property(panel, "offset_left", base_out.x + out_delta, PANEL_FADE_OUT_S)
+		tw_slide_out.tween_property(panel, "offset_right", base_out.z + out_delta, PANEL_FADE_OUT_S)
+		tw_slide_out.chain().tween_callback(func() -> void:
+			if _is_closing(panel):
+				panel.visible = false
+				_reset_panel_transform(panel)
+				panel.set_meta(_META_CLOSING, false))
+		panel.set_meta(_META_TWEEN, tw_slide_out)
+		return
 	_set_dock_pivot(panel, edge)
 	var tw_out: Tween = panel.create_tween().set_parallel(true)
 	tw_out.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
