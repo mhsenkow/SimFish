@@ -59,6 +59,12 @@ const PLANTING_MARK_FADE_DAYS: float = 1.0
 const PLANTING_RING_INNER_FRAC: float = 0.52
 # VISUAL_TRUTH_500 #155 — mulm/film on exposed cap cells (1 = fresh film).
 const BED_FILM_REGROW_PER_DAY: float = 0.22
+# VISUAL_TRUTH_500 #138 — terrace steps taller than this get a stone/wood retain.
+const TERRACE_RETAIN_MIN_STEP: int = 3
+# VISUAL_TRUTH_500 #140 — worn footpath half-width in cells (open sand spline).
+const WORN_PATH_HALF_WIDTH_CELLS: float = 1.15
+# VISUAL_TRUTH_500 #141 — one-cell grain berm along tank glass lines.
+const GLASS_GRAIN_BERM_INSET: int = 0
 
 const LEAK_BY_MATERIAL: Dictionary = {
 	CellMaterial.GRAVEL: 0.0,
@@ -130,6 +136,8 @@ var nutrients: PackedFloat32Array = PackedFloat32Array()
 var _sculpt_touched_columns: Dictionary = {}
 var _planting_mark_strength: Dictionary = {}
 var _column_bed_film: Dictionary = {}
+var _glass_line_wet: Dictionary = {}
+var _pending_glass_grain: bool = false
 
 
 static func material_from_substrate_type(substrate_key: String) -> int:
@@ -282,6 +290,8 @@ func configure(half_width: float, half_depth: float, substrate_top_y: float,
 	_sculpt_touched_columns.clear()
 	_planting_mark_strength.clear()
 	_column_bed_film.clear()
+	_glass_line_wet.clear()
+	_pending_glass_grain = true
 	cols = maxi(1, int((build_half_w * 2.0) / CELL_SIZE))
 	depths = maxi(1, int((build_half_d * 2.0) / CELL_SIZE))
 	base_rows = maxi(1, int(ceil((y_max - y_origin) / CELL_SIZE)))
@@ -608,6 +618,10 @@ func apply_relief_preset(mode: String, x: float, z: float, radius_cells: int,
 			var span: float = float(r) * CELL_SIZE * 2.4
 			for step in 3:
 				_stack_disc(x, z - span + float(step) * span, maxi(1, r - step), step + 1, mat)
+			_place_terrace_retaining(x, z, r, voxel_ok)
+		"worn_path":
+			var path_seed: int = absi(int(x * 912.0) ^ int(z * 577.0) ^ r)
+			carve_worn_sand_path(voxel_ok, path_seed, mat, x, z, r)
 		"island":
 			_stack_disc(x, z, r, 2, mat)
 			for i in 8:
@@ -798,6 +812,9 @@ func material_color(mat: int, cy: int, cx: int, cz: int) -> Color:
 		var film: float = _bed_film_at(cx, cz)
 		if film < 0.98:
 			color = color.lightened((1.0 - film) * 0.11)
+		var wet_glass: float = float(_glass_line_wet.get(col_key, 0.0))
+		if wet_glass > 0.001:
+			color = color.darkened(wet_glass * 0.11)
 	return _blend_neighbor_material_color(cx, cy, cz, mat, color)
 
 
@@ -1076,3 +1093,232 @@ func _collect_vacuum_lane_columns(wx: float, wz: float, half_width: float,
 			if _column_top_y(cx, cz) < 0:
 				continue
 			swept[_column_key(cx, cz)] = true
+
+
+# VISUAL_TRUTH_500 #138 — retaining gravel/wood along steep terrace step faces.
+func _place_terrace_retaining(x: float, z: float, radius_cells: int,
+		voxel_ok: Callable) -> int:
+	var center: Vector3i = world_to_cell(Vector3(x, y_max * 0.5, z))
+	var reach: int = radius_cells * 3 + 6
+	var placed: int = 0
+	for dx in range(-reach, reach + 1):
+		for dz in range(-reach, reach + 1):
+			var cx: int = center.x + dx
+			var cz: int = center.z + dz
+			if not _in_bounds(cx, 0, cz):
+				continue
+			var top_a: int = _column_top_y(cx, cz)
+			if top_a < 0:
+				continue
+			for face: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+				var nx: int = cx + face.x
+				var nz: int = cz + face.y
+				if not _in_bounds(nx, 0, nz):
+					continue
+				var top_b: int = _column_top_y(nx, nz)
+				if top_b < 0:
+					continue
+				if top_a - top_b > TERRACE_RETAIN_MIN_STEP - 1:
+					placed += _stack_retaining_at_face(nx, nz, top_b, top_a, voxel_ok,
+						_hash_retain_seed(cx, cz, nx, nz))
+				elif top_b - top_a > TERRACE_RETAIN_MIN_STEP - 1:
+					placed += _stack_retaining_at_face(cx, cz, top_a, top_b, voxel_ok,
+						_hash_retain_seed(cx, cz, nx, nz))
+	return placed
+
+
+func _hash_retain_seed(ax: int, az: int, bx: int, bz: int) -> int:
+	return absi(ax * 92821 ^ az * 68917 ^ bx * 45013 ^ bz * 27367)
+
+
+func _retaining_mat_for_seed(rng_seed: int) -> int:
+	# Mostly fist-sized gravel; occasional dark lava reads as driftwood chips.
+	return CellMaterial.LAVA_ROCK if (rng_seed % 9) == 0 else CellMaterial.GRAVEL
+
+
+func _stack_retaining_at_face(low_cx: int, low_cz: int, low_top: int, high_top: int,
+		voxel_ok: Callable, rng_seed: int) -> int:
+	var layers: int = clampi(high_top - low_top - 1, 1, 3)
+	var retain_mat: int = _retaining_mat_for_seed(rng_seed)
+	var nut: float = float(BASELINE_BY_MATERIAL.get(retain_mat, 0.05))
+	var placed: int = 0
+	for side in [-1, 0, 1]:
+		var cx: int = low_cx + side
+		if not _in_bounds(cx, 0, low_cz):
+			continue
+		var col_top: int = _column_top_y(cx, low_cz)
+		if col_top < 0:
+			continue
+		if absi(col_top - low_top) > 1:
+			continue
+		for layer in layers:
+			var ny: int = col_top + 1 + layer
+			if ny < 0 or ny >= rows:
+				continue
+			if get_material(cx, ny, low_cz) != CellMaterial.EMPTY:
+				continue
+			var stack_c: Vector3 = cell_center(cx, ny, low_cz)
+			if not voxel_ok.call(stack_c.x, stack_c.y, stack_c.z, CELL_SIZE * 0.12):
+				continue
+			_set_cell(cx, ny, low_cz, retain_mat, nut)
+			_sculpt_touched_columns[_column_key(cx, low_cz)] = true
+			placed += 1
+	return placed
+
+
+# VISUAL_TRUTH_500 #140 — lighter, lower open-sand path along one relief spline.
+func carve_worn_sand_path(voxel_ok: Callable, path_seed: int,
+		sand_mat: int = CellMaterial.SAND, anchor_x: float = 0.0,
+		anchor_z: float = 0.0, anchor_radius_cells: int = 0) -> int:
+	var sand: int = sand_mat if sand_mat > CellMaterial.EMPTY else CellMaterial.SAND
+	var p0 := Vector2(anchor_x, half_d * 0.58)
+	var p1 := Vector2(anchor_x + half_w * 0.32, half_d * 0.12)
+	var p2 := Vector2(anchor_x - half_w * 0.26, -half_d * 0.18)
+	var p3 := Vector2(anchor_x * 0.35, -half_d * 0.62)
+	var rng_seed: int = absi(path_seed) if path_seed != 0 else 117
+	var sway_a: float = float((rng_seed % 97) - 48) / 48.0 * half_w * 0.22
+	var sway_b: float = float((rng_seed % 53) - 26) / 26.0 * half_w * 0.18
+	p1.x += sway_a
+	p2.x += sway_b
+	var steps: int = maxi(16, int((half_w + half_d) / CELL_SIZE) * 4)
+	var placed: int = 0
+	var reach: int = int(ceil(WORN_PATH_HALF_WIDTH_CELLS)) + 1
+	var reach_r: float = anchor_radius_cells
+	if reach_r > 0.0:
+		reach_r = reach_r * CELL_SIZE * 2.8
+	var reach_r2: float = reach_r * reach_r
+	for step_i in steps + 1:
+		var t: float = float(step_i) / float(steps)
+		var u: float = 1.0 - t
+		var at: Vector2 = u * u * u * p0 + 3.0 * u * u * t * p1 + 3.0 * u * t * t * p2 + t * t * t * p3
+		if reach_r2 > 0.01:
+			var ddx: float = at.x - anchor_x
+			var ddz: float = at.y - anchor_z
+			if ddx * ddx + ddz * ddz > reach_r2:
+				continue
+		var center: Vector3i = world_to_cell(Vector3(at.x, y_max * 0.5, at.y))
+		for dx in range(-reach, reach + 1):
+			for dz in range(-reach, reach + 1):
+				var d2: float = float(dx * dx + dz * dz)
+				if d2 > WORN_PATH_HALF_WIDTH_CELLS * WORN_PATH_HALF_WIDTH_CELLS:
+					continue
+				var cx: int = center.x + dx
+				var cz: int = center.z + dz
+				if not _in_bounds(cx, 0, cz):
+					continue
+				placed += _carve_worn_path_cell(cx, cz, sand, voxel_ok)
+	return placed
+
+
+func _carve_worn_path_cell(cx: int, cz: int, sand_mat: int, voxel_ok: Callable) -> int:
+	var top_y: int = _column_top_y(cx, cz)
+	if top_y < 0:
+		return 0
+	var placed: int = 0
+	var cap_mat: int = get_material(cx, top_y, cz)
+	if cap_mat != CellMaterial.EMPTY and cap_mat != CellMaterial.GRAVEL and top_y > 0:
+		var below: int = get_material(cx, top_y - 1, cz)
+		if below != CellMaterial.EMPTY and below != CellMaterial.GRAVEL:
+			clear_cell(cx, top_y, cz)
+			placed += 1
+			top_y = _column_top_y(cx, cz)
+			if top_y < 0:
+				return placed
+			cap_mat = get_material(cx, top_y, cz)
+	if top_y + 1 < rows and get_material(cx, top_y + 1, cz) == CellMaterial.EMPTY:
+		var stack_c: Vector3 = cell_center(cx, top_y + 1, cz)
+		if voxel_ok.call(stack_c.x, stack_c.y, stack_c.z, CELL_SIZE * 0.12):
+			var nut: float = float(BASELINE_BY_MATERIAL.get(sand_mat, 0.10))
+			_set_cell(cx, top_y + 1, cz, sand_mat, nut)
+			_sculpt_touched_columns[_column_key(cx, cz)] = true
+			placed += 1
+	elif get_material(cx, top_y, cz) != sand_mat and cap_mat != CellMaterial.GRAVEL:
+		var center: Vector3 = cell_center(cx, top_y, cz)
+		if voxel_ok.call(center.x, center.y, center.z, CELL_SIZE * 0.12):
+			var nut: float = float(BASELINE_BY_MATERIAL.get(sand_mat, 0.10))
+			_set_cell(cx, top_y, cz, sand_mat, nut)
+			_sculpt_touched_columns[_column_key(cx, cz)] = true
+			placed += 1
+	return placed
+
+
+# VISUAL_TRUTH_500 #141 — single-cell grain pile-up hugging each glass line.
+func apply_glass_grain_line(voxel_ok: Callable) -> int:
+	var placed: int = 0
+	for cx in cols:
+		placed += _glass_grain_column(cx, 0, voxel_ok)
+		placed += _glass_grain_column(cx, depths - 1, voxel_ok)
+	for cz in depths:
+		placed += _glass_grain_column(0, cz, voxel_ok)
+		placed += _glass_grain_column(cols - 1, cz, voxel_ok)
+	return placed
+
+
+func _glass_grain_column(cx: int, cz: int, voxel_ok: Callable) -> int:
+	if not _in_bounds(cx, 0, cz):
+		return 0
+	var top_y: int = _column_top_y(cx, cz)
+	if top_y < 0 or top_y + 1 >= rows:
+		return 0
+	if get_material(cx, top_y + 1, cz) != CellMaterial.EMPTY:
+		return 0
+	var cap_mat: int = get_material(cx, top_y, cz)
+	if cap_mat == CellMaterial.EMPTY or cap_mat == CellMaterial.GRAVEL:
+		return 0
+	var pile_mat: int = cap_mat
+	if cap_mat != CellMaterial.SAND and cap_mat != CellMaterial.WHITE_SAND \
+			and cap_mat != CellMaterial.GRAVEL and cap_mat != CellMaterial.CRUSHED_CORAL:
+		pile_mat = CellMaterial.SAND
+	var stack_c: Vector3 = cell_center(cx, top_y + 1, cz)
+	if not voxel_ok.call(stack_c.x, stack_c.y, stack_c.z, CELL_SIZE * 0.12):
+		return 0
+	var nut: float = float(BASELINE_BY_MATERIAL.get(pile_mat, 0.10))
+	_set_cell(cx, top_y + 1, cz, pile_mat, nut)
+	_sculpt_touched_columns[_column_key(cx, cz)] = true
+	_glass_line_wet[_column_key(cx, cz)] = 1.0
+	return 1
+
+
+# VISUAL_TRUTH_500 #146 — biofilm pad footprint with nibbled corners (seeded).
+func substrate_film_pad_offsets(pad_seed: int) -> Array[Vector2i]:
+	var h: int = absi(pad_seed * 1103515245 + 12345)
+	var out: Array[Vector2i] = []
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			if dx == 0 and dz == 0:
+				out.append(Vector2i(dx, dz))
+				continue
+			var is_corner: bool = absi(dx) == 1 and absi(dz) == 1
+			if is_corner:
+				var corner_idx: int = (2 + dx) * 3 + (2 + dz)
+				if ((h >> (corner_idx % 12)) & 1) == 0:
+					continue
+			elif ((h >> 8) & 3) == 0 and (dx + dz + h) % 5 == 0:
+				continue
+			out.append(Vector2i(dx, dz))
+	return out
+
+
+func spawn_substrate_film_voxel(wx: float, wz: float, pad_seed: int = -1) -> Dictionary:
+	var center: Vector3i = world_to_cell(Vector3(wx, y_max * 0.5, wz))
+	if pad_seed < 0:
+		pad_seed = absi(int(wx * 374.0) ^ int(wz * 521.0) ^ center.x * 22121 ^ center.z * 18041)
+	var offsets: Array[Vector2i] = substrate_film_pad_offsets(pad_seed)
+	var stamped: int = 0
+	for off: Vector2i in offsets:
+		var cx: int = center.x + off.x
+		var cz: int = center.z + off.y
+		if not _in_bounds(cx, 0, cz):
+			continue
+		if _column_top_y(cx, cz) < 0:
+			continue
+		var film_val: float = 0.42 + float((pad_seed ^ cx * 13 ^ cz * 17) % 9) / 90.0
+		_column_bed_film[_column_key(cx, cz)] = minf(_bed_film_at(cx, cz), film_val)
+		stamped += 1
+	var pad_span: float = CELL_SIZE * 0.72
+	return {
+		"seed": pad_seed,
+		"cells": stamped,
+		"size_xz": pad_span,
+		"offsets": offsets,
+	}

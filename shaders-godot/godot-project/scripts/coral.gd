@@ -43,6 +43,8 @@ const FRESHWATER_FORMS: Array[String] = [
 	"hydra_fresh", "sponge_fresh", "marimo", "riccia",
 ]
 
+const HydraFresh = preload("res://scripts/hydra_fresh.gd")
+
 
 func is_reef_coral() -> bool:
 	return coral_form not in FRESHWATER_FORMS
@@ -752,15 +754,9 @@ func _grow_hydra_fresh() -> void:
 			Vector3(VOXEL_SIZE * 0.42, VOXEL_SIZE * 0.36, VOXEL_SIZE * 0.42),
 			ramp[1])
 		return
-	var count: int = 6
-	var y: float = VOXEL_SIZE * (0.35 + rel * 1.2)
-	for i in count:
-		var a: float = float(i) / float(count) * TAU + rel * 0.6
-		var tent: MeshInstance3D = _mesh_coral_voxel(
-			Vector3(cos(a) * VOXEL_SIZE * 0.22, y + VOXEL_SIZE * 0.18, sin(a) * VOXEL_SIZE * 0.22),
-			Vector3(VOXEL_SIZE * 0.12, VOXEL_SIZE * 0.45, VOXEL_SIZE * 0.12),
-			ramp[clampi(3 + (i % 2), 0, ramp.size() - 1)])
-		_hydra_tentacles.append(tent)
+	var tip_y: float = VOXEL_SIZE * (0.52 + rel * 1.28)
+	HydraFresh.grow_tentacle_chains(self, rel, tip_y, VOXEL_SIZE, ramp,
+		func(m: ShaderMaterial) -> void: _bind_fluoro(m), _hydra_tentacles)
 
 
 func _grow_sponge(is_fresh: bool) -> void:
@@ -895,17 +891,7 @@ func _animate_sessile_motion(sim_n: Node = null) -> void:
 				_hydra_touch = 1.35
 		_hydra_touch = maxf(0.0, _hydra_touch - 0.05)
 		var tuck: float = clampf(_hydra_touch / 1.35, 0.0, 1.0)
-		for i in _hydra_tentacles.size():
-			var h_v: Variant = _hydra_tentacles[i]
-			if h_v == null or not is_instance_valid(h_v) or not (h_v is Node3D):
-				continue
-			var h: Node3D = h_v as Node3D
-			if h.is_queued_for_deletion():
-				continue
-			var sway: float = 1.0 - tuck * 0.86
-			h.rotation.x = (sin(_sessile_phase * 1.5 + float(i) * 0.7) * 0.28 + flow_bias * 0.16) * sway
-			h.rotation.z = cos(_sessile_phase * 1.2 + float(i) * 0.6) * 0.22 * sway
-			h.scale.y = lerpf(1.0, 0.32, tuck)
+		HydraFresh.animate_tentacles(_hydra_tentacles, _sessile_phase, flow_bias, tuck)
 	elif coral_form == "clam":
 		var open_amount: float = 0.18 + 0.16 * (0.5 + 0.5 * sin(_sessile_phase * 0.8))
 		if _clam_snap_t > 0.02:

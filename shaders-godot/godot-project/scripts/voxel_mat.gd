@@ -1056,16 +1056,21 @@ static func update_substrate_canopy(tex: Texture2D, bounds: Vector4,
 
 
 static var _leaf_shadow_gain: float = 1.0
+static var _last_leaf_shadow_n: int = -1
 
 
 static func _push_foliage_leaf_shadows(packed: Array, live_count: int) -> void:
+	var n: int = 0 if _shader_perf_tier >= 2 else mini(live_count, 8)
+	if n == 0 and _last_leaf_shadow_n == 0:
+		return
+	_last_leaf_shadow_n = n
 	var leaf_pts: Array[Vector4] = []
+	leaf_pts.resize(8)
 	for i in 8:
 		if i < packed.size() and packed[i] is Vector4:
-			leaf_pts.append(packed[i] as Vector4)
+			leaf_pts[i] = packed[i] as Vector4
 		else:
-			leaf_pts.append(Vector4.ZERO)
-	var n: int = 0 if _shader_perf_tier >= 2 else mini(live_count, 8)
+			leaf_pts[i] = Vector4.ZERO
 	var gain: float = 0.0 if _shader_perf_tier >= 2 else _leaf_shadow_gain
 	for mat in _foliage_mat_cache.values():
 		if is_instance_valid(mat):
@@ -1084,18 +1089,20 @@ static func _push_foliage_leaf_shadows(packed: Array, live_count: int) -> void:
 # top-face caustic material reads these. Pass an empty array to clear.
 static func update_substrate_blob_shadows(points: Array, dusk: float = 0.0) -> void:
 	var packed: Array[Vector4] = []
+	packed.resize(32)
 	for i in 32:
 		if i < points.size() and points[i] is Vector4:
-			packed.append(points[i] as Vector4)
+			packed[i] = points[i] as Vector4
 		else:
-			packed.append(Vector4.ZERO)
+			packed[i] = Vector4.ZERO
 	var blob_tex: ImageTexture = _blob_shadow_texture(packed)
 	for mat in _sub_caustic_mat_cache.values():
 		if is_instance_valid(mat):
 			mat.set_shader_parameter("blob_shadow_points", packed)
 			mat.set_shader_parameter("shadow_dusk", clampf(dusk, 0.0, 1.0))
 			if blob_tex != null:
-				mat.set_shader_parameter("blob_shadow_tex", blob_tex)
+				if mat.get_shader_parameter("blob_shadow_tex") != blob_tex:
+					mat.set_shader_parameter("blob_shadow_tex", blob_tex)
 				mat.set_shader_parameter("blob_shadow_tex_count", mini(points.size(), 16))
 	_push_foliage_leaf_shadows(packed, points.size())
 
@@ -1108,6 +1115,7 @@ static func update_substrate_blob_shadows(points: Array, dusk: float = 0.0) -> v
 # one surface — the substrate — and nothing in the tank cast onto anything
 # else.
 const OCCLUDER_SLOTS: int = 16
+static var _occluder_img: Image = null
 static var _occluder_tex: ImageTexture = null
 
 
@@ -1116,19 +1124,20 @@ static var _occluder_tex: ImageTexture = null
 # whole path in-shader.
 static func publish_occluders(points: Array, gain: float) -> void:
 	var live: int = 0
-	var img := Image.create(OCCLUDER_SLOTS, 1, false, Image.FORMAT_RGBAF)
+	if _occluder_img == null:
+		_occluder_img = Image.create(OCCLUDER_SLOTS, 1, false, Image.FORMAT_RGBAF)
 	for i in OCCLUDER_SLOTS:
 		var p: Vector4 = Vector4.ZERO
 		if i < points.size() and points[i] is Vector4:
 			p = points[i]
 		if p.w > 0.001:
 			live = i + 1
-		img.set_pixel(i, 0, Color(p.x, p.y, p.z, p.w))
+		_occluder_img.set_pixel(i, 0, Color(p.x, p.y, p.z, p.w))
 	if _occluder_tex == null:
-		_occluder_tex = ImageTexture.create_from_image(img)
+		_occluder_tex = ImageTexture.create_from_image(_occluder_img)
+		RenderingServer.global_shader_parameter_set("iaq_occluder_tex", _occluder_tex)
 	else:
-		_occluder_tex.update(img)
-	RenderingServer.global_shader_parameter_set("iaq_occluder_tex", _occluder_tex)
+		_occluder_tex.update(_occluder_img)
 	RenderingServer.global_shader_parameter_set(
 		"iaq_occluder_info",
 		Vector4(float(live), clampf(gain, 0.0, 1.0), 0.0, 0.0))
@@ -1156,13 +1165,22 @@ static func merge_occluders(fish: Array, crowns: Array, hardscape: Array) -> Arr
 	return out
 
 
+static var _blob_shadow_img: Image = null
+static var _blob_shadow_tex: ImageTexture = null
+
+
 static func _blob_shadow_texture(points: Array[Vector4]) -> ImageTexture:
-	# PERFORMANCE_UNTHROTTLED #84 — pack live blob casters into a 16×1 data texture.
-	var img := Image.create(16, 1, false, Image.FORMAT_RGBAF)
+	# PERFORMANCE_UNTHROTTLED #84 — pack live blob casters into one reused 16×1 data texture.
+	if _blob_shadow_img == null:
+		_blob_shadow_img = Image.create(16, 1, false, Image.FORMAT_RGBAF)
 	for i in 16:
 		var p: Vector4 = points[i] if i < points.size() else Vector4.ZERO
-		img.set_pixel(i, 0, Color(p.x, p.y, p.z, p.w))
-	return ImageTexture.create_from_image(img)
+		_blob_shadow_img.set_pixel(i, 0, Color(p.x, p.y, p.z, p.w))
+	if _blob_shadow_tex == null:
+		_blob_shadow_tex = ImageTexture.create_from_image(_blob_shadow_img)
+	else:
+		_blob_shadow_tex.update(_blob_shadow_img)
+	return _blob_shadow_tex
 
 
 static func update_substrate_sun_shadow(sun_offset: Vector2) -> void:

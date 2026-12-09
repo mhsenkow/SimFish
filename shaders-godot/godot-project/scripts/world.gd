@@ -110,6 +110,7 @@ var _heater_glow: OmniLight3D = null
 var _heater_led: MeshInstance3D = null
 var _filter_standby_led: MeshInstance3D = null
 var _strip_standby_led: MeshInstance3D = null
+var _room_wall_strip_led: MeshInstance3D = null
 var _thermo_fluid: MeshInstance3D = null
 var _feeding_ring_center: Vector3 = Vector3.ZERO
 # Biofilm progress 0..1. Climbs slowly over the first few real-time
@@ -164,6 +165,9 @@ var _env_field_ready: bool = false
 var _flow_field: TankFlowField = null
 var _surface_field: SurfaceField = null
 var _surface_field_time_s: float = 0.0
+var _surface_tex_bound: ImageTexture = null
+var _surface_step_skip: int = 0
+var _flow_tex_bound: ImageTexture3D = null
 var _flow_tick_accum: float = 0.0
 const FLOW_TICK_INTERVAL: float = 0.10
 var _filter_jet_pos: Vector3 = Vector3.ZERO
@@ -5214,6 +5218,7 @@ func _tick_standby_pins(room_lit: float) -> void:
 	var pulse: float = 0.68 + sin(_room_time_passed * 2.4) * 0.14
 	_sync_standby_pin(_filter_standby_led, Color(0.22, 0.82, 0.42), night, pulse)
 	_sync_standby_pin(_strip_standby_led, Color(1.0, 0.62, 0.14), night, pulse)
+	_sync_standby_pin(_room_wall_strip_led, Color(1.0, 0.62, 0.14), night, pulse)
 
 
 func _sync_standby_pin(led: MeshInstance3D, glow: Color, night: bool, pulse: float) -> void:
@@ -13151,6 +13156,9 @@ func _build_room_environment() -> void:
 	_build_tank_stand(room, desk_y, desk_half_w, desk_half_d,
 		desk_color, haze_tint)
 	_build_under_stand_rug(room, desk_color, haze_tint)
+	var stand_root: Node3D = room.get_node_or_null("TankStand") as Node3D
+	if stand_root != null and _environment_wants_keeper_clutter(preset_name, preset):
+		_build_keeper_clutter_props(room, stand_root, desk_y, haze_tint)
 
 	_build_room_floor_caustic(room, desk_y, desk_half_w, desk_half_d)
 
@@ -13243,6 +13251,15 @@ func _build_room_environment() -> void:
 	skirt_cap.material_override = VoxelMat.make_room(wall_color.darkened(0.12), 0.50, haze_tint)
 	skirt_cap.position = Vector3(0.0, floor_top_y + skirt_h + 0.02, wall_z + 0.27)
 	room.add_child(skirt_cap)
+
+	if _environment_wants_wall_socket(preset_name, preset):
+		_build_room_wall_socket_prop(room, wall_z, floor_top_y, desk_half_w, haze_tint)
+	if _environment_wants_fish_print(preset_name, preset):
+		_build_room_fish_print_prop(room, wall_z, desk_y, wall_color, accent_color, haze_tint)
+	if _environment_wants_den_wall_shelf(preset_name, preset):
+		_build_den_wall_shelf_prop(room, wall_z, desk_y, desk_half_w, haze_tint)
+	if _environment_wants_desk_seat(preset_name, preset) and stand_root != null:
+		_build_desk_seat_prop(room, stand_root, desk_y, desk_half_w, desk_half_d, haze_tint)
 
 	# VISUAL_TRUTH_500 #367 — upward fixture scallop on the back wall.
 	var scallop_w: float = TANK_HALF_W * 2.1 + 1.4
@@ -13609,43 +13626,62 @@ func _build_tank_stand(parent: Node3D, desk_y: float, desk_half_w: float,
 	center_seam.material_override = seam_mat
 	center_seam.position = Vector3(0.0, body_y, door_z + 0.01)
 	stand_root.add_child(center_seam)
+	var door_ajar: bool = _environment_wants_door_ajar(env_name)
+	if door_ajar:
+		_build_stand_cabinet_interior(stand_root, body_y, body_h, body_hw, body_hd, door_z)
 	for side in [-1.0, 1.0]:
+		var ajar: bool = door_ajar and side > 0.0
+		var door_px: float = side * door_w * 0.255
+		var door_pz: float = door_z
+		var door_rot: float = 0.0
+		if ajar:
+			door_px += door_w * 0.20
+			door_pz += 0.16
+			door_rot = -0.38
 		var door := MeshInstance3D.new()
-		door.name = "StandDoor"
+		door.name = "StandDoorAjar" if ajar else "StandDoor"
 		door.mesh = VoxelMat.get_box(Vector3(door_w * 0.47, door_h, door_thickness))
 		door.material_override = door_mat
-		door.position = Vector3(side * door_w * 0.255, body_y, door_z)
+		door.position = Vector3(door_px, body_y, door_pz)
+		door.rotation.y = door_rot
 		stand_root.add_child(door)
 		var door_top := MeshInstance3D.new()
 		door_top.name = "StandDoorTopSeam"
 		door_top.mesh = VoxelMat.get_box(Vector3(door_w * 0.44, 0.03, door_thickness + 0.015))
 		door_top.material_override = seam_mat
-		door_top.position = Vector3(side * door_w * 0.255, body_y + door_h * 0.47, door_z + 0.012)
+		door_top.position = Vector3(door_px, body_y + door_h * 0.47, door_pz + 0.012)
+		door_top.rotation.y = door_rot
 		stand_root.add_child(door_top)
 		var door_bottom := MeshInstance3D.new()
 		door_bottom.name = "StandDoorBottomSeam"
 		door_bottom.mesh = VoxelMat.get_box(Vector3(door_w * 0.44, 0.03, door_thickness + 0.015))
 		door_bottom.material_override = seam_mat
-		door_bottom.position = Vector3(side * door_w * 0.255, body_y - door_h * 0.47, door_z + 0.012)
+		door_bottom.position = Vector3(door_px, body_y - door_h * 0.47, door_pz + 0.012)
+		door_bottom.rotation.y = door_rot
 		stand_root.add_child(door_bottom)
 		var outer_x: float = side * door_w * 0.48
+		if ajar:
+			outer_x += door_w * 0.20
 		var door_outer := MeshInstance3D.new()
 		door_outer.name = "StandDoorOuterSeam"
 		door_outer.mesh = VoxelMat.get_box(Vector3(0.03, door_h * 0.90, door_thickness + 0.015))
 		door_outer.material_override = seam_mat
-		door_outer.position = Vector3(outer_x, body_y, door_z + 0.012)
+		door_outer.position = Vector3(outer_x, body_y, door_pz + 0.012)
+		door_outer.rotation.y = door_rot
 		stand_root.add_child(door_outer)
 		var pull := MeshInstance3D.new()
 		pull.name = "StandDoorPull"
 		pull.mesh = VoxelMat.get_box(Vector3(0.12, 0.035, 0.07))
 		pull.material_override = pull_mat
-		pull.position = Vector3(outer_x - side * 0.14, body_y + door_h * 0.05, door_z + door_thickness * 0.55)
+		pull.position = Vector3(outer_x - side * 0.14, body_y + door_h * 0.05, door_pz + door_thickness * 0.55)
+		pull.rotation.y = door_rot
 		stand_root.add_child(pull)
 		var pull_stem := MeshInstance3D.new()
 		pull_stem.name = "StandDoorPullStem"
 		pull_stem.mesh = VoxelMat.get_box(Vector3(0.04, 0.04, 0.05))
 		pull_stem.material_override = pull_mat
-		pull_stem.position = Vector3(outer_x - side * 0.08, body_y + door_h * 0.05, door_z + door_thickness * 0.45)
+		pull_stem.position = Vector3(outer_x - side * 0.08, body_y + door_h * 0.05, door_pz + door_thickness * 0.45)
+		pull_stem.rotation.y = door_rot
 		stand_root.add_child(pull_stem)
 
 	# Floor. Without it the stand ends in nothing and the grounding is lost.
@@ -13849,6 +13885,283 @@ func _build_test_kit_prop(stand_root: Node3D) -> void:
 		vial.material_override = VoxelMat.make(tint)
 		vial.position = box.position + Vector3(-0.12 + float(i) * 0.24, 0.2, 0.22)
 		stand_root.add_child(vial)
+
+
+func _preset_room_flag(preset: Dictionary, key: String, default_on: bool) -> bool:
+	if preset.has(key):
+		return bool(preset[key])
+	return default_on
+
+
+func _environment_wants_door_ajar(preset_name: String) -> bool:
+	if preset_name == "" or preset_name == "void":
+		return false
+	return preset_name not in ["studio", "shop_shelf", "counter_mirror"]
+
+
+func _environment_wants_keeper_clutter(preset_name: String, preset: Dictionary) -> bool:
+	var default_on: bool = preset_name in [
+		"bedroom_desk", "sunny_window", "blackwater_den", "forest_window",
+		"green_corner", "night_window",
+	]
+	return _preset_room_flag(preset, "include_keeper_clutter", default_on)
+
+
+func _environment_wants_wall_socket(preset_name: String, preset: Dictionary) -> bool:
+	if preset_name == "" or preset_name == "void":
+		return false
+	var default_on: bool = preset_name not in ["studio", "shop_shelf"]
+	return _preset_room_flag(preset, "include_wall_socket", default_on)
+
+
+func _environment_wants_fish_print(preset_name: String, preset: Dictionary) -> bool:
+	return _preset_room_flag(preset, "include_fish_print", preset_name == "bedroom_desk")
+
+
+func _environment_wants_den_wall_shelf(preset_name: String, preset: Dictionary) -> bool:
+	var default_on: bool = preset_name in ["blackwater_den", "forest_window", "green_corner"]
+	return _preset_room_flag(preset, "include_den_wall_shelf", default_on)
+
+
+func _environment_wants_desk_seat(preset_name: String, preset: Dictionary) -> bool:
+	var default_on: bool = preset_name in ["bedroom_desk", "sunny_window", "forest_window"]
+	return _preset_room_flag(preset, "include_desk_seat", default_on)
+
+
+func _build_stand_cabinet_interior(stand_root: Node3D, body_y: float, body_h: float,
+		body_hw: float, body_hd: float, door_z: float) -> void:
+	# VISUAL_TRUTH_500 #361 — dark cabinet cavity with equipment silhouettes.
+	var cavity := MeshInstance3D.new()
+	cavity.name = "StandCabinetInterior"
+	cavity.mesh = VoxelMat.get_box(Vector3(body_hw * 1.42, body_h * 0.86, body_hd * 1.2))
+	cavity.material_override = VoxelMat.make(Color8(16, 15, 18))
+	cavity.position = Vector3(0.0, body_y, door_z - body_hd * 0.42)
+	stand_root.add_child(cavity)
+	var canister := MeshInstance3D.new()
+	canister.name = "StandCabinetCanisterSilhouette"
+	canister.mesh = VoxelMat.get_box(Vector3(0.38, 0.52, 0.34))
+	canister.material_override = VoxelMat.make(Color8(28, 32, 36))
+	canister.position = Vector3(-body_hw * 0.22, body_y - body_h * 0.08, door_z - body_hd * 0.28)
+	stand_root.add_child(canister)
+	var canister_lid := MeshInstance3D.new()
+	canister_lid.name = "StandCabinetCanisterLid"
+	canister_lid.mesh = VoxelMat.get_box(Vector3(0.34, 0.06, 0.30))
+	canister_lid.material_override = VoxelMat.make(Color8(42, 46, 50))
+	canister_lid.position = canister.position + Vector3(0.0, 0.28, 0.0)
+	stand_root.add_child(canister_lid)
+	for i in 2:
+		var bottle := MeshInstance3D.new()
+		bottle.name = "StandCabinetBottleSilhouette"
+		bottle.mesh = VoxelMat.get_box(Vector3(0.11, 0.26, 0.11))
+		bottle.material_override = VoxelMat.make(Color8(36, 44, 52))
+		bottle.position = Vector3(
+			body_hw * 0.18 + float(i) * 0.18,
+			body_y - body_h * 0.22,
+			door_z - body_hd * 0.22)
+		stand_root.add_child(bottle)
+
+
+func _build_keeper_clutter_props(room_root: Node3D, stand_root: Node3D, desk_y: float,
+		haze_tint: Color) -> void:
+	# VISUAL_TRUTH_500 #362 — net, bucket, folded towel (home presets).
+	var m: Dictionary = _stand_metrics(stand_root)
+	var body_hw: float = m["body_hw"]
+	var body_hd: float = m["body_hd"]
+	var floor_y: float = m["floor_y"]
+	var top_y: float = m["top_y"]
+	var cloth_mat: ShaderMaterial = VoxelMat.make_room(Color8(176, 182, 188), 0.28, haze_tint)
+	var net_mat: ShaderMaterial = VoxelMat.make_room(Color8(148, 158, 166), 0.26, haze_tint)
+	var rim_y: float = desk_y + TANK_HEIGHT * 0.52
+	var net := MeshInstance3D.new()
+	net.name = "KeeperHangNet"
+	net.mesh = VoxelMat.get_box(Vector3(0.05, 0.62, 0.28))
+	net.material_override = net_mat
+	net.position = Vector3(TANK_HALF_W + 0.42, rim_y - 0.18, TANK_HALF_D * 0.55)
+	net.rotation.y = -0.12
+	room_root.add_child(net)
+	var net_hook := MeshInstance3D.new()
+	net_hook.name = "KeeperHangNetHook"
+	net_hook.mesh = VoxelMat.get_box(Vector3(0.08, 0.04, 0.08))
+	net_hook.material_override = VoxelMat.make(Color8(54, 56, 60))
+	net_hook.position = net.position + Vector3(-0.06, 0.32, -0.04)
+	room_root.add_child(net_hook)
+	var bucket := MeshInstance3D.new()
+	bucket.name = "KeeperBucket"
+	bucket.mesh = VoxelMat.get_box(Vector3(0.38, 0.34, 0.38))
+	bucket.material_override = VoxelMat.make(Color8(112, 122, 132))
+	bucket.position = Vector3(body_hw + 0.48, floor_y + 0.2, body_hd * 0.75)
+	stand_root.add_child(bucket)
+	var bucket_rim := MeshInstance3D.new()
+	bucket_rim.name = "KeeperBucketRim"
+	bucket_rim.mesh = VoxelMat.get_box(Vector3(0.42, 0.05, 0.42))
+	bucket_rim.material_override = VoxelMat.make(Color8(88, 96, 104))
+	bucket_rim.position = bucket.position + Vector3(0.0, 0.18, 0.0)
+	stand_root.add_child(bucket_rim)
+	var towel := MeshInstance3D.new()
+	towel.name = "KeeperRimTowel"
+	towel.mesh = VoxelMat.get_box(Vector3(0.42, 0.06, 0.28))
+	towel.material_override = cloth_mat
+	towel.position = Vector3(TANK_HALF_W * 0.82, top_y + 0.06, TANK_HALF_D + 0.18)
+	towel.rotation.y = 0.22
+	room_root.add_child(towel)
+	var towel_fold := MeshInstance3D.new()
+	towel_fold.name = "KeeperRimTowelFold"
+	towel_fold.mesh = VoxelMat.get_box(Vector3(0.22, 0.05, 0.18))
+	towel_fold.material_override = cloth_mat
+	towel_fold.position = towel.position + Vector3(0.08, 0.04, -0.06)
+	towel_fold.rotation.y = 0.35
+	room_root.add_child(towel_fold)
+
+
+func _build_room_wall_socket_prop(room_root: Node3D, wall_z: float, floor_top_y: float,
+		desk_half_w: float, haze_tint: Color) -> void:
+	# VISUAL_TRUTH_500 #366 — wall outlet strip + timer; cable runs converge here.
+	var socket_x: float = desk_half_w - 1.35
+	var socket_y: float = floor_top_y + 1.05
+	var socket_z: float = wall_z + 0.22
+	var strip_mat: ShaderMaterial = VoxelMat.make_room(Color8(32, 34, 38), 0.22, haze_tint)
+	var strip := MeshInstance3D.new()
+	strip.name = "RoomWallPowerStrip"
+	strip.mesh = VoxelMat.get_box(Vector3(1.05, 0.14, 0.10))
+	strip.material_override = strip_mat
+	strip.position = Vector3(socket_x, socket_y, socket_z)
+	room_root.add_child(strip)
+	for i in 4:
+		var outlet := MeshInstance3D.new()
+		outlet.name = "RoomWallPowerOutlet"
+		outlet.mesh = VoxelMat.get_box(Vector3(0.12, 0.08, 0.04))
+		outlet.material_override = VoxelMat.make(Color8(48, 50, 54))
+		outlet.position = strip.position + Vector3(-0.36 + float(i) * 0.24, 0.0, 0.06)
+		room_root.add_child(outlet)
+	var timer := MeshInstance3D.new()
+	timer.name = "RoomWallOutletTimer"
+	timer.mesh = VoxelMat.get_box(Vector3(0.22, 0.26, 0.12))
+	timer.material_override = VoxelMat.make_room(Color8(58, 60, 64), 0.20, haze_tint)
+	timer.position = Vector3(socket_x + 0.72, socket_y + 0.22, socket_z + 0.04)
+	room_root.add_child(timer)
+	var dial := MeshInstance3D.new()
+	dial.name = "RoomWallOutletTimerDial"
+	dial.mesh = VoxelMat.get_box(Vector3(0.14, 0.14, 0.03))
+	dial.material_override = VoxelMat.make(Color8(198, 188, 152))
+	dial.position = timer.position + Vector3(0.0, 0.02, 0.07)
+	room_root.add_child(dial)
+	var led := MeshInstance3D.new()
+	led.name = "RoomWallPowerStripLed"
+	led.mesh = VoxelMat.get_box(Vector3(0.045, 0.045, 0.045))
+	led.material_override = VoxelMat.make_emissive(Color(1.0, 0.58, 0.12))
+	led.position = strip.position + Vector3(0.44, 0.06, 0.07)
+	led.visible = false
+	room_root.add_child(led)
+	_room_wall_strip_led = led
+	var cable_mat: ShaderMaterial = VoxelMat.make(Color8(24, 26, 28))
+	for drop in 3:
+		var cord := MeshInstance3D.new()
+		cord.name = "RoomWallSocketCableDrop"
+		cord.mesh = VoxelMat.get_box(Vector3(0.035, 0.55 + float(drop) * 0.12, 0.035))
+		cord.material_override = cable_mat
+		cord.position = strip.position + Vector3(-0.22 + float(drop) * 0.22, 0.32, 0.02)
+		room_root.add_child(cord)
+
+
+func _build_room_fish_print_prop(room_root: Node3D, wall_z: float, desk_y: float,
+		wall_color: Color, accent_color: Color, haze_tint: Color) -> void:
+	# VISUAL_TRUTH_500 #371 — small framed fish print (bedroom nod).
+	var frame_mat: ShaderMaterial = VoxelMat.make_room(wall_color.darkened(0.22), 0.48, haze_tint)
+	var print_x: float = -TANK_HALF_W * 0.55
+	var print_y: float = desk_y + 5.2
+	var print_z: float = wall_z + 0.24
+	var frame := MeshInstance3D.new()
+	frame.name = "RoomFishPrintFrame"
+	frame.mesh = VoxelMat.get_box(Vector3(1.05, 0.78, 0.06))
+	frame.material_override = frame_mat
+	frame.position = Vector3(print_x, print_y, print_z)
+	room_root.add_child(frame)
+	var matting := MeshInstance3D.new()
+	matting.name = "RoomFishPrintMat"
+	matting.mesh = VoxelMat.get_box(Vector3(0.82, 0.58, 0.04))
+	matting.material_override = VoxelMat.make_room(wall_color.lightened(0.06), 0.46, haze_tint)
+	matting.position = frame.position + Vector3(0.0, 0.0, 0.04)
+	room_root.add_child(matting)
+	var fish := MeshInstance3D.new()
+	fish.name = "RoomFishPrintSilhouette"
+	fish.mesh = VoxelMat.get_box(Vector3(0.52, 0.22, 0.03))
+	fish.material_override = VoxelMat.make_room(accent_color.darkened(0.12), 0.40, haze_tint)
+	fish.position = matting.position + Vector3(0.0, 0.02, 0.03)
+	room_root.add_child(fish)
+	var tail := MeshInstance3D.new()
+	tail.name = "RoomFishPrintTail"
+	tail.mesh = VoxelMat.get_box(Vector3(0.16, 0.14, 0.03))
+	tail.material_override = fish.material_override
+	tail.position = fish.position + Vector3(-0.32, 0.0, 0.0)
+	room_root.add_child(tail)
+
+
+func _build_den_wall_shelf_prop(room_root: Node3D, wall_z: float, desk_y: float,
+		desk_half_w: float, haze_tint: Color) -> void:
+	# VISUAL_TRUTH_500 #372 — spare jars + food tins above the tank.
+	var shelf_y: float = desk_y + TANK_HEIGHT + 1.15
+	var shelf_z: float = wall_z + 0.26
+	var shelf_mat: ShaderMaterial = VoxelMat.make_room(Color8(92, 78, 62), 0.42, haze_tint)
+	var board := MeshInstance3D.new()
+	board.name = "DenWallShelf"
+	board.mesh = VoxelMat.get_box(Vector3(desk_half_w * 0.72, 0.10, 0.32))
+	board.material_override = shelf_mat
+	board.position = Vector3(-desk_half_w * 0.18, shelf_y, shelf_z)
+	room_root.add_child(board)
+	var bracket_l := MeshInstance3D.new()
+	bracket_l.name = "DenWallShelfBracket"
+	bracket_l.mesh = VoxelMat.get_box(Vector3(0.08, 0.28, 0.08))
+	bracket_l.material_override = VoxelMat.make(Color8(68, 62, 54))
+	bracket_l.position = board.position + Vector3(-desk_half_w * 0.32, -0.16, 0.0)
+	room_root.add_child(bracket_l)
+	var bracket_r := bracket_l.duplicate() as MeshInstance3D
+	bracket_r.position = board.position + Vector3(desk_half_w * 0.22, -0.16, 0.0)
+	room_root.add_child(bracket_r)
+	var jar_tints: Array = [Color8(148, 162, 138), Color8(168, 148, 118), Color8(132, 152, 168)]
+	for i in 3:
+		var jar := MeshInstance3D.new()
+		jar.name = "DenWallShelfJar"
+		jar.mesh = VoxelMat.get_box(Vector3(0.18, 0.24, 0.18))
+		jar.material_override = VoxelMat.make_room(jar_tints[i % jar_tints.size()], 0.38, haze_tint)
+		jar.position = board.position + Vector3(-0.42 + float(i) * 0.38, 0.18, 0.02)
+		room_root.add_child(jar)
+		var lid := MeshInstance3D.new()
+		lid.name = "DenWallShelfJarLid"
+		lid.mesh = VoxelMat.get_box(Vector3(0.2, 0.05, 0.2))
+		lid.material_override = VoxelMat.make(Color8(72, 74, 78))
+		lid.position = jar.position + Vector3(0.0, 0.14, 0.0)
+		room_root.add_child(lid)
+	var tin := MeshInstance3D.new()
+	tin.name = "DenWallShelfFoodTin"
+	tin.mesh = VoxelMat.get_box(Vector3(0.24, 0.16, 0.24))
+	tin.material_override = VoxelMat.make_room(Color8(88, 118, 84), 0.36, haze_tint)
+	tin.position = board.position + Vector3(0.52, 0.14, 0.04)
+	room_root.add_child(tin)
+
+
+func _build_desk_seat_prop(room_root: Node3D, stand_root: Node3D, _desk_y: float,
+		desk_half_w: float, desk_half_d: float, haze_tint: Color) -> void:
+	# VISUAL_TRUTH_500 #378 — stool silhouette beside the desk.
+	var m: Dictionary = _stand_metrics(stand_root)
+	var floor_y: float = m["floor_y"]
+	var seat_mat: ShaderMaterial = VoxelMat.make_room(Color8(108, 102, 96), 0.34, haze_tint)
+	var leg_mat: ShaderMaterial = VoxelMat.make_room(Color8(62, 60, 58), 0.30, haze_tint)
+	var seat_x: float = desk_half_w - 1.1
+	var seat_z: float = desk_half_d - 0.35
+	var seat := MeshInstance3D.new()
+	seat.name = "DeskKeeperStool"
+	seat.mesh = VoxelMat.get_box(Vector3(0.62, 0.08, 0.62))
+	seat.material_override = seat_mat
+	seat.position = Vector3(seat_x, floor_y + 1.45, seat_z)
+	room_root.add_child(seat)
+	for lx in [-1.0, 1.0]:
+		for lz in [-1.0, 1.0]:
+			var leg := MeshInstance3D.new()
+			leg.name = "DeskKeeperStoolLeg"
+			leg.mesh = VoxelMat.get_box(Vector3(0.07, 1.38, 0.07))
+			leg.material_override = leg_mat
+			leg.position = seat.position + Vector3(lx * 0.24, -0.72, lz * 0.24)
+			room_root.add_child(leg)
 
 
 func _build_under_stand_rug(room_root: Node3D, desk_color: Color,
@@ -14725,7 +15038,9 @@ func _publish_flow_texture() -> void:
 	var dims: Vector3i = _flow_field.grid_dims()
 	var org: Vector3 = _flow_field.grid_origin()
 	var cell: float = _flow_field.grid_cell()
-	RenderingServer.global_shader_parameter_set("iaq_flow_tex", tex)
+	if tex != _flow_tex_bound:
+		_flow_tex_bound = tex
+		RenderingServer.global_shader_parameter_set("iaq_flow_tex", tex)
 	RenderingServer.global_shader_parameter_set("iaq_flow_box",
 		Vector4(org.x, org.y, org.z, cell))
 	RenderingServer.global_shader_parameter_set("iaq_flow_dims",
@@ -14735,6 +15050,13 @@ func _publish_flow_texture() -> void:
 func _publish_surface_texture() -> void:
 	if _surface_field == null:
 		return
+	var tier: int = VoxelMat.shader_perf_tier()
+	if tier >= 2 and _surface_tex_bound != null:
+		return
+	if tier >= 1 and _surface_tex_bound != null:
+		_surface_step_skip = (_surface_step_skip + 1) % 2
+		if _surface_step_skip != 0:
+			return
 	var outlet := Vector2(999.0, 999.0)
 	var outflow_strength := 0.0
 	var outlet_v: Variant = _flow_equipment.get("outlet", null)
@@ -14743,7 +15065,10 @@ func _publish_surface_texture() -> void:
 		outlet = Vector2(spout.x, spout.z)
 		outflow_strength = 1.0
 	_surface_field.step(_surface_field_time_s, outlet, outflow_strength, floater_coverage())
-	RenderingServer.global_shader_parameter_set("iaq_surface_tex", _surface_field.texture())
+	var stex: ImageTexture = _surface_field.texture()
+	if stex != _surface_tex_bound:
+		_surface_tex_bound = stex
+		RenderingServer.global_shader_parameter_set("iaq_surface_tex", stex)
 
 
 func sample_flow(pos: Vector3) -> Vector3:

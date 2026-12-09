@@ -70,6 +70,7 @@ var _sources: Array[Dictionary] = []
 var _sources_dirty: bool = false
 
 var _tex: ImageTexture3D = null
+var _slice_buf := PackedFloat32Array()
 
 
 func _init() -> void:
@@ -391,22 +392,23 @@ func texture() -> ImageTexture3D:
 	if _nx == 0:
 		return null
 	var images: Array[Image] = []
-	var slice := PackedFloat32Array()
-	slice.resize(_nx * _ny * 4)
+	var need: int = _nx * _ny * 4
+	if _slice_buf.size() != need:
+		_slice_buf.resize(need)
 	for z in _nz:
 		var k: int = 0
 		for y in _ny:
 			for x in _nx:
 				var i: int = x + _nx * (y + _ny * z)
-				slice[k] = _su[i]
-				slice[k + 1] = _sv[i]
-				slice[k + 2] = _sw[i]
-				slice[k + 3] = _st[i]
+				_slice_buf[k] = _su[i]
+				_slice_buf[k + 1] = _sv[i]
+				_slice_buf[k + 2] = _sw[i]
+				_slice_buf[k + 3] = _st[i]
 				k += 4
 		# Half floats: linear filtering of 32-bit float textures is optional
 		# on mobile GPUs, of 16-bit ones it is not.
 		var img: Image = Image.create_from_data(_nx, _ny, false, Image.FORMAT_RGBAF,
-			slice.to_byte_array())
+			_slice_buf.to_byte_array())
 		img.convert(Image.FORMAT_RGBAH)
 		images.append(img)
 	if _tex == null or _tex.get_width() != _nx or _tex.get_height() != _ny \

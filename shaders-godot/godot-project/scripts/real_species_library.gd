@@ -291,7 +291,7 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "med",
 			"description": "True dwarf crypt — 2 inches max. Tiny grass-like rosettes that spread slowly into a foreground mat. The only crypt small enough for true foreground use.",
 			"genome": {
-				"leaf_form": "lance", "max_height": 3, "leaf_length": 2,
+				"leaf_form": "needle", "max_height": 3, "leaf_length": 2,
 				"leaf_size_mult": 0.42, "growth_rate": 0.08,
 				"melt_susceptibility": 0.5, "sway_amplitude": 0.16,
 				"ramp_override": [
@@ -435,7 +435,7 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "med",
 			"description": "Broad pointed leaves with magenta-pink topside, deep purple underside. The classic 'pink plant' in nature-style aquascapes.",
 			"genome": {
-				"leaf_form": "lance", "max_height": 14, "leaf_length": 5,
+				"leaf_form": "spade", "max_height": 14, "leaf_length": 5,
 				"leaf_size_mult": 1.05, "growth_rate": 0.16,
 				"red_potential": 0.55, "co2_demand": 0.55,
 				"underside_tone": _c(150, 28, 110),
@@ -620,7 +620,7 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Irregular tangled fronds. The easiest moss — clips to anything, grows in everything. Foundation moss for shrimp tanks.",
 			"genome": {
-				"leaf_form": "downy", "max_height": 4, "leaf_length": 2,
+				"leaf_form": "pinnate", "max_height": 4, "leaf_length": 4,
 				"leaf_size_mult": 0.42, "growth_rate": 0.12,
 				"is_epiphyte": true, "sway_amplitude": 0.28,
 				"ramp_override": [
@@ -679,7 +679,7 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Broad lance fronds on a horizontal rhizome attached to wood. Slow, indestructible. Produces baby plantlets on leaf tips.",
 			"genome": {
-				"leaf_form": "lance", "max_height": 14, "leaf_length": 9,
+				"leaf_form": "lobed", "max_height": 14, "leaf_length": 9,
 				"leaf_size_mult": 1.2, "leaf_thickness": 0.8, "growth_rate": 0.07,
 				"is_epiphyte": true, "has_plantlets": true,
 				"sway_amplitude": 0.22,
@@ -915,7 +915,7 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "easy",
 			"description": "Fast pale-green stems with pink veins.",
 			"genome": {
-				"leaf_form": "lance", "max_height": 18, "leaf_length": 3,
+				"leaf_form": "paddle", "max_height": 18, "leaf_length": 3,
 				"leaf_size_mult": 0.7, "growth_rate": 0.26, "variegation": 0.35,
 				"ramp_override": [
 					_c(150, 190, 130), _c(168, 204, 142), _c(180, 210, 150),
@@ -971,7 +971,7 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "med",
 			"description": "Very long narrow hammered leaves.",
 			"genome": {
-				"leaf_form": "lance", "max_height": 18, "leaf_length": 10,
+				"leaf_form": "ribbon", "max_height": 18, "leaf_length": 10,
 				"leaf_size_mult": 0.45, "growth_rate": 0.1,
 				"quilted": true, "wavy_edges": true, "melt_susceptibility": 0.6,
 				"ramp_override": [
@@ -1141,7 +1141,7 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "easy",
 			"description": "Whorls of three short translucent leaves.",
 			"genome": {
-				"leaf_form": "lance", "max_height": 14, "leaf_length": 2,
+				"leaf_form": "needle", "max_height": 14, "leaf_length": 2,
 				"leaf_size_mult": 0.4, "leaf_thickness": 0.2, "growth_rate": 0.2,
 				"whorled_leaves": true, "whorl_count": 3,
 				"ramp_override": [
@@ -1179,7 +1179,7 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Round translucent lobes forming a loose ball.",
 			"genome": {
-				"leaf_form": "round", "max_height": 4, "leaf_length": 3,
+				"leaf_form": "lobed", "max_height": 4, "leaf_length": 4,
 				"leaf_size_mult": 0.7, "leaf_thickness": 0.18, "growth_rate": 0.08,
 				"is_epiphyte": true,
 				"ramp_override": [
@@ -1261,6 +1261,44 @@ static func by_id() -> Dictionary:
 	var out: Dictionary = {}
 	for e in entries():
 		out[String(e.get("id", ""))] = e
+	return out
+
+
+# VISUAL_TRUTH #299 — catalog species_id → LeafShapes / plant leaf constructor.
+# Empty string means the species would fall through to column voxel growth.
+static func plant_leaf_constructor(species_id: String, genome: Dictionary) -> String:
+	var sid: String = species_id.to_lower()
+	var form: String = String(genome.get("leaf_form", ""))
+	if form == "":
+		return ""
+	if sid.contains("bolbitis") and form == "pinnate":
+		return "bolbitis"
+	if sid.contains("anubias") and form in ["oval", "spade"]:
+		return "anubias_heart"
+	if sid.contains("buce") and form == "oval":
+		return "buce_leaf"
+	if form == "round" and (sid.contains("lotus") or sid.contains("nymphaea")):
+		return "lotus_pad"
+	match form:
+		"paddle", "ribbon", "lance", "needle", "oval", "lobed", "spade", "cordate", "pinnate", "fingered", "four_leaf", "bolbitis":
+			return form
+		"starburst":
+			return "starburst"
+		"downy":
+			return "downy"
+		"round":
+			return "round_pad"
+	return ""
+
+
+static func plant_constructor_coverage() -> Dictionary:
+	var out: Dictionary = {}
+	for e in entries():
+		var sid: String = String(e.get("id", ""))
+		if sid == "":
+			continue
+		var genome: Dictionary = e.get("genome", {})
+		out[sid] = plant_leaf_constructor(sid, genome)
 	return out
 
 

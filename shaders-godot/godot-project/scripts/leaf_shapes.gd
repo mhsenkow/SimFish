@@ -763,19 +763,22 @@ static func _template_pinnate(length: int, quilted: bool) -> Array:
 				+ _quilt_offset(quilted, i), 0.0),
 			rach_sz,
 			t, true, false))
-		var leaflet_len: int = clampi(int(round(3.0 - t * 2.6)), 1, 3)
-		var side: int = -1 if i % 2 == 0 else 1
-		for j in leaflet_len:
+		# VISUAL_TRUTH #296 — paired leaflets on both sides; bare base/tip.
+		if i < 1 or i >= length - 1:
+			continue
+		var leaflet_len: int = clampi(int(round(3.0 - t * 2.2)), 1, 3)
+		for side in [-1, 1]:
+			for j in leaflet_len:
+				var pin_y: float = float(i) * VOXEL_SIZE * 0.75 \
+					+ _quilt_offset(quilted, i + j) * 0.25
+				var pin_x: float = float(side) * (VOXEL_SIZE * 0.52 + float(j) * VOXEL_SIZE * 0.52)
+				var pin_z: float = float(j) * VOXEL_SIZE * 0.06
 				out.append(LeafVoxel.new(
+					Vector3(pin_x, pin_y, pin_z),
 					Vector3(
-						float(side) * (VOXEL_SIZE * 0.55 + float(j) * VOXEL_SIZE * 0.55),
-						float(i) * VOXEL_SIZE * 0.75,
-						0.0,
-					),
-					Vector3(
-						VOXEL_SIZE * 0.55,
-						VOXEL_SIZE * 0.35,
-						VOXEL_SIZE * 0.45,
+						VOXEL_SIZE * 0.50,
+						VOXEL_SIZE * 0.34,
+						VOXEL_SIZE * 0.42,
 					),
 					t, j == 0))
 	return out

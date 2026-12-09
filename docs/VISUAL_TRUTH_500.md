@@ -285,15 +285,15 @@ All density gains gate behind `form_detail` (013).
 
 - [x] **136 [P1 M] Slope direction per scenario.** On top of 017's no-flat-beds floor, each of the 18 scenarios names a slope plan (back-high / side bank / island / bowl) in its `terrain_relief`; fill the entries that currently have none.
 - [ ] **137 [P2 S] Open sand foreground.** Scenario flag for a clean foreground sand wedge kept plant-free — the aquascaper's negative space, currently impossible to guarantee.
-- [ ] **138 [P2 M] Terraces hold themselves up.** Where bed height steps more than 2 cells, place a retaining line of small stones/wood along the step face (`terrain_voxel_grid.gd` `apply_relief_preset` terrace mode) — unsupported sand cliffs are a toy tell.
+- [x] **138 [P2 M] Terraces hold themselves up.** Where bed height steps more than 2 cells, place a retaining line of small stones/wood along the step face (`terrain_voxel_grid.gd` `apply_relief_preset` terrace mode) — unsupported sand cliffs are a toy tell.
 - [x] **139 [P2 M] Grain neighborhoods.** Low-frequency mask mixes coarse and fine grain patches across the bed (cell tint + `substrate_grain.gdshaderinc` scale term) instead of one uniform grain everywhere.
-- [ ] **140 [P3 S] A worn path.** Planted scenarios may carve a lighter, lower path of open sand winding through plant mass (one spline in the relief pass).
-- [ ] **141 [P2 S] Grains climb the glass.** A single-cell row of grain pile-up along the glass line (slightly raised, slightly darker where wet) — the bed currently meets the pane at a machine edge.
+- [x] **140 [P3 S] A worn path.** Planted scenarios may carve a lighter, lower path of open sand winding through plant mass (one spline in the relief pass).
+- [x] **141 [P2 S] Grains climb the glass.** A single-cell row of grain pile-up along the glass line (slightly raised, slightly darker where wet) — the bed currently meets the pane at a machine edge.
 - [ ] **142 [P2 M] Strata are real cells.** A 2-cell band at the glass face actually alternates cap and soil cells (geometry), with `TankFidelityRuntime.strata_from_profile` painting the detail — cross-section stops being pure shader fiction.
 - [ ] **143 [P2 M] Mulm makes berms.** When more than N mulm chips (`add_mulm_voxel`) collect in a low-flow corner (sample `iaq_flow_tex`), merge them into a soft mound silhouette instead of scattered flat chips.
 - [ ] **144 [P3 M] Leaf litter.** Catappa/oak litter scatter option: flat irregular leaf flakes with curled edges (half-voxel lifts at the rim), browning in place. Blackwater scenarios default on.
 - [ ] **145 [P2 M] Dig pits persist.** A digging fish leaves actual crater cells that relax back over days (slow `TerrainVoxelGrid` height decay), not an effect that vanishes with the particle.
-- [ ] **146 [P3 S] Film has organic edges.** `_spawn_substrate_film_voxel` pads get irregular eaten-looking edges (corner cells dropped by seed) — they currently read as green tiles.
+- [x] **146 [P3 S] Film has organic edges.** `_spawn_substrate_film_voxel` pads get irregular eaten-looking edges (corner cells dropped by seed) — they currently read as green tiles.
 - [ ] **147 [P3 S] The bed burps.** Occasional gas-pocket bubble escapes from deep soil (`substrate_opaque.gdshader` gas pockets exist): the escaping bubble tilts one cap grain half-voxel as it leaves.
 - [ ] **148 [P3 S] The cap wears through.** Where flow is strongest, sand cap erodes to show aquasoil beneath (cell recolour patches driven by the flow field).
 - [ ] **149 [P2 S] Pebbles obey the power law.** Pebble scatter sizes follow a power-law distribution with density rising near hardscape bases — not the current handful of fixed positions.
@@ -477,11 +477,11 @@ needs a lifecycle hook, consume the existing one; never add one.
 - [x] **293 [P2 M] Veins.** Midrib + primary vein darkening along the template axis in `foliage.gdshader`/`foliage_mm.gdshader` (UV-space, per-template axis uniform).
 - [x] **294 [P3 S] Underside ribs.** Single-voxel midrib ridge on the underside of large leaves (visible when flow flips a leaf).
 - [x] **295 [P3 S] Bolbitis.** Dark craggy pinnate template distinct from java fern.
-- [ ] **296 [P2 M] True pinnate.** Pinnate constructor with real leaflet pairs along a rachis (watersprite, bolbitis share it).
+- [x] **296 [P2 M] True pinnate.** Pinnate constructor with real leaflet pairs along a rachis (watersprite, bolbitis share it).
 - [ ] **297 [P2 M] Moss grips the wood.** Epiphyte placement consumes 204's anchor sockets: pads conform to the anchor curvature, roots wrap a half-voxel — no more floating moss pads.
 - [ ] **298 [P3 S] Plantlet drift.** Fern plantlets occasionally detach and lodge downstream (slow, rare; the one §08 item with motion — reduced-motion gated and flow-driven).
-- [ ] **299 [P1 M] Constructor coverage.** Map all 58 catalog IDs → constructor; publish the table in the ledger; fix the 8 worst still-generic species.
-- [ ] **300 [P1 S] Plant form smoke.** `scripts/smoke_plant_form.gd`: builds the catalog; asserts per-family constructor assignment (299's table) + instance budgets.
+- [x] **299 [P1 M] Constructor coverage.** Map all 58 catalog IDs → constructor; publish the table in the ledger; fix the 8 worst still-generic species.
+- [x] **300 [P1 S] Plant form smoke.** `scripts/smoke_plant_form.gd`: builds the catalog; asserts per-family constructor assignment (299's table) + instance budgets.
 
 ## §09 Small life (301–325)
 
@@ -496,7 +496,7 @@ Inverts carry disproportionate "it's alive" weight at macro distance.
 - [ ] **305 [P2 M] Molts.** Molting leaves a ghost-white translucent molt prop on the substrate that decays over days — the thing every shrimpkeeper photographs.
 - [x] **306 [P3 S] Rostrum + reach.** Rostrum spike cell and antennae scaled to body per species.
 - [x] **307 [P2 M] Finer whorls.** `snail_shell.gd` tower/turbo spirals at 2× whorl resolution (half-voxel steps) — the coarse stack is the giveaway at macro.
-- [ ] **308 [P3 S] Ramshorn truth.** Planispiral correctness + translucent young shells with the red body visible through.
+- [x] **308 [P3 S] Ramshorn truth.** Planispiral correctness + translucent young shells with the red body visible through.
 - [x] **309 [P3 S] Nerite patterns.** Stripe/dot pattern templates on the shell UV (2–3 sets).
 - [x] **310 [P3 S] Apple snail siphon.** Extended siphon cell visible during surface trips.
 - [x] **311 [P3 S] Foot ruffle.** Mystery snail foot gets a ruffled edge row where it meets the glass.
@@ -507,10 +507,10 @@ Inverts carry disproportionate "it's alive" weight at macro distance.
 - [x] **316 [P3 S] Parapodia.** Bristle worms get bristle pick cells per segment + a tapered tail segment (`bristle_worm.gd`'s 5 equal segments).
 - [x] **317 [P2 M] Six microfauna.** `microfauna_swarm.gd` 3 → 6 morphs: copepod (teardrop + antennae), ostracod (bean), daphnia (round + dark eye spot) join the existing three, at the same 0.020–0.038 scales.
 - [x] **318 [P3 S] Seed shrimp scurry.** Flat-oval bottom morph assigned to the substrate-dwelling share of the swarm.
-- [ ] **319 [P3 M] Hydra tentacles.** 4–6 fine chains from the column tip (slow sway; reduced-motion aware; the one §09 motion item).
+- [x] **319 [P3 M] Hydra tentacles.** 4–6 fine chains from the column tip (slow sway; reduced-motion aware; the one §09 motion item).
 - [x] **320 [P3 S] Planaria.** Flat arrow-head glider on glass (rare pest visual, scenario-gated).
 - [x] **321 [P3 S] Scuds.** Side-swimming comma form for amphipod scenarios.
-- [ ] **322 [P2 S] Egg clutches.** Nerite white dots on wood/glass; mystery-snail pink clutch above the waterline — static props from the existing breeding hooks.
+- [x] **322 [P2 S] Egg clutches.** Nerite white dots on wood/glass; mystery-snail pink clutch above the waterline — static props from the existing breeding hooks.
 - [ ] **323 [P3 S] Fry glint.** Fry (236/237 proportions) get a single glint cell — the flash that betrays a fry cloud in a real tank.
 - [x] **324 [P3 S] Ghost shrimp.** Translucent-body variant on `voxel_translucent.gdshader` with a visible gut line (235's idiom).
 - [x] **325 [P1 S] Invert form smoke.** `scripts/smoke_invert_form.gd`: builds shrimp/snail/clam/worm/microfauna variants; part presence + budgets.
@@ -565,24 +565,24 @@ room *value ladder* is HOLISTIC. These items are aquarist equipment + structure.
 - [x] **358 [P3 S] Frosted film.** Frosted backdrop option that diffuses the room's window light into a soft gradient.
 - [x] **359 [P2 M] Cabinet joinery.** Stand cabinet gets door seams, hinges, handles, and a kickboard (`_build_tank_stand`, `world.gd:12887`) — boxes become furniture.
 - [x] **360 [P2 S] Stands match tanks.** Stand style per vessel class: metal frame for big braced tanks, cabinet for mid, desk for nano (one table beside `VESSEL_PRESETS`).
-- [ ] **361 [P3 M] The door ajar.** One cabinet door can sit ajar revealing a dark interior with filter-canister + bottle silhouettes.
-- [ ] **362 [P2 M] Keeper clutter.** Three-prop set: net hanging on the tank side, bucket by the stand, folded towel on the rim corner — per environment-preset flags.
+- [x] **361 [P3 M] The door ajar.** One cabinet door can sit ajar revealing a dark interior with filter-canister + bottle silhouettes.
+- [x] **362 [P2 M] Keeper clutter.** Three-prop set: net hanging on the tank side, bucket by the stand, folded towel on the rim corner — per environment-preset flags.
 - [x] **363 [P3 S] CO2 hardware.** Cylinder + regulator prop beside the stand on high-tech scenarios (338's source).
 - [x] **364 [P3 S] Dosing row.** Small bottle row on the stand top (count by scenario tech level).
 - [x] **365 [P3 S] Test kit.** Box + vial props (one vial tinted — a wink at the chemistry sim).
-- [ ] **366 [P3 S] The wall socket.** Power strip + timer on the wall; cable drops from fixture/filter/heater converge there (120/117/118's terminus).
+- [x] **366 [P3 S] The wall socket.** Power strip + timer on the wall; cable drops from fixture/filter/heater converge there (120/117/118's terminus).
 - [x] **367 [P2 S] Wall scallop.** The fixture throws an upward light scallop on the wall above the tank (analytic gradient on the wall quad) — every real tank wall has it.
 - [ ] **368 [P2 M] Window parallax.** Window frame and the outside plane sit at different depths so camera orbit shifts them slightly (two quads, not one).
 - [x] **369 [P3 S] A rug.** Rug-under-stand option per environment preset (one flat quad, pattern from palette).
 - [x] **370 [P3 S] Skirting.** Skirting-board line at the wall/floor junction across presets — rooms stop being abstract planes.
-- [ ] **371 [P3 S] The print.** A small framed fish print on the wall of one preset (quiet nod; palette-safe).
-- [ ] **372 [P3 S] The shelf.** Wall shelf with spare jars/food tins above the tank for the den presets.
+- [x] **371 [P3 S] The print.** A small framed fish print on the wall of one preset (quiet nod; palette-safe).
+- [x] **372 [P3 S] The shelf.** Wall shelf with spare jars/food tins above the tank for the den presets.
 - [x] **373 [P2 S] Standby LEDs.** At night, tiny emissive pin lights: filter status, heater pilot (374), power strip — the constellation of a fishroom after dark.
 - [x] **374 [P3 S] Heater pilot.** In-tank heater shows its red/green pilot dot tied to actual heating state.
 - [ ] **375 [P2 M] Filtration is visible.** Intake/outflow props match the filtration setting: sponge (stone + lift tube), HOB (116), canister (intake strainer + spray bar or lily pipes).
 - [ ] **376 [P3 M] Lily pipes.** Clear glass inflow/outflow curves for high-tech scenarios (010's generator; glass shader).
 - [ ] **377 [P3 S] Room dust.** Dust motes in the window shaft only (room-side mote layer, separate budget from tank motes).
-- [ ] **378 [P3 S] Somewhere to sit.** Chair/stool silhouette by the desk presets — a keeper lives here.
+- [x] **378 [P3 S] Somewhere to sit.** Chair/stool silhouette by the desk presets — a keeper lives here.
 - [ ] **379 [P3 S] Curtains breathe.** Window curtain edge with a very slow sway (reduced-motion: static).
 - [x] **380 [P1 S] Room prop smoke.** `scripts/smoke_room_props.gd`: builds all 11 `ENVIRONMENT_PRESETS`; prop counts per preset flag table, footprint sanity, no tank-palette contamination.
 

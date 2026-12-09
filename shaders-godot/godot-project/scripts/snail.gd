@@ -486,6 +486,7 @@ func bind_body() -> void:
 	_ensure_pedal_bands()
 	_ensure_foot_ruffle()
 	_ensure_nerite_pattern_overlay()
+	_ensure_ramshorn_truth()
 	_ensure_limpet_glass_dome()
 	_ensure_apple_siphon()
 	# Nerites / limpets crawl with a reverse pedal wave (tailward bands).
@@ -520,6 +521,26 @@ static func nerite_pattern_for_id(snail_id: int) -> String:
 	if _NERITE_PATTERN_TEMPLATES.is_empty():
 		return NERITE_PATTERN_ZEBRA
 	return _NERITE_PATTERN_TEMPLATES[posmod(snail_id, _NERITE_PATTERN_TEMPLATES.size())]
+
+
+# VISUAL_TRUTH #308 — flat planispiral coil in one vertical plane (thin in Z).
+static func ramshorn_planispiral_layers(ss: float, whorls: int) -> Array:
+	var layers: Array = []
+	var coil_whorls: int = maxi(whorls, 5)
+	var turns: float = 1.55 + float(coil_whorls) * 0.26
+	var n: int = coil_whorls * 8
+	for i in n:
+		var t: float = float(i) / float(maxi(1, n - 1))
+		var ang: float = t * TAU * turns
+		var r: float = (0.022 + t * 0.188) * ss
+		var s: float = (0.04 + t * 0.098) * ss
+		var thin_z: float = maxf(s * 0.36, 0.011)
+		layers.append({
+			"pos": Vector3(cos(ang) * r, 0.034 * ss + sin(ang) * r * 0.94, 0.0),
+			"size": Vector3(maxf(s, 0.018), maxf(s * 0.9, 0.018), thin_z),
+			"band_i": i,
+		})
+	return layers
 
 
 # VISUAL_TRUTH #312 — flattened cone cap rings (low, wide domes on glass limpets).
@@ -602,6 +623,8 @@ func _process(dt: float) -> void:
 	# to compute scale, so we just flip the flag here.
 	if is_baby and age >= MATURITY_AGE:
 		is_baby = false
+		if shell_shape == "ramshorn":
+			_apply_ramshorn_young_translucency()
 
 	# Hunger + body condition. Hunger climbs every tick; eating (handled in
 	# _check_waste_nearby) pushes it back down. When hunger is pinned high
@@ -1076,6 +1099,8 @@ func register_shell_voxels(vox: Array) -> void:
 	# Re-apply whatever damage a loaded save carried.
 	_shell_visual_step = -1
 	_apply_shell_visual()
+	if shell_shape == "ramshorn":
+		_apply_ramshorn_young_translucency()
 
 
 static func _voxel_volume(mi: MeshInstance3D) -> float:
@@ -2654,6 +2679,10 @@ func _count_snails() -> int:
 
 
 func _lay_egg_sac() -> void:
+	# VISUAL_TRUTH #322 — nerite egg dots are static (no hatch in freshwater).
+	if _is_nerite_snail():
+		_lay_nerite_static_clutch()
+		return
 	# Spawn an egg sac that inherits our shell genome with mutation. The baby
 	# that hatches will look like a drifted-color child of this snail.
 	var sac := Node3D.new()
@@ -2664,6 +2693,13 @@ func _lay_egg_sac() -> void:
 	if w != null and w.has_method("clamp_xyz_in_tank"):
 		sac.global_position = w.clamp_xyz_in_tank(
 			sac.global_position, 0.30, shell_size * 0.08)
+	if shell_shape == "apple":
+		# Mystery / apple clutches sit above the waterline (#322).
+		var gp: Vector3 = sac.global_position
+		gp.y = _water_y() + 0.11 + randf_range(-0.02, 0.05)
+		if w != null and w.has_method("clamp_xyz_in_tank"):
+			gp = w.clamp_xyz_in_tank(gp, 0.30, shell_size * 0.08)
+		sac.global_position = gp
 	sac.set("wall_normal", wall_normal)
 	sac.set("wall_min", wall_min)
 	sac.set("wall_max", wall_max)
@@ -2671,6 +2707,8 @@ func _lay_egg_sac() -> void:
 	var clutch: String = "disc" if shell_shape == "ramshorn" else "sausage"
 	sac.set("clutch_morph", clutch)
 	sac.set("clutch_scale", 0.55 if clutch == "disc" else 0.85)
+	if shell_shape == "apple":
+		sac.set("clutch_scale", 0.95)
 	# Inherit shell traits with mutation. Color drift ~0.18 per generation;
 	# size mutation small so the trend is mostly visual.
 	var color_muta := 0.18
@@ -2846,6 +2884,114 @@ func _shell_pattern_dark() -> Color:
 	if shell_accent_color.a > 0.5:
 		return shell_accent_color
 	return shell_color.darkened(0.24)
+
+
+func _is_nerite_snail() -> bool:
+	return shell_shape == "turbo" and operculum
+
+
+func _ramshorn_youth_translucency() -> float:
+	if shell_shape != "ramshorn":
+		return 0.0
+	if is_baby:
+		return lerpf(0.58, 0.32, clampf(age / MATURITY_AGE, 0.0, 1.0))
+	if age < MATURITY_AGE * 0.85:
+		return lerpf(0.34, 0.0, clampf(age / (MATURITY_AGE * 0.85), 0.0, 1.0))
+	if shell_thickness < 0.32:
+		return 0.22
+	return 0.0
+
+
+func _apply_ramshorn_young_translucency() -> void:
+	if shell_shape != "ramshorn":
+		return
+	var youth: float = _ramshorn_youth_translucency()
+	var targets: Array[MeshInstance3D] = []
+	for vi in _shell_voxels.size():
+		var mi: MeshInstance3D = _shell_voxels[vi]
+		if mi != null and is_instance_valid(mi):
+			targets.append(mi)
+	if _shell_pivot != null:
+		for child in _shell_pivot.get_children():
+			if child is MeshInstance3D and String(child.name).begins_with("RamshornSpiral"):
+				targets.append(child as MeshInstance3D)
+	for mi in targets:
+		var base: Color = _voxel_albedo(mi)
+		if youth <= 0.01:
+			var opaque := Color(base.r, base.g, base.b, 0.72)
+			if mi.material_override is ShaderMaterial:
+				(mi.material_override as ShaderMaterial).set_shader_parameter("albedo", opaque)
+			else:
+				mi.material_override = VoxelMat.make_translucent(opaque)
+			continue
+		var alpha: float = lerpf(0.72, 0.32, youth)
+		var tc := Color(base.r, base.g, base.b, alpha)
+		if mi.material_override is ShaderMaterial:
+			(mi.material_override as ShaderMaterial).set_shader_parameter("albedo", tc)
+		else:
+			mi.material_override = VoxelMat.make_translucent(tc)
+
+
+# VISUAL_TRUTH #308 — replace coarse ramshorn stack with a thin planispiral cap.
+func _ensure_ramshorn_truth() -> void:
+	if _shell_pivot == null or shell_shape != "ramshorn":
+		return
+	for child in _shell_pivot.get_children():
+		if child is MeshInstance3D and String(child.name).begins_with("RamshornSpiral"):
+			child.queue_free()
+	for mi in _shell_voxels:
+		if mi != null and is_instance_valid(mi):
+			mi.visible = false
+	var ss: float = maxf(shell_size, 0.35)
+	var dark: Color = _shell_pattern_dark()
+	var band := func(i: int) -> Color:
+		return shell_color if (i % 2) == 0 else dark
+	var layers: Array = ramshorn_planispiral_layers(ss, whorl_count)
+	for li in layers.size():
+		var spec: Dictionary = layers[li]
+		var band_i: int = int(spec.get("band_i", li))
+		var sp := MeshInstance3D.new()
+		sp.name = "RamshornSpiral%d" % li
+		sp.mesh = VoxelMat.get_box(spec["size"])
+		var col: Color = band.call(band_i)
+		var youth: float = _ramshorn_youth_translucency()
+		if youth > 0.01:
+			sp.material_override = VoxelMat.make_translucent(
+				Color(col.r, col.g, col.b, lerpf(0.88, 0.36, youth)))
+		else:
+			sp.material_override = VoxelMat.make_translucent(Color(col.r, col.g, col.b, 0.72))
+		sp.position = spec["pos"]
+		_shell_pivot.add_child(sp)
+	_apply_ramshorn_young_translucency()
+
+
+# VISUAL_TRUTH #322 — white nerite egg dots on wood / glass (static props).
+func _lay_nerite_static_clutch() -> void:
+	var parent := get_parent()
+	if parent == null:
+		return
+	var prop := Node3D.new()
+	prop.name = "NeriteEggClutch"
+	parent.add_child(prop)
+	prop.position = position + wall_normal * 0.028
+	var w := _world_node()
+	if w != null and w.has_method("clamp_xyz_in_tank"):
+		prop.global_position = w.clamp_xyz_in_tank(
+			prop.global_position, 0.22, shell_size * 0.05)
+	var dot_col: Color = Color8(246, 242, 232)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(get_instance_id()) ^ int(prop.get_instance_id())
+	var dot_n: int = rng.randi_range(6, 11)
+	for di in dot_n:
+		var dot := MeshInstance3D.new()
+		dot.name = "NeriteEggDot%d" % di
+		var ds: float = rng.randf_range(0.018, 0.028)
+		dot.mesh = VoxelMat.get_box(Vector3(ds, ds * 0.85, ds * 0.75))
+		dot.material_override = VoxelMat.make_fauna(dot_col)
+		var ang: float = rng.randf_range(-PI, PI)
+		var rad: float = rng.randf_range(0.02, 0.11)
+		dot.position = Vector3(cos(ang) * rad, rng.randf_range(-0.02, 0.03), sin(ang) * rad * 0.6)
+		prop.add_child(dot)
 
 
 func _nerite_pattern_name() -> String:
