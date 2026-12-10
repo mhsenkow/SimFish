@@ -137,11 +137,14 @@ def js_assign_preview_types(page: Page, assignments: list[tuple[str, str]]) -> N
 
 def js_submit_and_save(page: Page) -> None:
     page.evaluate(f"() => SubmitImageUpload({APP_ID}, 'Game', '', '', 1)")
-    page.wait_for_timeout(8000)
-    save = page.locator('input[value="Save Changes"]')
+    page.wait_for_timeout(12000)
+    save = page.locator('input[value="Save Changes"]:visible')
     if save.count():
+        save.first.scroll_into_view_if_needed()
         save.first.click()
         page.wait_for_timeout(8000)
+    else:
+        print("note: no visible Save Changes button (SubmitImageUpload persists uploads directly)")
 
 
 def main() -> int:
