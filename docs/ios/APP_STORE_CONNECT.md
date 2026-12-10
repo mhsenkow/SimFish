@@ -50,10 +50,10 @@ https://mhsenkow.github.io/SimFish/docs/privacy.html
 2. Wait for the aquascape to build; pinch/drag camera; open Care / Feed.  
 3. Optional: Settings → confirm touch controls.  
 
-No login. Next store build **0.2.54 (67)**. ASC marketing version stays **1.0**.
+No login. Next store build **0.2.55 (68)**. ASC marketing version stays **1.0**.
 
 ## Build / encryption
-- Marketing version **0.2.54**, build **67** (ASC version string **1.0**)  
+- Marketing version **0.2.55**, build **68** (ASC version string **1.0**)  
 - `ITSAppUsesNonExemptEncryption` = false (HTTPS only; no custom crypto)
 
 ## API upload
@@ -89,13 +89,12 @@ xcodebuild -exportArchive -archivePath Archive.xcarchive \
 6. Upload IPA → assign to 1.0 → screenshots (iPhone 6.7" + iPad 13")  
 7. App Privacy → Data Not Collected  
 
-## Status (2026-11-12)
-- Desktop and the site ship **v0.2.54**. ASC marketing string stays **1.0.x**; binary **0.2.54 / 67**.
-- ASC app `6823230910` — iOS **1.0.2** submitted with build **67** (**Waiting for Review**). macOS **1.0.1** remains Ready for Sale.
+## Status (2026-12-09)
+- Desktop and the site ship **v0.2.55**. ASC marketing string stays **1.0.x**; binary **0.2.55 / 68** uploaded to App Store Connect.
+- ASC app `6823230910` — iOS **0.2.55 (68)** uploaded; refreshed 6-shot screenshot sets (`marketing/appstore/`) cover iPhone 6.7", iPhone 6.1", iPad 13", iPad Pro 12.9", and macOS 2560×1600, plus refreshed iPhone App Preview video.
 - Price **$2.99** USA base; categories Games → Simulation + Casual; secondary Entertainment  
-- Screenshots: iPhone 6.7" ×3, iPad 13" ×3, Mac 2560×1600 ×3 (App Preview video **not** required)  
 - Privacy: Data Not Collected + privacy URL live  
-- Still optional / Account Holder: real App Review phone (placeholder `+1 412 555 0100`), EU **DSA** trader status, Availability “Set Up” if prompted, more screenshots (up to 10)  
+- Still optional / Account Holder: real App Review phone (placeholder `+1 412 555 0100`), EU **DSA** trader status, Availability “Set Up” if prompted
 
 
 ### Mac App Store pkg (re-sign notes)

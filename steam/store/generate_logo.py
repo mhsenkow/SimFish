@@ -107,13 +107,18 @@ def upscale_nearest(img: Image.Image, size: int) -> Image.Image:
 
 def pick_font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     candidates = [
-        "/System/Library/Fonts/Supplemental/Avenir Next Heavy.ttf",
-        "/System/Library/Fonts/Supplemental/Avenir Next Bold.ttf",
+        "/System/Library/Fonts/Supplemental/Avenir Next.ttc",
+        "/System/Library/Fonts/HelveticaNeue.ttc",
         "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
     ]
     for candidate in candidates:
         if Path(candidate).exists():
-            return ImageFont.truetype(candidate, size=size)
+            try:
+                # Avenir Next.ttc index 7 is Heavy, index 0 is Bold
+                idx = 7 if (bold and candidate.endswith("Avenir Next.ttc")) else (0 if candidate.endswith(".ttc") else 0)
+                return ImageFont.truetype(candidate, size=size, index=idx)
+            except Exception:
+                return ImageFont.truetype(candidate, size=size)
     return ImageFont.load_default()
 
 
@@ -124,70 +129,103 @@ def draw_notched_frame(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int]
         draw.rectangle((x - notch, y - notch, x + notch, y + notch), fill=color)
 
 
+def _draw_outlined_text(
+    draw: ImageDraw.ImageDraw,
+    pos: tuple[int, int],
+    text: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    fill: tuple[int, int, int, int],
+    outline: tuple[int, int, int, int],
+    stroke: int = 4,
+    shadow_offset: tuple[int, int] = (0, 6),
+) -> None:
+    x, y = pos
+    # Soft dark drop shadow for legibility on any water/room background
+    sx, sy = shadow_offset
+    draw.text((x + sx, y + sy), text, font=font, fill=(8, 16, 22, 195), stroke_width=stroke + 2, stroke_fill=(8, 16, 22, 180))
+    draw.text((x, y), text, font=font, fill=fill, stroke_width=stroke, stroke_fill=outline)
+
+
 def build_wordmark(size: tuple[int, int] = (1280, 720)) -> Image.Image:
+    """True RGBA transparent wordmark for Steam Library Logo and capsule overlays."""
     w, h = size
-    img = Image.new("RGB", (w, h), BG)
-
-    # Soft water gradient backdrop
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    for y in range(h):
-        t = y / h
-        c = tuple(int(BG[i] + (WATER_DEEP[i] - BG[i]) * t * 0.5) for i in range(3))
-        draw.line([(0, y), (w, y)], fill=c)
 
-    panel_w, panel_h = int(w * 0.72), int(h * 0.62)
-    px0 = (w - panel_w) // 2
-    py0 = (h - panel_h) // 2
-    px1 = px0 + panel_w
-    py1 = py0 + panel_h
-
-    draw.rectangle((px0 - 10, py0 - 10, px1 + 10, py1 + 10), fill=WOOD)
-    draw.rectangle((px0 - 4, py0 - 4, px1 + 4, py1 + 4), fill=WOOD_LIGHT)
-    draw.rectangle((px0, py0, px1, py1), fill=SLATE)
-    draw.rectangle((px0 + 6, py0 + 6, px1 - 6, py1 - 6), fill=SLATE_LIGHT)
-
-    title_font = pick_font(int(h * 0.17))
-    subtitle_font = pick_font(int(h * 0.14))
+    title_font = pick_font(int(h * 0.24), bold=True)
+    subtitle_font = pick_font(int(h * 0.165), bold=True)
 
     title = "WALSTAD"
-    subtitle = "LOOM"
+    subtitle = "L O O M"
 
     tb = draw.textbbox((0, 0), title, font=title_font)
     tw, th = tb[2] - tb[0], tb[3] - tb[1]
     sb = draw.textbbox((0, 0), subtitle, font=subtitle_font)
     sw, sh = sb[2] - sb[0], sb[3] - sb[1]
 
-    gap = int(h * 0.03)
-    total_h = th + gap + sh
-    y = py0 + (panel_h - total_h) // 2
-    x_title = px0 + (panel_w - tw) // 2
-    x_sub = px0 + (panel_w - sw) // 2
+    rule_h = max(3, int(h * 0.008))
+    gap_top = int(h * 0.055)
+    gap_bot = int(h * 0.045)
+    total_h = th + gap_top + rule_h + gap_bot + sh
+    y = (h - total_h) // 2
 
-    draw.text((x_title + 3, y + 3), title, font=title_font, fill=TEXT_SHADOW)
-    draw.text((x_title, y), title, font=title_font, fill=TEXT)
-    draw.text((x_sub + 3, y + th + gap + 3), subtitle, font=subtitle_font, fill=TEXT_SHADOW)
-    draw.text((x_sub, y + th + gap), subtitle, font=subtitle_font, fill=TEXT)
+    x_title = (w - tw) // 2 - tb[0]
+    x_sub = (w - sw) // 2 - sb[0]
 
-    # Musical notes flanking LOOM
-    note_r = int(h * 0.025)
-    note_y = y + th + gap + sh // 2
-    for nx in (x_sub - note_r * 5, x_sub + sw + note_r * 3):
-        draw.ellipse((nx - note_r, note_y - note_r, nx + note_r, note_y + note_r), fill=WOOD_LIGHT)
-        draw.rectangle((nx + note_r - 2, note_y - note_r * 4, nx + note_r + 3, note_y), fill=WOOD_LIGHT)
+    stroke_t = max(3, int(h * 0.011))
+    stroke_s = max(2, int(h * 0.009))
+    outline_col = (12, 26, 34, 245)
+
+    _draw_outlined_text(
+        draw,
+        (x_title, y - tb[1]),
+        title,
+        title_font,
+        fill=(242, 249, 252, 255),
+        outline=outline_col,
+        stroke=stroke_t,
+        shadow_offset=(0, max(4, int(h * 0.014))),
+    )
+
+    # Subtle warm gold rule + tiny teal-green diamond accent
+    rule_y = y + th + gap_top
+    rule_w = int(tw * 0.72)
+    rx0 = (w - rule_w) // 2
+    rx1 = rx0 + rule_w
+    draw.rectangle((rx0, rule_y + 2, rx1, rule_y + rule_h + 2), fill=(8, 16, 22, 180))
+    draw.rectangle((rx0, rule_y, rx1, rule_y + rule_h), fill=(214, 182, 126, 245))
+    mid_x = w // 2
+    d = max(5, int(h * 0.016))
+    draw.polygon(
+        [(mid_x, rule_y - d), (mid_x + d, rule_y + rule_h // 2), (mid_x, rule_y + rule_h + d), (mid_x - d, rule_y + rule_h // 2)],
+        fill=(110, 196, 134, 255),
+        outline=outline_col,
+    )
+
+    y_sub = rule_y + rule_h + gap_bot
+    _draw_outlined_text(
+        draw,
+        (x_sub, y_sub - sb[1]),
+        subtitle,
+        subtitle_font,
+        fill=(196, 232, 240, 255),
+        outline=outline_col,
+        stroke=stroke_s,
+        shadow_offset=(0, max(3, int(h * 0.011))),
+    )
 
     return img
 
 
 def build_horizontal_lockup(size: tuple[int, int] = (1232, 706)) -> Image.Image:
-    """Icon + wordmark side by side for wide banners."""
+    """Icon + transparent wordmark side by side for wide banners."""
     w, h = size
-    img = Image.new("RGB", (w, h), BG)
-    mark = upscale_nearest(build_icon_mark(), int(h * 0.55))
-    word = build_wordmark((int(w * 0.62), int(h * 0.72)))
-    word = word.resize((int(w * 0.62), int(h * 0.72)), Image.Resampling.LANCZOS)
-    img.paste(mark, (int(w * 0.06), (h - mark.height) // 2))
-    img.paste(word, (int(w * 0.32), (h - word.height) // 2))
-    return img
+    img = Image.new("RGBA", (w, h), (*BG, 255))
+    mark = upscale_nearest(build_icon_mark(), int(h * 0.50)).convert("RGBA")
+    word = build_wordmark((int(w * 0.64), int(h * 0.68)))
+    img.alpha_composite(mark, (int(w * 0.07), (h - mark.height) // 2))
+    img.alpha_composite(word, (int(w * 0.31), (h - word.height) // 2))
+    return img.convert("RGB")
 
 
 def save_png(img: Image.Image, path: Path) -> None:

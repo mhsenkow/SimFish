@@ -30,11 +30,12 @@ Simulation, Casual, Pixel Graphics, Relaxing, Nature, Singleplayer, Indie
 | Linux | `WalstadLoom-linux.x86_64` |
 | macOS | `WalstadLoom.app` |
 
-## v0.2.52 visual refresh
+## v0.2.55 visual refresh
 
-Capsules, library art and screenshots rebuilt from the realism-pass stills
-(`output/polish_after`, `output/light_iter`). Microtrailer at
-`steam/store/assets/trailer/walstad_loom_microtrailer.mp4` (13s, 1920×1080).
+Capsules, transparent RGBA Library Logo, library art, icons, and 6 gameplay
+screenshots rebuilt from fresh v0.2.55 Visual Truth captures
+(`marketing/releases/v0.2.55/screenshots/`). Microtrailer at
+`steam/store/assets/trailer/walstad_loom_microtrailer.mp4` (1920×1080).
 
 Partner store edit id is **1202304** (AppID 4796460). After uploading,
 **Publish** the store page for changes to go live.

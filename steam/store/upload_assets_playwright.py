@@ -65,7 +65,11 @@ def collect_files(store_only: bool) -> list[Path]:
         # decides what Steam shows in the library and on Linux/Steam Deck.
         for pattern in ("*.png", "*.ico"):
             paths.extend(sorted((ASSETS / folder).glob(pattern)))
-    return [p for p in paths if p.name != "_icon_src.png"]
+    return [
+        p for p in paths
+        if p.name not in ("_icon_src.png", "clienticon.png")
+        and not (p.parent.name == "icons" and p.suffix.lower() != ".ico")
+    ]
 
 
 def steam_type_for(path: Path) -> str | None:

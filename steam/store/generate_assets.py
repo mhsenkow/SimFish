@@ -66,17 +66,83 @@ def load_rgb(path: Path) -> Image.Image:
     return Image.open(path).convert("RGB")
 
 
+def load_rgba(path: Path) -> Image.Image:
+    return Image.open(path).convert("RGBA")
+
+
+def project_version() -> str:
+    return (REPO / "shaders-godot/godot-project/project.godot").read_text().split('config/version="', 1)[1].split('"', 1)[0]
+
+
+def release_screenshots_dir() -> Path:
+    return MARKETING / "releases" / f"v{project_version()}" / "screenshots"
+
+
+def compose_titled_capsule(
+    bg: Image.Image,
+    wordmark: Image.Image,
+    size: tuple[int, int],
+    *,
+    center_x: float = 0.50,
+    center_y: float = 0.50,
+    scale: float = 1.0,
+    wordmark_width_frac: float = 0.68,
+    wordmark_y_frac: float = 0.72,
+    scrim_bottom: float = 0.72,
+    scrim_top: float = 0.0,
+) -> Image.Image:
+    """Composite transparent RGBA wordmark over crisp gameplay art with soft gradient scrim."""
+    w, h = size
+    cropped = crop_to_ratio(bg, w / h, center_x, center_y, scale)
+    # NEAREST keeps pixel-art blocks crisp; LANCZOS only if downscaling heavily
+    resample = Image.Resampling.LANCZOS if cropped.width > w * 1.4 else Image.Resampling.NEAREST
+    base = cropped.resize(size, resample).convert("RGBA")
+
+    overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    if scrim_bottom > 0.0:
+        for y in range(h):
+            t = y / max(1, h - 1)
+            alpha = int(210 * scrim_bottom * (t ** 1.85))
+            if alpha > 0:
+                draw.line([(0, y), (w, y)], fill=(8, 18, 26, alpha))
+    if scrim_top > 0.0:
+        for y in range(h):
+            t = 1.0 - (y / max(1, h - 1))
+            alpha = int(195 * scrim_top * (t ** 2.0))
+            if alpha > 0:
+                draw.line([(0, y), (w, y)], fill=(8, 18, 26, alpha))
+
+    composed = Image.alpha_composite(base, overlay)
+
+    # Trim transparent margins of wordmark before scaling so sizing is exact
+    bbox = wordmark.getbbox()
+    wm = wordmark.crop(bbox) if bbox else wordmark
+    target_w = int(w * wordmark_width_frac)
+    target_h = max(1, int(wm.height * (target_w / max(1, wm.width))))
+    max_h = int(h * 0.62)
+    if target_h > max_h:
+        target_h = max_h
+        target_w = max(1, int(wm.width * (target_h / max(1, wm.height))))
+    wm_scaled = wm.resize((target_w, target_h), Image.Resampling.LANCZOS)
+
+    wx = (w - target_w) // 2
+    wy = int(h * wordmark_y_frac - target_h / 2)
+    wy = max(int(h * 0.06), min(h - target_h - int(h * 0.06), wy))
+    composed.alpha_composite(wm_scaled, (wx, wy))
+    return composed.convert("RGB")
+
+
 def save_screenshots() -> list[Path]:
     """Use hand-captured gameplay shots from marketing/ when present."""
     shots_dir = OUT / "screenshots"
     shots_dir.mkdir(parents=True, exist_ok=True)
 
-    version = (REPO / "shaders-godot/godot-project/project.godot").read_text().split('config/version="', 1)[1].split('"', 1)[0]
-    gameplay = sorted((MARKETING / "releases" / f"v{version}" / "screenshots").glob("*.png"))
+    gameplay = sorted(release_screenshots_dir().glob("*.png"))
     gameplay = gameplay or sorted(MARKETING.glob("Screenshot*.png"))
     if gameplay:
         paths: list[Path] = []
-        for idx, path in enumerate(gameplay[:5], start=1):
+        for idx, path in enumerate(gameplay[:6], start=1):
             img = load_rgb(path)
             if abs((img.width / img.height) - (16 / 9)) > 0.02:
                 img = crop_16_9(img, 0.5, 0.50, 1.0)
@@ -85,7 +151,7 @@ def save_screenshots() -> list[Path]:
             paths.append(out_path)
             print(f"  screenshot: {out_path.name} <- {path.name}")
         if len(paths) < 5:
-            raise SystemExit(f"Need 5 gameplay screenshots, found {len(gameplay)} in marketing/")
+            raise SystemExit(f"Need at least 5 gameplay screenshots, found {len(gameplay)} in marketing/")
         return paths
 
     # Fallback when no hand captures exist yet.
@@ -115,10 +181,65 @@ def save_screenshots() -> list[Path]:
 
 
 def copy_marketing_capsules() -> dict[str, Image.Image]:
-    """Copy hand-made capsules; return loaded images for deriving the rest."""
+    """Compose fresh v0.2.55 capsules when release captures exist, else copy marketing/."""
     caps_dir = OUT / "capsules"
     caps_dir.mkdir(parents=True, exist_ok=True)
     loaded: dict[str, Image.Image] = {}
+
+    rel_dir = release_screenshots_dir()
+    wordmark_path = LOGO_DIR / "wordmark_1280x720.png"
+    hero_shot = rel_dir / "01_walstad_jungle.png"
+    photo_shot = rel_dir / "02_underwater_photo.png"
+
+    if hero_shot.exists() and photo_shot.exists() and wordmark_path.exists():
+        hero_bg = load_rgb(hero_shot)
+        photo_bg = load_rgb(photo_shot)
+        wm = load_rgba(wordmark_path)
+
+        specs = {
+            "main_capsule_1232x706.png": (
+                "main_capsule.png",
+                compose_titled_capsule(
+                    hero_bg, wm, (1232, 706),
+                    center_x=0.49, center_y=0.52, scale=1.06,
+                    wordmark_width_frac=0.56, wordmark_y_frac=0.77, scrim_bottom=0.88,
+                ),
+            ),
+            "header_capsule_920x430.png": (
+                "header_capsule.png",
+                compose_titled_capsule(
+                    photo_bg, wm, (920, 430),
+                    center_x=0.50, center_y=0.54, scale=1.02,
+                    wordmark_width_frac=0.56, wordmark_y_frac=0.73, scrim_bottom=0.88,
+                ),
+            ),
+            "small_capsule_462x174.png": (
+                "small_capsule.png",
+                compose_titled_capsule(
+                    photo_bg, wm, (462, 174),
+                    center_x=0.50, center_y=0.56, scale=1.05,
+                    wordmark_width_frac=0.68, wordmark_y_frac=0.56, scrim_bottom=0.95, scrim_top=0.45,
+                ),
+            ),
+            "hero_capsule_748x896.png": (
+                "vert.png",
+                compose_titled_capsule(
+                    photo_bg, wm, (748, 896),
+                    center_x=0.50, center_y=0.52, scale=1.0,
+                    wordmark_width_frac=0.78, wordmark_y_frac=0.22, scrim_bottom=0.35, scrim_top=0.82,
+                ),
+            ),
+        }
+        for out_name, (mkt_name, img) in specs.items():
+            img.save(MARKETING / mkt_name, optimize=True)
+            img.save(caps_dir / out_name, optimize=True)
+            loaded[out_name] = img
+            print(f"  capsule: {out_name} (composed -> marketing/{mkt_name})")
+
+        # Clean panoramic Library Hero (no title; Steam overlays Library Logo)
+        back = crop_to_ratio(hero_bg, 3840 / 1240, 0.50, 0.50, 1.0).resize((1920, 620), Image.Resampling.NEAREST)
+        back.save(MARKETING / "back.png", optimize=True)
+        return loaded
 
     for out_name, src_name in MARKETING_CAPSULES.items():
         src = MARKETING / src_name
@@ -143,12 +264,13 @@ def save_derived_capsules(loaded: dict[str, Image.Image]) -> list[Path]:
     main = loaded.get("main_capsule_1232x706.png")
     vert = loaded.get("hero_capsule_748x896.png")
     header = loaded.get("header_capsule_920x430.png")
+    hero_src = release_screenshots_dir() / "01_walstad_jungle.png"
     reef = MARKETING / "back.png"
-    reef_img = load_rgb(reef) if reef.exists() else main
+    hero_img = load_rgb(hero_src) if hero_src.exists() else (load_rgb(reef) if reef.exists() else main)
 
     derived: list[tuple[str, Image.Image | None, tuple[int, int]]] = [
         ("library_header_920x430.png", header, (920, 430)),
-        ("library_hero_3840x1240.png", reef_img, (3840, 1240)),
+        ("library_hero_3840x1240.png", hero_img, (3840, 1240)),
         ("library_capsule_600x900.png", vert, (600, 900)),
         ("library_logo_1280x720.png", None, (1280, 720)),
     ]
@@ -157,22 +279,22 @@ def save_derived_capsules(loaded: dict[str, Image.Image]) -> list[Path]:
         if (caps_dir / name).exists():
             continue
         if "library_logo" in name:
+            # Steam Library Logo MUST be a transparent RGBA PNG.
             wordmark = LOGO_DIR / "wordmark_1280x720.png"
-            if wordmark.exists():
-                out = fit_cover(load_rgb(wordmark), size)
-            elif src is not None:
-                w, h = src.size
-                logo = src.crop((w // 3, 0, w, h))
-                out = fit_cover(logo, size)
-            else:
-                continue
+            if not wordmark.exists():
+                raise SystemExit(f"Missing transparent RGBA wordmark: {wordmark}")
+            out = load_rgba(wordmark)
+            if out.size != size:
+                out = out.resize(size, Image.Resampling.LANCZOS)
         elif src is None:
             continue
+        elif "library_hero" in name:
+            out = crop_to_ratio(src, size[0] / size[1], 0.50, 0.50, 1.0).resize(size, Image.Resampling.NEAREST)
         else:
             out = fit_cover(src, size)
         out.save(caps_dir / name, optimize=True)
         paths.append(caps_dir / name)
-        print(f"  derived capsule: {name}")
+        print(f"  derived capsule: {name} ({out.mode} {out.size[0]}x{out.size[1]})")
 
     return sorted(set(paths))
 
@@ -270,25 +392,71 @@ def save_client_ico(icons_dir: Path, fallback: Image.Image) -> Path:
     return out
 
 
+def validate_steam_assets() -> None:
+    """Assert every Steam Graphical Asset matches exact dimensions, mode, and integrity."""
+    errors: list[str] = []
+    caps_dir = OUT / "capsules"
+    for stem, expected_size in CAPSULES.items():
+        p = caps_dir / f"{stem}.png"
+        if not p.exists():
+            errors.append(f"missing capsule: {p.name}")
+            continue
+        with Image.open(p) as im:
+            im.load()
+            if im.size != expected_size:
+                errors.append(f"{p.name}: size {im.size} != {expected_size}")
+            if stem == "library_logo_1280x720":
+                if im.mode != "RGBA":
+                    errors.append(f"{p.name}: must be RGBA transparent PNG, got {im.mode}")
+                elif im.getpixel((0, 0))[3] != 0:
+                    errors.append(f"{p.name}: corner pixel alpha is {im.getpixel((0, 0))[3]}, expected 0 (transparent)")
+            elif im.mode != "RGB":
+                errors.append(f"{p.name}: expected RGB, got {im.mode}")
+
+    ico = OUT / "icons" / "clienticon.ico"
+    if not ico.exists():
+        errors.append("missing icons/clienticon.ico")
+    else:
+        with Image.open(ico) as im:
+            im.load()
+            if im.format != "ICO":
+                errors.append(f"clienticon.ico: format {im.format} != ICO")
+
+    shots = sorted((OUT / "screenshots").glob("*.png"))
+    if len(shots) < 5:
+        errors.append(f"screenshots: expected >=5, found {len(shots)}")
+    for s in shots:
+        with Image.open(s) as im:
+            im.load()
+            if im.size != SCREENSHOT_SIZE:
+                errors.append(f"{s.name}: size {im.size} != {SCREENSHOT_SIZE}")
+            if im.mode != "RGB":
+                errors.append(f"{s.name}: mode {im.mode} != RGB")
+
+    if errors:
+        raise SystemExit("Steam asset validation FAILED:\n  - " + "\n  - ".join(errors))
+    print(f"  validation PASS: {len(CAPSULES)} capsules, {len(shots)} screenshots, clienticon.ico")
+
+
 def main() -> None:
     if not MARKETING.exists():
         raise SystemExit(f"Missing marketing folder: {MARKETING}")
-    if not sorted(MARKETING.glob("Screenshot*.png")) and not SOURCE.exists():
+    if not release_screenshots_dir().exists() and not sorted(MARKETING.glob("Screenshot*.png")) and not SOURCE.exists():
         raise SystemExit(f"Missing gameplay capture: {SOURCE}")
-    if not (LOGO_DIR / "icon_512.png").exists():
+    if not (LOGO_DIR / "icon_512.png").exists() or not (LOGO_DIR / "wordmark_1280x720.png").exists():
         print("Generating logo…")
         import generate_logo
 
         generate_logo.main()
 
-    if not PREVIEW.exists():
-        print("  (optional) run render_preview.py for a 5th screenshot variant")
+    # Clean static asset subdirs while preserving assets/trailer/
+    OUT.mkdir(parents=True, exist_ok=True)
+    for sub in ("capsules", "screenshots", "icons"):
+        target = OUT / sub
+        if target.exists():
+            shutil.rmtree(target)
 
-    if OUT.exists():
-        shutil.rmtree(OUT)
-    OUT.mkdir(parents=True)
-
-    print("Copying marketing capsules…")
+    print("Building capsules…")
     loaded = copy_marketing_capsules()
     print("Deriving remaining capsules…")
     capsules = save_derived_capsules(loaded)
@@ -296,6 +464,8 @@ def main() -> None:
     screenshots = save_screenshots()
     print("Building icons…")
     icons = save_icons()
+    print("Validating Steam assets…")
+    validate_steam_assets()
     print(
         f"\nReady: {len(screenshots)} screenshots, {len(capsules)} capsules, {len(icons)} icons"
         f"\n  → {OUT}\n"
