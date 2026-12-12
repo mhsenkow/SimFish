@@ -7,9 +7,15 @@ fail=0
 
 echo "[check_shell_py] bash -n on scripts/*.sh..."
 sh_count=0
+bash_scripts=()
 for s in "$ROOT"/scripts/*.sh "$ROOT"/scripts/supply_chain/*.sh; do
 	[[ -f "$s" ]] || continue
+	# Skip zsh-only helpers — shellcheck/bash -n do not support #!/bin/zsh.
+	if head -n 1 "$s" | grep -Eq 'zsh'; then
+		continue
+	fi
 	sh_count=$((sh_count + 1))
+	bash_scripts+=("$s")
 	if ! bash -n "$s"; then
 		echo "[check_shell_py] FAIL bash -n: $s" >&2
 		fail=1
@@ -19,7 +25,7 @@ echo "[check_shell_py] $sh_count shell scripts syntax-ok"
 
 if command -v shellcheck >/dev/null 2>&1; then
 	echo "[check_shell_py] shellcheck -S error..."
-	if ! shellcheck -S error "$ROOT"/scripts/*.sh "$ROOT"/scripts/supply_chain/*.sh; then
+	if (( ${#bash_scripts[@]} > 0 )) && ! shellcheck -S error "${bash_scripts[@]}"; then
 		fail=1
 	fi
 else
