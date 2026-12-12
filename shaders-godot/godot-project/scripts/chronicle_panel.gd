@@ -82,7 +82,7 @@ func _build_ui() -> void:
 	_body.selection_enabled = true
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.custom_minimum_size = Vector2(0, 240)
-	_body.add_theme_color_override("default_color", Color(0.88, 0.91, 0.96, 0.96))
+	_body.add_theme_color_override("default_color", PanelTheme.LABEL_FG)
 	PanelTheme.apply_font(_body, PanelTheme.FONT_SERIF, PanelTheme.SIZE_ITEM)
 	page.add_child(_body)
 

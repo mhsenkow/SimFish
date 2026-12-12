@@ -88,7 +88,7 @@ func observe(sim: Object, dt: float) -> void:
 func _day_length() -> float:
 	var ml: MainLoop = Engine.get_main_loop()
 	if ml is SceneTree:
-		var cfg: Node = (ml as SceneTree).root.get_node_or_null("/root/TankConfig")
+		var cfg: Node = AppServices.tank_config()
 		if cfg != null and cfg.get("day_length_s") != null:
 			return maxf(15.0, float(cfg.get("day_length_s")))
 	return DEFAULT_DAY_LENGTH_S
@@ -107,8 +107,8 @@ func _read_channels(sim: Object) -> Dictionary:
 		out["nitrite"] = float(no2) if no2 != null else 0.0
 		var no3: Variant = (wc as Object).get("nitrate")
 		out["nitrate"] = float(no3) if no3 != null else 0.0
-	if sim.has_method("_tank_warmth_sample"):
-		out["temperature"] = float(sim.call("_tank_warmth_sample"))
+	if sim.has_method("tank_warmth_sample"):
+		out["temperature"] = float(sim.tank_warmth_sample())
 	out["biomass"] = float(_sv(sim, "total_plant_biomass", 0))
 	if sim.has_method("fish_stocking_ratio"):
 		out["stocking"] = float(sim.call("fish_stocking_ratio"))

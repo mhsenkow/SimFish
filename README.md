@@ -4,7 +4,7 @@ A generative pixel-art aquarium running as a 3D voxel scene through a palette-qu
 
 The aesthetic is **pixel art with sim depth underneath**. Internal sim runs continuous; render pass quantizes to chunky pixels + a 48-color palette with region-aware dither, hue-bank palette lock, optional outline + CRT overlay, and time-of-day tinting. Animation emerges from physics, not keyframes.
 
-**Latest release: [v0.2.55](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.55)** · [GitHub Pages](https://mhsenkow.github.io/SimFish/docs/) · [Steam Early Access](https://store.steampowered.com/app/4796460/)
+**Latest release: [v0.2.56](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.56)** · [GitHub Pages](https://mhsenkow.github.io/SimFish/docs/) · [Steam Early Access](https://store.steampowered.com/app/4796460/)
 
 Docs map: [docs/INDEX.md](docs/INDEX.md) · release history: [CHANGELOG.md](CHANGELOG.md)
 
@@ -189,10 +189,16 @@ Substrate nutrients ← waste deposits + reservoir trickle
 
 ## Recent additions
 
-Canon through **v0.2.55**: [CHANGELOG.md](CHANGELOG.md). Per-tag stubs:
+Canon through **v0.2.56**: [CHANGELOG.md](CHANGELOG.md). Per-tag stubs:
 `docs/RELEASE_v0.2.*.md`. Historical pass measurements:
 [docs/archive/passes/](docs/archive/passes/). Full doc map:
 [docs/INDEX.md](docs/INDEX.md).
+
+### v0.2.56 — Engineering pass
+
+40-item world-class engineering pass: silent data-loss and shader fixes, leak/concurrency hardening, save/async races, hot-path allocation cuts, SimGate/AppServices/TankConfig/SpeciesCatalog architecture, CI boot/gdlint/`.glsl` gates, `vivarium_serve` security, schema/preview reconciliation.
+
+[Release notes](docs/RELEASE_v0.2.56.md) · [CHANGELOG](CHANGELOG.md#v0256-engineering-pass)
 
 ### v0.2.55 — Visual Truth pass
 

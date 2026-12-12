@@ -113,11 +113,4 @@ func _initialize() -> void:
 	var onb_src: String = FileAccess.get_file_as_string("res://scripts/onboarding_runtime.gd")
 	TestSupport.check(failed, onb_src.contains("request_ambient_caption"), "captions gated")
 
-	if failed.is_empty():
-		print("SMOKE_COMMS_INBOX_OK")
-		quit(0)
-	else:
-		for f in failed:
-			push_error(f)
-		print("SMOKE_COMMS_INBOX_FAIL count=%d" % failed.size())
-		quit(1)
+	quit(TestSupport.report("smoke_comms_inbox", failed))

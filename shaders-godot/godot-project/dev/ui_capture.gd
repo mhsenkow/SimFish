@@ -1141,6 +1141,35 @@ func _write_sheets(pid: String, thumbs: Array[Image]) -> void:
 
 
 func _finish() -> void:
-	_log("DONE passes=%d out=%s" % [(_report["passes"] as Array).size(),
+	var new_overlaps: int = 0
+	var new_offscreen: int = 0
+	var esc_stuck: int = 0
+	for p_v in (_report["passes"] as Array):
+		var p: Dictionary = p_v as Dictionary
+		for st_v in (p.get("states", []) as Array):
+			var st: Dictionary = st_v as Dictionary
+			for ov_v in (st.get("overlaps", []) as Array):
+				if bool((ov_v as Dictionary).get("new", false)):
+					new_overlaps += 1
+			for _off_v in (st.get("offscreen", []) as Array):
+				new_offscreen += 1
+			var esc: Dictionary = st.get("escape", {}) as Dictionary
+			var left: Array = esc.get("left", []) as Array
+			if not left.is_empty():
+				esc_stuck += left.size()
+	var summary := {
+		"passes": (_report["passes"] as Array).size(),
+		"new_overlaps": new_overlaps,
+		"offscreen": new_offscreen,
+		"escape_stuck": esc_stuck,
+		"passed": new_overlaps == 0 and new_offscreen == 0 and esc_stuck == 0,
+	}
+	var sf := FileAccess.open("%s/verdict.json" % _out, FileAccess.WRITE)
+	if sf != null:
+		sf.store_string(JSON.stringify(summary, "  ") + "\n")
+		sf.close()
+	_log("DONE passes=%d new_overlaps=%d offscreen=%d escape_stuck=%d out=%s" % [
+		summary["passes"], new_overlaps, new_offscreen, esc_stuck,
 		ProjectSettings.globalize_path(_out)])
-	get_tree().quit(0)
+	var gate_on: bool = OS.get_environment("UI_CAPTURE_GATE").strip_edges() == "1"
+	get_tree().quit(1 if (gate_on and not bool(summary["passed"])) else 0)

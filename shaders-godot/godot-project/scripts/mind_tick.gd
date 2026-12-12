@@ -88,7 +88,7 @@ static func target_hz() -> float:
 		return _snap_hz
 	var ml: MainLoop = Engine.get_main_loop()
 	if ml is SceneTree and (ml as SceneTree).root != null:
-		var cfg: Node = (ml as SceneTree).root.get_node_or_null("/root/TankConfig")
+		var cfg: Node = AppServices.tank_config()
 		if cfg != null and cfg.get("mind_cadence_hz") != null:
 			return maxf(0.0, float(cfg.mind_cadence_hz))
 	return DEFAULT_HZ

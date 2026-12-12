@@ -12,22 +12,22 @@ Default agent work starts from the six pillar idea docs + GOALS (see
 [HOLISTIC_FINISHING_PLAN_400.md](HOLISTIC_FINISHING_PLAN_400.md) + ledger.
 Full backlog map = this file.
 
-## Operational facts (v0.2.55)
+## Operational facts (v0.2.56)
 
 Reconcile these when they drift (Holistic #014). Idea-doc intros dated
 2026-06-28 are historical snapshots — **do not treat those counts as current.**
 
 | Fact | Value | Source |
 |---|---|---|
-| Game version | `0.2.55` | `project.godot` `config/version` |
+| Game version | `0.2.56` | `project.godot` `config/version` |
 | Godot (CI / CONTRIBUTING) | 4.6.3 | `scripts/supply_chain/manifest.env`, `.github/workflows/` |
 | Autoloads | **11** (AppLog … GamepadInput) | `project.godot` `[autoload]`, `smoke_autoload_contract.gd` |
-| Scenario templates | **18** | `scenario_picker.gd` `SCENARIOS` |
+| Scenario templates | **44** | `scenario_picker.gd` `SCENARIOS` |
 | Playable fish templates | **76** | `tank_config.gd` `SPECIES_LIBRARY` + `species_shelf.gd` |
 | Internal render default | **1024×576** (beauty / first-launch mid: 512×288) | `TankConfig.render_width/height`, [STYLE_GUIDE](../style-guide/STYLE_GUIDE.md) |
 | Window | 1536×864, stretch `canvas_items` | `project.godot` |
-| `scripts/*.gd` | **654** (~**304** `smoke_*`) | counted 2026-11-12 |
-| Shaders | **26** `.gdshader` | `shaders-godot/godot-project/shaders/` |
+| `scripts/*.gd` | **767** (**391** `smoke_*`) | counted 2026-12-09 (post QA-027 consolidation + QA-038..044) |
+| Shaders | **53** `.gdshader` (+ **21** `.gdshaderinc`) | `shaders-godot/godot-project/shaders/` |
 
 ## Start here
 
@@ -38,6 +38,8 @@ Reconcile these when they drift (Holistic #014). Idea-doc intros dated
 | [VISUAL_DIRECTIONS_20.md](VISUAL_DIRECTIONS_20.md) | **20 directions with frame-level impact** — measured 2026-09-13 capture pass; companion to BROAD_DIRECTIONS_20 |
 | [HOLISTIC_FINISHING_PLAN_400.md](HOLISTIC_FINISHING_PLAN_400.md) | **400-task finishing plan** — beauty, aliveness, ecology, care, release readiness |
 | [HOLISTIC_FINISHING_LEDGER.md](HOLISTIC_FINISHING_LEDGER.md) | Execution evidence for the finishing plan (status ≠ checkbox count) |
+| [QA_CONSTRUCTS_PLAN.md](QA_CONSTRUCTS_PLAN.md) | **50-item holistic QA constructs plan** — tools, runner, static gates, smokes, probes, CI |
+| [QA_CONSTRUCTS_LEDGER.md](QA_CONSTRUCTS_LEDGER.md) | Execution evidence + dev-tools catalog for the QA constructs plan |
 | [HOLISTIC_CROSSREF.md](HOLISTIC_CROSSREF.md) | Holistic task IDs ↔ older campaign docs |
 | [PLAYER_CLAIM_EVIDENCE.md](PLAYER_CLAIM_EVIDENCE.md) | Player-facing claims → inputs (facts vs inferences vs forbidden internals) |
 | [OBSERVATION_CONTRACT.md](OBSERVATION_CONTRACT.md) | Minimum visible/measurable behaviour checklist |
@@ -66,7 +68,8 @@ links keep working.
 
 | Stub | Version |
 |---|---|
-| [RELEASE_v0.2.55.md](RELEASE_v0.2.55.md) | Latest — Visual Truth pass (484/500) |
+| [RELEASE_v0.2.56.md](RELEASE_v0.2.56.md) | Latest — Engineering pass (40 items) |
+| [RELEASE_v0.2.55.md](RELEASE_v0.2.55.md) | Visual Truth pass (484/500) |
 | [RELEASE_v0.2.54.md](RELEASE_v0.2.54.md) | Species shelf + HUD + dance |
 | [RELEASE_v0.2.53.md](RELEASE_v0.2.53.md) | Smoke + mind wiring |
 | [RELEASE_v0.2.52.md](RELEASE_v0.2.52.md) | Living motion + GPU skinning |

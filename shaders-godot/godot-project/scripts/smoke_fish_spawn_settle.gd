@@ -114,14 +114,7 @@ func _initialize() -> void:
 	TestSupport.check(failed, fresh.spawn_settle_factor() == 1.0,
 		"normal full behavior restored after envelope")
 
-	if failed.is_empty():
-		print("SMOKE_FISH_SPAWN_SETTLE_OK")
-		quit(0)
-	else:
-		for message in failed:
-			push_error(message)
-		print("SMOKE_FISH_SPAWN_SETTLE_FAIL count=%d" % failed.size())
-		quit(1)
+	quit(TestSupport.report("smoke_fish_spawn_settle", failed))
 
 
 func _integrated_vertical_displacement(fps: int) -> float:

@@ -49,15 +49,8 @@ func _initialize() -> void:
 	t.check(FileAccess.file_exists("res://dev/motion_lab.gd")
 			or FileAccess.file_exists("res://dev/swimming_capture.gd"),
 		"motion capture helper exists for per-type clips")
-	var matrix: String = ""
-	for cand in [
-		"res://../../scripts/fish_probe_fps_matrix.sh",
-		ProjectSettings.globalize_path("res://").path_join("../scripts/fish_probe_fps_matrix.sh"),
-		ProjectSettings.globalize_path("res://").path_join("../../scripts/fish_probe_fps_matrix.sh"),
-	]:
-		matrix = FileAccess.get_file_as_string(cand)
-		if not matrix.is_empty():
-			break
+	var matrix_path: String = TestSupport.find_repo_file("scripts/fish_probe_fps_matrix.sh")
+	var matrix: String = FileAccess.get_file_as_string(matrix_path) if not matrix_path.is_empty() else ""
 	t.check(matrix.contains("HOLISTIC #099") or matrix.contains("FISH_PROBE_MAX_FPS")
 			or FileAccess.file_exists("res://dev/fish_behaviour_probe.gd"),
 		"fps matrix runner or behaviour probe ships for paired locomotion checks")

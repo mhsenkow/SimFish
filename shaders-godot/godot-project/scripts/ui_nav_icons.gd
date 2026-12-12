@@ -7,6 +7,11 @@ const _SCALE: int = 3
 const _DIR := "res://assets/ui/nav/"
 
 static var _cache: Dictionary = {}
+const _CACHE_LIMIT: int = 256
+
+
+static func shutdown_static_caches() -> void:
+	_cache.clear()
 
 const _PATTERNS: Dictionary = {
 
@@ -540,6 +545,8 @@ static func has(id: String) -> bool:
 static func texture(id: String) -> Texture2D:
 	if _cache.has(id):
 		return _cache[id] as Texture2D
+	if _cache.size() >= _CACHE_LIMIT:
+		_cache.clear()
 	var filed := _texture_from_file(id)
 	if filed != null:
 		_cache[id] = filed

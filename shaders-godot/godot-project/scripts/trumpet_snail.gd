@@ -118,7 +118,7 @@ func _process(dt: float) -> void:
 	var visible_depth: float = -SURFACE_EMERGE_DEPTH if _is_emerged else -BURIED_EMERGE_DEPTH
 	# Lerp the shell Y toward the target depth so the surface/burrow
 	# transition is smooth, not a teleport.
-	position.y = lerpf(position.y, substrate_top_y + visible_depth, sdt * 0.6)
+	position.y = lerpf(position.y, substrate_top_y + visible_depth, 1.0 - exp(-sdt * 0.6))
 
 	# Slow crawl across substrate while emerged. Re-jitter direction
 	# periodically so the snail doesn't head off the edge of the tank.

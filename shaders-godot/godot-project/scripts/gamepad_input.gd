@@ -28,8 +28,10 @@ func _ready() -> void:
 	GamepadBindingsScript.ensure()
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	# If a pad is already plugged in at boot, treat as recent so menu focus works.
-	if not Input.get_connected_joypads().is_empty():
+	var has_pad: bool = not Input.get_connected_joypads().is_empty()
+	if has_pad:
 		_gamepad_recent = true
+	set_process(has_pad)
 	_emit_active_if_changed()
 
 
@@ -174,12 +176,14 @@ func _axis_strength(action: String) -> float:
 func _on_joy_connection_changed(device: int, connected: bool) -> void:
 	if connected:
 		_gamepad_recent = true
+		set_process(true)
 		var n: String = Input.get_joy_name(device)
 		joy_connected.emit(device, n if n != "" else "Controller")
 	else:
 		joy_disconnected.emit(device)
 		if Input.get_connected_joypads().is_empty():
 			_gamepad_recent = false
+			set_process(false)
 			reset_reticle()
 	_emit_active_if_changed()
 

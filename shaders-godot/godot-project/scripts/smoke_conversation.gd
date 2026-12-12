@@ -13,11 +13,11 @@ const KeeperCare = preload("res://scripts/keeper_care.gd")
 
 
 func _initialize() -> void:
-	if not _run_all():
-		quit(1)
-		return
+	var _t := TestSupport.Suite.new("smoke_conversation")
+	var _ok: bool = _run_all()
+	_t.check(_ok, "smoke_conversation checks passed")
 	print("[smoke] conversation OK")
-	quit(0)
+	quit(_t.finish())
 
 
 func _run_all() -> bool:

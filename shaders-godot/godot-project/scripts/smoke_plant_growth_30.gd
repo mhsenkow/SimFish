@@ -22,8 +22,9 @@ func _initialize() -> void:
 		if handle.get("growth_limit_code") == null:
 			return _fail("history stored outside stem handle")
 	print("SMOKE_PLANT_GROWTH_30_OK")
-	quit(0)
+	var _t := TestSupport.Suite.new("smoke_plant_growth_30")
+	_t.check(true, "smoke_plant_growth_30 passed")
+	quit(_t.finish())
 
 func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
+	quit(TestSupport.report("smoke_plant_growth_30", [message], 1))

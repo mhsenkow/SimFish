@@ -70,7 +70,23 @@ func _initialize() -> void:
 			under += 1
 	print("[silhouette_probe] species=%d under_%.0fpx=%d wpp=%.5f radius=%.1f fov=%.0f render_h=%.0f" % [
 		rows.size(), MIN_READABLE_PX, under, wpp, PROBE_CAMERA_RADIUS, PROBE_FOV_DEG, PROBE_RENDER_HEIGHT])
-	quit(0)
+	var out_path: String = OS.get_environment("SILHOUETTE_PROBE_OUT").strip_edges()
+	if not out_path.is_empty():
+		var abs_out: String = ProjectSettings.globalize_path(out_path)
+		DirAccess.make_dir_recursive_absolute(abs_out.get_base_dir())
+		var f := FileAccess.open(abs_out, FileAccess.WRITE)
+		if f != null:
+			f.store_string(JSON.stringify({
+				"species_count": rows.size(),
+				"min_readable_px": MIN_READABLE_PX,
+				"under_count": under,
+				"rows": rows,
+			}, "  ") + "\n")
+			f.close()
+	var gate_on: bool = OS.get_environment("SILHOUETTE_PROBE_GATE").strip_edges() == "1"
+	var max_under: int = int(OS.get_environment("SILHOUETTE_PROBE_MAX_UNDER")) \
+		if OS.get_environment("SILHOUETTE_PROBE_MAX_UNDER").strip_edges() != "" else 0
+	quit(1 if (gate_on and under > max_under) else 0)
 
 
 static func _world_per_pixel(radius: float, fov_deg: float, render_h: float) -> float:

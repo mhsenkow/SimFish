@@ -18,8 +18,8 @@
     },
     "leaf_shape": {
       "type": "string",
-      "enum": ["paddle", "ribbon", "lance", "needle", "oval", "round", "lobed"],
-      "description": "Visual leaf geometry. Paddle = wide pointed oval (Crypts), ribbon = long narrow strip (Vallisneria), lance = medium pointed (Ludwigia), needle = thin grass-like (Eleocharis), oval = short waxy (Anubias), round = circular pad (Nymphaea), lobed = irregular (Java Fern)."
+      "enum": ["paddle", "ribbon", "lance", "needle", "oval", "round", "lobed", "spade", "column", "pinnate", "fingered", "downy"],
+      "description": "Visual leaf geometry matching the shipping plant engine."
     },
     "leaf_width_voxels": {
       "type": "integer", "minimum": 1, "maximum": 5, "default": 2,
@@ -208,15 +208,15 @@
     },
     "appearance": {
       "type": "object",
-      "description": "Palette indices (into the active biotope palette) for different segment kinds. Index ranges are 0-47.",
+      "description": "Palette indices (into the active biotope palette) for different segment kinds. Index ranges are 0-63.",
       "required": ["leaf_palette_indices"],
       "additionalProperties": false,
       "properties": {
-        "leaf_palette_indices":  { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 47 } },
-        "stem_palette_indices":  { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 47 } },
-        "root_palette_indices":  { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 47 } },
-        "stress_palette_indices": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 47 }, "description": "Yellow/translucent ramp shown when starving." },
-        "new_growth_palette_indices": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 47 }, "description": "Brighter/lighter ramp for newly grown leaves at the tips." },
+        "leaf_palette_indices":  { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 63 } },
+        "stem_palette_indices":  { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 63 } },
+        "root_palette_indices":  { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 63 } },
+        "stress_palette_indices": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 63 }, "description": "Yellow/translucent ramp shown when starving." },
+        "new_growth_palette_indices": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 63 }, "description": "Brighter/lighter ramp for newly grown leaves at the tips." },
         "dither_volume": { "type": "boolean", "default": true, "description": "Apply Bayer dither inside leaves for volume?" }
       }
     },

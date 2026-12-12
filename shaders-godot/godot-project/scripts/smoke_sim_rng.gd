@@ -5,11 +5,11 @@ extends SceneTree
 
 
 func _initialize() -> void:
-	if not _run_all():
-		quit(1)
-		return
+	var _t := TestSupport.Suite.new("smoke_sim_rng")
+	var _ok: bool = _run_all()
+	_t.check(_ok, "smoke_sim_rng checks passed")
 	print("[smoke_sim_rng] OK")
-	quit(0)
+	quit(_t.finish())
 
 
 func _fail(msg: String) -> bool:

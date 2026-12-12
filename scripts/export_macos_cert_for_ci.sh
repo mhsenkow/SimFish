@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Manual operator script (not invoked by CI; run locally once during macOS release setup).
 # Export Developer ID Application cert + private key as a .p12 for GitHub Actions secrets.
 # Run locally once; upload the base64 output as repo secret MACOS_CERTIFICATE.
 set -euo pipefail

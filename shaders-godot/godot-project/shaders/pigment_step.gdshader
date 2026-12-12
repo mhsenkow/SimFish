@@ -114,7 +114,7 @@ void fragment() {
 	p *= water;
 	for (int i = 0; i < 32; i++) {
 		if (i >= stamp_count) {
-			continue;
+			break;
 		}
 		float rise = stamp_b[i].a;
 		vec2 suv = stamp_a[i].xy + vec2(0.0, -rise * settle * 8.0);

@@ -312,15 +312,15 @@ static func _tick_watch_memory(sim: Node, arc: Dictionary, sp: Dictionary, dt: f
 
 
 static func _tick_quiet_hour(sim: Node, arc: Dictionary, sp: Dictionary, dt: float) -> void:
-	if not sim.has_method("daylight"):
+	if sim == null:
 		return
 	var phase: float = float(sim.day_phase) if sim.get("day_phase") != null else 0.5
-	var dl: float = float(sim.daylight())
+	var dl: float = SimGate.daylight(sim, 1.0)
 	var dawn: bool = phase < QUIET_HOUR_BAND or phase > 1.0 - QUIET_HOUR_BAND
 	var deep_night: bool = phase > 0.72 and phase < 0.82
 	var vespers: bool = dawn or deep_night
-	sim.set("_spark_vespers", vespers)
-	sim.set("_spark_night_cathedral", deep_night and dl < 0.22)
+	if sim.has_method("set_spark_atmosphere"):
+		sim.set_spark_atmosphere(vespers, deep_night and dl < 0.22)
 	var mc: Node = sim.get_tree().get_first_node_in_group("music_context") if sim.get_tree() else null
 	if mc != null and mc.has_method("set_spark_overlay"):
 		var liturgy: String = "elegy" if spark_has(arc, "recent_loss") else ""
@@ -377,7 +377,8 @@ static func _tick_presence_calm(sim: Node, dt: float) -> void:
 	var gs: float = float(sim.get_player_glance().get("strength", 0.0))
 	var calm: float = clampf(float(sim.get("_spark_calm") if sim.get("_spark_calm") != null else 0.0), 0.0, 1.0)
 	var target: float = 0.85 if gs > 0.62 else 0.0
-	sim.set("_spark_calm", lerpf(calm, target, clampf(dt * 0.4, 0.0, 1.0)))
+	if sim.has_method("set_spark_calm"):
+		sim.set_spark_calm(lerpf(calm, target, clampf(dt * 0.4, 0.0, 1.0)))
 
 
 static func _tick_guardian_kindness(sim: Node, _arc: Dictionary, dt: float) -> void:
@@ -620,6 +621,11 @@ static func light_journal_line() -> String:
 		"chased its own tail for no reason. Worth it.",
 		"found a bubble and treated it like treasure.",
 		"played tag with a leaf until everyone gave up.",
+		"stared at a snail for a full minute, then nodded and swam off.",
+		"caught a stray sunbeam on the gravel and refused to leave it.",
+		"escorted a single floating leaf across the whole tank.",
+		"tested the filter current like it was a brand-new invention.",
+		"watched a bubble climb all the way to the sky and seemed satisfied.",
 	])
 	return jokes[randi() % jokes.size()]
 

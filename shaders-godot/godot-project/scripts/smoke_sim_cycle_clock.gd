@@ -57,6 +57,21 @@ func _initialize() -> void:
 	t.approx(busy.ecology_time, accepted, "same rendered frame does not repeat exhausted work")
 	t.approx(busy.day_phase, accepted_phase, "discarded overload time does not age the light")
 	busy.free()
+	var ff := ClockFixture.new()
+	root.add_child(ff)
+	ff.set_physics_process(false)
+	ff.time_scale = 4.0
+	var ff_phase0: float = ff.day_phase
+	for _i in 60:
+		ff._sim_work_usec = 0
+		ff._physics_process(1.0 / 60.0)
+	t.approx((ff.day_phase - ff_phase0) * 360.0, 4.0,
+		"4x speed advances day_phase by 4 sim-seconds per real second")
+	t.approx(ff.ecology_time, 4.0,
+		"4x speed advances ecology by 4 sim-seconds per real second")
+	t.equals(ff.tick_count, 10,
+		"4x speed coalesces to 10 Hz ticks instead of 60 Hz")
+	ff.free()
 	sim.free()
 	cfg.day_cycle_enabled = original_enabled
 	cfg.day_length_s = original_length

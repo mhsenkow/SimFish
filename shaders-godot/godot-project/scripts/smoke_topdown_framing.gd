@@ -43,20 +43,18 @@ func _initialize() -> void:
 			h = 4.5
 		var fp: TankFootprint = _footprint(shape, hw, hd, h)
 		var ext: Vector2 = _plan_half_extents(fp)
-		if ext.x <= 0.05 or ext.y <= 0.05:
-			failed.append("%s: zero plan extent" % shape)
+		TestSupport.check(failed, ext.x > 0.05 and ext.y > 0.05, "%s: zero plan extent" % shape)
 	# Round tanks: square plan footprint, tighter than legacy ortho on tall columns.
 	var cyl: TankFootprint = _footprint("cylinder", 4.0, 4.0, 10.0)
 	var cyl_ext: Vector2 = _plan_half_extents(cyl)
-	if absf(cyl_ext.x - cyl_ext.y) > 0.01:
-		failed.append("cylinder: plan extents not square")
+	TestSupport.check(failed, absf(cyl_ext.x - cyl_ext.y) <= 0.01, "cylinder: plan extents not square")
 	var legacy_ortho: float = maxf(10.0 * 1.4, 4.0 * 2.6) * 1.2
 	var cyl_ortho: float = cyl_ext.x * 1.06
-	if cyl_ortho >= legacy_ortho * 0.98:
-		failed.append("cylinder: new ortho should beat legacy (%.2f vs %.2f)" % [cyl_ortho, legacy_ortho])
+	TestSupport.check(failed, cyl_ortho < legacy_ortho * 0.98,
+		"cylinder: new ortho should beat legacy (%.2f vs %.2f)" % [cyl_ortho, legacy_ortho])
 	# Hex AABB should exceed inscribed circle of min half-axis.
 	var hex: TankFootprint = _footprint("hex", 6.0, 3.0, 7.0)
 	var hex_ext: Vector2 = _plan_half_extents(hex)
-	if hex_ext.x < 5.0 or hex_ext.y < 2.4:
-		failed.append("hex: AABB extents too small (%.2f, %.2f)" % [hex_ext.x, hex_ext.y])
+	TestSupport.check(failed, hex_ext.x >= 5.0 and hex_ext.y >= 2.4,
+		"hex: AABB extents too small (%.2f, %.2f)" % [hex_ext.x, hex_ext.y])
 	quit(TestSupport.report("smoke_topdown_framing", failed))

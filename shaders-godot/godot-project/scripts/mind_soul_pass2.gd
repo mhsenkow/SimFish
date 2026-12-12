@@ -53,8 +53,8 @@ static func context_key(f, sim) -> String:
 	var phase: String = "day"
 	if sim != null and sim.get("day_phase") != null:
 		phase = _phase_context(float(sim.day_phase))
-	elif sim != null and sim.has_method("daylight"):
-		var dl: float = float(sim.daylight())
+	elif sim != null:
+		var dl: float = SimGate.daylight(sim, 1.0)
 		if dl < 0.3:
 			phase = "night"
 		elif dl < 0.45:

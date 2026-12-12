@@ -139,4 +139,6 @@ func _initialize() -> void:
 	ctrl.is_active = false
 
 	print("[smoke] aquascape UI palette + tool wiring OK")
-	quit(0)
+	var _ts := TestSupport.Suite.new("smoke_aquascape_ui")
+	_ts.check(true, "smoke_aquascape_ui passed")
+	quit(_ts.finish())

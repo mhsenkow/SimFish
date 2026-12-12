@@ -119,6 +119,16 @@ func _initialize() -> void:
 		"query_plants_in_radius must return the provider's array")
 	live.free()
 
+	# --- Static gate: no raw has_method("<contract_method>") bypasses ---
+	var contract_methods: Array[String] = []
+	for provider_name in SimGate.CONTRACT.keys():
+		for method_name in (SimGate.CONTRACT[provider_name] as Dictionary).keys():
+			contract_methods.append(String(method_name))
+	var bypasses: Array[String] = _find_simgate_bypasses("res://scripts", contract_methods)
+	t.check(bypasses.is_empty(),
+		"production scripts must use SimGate accessors instead of raw has_method() (found %d: %s)"
+			% [bypasses.size(), ", ".join(bypasses.slice(0, 6))])
+
 	quit(t.finish())
 
 
@@ -197,3 +207,26 @@ func _declared_methods(src: String) -> Dictionary:
 				seen_any = true
 		out[name] = (count + 1) if seen_any else 0
 	return out
+
+
+func _find_simgate_bypasses(dir_path: String, methods: Array[String]) -> Array[String]:
+	var found: Array[String] = []
+	var d := DirAccess.open(dir_path)
+	if d == null:
+		return found
+	d.list_dir_begin()
+	while true:
+		var f: String = d.get_next()
+		if f == "":
+			break
+		if d.current_is_dir() or not f.ends_with(".gd"):
+			continue
+		if f.begins_with("smoke_") or f == "sim_gate.gd" or f.ends_with("_test_stub.gd"):
+			continue
+		var src: String = FileAccess.get_file_as_string(dir_path + "/" + f)
+		for m in methods:
+			var needle: String = "has_method(\"%s\")" % m
+			if src.contains(needle):
+				found.append("%s:%s" % [f, m])
+	d.list_dir_end()
+	return found

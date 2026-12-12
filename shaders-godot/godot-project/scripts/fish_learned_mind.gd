@@ -546,9 +546,15 @@ static func tick_at(f, phase: float, dt: float, sim: Node = null) -> void:
 	if not danger.is_empty():
 		cue["danger"] = danger
 	var old_label: String = str((prev_cue as Dictionary).get("label", "")) if prev_cue is Dictionary else ""
-	f.set("_belief_cue", cue)
-	if old_label != str(cue.get("label", "")) and f.get("_bid_dirty") != null:
-		f.set("_bid_dirty", int(f.get("_bid_dirty")) | 4)
+	if f.has_method("set_belief_cue"):
+		f.set_belief_cue(cue)
+	else:
+		f.set("_belief_cue", cue)
+	if old_label != str(cue.get("label", "")):
+		if f.has_method("mark_bid_dirty"):
+			f.mark_bid_dirty(4)
+		elif f.get("_bid_dirty") != null:
+			f.set("_bid_dirty", int(f.get("_bid_dirty")) | 4)
 	# Night pass: once per light cycle, while (or as if) asleep in the dark.
 	if int(st.get("night_c", -1)) != cycle and phase >= 0.6 and phase < 0.98 \
 			and (asleep or phase >= 0.8):
@@ -1018,9 +1024,12 @@ static func _voice(f, st: Dictionary, sim: Node, line: String, tag: String, stre
 			or (f.get("familiarity") != null and float(f.get("familiarity")) > 0.3)
 	if not voiced:
 		return
-	f.set("_current_thought", line)
-	f.set("_thought_stream", line)
-	f.set("_thought_stream_age", 0.0)
+	if f.has_method("set_thought"):
+		f.set_thought(line)
+	else:
+		f.set("_current_thought", line)
+		f.set("_thought_stream", line)
+		f.set("_thought_stream_age", 0.0)
 	var s: Node = sim
 	if s == null:
 		var fs: Variant = f.get("sim")

@@ -1,5 +1,5 @@
-# PR/push smoke gate — ENGINEERING_EXCELLENCE #41.
-# Runs headless compile+run checks without release export or bundled LLM.
+# PR/push smoke gate — ENGINEERING_EXCELLENCE #41 + QA-045.
+# Deduplicated into a single fast-gates job followed by 4 parallel smoke shards.
 
 name: Smoke tests
 
@@ -14,11 +14,55 @@ env:
   PROJECT_PATH: shaders-godot/godot-project
 
 jobs:
+  fast-gates:
+    name: Fast static, shader, scene & hygiene gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Shell, Python & QA ledger validation
+        run: |
+          ./scripts/check_shell_py.sh
+          ./scripts/validate_qa_ledger.sh
+
+      - name: Install Godot
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libfontconfig1 libx11-6 libxcursor1 libxinerama1 libxrandr2 \
+            libxi6 libglu1-mesa libasound2t64
+          mkdir -p "$HOME/godot"
+          cd "$HOME/godot"
+          curl -fsSL -o godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          echo "GODOT_BIN=$HOME/godot/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Install GodotSteam
+        run: bash steam/install_godotsteam.sh
+
+      - name: Import project assets & class cache
+        run: |
+          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --import
+          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --editor --quit
+
+      - name: Compile, scene, shader, warnings & motion lint
+        run: |
+          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://dev/compile_check.gd
+          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://dev/scene_check.gd
+          ./scripts/check_shaders.sh
+          ./scripts/check_warnings.sh
+          ./scripts/check_motion_lint.sh
+
+      - name: QA hygiene & batched static contract suites
+        run: |
+          bash scripts/run_smokes.sh --include smoke_qa_hygiene --strict --strict-protocol
+          bash scripts/run_smokes.sh --include smoke_static_ --strict --strict-protocol
+
   smoke:
-    # Sharded 4 ways and parallel within each shard (BROAD_DIRECTIONS #10).
-    # The serial runner took >10 min locally and had no per-script timeout,
-    # so one slow soak could wedge an unattended run.
+    # Sharded 4 ways and parallel within each shard (BROAD_DIRECTIONS #10, QA-045).
     name: Headless smokes ${{ matrix.shard }}/4
+    needs: fast-gates
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -43,57 +87,21 @@ jobs:
       - name: Install GodotSteam
         run: bash steam/install_godotsteam.sh
 
-      - name: Import project assets
+      - name: Import project assets & class cache
         run: |
           "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --import
-
-      - name: Compile check (BROAD_DIRECTIONS #11 — now catches compile errors)
-        run: |
           "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --editor --quit
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://dev/compile_check.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://dev/shader_check.gd
-
-      - name: Zero GDScript warnings (scripts/ + dev/)
-        run: ./scripts/check_warnings.sh
-
-      - name: Motion lint (CREATURE_MOTION_700 #115)
-        run: ./scripts/check_motion_lint.sh
-
-      - name: Regression triad (REFINEMENT_II #85)
-        run: |
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_perf_realtime.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_murmuration.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_save_roundtrip.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_save_versioning.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_app_log.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_safe_json.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_pond_mode.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_test_support.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_service_contracts.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_mind_legible.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_config_curation.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_tank_share.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_foliage_sway.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_chemistry_oracle.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_localization.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_tank_spec.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_panel_contract.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_shrimp_gait.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_toast.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_notifications_panel.gd
-
-      - name: Broad-directions contracts (#1-#8 #10 #11 #17-#19)
-        run: |
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_controller_coverage.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_steam_stats.gd
-          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://scripts/smoke_milestones.gd
 
       - name: Run smoke suite (shard ${{ matrix.shard }}/4)
-        run: bash scripts/run_smokes.sh --shard ${{ matrix.shard }}/4 --timeout 240
+        run: bash scripts/run_smokes.sh --shard ${{ matrix.shard }}/4 --timeout 240 --strict --strict-protocol
 
-      - name: Look smokes
-        if: matrix.shard == 1
-        run: bash scripts/run_smokes.sh --include look --timeout 180
+      - name: Upload smoke timing summary
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: smoke-summary-shard-${{ matrix.shard }}
+          path: .smoke-logs/summary.json
+          if-no-files-found: ignore
 
   reference:
     name: Reference crates & schemas
@@ -107,10 +115,6 @@ jobs:
         run: |
           pip install jsonschema
           python3 data-schemas/validate.py
-      # Was `cargo test --no-run` against a crate with ZERO #[test] functions,
-      # plus an example whose output went to /dev/null — i.e. it proved the
-      # crate compiled and asserted nothing. It now has real tests pinning the
-      # nitrogen cycle, so run them.
       - name: sim-rust tests
         run: |
           cd sim-rust
@@ -120,7 +124,7 @@ jobs:
           cargo run --release --example cycle >/dev/null
 
   lint:
-    name: GDScript lint (new modules)
+    name: GDScript & script lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -129,12 +133,20 @@ jobs:
           python-version: "3.12"
       - name: Install gdtoolkit
         run: pip install gdtoolkit==4.3.4
+      - name: Architecture & contract gates
+        run: bash scripts/check_architecture_gates.sh
       - name: Lint engineering modules
         working-directory: shaders-godot/godot-project
         run: |
           gdlint scripts/sim_topdown.gd \
             scripts/mind_channel.gd \
             scripts/mind_state.gd \
+            scripts/app_services.gd \
+            scripts/species_catalog.gd \
+            scripts/plant_ecology.gd \
+            scripts/sim_gate.gd \
             scripts/smoke_runner.gd \
             scripts/smoke_topdown_motion.gd \
-            scripts/smoke_mind_channel.gd
+            scripts/smoke_mind_channel.gd \
+            scripts/smoke_service_contracts.gd \
+            scripts/smoke_species_catalog_parity.gd

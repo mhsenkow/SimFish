@@ -81,7 +81,7 @@ func on_first_feed() -> void:
 
 
 func on_walkthrough_finish() -> void:
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg != null:
 		cfg.walkthrough_completed = true
 		cfg.walkthrough_step = 0
@@ -95,7 +95,7 @@ func on_walkthrough_finish() -> void:
 
 
 func on_walkthrough_skip() -> void:
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg == null:
 		return
 	var preset: String = String(cfg.walkthrough_scenario_preset)
@@ -109,7 +109,7 @@ func on_walkthrough_skip() -> void:
 
 
 func on_walkthrough_step_changed(step: int) -> void:
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg != null:
 		cfg.walkthrough_step = step
 		cfg.save_to_disk()
@@ -194,9 +194,9 @@ func toggle_help() -> void:
 	body.custom_minimum_size = Vector2(460, 0)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(body)
-	var mobile: bool = _main.has_method("_is_mobile") and bool(_main.call("_is_mobile"))
+	var mobile: bool = _main.has_method("is_mobile") and bool(_main.is_mobile())
 	var gamepad: bool = false
-	var gp := _main.get_node_or_null("/root/GamepadInput") if _main != null else null
+	var gp := AppServices.gamepad_input() if _main != null else null
 	if gp != null:
 		gamepad = gp.is_gamepad_active()
 	body.text = _help_body(mobile, "", gamepad)
@@ -372,7 +372,7 @@ func _tick_tank_talk_prompt(dt: float) -> void:
 		return
 	if _tt_prompted:
 		return
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	var blocked: bool = _tank_talk_blocked()
 	_tt_settled_s = TankTalkPrompt.accrue(_tt_settled_s, dt, blocked)
 	var d: int = TankTalkPrompt.decide({
@@ -430,7 +430,7 @@ func _fire_tank_talk_prompt() -> void:
 func _sync_resume_button() -> void:
 	if _resume_btn == null:
 		return
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	var show: bool = cfg != null and cfg.walkthrough_pending == false \
 		and not bool(cfg.walkthrough_completed) \
 		and int(cfg.walkthrough_step) > 0
@@ -442,7 +442,9 @@ func _on_resume_walkthrough() -> void:
 		return
 	var wt: Node = _main.get("walkthrough_overlay")
 	if wt != null and wt.has_method("resume_from_step"):
-		wt.resume_from_step(int(get_node("/root/TankConfig").walkthrough_step))
+		var tc_wt: Node = AppServices.tank_config()
+		if tc_wt != null:
+			wt.resume_from_step(int(tc_wt.walkthrough_step))
 
 
 func layout_status_strip(_left: float, _right: float, _compact: bool) -> void:
@@ -689,7 +691,7 @@ func _refresh_controls_hint(stats: Dictionary = {}) -> void:
 		ctx = "immersive"
 	elif _main.get("_aquascape") != null and SaveHelpers._flag(_main.get("_aquascape").is_active, false):
 		ctx = "aquascape"
-	elif _main.has_method("_is_mobile") and bool(_main.call("_is_mobile")):
+	elif _main.has_method("is_mobile") and bool(_main.is_mobile()):
 		ctx = "mobile"
 	var world: Node = _main.get("world") as Node
 	if world != null:

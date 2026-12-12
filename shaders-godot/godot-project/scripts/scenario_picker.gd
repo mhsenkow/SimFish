@@ -27,8 +27,17 @@ static var _size_scale: float = 1.0
 var _panel: PanelContainer
 var _template_grid: GridContainer
 var _template_scroll: ScrollContainer
-var _showing_all: bool = false
+var _showing_all: bool = true
+var _active_filter: String = "All"
+var _search_text: String = ""
+var _search_box: LineEdit = null
+var _filter_row: HFlowContainer = null
+var _filter_buttons: Dictionary = {}
 var _size_rows: Array = []  # [size Label, equilibrium Label or null, scenario]
+
+const TEMPLATE_FILTERS: Array[String] = [
+	"All", "Pairs & Species", "Community", "Biotope", "Reef", "Nano",
+]
 
 # Each scenario describes the field overrides that get applied to
 # TankConfig after the new slot is created. Fields not present here are
@@ -246,7 +255,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"id": "reef",
 		"name": "Coral Reef Cube",
 		"tagline": "Cube tank · ocean sand · corals + clams · bleaching + night biolum",
-		"body": "Saltwater rimless cube (7×7 footprint, 7 tall — equal sides for a proper coral-cube aesthetic). Ocean-sand substrate spawns corals, anemones, clams, sponges instead of plants. Coral tips pulse + bleach under heat stress + glow in sync at night; anemones ribbon-wave. Mixed reef fish — each individual rolls a unique tropical morph (clownfish, tangs, chromis, anthias).",
+		"body": "Saltwater rimless cube with twin coral bommies framing an open swim channel. Ocean-sand substrate spawns corals, anemones, clams, and sponges that pulse, bleach under heat stress, and glow at night. Stocked with ocellaris clownfish, blue hippo & yellow tangs, green chromis, royal gramma, firefish goby, coral beauty, and mandarin dragonet.",
 		"accent_color": Color8(255, 150, 110),
 		"hero_cam": {"yaw": -0.75, "pitch": 0.22, "radius": 15.5, "height": 3.6},
 		"terrain_relief": {
@@ -530,7 +539,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"id": "nano_reef",
 		"name": "Nano Reef",
 		"tagline": "Tiny cube · high warmth · bleaching tutorial tank",
-		"body": "Pico-reef cube (4×4×5). Warm LEDs + minimal aeration — corals glow at night but heat stress can bleach colonies if you don't manage warmth. One clownfish hosts in anemones. Turn the heater off in the lights panel to watch warmth drop near the rod.",
+		"body": "Compact marine cube with warm LEDs and gentle aeration — corals glow at night, while overheating can bleach colonies if warmth isn't managed. Stocked with a bonded clownfish pair, a darting firefish goby, a royal gramma, and a sand-perching watchman goby.",
 		"accent_color": Color8(255, 175, 95),
 		"hero_cam": {"yaw": -0.88, "pitch": 0.22, "radius": 14.5, "height": 3.5},
 		"terrain_relief": {
@@ -822,6 +831,968 @@ const SCENARIOS: Array[Dictionary] = [
 	# the scenario chosen handler overwrites it with the generated config
 	# before applying.
 	{
+		"id": "mated_oscars",
+		"name": "Mated Oscar Pair",
+		"tagline": "2 mated Oscars · slate & driftwood · bold personality tank",
+		"body": "Two mated Oscars ruling a deep, dramatic hardscape tank. Heavy driftwood, flat dark slate, sand floor, and strong filtration — no small fish they can swallow, just two big expressive cichlids watching you through the glass.",
+		"accent_color": Color8(224, 118, 42),
+		"hero_cam": {"yaw": -0.42, "pitch": 0.16, "radius": 26.5, "height": 5.0},
+		"terrain_relief": {
+			"slope_plan": "side_bank",
+			"substrate_profile": "sand",
+			"relief_preset": "hill",
+			"leaf_litter": false,
+			"pebble_scatter": true,
+		},
+		"config": {
+			"tank_preset": "mated_oscars",
+			"substrate_type": "sand",
+			"aeration_type": "filter",
+			"tank_shape": "box",
+			"tank_half_w": 13.5,
+			"tank_half_d": 7.0,
+			"tank_height": 11.0,
+			"stocking_ref_dims": Vector3(11.0, 5.5, 9.0),
+			"water_surface_fraction": 0.93,
+			"substrate_depth_fraction": 0.20,
+			"light_fixture": "spotlight",
+			"environment_preset": "dark_cabinet",
+			"lighting_preset": "dim_warm",
+			"cycle_start_mode": "established",
+			"camera_yaw": -0.42,
+			"camera_pitch": 0.16,
+			"camera_radius": 28.0,
+			"camera_target_y": 5.0,
+			"camera_fov": 45.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "mated_rams",
+		"name": "Mated Dwarf Cichlids",
+		"tagline": "2 mated rams · spawning slate · neon tetra & panda cory dither",
+		"body": "A classic bonded pair of dwarf cichlids defending a quiet corner of flat spawning slate and almond leaves, while a calm school of neon tetras and four panda corys keep the open water lively.",
+		"accent_color": Color8(116, 198, 232),
+		"hero_cam": {"yaw": -0.38, "pitch": 0.15, "radius": 23.0, "height": 4.6},
+		"terrain_relief": {
+			"slope_plan": "back_high",
+			"substrate_profile": "sand",
+			"relief_preset": "grade",
+			"leaf_litter": true,
+			"pebble_scatter": true,
+		},
+		"config": {
+			"tank_preset": "mated_rams",
+			"substrate_type": "sand",
+			"aeration_type": "filter",
+			"tank_shape": "box",
+			"tank_half_w": 11.5,
+			"tank_half_d": 6.0,
+			"tank_height": 9.5,
+			"stocking_ref_dims": Vector3(9.5, 5.0, 8.0),
+			"water_surface_fraction": 0.93,
+			"substrate_depth_fraction": 0.22,
+			"light_fixture": "bar",
+			"environment_preset": "bedroom_desk",
+			"lighting_preset": "planted",
+			"cycle_start_mode": "established",
+			"camera_yaw": -0.38,
+			"camera_pitch": 0.15,
+			"camera_radius": 25.0,
+			"camera_target_y": 4.6,
+			"camera_fov": 45.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "pea_puffer_shoal",
+		"name": "Five Pea Puffers",
+		"tagline": "5 murder beans · dense sightline-broken planted jungle",
+		"body": "A mischievous shoal of five pea puffers hovering like tiny helicopters through thick stems and mossy wood. Densely planted to break lines of sight so each puffer can patrol its own hunting patch.",
+		"accent_color": Color8(198, 214, 96),
+		"hero_cam": {"yaw": -0.44, "pitch": 0.18, "radius": 20.5, "height": 4.2},
+		"terrain_relief": {
+			"slope_plan": "island",
+			"substrate_profile": "aquasoil",
+			"relief_preset": "island",
+			"leaf_litter": true,
+			"pebble_scatter": true,
+		},
+		"config": {
+			"tank_preset": "pea_puffer_shoal",
+			"substrate_type": "aquasoil",
+			"aeration_type": "disk",
+			"tank_shape": "box",
+			"tank_half_w": 9.5,
+			"tank_half_d": 5.5,
+			"tank_height": 8.5,
+			"stocking_ref_dims": Vector3(8.5, 4.8, 7.5),
+			"water_surface_fraction": 0.93,
+			"substrate_depth_fraction": 0.24,
+			"light_fixture": "bar",
+			"environment_preset": "forest_window",
+			"lighting_preset": "planted",
+			"cycle_start_mode": "established",
+			"camera_yaw": -0.44,
+			"camera_pitch": 0.18,
+			"camera_radius": 22.0,
+			"camera_target_y": 4.2,
+			"camera_fov": 45.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "fancy_goldfish_zen",
+		"name": "Fancy Goldfish Courtyard",
+		"tagline": "Bubble-eye & fantail goldfish · river pebbles · serene zen",
+		"body": "Two bubble-eye and three fantail goldfish drifting gracefully over smooth river pebbles and hardy broad-leaf greens. Gentle filtration, open swimming lanes, and warm courtyard light.",
+		"accent_color": Color8(244, 152, 54),
+		"hero_cam": {"yaw": -0.36, "pitch": 0.22, "radius": 24.5, "height": 4.6},
+		"terrain_relief": {
+			"slope_plan": "bowl",
+			"substrate_profile": "sand",
+			"relief_preset": "worn_path",
+			"leaf_litter": false,
+			"pebble_scatter": true,
+		},
+		"config": {
+			"tank_preset": "fancy_goldfish_zen",
+			"substrate_type": "sand",
+			"aeration_type": "disk",
+			"tank_shape": "box",
+			"tank_half_w": 12.0,
+			"tank_half_d": 6.5,
+			"tank_height": 9.5,
+			"stocking_ref_dims": Vector3(10.0, 5.2, 8.0),
+			"water_surface_fraction": 0.93,
+			"substrate_depth_fraction": 0.20,
+			"light_fixture": "bar",
+			"environment_preset": "sunny_window",
+			"lighting_preset": "cozy_shop",
+			"cycle_start_mode": "established",
+			"camera_yaw": -0.36,
+			"camera_pitch": 0.22,
+			"camera_radius": 26.0,
+			"camera_target_y": 4.6,
+			"camera_fov": 45.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "clownfish_tang_reef",
+		"name": "Clownfish & Tang Reef",
+		"tagline": "Mated clownfish pair + yellow tang · sunlit coral reef",
+		"body": "An unmistakable marine showcase: a bonded pair of ocellaris clownfish wiggling near the rockwork while a bright lemon yellow tang glides effortlessly across the sunlit coral reef.",
+		"accent_color": Color8(246, 186, 48),
+		"hero_cam": {"yaw": -0.46, "pitch": 0.16, "radius": 23.5, "height": 4.8},
+		"terrain_relief": {
+			"slope_plan": "island",
+			"substrate_profile": "ocean_sand",
+			"relief_preset": "island",
+			"leaf_litter": false,
+			"pebble_scatter": true,
+		},
+		"config": {
+			"tank_preset": "clownfish_tang_reef",
+			"substrate_type": "ocean_sand",
+			"aeration_type": "filter",
+			"tank_shape": "box",
+			"tank_half_w": 11.5,
+			"tank_half_d": 6.0,
+			"tank_height": 9.5,
+			"stocking_ref_dims": Vector3(9.5, 5.0, 8.0),
+			"water_surface_fraction": 0.93,
+			"substrate_depth_fraction": 0.20,
+			"light_fixture": "bar",
+			"environment_preset": "sunny_window",
+			"lighting_preset": "reef",
+			"cycle_start_mode": "established",
+			"camera_yaw": -0.46,
+			"camera_pitch": 0.16,
+			"camera_radius": 25.0,
+			"camera_target_y": 4.8,
+			"camera_fov": 45.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "clown_loach_river",
+		"name": "Clown Loach Riverbed",
+		"tagline": "5 clown loaches · 5 panda corys · rummy-nose dither shoal",
+		"body": "A bustling Asian-Amazon river floor: five playful orange-and-black clown loaches weaving around smooth cobbles alongside five panda corys, topped by a crisp school of rummy-nose tetras.",
+		"accent_color": Color8(240, 128, 46),
+		"hero_cam": {"yaw": -0.40, "pitch": 0.16, "radius": 26.0, "height": 4.8},
+		"terrain_relief": {
+			"slope_plan": "back_high",
+			"substrate_profile": "sand",
+			"relief_preset": "worn_path",
+			"leaf_litter": true,
+			"pebble_scatter": true,
+		},
+		"config": {
+			"tank_preset": "clown_loach_river",
+			"substrate_type": "sand",
+			"aeration_type": "filter",
+			"tank_shape": "box",
+			"tank_half_w": 13.0,
+			"tank_half_d": 6.5,
+			"tank_height": 10.0,
+			"stocking_ref_dims": Vector3(10.5, 5.2, 8.5),
+			"water_surface_fraction": 0.93,
+			"substrate_depth_fraction": 0.22,
+			"light_fixture": "bar",
+			"environment_preset": "bedroom_desk",
+			"lighting_preset": "planted",
+			"cycle_start_mode": "established",
+			"camera_yaw": -0.40,
+			"camera_pitch": 0.16,
+			"camera_radius": 27.5,
+			"camera_target_y": 4.8,
+			"camera_fov": 45.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "betta_blackwater",
+		"name": "Halfmoon Betta Sanctuary",
+		"tagline": "1 show halfmoon betta · almond leaf litter · warm blackwater",
+		"body": "A quiet, tea-stained desktop sanctuary built for one show halfmoon betta and a colony of grazing shrimp. Soft spotlighting, leaf litter, and gentle filtration keep those sweeping fins unruffled.",
+		"accent_color": Color8(186, 98, 224),
+		"hero_cam": {"yaw": -0.45, "pitch": 0.18, "radius": 18.5, "height": 4.2},
+		"terrain_relief": {
+			"slope_plan": "side_bank",
+			"substrate_profile": "aquasoil",
+			"relief_preset": "hill",
+			"leaf_litter": true,
+			"pebble_scatter": false,
+		},
+		"config": {
+			"tank_preset": "betta_blackwater",
+			"substrate_type": "aquasoil",
+			"aeration_type": "none",
+			"tank_shape": "box",
+			"tank_half_w": 8.0,
+			"tank_half_d": 5.0,
+			"tank_height": 8.0,
+			"stocking_ref_dims": Vector3(7.0, 4.5, 7.0),
+			"water_surface_fraction": 0.93,
+			"substrate_depth_fraction": 0.22,
+			"light_fixture": "spotlight",
+			"environment_preset": "blackwater_den",
+			"lighting_preset": "dim_warm",
+			"cycle_start_mode": "established",
+			"camera_yaw": -0.45,
+			"camera_pitch": 0.18,
+			"camera_radius": 19.5,
+			"camera_target_y": 4.2,
+			"camera_fov": 45.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "discus_cathedral",
+		"name": "Discus Cathedral",
+		"tagline": "5 royal discus · 12 cardinal tetras · tall rimless showcase",
+		"body": "A tall, serene showpiece built for five slow-gliding discus with plenty of vertical room. Twelve cardinal tetras shimmer through the mid-water while five panda corys keep the pale sand spotless.",
+		"accent_color": Color8(88, 178, 232),
+		"hero_cam": {"yaw": 0.32, "pitch": 0.10, "radius": 25.0, "height": 5.8},
+		"terrain_relief": {
+			"slope_plan": "back_high",
+			"substrate_profile": "sand",
+			"relief_preset": "hill",
+			"leaf_litter": false,
+			"pebble_scatter": false,
+		},
+		"config": {
+			"tank_preset": "discus_cathedral",
+			"substrate_type": "sand",
+			"aeration_type": "airstone",
+			"tank_shape": "box",
+			"tank_half_w": 10.5,
+			"tank_half_d": 5.2,
+			"tank_height": 11.2,
+			"stocking_ref_dims": Vector3(9.5, 4.8, 10.0),
+			"water_surface_fraction": 0.94,
+			"substrate_depth_fraction": 0.15,
+			"light_fixture": "pendant",
+			"environment_preset": "daylight_study",
+			"lighting_preset": "cozy_shop",
+			"cycle_start_mode": "established",
+			"camera_yaw": 0.32,
+			"camera_pitch": 0.10,
+			"camera_radius": 26.5,
+			"camera_target_y": 5.8,
+			"camera_fov": 42.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "apisto_harem",
+		"name": "Apistogramma Harem",
+		"tagline": "4 dwarf cichlids · 10 ember tetras · blackwater leaf bed",
+		"body": "One showy male apisto and three females carving out territory among warm almond leaf litter and caves, while ten glowing ember tetras act as calm dither fish overhead.",
+		"accent_color": Color8(232, 144, 66),
+		"hero_cam": {"yaw": -0.26, "pitch": 0.19, "radius": 20.5, "height": 3.8},
+		"terrain_relief": {
+			"slope_plan": "bowl",
+			"substrate_profile": "aquasoil",
+			"relief_preset": "hill",
+			"leaf_litter": true,
+			"pebble_scatter": false,
+		},
+		"config": {
+			"tank_preset": "apisto_harem",
+			"substrate_type": "aquasoil",
+			"aeration_type": "none",
+			"tank_shape": "box",
+			"tank_half_w": 8.8,
+			"tank_half_d": 5.0,
+			"tank_height": 7.6,
+			"stocking_ref_dims": Vector3(8.0, 4.6, 7.0),
+			"water_surface_fraction": 0.92,
+			"substrate_depth_fraction": 0.21,
+			"light_fixture": "spotlight",
+			"environment_preset": "blackwater_den",
+			"lighting_preset": "dim_warm",
+			"cycle_start_mode": "established",
+			"camera_yaw": -0.26,
+			"camera_pitch": 0.19,
+			"camera_radius": 21.5,
+			"camera_target_y": 3.8,
+			"camera_fov": 44.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "kuhli_noodle_den",
+		"name": "Kuhli Loach Noodle Den",
+		"tagline": "8 banded kuhli loaches · 10 harlequin rasboras · soft sand",
+		"body": "A dim, gentle creek bed where eight striped kuhli loaches tangle and weave across fine sand and river stones, with harlequin rasboras cruising above.",
+		"accent_color": Color8(216, 168, 92),
+		"hero_cam": {"yaw": 0.36, "pitch": 0.22, "radius": 21.0, "height": 3.6},
+		"terrain_relief": {
+			"slope_plan": "side_bank",
+			"substrate_profile": "sand",
+			"relief_preset": "valley",
+			"leaf_litter": true,
+			"pebble_scatter": true,
+		},
+		"config": {
+			"tank_preset": "kuhli_noodle_den",
+			"substrate_type": "sand",
+			"aeration_type": "airstone",
+			"tank_shape": "box",
+			"tank_half_w": 9.2,
+			"tank_half_d": 5.0,
+			"tank_height": 7.2,
+			"stocking_ref_dims": Vector3(8.4, 4.6, 6.8),
+			"water_surface_fraction": 0.93,
+			"substrate_depth_fraction": 0.20,
+			"light_fixture": "bar",
+			"environment_preset": "daylight_study",
+			"lighting_preset": "dim_warm",
+			"cycle_start_mode": "established",
+			"camera_yaw": 0.36,
+			"camera_pitch": 0.22,
+			"camera_radius": 22.0,
+			"camera_target_y": 3.6,
+			"camera_fov": 45.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "hillstream_rapid",
+		"name": "Hillstream Loach Rapid",
+		"tagline": "6 hillstream loaches · 10 danios · cool high-flow river",
+		"body": "A wide, shallow mountain-stream tank built for high oxygen and brisk current. Six flat hillstream loaches cling to smooth river cobbles while zebra danios zip through the upper rapid.",
+		"accent_color": Color8(94, 198, 178),
+		"hero_cam": {"yaw": -0.16, "pitch": 0.14, "radius": 23.0, "height": 3.2},
+		"terrain_relief": {
+			"slope_plan": "back_high",
+			"substrate_profile": "inert_gravel",
+			"relief_preset": "hill",
+			"leaf_litter": false,
+			"pebble_scatter": true,
+		},
+		"config": {
+			"tank_preset": "hillstream_rapid",
+			"substrate_type": "inert_gravel",
+			"aeration_type": "bubble_wall",
+			"tank_shape": "box",
+			"tank_half_w": 11.0,
+			"tank_half_d": 4.8,
+			"tank_height": 6.4,
+			"stocking_ref_dims": Vector3(10.0, 4.5, 6.0),
+			"water_surface_fraction": 0.94,
+			"substrate_depth_fraction": 0.18,
+			"light_fixture": "bar",
+			"environment_preset": "daylight_study",
+			"lighting_preset": "sunny",
+			"cycle_start_mode": "established",
+			"camera_yaw": -0.16,
+			"camera_pitch": 0.14,
+			"camera_radius": 24.5,
+			"camera_target_y": 3.2,
+			"camera_fov": 43.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "shell_dweller_lake",
+		"name": "Tanganyika Rift Lake",
+		"tagline": "2 frontosa · 4 yellow labs · 4 demasoni · pale sand & rock",
+		"body": "Bright alkaline Rift Lake sand and layered limestone ledges patrolled by two stately frontosa alongside vivid electric-yellow and sapphire-striped cichlids.",
+		"accent_color": Color8(92, 168, 242),
+		"hero_cam": {"yaw": 0.24, "pitch": 0.16, "radius": 24.0, "height": 4.4},
+		"terrain_relief": {
+			"slope_plan": "back_high",
+			"substrate_profile": "sand",
+			"relief_preset": "hill",
+			"leaf_litter": false,
+			"pebble_scatter": true,
+		},
+		"config": {
+			"tank_preset": "shell_dweller_lake",
+			"substrate_type": "sand",
+			"aeration_type": "airstone",
+			"tank_shape": "box",
+			"tank_half_w": 11.2,
+			"tank_half_d": 5.2,
+			"tank_height": 8.4,
+			"stocking_ref_dims": Vector3(10.2, 4.8, 7.8),
+			"water_surface_fraction": 0.94,
+			"substrate_depth_fraction": 0.17,
+			"light_fixture": "bar",
+			"environment_preset": "daylight_study",
+			"lighting_preset": "sunny",
+			"cycle_start_mode": "established",
+			"camera_yaw": 0.24,
+			"camera_pitch": 0.16,
+			"camera_radius": 25.0,
+			"camera_target_y": 4.4,
+			"camera_fov": 43.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "sunken_ruins",
+		"name": "Sunken Temple Ruins",
+		"tagline": "16 cardinal tetras · 6 congo tetras · 2 bristlenose plecos",
+		"body": "Warm shafts of pendant light illuminate an overgrown sunken temple where sixteen cardinal tetras and six iridescent congo tetras drift above two grazing bristlenose plecos.",
+		"accent_color": Color8(102, 206, 164),
+		"hero_cam": {"yaw": -0.34, "pitch": 0.15, "radius": 22.8, "height": 4.5},
+		"terrain_relief": {
+			"slope_plan": "island",
+			"substrate_profile": "aquasoil",
+			"relief_preset": "island",
+			"leaf_litter": true,
+			"pebble_scatter": false,
+		},
+		"config": {
+			"tank_preset": "sunken_ruins",
+			"substrate_type": "aquasoil",
+			"aeration_type": "airstone",
+			"tank_shape": "box",
+			"tank_half_w": 10.2,
+			"tank_half_d": 5.2,
+			"tank_height": 8.8,
+			"stocking_ref_dims": Vector3(9.4, 4.8, 8.2),
+			"water_surface_fraction": 0.93,
+			"substrate_depth_fraction": 0.19,
+			"light_fixture": "pendant",
+			"environment_preset": "daylight_study",
+			"lighting_preset": "planted",
+			"cycle_start_mode": "established",
+			"camera_yaw": -0.34,
+			"camera_pitch": 0.15,
+			"camera_radius": 24.0,
+			"camera_target_y": 4.5,
+			"camera_fov": 44.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "tiger_barb_school",
+		"name": "Tiger Barb Storm",
+		"tagline": "9 tiger barbs · 1 red-tail shark · 4 yoyo loaches",
+		"body": "A lively, tightly-knit storm of nine striped tiger barbs keeps fin-nipping inside their own pack while a velvety red-tail shark and four playful yoyo loaches rule the riverbed below.",
+		"accent_color": Color8(242, 152, 54),
+		"hero_cam": {"yaw": 0.19, "pitch": 0.17, "radius": 22.2, "height": 4.1},
+		"terrain_relief": {
+			"slope_plan": "side_bank",
+			"substrate_profile": "inert_gravel",
+			"relief_preset": "valley",
+			"leaf_litter": false,
+			"pebble_scatter": true,
+		},
+		"config": {
+			"tank_preset": "tiger_barb_school",
+			"substrate_type": "inert_gravel",
+			"aeration_type": "airstone",
+			"tank_shape": "box",
+			"tank_half_w": 10.0,
+			"tank_half_d": 5.0,
+			"tank_height": 8.0,
+			"stocking_ref_dims": Vector3(9.2, 4.6, 7.6),
+			"water_surface_fraction": 0.94,
+			"substrate_depth_fraction": 0.18,
+			"light_fixture": "bar",
+			"environment_preset": "daylight_study",
+			"lighting_preset": "cozy_shop",
+			"cycle_start_mode": "established",
+			"camera_yaw": 0.19,
+			"camera_pitch": 0.17,
+			"camera_radius": 23.2,
+			"camera_target_y": 4.1,
+			"camera_fov": 44.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "flowerhorn_monolith",
+		"name": "Flowerhorn Wet-Pet Showcase",
+		"tagline": "1 showpiece flowerhorn · clean bright sand · monolith spire",
+		"body": "A bold, uncluttered wet-pet tank designed around one interactive centerpiece flowerhorn. Open pale sand keeps swimming lanes clear around a dramatic dragon-stone spire and terracotta cave.",
+		"accent_color": Color8(236, 98, 128),
+		"hero_cam": {"yaw": -0.18, "pitch": 0.12, "radius": 22.6, "height": 4.4},
+		"terrain_relief": {
+			"slope_plan": "back_high",
+			"substrate_profile": "sand",
+			"relief_preset": "hill",
+			"leaf_litter": false,
+			"pebble_scatter": false,
+		},
+		"config": {
+			"tank_preset": "flowerhorn_monolith",
+			"substrate_type": "sand",
+			"aeration_type": "airstone",
+			"tank_shape": "box",
+			"tank_half_w": 10.4,
+			"tank_half_d": 5.2,
+			"tank_height": 8.6,
+			"stocking_ref_dims": Vector3(9.6, 4.8, 8.0),
+			"water_surface_fraction": 0.94,
+			"substrate_depth_fraction": 0.16,
+			"light_fixture": "pendant",
+			"environment_preset": "daylight_study",
+			"lighting_preset": "sunny",
+			"cycle_start_mode": "established",
+			"camera_yaw": -0.18,
+			"camera_pitch": 0.12,
+			"camera_radius": 23.6,
+			"camera_target_y": 4.4,
+			"camera_fov": 43.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "angelfish_pillar",
+		"name": "Angelfish Hex Pillar",
+		"tagline": "4 angelfish · 8 rummy-nose · tall hexagonal column",
+		"body": "A striking hexagonal showcase column whose vertical height lets four angelfish fan their sweeping dorsal and anal fins around a central spiderwood root while rummy-nose tetras orbit below.",
+		"accent_color": Color8(192, 186, 236),
+		"hero_cam": {"yaw": 0.42, "pitch": 0.11, "radius": 23.5, "height": 5.6},
+		"terrain_relief": {
+			"slope_plan": "island",
+			"substrate_profile": "aquasoil",
+			"relief_preset": "island",
+			"leaf_litter": false,
+			"pebble_scatter": false,
+		},
+		"config": {
+			"tank_preset": "angelfish_pillar",
+			"substrate_type": "aquasoil",
+			"aeration_type": "airstone",
+			"tank_shape": "hex",
+			"tank_half_w": 7.6,
+			"tank_half_d": 7.6,
+			"tank_height": 11.4,
+			"stocking_ref_dims": Vector3(7.2, 7.2, 10.6),
+			"water_surface_fraction": 0.94,
+			"substrate_depth_fraction": 0.16,
+			"light_fixture": "pendant",
+			"environment_preset": "daylight_study",
+			"lighting_preset": "planted",
+			"cycle_start_mode": "established",
+			"camera_yaw": 0.42,
+			"camera_pitch": 0.11,
+			"camera_radius": 24.5,
+			"camera_target_y": 5.6,
+			"camera_fov": 43.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "betta_sorority",
+		"name": "Planted Betta Sorority",
+		"tagline": "5 jewel bettas · 6 shrimp · dense sightline-breaking garden",
+		"body": "A heavily planted aquasoil garden packed with leaf perches, coconut hides, and moss balls so five colorful bettas can explore peacefully with plenty of cover.",
+		"accent_color": Color8(214, 112, 198),
+		"hero_cam": {"yaw": -0.29, "pitch": 0.16, "radius": 21.8, "height": 4.0},
+		"terrain_relief": {
+			"slope_plan": "bowl",
+			"substrate_profile": "aquasoil",
+			"relief_preset": "hill",
+			"leaf_litter": false,
+			"pebble_scatter": false,
+		},
+		"config": {
+			"tank_preset": "betta_sorority",
+			"substrate_type": "aquasoil",
+			"aeration_type": "none",
+			"tank_shape": "box",
+			"tank_half_w": 9.6,
+			"tank_half_d": 5.0,
+			"tank_height": 7.8,
+			"stocking_ref_dims": Vector3(8.8, 4.6, 7.4),
+			"water_surface_fraction": 0.93,
+			"substrate_depth_fraction": 0.20,
+			"light_fixture": "bar",
+			"environment_preset": "daylight_study",
+			"lighting_preset": "planted",
+			"cycle_start_mode": "established",
+			"camera_yaw": -0.29,
+			"camera_pitch": 0.16,
+			"camera_radius": 22.8,
+			"camera_target_y": 4.0,
+			"camera_fov": 44.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "glass_catfish_twilight",
+		"name": "Ghost Catfish Twilight",
+		"tagline": "8 glass catfish · 6 ember tetras · dim sunken-log current",
+		"body": "Eight translucent ghost catfish hover together in a gentle current beneath a hollow sunken log, lit softly against warm dim twilight with six glowing ember tetras.",
+		"accent_color": Color8(132, 178, 224),
+		"hero_cam": {"yaw": 0.28, "pitch": 0.18, "radius": 21.4, "height": 3.9},
+		"terrain_relief": {
+			"slope_plan": "side_bank",
+			"substrate_profile": "aquasoil",
+			"relief_preset": "valley",
+			"leaf_litter": true,
+			"pebble_scatter": false,
+		},
+		"config": {
+			"tank_preset": "glass_catfish_twilight",
+			"substrate_type": "aquasoil",
+			"aeration_type": "airstone",
+			"tank_shape": "box",
+			"tank_half_w": 9.4,
+			"tank_half_d": 5.0,
+			"tank_height": 7.6,
+			"stocking_ref_dims": Vector3(8.6, 4.6, 7.2),
+			"water_surface_fraction": 0.93,
+			"substrate_depth_fraction": 0.19,
+			"light_fixture": "spotlight",
+			"environment_preset": "blackwater_den",
+			"lighting_preset": "dim_warm",
+			"cycle_start_mode": "established",
+			"camera_yaw": 0.28,
+			"camera_pitch": 0.18,
+			"camera_radius": 22.4,
+			"camera_target_y": 3.9,
+			"camera_fov": 44.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "killifish_moss_cube",
+		"name": "Killifish Bonsai Cube",
+		"tagline": "6 killifish · 6 shrimp · bonsai driftwood rimless cube",
+		"body": "A crisp rimless desktop cube centered on a miniature bonsai driftwood tree, velvety moss balls, and a tidy glass shrimp dish beneath six jewel-bright killifish.",
+		"accent_color": Color8(116, 214, 134),
+		"hero_cam": {"yaw": -0.38, "pitch": 0.20, "radius": 18.2, "height": 3.8},
+		"terrain_relief": {
+			"slope_plan": "island",
+			"substrate_profile": "aquasoil",
+			"relief_preset": "island",
+			"leaf_litter": false,
+			"pebble_scatter": false,
+		},
+		"config": {
+			"tank_preset": "killifish_moss_cube",
+			"substrate_type": "aquasoil",
+			"aeration_type": "none",
+			"tank_shape": "cube",
+			"tank_half_w": 6.4,
+			"tank_half_d": 6.4,
+			"tank_height": 7.4,
+			"stocking_ref_dims": Vector3(6.0, 6.0, 7.0),
+			"water_surface_fraction": 0.93,
+			"substrate_depth_fraction": 0.20,
+			"light_fixture": "pendant",
+			"environment_preset": "daylight_study",
+			"lighting_preset": "cozy_shop",
+			"cycle_start_mode": "established",
+			"camera_yaw": -0.38,
+			"camera_pitch": 0.20,
+			"camera_radius": 19.2,
+			"camera_target_y": 3.8,
+			"camera_fov": 45.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "hatchetfish_canopy",
+		"name": "Amazon Canopy Stream",
+		"tagline": "8 hatchetfish · 6 panda corys · sunlit top-to-bottom strata",
+		"body": "A textbook Amazonian contrast: eight keel-bellied hatchetfish cruise just beneath the bright surface canopy while six whiskered panda corys sift fine sand and almond leaves below.",
+		"accent_color": Color8(164, 214, 232),
+		"hero_cam": {"yaw": 0.21, "pitch": 0.13, "radius": 23.4, "height": 4.2},
+		"terrain_relief": {
+			"slope_plan": "back_high",
+			"substrate_profile": "sand",
+			"relief_preset": "hill",
+			"leaf_litter": true,
+			"pebble_scatter": false,
+		},
+		"config": {
+			"tank_preset": "hatchetfish_canopy",
+			"substrate_type": "sand",
+			"aeration_type": "airstone",
+			"tank_shape": "box",
+			"tank_half_w": 10.6,
+			"tank_half_d": 5.0,
+			"tank_height": 8.2,
+			"stocking_ref_dims": Vector3(9.8, 4.6, 7.6),
+			"water_surface_fraction": 0.94,
+			"substrate_depth_fraction": 0.18,
+			"light_fixture": "bar",
+			"environment_preset": "daylight_study",
+			"lighting_preset": "planted",
+			"cycle_start_mode": "established",
+			"camera_yaw": 0.21,
+			"camera_pitch": 0.13,
+			"camera_radius": 24.4,
+			"camera_target_y": 4.2,
+			"camera_fov": 43.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "jelly_cylinder",
+		"name": "360° Cylinder Showcase",
+		"tagline": "3 angelfish · 12 neon tetras · tall rimless glass cylinder",
+		"body": "A sculptural 360-degree glass cylinder where three angelfish and twelve neon tetras orbit a central spiderwood root under a sleek blown-glass lily pipe.",
+		"accent_color": Color8(138, 206, 244),
+		"hero_cam": {"yaw": 0.48, "pitch": 0.13, "radius": 24.0, "height": 5.5},
+		"terrain_relief": {
+			"slope_plan": "island",
+			"substrate_profile": "sand",
+			"relief_preset": "island",
+			"leaf_litter": false,
+			"pebble_scatter": false,
+		},
+		"config": {
+			"tank_preset": "jelly_cylinder",
+			"substrate_type": "sand",
+			"aeration_type": "airstone",
+			"tank_shape": "cylinder",
+			"tank_half_w": 7.4,
+			"tank_half_d": 7.4,
+			"tank_height": 11.0,
+			"stocking_ref_dims": Vector3(7.0, 7.0, 10.2),
+			"water_surface_fraction": 0.94,
+			"substrate_depth_fraction": 0.16,
+			"light_fixture": "pendant",
+			"environment_preset": "daylight_study",
+			"lighting_preset": "sunny",
+			"cycle_start_mode": "established",
+			"camera_yaw": 0.48,
+			"camera_pitch": 0.13,
+			"camera_radius": 25.0,
+			"camera_target_y": 5.5,
+			"camera_fov": 43.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "figure_eight_brackish",
+		"name": "Brackish Figure-Eight Cove",
+		"tagline": "3 figure-eight puffers · 4 bumblebee gobies · mangrove cove",
+		"body": "Three inquisitive figure-eight puffers inspect slate ledges and spiral shells while four tiny yellow-and-black bumblebee gobies hop between mopani roots.",
+		"accent_color": Color8(236, 198, 78),
+		"hero_cam": {"yaw": -0.22, "pitch": 0.17, "radius": 21.8, "height": 3.9},
+		"terrain_relief": {
+			"slope_plan": "side_bank",
+			"substrate_profile": "sand",
+			"relief_preset": "hill",
+			"leaf_litter": false,
+			"pebble_scatter": true,
+		},
+		"config": {
+			"tank_preset": "figure_eight_brackish",
+			"substrate_type": "sand",
+			"aeration_type": "airstone",
+			"tank_shape": "box",
+			"tank_half_w": 9.8,
+			"tank_half_d": 5.0,
+			"tank_height": 7.8,
+			"stocking_ref_dims": Vector3(9.0, 4.6, 7.4),
+			"water_surface_fraction": 0.93,
+			"substrate_depth_fraction": 0.18,
+			"light_fixture": "bar",
+			"environment_preset": "daylight_study",
+			"lighting_preset": "cozy_shop",
+			"cycle_start_mode": "established",
+			"camera_yaw": -0.22,
+			"camera_pitch": 0.17,
+			"camera_radius": 22.8,
+			"camera_target_y": 3.9,
+			"camera_fov": 44.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "pearl_gourami_palace",
+		"name": "Pearl Gourami Tea Garden",
+		"tagline": "4 pearl gouramis · 12 harlequin rasboras · 4 kuhli loaches",
+		"body": "A tranquil Southeast Asian tea garden anchored by a bonsai driftwood tree and pagoda lantern, where four pearl gouramis trail delicate feelers above rasboras and kuhlis.",
+		"accent_color": Color8(226, 162, 118),
+		"hero_cam": {"yaw": 0.27, "pitch": 0.15, "radius": 23.0, "height": 4.3},
+		"terrain_relief": {
+			"slope_plan": "back_high",
+			"substrate_profile": "aquasoil",
+			"relief_preset": "hill",
+			"leaf_litter": true,
+			"pebble_scatter": false,
+		},
+		"config": {
+			"tank_preset": "pearl_gourami_palace",
+			"substrate_type": "aquasoil",
+			"aeration_type": "none",
+			"tank_shape": "box",
+			"tank_half_w": 10.4,
+			"tank_half_d": 5.2,
+			"tank_height": 8.4,
+			"stocking_ref_dims": Vector3(9.6, 4.8, 7.8),
+			"water_surface_fraction": 0.93,
+			"substrate_depth_fraction": 0.19,
+			"light_fixture": "pendant",
+			"environment_preset": "daylight_study",
+			"lighting_preset": "planted",
+			"cycle_start_mode": "established",
+			"camera_yaw": 0.27,
+			"camera_pitch": 0.15,
+			"camera_radius": 24.0,
+			"camera_target_y": 4.3,
+			"camera_fov": 43.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "swordtail_guppy_meadow",
+		"name": "Livebearer Sunlit Meadow",
+		"tagline": "4 swordtails · 8 guppies · 4 platies · breeder sponge filter",
+		"body": "A vibrant, forgiving community meadow packed with moss balls, cholla wood, and a fry-safe sponge filter — nonstop flashing fins and easy livebearer breeding.",
+		"accent_color": Color8(248, 134, 72),
+		"hero_cam": {"yaw": -0.15, "pitch": 0.14, "radius": 21.6, "height": 4.0},
+		"terrain_relief": {
+			"slope_plan": "bowl",
+			"substrate_profile": "aquasoil",
+			"relief_preset": "hill",
+			"leaf_litter": false,
+			"pebble_scatter": false,
+		},
+		"config": {
+			"tank_preset": "swordtail_guppy_meadow",
+			"substrate_type": "aquasoil",
+			"aeration_type": "airstone",
+			"tank_shape": "box",
+			"tank_half_w": 9.6,
+			"tank_half_d": 5.0,
+			"tank_height": 7.8,
+			"stocking_ref_dims": Vector3(8.8, 4.6, 7.4),
+			"water_surface_fraction": 0.94,
+			"substrate_depth_fraction": 0.18,
+			"light_fixture": "bar",
+			"environment_preset": "daylight_study",
+			"lighting_preset": "sunny",
+			"cycle_start_mode": "established",
+			"camera_yaw": -0.15,
+			"camera_pitch": 0.14,
+			"camera_radius": 22.6,
+			"camera_target_y": 4.0,
+			"camera_fov": 44.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "severum_amazon",
+		"name": "Amazon Severum Driftwood",
+		"tagline": "2 mated severums · 10 congo tetras · 2 bristlenose plecos",
+		"body": "Two gentle-giant severums patrol a sweeping South American driftwood river alongside iridescent congo tetras and two cave-loving bristlenose plecos.",
+		"accent_color": Color8(224, 184, 86),
+		"hero_cam": {"yaw": 0.31, "pitch": 0.14, "radius": 24.8, "height": 4.6},
+		"terrain_relief": {
+			"slope_plan": "back_high",
+			"substrate_profile": "sand",
+			"relief_preset": "valley",
+			"leaf_litter": true,
+			"pebble_scatter": false,
+		},
+		"config": {
+			"tank_preset": "severum_amazon",
+			"substrate_type": "sand",
+			"aeration_type": "airstone",
+			"tank_shape": "box",
+			"tank_half_w": 11.2,
+			"tank_half_d": 5.4,
+			"tank_height": 8.8,
+			"stocking_ref_dims": Vector3(10.4, 5.0, 8.2),
+			"water_surface_fraction": 0.94,
+			"substrate_depth_fraction": 0.17,
+			"light_fixture": "pendant",
+			"environment_preset": "daylight_study",
+			"lighting_preset": "dim_warm",
+			"cycle_start_mode": "established",
+			"camera_yaw": 0.31,
+			"camera_pitch": 0.14,
+			"camera_radius": 25.8,
+			"camera_target_y": 4.6,
+			"camera_fov": 42.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "marimo_sphere_desk",
+		"name": "Desktop Marimo Shrimp Globe",
+		"tagline": "12 grazing shrimp · velvety marimo moss balls · glass sphere",
+		"body": "A serene desktop glass sphere built around plush marimo moss balls, porous cholla wood, and a clear glass feeding dish for a peaceful colony of twelve shrimp.",
+		"accent_color": Color8(94, 196, 118),
+		"hero_cam": {"yaw": 0.16, "pitch": 0.21, "radius": 17.6, "height": 3.6},
+		"terrain_relief": {
+			"slope_plan": "bowl",
+			"substrate_profile": "aquasoil",
+			"relief_preset": "hill",
+			"leaf_litter": false,
+			"pebble_scatter": true,
+		},
+		"config": {
+			"tank_preset": "marimo_sphere_desk",
+			"substrate_type": "aquasoil",
+			"aeration_type": "none",
+			"tank_shape": "sphere",
+			"tank_half_w": 6.2,
+			"tank_half_d": 6.2,
+			"tank_height": 7.4,
+			"stocking_ref_dims": Vector3(5.8, 5.8, 6.8),
+			"water_surface_fraction": 0.90,
+			"substrate_depth_fraction": 0.22,
+			"light_fixture": "spotlight",
+			"environment_preset": "daylight_study",
+			"lighting_preset": "cozy_shop",
+			"cycle_start_mode": "established",
+			"camera_yaw": 0.16,
+			"camera_pitch": 0.21,
+			"camera_radius": 18.6,
+			"camera_target_y": 3.6,
+			"camera_fov": 45.0,
+			"vessel_preset": "custom",
+		},
+	},
+	{
 		"id": "wildcard",
 		"name": "✨ Surprise Me",
 		"tagline": "Random tank — or AI-designed if Ollama is connected",
@@ -1031,17 +2002,46 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout_templates)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
+	vb.add_theme_constant_override("separation", 8)
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel.add_child(vb)
 
 	vb.add_child(PanelTheme.make_panel_header("Choose a tank template", _cancel))
-	vb.add_child(PanelTheme.make_subtitle(
-		"A living world, ready to make your own. Start with a favorite below."))
-	vb.add_child(PanelTheme.make_rule())
 
 	vb.add_child(_build_size_row())
+
+	var controls_row := HBoxContainer.new()
+	controls_row.add_theme_constant_override("separation", 8)
+	controls_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search_box = LineEdit.new()
+	_search_box.placeholder_text = "Search fish, style, or shape..."
+	_search_box.clear_button_enabled = true
+	_search_box.visible = true
+	_search_box.custom_minimum_size = Vector2(220, 28)
+	_search_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search_box.text_changed.connect(func(q: String) -> void:
+		_search_text = q.strip_edges().to_lower()
+		_rebuild_template_grid())
+	controls_row.add_child(_search_box)
+
+	_filter_row = HFlowContainer.new()
+	_filter_row.add_theme_constant_override("h_separation", 5)
+	_filter_row.add_theme_constant_override("v_separation", 4)
+	_filter_row.visible = true
+	_filter_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for flt in TEMPLATE_FILTERS:
+		var fb := Button.new()
+		fb.text = flt
+		PanelTheme.style_compact_tool_button(fb, flt == _active_filter)
+		fb.pressed.connect(func(f = flt):
+			_active_filter = f
+			_refresh_filter_buttons()
+			_rebuild_template_grid())
+		_filter_buttons[flt] = fb
+		_filter_row.add_child(fb)
+	controls_row.add_child(_filter_row)
+	vb.add_child(controls_row)
 	var scroll := ScrollContainer.new()
 	_template_scroll = scroll
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1059,31 +2059,14 @@ func _ready() -> void:
 
 	for sc in _ordered_scenarios():
 		grid.add_child(_build_card(sc))
-
-	var extras: Array = _extra_scenarios()
-	if not extras.is_empty():
-		var expand_row := HBoxContainer.new()
-		expand_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		var expand_btn := PanelTheme.make_secondary_button("Browse all %d templates" % SCENARIOS.size())
-		expand_btn.pressed.connect(func():
-			_showing_all = not _showing_all
-			for child in grid.get_children():
-				grid.remove_child(child)
-				child.queue_free()
-			_size_rows.clear()
-			for template in SCENARIOS if _showing_all else _ordered_scenarios():
-				grid.add_child(_build_card(template))
-			expand_btn.text = tr("Show recommended templates") if _showing_all else tr("Browse all %d templates") % SCENARIOS.size()
-			_template_scroll.scroll_vertical = 0
-			_layout_templates())
-		expand_row.add_child(expand_btn)
-		vb.add_child(expand_row)
+	for sc in _extra_scenarios():
+		grid.add_child(_build_card(sc))
 
 	_layout_templates()
 
 	# Pad: jump focus onto first "Open this tank" so Cross doesn't fire New
 	# behind the modal.
-	PanelTheme.schedule_couch_focus(self, PackedStringArray(["Use template"]))
+	PanelTheme.schedule_couch_focus(self, PackedStringArray(["▶ Use", "▶ Open", "Use template"]))
 
 
 const Ol = preload("res://scripts/onboarding_legibility.gd")
@@ -1113,96 +2096,303 @@ func _extra_scenarios() -> Array:
 	return out
 
 
-# Build a single scenario card with title bar (accent color), tagline,
-# description body, and an "Open this tank" button.
+func _refresh_filter_buttons() -> void:
+	for k in _filter_buttons.keys():
+		var fb: Button = _filter_buttons[k] as Button
+		if fb != null:
+			PanelTheme.style_compact_tool_button(fb, String(k) == _active_filter)
+
+
+func _scenario_matches_filter(sc: Dictionary, flt: String) -> bool:
+	if flt == "All":
+		return true
+	var sid: String = String(sc.get("id", ""))
+	var cfg: Dictionary = sc.get("config", {})
+	var preset: String = String(cfg.get("tank_preset", ""))
+	var hw: float = float(cfg.get("tank_half_w", 6.0))
+	match flt:
+		"Pairs & Species":
+			return sid in ["mated_oscars", "mated_rams", "pea_puffer_shoal",
+				"fancy_goldfish_zen", "betta_blackwater", "apex_predator",
+				"shrimp_sanctuary", "snail_bar", "polyp_lab", "apisto_harem",
+				"discus_cathedral", "kuhli_noodle_den", "hillstream_rapid",
+				"shell_dweller_lake", "tiger_barb_school", "flowerhorn_monolith",
+				"betta_sorority", "glass_catfish_twilight", "figure_eight_brackish",
+				"severum_amazon", "marimo_sphere_desk"]
+		"Reef":
+			return sid in ["reef", "nano_reef", "clownfish_tang_reef"] or preset.contains("reef")
+		"Biotope":
+			return sid in ["blackwater", "cichlid_rock", "walstad", "clown_loach_river",
+				"valli_jungle", "hex_jungle", "betta_blackwater", "apisto_harem",
+				"kuhli_noodle_den", "hillstream_rapid", "shell_dweller_lake",
+				"sunken_ruins", "glass_catfish_twilight", "hatchetfish_canopy",
+				"figure_eight_brackish", "pearl_gourami_palace", "severum_amazon"]
+		"Nano":
+			return hw <= 6.5 or sid in ["nano_reef", "counter_nano", "night_lamp",
+				"shrimp_sanctuary", "betta_blackwater", "killifish_moss_cube",
+				"marimo_sphere_desk"]
+		"Community":
+			return sid in ["beginner_sandbox", "nature_aquarium", "dutch_competition",
+				"iwagumi", "mated_rams", "clown_loach_river", "walstad", "wildcard",
+				"discus_cathedral", "kuhli_noodle_den", "sunken_ruins", "tiger_barb_school",
+				"angelfish_pillar", "killifish_moss_cube", "hatchetfish_canopy",
+				"jelly_cylinder", "pearl_gourami_palace", "swordtail_guppy_meadow"]
+	return true
+
+
+func _rebuild_template_grid() -> void:
+	if _template_grid == null:
+		return
+	for child in _template_grid.get_children():
+		_template_grid.remove_child(child)
+		child.queue_free()
+	_size_rows.clear()
+	var list: Array = SCENARIOS if _showing_all else _ordered_scenarios()
+	for template in list:
+		if _showing_all and not _scenario_matches_filter(template, _active_filter):
+			continue
+		if _showing_all and not _search_text.is_empty():
+			var tcfg: Dictionary = template.get("config", {})
+			var hay: String = ("%s %s %s %s %s %s" % [
+				String(template.get("id", "")),
+				String(template.get("name", "")),
+				String(template.get("tagline", "")),
+				String(template.get("body", "")),
+				String(tcfg.get("tank_shape", "")),
+				_stock_badge_text(template),
+			]).to_lower()
+			if hay.find(_search_text) == -1:
+				continue
+		_template_grid.add_child(_build_card(template))
+	_template_scroll.scroll_vertical = 0
+
+
+static func _stock_badge_text(sc: Dictionary) -> String:
+	var cfg: Dictionary = sc.get("config", {})
+	var preset_key: String = String(cfg.get("tank_preset", ""))
+	var presets: Dictionary = TankConfig.TANK_PRESETS
+	if not presets.has(preset_key):
+		return ""
+	var p: Dictionary = presets[preset_key]
+	var stocking: Dictionary = p.get("stocking", {})
+	var parts: Array[String] = []
+	for sp_k in stocking.keys():
+		var v: Variant = stocking[sp_k]
+		if (v is int or v is float) and int(v) > 0:
+			var nice: String = String(sp_k).replace("_", " ").capitalize()
+			parts.append("%d %s" % [int(v), nice])
+		if parts.size() >= 3:
+			break
+	return " · ".join(parts)
+
+
+# Build a single scenario card with visual-first hero preview + overlaid tier
+# pill, clean single-line title & roster, recessed scrollable copy box, and
+# compact icon-style footer actions.
 func _build_card(sc: Dictionary) -> Control:
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	PanelTheme.apply_shelf_card_chrome(card)
+	var card_style := PanelTheme.make_shelf_card_style()
+	card_style.content_margin_left = 8
+	card_style.content_margin_right = 8
+	card_style.content_margin_top = 8
+	card_style.content_margin_bottom = 8
+	card.add_theme_stylebox_override("panel", card_style)
+
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 5)
 	card.add_child(vb)
+
 	var accent_color: Color = sc.get("accent_color", PanelTheme.TITLE_FG)
-	var preview := TextureRect.new()
-	preview.custom_minimum_size = Vector2(0, 108)
-	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var shot_path := "res://assets/template_previews/%s.png" % String(sc.get("id", ""))
-	if ResourceLoader.exists(shot_path):
-		preview.texture = load(shot_path)
-	vb.add_child(preview)
-	var accent := ColorRect.new()
-	accent.color = accent_color
-	accent.custom_minimum_size.y = 4
-	accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(accent)
-	var title := PanelTheme.make_title(String(sc.get("name", "Template")))
-	PanelTheme.as_serif(title, PanelTheme.SIZE_ITEM, true)
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vb.add_child(title)
 	var sid: String = String(sc.get("id", ""))
 	var meta: Dictionary = Ol.SCENARIO_META.get(sid, {})
 	var tier_i: int = int(meta.get("tier", 1))
-	var badge := PanelTheme.make_subtitle(Ol.tier_label(tier_i) +
-		(" · Recommended" if bool(meta.get("recommended", false)) else ""))
+
+	# Visual hero container with overlaid difficulty pill in top-right corner.
+	var hero := Control.new()
+	hero.custom_minimum_size = Vector2(0, 184)
+	hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero.clip_contents = true
+	var preview := TextureRect.new()
+	preview.set_anchors_preset(Control.PRESET_FULL_RECT)
+	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var shot_path := "res://assets/template_previews/%s.png" % sid
+	if ResourceLoader.exists(shot_path):
+		preview.texture = load(shot_path)
+	hero.add_child(preview)
+
+	var pill := PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 6)
+	pill.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	var pill_sb := PanelTheme.flat_box()
+	pill_sb.bg_color = Color(0.05, 0.06, 0.09, 0.82)
+	pill_sb.border_color = Color(Ol.tier_color(tier_i).r, Ol.tier_color(tier_i).g, Ol.tier_color(tier_i).b, 0.55)
+	pill_sb.border_width_left = 1
+	pill_sb.border_width_top = 1
+	pill_sb.border_width_right = 1
+	pill_sb.border_width_bottom = 1
+	pill_sb.corner_radius_top_left = 10
+	pill_sb.corner_radius_top_right = 10
+	pill_sb.corner_radius_bottom_left = 10
+	pill_sb.corner_radius_bottom_right = 10
+	pill_sb.content_margin_left = 7
+	pill_sb.content_margin_right = 7
+	pill_sb.content_margin_top = 2
+	pill_sb.content_margin_bottom = 2
+	pill.add_theme_stylebox_override("panel", pill_sb)
+	var badge := Label.new()
+	badge.text = ("★ " if bool(meta.get("recommended", false)) else "") + Ol.tier_label(tier_i)
+	badge.autowrap_mode = TextServer.AUTOWRAP_OFF
 	badge.add_theme_color_override("font_color", Ol.tier_color(tier_i))
-	badge.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vb.add_child(badge)
-	var tag := PanelTheme.as_sans(Label.new(), PanelTheme.SIZE_BODY) as Label
+	badge.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 2))
+	pill.add_child(badge)
+	hero.add_child(pill)
+	vb.add_child(hero)
+
+	var accent := ColorRect.new()
+	accent.color = accent_color
+	accent.custom_minimum_size.y = 2
+	accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(accent)
+
+	# Full-width single-line title + compact stocking roster underneath.
+	var title := PanelTheme.make_title(String(sc.get("name", "Template")))
+	PanelTheme.as_serif(title, PanelTheme.SIZE_BODY, true)
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_child(title)
+
+	var stock_summary: String = _stock_badge_text(sc)
+	var stock_lbl := Label.new()
+	stock_lbl.text = stock_summary if not stock_summary.is_empty() else String(sc.get("tagline", ""))
+	stock_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	stock_lbl.clip_text = true
+	stock_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	stock_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stock_lbl.add_theme_color_override("font_color", PanelTheme.TITLE_FG.darkened(0.22))
+	stock_lbl.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 2))
+	vb.add_child(stock_lbl)
+
+	# Recessed scrollable copy box so every card stays uniform height while
+	# keeping full descriptions readable in place with a slim scrollbar.
+	var copy_box := PanelContainer.new()
+	copy_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var copy_sb := PanelTheme.flat_box()
+	copy_sb.bg_color = Color(0.05, 0.06, 0.09, 0.48)
+	copy_sb.corner_radius_top_left = 6
+	copy_sb.corner_radius_top_right = 6
+	copy_sb.corner_radius_bottom_left = 6
+	copy_sb.corner_radius_bottom_right = 6
+	copy_sb.content_margin_left = 7
+	copy_sb.content_margin_right = 5
+	copy_sb.content_margin_top = 5
+	copy_sb.content_margin_bottom = 5
+	copy_box.add_theme_stylebox_override("panel", copy_sb)
+
+	var text_scroll := ScrollContainer.new()
+	text_scroll.custom_minimum_size = Vector2(0, 68)
+	text_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	text_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	text_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var vbar := text_scroll.get_v_scroll_bar()
+	if vbar != null:
+		vbar.custom_minimum_size.x = 5
+		var grab := PanelTheme.flat_box()
+		grab.bg_color = Color(0.55, 0.62, 0.72, 0.45)
+		grab.corner_radius_top_left = 3
+		grab.corner_radius_top_right = 3
+		grab.corner_radius_bottom_left = 3
+		grab.corner_radius_bottom_right = 3
+		var track := PanelTheme.flat_box()
+		track.bg_color = Color(0.0, 0.0, 0.0, 0.15)
+		track.content_margin_left = 2
+		track.content_margin_right = 2
+		vbar.add_theme_stylebox_override("grabber", grab)
+		vbar.add_theme_stylebox_override("grabber_highlight", grab)
+		vbar.add_theme_stylebox_override("grabber_pressed", grab)
+		vbar.add_theme_stylebox_override("scroll", track)
+
+	var text_vb := VBoxContainer.new()
+	text_vb.add_theme_constant_override("separation", 3)
+	text_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tag := PanelTheme.as_sans(Label.new(), PanelTheme.SIZE_SMALL - 1) as Label
 	tag.text = String(sc.get("tagline", ""))
 	tag.add_theme_color_override("font_color", PanelTheme.LABEL_FG)
 	tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tag.custom_minimum_size.y = 52.0
-	vb.add_child(tag)
+	tag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_vb.add_child(tag)
 	var body_blurb := PanelTheme.make_subtitle(String(sc.get("body", "")))
+	body_blurb.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 2))
 	body_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body_blurb.max_lines_visible = 3
-	body_blurb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	vb.add_child(body_blurb)
-	var size_lbl := PanelTheme.make_subtitle("")
-	size_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vb.add_child(size_lbl)
-	var details := VBoxContainer.new()
-	details.name = "TemplateDetails"
-	details.visible = false
-	details.add_theme_constant_override("separation", 8)
-	vb.add_child(details)
-	for text in [String(sc.get("body", "")), String(meta.get("tier_why", "")),
-		Ol.scenario_whats_in_tank(sc.get("config", {}))]:
-		var line := PanelTheme.make_subtitle(text)
-		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		line.max_lines_visible = 3
-		line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		details.add_child(line)
+	body_blurb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_vb.add_child(body_blurb)
 	if bool(meta.get("maint_warning", false)):
 		var warning := PanelTheme.make_subtitle("Higher maintenance · best after your first tank")
 		warning.add_theme_color_override("font_color", Ol.tier_color(2))
+		warning.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 2))
 		warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		# Keep maintenance visible even while the detailed description is folded.
-		vb.add_child(warning)
+		warning.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text_vb.add_child(warning)
+	text_scroll.add_child(text_vb)
+	copy_box.add_child(text_scroll)
+	vb.add_child(copy_box)
+
+	var details := VBoxContainer.new()
+	details.name = "TemplateDetails"
+	details.visible = false
+	details.add_theme_constant_override("separation", 3)
+	vb.add_child(details)
+	for text in [String(meta.get("tier_why", "")),
+		Ol.scenario_whats_in_tank(sc.get("config", {}))]:
+		if text.strip_edges().is_empty():
+			continue
+		var line := PanelTheme.make_subtitle(text)
+		line.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 2))
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(line)
 	var eq_lbl := PanelTheme.make_subtitle("")
+	eq_lbl.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 2))
 	eq_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	eq_lbl.tooltip_text = Ol.equilibrium_tooltip()
 	details.add_child(eq_lbl)
+
+	# Compact footer: single-line dimensions left, small icon info + compact Use pill right.
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 5)
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	var size_lbl := Label.new()
+	size_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	size_lbl.clip_text = true
+	size_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	size_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_lbl.add_theme_color_override("font_color", PanelTheme.DIM_FG)
+	size_lbl.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 2))
+	actions.add_child(size_lbl)
 	_size_rows.append([size_lbl, eq_lbl, sc])
 	_refresh_size_row(size_lbl, eq_lbl, sc)
-	vb.add_child(PanelTheme.make_rule())
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 8)
-	var more := PanelTheme.make_ghost_button("Details")
+
+	var more := PanelTheme.make_ghost_button("ⓘ")
+	more.tooltip_text = tr("Show tank details & equilibrium notes")
+	more.custom_minimum_size = Vector2(24, 24)
+	more.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 1))
 	more.toggle_mode = true
 	more.toggled.connect(func(on: bool):
 		details.visible = on
-		more.text = tr("Less") if on else tr("Details"))
+		more.text = "✕" if on else "ⓘ")
 	actions.add_child(more)
-	var pick := PanelTheme.make_primary_button("Use template")
-	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var pick := PanelTheme.make_primary_button("▶ Use")
+	pick.tooltip_text = tr("Use template")
+	pick.custom_minimum_size = Vector2(58, 24)
+	pick.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 1))
 	pick.pressed.connect(func(): _pick(sc))
 	actions.add_child(pick)
 	vb.add_child(actions)
-	# Reading a longer description should not move the choice buttons below
-	# the fold, or push the neighboring cards' buttons down with the row.
 	vb.move_child(details, vb.get_child_count() - 1)
 	return card
 
@@ -1211,12 +2401,10 @@ func _template_layout_metrics() -> Dictionary:
 	var vp: Vector2 = get_viewport().get_visible_rect().size
 	var pad: Vector4 = SafeArea.insets(get_viewport())
 	var available := Vector2(vp.x - pad.x - pad.z, vp.y - pad.y - pad.w)
-	var height: float = available.y - 40.0
-	if available.x >= 1000.0 and not _showing_all:
-		height = minf(height, 520.0)
-	var target := Vector2(minf(1200.0, available.x - 32.0), height)
+	var height: float = maxf(420.0, available.y - 24.0)
+	var target := Vector2(minf(1680.0, available.x - 24.0), height)
 	var inner_w: float = maxf(1.0, target.x - 32.0)
-	var columns: int = clampi(int(floor(inner_w / PanelTheme.SHELF_CARD_MAX_W)), 1, 3)
+	var columns: int = clampi(int(floor(inner_w / PanelTheme.SHELF_CARD_MAX_W)), 1, 4)
 	return {"target": target, "columns": columns}
 
 
@@ -1241,7 +2429,7 @@ func _layout_templates() -> void:
 func _equilibrium_hint(preset_key: String, stock_scale: float = 1.0) -> String:
 	if preset_key == "":
 		return ""
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg == null:
 		return ""
 	var preset: Dictionary = cfg.TANK_PRESETS.get(preset_key, {})
@@ -1264,19 +2452,20 @@ func _equilibrium_hint(preset_key: String, stock_scale: float = 1.0) -> String:
 
 
 func _build_size_row() -> Control:
-	var section := VBoxContainer.new()
-	section.add_theme_constant_override("separation", 6)
-	var label := PanelTheme.make_subtitle("Tank size · fish and plants scale with the glass")
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	section.add_child(label)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	section.add_child(row)
+	var label := Label.new()
+	label.text = tr("Tank size")
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.add_theme_color_override("font_color", PanelTheme.DIM_FG)
+	label.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL))
+	row.add_child(label)
 	var group := ButtonGroup.new()
 	for step in TankSizing.SIZE_STEPS:
 		var b := PanelTheme.make_secondary_button(String(step["label"]))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size.x = 0
+		b.custom_minimum_size = Vector2(0, 26)
+		b.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL))
 		b.toggle_mode = true
 		b.button_group = group
 		b.focus_mode = Control.FOCUS_ALL
@@ -1285,7 +2474,7 @@ func _build_size_row() -> Control:
 		b.button_pressed = is_equal_approx(step_scale, _size_scale)
 		b.pressed.connect(func() -> void: _set_size_scale(step_scale))
 		row.add_child(b)
-	return section
+	return row
 
 
 func _set_size_scale(s: float) -> void:
@@ -1297,12 +2486,12 @@ func _set_size_scale(s: float) -> void:
 func _refresh_size_row(size_lbl: Label, eq_lbl: Label, sc: Dictionary) -> void:
 	var config: Dictionary = sc.get("config", {})
 	if bool(sc.get("is_wildcard", false)):
-		size_lbl.text = tr("Size: rolled at random (%s)") % tr(_size_step_label())
+		size_lbl.text = tr("Random (%s)") % tr(_size_step_label())
 		return
 	var shape: String = String(config.get("tank_shape", "box"))
 	var d: Vector3 = TankSizing.scaled_dims(float(config.get("tank_half_w", 8.0)),
 		float(config.get("tank_half_d", 4.0)), float(config.get("tank_height", 7.0)), _size_scale)
-	size_lbl.text = tr("Size") + ": " + TankSizing.size_caption(shape, d.x, d.y, d.z,
+	size_lbl.text = TankSizing.size_caption(shape, d.x, d.y, d.z,
 		float(config.get("water_surface_fraction", 0.93)))
 	if eq_lbl != null:
 		var ref: Vector3 = config.get("stocking_ref_dims", Vector3.ZERO)
@@ -1339,7 +2528,7 @@ func _pick(sc: Dictionary) -> void:
 # user's description. Otherwise (or if AI fails) generate a random valid
 # combination via random_wildcard_config().
 func _pick_wildcard(sc: Dictionary) -> void:
-	var ai: Node = get_node_or_null("/root/AIDirector")
+	var ai: Node = AppServices.ai_director()
 	var ai_ready: bool = ai != null and bool(ai.enabled) \
 		and int(ai.conn_state) == int(ai.ConnState.OK)
 	if not ai_ready:

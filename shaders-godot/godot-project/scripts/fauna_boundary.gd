@@ -76,6 +76,4 @@ static func constrain_velocity(world: Node, gp: Vector3, vel: Vector3, margin: f
 
 static func clamp_position(world: Node, gp: Vector3, margin: float,
 		body_radius: float = 0.0) -> Vector3:
-	if world == null or not world.has_method("clamp_xyz_in_tank"):
-		return gp
-	return world.clamp_xyz_in_tank(gp, margin, body_radius)
+	return SimGate.clamp_xyz_in_tank(world, gp, margin, body_radius)

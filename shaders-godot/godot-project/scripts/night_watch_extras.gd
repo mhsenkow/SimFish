@@ -362,9 +362,7 @@ static func _tick_patience(f: Fish, sim, dt: float, dl: float) -> void:
 static func _tick_dark_refuge(f: Fish, sim, dl: float, dt: float) -> void:
 	if dl > 0.28 or f.swim_pattern == "shuffle":
 		return
-	var plants: int = 0
-	if sim.has_method("query_plants_in_radius"):
-		plants = sim.query_plants_in_radius(f.position, 5.0).size()
+	var plants: int = SimGate.query_plants_in_radius(sim, f.position, 5.0).size()
 	if plants >= 2:
 		f.stress = maxf(0.0, f.stress - dt * 0.018)
 

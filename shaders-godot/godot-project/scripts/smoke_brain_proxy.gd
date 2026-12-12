@@ -41,4 +41,6 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("[smoke_brain_proxy] OK binding=%s focus=%s" % [FishBinding.layer_enabled(), ms.attention_focus])
-	quit(0)
+	var _ts := TestSupport.Suite.new("smoke_brain_proxy")
+	_ts.check(true, "smoke_brain_proxy passed")
+	quit(_ts.finish())

@@ -285,8 +285,7 @@ static func _noop_cadence(_d: float) -> void:
 
 
 static func _assert(failed: Array[String], cond: bool, msg: String) -> void:
-	if not cond:
-		failed.append(msg)
+	TestSupport.check(failed, cond, msg)
 
 
 static func _measure_sim_tick_ms(tree_root: Node, n_fish: int) -> float:

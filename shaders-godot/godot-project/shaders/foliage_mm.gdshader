@@ -40,7 +40,6 @@ uniform float gust_response : hint_range(0.0, 1.0) = 1.0;
 uniform float red_potential : hint_range(0.0, 1.0) = 0.0;
 uniform float golden_hour : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 foliage_light_dir = vec3(0.25, 0.8, 0.35);
-uniform float edge_bias : hint_range(-1.0, 1.0) = 0.0;
 uniform vec3 underside_tint : source_color = vec3(0.55, 0.62, 0.32);
 uniform float underside_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float iridescence : hint_range(0.0, 1.0) = 0.0;
@@ -66,6 +65,7 @@ uniform float chain_desync : hint_range(0.0, 1.0) = 0.0;
 uniform float blade_shade : hint_range(0.0, 1.0) = 0.0;
 // Broad-leaf midrib + chevron veins along the blade axis (VISUAL_TRUTH #293).
 uniform float leaf_axis_veins : hint_range(0.0, 1.0) = 0.0;
+uniform float edge_bias : hint_range(-1.0, 1.0) = 0.0;
 
 #include "res://shaders/look_globals.gdshaderinc"
 #include "res://shaders/leaf_hold.gdshaderinc"
@@ -148,8 +148,7 @@ void vertex() {
 		* gust_fade * gust_strength * gust_response * height_factor * 0.11 * dist_fade;
 	float going = cos(time_sway + phase);
 	float depth = max(-(VIEW_MATRIX * vec4(world_pos, 1.0)).z, 0.05);
-	float fov = 2.0 * atan(1.0 / max(PROJECTION_MATRIX[1][1], 0.001));
-	float pixel = depth * 2.0 * tan(fov * 0.5) / max(VIEWPORT_SIZE.y, 64.0);
+	float pixel = (depth * 2.0) / (max(PROJECTION_MATRIX[1][1], 0.001) * max(VIEWPORT_SIZE.y, 64.0));
 	VERTEX.x += leaf_hold(sway, pixel, going);
 	VERTEX.z += leaf_hold(sway * 0.35, pixel, going);
 	VERTEX.xz += gust_push;
@@ -178,7 +177,14 @@ void vertex() {
 		vec2 cwave = cdir * sin(cph) + vec2(-cdir.y, cdir.x) * sin(cph * 0.71 + 1.3) * 0.35;
 		float blade_amp = mix(1.0, 0.8 + 0.4 * fract(v_leaf_phase * 0.159), chain_desync);
 		vec2 coff = (chain_bend + cwave * chain_sway_amp * blade_amp * dist_fade) * cshape;
-		VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(coff.x, 0.0, coff.y);
+		vec3 mx = MODEL_MATRIX[0].xyz;
+		vec3 my = MODEL_MATRIX[1].xyz;
+		vec3 mz = MODEL_MATRIX[2].xyz;
+		vec3 cvec = vec3(coff.x, 0.0, coff.y);
+		VERTEX += vec3(
+			dot(mx, cvec) / max(dot(mx, mx), 1e-6),
+			dot(my, cvec) / max(dot(my, my), 1e-6),
+			dot(mz, cvec) / max(dot(mz, mz), 1e-6));
 	}
 
 	// VISUAL_TRUTH #025 — emersed stem voxels shear at the waterline (fauna #024).
@@ -213,11 +219,19 @@ void fragment() {
 	}
 	vec3 col = v_inst_color * f * iaq_blade_margin(v_local, blade_shade);
 	col *= iaq_leaf_axis_veins(v_local, leaf_axis_veins);
+	// Subtle per-leaf botanical variation so overlapping stands separate naturally.
+	float blade_var = sin(v_leaf_phase * 3.0);
+	float blade_warm = cos(v_leaf_phase * 5.0);
+	col *= vec3(1.0 + blade_warm * 0.05, 1.0 + blade_var * 0.06, 1.0 - blade_warm * 0.04);
 	// VISUAL_TRUTH #089 — stem-near / inner-canopy leaves read darker than tips.
 	float inner_k = (1.0 - v_flex_weight) * (1.0 - v_flex_weight);
-	float inner_amt = inner_k * mix(0.24, 0.15, daylight);
+	float inner_amt = inner_k * mix(0.26, 0.17, daylight);
 	col *= 1.0 - inner_amt;
-	col = mix(col, col * vec3(0.70, 0.86, 0.68), inner_amt * 0.55);
+	col = mix(col, col * vec3(0.66, 0.88, 0.74), inner_amt * 0.60);
+	// Sunlit chlorophyll-lime lift on green growing tips (gated off on red plants).
+	float tip_lift = smoothstep(0.55, 0.96, v_flex_weight) * daylight * 0.22
+		* (1.0 - red_potential * 0.85);
+	col = mix(col, col * vec3(1.08, 1.14, 0.88), tip_lift);
 	float shadow_k = clamp(1.0 - f, 0.0, 1.0);
 	if (dot(iaq_water_body.rgb, vec3(1.0)) > 0.04) {
 		col = mix(col, iaq_water_body.rgb * v_inst_color, shadow_k * 0.4);
@@ -231,9 +245,9 @@ void fragment() {
 	}
 	col = apply_category_palette_tint(col, iaq_palette_foliage,
 		palette_hue_shift, palette_saturation, palette_warmth, palette_value);
-	vec3 anthocyanin = vec3(col.r * 1.18 + 0.10, col.g * 0.52, col.b * 0.62 + 0.04);
-	float tipward = smoothstep(0.2, 0.92, v_flex_weight);
-	col = mix(col, anthocyanin, red_potential * v_light_dose * 0.7 * tipward);
+	vec3 anthocyanin = vec3(col.r * 1.55 + 0.24, col.g * 0.22, col.b * 0.58 + 0.08);
+	float tipward = mix(0.35, 1.0, smoothstep(0.10, 0.85, v_flex_weight));
+	col = mix(col, anthocyanin, red_potential * clamp(v_light_dose * 1.15, 0.30, 1.0) * 0.86 * tipward);
 	col = iaq_leaf_aufwuchs(col, v_world_pos, v_local, v_fuzz);
 	// Under broad canopies / lily pads — dim lower-facing leaf pixels.
 	// Also soften near-surface blades so overlapping tips read as gaps rather
@@ -265,26 +279,27 @@ void fragment() {
 		float shim = sin(v_world_pos.x * 4.2 + t * 2.1) * aquatic_shimmer * 0.035 * caustic_leaf * leaf_up;
 		col += vec3(shim, shim * 0.6, -shim * 0.4);
 	}
-	// Subsurface rim — thin grazing-angle warm halo. Day-tracked so the
-	// effect peaks at midday when real backlight is strongest and fades
-	// to almost nothing at night.
+	// Subsurface rim — thin grazing-angle warm halo. Red plants transmit
+	// ruby-magenta anthocyanin light instead of chlorophyll yellow-green.
+	vec3 eff_sss = mix(sss_color, vec3(1.0, 0.24, 0.42), red_potential * 0.85);
 	float rim = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.0);
 	float thin_transmission = mix(1.0, 0.28, v_leaf_thickness);
-	col = mix(col, col * 0.7 + sss_color * 0.55,
+	col = mix(col, col * 0.7 + eff_sss * 0.55,
 		rim * sss_strength * daylight * thin_transmission * 0.55);
 	// REAL_TANK_FIDELITY #121 — backlit translucency, in world space from
 	// the key light and the rear lamp (see foliage_light.gdshaderinc).
-	vec3 key_rgb = (tank_fixture_color * tank_fixture_glow + sss_color * daylight * 0.35)
+	vec4 beam_sample = iaq_beam_at(v_world_pos);
+	vec3 key_rgb = (tank_fixture_color * tank_fixture_glow + eff_sss * daylight * 0.35)
 		* backlight_boost;
-	vec3 lit_col = iaq_leaf_light(col, v_world_pos, n_ws, CAMERA_POSITION_WORLD,
-		thin_transmission, key_rgb);
+	vec3 lit_col = iaq_leaf_light_sampled(col, v_world_pos, n_ws, CAMERA_POSITION_WORLD,
+		thin_transmission, key_rgb, beam_sample.w);
 	// Parallel veins show only where light comes through the blade.
 	float glow = clamp(dot(lit_col - col, vec3(0.333)) * 3.0, 0.0, 1.0);
 	float vein = step(0.78, fract(v_local.x * 3.0 + 0.5)) * blade_shade;
 	col = lit_col * (1.0 - vein * glow * 0.2);
 	vec3 view_vs = normalize(VIEW);
 	col = iaq_leaf_light_read(col, n, n_ws, v_world_pos, CAMERA_POSITION_WORLD, view_vs,
-		foliage_light_dir, golden_hour, sss_color, sss_strength, daylight,
+		foliage_light_dir, golden_hour, eff_sss, sss_strength, daylight,
 		thin_transmission, wet_sheen_strength, underside_tint, underside_amount);
 	if (iridescence > 0.001) {
 		float graze = pow(1.0 - abs(dot(n, view_vs)), 2.2);
@@ -300,7 +315,7 @@ void fragment() {
 	// Shaped lamp. In an unshaded pipeline nothing responds to a light on
 	// its own, so the cone is evaluated here - this is what puts the beam
 	// ON the leaves instead of only in the water in front of them.
-	col = iaq_beam_light_n(v_world_pos, n_ws, col);
+	col = iaq_beam_light_n_sampled(v_world_pos, n_ws, col, beam_sample);
 	iaq_leaf_apply_overhead_shadow(col, v_world_pos, water_surface_y);
 	// Extinction acts on the complete reflected/transmitted radiance once.
 	col = apply_water_column_ws(col, v_world_pos, CAMERA_POSITION_WORLD);

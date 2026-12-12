@@ -14,6 +14,8 @@ signal ready_changed(is_ready: bool)
 signal consent_required(needs_download: bool)
 signal download_progress_changed(progress: float, detail: String)
 signal generation_partial(cache_key: String, partial_text: String)
+signal tier_sync_requested()
+signal generation_completed(cache_key: String, line: String, fallback: String, context: Dictionary, is_mock: bool)
 
 const MODEL_URL: String = (
 	"https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/resolve/main/"
@@ -99,9 +101,12 @@ func _ready() -> void:
 func _init_idle_state() -> void:
 	if _mock:
 		return
+	if DisplayServer.get_name() == "headless" and OS.get_environment("GUARDIAN_LLM_HEADLESS") != "1":
+		state = State.TEMPLATE_ONLY
+		return
 	if not _platform_supported() or not _extension_available():
 		return
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg != null:
 		if not cfg.guardian_companion_enabled or not cfg.guardian_voice_enabled:
 			state = State.TEMPLATE_ONLY
@@ -152,7 +157,7 @@ func _model_file_exists() -> bool:
 
 
 func _resolve_model_path() -> String:
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg != null:
 		var custom: String = String(cfg.guardian_custom_gguf_path).strip_edges()
 		if custom != "":
@@ -183,7 +188,7 @@ func schedule_load_if_accepted(delay_sec: float = 3.0) -> void:
 		return
 	if not _platform_supported() or not _extension_available():
 		return
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg == null:
 		return
 	if not cfg.guardian_companion_enabled or not cfg.guardian_voice_enabled:
@@ -233,7 +238,7 @@ func ensure_boot() -> void:
 		return
 	if not _platform_supported() or not _extension_available():
 		return
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg != null:
 		if not cfg.guardian_companion_enabled:
 			state = State.TEMPLATE_ONLY
@@ -267,11 +272,11 @@ func ensure_boot() -> void:
 
 
 func _platform_supported() -> bool:
-	return not OS.has_feature("web") and not OS.has_feature("android")
+	return not OS.has_feature("web") and not OS.has_feature("android") and not OS.has_feature("ios")
 
 
 func _voice_budget_allows_inprocess() -> bool:
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg == null:
 		return true
 	if bool(cfg.sentience_voice_off):
@@ -334,18 +339,23 @@ func _sha256_file(path: String) -> String:
 
 func _reject_model_path(path: String, reason: String) -> void:
 	push_warning("[GuardianLlm] %s — %s" % [reason, path])
-	var abs_path: String = ProjectSettings.globalize_path(path) if path.begins_with("user://") else path
-	# Only ever delete files we downloaded ourselves — never a player's custom
-	# GGUF or the bundled res:// copy.
-	var ours: bool = path.begins_with("user://guardian/") \
-			or abs_path == ProjectSettings.globalize_path(_model_path()) \
-			or abs_path == ProjectSettings.globalize_path(_partial_path())
+	var abs_path: String = (ProjectSettings.globalize_path(path) if path.begins_with("user://") else path).simplify_path()
+	var guardian_dir: String = ProjectSettings.globalize_path("user://guardian/").simplify_path()
+	if not guardian_dir.ends_with("/"):
+		guardian_dir += "/"
+	var model_abs: String = ProjectSettings.globalize_path(_model_path()).simplify_path()
+	var partial_abs: String = ProjectSettings.globalize_path(_partial_path()).simplify_path()
+	# Only ever delete files strictly inside user://guardian/ — never traverse
+	# out via ".." or touch a player's custom GGUF or bundled res:// copy.
+	var ours: bool = abs_path.begins_with(guardian_dir) \
+			or abs_path == model_abs \
+			or abs_path == partial_abs
 	if ours and abs_path != "" and FileAccess.file_exists(abs_path):
 		DirAccess.remove_absolute(abs_path)
 	var partial: String = _partial_path()
 	if FileAccess.file_exists(partial):
 		DirAccess.remove_absolute(partial)
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg != null and String(cfg.guardian_custom_gguf_path).strip_edges() == path:
 		cfg.guardian_custom_gguf_path = ""
 		cfg.save_to_disk()
@@ -356,7 +366,7 @@ func _extension_available() -> bool:
 
 
 func on_consent_result(accepted: bool) -> void:
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg == null:
 		return
 	cfg.guardian_mind_consent = "accepted" if accepted else "declined"
@@ -380,7 +390,7 @@ func on_consent_result(accepted: bool) -> void:
 
 
 func on_bundled_info_dismissed() -> void:
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg != null:
 		cfg.guardian_mind_info_seen = true
 		cfg.guardian_mind_consent = "accepted"
@@ -471,9 +481,7 @@ static func grounded_prompt(kind: String, context: Dictionary, fallback: String,
 
 
 func _sync_ai_tier() -> void:
-	var director := get_node_or_null("/root/AIDirector")
-	if director != null and director.has_method("_update_active_llm_tier"):
-		director._update_active_llm_tier()
+	emit_signal("tier_sync_requested")
 
 
 func _set_template_only() -> void:
@@ -508,21 +516,15 @@ func _download_model() -> void:
 	_http.timeout = 0.0
 	_http.use_threads = true
 	var partial: String = _partial_path()
-	var resume_from: int = 0
+	# HTTPRequest.download_file always truncates on open, so sending Range
+	# would overwrite the prefix with tail bytes and fail verification forever.
+	# Always start clean when downloading into download_file.
 	if FileAccess.file_exists(partial):
-		var pf := FileAccess.open(partial, FileAccess.READ)
-		if pf != null:
-			resume_from = int(pf.get_length())
-			pf.close()
+		DirAccess.remove_absolute(partial)
 	_http.download_file = partial
 	_http.request_completed.connect(_on_download_completed)
 	add_child(_http)
-	var headers: PackedStringArray = PackedStringArray()
-	if resume_from > 0:
-		headers.append("Range: bytes=%d-" % resume_from)
-		emit_signal("download_progress_changed", download_progress,
-				"Resuming download at %.0f MB…" % (float(resume_from) / 1_000_000.0))
-	var err: int = _http.request(MODEL_URL, headers)
+	var err: int = _http.request(MODEL_URL, PackedStringArray())
 	if err != OK:
 		state = State.ERROR
 		_download_fail_reason = "Could not start download (error %d)" % err
@@ -587,7 +589,9 @@ func _on_download_completed(result: int, code: int, _h: PackedStringArray, _body
 		emit_signal("download_progress_changed", 0.0, _download_fail_reason)
 		return
 	if not _verify_model_file(partial):
-		_download_fail_reason = "Download incomplete or corrupted — retry in Settings (resume supported)."
+		if FileAccess.file_exists(partial):
+			DirAccess.remove_absolute(partial)
+		_download_fail_reason = "Download incomplete or corrupted — retry in Settings."
 		state = State.TEMPLATE_ONLY
 		last_error = ""
 		emit_signal("status_changed", _download_fail_reason)
@@ -899,10 +903,27 @@ func _process_watchdog() -> void:
 		_native_busy = false
 		_running_job_id = -1
 		if _gen_thread != null:
-			_zombie_threads.append(_gen_thread)  # never joined: it would block the main thread
+			_zombie_threads.append(_gen_thread)  # reaped once finished or joined at shutdown
 		_gen_thread = null
 		_llama = null
 		_set_template_only()
+	_reap_zombie_threads()
+
+
+func _reap_zombie_threads() -> void:
+	if _zombie_threads.is_empty():
+		return
+	var alive: Array[Thread] = []
+	for t in _zombie_threads:
+		if t == null:
+			continue
+		if not t.is_started():
+			continue
+		if not t.is_alive():
+			t.wait_to_finish()
+		else:
+			alive.append(t)
+	_zombie_threads = alive
 
 
 func _native_cancel() -> void:
@@ -960,18 +981,6 @@ func _on_generation_partial(token: String, _token_id: int = 0) -> void:
 		return
 	_current_job["streamed"] = true
 	emit_signal("generation_partial", key, shown)
-	_emit_stream(key, shown)
-
-
-func _emit_stream(key: String, text: String) -> void:
-	var ai := get_node_or_null("/root/AIDirector")
-	if ai == null:
-		return
-	if key.begins_with("thought|") and ai.has_method("notify_thought_streaming"):
-		ai.call("notify_thought_streaming", key, text)
-	elif not key.begins_with("thought|") and not key.begins_with("cog|") \
-			and ai.has_method("notify_guardian_line_streaming"):
-		ai.call("notify_guardian_line_streaming", key, text)
 
 
 # A partial that was streamed to the UI and then rejected must not linger:
@@ -981,7 +990,6 @@ func _retract_stream(key: String, fallback: String) -> void:
 		return
 	retractions += 1
 	emit_signal("generation_partial", key, fallback)
-	_emit_stream(key, fallback)
 
 
 func _on_generation_finished(full_text: String) -> void:
@@ -1011,14 +1019,8 @@ func _on_generation_finished(full_text: String) -> void:
 		MindScheduler.on_model_result(key.substr(4), line, ctx)
 		_pump_queue()
 		return
-	var ai := get_node_or_null("/root/AIDirector")
-	if ai != null and line != fb and key != "":
-		if key.begins_with("thought|") and ai.has_method("_cache_thought"):
-			var fid: String = String(ctx.get("fish_id", ""))
-			ai.call("_cache_thought", key, line, fid)
-		elif ai.has_method("_cache_guardian_line"):
-			ai._cache_guardian_line(key, line)
-			ai.emit_signal("guardian_line_ready", key, line, "mock" if _mock else "inprocess")
+	if line != fb and key != "":
+		emit_signal("generation_completed", key, line, fb, ctx, _mock)
 	_pump_queue()
 
 
@@ -1090,6 +1092,10 @@ func _shutdown_threads() -> void:
 	if _io_thread != null and _io_thread.is_started():
 		_io_thread.wait_to_finish()
 	_io_thread = null
+	for t in _zombie_threads:
+		if t != null and t.is_started():
+			t.wait_to_finish()
+	_zombie_threads.clear()
 	_native_busy = false
 
 
@@ -1118,3 +1124,7 @@ static func _seed_from_key(key: String) -> int:
 	for i in key.length():
 		h = (h * 31 + key.unicode_at(i)) & 0x7fffffff
 	return h if h > 0 else 1
+
+
+func begin_load_if_needed() -> void:
+	_begin_load_if_needed()

@@ -101,4 +101,6 @@ func _init() -> void:
 	cfg.free()
 	print("[smoke_population_caps] OK — %d kinds, ceilings + density dial hold"
 		% TankConfigScript.POP_CAP_DEFAULTS.size())
-	quit()
+	var _ts := TestSupport.Suite.new("smoke_population_caps")
+	_ts.check(true, "smoke_population_caps passed")
+	quit(_ts.finish())

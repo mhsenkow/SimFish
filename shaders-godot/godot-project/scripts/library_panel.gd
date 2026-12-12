@@ -29,8 +29,8 @@ extends PanelContainer
 # Visual constants -----------------------------------------------------------
 
 const PREVIEW_SIZE := Vector2i(384, 384)
-const PREVIEW_CAM_DISTANCE: float = 4.0
-const PREVIEW_CAM_HEIGHT: float = 0.6
+const PREVIEW_CAM_DISTANCE: float = 2.65
+const PREVIEW_CAM_HEIGHT: float = 0.32
 const SPHERE_RADIUS: float = 1.55
 const AUTO_ORBIT_SPEED: float = 0.35   # rad/s
 const DRAG_SENSITIVITY: float = 0.012
@@ -205,6 +205,9 @@ var _tab_ecosystem: Button = null
 var _tab_species: Button = null
 var _trait_filter: String = ""
 var _trait_chips: Array[Button] = []
+var _search_query: String = ""
+var _search_input: LineEdit = null
+var _list_count_label: Label = null
 
 var _preview_viewport: SubViewport = null
 var _preview_root: Node3D = null
@@ -232,6 +235,7 @@ var _detail_sentence: Label = null
 var _detail_genome_label: Label = null
 var _preview_column: Control = null
 var _pin_button: Button = null
+var _spawn_count: SpinBox = null
 var _spawn_button: Button = null
 var _share_button: Button = null
 var _import_button: Button = null
@@ -255,15 +259,28 @@ func _ready() -> void:
 	_build_ui()
 	_build_preview_world()
 	apply_responsive_layout(get_viewport().get_visible_rect().size.x)
-	get_viewport().size_changed.connect(func() -> void:
-		apply_responsive_layout(get_viewport().get_visible_rect().size.x))
+	var vp: Viewport = get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.connect(_on_viewport_size_changed)
 	_apply_mobile_layout()
-	var lib := get_node_or_null("/root/SpeciesLibrary")
-	if lib != null:
+	var lib := AppServices.species_library()
+	if lib != null and not lib.library_changed.is_connected(_on_library_changed):
 		lib.library_changed.connect(_on_library_changed)
 
 
+func _on_viewport_size_changed() -> void:
+	var vp: Viewport = get_viewport()
+	if vp != null:
+		apply_responsive_layout(vp.get_visible_rect().size.x)
+
+
 func _exit_tree() -> void:
+	var vp: Viewport = get_viewport()
+	if vp != null and vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.disconnect(_on_viewport_size_changed)
+	var lib := AppServices.species_library()
+	if lib != null and lib.library_changed.is_connected(_on_library_changed):
+		lib.library_changed.disconnect(_on_library_changed)
 	# Closing detaches the preview viewport to stop its rendering. It still
 	# belongs to this panel and must be released when leaving the tank.
 	if is_instance_valid(_preview_viewport) and _preview_viewport.get_parent() == null:
@@ -321,8 +338,8 @@ func _close_panel() -> void:
 	visible = false
 	hide()
 	var main: Node = get_tree().current_scene
-	if main != null and main.has_method("_on_modal_closed"):
-		main.call("_on_modal_closed", "library")
+	if main != null and main.has_method("on_modal_closed"):
+		main.on_modal_closed( "library")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 0
 	set_process(false)
@@ -371,46 +388,47 @@ func _build_ui() -> void:
 	outer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(outer)
 
-	# ---- Header (house pattern: title + ×), scope tabs on the row below ----
+	# ---- Header (house pattern: title + ×), unified scope + trait bar below ----
 	outer.add_child(PanelTheme.make_panel_header("Life Library", close))
-	var header := HFlowContainer.new()
-	header.add_theme_constant_override("h_separation", PanelTheme.SPACE_2)
-	header.add_theme_constant_override("v_separation", PanelTheme.SPACE_2)
-	outer.add_child(header)
+	var nav_bar := HFlowContainer.new()
+	nav_bar.add_theme_constant_override("h_separation", PanelTheme.SPACE_2)
+	nav_bar.add_theme_constant_override("v_separation", PanelTheme.SPACE_1)
+	outer.add_child(nav_bar)
 
 	_tab_tank = _make_tab_button("This Tank", true)
 	_tab_tank.pressed.connect(func(): _set_scope(Scope.TANK))
-	header.add_child(_tab_tank)
+	nav_bar.add_child(_tab_tank)
 	_tab_global = _make_tab_button("Global  📌", false)
 	_tab_global.pressed.connect(func(): _set_scope(Scope.GLOBAL))
-	header.add_child(_tab_global)
+	nav_bar.add_child(_tab_global)
 	_tab_ecosystem = _make_tab_button("Ecosystem 🦠", false)
 	_tab_ecosystem.pressed.connect(func(): _set_scope(Scope.ECOSYSTEM))
-	header.add_child(_tab_ecosystem)
+	nav_bar.add_child(_tab_ecosystem)
 	_tab_species = _make_tab_button("Species 🌿", false)
 	_tab_species.pressed.connect(func(): _set_scope(Scope.SPECIES))
-	header.add_child(_tab_species)
+	nav_bar.add_child(_tab_species)
 
-	var traits := HBoxContainer.new()
-	traits.add_theme_constant_override("separation", PanelTheme.SPACE_2)
-	outer.add_child(traits)
+	var nav_sep := VSeparator.new()
+	nav_sep.custom_minimum_size = Vector2(2, 20)
+	nav_sep.modulate = Color(1.0, 1.0, 1.0, 0.35)
+	nav_bar.add_child(nav_sep)
+
 	for trait_name in ["Warm", "Small", "Calm"]:
-		var chip := PanelTheme.make_secondary_button(trait_name)
-		chip.toggle_mode = true
+		var chip := _make_filter_button(trait_name, false)
 		chip.focus_mode = Control.FOCUS_ALL
 		var picked: String = trait_name.to_lower()
 		var this_chip: Button = chip
 		chip.toggled.connect(func(on: bool) -> void:
 			var chosen: String = picked if on else ""
 			_set_trait_filter(chosen, this_chip))
-		traits.add_child(chip)
+		nav_bar.add_child(chip)
 		_trait_chips.append(chip)
 
 	outer.add_child(PanelTheme.make_rule())
 
-	# ---- Body (three columns) ----
+	# ---- Body (three framed archive columns) ----
 	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", PanelTheme.SPACE_4)
+	body.add_theme_constant_override("separation", PanelTheme.SPACE_3)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(body)
@@ -425,6 +443,7 @@ func _build_ui() -> void:
 	_detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_detail_scroll.add_theme_stylebox_override("panel", _make_column_surface())
 	body.add_child(_detail_scroll)
 	_detail_body = VBoxContainer.new()
 	_detail_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -437,6 +456,16 @@ func _build_ui() -> void:
 	actions.alignment = FlowContainer.ALIGNMENT_END
 	actions.add_theme_constant_override("h_separation", PanelTheme.SPACE_2)
 	actions.add_theme_constant_override("v_separation", PanelTheme.SPACE_2)
+	_spawn_count = SpinBox.new()
+	_spawn_count.name = "StockQuantity"
+	_spawn_count.min_value = 1
+	_spawn_count.max_value = 30
+	_spawn_count.step = 1
+	_spawn_count.value = 1
+	_spawn_count.prefix = tr("Qty ")
+	_spawn_count.custom_minimum_size = Vector2(96, 0)
+	_spawn_count.tooltip_text = tr("How many to add to the tank")
+	actions.add_child(_spawn_count)
 	for button in [_share_button, _import_button, _spawn_button, _pin_button]:
 		actions.add_child(button)
 	outer.add_child(actions)
@@ -444,16 +473,22 @@ func _build_ui() -> void:
 
 
 # Below COMPACT_WIDTH_THRESHOLD: list + preview; genome lives in a toggled
-# drawer. Wider viewports keep the three-column gallery.
+# drawer. Wider viewports open a generous three-column specimen gallery.
 func apply_responsive_layout(vp_width: float) -> void:
 	if _body == null:
 		return
-	PanelTheme.clamp_panel_width(self, vp_width)
 	var compact: bool = vp_width < COMPACT_WIDTH_THRESHOLD
-	_list_column.custom_minimum_size.x = 180.0 if compact else 240.0
+	if compact:
+		PanelTheme.clamp_panel_width(self, vp_width)
+	else:
+		var gallery_w: float = clampf(vp_width - 104.0, 960.0, 1280.0)
+		custom_minimum_size.x = gallery_w
+	_list_column.custom_minimum_size.x = 180.0 if compact else 284.0
 	if _list_host != null:
 		_list_host.custom_minimum_size.y = 40.0 if compact else 120.0
-	_detail_scroll.custom_minimum_size.x = 240.0 if compact else 260.0
+	_detail_scroll.custom_minimum_size.x = 240.0 if compact else 320.0
+	if _preview_column != null:
+		_preview_column.custom_minimum_size.x = 0.0 if compact else 360.0
 	if _genome_drawer_btn != null:
 		_genome_drawer_btn.visible = compact
 		if not compact and _genome_drawer_open:
@@ -480,12 +515,59 @@ func _on_genome_drawer_toggled(is_open: bool) -> void:
 # ---- Column 1: species list ----
 
 func _build_list_column() -> Control:
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(248, 0)
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel", _make_column_surface())
+
 	var v := VBoxContainer.new()
-	v.custom_minimum_size = Vector2(240, 0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", PanelTheme.SPACE_2)
+	card.add_child(v)
 
-	v.add_child(PanelTheme.make_section("Discovered"))
+	# Title + count on the left, List/Tree toggle on the right.
+	var top_row := HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", PanelTheme.SPACE_1)
+	v.add_child(top_row)
+	var title_sec := PanelTheme.make_section("Discovered")
+	title_sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_row.add_child(title_sec)
+	_list_count_label = Label.new()
+	_list_count_label.text = ""
+	PanelTheme.as_mono(_list_count_label, PanelTheme.SIZE_CAPTION)
+	_list_count_label.add_theme_color_override("font_color", PanelTheme.DIM_FG)
+	top_row.add_child(_list_count_label)
+	_view_list_btn = _make_filter_button("List", true)
+	_view_list_btn.pressed.connect(func(): _set_view_mode(ViewMode.LIST))
+	top_row.add_child(_view_list_btn)
+	_view_tree_btn = _make_filter_button("Tree", false)
+	_view_tree_btn.pressed.connect(func(): _set_view_mode(ViewMode.TREE))
+	top_row.add_child(_view_tree_btn)
+
+	# Inline search bar for quick browsing across all 80+ species & discoveries.
+	_search_input = LineEdit.new()
+	_search_input.placeholder_text = tr("Search species…")
+	_search_input.clear_button_enabled = true
+	_search_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search_input.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
+	var search_sb := PanelTheme.flat_box()
+	search_sb.bg_color = Color(0.06, 0.09, 0.12, 0.80)
+	search_sb.border_color = PanelTheme.BORDER
+	search_sb.set_border_width_all(1)
+	search_sb.set_corner_radius_all(PanelTheme.CORNER_CHIP)
+	search_sb.content_margin_left = 8
+	search_sb.content_margin_right = 8
+	search_sb.content_margin_top = 4
+	search_sb.content_margin_bottom = 4
+	_search_input.add_theme_stylebox_override("normal", search_sb)
+	var search_focus := search_sb.duplicate() as StyleBoxFlat
+	search_focus.border_color = PanelTheme.ACCENT_CARE
+	_search_input.add_theme_stylebox_override("focus", search_focus)
+	_search_input.text_changed.connect(func(txt: String) -> void:
+		_search_query = txt.strip_edges().to_lower()
+		_refresh_list())
+	v.add_child(_search_input)
 
 	var filter_row := HFlowContainer.new()
 	filter_row.add_theme_constant_override("h_separation", PanelTheme.SPACE_1)
@@ -507,20 +589,10 @@ func _build_list_column() -> Control:
 	_filter_plant.pressed.connect(func(): _set_type_filter(TypeFilter.PLANT))
 	filter_row.add_child(_filter_plant)
 
-	var view_row := HBoxContainer.new()
-	view_row.add_theme_constant_override("separation", PanelTheme.SPACE_1)
-	v.add_child(view_row)
-	_view_list_btn = _make_filter_button("List", true)
-	_view_list_btn.pressed.connect(func(): _set_view_mode(ViewMode.LIST))
-	view_row.add_child(_view_list_btn)
-	_view_tree_btn = _make_filter_button("Tree", false)
-	_view_tree_btn.pressed.connect(func(): _set_view_mode(ViewMode.TREE))
-	view_row.add_child(_view_tree_btn)
-
 	_list_panel = VBoxContainer.new()
 	_list_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list_panel.add_theme_constant_override("separation", PanelTheme.SPACE_2)
+	_list_panel.add_theme_constant_override("separation", PanelTheme.SPACE_1)
 	v.add_child(_list_panel)
 
 	var lineage_hint := Label.new()
@@ -573,7 +645,7 @@ func _build_list_column() -> Control:
 	placeholder.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
 	_list_root.add_child(placeholder)
 
-	return v
+	return card
 
 
 # ---- Column 2: preview viewport ----
@@ -585,7 +657,7 @@ func _build_preview_column() -> Control:
 	v.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 
 	var frame := PanelContainer.new()
-	var style := StyleBoxFlat.new()
+	var style := PanelTheme.flat_box()
 	style.bg_color = Color(PanelTheme.SHELF_CARD_BG.r, PanelTheme.SHELF_CARD_BG.g, PanelTheme.SHELF_CARD_BG.b, 0.95)
 	style.border_color = PanelTheme.BORDER
 	style.border_width_left = 1
@@ -631,10 +703,14 @@ func _build_preview_column() -> Control:
 	var auto := CheckBox.new()
 	auto.text = tr("Auto-rotate")
 	auto.button_pressed = _preview_auto
+	auto.focus_mode = Control.FOCUS_NONE
 	auto.toggled.connect(func(p):
 		_preview_auto = p
 		_request_preview_frame())
 	auto.add_theme_color_override("font_color", PanelTheme.LABEL_FG)
+	auto.add_theme_color_override("font_hover_color", PanelTheme.TITLE_FG)
+	auto.add_theme_color_override("font_pressed_color", PanelTheme.TITLE_FG)
+	_style_pill_button(auto, false)
 	controls.add_child(auto)
 
 	var reset := PanelTheme.make_secondary_button("Reset View")
@@ -751,7 +827,7 @@ func _build_preview_world() -> void:
 
 	var key := DirectionalLight3D.new()
 	var fixture: Color = Color(1.0, 0.95, 0.85)
-	var cfg: Node = get_node_or_null("/root/TankConfig")
+	var cfg: Node = AppServices.tank_config()
 	if cfg != null and cfg.get("tank_fixture_color") is Color:
 		fixture = cfg.get("tank_fixture_color")
 	key.light_color = fixture
@@ -979,6 +1055,43 @@ func _set_view_mode(mode: int) -> void:
 	_refresh_list()
 
 
+func _make_column_surface() -> StyleBoxFlat:
+	var sb := PanelTheme.flat_box()
+	sb.bg_color = Color(PanelTheme.SHELF_CARD_BG.r, PanelTheme.SHELF_CARD_BG.g, PanelTheme.SHELF_CARD_BG.b, 0.72)
+	sb.border_color = Color(PanelTheme.BORDER.r, PanelTheme.BORDER.g, PanelTheme.BORDER.b, 0.75)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(PanelTheme.CORNER_PANEL)
+	sb.content_margin_left = PanelTheme.SPACE_2
+	sb.content_margin_right = PanelTheme.SPACE_2
+	sb.content_margin_top = PanelTheme.SPACE_2
+	sb.content_margin_bottom = PanelTheme.SPACE_2
+	return sb
+
+
+func _style_pill_button(b: Button, is_tab: bool) -> void:
+	var pad_h: int = 10 if is_tab else 7
+	var pad_v: int = 5 if is_tab else 3
+	var normal := PanelTheme.flat_box()
+	normal.bg_color = Color(PanelTheme.SHELF_CARD_BG.r, PanelTheme.SHELF_CARD_BG.g, PanelTheme.SHELF_CARD_BG.b, 0.55)
+	normal.border_color = Color(PanelTheme.BORDER.r, PanelTheme.BORDER.g, PanelTheme.BORDER.b, 0.55)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(PanelTheme.CORNER_CHIP)
+	normal.content_margin_left = pad_h
+	normal.content_margin_right = pad_h
+	normal.content_margin_top = pad_v
+	normal.content_margin_bottom = pad_v
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(PanelTheme.PRIMARY_BG.r, PanelTheme.PRIMARY_BG.g, PanelTheme.PRIMARY_BG.b, 0.25)
+	hover.border_color = PanelTheme.ACCENT_CARE
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(PanelTheme.PRIMARY_BG.r, PanelTheme.PRIMARY_BG.g, PanelTheme.PRIMARY_BG.b, 0.58)
+	pressed.border_color = PanelTheme.ACCENT_CARE
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("pressed", pressed)
+	b.add_theme_stylebox_override("hover_pressed", pressed)
+
+
 func _make_filter_button(text: String, active: bool) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -986,7 +1099,9 @@ func _make_filter_button(text: String, active: bool) -> Button:
 	b.button_pressed = active
 	b.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
 	b.add_theme_color_override("font_color", PanelTheme.LABEL_FG)
+	b.add_theme_color_override("font_hover_color", PanelTheme.TITLE_FG)
 	b.add_theme_color_override("font_pressed_color", PanelTheme.TITLE_FG)
+	_style_pill_button(b, false)
 	return b
 
 
@@ -998,6 +1113,7 @@ func _make_tab_button(text: String, active: bool) -> Button:
 	b.add_theme_color_override("font_color", PanelTheme.LABEL_FG)
 	b.add_theme_color_override("font_pressed_color", PanelTheme.TITLE_FG)
 	b.add_theme_color_override("font_hover_color", PanelTheme.TITLE_FG)
+	_style_pill_button(b, true)
 	return b
 
 
@@ -1007,7 +1123,7 @@ func _backfill_discoveries_from_tank() -> void:
 		sim.sync_species_discoveries()
 
 
-func _on_library_changed() -> void:
+func _on_library_changed(_unused: Variant = null) -> void:
 	if not visible:
 		return
 	if _list_refresh_pending:
@@ -1030,6 +1146,8 @@ func _refresh_list() -> void:
 	_row_by_key.clear()
 	_lineage_edges.clear()
 	var entries: Array = _filter_entries(_current_scope_entries())
+	if _list_count_label != null:
+		_list_count_label.text = "%d" % entries.size()
 	if entries.is_empty():
 		var empty := Label.new()
 		empty.text = (
@@ -1088,7 +1206,7 @@ func _current_scope_entries() -> Array:
 		return _ecosystem_entries_with_live_counts()
 	if _scope == Scope.SPECIES:
 		return _real_species_entries()
-	var lib := get_node_or_null("/root/SpeciesLibrary")
+	var lib := AppServices.species_library()
 	if lib == null:
 		return []
 	return lib.get_tank_entries() if _scope == Scope.TANK else lib.get_global_entries()
@@ -1099,7 +1217,7 @@ func _current_scope_entries() -> Array:
 # species_key, display name, swatches (sampled from the genome ramp), care
 # tags rolled into the description.
 func _real_species_entries() -> Array:
-	var out: Array = []
+	var out: Array = _fish_species_entries()
 	for e_v in RealSpeciesLibrary.entries():
 		var e: Dictionary = e_v
 		var genome: Dictionary = e.get("genome", {})
@@ -1152,6 +1270,37 @@ func _real_species_entries() -> Array:
 			"_real_species_id": String(e.get("id", "")),
 			"_real_latin": String(e.get("latin_name", "")),
 			"_real_category": String(e.get("category", "")),
+		})
+	return out
+
+
+# Use the actual stocking genomes so library previews and spawned fish agree.
+# This includes the existing procedural species alongside named aquarium fish.
+func _fish_species_entries() -> Array:
+	var out: Array = []
+	var cfg: Node = AppServices.tank_config()
+	if cfg == null:
+		return out
+	var catalog: Dictionary = cfg.get("SPECIES_LIBRARY")
+	for key: String in catalog:
+		var entry: Dictionary = catalog[key]
+		var genome: Dictionary = (entry.get("genome", {}) as Dictionary).duplicate(true)
+		genome["organism_type"] = "fish"
+		genome["species"] = key
+		var water: String = String(genome.get("water_type",
+			"saltwater" if key == "reef_fish" else "freshwater"))
+		var habit: String = String(genome.get("swim_pattern", "shoal"))
+		out.append({
+			"species_key": "species:fish:" + key,
+			"display_name": String(entry.get("label", key.capitalize())),
+			"organism_type": "fish", "icon": "🐟",
+			"description": "%s\n\n%s · %s" % [
+				String(entry.get("description", "")), water.capitalize(), habit.capitalize()],
+			"role": water.capitalize() + " fish",
+			"swatches": [genome.get("base_color", Color.GRAY),
+				genome.get("accent_color", Color.GRAY)],
+			"genome": genome,
+			"_real_latin": String(genome.get("latin_name", "")),
 		})
 	return out
 
@@ -1230,30 +1379,42 @@ func _ecosystem_live_count(world: Node, path: String) -> int:
 
 
 func _filter_entries(entries: Array) -> Array:
-	# Ecosystem scope skips the genome-type filter — the catalog is
-	# always shown in full there.
-	if _scope == Scope.ECOSYSTEM:
-		return entries
-	var want: String = {
-		TypeFilter.FISH: SpeciesLibrary.ORGANISM_FISH,
-		TypeFilter.SHRIMP: SpeciesLibrary.ORGANISM_SHRIMP,
-		TypeFilter.SNAIL: SpeciesLibrary.ORGANISM_SNAIL,
-		TypeFilter.PLANT: SpeciesLibrary.ORGANISM_PLANT,
-	}.get(_type_filter, "")
-	var out: Array = []
-	for e in entries:
-		if e is Dictionary:
-			var otype: String = String(e.get("organism_type", SpeciesLibrary.ORGANISM_FISH))
-			if otype == want:
-				out.append(e)
-	if _trait_filter == "":
-		return out if _type_filter != TypeFilter.ALL else entries
-	var narrowed: Array = []
-	var pool: Array = out if _type_filter != TypeFilter.ALL else entries
-	for row in pool:
-		if row is Dictionary and _entry_matches_trait(row, _trait_filter):
-			narrowed.append(row)
-	return narrowed
+	var pool: Array = entries
+	# Ecosystem scope skips the genome-type filter — only search narrows it.
+	if _scope != Scope.ECOSYSTEM and _type_filter != TypeFilter.ALL:
+		var want: String = {
+			TypeFilter.FISH: SpeciesLibrary.ORGANISM_FISH,
+			TypeFilter.SHRIMP: SpeciesLibrary.ORGANISM_SHRIMP,
+			TypeFilter.SNAIL: SpeciesLibrary.ORGANISM_SNAIL,
+			TypeFilter.PLANT: SpeciesLibrary.ORGANISM_PLANT,
+		}.get(_type_filter, "")
+		var by_type: Array = []
+		for e in pool:
+			if e is Dictionary:
+				var otype: String = String(e.get("organism_type", SpeciesLibrary.ORGANISM_FISH))
+				if otype == want:
+					by_type.append(e)
+		pool = by_type
+	if _scope != Scope.ECOSYSTEM and _trait_filter != "":
+		var by_trait: Array = []
+		for row in pool:
+			if row is Dictionary and _entry_matches_trait(row, _trait_filter):
+				by_trait.append(row)
+		pool = by_trait
+	if _search_query != "":
+		var by_q: Array = []
+		for row in pool:
+			if not (row is Dictionary):
+				continue
+			var hay: String = ("%s %s %s" % [
+				String(row.get("display_name", "")),
+				String(row.get("organism_type", "")),
+				String(row.get("role", "")),
+			]).to_lower()
+			if hay.contains(_search_query):
+				by_q.append(row)
+		pool = by_q
+	return pool
 
 
 func _set_trait_filter(next: String, source: Button) -> void:
@@ -1350,7 +1511,7 @@ func _make_list_item(entry: Dictionary) -> Control:
 	var otype: String = String(entry.get("organism_type", SpeciesLibrary.ORGANISM_FISH))
 	var gen: int = int(entry.get("generation", 0))
 	var is_pin: bool = false
-	var lib := get_node_or_null("/root/SpeciesLibrary")
+	var lib := AppServices.species_library()
 	if lib != null and _scope == Scope.TANK:
 		is_pin = lib.is_pinned(key)
 	var icon: String = _organism_icon(otype)
@@ -1362,20 +1523,39 @@ func _make_list_item(entry: Dictionary) -> Control:
 	btn.tooltip_text = "%s · %s · gen %d\nfrom: %s" % [display, otype, gen, lineage]
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.custom_minimum_size = Vector2(0, 28)
-	btn.add_theme_color_override("font_color", PanelTheme.LABEL_FG)
+	btn.custom_minimum_size = Vector2(0, 30)
+	btn.add_theme_color_override("font_color", PanelTheme.TITLE_FG if key == _selected_key else PanelTheme.LABEL_FG)
 	btn.add_theme_color_override("font_hover_color", PanelTheme.TITLE_FG)
 	btn.add_theme_color_override("font_pressed_color", PanelTheme.PRIMARY_FG)
-	# Highlight the selected one.
+	var row_hover := PanelTheme.flat_box()
+	row_hover.bg_color = Color(PanelTheme.PRIMARY_BG.r, PanelTheme.PRIMARY_BG.g, PanelTheme.PRIMARY_BG.b, 0.22)
+	row_hover.set_corner_radius_all(PanelTheme.CORNER_CHIP)
+	row_hover.content_margin_left = PanelTheme.SPACE_2
+	row_hover.content_margin_right = PanelTheme.SPACE_2
+	row_hover.content_margin_top = PanelTheme.SPACE_1
+	row_hover.content_margin_bottom = PanelTheme.SPACE_1
+	btn.add_theme_stylebox_override("hover", row_hover)
 	if key == _selected_key:
-		var sel := StyleBoxFlat.new()
-		sel.bg_color = Color(PanelTheme.PRIMARY_BG.r, PanelTheme.PRIMARY_BG.g, PanelTheme.PRIMARY_BG.b, 0.5)
+		var sel := PanelTheme.flat_box()
+		sel.bg_color = Color(PanelTheme.PRIMARY_BG.r, PanelTheme.PRIMARY_BG.g, PanelTheme.PRIMARY_BG.b, 0.48)
+		sel.border_color = PanelTheme.ACCENT_CARE
+		sel.border_width_left = 3
 		sel.set_corner_radius_all(PanelTheme.CORNER_CHIP)
 		sel.content_margin_left = PanelTheme.SPACE_2
 		sel.content_margin_right = PanelTheme.SPACE_2
 		sel.content_margin_top = PanelTheme.SPACE_1
 		sel.content_margin_bottom = PanelTheme.SPACE_1
 		btn.add_theme_stylebox_override("normal", sel)
+		btn.add_theme_stylebox_override("hover", sel)
+	else:
+		var idle := PanelTheme.flat_box()
+		idle.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+		idle.set_corner_radius_all(PanelTheme.CORNER_CHIP)
+		idle.content_margin_left = PanelTheme.SPACE_2
+		idle.content_margin_right = PanelTheme.SPACE_2
+		idle.content_margin_top = PanelTheme.SPACE_1
+		idle.content_margin_bottom = PanelTheme.SPACE_1
+		btn.add_theme_stylebox_override("normal", idle)
 	btn.pressed.connect(_on_list_item_pressed.bind(key))
 	return btn
 
@@ -1444,9 +1624,26 @@ func _select_entry(entry: Dictionary) -> void:
 	}.get(src, src)
 	var gen: int = int(entry.get("generation", 0))
 	var lineage: String = String(entry.get("parent_lineage", "Founders"))
-	_detail_source_badge.text = "%s · %s · gen %d · seen %d" % [
-		otype, src_label, gen, int(entry.get("count_seen", 1)),
-	]
+	var latin: String = String(entry.get("_real_latin", genome.get("latin_name", "")))
+	var water_lbl: String = String(genome.get("water_type", "")).capitalize()
+	if _scope == Scope.SPECIES:
+		var cat_parts: PackedStringArray = PackedStringArray()
+		if latin != "":
+			cat_parts.append(latin)
+		if water_lbl != "":
+			cat_parts.append(water_lbl)
+		elif otype == SpeciesLibrary.ORGANISM_PLANT:
+			cat_parts.append("Aquatic plant")
+		if cat_parts.is_empty():
+			cat_parts.append(otype.capitalize())
+		_detail_source_badge.text = " · ".join(cat_parts)
+	else:
+		var badge_parts: PackedStringArray = PackedStringArray([otype.capitalize()])
+		if src_label != "":
+			badge_parts.append(src_label)
+		badge_parts.append("gen %d" % gen)
+		badge_parts.append("seen %d" % int(entry.get("count_seen", 1)))
+		_detail_source_badge.text = " · ".join(badge_parts)
 
 	_clear_children(_detail_swatches)
 	_populate_swatches(genome, otype)
@@ -1468,7 +1665,7 @@ func _select_entry(entry: Dictionary) -> void:
 		_detail_meta.text = ""
 
 	# Pin button reflects current pin state.
-	var lib := get_node_or_null("/root/SpeciesLibrary")
+	var lib := AppServices.species_library()
 	var pinned: bool = lib != null and lib.is_pinned(_selected_key)
 	if _scope == Scope.GLOBAL:
 		_pin_button.text = tr("Unpin from Global")
@@ -1515,32 +1712,62 @@ func _populate_swatches(genome: Dictionary, otype: String) -> void:
 				_add_swatch(genome.get("tail_color", genome.get("accent_color", Color.GRAY)), 18)
 
 
+func _human_label(raw: String) -> String:
+	var cleaned: String = raw.strip_edges().replace("_", " ")
+	if cleaned == "":
+		return "—"
+	return cleaned.left(1).to_upper() + cleaned.substr(1)
+
+
 func _populate_traits(genome: Dictionary, otype: String) -> void:
 	match otype:
 		SpeciesLibrary.ORGANISM_SHRIMP:
-			_add_trait("Species", String(genome.get("species", "shrimp")))
+			_add_trait("Species", _human_label(String(genome.get("species", "shrimp"))))
 			_add_trait("Size", "%.2f" % float(genome.get("adult_voxel_scale", 0.1)))
 			_add_trait("Length", "%.2f" % float(genome.get("body_length_factor", 1.0)))
 			_add_trait("Claws", "%.2f" % float(genome.get("claw_size", 0.25)))
 			_add_trait("Max speed", "%.2f" % float(genome.get("max_speed", 0.85)))
 			if genome.get("is_cleaner", false):
-				_add_trait("Role", "cleaner shrimp")
+				_add_trait("Role", "Cleaner shrimp")
 		SpeciesLibrary.ORGANISM_SNAIL:
-			_add_trait("Shell shape", String(genome.get("shell_shape", "turbo")))
+			_add_trait("Shell shape", _human_label(String(genome.get("shell_shape", "turbo"))))
 			_add_trait("Shell size", "%.2f" % float(genome.get("shell_size", 1.0)))
 		SpeciesLibrary.ORGANISM_PLANT:
-			_add_trait("Form", String(genome.get("leaf_form", "column")))
+			var p_latin: String = String(genome.get("latin_name", ""))
+			if p_latin != "":
+				_add_trait("Scientific name", p_latin)
+			_add_trait("Form", _human_label(String(genome.get("leaf_form", "column"))))
 			_add_trait("Max height", str(int(genome.get("max_height", 12))))
 			_add_trait("Growth", "%.2f" % float(genome.get("growth_rate", 0.18)))
 		_:
-			_add_trait("Species", String(genome.get("species", "?")))
+			var sp_key: String = String(genome.get("species", "?"))
+			var fg: Dictionary = FishSpeciesData.field_guide_for(sp_key)
+			_add_trait("Species", _human_label(sp_key))
+			var latin: String = String(genome.get("latin_name", fg.get("latin", "")))
+			if latin != "":
+				_add_trait("Scientific name", latin)
+			var wt: String = String(genome.get("water_type", fg.get("water", "")))
+			if wt != "":
+				_add_trait("Water", _human_label(wt))
+			var temp_s: String = String(genome.get("temp_c", fg.get("temp", "")))
+			if temp_s != "":
+				_add_trait("Temperature", temp_s)
+			var ph_s: String = String(genome.get("ph_range", fg.get("ph", "")))
+			if ph_s != "":
+				_add_trait("pH range", ph_s)
+			var diet_s: String = String(genome.get("diet", fg.get("diet", "")))
+			if diet_s != "":
+				_add_trait("Diet", diet_s)
+			var orig_s: String = String(genome.get("origin", fg.get("origin", "")))
+			if orig_s != "":
+				_add_trait("Origin", orig_s)
 			var sid: String = String(genome.get("subspecies_id", ""))
-			if sid != "" and sid != String(genome.get("species", "")):
-				_add_trait("Subspecies", sid)
-			_add_trait("Swim", String(genome.get("swim_pattern", "?")))
-			_add_trait("Body", String(genome.get("body_shape", "(default)")))
-			_add_trait("Locomotion", _infer_locomotion(genome))
-			_add_trait("Layer", _layer_label(float(genome.get("preferred_y", 3.5))))
+			if sid != "" and sid != sp_key:
+				_add_trait("Subspecies", _human_label(sid))
+			_add_trait("Swim", _human_label(String(genome.get("swim_pattern", "?"))))
+			_add_trait("Body", _human_label(String(genome.get("body_shape", "fusiform"))))
+			_add_trait("Locomotion", _human_label(_infer_locomotion(genome)))
+			_add_trait("Layer", _human_label(_layer_label(float(genome.get("preferred_y", 3.5)))))
 			_add_trait("Size", "%.2f" % float(genome.get("adult_voxel_scale", 0.18)))
 			_add_trait("Size potential", "%.2f" % float(genome.get("size_potential", 1.0)))
 			_add_trait("Elongation", "%.2f" % float(genome.get("body_elongation", 1.0)))
@@ -1572,7 +1799,7 @@ func _plant_form_mark(form: String) -> String:
 
 func _chip_label(text: String) -> PanelContainer:
 	var chip := PanelContainer.new()
-	var plate := StyleBoxFlat.new()
+	var plate := PanelTheme.flat_box()
 	plate.bg_color = Color(PanelTheme.BG.r, PanelTheme.BG.g, PanelTheme.BG.b, 0.92)
 	plate.set_corner_radius_all(PanelTheme.CORNER_CHIP)
 	plate.content_margin_left = PanelTheme.SPACE_2
@@ -1592,20 +1819,29 @@ func _show_species_card(entry: Dictionary, genome: Dictionary, otype: String) ->
 	_clear_species_card()
 	if _detail_chips == null or _detail_sentence == null:
 		return
-	var species_name: String = String(genome.get("species", otype))
+	var species_key: String = String(genome.get("species", otype))
+	var species_nice: String = _human_label(species_key)
 	var habit: String = String(genome.get("swim_pattern", genome.get("leaf_form", "still")))
-	var form: String = habit if habit != "" else "quiet"
+	var form: String = _human_label(habit) if habit != "" else "Quiet"
 	if otype == "plant":
 		form = "%s %s" % [_plant_form_mark(habit), form]
+	var fg: Dictionary = FishSpeciesData.field_guide_for(species_key) if otype == SpeciesLibrary.ORGANISM_FISH else {}
+	var lead_chip: String = _human_label(String(genome.get("water_type", fg.get("water", otype))))
+	var third_chip: String = String(fg.get("diet", form)) if not fg.is_empty() else form
 	var chips: PackedStringArray = PackedStringArray([
-		otype,
-		species_name,
-		form,
+		lead_chip,
+		species_nice,
+		third_chip,
 	])
 	for i in 3:
 		_detail_chips.add_child(_chip_label(chips[i]))
-	var display: String = String(entry.get("display_name", species_name))
-	_detail_sentence.text = "%s is a %s, %s in the water." % [display, species_name, habit if habit != "" else "quiet"]
+	var curated: String = String(entry.get("description", "")).strip_edges()
+	if curated != "":
+		var lead_para: String = curated.split("\n\n", false)[0]
+		_detail_sentence.text = lead_para
+	else:
+		var display: String = String(entry.get("display_name", species_nice))
+		_detail_sentence.text = "%s — %s swimmer." % [display, form.to_lower()]
 
 
 func _show_ecosystem_card(entry: Dictionary) -> void:
@@ -1703,7 +1939,7 @@ func _add_trait_block(label: String, value: String, serif_value: bool = false) -
 
 
 func _on_pin_pressed() -> void:
-	var lib := get_node_or_null("/root/SpeciesLibrary")
+	var lib := AppServices.species_library()
 	if lib == null or _selected_key == "":
 		return
 	if lib.is_pinned(_selected_key):
@@ -1715,7 +1951,7 @@ func _on_pin_pressed() -> void:
 func _on_share_strain_pressed() -> void:
 	if _selected_genome.is_empty():
 		return
-	var lib := get_node_or_null("/root/SpeciesLibrary")
+	var lib := AppServices.species_library()
 	if lib == null:
 		return
 	var code: String = lib.encode_strain(_selected_genome)
@@ -1727,7 +1963,7 @@ func _on_share_strain_pressed() -> void:
 
 
 func _on_import_strain_pressed() -> void:
-	var lib := get_node_or_null("/root/SpeciesLibrary")
+	var lib := AppServices.species_library()
 	if lib == null:
 		return
 	var g: Dictionary = lib.decode_strain(DisplayServer.clipboard_get())
@@ -1754,9 +1990,17 @@ func _on_spawn_pressed() -> void:
 	if world == null or not world.has_method("spawn_library_entry"):
 		_detail_meta.text = tr("Cannot spawn: world not available.")
 		return
-	var ok: bool = not not world.spawn_library_entry(
-		_selected_genome.duplicate(true), _selected_organism_type)
-	_detail_meta.text = tr("Spawned into tank.") if ok else _spawn_failure_text(world, tr("Spawn failed for this entry."))
+	var requested: int = int(_spawn_count.value) if _spawn_count != null else 1
+	var spawned: int = 0
+	for i in requested:
+		if not world.spawn_library_entry(_selected_genome.duplicate(true), _selected_organism_type):
+			break
+		spawned += 1
+	if spawned == requested:
+		_detail_meta.text = tr("Added %d to the tank.") % spawned
+	else:
+		_detail_meta.text = tr("Added %d of %d. ") % [spawned, requested] \
+			+ _spawn_failure_text(world, tr("Spawn failed for this entry."))
 
 
 func _spawn_failure_text(world: Node, fallback: String) -> String:

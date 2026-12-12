@@ -178,7 +178,7 @@ func refresh(source: Array) -> void:
 
 func build_row(n: Dictionary) -> Control:
 	var row := PanelContainer.new()
-	var style := StyleBoxFlat.new()
+	var style := PanelTheme.flat_box()
 	style.bg_color = Color(PanelTheme.HUD_BG.r, PanelTheme.HUD_BG.g, PanelTheme.HUD_BG.b, 0.78)
 	# A severity stripe, matching the toast accents so a message looks the
 	# same urgency wherever it is read.

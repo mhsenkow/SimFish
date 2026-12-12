@@ -21,6 +21,8 @@ const FAMILIES: Dictionary = {
 	"predator_longjaw": {"eye_h": Vector2(0.50, 0.58), "snout_fwd": 0.14},
 	"ribbon_cat": {"eye_h": Vector2(0.50, 0.56), "snout_fwd": 0.05},
 	"shark_cyprinid": {"eye_h": Vector2(0.48, 0.55), "snout_fwd": 0.04},
+	"reef_damsel": {"eye_h": Vector2(0.50, 0.58), "snout_fwd": 0.04},
+	"reef_tang": {"eye_h": Vector2(0.52, 0.60), "snout_fwd": 0.06},
 	"default": {"eye_h": Vector2(0.50, 0.58), "snout_fwd": 0.0},
 }
 

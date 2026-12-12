@@ -16,7 +16,6 @@ uniform float day_phase_offset = 0.0;
 // iaq_beam_* (VISUAL_TRUTH #072) replaces the old vertical depth gradient.
 uniform float tank_fixture_glow : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 tank_fixture_color : source_color = vec3(1.0, 0.94, 0.82);
-uniform float fixture_water_floor = 0.0;
 uniform float belly_flash : hint_range(0.0, 1.0) = 0.0;
 // Bioluminescence — fish.gd raises this at night for is_bioluminescent
 // individuals. 0 = no glow (day or non-bioluminescent), up to 1 = soft
@@ -71,15 +70,7 @@ uniform float fluoro_amount : hint_range(0.0, 2.0) = 0.0;
 #include "res://shaders/backlight.gdshaderinc"
 #include "res://shaders/fauna_reflection.gdshaderinc"
 
-vec3 apply_vibrancy(vec3 col, float vib) {
-	if (vib <= 1.001) {
-		return col;
-	}
-	float luma = dot(col, vec3(0.299, 0.587, 0.114));
-	float sat = 1.0 + (vib - 1.0) * 0.75;
-	col = mix(vec3(luma), col, sat);
-	return col * (1.0 + (vib - 1.0) * 0.10);
-}
+#include "res://shaders/color_vibrancy.gdshaderinc"
 
 varying vec3 v_world_pos;
 

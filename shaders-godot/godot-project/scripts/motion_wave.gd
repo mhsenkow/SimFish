@@ -45,33 +45,153 @@ static func sync_tuning(cfg: Node) -> void:
 static func uses_wave(f: Node) -> bool:
 	if f == null:
 		return false
-	var sp: String = str(f.get("swim_pattern") if f.get("swim_pattern") != null else "")
-	var sch: float = float(f.get("schooling_strength") if f.get("schooling_strength") != null else 0.0)
-	return (sp == "school" or sp == "shoal") and sch > 0.4
+	if f is Fish:
+		var ff: Fish = f as Fish
+		var sp: String = ff.swim_pattern
+		return (sp == "school" or sp == "shoal") and ff.schooling_strength > 0.4
+	var sp_v: Variant = f.get("swim_pattern")
+	var sch_v: Variant = f.get("schooling_strength")
+	var sp_s: String = str(sp_v) if sp_v != null else ""
+	var sch: float = float(sch_v) if sch_v != null else 0.0
+	return (sp_s == "school" or sp_s == "shoal") and sch > 0.4
 
 
 static func tick(fish_arr: Array, dt: float) -> void:
 	if fish_arr.is_empty():
 		return
-	for f_v in fish_arr:
-		if is_instance_valid(f_v) and uses_wave(f_v):
-			f_v.motion_agitation_snap = float(f_v.motion_agitation)
+	var decay_mul: float = exp(-agitation_decay * dt)
+	var intent_mul: float = maxf(0.0, 1.0 - TURN_INTENT_DECAY * dt)
 	var hop: float = clampf(manoeuvre_wave_speed * dt, 0.0, 1.0)
+	var base_blend: float = propagation_blend * hop
+
+	# Fast SoA index path when MindBoidsBuffer holds the live fish snapshot.
+	if MindBoidsBuffer.matches_array(fish_arr):
+		var n: int = MindBoidsBuffer.count
+		var wave_flags: PackedByteArray = MindBoidsBuffer.uses_wave
+		var refs: Array = MindBoidsBuffer.fish_refs
+		var gfactors: PackedFloat32Array = MindBoidsBuffer.growth_factors
+		var topo: PackedInt32Array = MindBoidsBuffer.topo_neighbors
+		var n_topo: int = MindBoidsBuffer.N_TOPO
+		var have_topo: bool = MindBoidsBuffer.backend != "none"
+		var any_active: bool = false
+		for i in n:
+			if wave_flags[i] == 0:
+				continue
+			var f_v: Variant = refs[i]
+			if f_v is Fish:
+				var ff: Fish = f_v as Fish
+				var ag: float = ff.motion_agitation
+				ff.motion_agitation_snap = ag
+				var ag_new: float = maxf(0.0, ag * decay_mul)
+				ff.motion_agitation = ag_new
+				ff.motion_refractory = maxf(0.0, ff.motion_refractory - dt)
+				var ti: Vector3 = ff.motion_turn_intent * intent_mul
+				ff.motion_turn_intent = ti
+				if ag_new > CASCADE_FLOOR or ti.length_squared() > 1e-5:
+					any_active = true
+			else:
+				if not is_instance_valid(f_v):
+					continue
+				var ag2: float = float(f_v.motion_agitation)
+				f_v.motion_agitation_snap = ag2
+				var ag2_new: float = maxf(0.0, ag2 * decay_mul)
+				f_v.motion_agitation = ag2_new
+				f_v.motion_refractory = maxf(0.0, float(f_v.motion_refractory) - dt)
+				var ti2: Vector3 = (f_v.motion_turn_intent as Vector3) * intent_mul
+				f_v.motion_turn_intent = ti2
+				if ag2_new > CASCADE_FLOOR or ti2.length_squared() > 1e-5:
+					any_active = true
+		if not have_topo or not any_active:
+			return
+		var inv_refr: float = 1.0 / REFRACTORY_DURATION
+		var cascade_min: float = CASCADE_FLOOR + CASCADE_HYST
+		for i in n:
+			if wave_flags[i] == 0:
+				continue
+			var f_v: Variant = refs[i]
+			var is_fish: bool = f_v is Fish
+			if not is_fish and not is_instance_valid(f_v):
+				continue
+			var cur_agit: float = (f_v as Fish).motion_agitation if is_fish else float(f_v.motion_agitation)
+			var cur_intent: Vector3 = (f_v as Fish).motion_turn_intent if is_fish else (f_v.motion_turn_intent as Vector3)
+			var best_agit: float = cur_agit
+			var best_intent: Vector3 = cur_intent
+			var best_intent_l2: float = cur_intent.length_squared()
+			var base: int = i * n_topo
+			for t in n_topo:
+				var ni: int = topo[base + t]
+				if ni < 0:
+					continue
+				var nf_v: Variant = refs[ni]
+				if nf_v is Fish:
+					var nff: Fish = nf_v as Fish
+					if nff.motion_agitation > best_agit:
+						best_agit = nff.motion_agitation
+					var n_int: Vector3 = nff.motion_turn_intent
+					var n_l2: float = n_int.length_squared()
+					if n_l2 > best_intent_l2:
+						best_intent = n_int
+						best_intent_l2 = n_l2
+				elif is_instance_valid(nf_v):
+					var n_ag: float = float(nf_v.motion_agitation)
+					if n_ag > best_agit:
+						best_agit = n_ag
+					var n_int2: Vector3 = nf_v.motion_turn_intent as Vector3
+					var n_l2b: float = n_int2.length_squared()
+					if n_l2b > best_intent_l2:
+						best_intent = n_int2
+						best_intent_l2 = n_l2b
+			var need_agit: bool = best_agit > cur_agit + cascade_min
+			var need_intent: bool = best_intent_l2 > 1e-5
+			if not need_agit and not need_intent:
+				continue
+			var cur_refr: float = (f_v as Fish).motion_refractory if is_fish else float(f_v.motion_refractory)
+			var refr: float = clampf(cur_refr * inv_refr, 0.0, 1.0)
+			var blend: float = base_blend * (1.0 - refr * REFRACTORY_DAMP)
+			blend *= lerpf(1.0, 0.62, clampf((gfactors[i] - 0.85) / 0.55, 0.0, 1.0))
+			if is_fish:
+				var ff2: Fish = f_v as Fish
+				blend *= lerpf(0.88, 1.12, ff2._behavior_rng().randf())
+				if need_agit:
+					ff2.motion_agitation = lerpf(cur_agit, best_agit, blend)
+				if need_intent:
+					ff2.motion_turn_intent = cur_intent.lerp(best_intent, blend * TURN_INTENT_BLEND)
+			else:
+				if f_v.has_method("_behavior_rng"):
+					blend *= lerpf(0.88, 1.12, f_v._behavior_rng().randf())
+				if need_agit:
+					f_v.motion_agitation = lerpf(cur_agit, best_agit, blend)
+				if need_intent:
+					f_v.motion_turn_intent = cur_intent.lerp(best_intent, blend * TURN_INTENT_BLEND)
+		return
+
+	# Fallback for subset arrays passed directly by tests.
 	for f_v in fish_arr:
-		if not is_instance_valid(f_v) or f_v.get("_dying") == true:
+		if not is_instance_valid(f_v):
 			continue
-		if not uses_wave(f_v):
-			continue
-		f_v.motion_agitation = maxf(0.0, float(f_v.motion_agitation) * exp(-agitation_decay * dt))
-		f_v.motion_refractory = maxf(0.0, float(f_v.motion_refractory) - dt)
-		f_v.motion_turn_intent = (f_v.motion_turn_intent as Vector3) \
-				* maxf(0.0, 1.0 - TURN_INTENT_DECAY * dt)
+		if f_v is Fish:
+			var ff: Fish = f_v as Fish
+			if ff._dying or not uses_wave(ff):
+				continue
+			ff.motion_agitation_snap = ff.motion_agitation
+			ff.motion_agitation = maxf(0.0, ff.motion_agitation * decay_mul)
+			ff.motion_refractory = maxf(0.0, ff.motion_refractory - dt)
+			ff.motion_turn_intent = ff.motion_turn_intent * intent_mul
+		else:
+			if f_v.get("_dying") == true or not uses_wave(f_v):
+				continue
+			f_v.motion_agitation_snap = float(f_v.motion_agitation)
+			f_v.motion_agitation = maxf(0.0, float(f_v.motion_agitation) * decay_mul)
+			f_v.motion_refractory = maxf(0.0, float(f_v.motion_refractory) - dt)
+			f_v.motion_turn_intent = (f_v.motion_turn_intent as Vector3) * intent_mul
 
 	if MindBoidsBuffer.backend == "none":
 		return
 
 	for f_v in fish_arr:
-		if not is_instance_valid(f_v) or f_v.get("_dying") == true:
+		if not is_instance_valid(f_v):
+			continue
+		if (f_v is Fish and (f_v as Fish)._dying) or (not (f_v is Fish) and f_v.get("_dying") == true):
 			continue
 		if not uses_wave(f_v):
 			continue
@@ -80,6 +200,7 @@ static func tick(fish_arr: Array, dt: float) -> void:
 			continue
 		var best_agit: float = float(f_v.motion_agitation)
 		var best_intent: Vector3 = f_v.motion_turn_intent as Vector3
+		var best_l2: float = best_intent.length_squared()
 		for t in MindBoidsBuffer.N_TOPO:
 			var ni: int = MindBoidsBuffer.topo_neighbor_at(idx, t)
 			if ni < 0:
@@ -90,20 +211,22 @@ static func tick(fish_arr: Array, dt: float) -> void:
 			if float(nf.motion_agitation) > best_agit:
 				best_agit = float(nf.motion_agitation)
 			var nf_intent: Vector3 = nf.motion_turn_intent as Vector3
-			if nf_intent.length_squared() > best_intent.length_squared():
+			var nl2: float = nf_intent.length_squared()
+			if nl2 > best_l2:
 				best_intent = nf_intent
+				best_l2 = nl2
 
 		var refr: float = clampf(float(f_v.motion_refractory) / REFRACTORY_DURATION, 0.0, 1.0)
-		var blend: float = propagation_blend * hop * (1.0 - refr * REFRACTORY_DAMP)
-		var gf: float = float(f_v.get("growth_factor") if f_v.get("growth_factor") != null else 1.0)
+		var blend: float = base_blend * (1.0 - refr * REFRACTORY_DAMP)
+		var gf: float = (f_v as Fish).growth_factor if f_v is Fish else float(f_v.get("growth_factor") if f_v.get("growth_factor") != null else 1.0)
 		blend *= lerpf(1.0, 0.62, clampf((gf - 0.85) / 0.55, 0.0, 1.0))
-		var wave_jitter: float = 1.0
-		if f_v.has_method("_behavior_rng"):
-			wave_jitter = lerpf(0.88, 1.12, f_v._behavior_rng().randf())
-		blend *= wave_jitter
+		if f_v is Fish:
+			blend *= lerpf(0.88, 1.12, (f_v as Fish)._behavior_rng().randf())
+		elif f_v.has_method("_behavior_rng"):
+			blend *= lerpf(0.88, 1.12, f_v._behavior_rng().randf())
 		if best_agit > float(f_v.motion_agitation) + CASCADE_FLOOR + CASCADE_HYST:
 			f_v.motion_agitation = lerpf(float(f_v.motion_agitation), best_agit, blend)
-		if best_intent.length_squared() > 1e-5:
+		if best_l2 > 1e-5:
 			f_v.motion_turn_intent = (f_v.motion_turn_intent as Vector3).lerp(best_intent, blend * TURN_INTENT_BLEND)
 
 

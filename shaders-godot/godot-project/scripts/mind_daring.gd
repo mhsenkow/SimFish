@@ -228,7 +228,7 @@ static func apply_model_op(f: Fish, op: Dictionary, ctx: Dictionary) -> bool:
 			f._bid_salience_mods = (bw as Dictionary).duplicate(true)
 	var certainty: float = float(op.get("certainty", 1.0))
 	if certainty < 0.45:
-		f.max_turn_rate *= 0.88
+		f._hesitation_turn_mult = clampf(f._hesitation_turn_mult * 0.88, 0.55, 1.0)
 		FishMind.maybe_double_take(f, f.curiosity_drive)
 	return MindWriteback.apply_op(f, op, ctx, "model")
 

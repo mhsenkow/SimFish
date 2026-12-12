@@ -422,7 +422,7 @@ func _ensure_named() -> void:
 	# AI-flavored names when Ollama is on.
 	var ai: Node = null
 	if is_inside_tree():
-		ai = get_node_or_null("/root/AIDirector")
+		ai = AppServices.ai_director()
 	if ai != null and ai.has_method("consume_name"):
 		var picked: Dictionary = ai.consume_name("snail", {})
 		snail_name = String(picked.get("name", "Snail"))
@@ -672,7 +672,7 @@ func _process(dt: float) -> void:
 	# down at the same wall-clock rate as before.
 	_scan_accum += dt
 	var scan_interval: float = SCAN_INTERVAL
-	if sim != null and sim.has_method("daylight") and float(sim.daylight()) < 0.28:
+	if sim != null and SimGate.daylight(sim, 1.0) < 0.28:
 		scan_interval *= 0.72
 	var scan_due: bool = _scan_accum >= scan_interval
 	var scan_dt: float = _scan_accum
@@ -995,7 +995,7 @@ func _process(dt: float) -> void:
 	# Soft spacing nudge (accumulated on scan ticks, eased here every frame).
 	if _spacing_push.length_squared() > 1e-8:
 		position += _spacing_push * clampf(dt * 14.0, 0.0, 1.0)
-		_spacing_push = _spacing_push.lerp(Vector3.ZERO, clampf(dt * 10.0, 0.0, 1.0))
+		_spacing_push = _spacing_push.lerp(Vector3.ZERO, 1.0 - exp(-dt * 10.0))
 
 	_reclamp_to_footprint()
 	if not _paused and gait_speed > 0.02:
@@ -1417,9 +1417,7 @@ func _check_waste_nearby(tangent: Vector3, bitangent: Vector3, dt: float) -> voi
 		lush_plant_gate = clampf(0.45 + (float(lush_biomass) - 250.0) / 500.0, 0.45, 0.85)
 	if best == null and sim.get("plants") != null and randf() < lush_plant_gate:
 		best_d2 = 2.8 * 2.8
-		var plants_near: Array = sim.plants
-		if sim.has_method("query_plants_in_radius"):
-			plants_near = sim.query_plants_in_radius(global_position, 2.8)
+		var plants_near: Array = SimGate.query_plants_in_radius(sim, global_position, 2.8, sim.plants)
 		for p in plants_near:
 			if not is_instance_valid(p):
 				continue
@@ -1883,11 +1881,11 @@ func _tick_sink(dt: float) -> void:
 	var p: Vector3 = global_position
 	p.y = maxf(_wall_anchor_offset, p.y - _sink_speed * dt)
 	var w := _world_node()
-	if w != null and w.has_method("clamp_xyz_in_tank"):
+	if w != null:
 		# XZ only: the volume clamp would also pull Y down off the film plane
 		# in one step, which reads as a jump at the start of the fall.
 		var body_r: float = shell_size * 0.10
-		var c: Vector3 = w.clamp_xyz_in_tank(p, body_r + 0.04, body_r)
+		var c: Vector3 = SimGate.clamp_xyz_in_tank(w, p, body_r + 0.04, body_r)
 		p.x = c.x
 		p.z = c.z
 	global_position = p
@@ -1942,8 +1940,7 @@ func _try_descend_to_substrate() -> bool:
 	global_position.y = substrate_y + WALL_TRANSITION_NUDGE
 	global_position += old_wall_normal * WALL_TRANSITION_NUDGE
 	# Re-clamp inside the tank in case the nudge pushed us out.
-	if w.has_method("clamp_xyz_in_tank"):
-		global_position = w.clamp_xyz_in_tank(global_position, 0.30, 0.10)
+	global_position = SimGate.clamp_xyz_in_tank(w, global_position, 0.30, 0.10)
 	_wall_anchor_offset = wall_normal.dot(global_position)
 	# On the substrate: tangent = RIGHT, bitangent = RIGHT × UP = (0,0,-1).
 	# We want to head AWAY from the glass we just descended from. The
@@ -2157,8 +2154,7 @@ func _try_attach_to_plant() -> bool:
 	var best: Node3D = null
 	var best_d2: float = PLANT_PROX * PLANT_PROX
 	# Use the existing XZ grid; roster order must not hide nearby plants.
-	if sim.has_method("query_plants_in_radius"):
-		plants_arr = sim.query_plants_in_radius(global_position, PLANT_PROX)
+	plants_arr = SimGate.query_plants_in_radius(sim, global_position, PLANT_PROX, plants_arr)
 	for p_v in plants_arr:
 		if not is_instance_valid(p_v) or not (p_v is Node3D):
 			continue
@@ -2335,10 +2331,10 @@ func _reclamp_to_footprint() -> void:
 			_film_dimple_t = 0.7
 			if wf != null and wf.has_method("spawn_surface_dimple"):
 				wf.spawn_surface_dimple(global_position, 0.18)
-		if wf != null and wf.has_method("clamp_xyz_in_tank"):
+		if wf != null:
 			var margin_f: float = 0.20 + shell_size * 0.05
-			global_position = wf.clamp_xyz_in_tank(
-				global_position, margin_f, 0.0)
+			global_position = SimGate.clamp_xyz_in_tank(
+				wf, global_position, margin_f, 0.0)
 			global_position.y = film_y
 		_wall_anchor_offset = wall_normal.dot(global_position)
 		return
@@ -2455,11 +2451,11 @@ func _reclamp_to_footprint() -> void:
 	# Flat-wall + substrate path (unchanged): the wall is a fixed plane,
 	# so we project onto _wall_anchor_offset and rely on clamp_xyz_in_tank
 	# for tank-volume containment.
-	if w.has_method("clamp_xyz_in_tank"):
+	if w != null:
 		var plane_drift: float = wall_normal.dot(global_position) - _wall_anchor_offset
 		if absf(plane_drift) > 1e-5:
 			global_position -= wall_normal * plane_drift
-		global_position = w.clamp_xyz_in_tank(global_position, margin, body_r)
+		global_position = SimGate.clamp_xyz_in_tank(w, global_position, margin, body_r)
 		plane_drift = wall_normal.dot(global_position) - _wall_anchor_offset
 		global_position -= wall_normal * plane_drift
 		if w.has_method("is_inside_tank_volume") \
@@ -2690,15 +2686,13 @@ func _lay_egg_sac() -> void:
 	get_parent().add_child(sac)
 	sac.position = position + wall_normal * 0.04
 	var w := _world_node()
-	if w != null and w.has_method("clamp_xyz_in_tank"):
-		sac.global_position = w.clamp_xyz_in_tank(
-			sac.global_position, 0.30, shell_size * 0.08)
+	sac.global_position = SimGate.clamp_xyz_in_tank(
+		w, sac.global_position, 0.30, shell_size * 0.08)
 	if shell_shape == "apple":
 		# Mystery / apple clutches sit above the waterline (#322).
 		var gp: Vector3 = sac.global_position
 		gp.y = _water_y() + 0.11 + randf_range(-0.02, 0.05)
-		if w != null and w.has_method("clamp_xyz_in_tank"):
-			gp = w.clamp_xyz_in_tank(gp, 0.30, shell_size * 0.08)
+		gp = SimGate.clamp_xyz_in_tank(w, gp, 0.30, shell_size * 0.08)
 		sac.global_position = gp
 	sac.set("wall_normal", wall_normal)
 	sac.set("wall_min", wall_min)
@@ -2845,7 +2839,7 @@ func _tick_eye_stalks(dt: float) -> void:
 				randf_range(-0.15, 0.18))
 		# Decay scan target toward 0 so the saccade is a brief twitch
 		# rather than a permanent head-cock.
-		_eye_scan_target = _eye_scan_target.lerp(Vector2.ZERO, clampf(dt * 1.2, 0.0, 1.0))
+		_eye_scan_target = _eye_scan_target.lerp(Vector2.ZERO, 1.0 - exp(-dt * 1.2))
 		yaw += _eye_scan_target.x * ext
 		pitch += _eye_scan_target.y * ext
 	_eye_stalks.rotation.y = yaw
@@ -2975,9 +2969,8 @@ func _lay_nerite_static_clutch() -> void:
 	parent.add_child(prop)
 	prop.position = position + wall_normal * 0.028
 	var w := _world_node()
-	if w != null and w.has_method("clamp_xyz_in_tank"):
-		prop.global_position = w.clamp_xyz_in_tank(
-			prop.global_position, 0.22, shell_size * 0.05)
+	prop.global_position = SimGate.clamp_xyz_in_tank(
+		w, prop.global_position, 0.22, shell_size * 0.05)
 	var dot_col: Color = Color8(246, 242, 232)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(get_instance_id()) ^ int(prop.get_instance_id())
@@ -3136,7 +3129,7 @@ func _tick_apple_siphon(dt: float) -> void:
 	var want: float = 0.0
 	if _at_surface_for_air() and not _clamped and not _sinking and _tuck < 0.5:
 		want = 1.0
-	_apple_siphon_ext = lerpf(_apple_siphon_ext, want, clampf(dt * 6.5, 0.0, 1.0))
+	_apple_siphon_ext = lerpf(_apple_siphon_ext, want, 1.0 - exp(-dt * 6.5))
 	_apple_siphon.visible = _apple_siphon_ext > 0.05
 	if not _apple_siphon.visible:
 		return
@@ -3195,7 +3188,7 @@ func _tick_operculum(dt: float) -> void:
 	elif _tuck > 0.52:
 		want_closed = true
 	var target: float = 1.0 if want_closed else (0.5 if _fish_hover_freeze else 0.0)
-	_operculum_ext = lerpf(_operculum_ext, target, clampf(dt * 9.0, 0.0, 1.0))
+	_operculum_ext = lerpf(_operculum_ext, target, 1.0 - exp(-dt * 9.0))
 	_operculum_pivot.visible = _operculum_ext > 0.04
 	_operculum_pivot.scale = Vector3(
 		lerpf(0.65, 1.08, _operculum_ext),
@@ -3390,6 +3383,17 @@ func _choose_new_direction() -> void:
 				randf_range(0.0, 0.35)).normalized()
 			_t_until_turn = randf_range(WATERLINE_DWELL_MIN, WATERLINE_DWELL_MAX)
 			return
+	# Substrate snails gently bias toward placed biofilm props (wood, leaf litter, moss balls).
+	if absf(wall_normal.y) >= 0.55 and colony_sim != null and randf() < 0.35:
+		var w_sn: Node = colony_sim.get("world")
+		if w_sn != null and w_sn.has_method("query_biofilm_site_near"):
+			var sn_bio: Vector3 = w_sn.call("query_biofilm_site_near", global_position, 4.0)
+			if sn_bio != Vector3.ZERO:
+				var to_b := Vector2(sn_bio.x - global_position.x, sn_bio.z - global_position.z)
+				if to_b.length_squared() > 0.04:
+					_direction = to_b.normalized()
+					_t_until_turn = randf_range(2.2, 4.5)
+					return
 	# Bias the new heading toward the current heading so the turn reads
 	# as a gentle redirection rather than a 180° flip. We rotate the old
 	# direction by a moderate random angle instead of picking pure uniform
@@ -3593,3 +3597,7 @@ func apply_save_dict(d: Dictionary) -> void:
 	# call is deferred to next-frame so the parent transform is settled.
 	_last_progress_pos = global_position
 	call_deferred("_sync_initial_orientation", false)
+
+
+func reclamp_to_footprint() -> void:
+	_reclamp_to_footprint()

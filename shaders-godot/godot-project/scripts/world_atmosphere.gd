@@ -15,10 +15,10 @@ const DEFAULTS: Dictionary = {
 # BEAUTY_2000 #0601. Clean-water bundles. Chemistry still layers on top.
 const WATER_PRESETS: Dictionary = {
 	"crystal": {
-		"label": "Crystal", "swatch": Color(0.55, 0.78, 0.84),
-		"shallow_color": Color(0.62, 0.82, 0.86), "deep_color": Color(0.12, 0.38, 0.52),
-		"tint_strength": 0.05, "depth_absorption": 0.22, "aerial_haze": 0.16,
-		"turbidity_haze": 0.04, "tannin_depth_ramp": 0.0,
+		"label": "Crystal", "swatch": Color(0.62, 0.84, 0.90),
+		"shallow_color": Color(0.68, 0.88, 0.92), "deep_color": Color(0.18, 0.46, 0.62),
+		"tint_strength": 0.04, "depth_absorption": 0.16, "aerial_haze": 0.10,
+		"turbidity_haze": 0.02, "tannin_depth_ramp": 0.0,
 	},
 	"tea": {
 		"label": "Tea", "swatch": Color(0.72, 0.48, 0.22),
@@ -419,17 +419,27 @@ static func surface_wave_speed(lights_on: bool, deep_night: float) -> float:
 
 static func water_for_scenario(preset_id: String) -> String:
 	var id: String = preset_id.to_lower()
-	if id.contains("black") or id.contains("peat") or id.contains("tannin"):
+	if id.contains("black") or id.contains("peat") or id.contains("tannin") \
+			or id.contains("apisto") or id.contains("discus"):
 		return "peat"
-	if id.contains("reef") or id.contains("lagoon") or id.contains("salt") or id.contains("marine"):
+	if id.contains("reef") or id.contains("lagoon") or id.contains("salt") \
+			or id.contains("marine") or id.contains("clownfish"):
 		return "lagoon"
-	if id.contains("hill") or id.contains("creek") or id.contains("stream") or id.contains("glacier"):
+	if id.contains("hill") or id.contains("creek") or id.contains("stream") \
+			or id.contains("glacier") or id.contains("rapid") or id.contains("river"):
 		return "glacier"
-	if id.contains("iwagumi") or id.contains("stone"):
+	if id.contains("lake") or id.contains("rift") or id.contains("monolith") \
+			or id.contains("goldfish") or id.contains("marimo") or id.contains("crystal"):
+		return "crystal"
+	if id.contains("iwagumi") or id.contains("stone") or id.contains("meadow") \
+			or id.contains("palace") or id.contains("sorority") or id.contains("moss_cube"):
 		return "spring"
-	if id.contains("moon"):
+	if id.contains("moon") or id.contains("twilight") or id.contains("jelly") \
+			or id.contains("ruins"):
 		return "moonpool"
-	if id.contains("tea"):
+	if id.contains("tea") or id.contains("amazon") or id.contains("oscar") \
+			or id.contains("kuhli") or id.contains("ram") or id.contains("hatchet") \
+			or id.contains("brackish"):
 		return "tea"
 	return "emerald"
 
@@ -481,9 +491,10 @@ static func apply_tank_depth_bias(mat: ShaderMaterial, cfg: Node) -> void:
 		return
 	var id := str(cfg.get("tank_preset"))
 	var absorb := float(mat.get_shader_parameter("depth_absorption"))
-	if id == "column_blackwater" or id == "round_column":
-		mat.set_shader_parameter("depth_absorption", clampf(absorb * 1.35, 0.0, 1.0))
-	if id == "breeder_shallow":
+	if id == "column_blackwater" or id == "round_column" \
+			or id == "angelfish_pillar" or id == "jelly_cylinder":
+		mat.set_shader_parameter("depth_absorption", clampf(absorb * 1.32, 0.0, 1.0))
+	if id == "breeder_shallow" or id == "hillstream_rapid":
 		mat.set_shader_parameter("depth_absorption", minf(absorb, 0.22))
 
 

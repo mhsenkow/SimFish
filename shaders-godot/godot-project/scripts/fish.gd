@@ -88,6 +88,22 @@ const STRESS_HIDE_THRESHOLD: float = 0.65
 # fish live well past max_age_s; starving fish hit senescence on schedule.
 const MEAL_AGE_REDUCTION_FRAC: float = 0.012
 
+const _BIOFILM_GRAZER_SPECIES: Dictionary = {
+	"otocinclus": true, "bristlenose_pleco": true, "hillstream_loach": true,
+	"panda_garra": true, "mudsifter": true, "corydoras": true,
+	"panda_cory": true, "julii_cory": true, "pygmy_cory": true,
+}
+const _HAMMOCK_SPECIES: Dictionary = {
+	"betta": true, "halfmoon_betta": true, "crowntail_betta": true,
+	"pearl_gourami": true, "dwarf_gourami": true, "honey_gourami": true,
+	"sparkling_gourami": true,
+}
+const _BUBBLE_SURF_SPECIES: Dictionary = {
+	"clown_loach": true, "yoyo_loach": true, "kuhli": true, "danio": true,
+	"tiger_barb": true, "corydoras": true, "panda_cory": true, "guppy": true,
+	"platy": true, "rainbow_shark": true, "red_tail_shark": true,
+}
+
 # Behavior modes - what the fish is doing right now. Visible in the HUD if we
 # add per-fish debug labels.
 enum Mode { CRUISE, FORAGE, COURT, SPAWN, FLEE, REST }
@@ -554,6 +570,7 @@ var _spark_motion: Dictionary = {}
 var _spark_milestones: Dictionary = {}
 @warning_ignore("unused_private_class_variable")
 var _hide_timer: float = 0.0
+var _puffer_inflate: float = 0.0
 @warning_ignore("unused_private_class_variable")
 var _longing_linger_pos: Vector3 = Vector3.ZERO
 @warning_ignore("unused_private_class_variable")
@@ -710,6 +727,10 @@ var _food_glow: OmniLight3D = null
 #                  drawn over the body sides)
 var has_barbels: bool = false
 var mouth_orientation: int = 0
+# Independent anatomy traits: fancy varieties use the same voxel builder.
+var eye_sac_size: float = 0.0
+var dorsal_absent: bool = false
+var double_tail: bool = false
 var eye_size_factor: float = 1.0
 var ventral_profile: float = 1.0
 var back_arch: float = 1.0
@@ -738,6 +759,7 @@ var anal_fin_length_factor: float = 0.5
 var adipose_fin: bool = false
 var snout_pointed: bool = false
 var body_shape: String = "fusiform"
+var form_template: String = ""
 
 # ---- Expanded morphology (heritable) — widens real-species coverage ----
 # Each defaults to "no change from the original silhouette" so existing
@@ -854,7 +876,7 @@ var swim_pattern: String = "school"
 # user: when a lineage drifts so far that it doesn't match the founder
 # silhouette anymore, the HUD shows it as a separate morph.
 func morph_label() -> String:
-	var lib: Node = get_node_or_null("/root/TankConfig") if is_inside_tree() else null
+	var lib: Node = AppServices.tank_config()
 	if lib == null or not lib.SPECIES_LIBRARY.has(species):
 		return species
 	var template: Dictionary = lib.SPECIES_LIBRARY[species].get("genome", {})
@@ -1251,7 +1273,7 @@ func _refresh_character_bio() -> void:
 		return
 	var ai: Node = _ai_director_cached
 	if ai == null and is_inside_tree():
-		ai = get_node_or_null("/root/AIDirector")
+		ai = AppServices.ai_director()
 		_ai_director_cached = ai
 	if ai != null and ai.has_method("queue_fish_bio"):
 		character_bio = String(ai.queue_fish_bio(self))
@@ -1725,7 +1747,7 @@ func _update_inner_life(dt: float, conspecifics_nearby: int, neighbors: Array = 
 	var mood_target: float = clampf(baseline + satisfaction, -1.0, 1.0)
 	_profile_life_stage("goals")
 	FishMind.tick_mood_disposition(self, dt, satisfaction)
-	mood = lerpf(mood, mood_target, clampf(dt * 0.4, 0.0, 1.0))
+	mood = lerpf(mood, mood_target, 1.0 - exp(-dt * 0.4))
 	FishMind.tick_affect(self, dt)
 	FishExperience.tick(self, dt)
 	_tick_music_affect(dt)
@@ -1778,10 +1800,10 @@ func _update_inner_life(dt: float, conspecifics_nearby: int, neighbors: Array = 
 		NightWatch.tick_sleep(self, sim, dt)
 		if not _asleep and not _dreaming:
 			_dream_note_logged = false
-		if sim.has_method("daylight") and float(sim.daylight()) < 0.2:
+		var dl_wake: float = SimGate.daylight(sim, 1.0)
+		if dl_wake < 0.2:
 			reset_morning_insight()
-		if _night_watcher and sim.has_method("daylight") \
-				and float(sim.daylight()) < 0.35:
+		if _night_watcher and dl_wake < 0.35:
 			_interest_remaining = maxf(_interest_remaining, 0.15)
 
 
@@ -1791,7 +1813,7 @@ func _update_inner_life(dt: float, conspecifics_nearby: int, neighbors: Array = 
 	var lead_target: float = _trait("boldness") * 0.4 + rank_within_species * 0.4 \
 		+ clampf(age / max_age_s, 0.0, 1.0) * 0.2
 	lead_target += sin(age * 0.13 + float(get_instance_id() % 100)) * 0.12
-	lead_score = lerpf(lead_score, clampf(lead_target, 0.0, 1.0), clampf(dt * 0.2, 0.0, 1.0))
+	lead_score = lerpf(lead_score, clampf(lead_target, 0.0, 1.0), 1.0 - exp(-dt * 0.2))
 
 	_profile_life_stage("social_memory")
 	FishMind.tick_salient_decay(self, dt)
@@ -2062,6 +2084,8 @@ var _glitter_cd: float = 0.0
 # When _startle_remaining > 0, the dart heading is forced to match the
 # group's startle vector.
 var _startle_remaining: float = 0.0
+var _startle_was: float = 0.0
+var _fry_play_chase: bool = false
 var _startle_heading: Vector3 = Vector3.ZERO
 # VISUAL_TRUTH #254 — puffer threat inflation (scale-only, no new geometry).
 const PUFF_THREAT_DURATION_S: float = 3.0
@@ -2234,6 +2258,7 @@ var _home_y_drift_timer: float = 12.0
 var heading: Vector3 = Vector3.FORWARD  # unit vector, faces -Z initially
 var speed: float = 0.0
 var max_turn_rate: float = 2.6   # radians/sec - how fast the fish can yaw
+var _hesitation_turn_mult: float = 1.0  # bounded transient turn damping (MindDaring)
 var linear_accel: float = 2.5    # units/sec^2 - how fast speed changes
 var _hydro_profile: Dictionary = {}
 var _hover_depth: float = 0.0
@@ -2459,7 +2484,7 @@ func _ready() -> void:
 	# Previously this was ~3 lookups per tick per fish × 10 Hz × 30 fish
 	# = ~900 autoload lookups/sec. Cached, it's ~0.
 	if is_inside_tree():
-		_ai_director_cached = get_node_or_null("/root/AIDirector")
+		_ai_director_cached = AppServices.ai_director()
 	# Decay throttle: stagger so all fish don't decay on the same tick.
 	if not _spawn_variation_applied:
 		_decay_throttle_t = 0.0
@@ -2552,8 +2577,10 @@ func init_genome(genome: Dictionary) -> void:
 		_individual_color_variation = Vector3(_behavior_rng().randf_range(-0.07, 0.07),
 			_behavior_rng().randf_range(0.94, 1.08), _behavior_rng().randf_range(0.92, 1.06))
 		_individual_color_ready = true
+	var hue_variation: float = clampf(float(genome.get("hue_variation", 0.07)), 0.0, 0.07)
+	var hue_weight: float = hue_variation / 0.07
 	base_color = Color.from_hsv(
-		clampf(base_color.h + _individual_color_variation.x, 0.0, 1.0),
+		clampf(base_color.h + _individual_color_variation.x * hue_weight, 0.0, 1.0),
 		clampf(base_color.s * _individual_color_variation.y, 0.0, 1.0),
 		clampf(base_color.v * _individual_color_variation.z, 0.0, 1.0))
 	var ident: String = id if id != "" else String(genome.get("id", str(get_instance_id())))
@@ -2563,7 +2590,7 @@ func init_genome(genome: Dictionary) -> void:
 		base_color.h = lerpf(base_color.h, kept, 0.28)
 	var hue_j: float = (float(ident_h % 1000) / 1000.0 - 0.5) * (8.0 / 360.0)
 	var val_j: float = (float((ident_h * 13) % 1000) / 1000.0 - 0.5) * 0.10
-	base_color = Color.from_hsv(fposmod(base_color.h + hue_j, 1.0), base_color.s,
+	base_color = Color.from_hsv(fposmod(base_color.h + hue_j * hue_weight, 1.0), base_color.s,
 		clampf(base_color.v * (1.0 + val_j), 0.0, 1.0))
 	accent_color = _coerce_color(genome.get("accent_color", accent_color), accent_color)
 	if genome.has("tail_color"):
@@ -2612,7 +2639,7 @@ func init_genome(genome: Dictionary) -> void:
 			# (rare) cleanly falls back to offline.
 			var ai: Node = null
 			if is_inside_tree():
-				ai = get_node_or_null("/root/AIDirector")
+				ai = AppServices.ai_director()
 			var picked: Dictionary
 			if ai != null and ai.has_method("consume_name"):
 				picked = ai.consume_name("fish", {})
@@ -2678,6 +2705,9 @@ func init_genome(genome: Dictionary) -> void:
 	# Body skeleton phenotypes (heritable - drift in produce_offspring_genome).
 	has_barbels = not not genome.get("has_barbels", has_barbels)
 	mouth_orientation = int(genome.get("mouth_orientation", mouth_orientation))
+	eye_sac_size = clampf(float(genome.get("eye_sac_size", 0.0)), 0.0, 1.5)
+	dorsal_absent = bool(genome.get("dorsal_absent", false))
+	double_tail = bool(genome.get("double_tail", false))
 	eye_size_factor = float(genome.get("eye_size_factor", eye_size_factor))
 	ventral_profile = float(genome.get("ventral_profile", ventral_profile))
 	back_arch = float(genome.get("back_arch", back_arch))
@@ -2693,6 +2723,7 @@ func init_genome(genome: Dictionary) -> void:
 	adipose_fin = not not genome.get("adipose_fin", adipose_fin)
 	snout_pointed = not not genome.get("snout_pointed", snout_pointed)
 	body_shape = String(genome.get("body_shape", body_shape))
+	form_template = String(genome.get("form_template", form_template))
 	# Expanded morphology genes (heritable; default = original silhouette).
 	body_width_factor = clampf(float(genome.get("body_width_factor", body_width_factor)), 0.5, 1.8)
 	snout_length_factor = clampf(float(genome.get("snout_length_factor", snout_length_factor)), 0.5, 2.5)
@@ -3017,6 +3048,9 @@ func _apply_mixed_morph_jitter(genome: Dictionary) -> void:
 		genome["herbivory"] = g.randf_range(0.05, 0.25)
 
 
+const ReferenceForm = preload("res://scripts/fish_reference_form.gd")
+
+
 func _build_body() -> void:
 	_voxel_builder = FaunaVoxelBuilder.new()
 	_soft_chains.clear()
@@ -3028,6 +3062,13 @@ func _build_body() -> void:
 		var w: Node = _world_node()
 		if w is Node3D:
 			_voxel_builder.enable_species_batch(w as Node3D, species)
+	if ReferenceForm.build(self, adult_voxel_scale):
+		_voxel_builder.flush_all()
+		_cached_meshes = _voxel_builder.handles.duplicate()
+		_wave_instances = _voxel_builder.pivot_instances()
+		_apply_lod_ranges()
+		_rebuild_glow_mesh_cache()
+		return
 	# Voxel fish facing -Z (Godot's default "forward"). With look_at, the fish
 	# faces its velocity correctly without extra rotation tricks.
 	#
@@ -3203,6 +3244,23 @@ func _build_body() -> void:
 	var eye_x: float = float(eye_line["eye_x"])
 	var eye_y: float = float(eye_line["eye_y"])
 	var eye_z: float = float(eye_line["eye_z"])
+	if eye_sac_size > 0.0:
+		# Paired rounded stepped sacs sit below the eyes, attached to the head.
+		var sac: float = v * hp * eye_sac_size
+		eye_x += sac * 0.45
+		eye_y += sac * 0.45
+		var sac_mat: Material = VoxelMat.make_translucent(
+			Color(base_color.r, base_color.g, base_color.b, 0.72))
+		for side: float in [-1.0, 1.0]:
+			var sac_pivot := Node3D.new()
+			sac_pivot.name = "EyeSacLeft" if side < 0.0 else "EyeSacRight"
+			head.add_child(sac_pivot)
+			sac_pivot.position = Vector3(side * eye_x, eye_y - sac * 0.68, eye_z)
+			for band in 5:
+				var t: float = float(band - 2) / 2.5
+				var width: float = sqrt(1.0 - t * t) * sac
+				_add_voxel_to(sac_pivot, Vector3(0, t * sac * 0.5, 0),
+					Vector3(width, sac * 0.22, width), sac_mat)
 	_eye_left_pivot = Node3D.new()
 	_eye_left_pivot.name = "EyeLeft"
 	_eye_left_pivot.position = Vector3(-eye_x, eye_y, eye_z)
@@ -3225,8 +3283,13 @@ func _build_body() -> void:
 		Vector3(eye_hi, eye_hi, eye_hi), mat_eye_hi)
 	_add_voxel_to(_eye_right_pivot, catch_right_pos,
 		Vector3(eye_hi, eye_hi, eye_hi), mat_eye_hi)
-	_catch_left = _eye_left_pivot.get_child(_eye_left_pivot.get_child_count() - 1) as MeshInstance3D
-	_catch_right = _eye_right_pivot.get_child(_eye_right_pivot.get_child_count() - 1) as MeshInstance3D
+	# Species-batched geometry has no mesh children on the eye pivots.
+	_catch_left = null
+	_catch_right = null
+	if _eye_left_pivot.get_child_count() > 0:
+		_catch_left = _eye_left_pivot.get_child(_eye_left_pivot.get_child_count() - 1) as MeshInstance3D
+	if _eye_right_pivot.get_child_count() > 0:
+		_catch_right = _eye_right_pivot.get_child(_eye_right_pivot.get_child_count() - 1) as MeshInstance3D
 	_stamp_fry_glint_cell(eye_core, v, hp, es, catch_left_pos)
 	if _pattern_hash() % 20 == 0:
 		birthmark = "a small off-colour patch on the flank"
@@ -3456,18 +3519,18 @@ func _build_body() -> void:
 	#   fusiform     default torpedo - no extras (do nothing)
 	match body_shape:
 		"compressed":
-			# Disc body: stack tall thin voxels above and below the mid
-			# segments. Combined with body_depth_factor >= 1.7 this
-			# produces the angelfish's iconic flat silhouette.
+			# Overlapping contour bands follow the segment widths. Fixed-height
+			# detached blocks made compressed fish look like floating fins.
+			# body_depth_factor supplies the species' final disc height.
 			for i in seg_widths.size():
 				var bw_c: float = seg_widths[i]
 				var bz_c: float = i * v
 				_add_voxel_to(_body_mid_pivot,
-					Vector3(0, v * (1.25 * back_arch + 0.25), bz_c),
-					Vector3(v * bw_c * 0.55, v * 0.9, v * 0.7), mat_top)
+					Vector3(0, v * bw_c * 0.48 * back_arch, bz_c),
+					Vector3(v * bw_c * 0.55, v * bw_c * 0.62, v * 1.02), mat_top)
 				_add_voxel_to(_body_mid_pivot,
-					Vector3(0, -v * (1.2 * ventral_profile + 0.2), bz_c),
-					Vector3(v * bw_c * 0.55, v * 0.8, v * 0.7), mat_belly)
+					Vector3(0, -v * bw_c * 0.48 * ventral_profile, bz_c),
+					Vector3(v * bw_c * 0.55, v * bw_c * 0.62, v * 1.02), mat_belly)
 		"globiform":
 			# Sphere body: add front + rear cap voxels plus lateral
 			# bulge voxels so the puffer reads round instead of as 3
@@ -3615,7 +3678,7 @@ func _build_body() -> void:
 		for x_side in [-1.0, 1.0]:
 			_add_voxel_to(_body_mid_pivot, Vector3(x_side * v * 0.56, 0, v * 2.35),
 				Vector3(v * 0.08, v * 0.32, v * 0.55), mat_keel)
-	if generation >= 3 and dorsal_height_factor > 1.05:
+	if generation >= 3 and dorsal_height_factor > 1.05 and not dorsal_absent:
 		var mat_orn := _make_mat(accent_color.lightened(0.20))
 		var ornament_n: int = clampi(1 + int(generation / 4.0), 1, 4)
 		for i in ornament_n:
@@ -3669,51 +3732,52 @@ func _build_body() -> void:
 	_dorsal_pivot.name = "DorsalPivot"
 	_dorsal_pivot.position = Vector3(0, v * 0.75 * _body_depth_profile(v * 1.0), v * 1.0)
 	_body_mid_pivot.add_child(_dorsal_pivot)
-	var ray_n: int = 3 if dh <= 0.75 else 4
-	var sail: float = 1.3 if dh >= 1.5 else (0.55 if dh <= 0.75 else 1.0)
-	var spike: bool = dh > 1.15 and dorsal_length_factor < 0.95
-	_lod_paint_role = "detail"
-	for r in ray_n:
-		var rz: float = lerpf(-0.15, 0.85, float(r) / float(maxi(1, ray_n - 1))) * v
-		var spike_k: float = 0.35 if spike and r != ray_n - 2 else 1.0
-		var ray_h: float = v * (0.12 + 0.10 * float(r)) * dh * sail * spike_k
-		var ray_mat: Material = mat_fin_root if r < ray_n - 1 else mat_fin_tip
-		if species == "ram" and r == 0:
-			ray_mat = _make_mat(Color8(16, 14, 18))
-		_add_dorsal_fin_voxel(Vector3(0, ray_h, rz),
-			Vector3(v * 0.07, v * (0.18 + 0.06 * float(r)) * dh * sail * spike_k, v * 0.32), ray_mat)
-		if r == ray_n - 1:
-			_add_dorsal_fin_voxel(Vector3(0, ray_h + v * 0.12 * dh, rz),
-				Vector3(v * 0.05, v * 0.06, v * 0.2), mat_fin_edge)
-	_lod_paint_role = "body"
-	if species == "reedfish" or species == "ropefish":
-		var finlets: int = 6 if species == "ropefish" else 4
-		var finlet_mat := _make_mat(base_color.darkened(0.08))
-		for i in finlets:
-			_add_voxel_to(_body_mid_pivot, Vector3(0, v * 0.7, v * (0.35 + float(i) * 0.42)),
-				Vector3(v * 0.08, v * 0.18, v * 0.1), finlet_mat)
-	# Long-based dorsal: stretch the dorsal's base fore-and-aft along the back
-	# (plecos, bichirs, oscars, knifefish). Scales with dorsal_length_factor.
-	if dorsal_length_factor > 1.05:
-		var dlen: float = dorsal_length_factor
-		var dn: int = clampi(1 + int((dlen - 1.0) * 3.0), 1, 5)
-		for i in dn:
-			var dz: float = lerpf(-0.5, 1.2, float(i) / float(maxi(1, dn - 1))) * v * dlen
-			_add_dorsal_fin_voxel(Vector3(0, v * 0.18 * dh, dz),
-				Vector3(v * 0.12, v * 0.34 * dh, v * 0.5), mat_fin)
-	# Second (soft) dorsal: a separate fin block set behind the first. The
-	# spiny + soft two-dorsal arrangement of most perciforms — gobies,
-	# cichlids, bass, the majority of marine fish. Static (a soft dorsal
-	# barely moves), so it needs no animation pivot.
-	if second_dorsal:
-		_dorsal2_pivot = Node3D.new()
-		_dorsal2_pivot.name = "Dorsal2"
-		_dorsal2_pivot.position = Vector3(0, v * 0.75 * _body_depth_profile(v * 1.95), v * 1.95)
-		_body_mid_pivot.add_child(_dorsal2_pivot)
-		_add_voxel_to(_dorsal2_pivot, Vector3(0, v * 0.16 * dh, 0),
-			Vector3(v * 0.13, v * 0.3 * dh, v * 0.7), mat_fin_accent)
-		_add_voxel_to(_dorsal2_pivot, Vector3(0, v * 0.34 * dh, v * 0.12),
-			Vector3(v * 0.1, v * 0.2 * dh, v * 0.4), mat_fin_tip)
+	if not dorsal_absent:
+		var ray_n: int = 3 if dh <= 0.75 else 4
+		var sail: float = 1.3 if dh >= 1.5 else (0.55 if dh <= 0.75 else 1.0)
+		var spike: bool = dh > 1.15 and dorsal_length_factor < 0.95
+		_lod_paint_role = "detail"
+		for r in ray_n:
+			var rz: float = lerpf(-0.15, 0.85, float(r) / float(maxi(1, ray_n - 1))) * v
+			var spike_k: float = 0.35 if spike and r != ray_n - 2 else 1.0
+			var ray_h: float = v * (0.12 + 0.10 * float(r)) * dh * sail * spike_k
+			var ray_mat: Material = mat_fin_root if r < ray_n - 1 else mat_fin_tip
+			if species == "ram" and r == 0:
+				ray_mat = _make_mat(Color8(16, 14, 18))
+			_add_dorsal_fin_voxel(Vector3(0, ray_h, rz),
+				Vector3(v * 0.07, v * (0.18 + 0.06 * float(r)) * dh * sail * spike_k, v * 0.32), ray_mat)
+			if r == ray_n - 1:
+				_add_dorsal_fin_voxel(Vector3(0, ray_h + v * 0.12 * dh, rz),
+					Vector3(v * 0.05, v * 0.06, v * 0.2), mat_fin_edge)
+		_lod_paint_role = "body"
+		if species == "reedfish" or species == "ropefish":
+			var finlets: int = 6 if species == "ropefish" else 4
+			var finlet_mat := _make_mat(base_color.darkened(0.08))
+			for i in finlets:
+				_add_voxel_to(_body_mid_pivot, Vector3(0, v * 0.7, v * (0.35 + float(i) * 0.42)),
+					Vector3(v * 0.08, v * 0.18, v * 0.1), finlet_mat)
+		# Long-based dorsal: stretch the dorsal's base fore-and-aft along the back
+		# (plecos, bichirs, oscars, knifefish). Scales with dorsal_length_factor.
+		if dorsal_length_factor > 1.05:
+			var dlen: float = dorsal_length_factor
+			var dn: int = clampi(1 + int((dlen - 1.0) * 3.0), 1, 5)
+			for i in dn:
+				var dz: float = lerpf(-0.5, 1.2, float(i) / float(maxi(1, dn - 1))) * v * dlen
+				_add_dorsal_fin_voxel(Vector3(0, v * 0.18 * dh, dz),
+					Vector3(v * 0.12, v * 0.34 * dh, v * 0.5), mat_fin)
+		# Second (soft) dorsal: a separate fin block set behind the first. The
+		# spiny + soft two-dorsal arrangement of most perciforms — gobies,
+		# cichlids, bass, the majority of marine fish. Static (a soft dorsal
+		# barely moves), so it needs no animation pivot.
+		if second_dorsal:
+			_dorsal2_pivot = Node3D.new()
+			_dorsal2_pivot.name = "Dorsal2"
+			_dorsal2_pivot.position = Vector3(0, v * 0.75 * _body_depth_profile(v * 1.95), v * 1.95)
+			_body_mid_pivot.add_child(_dorsal2_pivot)
+			_add_voxel_to(_dorsal2_pivot, Vector3(0, v * 0.16 * dh, 0),
+				Vector3(v * 0.13, v * 0.3 * dh, v * 0.7), mat_fin_accent)
+			_add_voxel_to(_dorsal2_pivot, Vector3(0, v * 0.34 * dh, v * 0.12),
+				Vector3(v * 0.1, v * 0.2 * dh, v * 0.4), mat_fin_tip)
 	# Anal fin (bottom). Default = small nub (anal_fin_length_factor < 1.0).
 	# When the factor is high, build a long trailing fin that mirrors the
 	# dorsal - this is what defines the angelfish + betta silhouette where
@@ -3822,120 +3886,131 @@ func _build_body() -> void:
 	var tf: float = tail_fork_depth
 	# Tail voxels use mat_tail (the bright zone). Dorsal / anal / pectorals
 	# above continue to use mat_fin.
-	match tail_shape:
-		1:  # fan / round — a continuous widening membrane, not floating plates
-			var fan_length: float = v * 0.95 * fl * maxf(1.0, finnage)
-			var fan_step: float = fan_length / 6.0
-			# Pigment is denser near the root; the outer membrane is thinner.
-			# Three cached tones give the fan structure without noisy speckles.
-			var root_color: Color = effective_tail.darkened(0.22)
-			root_color.a = 0.78
-			var edge_color: Color = effective_tail.lerp(base_color, 0.16).lightened(0.10)
-			edge_color.a = 0.52
-			var mat_root := VoxelMat.make_translucent(root_color)
-			var mat_edge := VoxelMat.make_translucent(edge_color)
+	if double_tail:
+		# Two laterally separated caudal fans, each with upper/lower lobes.
+		for side: float in [-1.0, 1.0]:
 			for strip in 6:
-				var progress: float = float(strip + 1) / 6.0
-				var half_height: float = v * lerpf(0.28, 1.15 * maxf(1.0, finnage), progress)
-				# Round the outer corners while retaining a broad guppy fan.
-				if strip == 5:
-					half_height *= 0.88
-				var membrane_mat: Material = mat_root if strip < 2 else (mat_edge if strip == 5 else mat_tail)
-				var strip_z: float = v * 0.35 + (float(strip) + 0.5) * fan_step
-				_add_voxel_to(_tail_pivot, Vector3(0, 0, strip_z),
-					Vector3(v * lerpf(0.14, 0.08, progress), half_height * 2.0,
-						fan_step + v * 0.08), membrane_mat)
-				# A single central ray reads at game scale; the stepped fan edge
-				# supplies the other rays without adding a mesh of tiny lines.
-				_add_voxel_to(_tail_pivot, Vector3(0, 0, strip_z),
-					Vector3(v * 0.15, v * 0.09, fan_step + v * 0.08), mat_root)
-		2:  # lyre - long top + bottom trailing rays
-			_add_tail_fin_voxel(Vector3(0, v * 0.35 * tf, v * (0.8 * fl)),
-				Vector3(v * 0.13, v * 0.35, v * (0.5 * fl)), mat_tail)
-			_add_tail_fin_voxel(Vector3(0, -v * 0.35 * tf, v * (0.8 * fl)),
-				Vector3(v * 0.13, v * 0.35, v * (0.5 * fl)), mat_tail)
-			_add_tail_fin_voxel(
-				Vector3(0, v * (1.1 * fl * tf), v * (1.7 * fl)),
-				Vector3(v * 0.12, v * (0.5 * fl), v * (0.7 * fl)), mat_tail)
-			_add_tail_fin_voxel(
-				Vector3(0, v * (-1.1 * fl * tf), v * (1.7 * fl)),
-				Vector3(v * 0.12, v * (0.5 * fl), v * (0.7 * fl)), mat_tail)
-		3:  # square paddle — short and tall, so it is not a lance
-			_add_tail_fin_voxel(Vector3(0, 0, v * (0.5 * fl)),
-				Vector3(v * 0.16, v * 1.55, v * (0.38 * fl)), mat_tail)
-		4:  # lunate / crescent — fast pelagic cruisers (tuna, jacks)
-			# Stiff narrow crescent: long swept tips top + bottom, pinched
-			# centre. tail_fork_depth widens the spread of the tips.
-			_add_tail_fin_voxel(Vector3(0, v * (0.9 * fl * tf), v * (1.0 * fl)),
-				Vector3(v * 0.12, v * (0.7 * fl), v * (0.45 * fl)), mat_tail)
-			_add_tail_fin_voxel(Vector3(0, v * (-0.9 * fl * tf), v * (1.0 * fl)),
-				Vector3(v * 0.12, v * (0.7 * fl), v * (0.45 * fl)), mat_tail)
-			_add_tail_fin_voxel(Vector3(0, v * (1.5 * fl * tf), v * (1.75 * fl)),
-				Vector3(v * 0.1, v * (0.5 * fl), v * (0.35 * fl)), mat_tail)
-			_add_tail_fin_voxel(Vector3(0, v * (-1.5 * fl * tf), v * (1.75 * fl)),
-				Vector3(v * 0.1, v * (0.5 * fl), v * (0.35 * fl)), mat_tail)
-		5:  # lanceolate — single pointed spear (many gobies, blennies, eels)
-			_add_tail_fin_voxel(Vector3(0, 0, v * (0.9 * fl)),
-				Vector3(v * 0.15, v * 0.7, v * (0.6 * fl)), mat_tail)
-			_add_tail_fin_voxel(Vector3(0, 0, v * (1.5 * fl)),
-				Vector3(v * 0.12, v * 0.32, v * (0.55 * fl)), mat_tail)
-			_add_tail_fin_voxel(Vector3(0, 0, v * (2.55 * fl)),
-				Vector3(v * 0.08, v * 0.07, v * (0.38 * fl)), mat_tail)
-		6:  # deep-fork lyre — long outer lobes, wide central notch (scissortails)
-			for fork_i in 4:
-				var fork_y: float = lerpf(0.65, 1.55, float(fork_i) / 3.0) * tf
-				var fork_z: float = lerpf(0.85, 1.55, float(fork_i) / 3.0) * fl
-				_add_tail_fin_voxel(Vector3(0, v * fork_y, v * fork_z),
-					Vector3(v * 0.10, v * 0.20, v * (0.36 + 0.06 * float(fork_i))), mat_tail)
-				_add_tail_fin_voxel(Vector3(0, -v * fork_y, v * fork_z),
-					Vector3(v * 0.10, v * 0.20, v * (0.36 + 0.06 * float(fork_i))), mat_tail)
-			_add_tail_fin_voxel(Vector3(0, v * (1.85 * fl * tf), v * (2.0 * fl)),
-				Vector3(v * 0.09, v * (0.42 * fl), v * (0.38 * fl)), mat_tail)
-			_add_tail_fin_voxel(Vector3(0, v * (-1.85 * fl * tf), v * (2.0 * fl)),
-				Vector3(v * 0.09, v * (0.42 * fl), v * (0.38 * fl)), mat_tail)
-		7:  # pintail — one long central ray, shallow upper/lower prongs
-			_add_tail_fin_voxel(Vector3(0, v * 0.22 * tf, v * (0.72 * fl)),
-				Vector3(v * 0.12, v * 0.18, v * (0.34 * fl)), mat_tail)
-			_add_tail_fin_voxel(Vector3(0, -v * 0.22 * tf, v * (0.72 * fl)),
-				Vector3(v * 0.12, v * 0.18, v * (0.34 * fl)), mat_tail)
-			_add_tail_fin_voxel(Vector3(0, 0, v * (1.35 * fl)),
-				Vector3(v * 0.14, v * 0.55, v * (0.62 * fl)), mat_tail)
-			_add_tail_fin_voxel(Vector3(0, 0, v * (2.05 * fl)),
-				Vector3(v * 0.10, v * 0.28, v * (0.48 * fl)), mat_tail)
-		8:  # spade — broad rounded paddle tapering to a soft point
-			for strip in 5:
-				var progress: float = float(strip + 1) / 5.0
-				var half_h: float = v * lerpf(0.42, 1.05, progress)
-				if strip >= 3:
-					half_h *= lerpf(1.0, 0.42, float(strip - 3) / 2.0)
-				var strip_z: float = v * (0.38 + float(strip) * 0.34 * fl)
-				_add_tail_fin_voxel(Vector3(0, 0, strip_z),
-					Vector3(v * lerpf(0.16, 0.07, progress), half_h * 2.0,
-						v * (0.34 + 0.06 * progress) * fl), mat_tail)
-		9:  # double-sword — extended upper + lower swords (livebearer swords)
-			_add_tail_fin_voxel(Vector3(0, 0, v * (0.55 * fl)),
-				Vector3(v * 0.14, v * 0.62, v * (0.42 * fl)), mat_tail)
-			_add_tail_fin_voxel(Vector3(0, v * (0.45 * tf), v * (0.95 * fl)),
-				Vector3(v * 0.11, v * 0.22, v * (0.44 * fl)), mat_tail)
-			_add_tail_fin_voxel(Vector3(0, -v * (0.45 * tf), v * (0.95 * fl)),
-				Vector3(v * 0.11, v * 0.22, v * (0.44 * fl)), mat_tail)
-			_add_tail_fin_voxel(Vector3(0, v * (0.55 * tf), v * (1.85 * fl)),
-				Vector3(v * 0.08, v * 0.14, v * (0.78 * fl)), mat_tail)
-			_add_tail_fin_voxel(Vector3(0, -v * (0.55 * tf), v * (1.85 * fl)),
-				Vector3(v * 0.08, v * 0.14, v * (0.78 * fl)), mat_tail)
-		_:  # 0 = forked (default) — open notch, tips apart
-			for fork_i in 3:
-				var fork_y: float = lerpf(0.55, 1.3, float(fork_i) / 2.0) * tf
-				var fork_z: float = lerpf(0.75, 1.35, float(fork_i) / 2.0) * fl
-				_add_tail_fin_voxel(Vector3(0, v * fork_y, v * fork_z),
-					Vector3(v * 0.10, v * 0.22, v * (0.38 + 0.08 * float(fork_i))), mat_tail)
-				_add_tail_fin_voxel(Vector3(0, -v * fork_y, v * fork_z),
-					Vector3(v * 0.10, v * 0.22, v * (0.38 + 0.08 * float(fork_i))), mat_tail)
-			_add_tail_fin_voxel(
-				Vector3(0, v * (-0.7 * fl * tf), v * (1.4 * fl)),
-				Vector3(v * 0.12, v * (0.3 * fl), v * (0.4 * fl)), mat_tail)
+				var t: float = float(strip + 1) / 6.0
+				var z: float = v * (0.35 + t * 1.75 * fl)
+				var x: float = side * v * t * 0.72
+				for lobe: float in [-1.0, 1.0]:
+					_add_voxel_to(_tail_pivot, Vector3(x, lobe * v * t * 0.65, z),
+						Vector3(v * 0.12, v * (0.28 + t * 0.65), v * fl * 0.34), mat_tail)
+	else:
+		match tail_shape:
+			1:  # fan / round — a continuous widening membrane, not floating plates
+				var fan_length: float = v * 0.95 * fl * maxf(1.0, finnage)
+				var fan_step: float = fan_length / 6.0
+				# Pigment is denser near the root; the outer membrane is thinner.
+				# Three cached tones give the fan structure without noisy speckles.
+				var root_color: Color = effective_tail.darkened(0.22)
+				root_color.a = 0.78
+				var edge_color: Color = effective_tail.lerp(base_color, 0.16).lightened(0.10)
+				edge_color.a = 0.52
+				var mat_root := VoxelMat.make_translucent(root_color)
+				var mat_edge := VoxelMat.make_translucent(edge_color)
+				for strip in 6:
+					var progress: float = float(strip + 1) / 6.0
+					var half_height: float = v * lerpf(0.28, 1.15 * maxf(1.0, finnage), progress)
+					# Round the outer corners while retaining a broad guppy fan.
+					if strip == 5:
+						half_height *= 0.88
+					var membrane_mat: Material = mat_root if strip < 2 else (mat_edge if strip == 5 else mat_tail)
+					var strip_z: float = v * 0.35 + (float(strip) + 0.5) * fan_step
+					_add_voxel_to(_tail_pivot, Vector3(0, 0, strip_z),
+						Vector3(v * lerpf(0.14, 0.08, progress), half_height * 2.0,
+							fan_step + v * 0.08), membrane_mat)
+					# A single central ray reads at game scale; the stepped fan edge
+					# supplies the other rays without adding a mesh of tiny lines.
+					_add_voxel_to(_tail_pivot, Vector3(0, 0, strip_z),
+						Vector3(v * 0.15, v * 0.09, fan_step + v * 0.08), mat_root)
+			2:  # lyre - long top + bottom trailing rays
+				_add_tail_fin_voxel(Vector3(0, v * 0.35 * tf, v * (0.8 * fl)),
+					Vector3(v * 0.13, v * 0.35, v * (0.5 * fl)), mat_tail)
+				_add_tail_fin_voxel(Vector3(0, -v * 0.35 * tf, v * (0.8 * fl)),
+					Vector3(v * 0.13, v * 0.35, v * (0.5 * fl)), mat_tail)
+				_add_tail_fin_voxel(
+					Vector3(0, v * (1.1 * fl * tf), v * (1.7 * fl)),
+					Vector3(v * 0.12, v * (0.5 * fl), v * (0.7 * fl)), mat_tail)
+				_add_tail_fin_voxel(
+					Vector3(0, v * (-1.1 * fl * tf), v * (1.7 * fl)),
+					Vector3(v * 0.12, v * (0.5 * fl), v * (0.7 * fl)), mat_tail)
+			3:  # square paddle — short and tall, so it is not a lance
+				_add_tail_fin_voxel(Vector3(0, 0, v * (0.5 * fl)),
+					Vector3(v * 0.16, v * 1.55, v * (0.38 * fl)), mat_tail)
+			4:  # lunate / crescent — fast pelagic cruisers (tuna, jacks)
+				# Stiff narrow crescent: long swept tips top + bottom, pinched
+				# centre. tail_fork_depth widens the spread of the tips.
+				_add_tail_fin_voxel(Vector3(0, v * (0.9 * fl * tf), v * (1.0 * fl)),
+					Vector3(v * 0.12, v * (0.7 * fl), v * (0.45 * fl)), mat_tail)
+				_add_tail_fin_voxel(Vector3(0, v * (-0.9 * fl * tf), v * (1.0 * fl)),
+					Vector3(v * 0.12, v * (0.7 * fl), v * (0.45 * fl)), mat_tail)
+				_add_tail_fin_voxel(Vector3(0, v * (1.5 * fl * tf), v * (1.75 * fl)),
+					Vector3(v * 0.1, v * (0.5 * fl), v * (0.35 * fl)), mat_tail)
+				_add_tail_fin_voxel(Vector3(0, v * (-1.5 * fl * tf), v * (1.75 * fl)),
+					Vector3(v * 0.1, v * (0.5 * fl), v * (0.35 * fl)), mat_tail)
+			5:  # lanceolate — single pointed spear (many gobies, blennies, eels)
+				_add_tail_fin_voxel(Vector3(0, 0, v * (0.9 * fl)),
+					Vector3(v * 0.15, v * 0.7, v * (0.6 * fl)), mat_tail)
+				_add_tail_fin_voxel(Vector3(0, 0, v * (1.5 * fl)),
+					Vector3(v * 0.12, v * 0.32, v * (0.55 * fl)), mat_tail)
+				_add_tail_fin_voxel(Vector3(0, 0, v * (2.55 * fl)),
+					Vector3(v * 0.08, v * 0.07, v * (0.38 * fl)), mat_tail)
+			6:  # deep-fork lyre — long outer lobes, wide central notch (scissortails)
+				for fork_i in 4:
+					var fork_y: float = lerpf(0.65, 1.55, float(fork_i) / 3.0) * tf
+					var fork_z: float = lerpf(0.85, 1.55, float(fork_i) / 3.0) * fl
+					_add_tail_fin_voxel(Vector3(0, v * fork_y, v * fork_z),
+						Vector3(v * 0.10, v * 0.20, v * (0.36 + 0.06 * float(fork_i))), mat_tail)
+					_add_tail_fin_voxel(Vector3(0, -v * fork_y, v * fork_z),
+						Vector3(v * 0.10, v * 0.20, v * (0.36 + 0.06 * float(fork_i))), mat_tail)
+				_add_tail_fin_voxel(Vector3(0, v * (1.85 * fl * tf), v * (2.0 * fl)),
+					Vector3(v * 0.09, v * (0.42 * fl), v * (0.38 * fl)), mat_tail)
+				_add_tail_fin_voxel(Vector3(0, v * (-1.85 * fl * tf), v * (2.0 * fl)),
+					Vector3(v * 0.09, v * (0.42 * fl), v * (0.38 * fl)), mat_tail)
+			7:  # pintail — one long central ray, shallow upper/lower prongs
+				_add_tail_fin_voxel(Vector3(0, v * 0.22 * tf, v * (0.72 * fl)),
+					Vector3(v * 0.12, v * 0.18, v * (0.34 * fl)), mat_tail)
+				_add_tail_fin_voxel(Vector3(0, -v * 0.22 * tf, v * (0.72 * fl)),
+					Vector3(v * 0.12, v * 0.18, v * (0.34 * fl)), mat_tail)
+				_add_tail_fin_voxel(Vector3(0, 0, v * (1.35 * fl)),
+					Vector3(v * 0.14, v * 0.55, v * (0.62 * fl)), mat_tail)
+				_add_tail_fin_voxel(Vector3(0, 0, v * (2.05 * fl)),
+					Vector3(v * 0.10, v * 0.28, v * (0.48 * fl)), mat_tail)
+			8:  # spade — broad rounded paddle tapering to a soft point
+				for strip in 5:
+					var progress: float = float(strip + 1) / 5.0
+					var half_h: float = v * lerpf(0.42, 1.05, progress)
+					if strip >= 3:
+						half_h *= lerpf(1.0, 0.42, float(strip - 3) / 2.0)
+					var strip_z: float = v * (0.38 + float(strip) * 0.34 * fl)
+					_add_tail_fin_voxel(Vector3(0, 0, strip_z),
+						Vector3(v * lerpf(0.16, 0.07, progress), half_h * 2.0,
+							v * (0.34 + 0.06 * progress) * fl), mat_tail)
+			9:  # double-sword — extended upper + lower swords (livebearer swords)
+				_add_tail_fin_voxel(Vector3(0, 0, v * (0.55 * fl)),
+					Vector3(v * 0.14, v * 0.62, v * (0.42 * fl)), mat_tail)
+				_add_tail_fin_voxel(Vector3(0, v * (0.45 * tf), v * (0.95 * fl)),
+					Vector3(v * 0.11, v * 0.22, v * (0.44 * fl)), mat_tail)
+				_add_tail_fin_voxel(Vector3(0, -v * (0.45 * tf), v * (0.95 * fl)),
+					Vector3(v * 0.11, v * 0.22, v * (0.44 * fl)), mat_tail)
+				_add_tail_fin_voxel(Vector3(0, v * (0.55 * tf), v * (1.85 * fl)),
+					Vector3(v * 0.08, v * 0.14, v * (0.78 * fl)), mat_tail)
+				_add_tail_fin_voxel(Vector3(0, -v * (0.55 * tf), v * (1.85 * fl)),
+					Vector3(v * 0.08, v * 0.14, v * (0.78 * fl)), mat_tail)
+			_:  # 0 = forked (default) — open notch, tips apart
+				for fork_i in 3:
+					var fork_y: float = lerpf(0.55, 1.3, float(fork_i) / 2.0) * tf
+					var fork_z: float = lerpf(0.75, 1.35, float(fork_i) / 2.0) * fl
+					_add_tail_fin_voxel(Vector3(0, v * fork_y, v * fork_z),
+						Vector3(v * 0.10, v * 0.22, v * (0.38 + 0.08 * float(fork_i))), mat_tail)
+					_add_tail_fin_voxel(Vector3(0, -v * fork_y, v * fork_z),
+						Vector3(v * 0.10, v * 0.22, v * (0.38 + 0.08 * float(fork_i))), mat_tail)
+				_add_tail_fin_voxel(
+					Vector3(0, v * (-0.7 * fl * tf), v * (1.4 * fl)),
+					Vector3(v * 0.12, v * (0.3 * fl), v * (0.4 * fl)), mat_tail)
 	# #222: trailing caudal row as a soft chain so the tip flexes after the root.
-	if fin_length_factor > 0.85:
+	if fin_length_factor > 0.85 and not double_tail:
 		var tip_mat: Material = mat_tail
 		_add_soft_chain(_tail_pivot, Vector3(0, 0, v * (0.55 + 0.55 * fl)), 2, "fin", 0.7, 1,
 			[Vector3.ZERO, Vector3(0, 0, v * 0.35 * fl)],
@@ -3951,7 +4026,7 @@ func _build_body() -> void:
 				[Vector3.ZERO, Vector3(0, -v * 0.55 * anal_fin_length_factor, v * 0.15)],
 				[Vector3(v * 0.05, v * 0.7, v * 0.08), Vector3(v * 0.04, v * 0.55, v * 0.06)],
 				fil_mat, "AnalFil")
-		if _dorsal_pivot != null and dorsal_height_factor > 1.15:
+		if _dorsal_pivot != null and dorsal_height_factor > 1.15 and not dorsal_absent:
 			_add_soft_chain(_dorsal_pivot, Vector3(0, v * 0.4 * dorsal_height_factor, v * 0.15),
 				2, "veil", 0.55, 0,
 				[Vector3.ZERO, Vector3(0, v * 0.5 * dorsal_height_factor, v * 0.12)],
@@ -3977,7 +4052,7 @@ func _build_body() -> void:
 				Vector3(v * 0.12, v * 0.10, v * 0.50 * fl), mat_cwhite)
 		_add_voxel_to(_tail_pivot, Vector3(0, 0, v * 0.72 * fl),
 			Vector3(v * 0.14, v * 0.14, v * 0.56 * fl), mat_cbar)
-	if color_dot_count > 0 and _dorsal_pivot != null and _tail_pivot != null:
+	if color_dot_count > 0 and _dorsal_pivot != null and _tail_pivot != null and not dorsal_absent:
 		for i in color_dot_count:
 			_add_voxel_to(_dorsal_pivot, Vector3(0, v * 0.15 * float(i + 1), v * 0.1 * float(i)),
 				Vector3(v * 0.08, v * 0.08, v * 0.08), mat_accent)
@@ -3987,7 +4062,7 @@ func _build_body() -> void:
 	# finnage > 1.0, append long trailing ray voxels to the caudal, dorsal and
 	# anal fins so the silhouette reads as billowing drapery rather than a
 	# tight functional tail.
-	if finnage > 1.0 and tail_shape != 1:
+	if finnage > 1.0 and tail_shape != 1 and not double_tail:
 		# Fan-tail elaboration is already included in its membrane. Extending
 		# all three fins again made guppies read as disconnected gold plates.
 		var veil: float = finnage
@@ -4064,10 +4139,10 @@ func _stamp_reef_fluoro() -> void:
 
 func _refresh_host_tint() -> void:
 	_host_tint = Color(0, 0, 0, 0)
-	if species != "reef_fish" or sim == null or not sim.has_method("query_plants_in_radius"):
+	if species != "reef_fish" or sim == null:
 		return
 	var best: float = 2.0
-	for plant in sim.query_plants_in_radius(global_position, 1.4):
+	for plant in SimGate.query_plants_in_radius(sim, global_position, 1.4):
 		if not is_instance_valid(plant):
 			continue
 		if String(plant.get("coral_form")) != "anemone":
@@ -4092,6 +4167,8 @@ func _add_tail_fin_voxel(pos: Vector3, size_v: Vector3, mat: Material) -> void:
 
 
 func _add_dorsal_fin_voxel(pos: Vector3, size_v: Vector3, mat: Material) -> void:
+	if dorsal_absent:
+		return
 	_add_connected_fin_voxel(_dorsal_pivot, pos, size_v, mat, Vector3.ZERO)
 
 
@@ -4212,8 +4289,7 @@ func _step_soft_chains(dt: float) -> void:
 	# #251 flow deflection + #318 sift taps.
 	var flow_v: Vector3 = Vector3.ZERO
 	var wnode: Node = _world_node()
-	if wnode != null and wnode.has_method("sample_flow"):
-		flow_v = wnode.sample_flow(global_position)
+	flow_v = SimGate.sample_flow(wnode, global_position)
 	FishPhase2Pose.apply_soft_chains_flow(self, flow_v)
 	FishPhase2Pose.apply_sift_barbels(self, dt)
 
@@ -4932,9 +5008,7 @@ func _tick_night_wash(dt: float) -> void:
 	if _night_wash_t < 0.4:
 		return
 	_night_wash_t = 0.0
-	var dl: float = 1.0
-	if sim != null and sim.has_method("daylight"):
-		dl = float(sim.daylight())
+	var dl: float = SimGate.daylight(sim, 1.0)
 	var pale: float = clampf((0.35 - dl) / 0.35, 0.0, 1.0) * 0.55
 	if absf(pale - _night_wash) < 0.04:
 		return
@@ -5001,7 +5075,7 @@ func _tick_substrate_compaction(dt: float) -> void:
 		return
 	if position.y > float(sim.substrate_top_y) + 1.35:
 		return
-	var w := sim.get_parent()
+	var w := _world_node()
 	if w == null:
 		return
 	var av = w.get_node_or_null("AquariumVisuals")
@@ -5115,7 +5189,22 @@ func _add_voxel(pos: Vector3, size: Vector3, mat: Material) -> void:
 
 # ---- Tick (called by SimDriver) ----
 
+const _DEFAULT_MUSIC_MODS: Dictionary = {
+	"speed": 1.0, "wander": 1.0, "home_radius": 1.0, "home_pull": 1.0,
+	"tightness": 1.0, "accel": 1.0, "turn": 1.0, "dart_chance": 0.0,
+	"beat_dart": false, "wander_refresh": 1.0, "home_drift": 1.0,
+	"wander_amp": 1.0, "sweep": 0.0, "vertical": 0.0, "beat_phase": 0.0,
+	"scale": 1.0,
+}
+
 var _music_mods_cache: Dictionary = {}
+var _music_traits_scratch: Dictionary = {}
+var _buoy_prof_scratch: Dictionary = {}
+var _pose_wall_dt: float = 0.016
+var _sim_time_scale: float = 1.0
+var _species_lower_cached: String = ""
+var _species_lower_src: String = ""
+var _pigment_target_cached: Vector4 = Vector4.ZERO
 var _music_mods_render_stamp: int = -1
 var _music_mods_physics_stamp: int = -1
 
@@ -5124,49 +5213,44 @@ func _music_mods() -> Dictionary:
 	var physics_stamp: int = Engine.get_physics_frames()
 	if _music_mods_render_stamp == render_stamp and _music_mods_physics_stamp == physics_stamp:
 		return _music_mods_cache
-	var bot_y: float = float(sim.substrate_top_y if sim != null else 0.0) + 0.5
-	var top_y: float = _water_surface_y() - 0.4
-	var traits: Dictionary = {
-		"swim_pattern": swim_pattern,
-		"species": species,
-		"lead_score": lead_score,
-		"boldness": _trait("boldness"),
-		"calm": _trait("calm"),
-		"gluttony": _trait("gluttony"),
-		"base_color": base_color,
-		"accent_color": accent_color,
-		"growth_factor": growth_factor,
-		"preferred_y": preferred_y,
-		"y_min": bot_y,
-		"y_max": top_y,
-		"mouth_orientation": mouth_orientation,
-		"finnage": finnage,
-		"eye_spot": eye_spot,
-		"color_vibrancy": (_color_vibrancy(base_color) + _color_vibrancy(accent_color)) * 0.5,
-		"stress": stress,
-		"sleep_depth": _sleep_depth,
-	}
 	var mods: Dictionary
 	var mc: Node = music_ctx()
 	if mc != null and mc.has_method("fauna_behavior_mods"):
-		mods = mc.fauna_behavior_mods(get_instance_id(), traits)
+		var bot_y: float = float(sim.substrate_top_y if sim != null else 0.0) + 0.5
+		var top_y: float = _water_surface_y() - 0.4
+		_music_traits_scratch["swim_pattern"] = swim_pattern
+		_music_traits_scratch["species"] = species
+		_music_traits_scratch["lead_score"] = lead_score
+		_music_traits_scratch["boldness"] = _trait("boldness")
+		_music_traits_scratch["calm"] = _trait("calm")
+		_music_traits_scratch["gluttony"] = _trait("gluttony")
+		_music_traits_scratch["base_color"] = base_color
+		_music_traits_scratch["accent_color"] = accent_color
+		_music_traits_scratch["growth_factor"] = growth_factor
+		_music_traits_scratch["preferred_y"] = preferred_y
+		_music_traits_scratch["y_min"] = bot_y
+		_music_traits_scratch["y_max"] = top_y
+		_music_traits_scratch["mouth_orientation"] = mouth_orientation
+		_music_traits_scratch["finnage"] = finnage
+		_music_traits_scratch["eye_spot"] = eye_spot
+		_music_traits_scratch["color_vibrancy"] = (_color_vibrancy(base_color) + _color_vibrancy(accent_color)) * 0.5
+		_music_traits_scratch["stress"] = stress
+		_music_traits_scratch["sleep_depth"] = _sleep_depth
+		mods = mc.fauna_behavior_mods(get_instance_id(), _music_traits_scratch)
 	else:
 		var mr := get_tree().get_first_node_in_group("music_reactive")
 		if mr != null and mr.has_method("fauna_behavior_mods"):
 			mods = mr.fauna_behavior_mods(get_instance_id())
 		else:
-			mods = {
-				"speed": 1.0, "wander": 1.0, "home_radius": 1.0, "home_pull": 1.0,
-				"tightness": 1.0, "accel": 1.0, "turn": 1.0, "dart_chance": 0.0,
-				"beat_dart": false, "wander_refresh": 1.0, "home_drift": 1.0,
-				"wander_amp": 1.0, "sweep": 0.0, "vertical": 0.0, "beat_phase": 0.0,
-				"scale": 1.0,
-			}
+			mods = _DEFAULT_MUSIC_MODS
 	if not _experience_response.is_empty() and FishExperience.listening_enabled(self):
 		mods = mods.duplicate()
 		var comfort_gain: float = float(_experience_response.get("comfort", 0.0)) * (1.0 - stress) * (1.0 - _sleep_depth)
 		mods["wander_amp"] = float(mods.get("wander_amp", 1.0)) * (1.0 - comfort_gain * 0.08)
-	_music_mods_cache = _damp_music_mods_for_time_scale(mods)
+	var damped: Dictionary = _damp_music_mods_for_time_scale(mods)
+	if is_same(damped, _music_mods_cache):
+		damped = damped.duplicate()
+	_music_mods_cache = damped
 	_music_mods_render_stamp = render_stamp
 	_music_mods_physics_stamp = physics_stamp
 	return _music_mods_cache
@@ -5399,7 +5483,7 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 	if not _drive_soa_integrated:
 		hunger = clampf(hunger + dt * 0.006, 0.0, 1.0)
 		if maturity == MATURITY_FRY and sim != null:
-			var w_micro: Node = sim.get_parent()
+			var w_micro: Node = _world_node()
 			if w_micro != null and w_micro.has_method("live_microfauna_count"):
 				var micro_n: int = w_micro.live_microfauna_count()
 				if micro_n > 4:
@@ -5414,17 +5498,17 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 	if _burst_before > 0.08 and burst_remaining <= 0.0:
 		FishPoseRuntime.note_action_end(self, "glide", 0.55)
 	if burst_remaining <= 0.0:
-		set_meta("_fry_play_chase", false)
+		_fry_play_chase = false
 	breed_cooldown = maxf(0.0, breed_cooldown - dt)
 	nibble_cooldown = maxf(0.0, nibble_cooldown - dt)
 	var prev_startle: float = _startle_remaining
-	var startle_was: float = float(get_meta("_startle_was", 0.0))
+	var startle_was: float = _startle_was
 	if _startle_remaining > startle_was + 0.12 and sim != null \
 			and position.y < float(sim.substrate_top_y) + 0.85:
 		var slap_world: Node = _world_node()
 		if slap_world != null and slap_world.has_method("spawn_substrate_dust"):
 			slap_world.spawn_substrate_dust(global_position)
-	set_meta("_startle_was", _startle_remaining)
+	_startle_was = _startle_remaining
 	if _is_puffer_species() and _startle_remaining > startle_was + 0.12 \
 			and _behavior_rng().randf() < 0.42:
 		trigger_puff()
@@ -5444,222 +5528,7 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 	if prev_startle > 0.08 and _startle_remaining <= 0.0 and _trait("boldness") > 0.42 \
 			and _trait("curiosity") > 0.32 and _interest_target.length_squared() > 0.08:
 		_curiosity_return_t = lerpf(1.4, 2.6, _trait("curiosity"))
-	# Acclimation: counts down from ACCLIMATION_DURATION when the fish
-	# is newly spawned. Caps cycle-spike stress accrual while it ticks.
-	_acclimation_remaining = maxf(0.0, _acclimation_remaining - dt)
-
-	# Cycling-stage water-quality stress. Ammonia + nitrite are toxic
-	# to fish at elevated concentrations; healthy established tanks read
-	# them as near-zero. Fresh tanks during the cycle dump high levels
-	# of both. Acclimating fish only feel a fraction of this stress, so
-	# the player CAN drop fish into a new tank without immediate
-	# panic — but they'll start stressing once acclimation ends if the
-	# chemistry hasn't cleared.
-	if sim != null and sim.water_chemistry != null and maturity != MATURITY_FRY:
-		# Toxic (un-ionized) ammonia is what fish actually feel (#6): the same
-		# total ammonia is harmless at low pH and lethal at high pH.
-		var nh3: float = float(sim.water_chemistry.ammonia)
-		if sim.water_chemistry.has_method("toxic_ammonia_level"):
-			nh3 = float(sim.water_chemistry.toxic_ammonia_level())
-		var no2: float = float(sim.water_chemistry.nitrite)
-		# Toxic NH3: harmless below 0.02, lethal by ~0.2.
-		# Nitrite: tolerable below 0.35, panic-inducing at >1.2.
-		var nh3_stress: float = clampf((nh3 - 0.02) / 0.18, 0.0, 1.0)
-		var no2_stress: float = clampf((no2 - 0.35) / 0.85, 0.0, 1.0)
-		var total_chem: float = maxf(nh3_stress, no2_stress * 0.85)
-		# Brown-blood (#28): nitrite cuts the O2 the fish can carry, so it gulps
-		# at the surface even when dissolved O2 is fine.
-		_chem_o2_penalty = no2_stress * 0.22
-		# Acclimation discount: at full acclimation, 30% of normal
-		# accrual; tapers to 100% once the buffer runs out.
-		var accl_frac: float = clampf(
-			_acclimation_remaining / ACCLIMATION_DURATION, 0.0, 1.0)
-		var accl_mult: float = lerpf(1.0, 0.30, accl_frac)
-		stress = clampf(stress + total_chem * accl_mult * dt * 0.045, 0.0, 1.0)
-		var w_pocket: Node = sim.get_parent() if sim != null else null
-		if w_pocket != null and w_pocket.has_method("query_stagnant_build_pocket"):
-			if w_pocket.query_stagnant_build_pocket(position):
-				stress = clampf(stress + dt * 0.06, 0.0, 1.0)
-		if w_pocket != null and w_pocket.has_method("build_shade_factor"):
-			var shade: float = float(w_pocket.build_shade_factor(position.x, position.z, position.y))
-			if shade > 0.25 and swim_pattern in ["hover", "cruise"]:
-				stress = clampf(stress - dt * shade * 0.05, 0.0, 1.0)
-		# Severe + sustained chemistry kills. Real ammonia poisoning is
-		# slow; we expose it as the "stress crosses 0.95 with bad chem"
-		# branch so the existing die path picks it up naturally.
-		if total_chem > 0.7 and stress > 0.95 and _behavior_rng().randf() < dt * 0.05:
-			events["die"] = true
-			return events
-
-	# Gestation progress (livebearer females only)
-	if is_livebearer and sex == 1 and _gestation_progress > 0.0:
-		if _gestation_load_grace_s > 0.0:
-			_gestation_load_grace_s = maxf(0.0, _gestation_load_grace_s - dt)
-		else:
-			_gestation_progress += dt / GESTATION_DURATION
-			if _gestation_progress >= 1.0:
-				events["release_livebearer_fry"] = _gestation_genome.duplicate(true)
-				_gestation_progress = 0.0
-				_gestation_genome = {}
-	# Mouthbrooding: bulge grows for MOUTHBROOD_DURATION, then the
-	# female releases her brood. Stress / heavy chase can spit early
-	# (real cichlid behavior).
-	if _mouthbrood_progress > 0.0:
-		_mouthbrood_progress += dt / MOUTHBROOD_DURATION
-		# Stressed mothers spit early: stress > 0.7 + recent dart → drop now.
-		if stress > 0.72 and burst_remaining > 0.15:
-			_mouthbrood_progress = 1.0
-		if _mouthbrood_progress >= 1.0:
-			events["release_brooded_fry"] = {
-				"genome": _mouthbrood_genome.duplicate(true),
-				"count": _mouthbrood_count,
-			}
-			_mouthbrood_progress = 0.0
-			_mouthbrood_genome = {}
-			_mouthbrood_count = 0
-
-	# Substrate sifting (shuffle species only). Slow countdown to next
-	# sift. While _sift_timer > 0 the brain damps velocity to almost
-	# zero AND we tilt nose-down via _process. Sifts happen near the
-	# substrate (don't sift if home_y is mid-water).
-	if swim_pattern == "shuffle" and home_y < 3.0:
-		_sift_cooldown = maxf(0.0, _sift_cooldown - dt)
-		_sift_timer = maxf(0.0, _sift_timer - dt)
-		if _sift_timer <= 0.0 and _sift_cooldown <= 0.0 \
-				and burst_remaining <= 0.0 and _behavior_rng().randf() < dt * 0.4:
-			_sift_timer = _behavior_rng().randf_range(1.5, 3.0)
-			_sift_cooldown = _behavior_rng().randf_range(6.0, 12.0)
-			# Substrate dig: a persistent mulm voxel for the carpet, plus a
-			# brief dust burst that rises + fades over ~1.4s. The dust is
-			# the visible "kicked up the substrate" moment that just adding
-			# a static voxel can't sell on its own. World caps the mulm
-			# carpet so the persistent voxels don't balloon.
-			if sim != null and position.y < sim.substrate_top_y + 1.0:
-				var w := _world_node()
-				if w != null:
-					if w.has_method("add_mulm_voxel"):
-						w.add_mulm_voxel(global_position)
-					if w.has_method("spawn_substrate_dust"):
-						w.spawn_substrate_dust(global_position)
-		if _sift_timer > 0.0 and sim != null and position.y < sim.substrate_top_y + 1.0:
-			_sift_puff_cd = maxf(0.0, _sift_puff_cd - dt)
-			if _sift_puff_cd <= 0.0:
-				_sift_puff_cd = 0.38
-				var trail_world: Node = _world_node()
-				if trail_world != null and trail_world.has_method("spawn_substrate_dust"):
-					trail_world.spawn_substrate_dust(global_position)
-
-	# Surface air-gulping. Two niches use the same machinery:
-	#   - "shuffle" cory/loach aerial respiration (~25-40s between trips)
-	#   - labyrinth_breather anabantids (gourami, betta) that breathe
-	#     atmospheric air at the surface far more habitually (~15-28s).
-	# A trip darts the fish to just under the water surface, then it sinks
-	# back. Implemented by overriding home_y via _aerial_timer +
-	# _aerial_target_y - see the Y-enforcement block.
-	if swim_pattern == "shuffle" or labyrinth_breather:
-		if _aerial_timer <= 0.0:
-			# Idle - count down to next trip OR start a trip.
-			_aerial_timer -= dt
-			var next_trip: float = _behavior_rng().randf_range(15.0, 28.0) if labyrinth_breather \
-				else _behavior_rng().randf_range(25.0, 40.0)
-			if _aerial_timer < -next_trip:
-				# #167: hang nose-up a beat before the rise.
-				FishAnticipation.note_pre_gulp(self)
-				# Begin the gulp trip - target Y just below water surface.
-				_aerial_return_y = home_y
-				_aerial_target_y = _water_surface_y() - 0.2
-				# Labyrinth surface association (#34): drift gulp under floater shade.
-				if labyrinth_breather and sim != null:
-					var w_lab: Node = sim.get_parent()
-					if w_lab != null and w_lab.has_method("query_floaters_in_radius"):
-						var near_fp: FloatingPlant = _find_nearest_floater(w_lab, 4.0)
-						if near_fp != null:
-							home_y = near_fp.position.y - 0.35
-				# #344: gulp exposure sheet (rise / gulp / dive).
-				_aerial_timer = FishTiming.gulp_trip_seconds(_behavior_rng())
-		else:
-			_aerial_timer -= dt
-			if _aerial_timer <= 0.0:
-				# #315: spent-air bubble as a motion event after a labyrinth gulp.
-				if labyrinth_breather:
-					var av: Node = get_tree().get_first_node_in_group("aquarium_visuals") \
-						if is_inside_tree() else null
-					if av != null and av.has_method("spawn_snail_bubble"):
-						av.spawn_snail_bubble(global_position + Vector3(0.0, 0.15, 0.0))
-				if is_finite(_aerial_return_y):
-					home_y = _aerial_return_y
-				_aerial_return_y = INF
-				_aerial_timer = -0.01
-
-	# Schooling stress climbs if too few conspecifics nearby.
-	var conspecifics_nearby: int = 0
-	if (swim_pattern == "school" or swim_pattern == "shoal") and _boids_neighbor_count > 0:
-		conspecifics_nearby = _boids_neighbor_count
-	else:
-		for n in neighbors:
-			if n is Fish and (n as Fish).species == species:
-				conspecifics_nearby += 1
-	# Social need scales with how strong a schooler the species is (#88): a
-	# tight schooler kept under-numbered is chronically stressed (teaching
-	# "don't keep just one tetra"), while a solitary species is content alone.
-	var ideal_shoal: int = int(round(clampf(schooling_strength, 0.0, 2.0) * 2.5))
-	if maturity != MATURITY_FRY and ideal_shoal >= 2 and conspecifics_nearby < ideal_shoal:
-		var deficit: float = clampf(
-			float(ideal_shoal - conspecifics_nearby) / float(ideal_shoal), 0.0, 1.0)
-		stress = clampf(stress + dt * 0.05 * deficit, 0.0, 1.0)
-	else:
-		stress = maxf(0.0, stress - dt * 0.08)
-	if sim != null and sim.total_plant_biomass > 320 and sim.dissolved_o2 > 0.65:
-		stress = maxf(0.0, stress - dt * 0.025)
-
-	# Rest debt (#84): a fish disturbed at night banks fatigue; sleeping pays it
-	# back. High rest debt makes it sluggish the next day (applied to the
-	# day-activity multiplier below).
-	var dl_rest: float = SimGate.daylight(sim, 0.5)
-	if dl_rest < 0.3:
-		_rest_debt = clampf(_rest_debt + stress * dt * 0.02, 0.0, 1.0)
-		if _asleep:
-			_rest_debt = maxf(0.0, _rest_debt - dt * 0.05)
-	else:
-		_rest_debt = maxf(0.0, _rest_debt - dt * 0.012)
-
-	# Personality drift (#82): surviving a real fright nudges the fish warier
-	# (lower boldness) once it calms — a lasting experiential mark, bounded so
-	# it's a gentle lifelong arc rather than a runaway.
-	if stress > 0.85:
-		_scarred = true
-	elif _scarred and stress < 0.25:
-		_scarred = false
-		if personality.has("boldness"):
-			personality["boldness"] = clampf(float(personality["boldness"]) - 0.03, 0.05, 1.0)
-
-	# Inner life: mood, curiosity, lingering fear, sleep, relief, blink, memory.
-	# Runs before the behavior tiers so steering reads a fresh emotional state.
-	_update_inner_life(dt, conspecifics_nearby, neighbors)
-	_MindTickScript.lerp_visuals(self, dt)
-
-	_update_maturity()
-
-	# Life-stage pigment is composed with mood in the render update. Rewriting
-	# adult colors here at 10 Hz used to erase pallor/courtship between frames.
-
-	# Death conditions.
-	# Old fish can hang on for 25% past max_age_s. Meal-driven age
-	# reductions stack against this clock, so a well-fed senescent fish
-	# can hold its place for a long time before finally dying of old age.
-	if maturity == MATURITY_SENESCENT and age >= max_age_s * (1.25 + _life_jitter):
-		events["die"] = true
-		return events
-	# Diet-breadth starvation order (#34): narrow-diet specialists (obligate
-	# carnivores, snail-hunters) run out of options first when the food web
-	# collapses, so a die-off has a believable sequence and generalists outlast
-	# specialists.
-	var starve_thresh: float = 1.0
-	if sim != null and (snail_predator or float(herbivory) < 0.15):
-		var food_scarce: float = 1.0 - clampf(float(sim.total_plant_biomass) / 220.0, 0.0, 1.0)
-		starve_thresh -= food_scarce * 0.12
-	if hunger >= starve_thresh and energy < 0.12:
-		events["die"] = true
+	if _tick_physiology_and_stress(dt, neighbors, events):
 		return events
 
 	# Behavior priority - higher tier wins. Each tier produces a desired velocity
@@ -5696,8 +5565,8 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 	# Tier 0.1: soft anti-intersection steering. Keeps body volumes from
 	# visually occupying the same space (other fish / dense plants /
 	# hardscape) while staying subtle enough to preserve schooling.
-	var clearance_plants: Array = sim.query_plants_in_radius(position, 0.45) \
-		if sim != null and sim.has_method("query_plants_in_radius") else plants
+	var clearance_plants: Array = [] if plants.is_empty() else (
+		sim.query_plants_in_radius(position, 0.45) if sim != null else plants)
 	desired += _local_clearance_push(neighbors, clearance_plants) * 1.25
 	desired += _hardscape_clearance_push() * 1.6
 	if _behavior_ws_bias.length_squared() > 0.0001:
@@ -5907,28 +5776,35 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 	if _being_cleaned > 0.0:
 		_being_cleaned = maxf(0.0, _being_cleaned - dt * 1.2)
 
-	# Tier 0.34b: WOOD GRAZER. Bristlenose plecos + similar species
-	# spend their lives clinging to driftwood, rasping biofilm. When
-	# hungry they actively seek out the nearest log; when satiated they
-	# hover near it. Real plecos basically don't leave the wood.
-	if wood_grazer and maturity != MATURITY_FRY and sim != null:
-		var wood_pos: Vector3 = sim.nearest_driftwood_pos(position)
-		var w_wood: Node = sim.get_parent() if sim != null else null
-		if wood_pos == Vector3.ZERO and w_wood != null and w_wood.has_method("query_build_shelter_near"):
+	# Tier 0.34b: WOOD & BIOFILM GRAZER. Plecos, otos, hillstream loaches,
+	# and corys actively seek placed driftwood/biofilm props (mopani, cholla,
+	# leaf litter, moss balls, feeding dish) to rasp biofilm and graze.
+	var is_biofilm_grazer: bool = wood_grazer or _BIOFILM_GRAZER_SPECIES.has(species)
+	if is_biofilm_grazer and maturity != MATURITY_FRY and sim != null:
+		var wood_pos: Vector3 = sim.nearest_driftwood_pos(position) if wood_grazer else Vector3.ZERO
+		var w_wood: Node = _world_node()
+		if w_wood != null and w_wood.has_method("query_biofilm_site_near"):
+			var bio_pos: Vector3 = w_wood.query_biofilm_site_near(position, 4.5)
+			if bio_pos != Vector3.ZERO and (wood_pos == Vector3.ZERO \
+					or position.distance_squared_to(bio_pos) < position.distance_squared_to(wood_pos)):
+				wood_pos = bio_pos
+		if wood_pos == Vector3.ZERO and wood_grazer and w_wood != null and w_wood.has_method("query_build_shelter_near"):
 			wood_pos = w_wood.query_build_shelter_near(position, 4.0)
 		if wood_pos != Vector3.ZERO:
 			var to_wood: Vector3 = wood_pos - position
 			var d_wood: float = to_wood.length()
-			# Hungry plecos pull hard; satiated ones gently hold a
-			# rest position next to the log.
-			var hunger_pull: float = lerpf(0.35, 1.05, clampf(hunger * 1.5, 0.0, 1.0))
+			# Hungry grazers pull hard; satiated ones gently hold a
+			# rest position next to the wood/leaf litter.
+			var pull_scale: float = 1.0 if wood_grazer else 0.58
+			var hunger_pull: float = lerpf(0.28, 1.0, clampf(hunger * 1.5, 0.0, 1.0)) * pull_scale
 			if d_wood > 0.45:
 				desired += to_wood.normalized() * effective_max * hunger_pull
 			else:
-				# At the log — damp velocity, nibble waste/algae locally.
+				# At the wood/biofilm site — damp velocity, nibble biofilm locally.
 				desired *= 0.25
-	if species == "reef_fish" and maturity != MATURITY_FRY and sim != null \
-			and sim.has_method("query_plants_in_radius"):
+				if hunger > 0.18:
+					hunger = maxf(0.0, hunger - dt * 0.010)
+	if (species == "reef_fish" or species == "clownfish") and maturity != MATURITY_FRY and sim != null:
 		var host: Node = null
 		var host_d2: float = 9.0
 		for plant in sim.query_plants_in_radius(position, 3.0):
@@ -5960,8 +5836,9 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 					hunger = maxf(0.0, hunger - dt * 0.012)
 
 	# Built ledges / outcrops — hoverers perch and ambush predators wait.
-	if swim_pattern in ["hover", "cruise", "sit"] and maturity == MATURITY_ADULT and sim != null:
-		var w_perch: Node = sim.get_parent()
+	if (swim_pattern == "hover" or swim_pattern == "cruise" or swim_pattern == "sit") \
+			and maturity == MATURITY_ADULT and sim != null:
+		var w_perch: Node = _world_node()
 		if w_perch != null and w_perch.has_method("query_build_shelter_near"):
 			var ledge: Vector3 = w_perch.query_build_shelter_near(position, 3.0)
 			if ledge != Vector3.ZERO:
@@ -5970,6 +5847,34 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 					desired += to_ledge.normalized() * effective_max * 0.38
 				elif hunger < 0.45:
 					desired *= 0.22
+
+	# Labyrinth hammock perching (bettas & gouramis) + bubble-column surfing.
+	if maturity != MATURITY_FRY and sim != null:
+		var w_hab: Node = _world_node()
+		if w_hab != null and _HAMMOCK_SPECIES.has(species) \
+				and w_hab.has_method("query_hammock_near") and hunger < 0.55:
+			var h_phase: float = sin(age * 0.14 + float(id.hash() % 97))
+			if h_phase > 0.25:
+				var h_pos: Vector3 = w_hab.query_hammock_near(position, 4.5)
+				if h_pos != Vector3.ZERO:
+					var to_h: Vector3 = h_pos - position
+					if to_h.length() > 0.32:
+						desired += to_h.normalized() * effective_max * 0.44
+					else:
+						desired *= 0.15
+		elif w_hab != null and _BUBBLE_SURF_SPECIES.has(species) \
+				and w_hab.has_method("query_bubble_column_near") and hunger < 0.65:
+			var b_phase: float = sin(age * 0.22 + float(id.hash() % 113))
+			if b_phase > 0.55:
+				var b_pos: Vector3 = w_hab.query_bubble_column_near(position, 3.8)
+				if b_pos != Vector3.ZERO:
+					var xz_d: float = Vector2(b_pos.x - position.x, b_pos.z - position.z).length()
+					if xz_d < 0.65:
+						# Riding the rising bubble stream upward with playful buoyancy.
+						desired += Vector3(0.0, effective_max * 0.72, 0.0)
+					else:
+						var aim_b := Vector3(b_pos.x, maxf(position.y, b_pos.y + 0.4), b_pos.z)
+						desired += (aim_b - position).normalized() * effective_max * 0.42
 
 	# Tier 0.35: FRY PLANT SHELTER. Fresh fry seek the densest nearby plant
 	# patch and hold position inside it until they hit juvenile stage. Real
@@ -6003,8 +5908,7 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 						shimmer_world.spawn_scale_glitter(global_position)
 		var shelter: Plant = null
 		var shelter_d2: float = 16.0  # within 4 units
-		var candidates: Array = sim.query_plants_in_radius(position, 4.0) \
-			if sim != null and sim.has_method("query_plants_in_radius") else plants
+		var candidates: Array = SimGate.query_plants_in_radius(sim, position, 4.0, plants)
 		for p in candidates:
 			if not is_instance_valid(p):
 				continue
@@ -6015,7 +5919,7 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 				shelter_d2 = d2
 				shelter = p
 		# Fry refuge under floater roots (#32).
-		var w_fry: Node = sim.get_parent() if sim != null else null
+		var w_fry: Node = _world_node()
 		var floater_cover: FloatingPlant = null
 		if w_fry != null and w_fry.has_method("query_floaters_in_radius"):
 			for fp in w_fry.query_floaters_in_radius(position, 3.5):
@@ -6139,8 +6043,7 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 	if stress > STRESS_HIDE_THRESHOLD and hunger < 0.85:
 		var nearest_cover: Plant = null
 		var cover_d2: float = 9.0  # within 3 units to count as reachable
-		var cover_candidates: Array = sim.query_plants_in_radius(position, 3.0) \
-			if sim != null and sim.has_method("query_plants_in_radius") else plants
+		var cover_candidates: Array = SimGate.query_plants_in_radius(sim, position, 3.0, plants)
 		for p in cover_candidates:
 			if not is_instance_valid(p):
 				continue
@@ -6161,7 +6064,7 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 				_fear_phase_t = maxf(_fear_phase_t, 2.5)
 			FishAlive.world_answer(self, "hide")
 		else:
-			var w_stress: Node = sim.get_parent() if sim != null else null
+			var w_stress: Node = _world_node()
 			if w_stress != null and w_stress.has_method("query_build_shelter_near"):
 				var cave_pt: Vector3 = w_stress.query_build_shelter_near(position, 3.5)
 				if cave_pt != Vector3.ZERO:
@@ -6215,8 +6118,7 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 			var courtship_target: Vector3 = partner.position + side
 			courtship_target.y = lerpf(home_y, partner.home_y, 0.5)
 			# #177: keep the dance in camera-clear water when behaviour allows.
-			var los_plants: Array = sim.query_plants_in_radius(courtship_target, 3.5) \
-				if sim != null and sim.has_method("query_plants_in_radius") else plants
+			var los_plants: Array = SimGate.query_plants_in_radius(sim, courtship_target, 3.5, plants)
 			courtship_target = MotionStaging.prefer_visible_site(
 				courtship_target, cam_court, los_plants, 0.9)
 			# Courtship intensity ramp: builds from 0 to 1 over the full
@@ -6820,7 +6722,7 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 	var surface_feeder: bool = preferred_y >= 4.2 or mouth_orientation < 0 or labyrinth_breather
 	if herbivory > 0.25 and surface_feeder and hunger > 0.35 and maturity != MATURITY_FRY \
 			and nibble_cooldown <= 0.0:
-		var w_graze: Node = sim.get_parent() if sim != null else null
+		var w_graze: Node = _world_node()
 		if w_graze != null and w_graze.has_method("query_floaters_in_radius"):
 			var target_fp: FloatingPlant = _find_nearest_floater(w_graze, 3.5)
 			if target_fp != null:
@@ -6844,7 +6746,7 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 
 	# Surface-feeder shade drift + stress relief (#38, #39) and lily-pad rest (#45).
 	if surface_feeder and hunger < 0.5 and stress > 0.08:
-		var w_shade: Node = sim.get_parent() if sim != null else null
+		var w_shade: Node = _world_node()
 		if w_shade != null and w_shade.has_method("query_floaters_in_radius"):
 			var shade_fp: FloatingPlant = _find_nearest_floater(w_shade, 2.8)
 			if shade_fp != null:
@@ -7008,7 +6910,7 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 				if to_mate.length_squared() > 1e-4:
 					desired += to_mate.normalized() * effective_max * 1.2
 					burst_remaining = 0.4
-					set_meta("_fry_play_chase", true)  # #190 trail gate
+					_fry_play_chase = true  # #190 trail gate
 
 	# Tier 4: SCHOOL. Default behavior - boids with dynamic tightness.
 	current_mode = Mode.CRUISE
@@ -7284,11 +7186,11 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 		var pref_frac_v: Variant = _saved_genome.get("preferred_y_frac", null) \
 			if not _saved_genome.is_empty() else null
 		if _depth_excursion < 0.35 and pref_frac_v != null and sim != null:
-			var world_n: Node = sim.get_parent() if sim.get_parent() != null else null
+			var world_n: Node = _world_node() if _world_node() != null else null
 			if world_n != null and world_n.has_method("preferred_y_at"):
 				var pref_y: float = float(world_n.call(
 					"preferred_y_at", home_x, home_z, float(pref_frac_v)))
-				home_y = lerpf(home_y, pref_y, dt * 0.08)
+				home_y = lerpf(home_y, pref_y, 1.0 - exp(-dt * 0.08))
 	vertical_home_pull *= lerpf(1.0, 0.18, _depth_excursion)
 	desired.y += vertical_home_pull
 	# Don't keep tugging toward the meniscus once the fish is already there —
@@ -7559,8 +7461,7 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 			# point the same way. Scaled by how much of a current it is for
 			# this fish, so fry feel a trickle the adults ignore.
 			if current_mode == Mode.CRUISE and here > 0.03:
-				var fv_r: Vector3 = w_s.sample_flow(position) if w_s.has_method("sample_flow") \
-					else Vector3.ZERO
+				var fv_r: Vector3 = SimGate.sample_flow(w_s, position)
 				var pull_r: float = clampf(here / maxf(max_speed * 0.3, 0.05), 0.0, 1.0)
 				if fv_r.length_squared() > 1e-6:
 					desired += -Vector3(fv_r.x, fv_r.y * 0.3, fv_r.z).normalized() \
@@ -7903,7 +7804,7 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 		# lifespan, no explicit pool.
 		if position.y > home_y * 0.85 and preferred_y >= 4.0 \
 				and sim != null and sim.has_method("get_parent"):
-			var w := sim.get_parent()
+			var w := _world_node()
 			if w != null:
 				if w.has_method("spawn_jump_splash"):
 					w.spawn_jump_splash(position)
@@ -8043,6 +7944,14 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 			_fidget_kind = 1
 			_fidget_remaining = maxf(_fidget_remaining, 0.4)
 
+	return _tick_wander_diurnal_and_growth(dt, plants, desired, effective_max,
+		music_mods, fauna_rt, events)
+
+
+
+func _tick_wander_diurnal_and_growth(dt: float, plants: Array, desired: Vector3,
+		effective_max: float, music_mods: Dictionary, fauna_rt: Dictionary,
+		events: Dictionary) -> Dictionary:
 	# Wander refresh: periodically rotate heading_offset to a new random
 	# direction. Interval is shorter for solo fish (every 4-8s) so they
 	# explore actively, longer for tight schoolers (every 15-25s) where
@@ -8111,11 +8020,11 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 		_home_drift_timer = drift_interval
 		_home_loop_angle += _behavior_rng().randf_range(-0.8, 0.8)
 		var w := _world_node()
-		if w != null and w.has_method("clamp_xyz_in_tank"):
+		if w != null:
 			var new_x: float = home_x + _behavior_rng().randf_range(-drift_radius, drift_radius)
 			var new_z: float = home_z + _behavior_rng().randf_range(-drift_radius, drift_radius)
-			var p: Vector3 = w.clamp_xyz_in_tank(
-				Vector3(new_x, home_y, new_z), 0.4, _body_tank_margin() * 0.5)
+			var p: Vector3 = SimGate.clamp_xyz_in_tank(
+				w, Vector3(new_x, home_y, new_z), 0.4, _body_tank_margin() * 0.5)
 			home_x = p.x
 			home_z = p.z
 
@@ -8132,9 +8041,7 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 				var col_h: float = maxf(_water_surface_y() - bot_y, 0.5)
 				var pref_frac: float = clampf((preferred_y - bot_y) / col_h, 0.12, 0.88)
 				pref_frac = clampf(pref_frac + _behavior_rng().randf_range(-0.14, 0.14), 0.08, 0.92)
-				var floor_y: float = bot_y
-				if w_drift.has_method("column_surface_y"):
-					floor_y = w_drift.column_surface_y(home_x, home_z)
+				var floor_y: float = SimGate.column_surface_y(w_drift, home_x, home_z, bot_y)
 				target_home_y = w_drift.preferred_y_at(home_x, home_z, pref_frac, floor_y)
 			else:
 				var top_y: float = _water_surface_y() - 0.35
@@ -8211,8 +8118,7 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 					or swim_pattern == "hover" or swim_pattern == "meander"):
 			var shelter: Plant = null
 			var sd2: float = 16.0  # within 4 units
-			var sleep_candidates: Array = sim.query_plants_in_radius(position, 4.0) \
-				if sim != null and sim.has_method("query_plants_in_radius") else plants
+			var sleep_candidates: Array = SimGate.query_plants_in_radius(sim, position, 4.0, plants)
 			for p in sleep_candidates:
 				if not is_instance_valid(p):
 					continue
@@ -8231,6 +8137,29 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 				var to_shelter: Vector3 = shelter_pos - position
 				desired += to_shelter.normalized() * effective_max * 0.35
 				current_mode = Mode.REST
+			else:
+				var w_slp: Node = _world_node()
+				if w_slp != null and w_slp.has_method("query_build_shelter_near"):
+					var cave_slp: Vector3 = w_slp.query_build_shelter_near(position, 4.2)
+					if cave_slp != Vector3.ZERO:
+						desired += (cave_slp - position).normalized() * effective_max * 0.35
+						current_mode = Mode.REST
+		# Cave & hide-dwelling species tuck into placed caves/logs at midday or when startled.
+		elif (dl > 0.65 or stress > 0.35) and current_mode == Mode.CRUISE and species in [
+			"kuhli", "clown_loach", "yoyo_loach", "bristlenose_pleco",
+			"apisto", "ram", "krib", "convict", "firemouth",
+			"bumblebee_goby", "upside_down_cat", "synodontis",
+		]:
+			var w_hide: Node = _world_node()
+			if w_hide != null and w_hide.has_method("query_build_shelter_near"):
+				var hide_pt: Vector3 = w_hide.query_build_shelter_near(position, 4.5)
+				if hide_pt != Vector3.ZERO:
+					var to_hide: Vector3 = hide_pt - position
+					var hide_pull: float = 0.65 if stress > 0.35 else 0.30
+					if to_hide.length() > 0.38:
+						desired += to_hide.normalized() * effective_max * hide_pull
+					elif stress <= 0.35:
+						desired *= 0.25
 
 	# ---- COMMITTED GOALS + CURIOSITY + PATROL (the "it has a plan" layer) ----
 	# A fish that re-evaluates from scratch every tick reads as twitchy. Here it
@@ -8256,14 +8185,14 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 				picked = true
 			if not picked:
 				var w_g: Node = _world_node()
-				if w_g != null and w_g.has_method("clamp_xyz_in_tank"):
+				if w_g != null:
 					var ang_g: float = _behavior_rng().randf() * TAU
 					var reach: float = lerpf(2.0, 5.5, _trait("curiosity"))
 					var cand: Vector3 = position + Vector3(
 						cos(ang_g) * reach,
 						_behavior_rng().randf_range(-1.0, 1.2),
 						sin(ang_g) * reach)
-					goal_point = w_g.clamp_xyz_in_tank(cand, 0.5, _body_tank_margin())
+					goal_point = SimGate.clamp_xyz_in_tank(w_g, cand, 0.5, _body_tank_margin())
 					goal_kind = "explore"
 					picked = true
 			if picked:
@@ -8279,10 +8208,10 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 			and _behavior_rng().randf() < dt * 0.05 and maturity == MATURITY_ADULT:
 		patrol_anchors.append(Vector3(home_x, home_y, home_z))
 		var w_p: Node = _world_node()
-		if w_p != null and w_p.has_method("clamp_xyz_in_tank"):
+		if w_p != null:
 			var off: Vector3 = Vector3(_behavior_rng().randf_range(-3.0, 3.0), _behavior_rng().randf_range(-0.8, 0.8), _behavior_rng().randf_range(-3.0, 3.0))
-			patrol_anchors.append(w_p.clamp_xyz_in_tank(
-				Vector3(home_x, home_y, home_z) + off, 0.5, _body_tank_margin()))
+			patrol_anchors.append(SimGate.clamp_xyz_in_tank(
+				w_p, Vector3(home_x, home_y, home_z) + off, 0.5, _body_tank_margin()))
 	if patrol_anchors.size() >= 2 and goal_timer <= 0.0 and not _asleep:
 		_patrol_retarget_t -= dt
 		if _patrol_retarget_t <= 0.0:
@@ -8309,8 +8238,7 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 			_sleep_nook = position
 			_sleep_have_nook = true
 			var sd2n: float = 20.0
-			var sc: Array = sim.query_plants_in_radius(position, 4.5) \
-				if sim != null and sim.has_method("query_plants_in_radius") else plants
+			var sc: Array = SimGate.query_plants_in_radius(sim, position, 4.5, plants)
 			var cam_sleep: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
 			for p in sc:
 				if not is_instance_valid(p) or p.biomass() < 5:
@@ -8404,7 +8332,7 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 		scale_target *= SaveHelpers._num(_music_mods().get("scale", 1.0), 1.0)
 	if not is_finite(scale_target) or scale_target <= 0.0:
 		scale_target = _maturity_scale()
-	scale = scale.lerp(Vector3.ONE * scale_target, dt * 0.5)
+	scale = scale.lerp(Vector3.ONE * scale_target, 1.0 - exp(-dt * 0.5))
 
 	return events
 
@@ -8414,6 +8342,227 @@ func tick(dt: float, neighbors: Array, plants: Array, algae_array: Array, waste:
 # it into smooth heading + speed changes that respect momentum.
 #
 # Fish can't slide sideways, can't 180° in place, and bank into yaw turns.
+
+
+func _tick_physiology_and_stress(dt: float, neighbors: Array, events: Dictionary) -> bool:
+	# Acclimation: counts down from ACCLIMATION_DURATION when the fish
+	# is newly spawned. Caps cycle-spike stress accrual while it ticks.
+	_acclimation_remaining = maxf(0.0, _acclimation_remaining - dt)
+
+	# Cycling-stage water-quality stress. Ammonia + nitrite are toxic
+	# to fish at elevated concentrations; healthy established tanks read
+	# them as near-zero. Fresh tanks during the cycle dump high levels
+	# of both. Acclimating fish only feel a fraction of this stress, so
+	# the player CAN drop fish into a new tank without immediate
+	# panic — but they'll start stressing once acclimation ends if the
+	# chemistry hasn't cleared.
+	if sim != null and sim.water_chemistry != null and maturity != MATURITY_FRY:
+		var no2_stress: float
+		var total_chem: float
+		if sim._tick_invariants_ready:
+			no2_stress = sim.cached_no2_stress
+			total_chem = sim.cached_total_chem
+		else:
+			var nh3: float = float(sim.water_chemistry.ammonia)
+			if sim.water_chemistry.has_method("toxic_ammonia_level"):
+				nh3 = float(sim.water_chemistry.toxic_ammonia_level())
+			var no2: float = float(sim.water_chemistry.nitrite)
+			var nh3_stress: float = clampf((nh3 - 0.02) / 0.18, 0.0, 1.0)
+			no2_stress = clampf((no2 - 0.35) / 0.85, 0.0, 1.0)
+			total_chem = maxf(nh3_stress, no2_stress * 0.85)
+		_chem_o2_penalty = no2_stress * 0.22
+		var accl_frac: float = clampf(
+			_acclimation_remaining / ACCLIMATION_DURATION, 0.0, 1.0)
+		var accl_mult: float = lerpf(1.0, 0.30, accl_frac)
+		stress = clampf(stress + total_chem * accl_mult * dt * 0.045, 0.0, 1.0)
+		var w_pocket: Node = _world_node()
+		if w_pocket != null:
+			var has_pocket: bool = sim.cached_has_stagnant_pocket if sim._tick_invariants_ready else w_pocket.has_method("query_stagnant_build_pocket")
+			if has_pocket and w_pocket.query_stagnant_build_pocket(position):
+				stress = clampf(stress + dt * 0.06, 0.0, 1.0)
+			var has_shade: bool = sim.cached_has_build_shade if sim._tick_invariants_ready else w_pocket.has_method("build_shade_factor")
+			if has_shade:
+				var shade: float = float(w_pocket.build_shade_factor(position.x, position.z, position.y))
+				if shade > 0.25 and (swim_pattern == "hover" or swim_pattern == "cruise"):
+					stress = clampf(stress - dt * shade * 0.05, 0.0, 1.0)
+		if total_chem > 0.7 and stress > 0.95 and _behavior_rng().randf() < dt * 0.05:
+			events["die"] = true
+			return true
+
+	# Gestation progress (livebearer females only)
+	if is_livebearer and sex == 1 and _gestation_progress > 0.0:
+		if _gestation_load_grace_s > 0.0:
+			_gestation_load_grace_s = maxf(0.0, _gestation_load_grace_s - dt)
+		else:
+			_gestation_progress += dt / GESTATION_DURATION
+			if _gestation_progress >= 1.0:
+				events["release_livebearer_fry"] = _gestation_genome.duplicate(true)
+				_gestation_progress = 0.0
+				_gestation_genome = {}
+	# Mouthbrooding: bulge grows for MOUTHBROOD_DURATION, then the
+	# female releases her brood. Stress / heavy chase can spit early
+	# (real cichlid behavior).
+	if _mouthbrood_progress > 0.0:
+		_mouthbrood_progress += dt / MOUTHBROOD_DURATION
+		# Stressed mothers spit early: stress > 0.7 + recent dart → drop now.
+		if stress > 0.72 and burst_remaining > 0.15:
+			_mouthbrood_progress = 1.0
+		if _mouthbrood_progress >= 1.0:
+			events["release_brooded_fry"] = {
+				"genome": _mouthbrood_genome.duplicate(true),
+				"count": _mouthbrood_count,
+			}
+			_mouthbrood_progress = 0.0
+			_mouthbrood_genome = {}
+			_mouthbrood_count = 0
+
+	# Substrate sifting (shuffle species only). Slow countdown to next
+	# sift. While _sift_timer > 0 the brain damps velocity to almost
+	# zero AND we tilt nose-down via _process. Sifts happen near the
+	# substrate (don't sift if home_y is mid-water).
+	if swim_pattern == "shuffle" and home_y < 3.0:
+		_sift_cooldown = maxf(0.0, _sift_cooldown - dt)
+		_sift_timer = maxf(0.0, _sift_timer - dt)
+		if _sift_timer <= 0.0 and _sift_cooldown <= 0.0 \
+				and burst_remaining <= 0.0 and _behavior_rng().randf() < dt * 0.4:
+			_sift_timer = _behavior_rng().randf_range(1.5, 3.0)
+			_sift_cooldown = _behavior_rng().randf_range(6.0, 12.0)
+			# Substrate dig: a persistent mulm voxel for the carpet, plus a
+			# brief dust burst that rises + fades over ~1.4s. The dust is
+			# the visible "kicked up the substrate" moment that just adding
+			# a static voxel can't sell on its own. World caps the mulm
+			# carpet so the persistent voxels don't balloon.
+			if sim != null and position.y < sim.substrate_top_y + 1.0:
+				var w := _world_node()
+				if w != null:
+					if w.has_method("add_mulm_voxel"):
+						w.add_mulm_voxel(global_position)
+					if w.has_method("spawn_substrate_dust"):
+						w.spawn_substrate_dust(global_position)
+		if _sift_timer > 0.0 and sim != null and position.y < sim.substrate_top_y + 1.0:
+			_sift_puff_cd = maxf(0.0, _sift_puff_cd - dt)
+			if _sift_puff_cd <= 0.0:
+				_sift_puff_cd = 0.38
+				var trail_world: Node = _world_node()
+				if trail_world != null and trail_world.has_method("spawn_substrate_dust"):
+					trail_world.spawn_substrate_dust(global_position)
+
+	# Surface air-gulping. Two niches use the same machinery:
+	#   - "shuffle" cory/loach aerial respiration (~25-40s between trips)
+	#   - labyrinth_breather anabantids (gourami, betta) that breathe
+	#     atmospheric air at the surface far more habitually (~15-28s).
+	# A trip darts the fish to just under the water surface, then it sinks
+	# back. Implemented by overriding home_y via _aerial_timer +
+	# _aerial_target_y - see the Y-enforcement block.
+	if swim_pattern == "shuffle" or labyrinth_breather:
+		if _aerial_timer <= 0.0:
+			# Idle - count down to next trip OR start a trip.
+			_aerial_timer -= dt
+			var next_trip: float = _behavior_rng().randf_range(15.0, 28.0) if labyrinth_breather \
+				else _behavior_rng().randf_range(25.0, 40.0)
+			if _aerial_timer < -next_trip:
+				# #167: hang nose-up a beat before the rise.
+				FishAnticipation.note_pre_gulp(self)
+				# Begin the gulp trip - target Y just below water surface.
+				_aerial_return_y = home_y
+				_aerial_target_y = _water_surface_y() - 0.2
+				# Labyrinth surface association (#34): drift gulp under floater shade.
+				if labyrinth_breather and sim != null:
+					var w_lab: Node = _world_node()
+					if w_lab != null and w_lab.has_method("query_floaters_in_radius"):
+						var near_fp: FloatingPlant = _find_nearest_floater(w_lab, 4.0)
+						if near_fp != null:
+							home_y = near_fp.position.y - 0.35
+				# #344: gulp exposure sheet (rise / gulp / dive).
+				_aerial_timer = FishTiming.gulp_trip_seconds(_behavior_rng())
+		else:
+			_aerial_timer -= dt
+			if _aerial_timer <= 0.0:
+				# #315: spent-air bubble as a motion event after a labyrinth gulp.
+				if labyrinth_breather:
+					var av: Node = get_tree().get_first_node_in_group("aquarium_visuals") \
+						if is_inside_tree() else null
+					if av != null and av.has_method("spawn_snail_bubble"):
+						av.spawn_snail_bubble(global_position + Vector3(0.0, 0.15, 0.0))
+				if is_finite(_aerial_return_y):
+					home_y = _aerial_return_y
+				_aerial_return_y = INF
+				_aerial_timer = -0.01
+
+	# Schooling stress climbs if too few conspecifics nearby.
+	var conspecifics_nearby: int = 0
+	if (swim_pattern == "school" or swim_pattern == "shoal") and _boids_neighbor_count > 0:
+		conspecifics_nearby = _boids_neighbor_count
+	else:
+		for n in neighbors:
+			if n is Fish and (n as Fish).species == species:
+				conspecifics_nearby += 1
+	# Social need scales with how strong a schooler the species is (#88): a
+	# tight schooler kept under-numbered is chronically stressed (teaching
+	# "don't keep just one tetra"), while a solitary species is content alone.
+	var ideal_shoal: int = int(round(clampf(schooling_strength, 0.0, 2.0) * 2.5))
+	if maturity != MATURITY_FRY and ideal_shoal >= 2 and conspecifics_nearby < ideal_shoal:
+		var deficit: float = clampf(
+			float(ideal_shoal - conspecifics_nearby) / float(ideal_shoal), 0.0, 1.0)
+		stress = clampf(stress + dt * 0.05 * deficit, 0.0, 1.0)
+	else:
+		stress = maxf(0.0, stress - dt * 0.08)
+	if sim != null and sim.total_plant_biomass > 320 and sim.dissolved_o2 > 0.65:
+		stress = maxf(0.0, stress - dt * 0.025)
+
+	# Rest debt (#84): a fish disturbed at night banks fatigue; sleeping pays it
+	# back. High rest debt makes it sluggish the next day (applied to the
+	# day-activity multiplier below).
+	var dl_rest: float = sim.cached_daylight if (sim != null and sim._tick_invariants_ready) else SimGate.daylight(sim, 0.5)
+	if dl_rest < 0.3:
+		_rest_debt = clampf(_rest_debt + stress * dt * 0.02, 0.0, 1.0)
+		if _asleep:
+			_rest_debt = maxf(0.0, _rest_debt - dt * 0.05)
+	else:
+		_rest_debt = maxf(0.0, _rest_debt - dt * 0.012)
+
+	# Personality drift (#82): surviving a real fright nudges the fish warier
+	# (lower boldness) once it calms — a lasting experiential mark, bounded so
+	# it's a gentle lifelong arc rather than a runaway.
+	if stress > 0.85:
+		_scarred = true
+	elif _scarred and stress < 0.25:
+		_scarred = false
+		if personality.has("boldness"):
+			personality["boldness"] = clampf(float(personality["boldness"]) - 0.03, 0.05, 1.0)
+
+	# Inner life: mood, curiosity, lingering fear, sleep, relief, blink, memory.
+	# Runs before the behavior tiers so steering reads a fresh emotional state.
+	_update_inner_life(dt, conspecifics_nearby, neighbors)
+	_MindTickScript.lerp_visuals(self, dt)
+
+	_update_maturity()
+
+	# Life-stage pigment is composed with mood in the render update. Rewriting
+	# adult colors here at 10 Hz used to erase pallor/courtship between frames.
+
+	# Death conditions.
+	# Old fish can hang on for 25% past max_age_s. Meal-driven age
+	# reductions stack against this clock, so a well-fed senescent fish
+	# can hold its place for a long time before finally dying of old age.
+	if maturity == MATURITY_SENESCENT and age >= max_age_s * (1.25 + _life_jitter):
+		events["die"] = true
+		return true
+	# Diet-breadth starvation order (#34): narrow-diet specialists (obligate
+	# carnivores, snail-hunters) run out of options first when the food web
+	# collapses, so a die-off has a believable sequence and generalists outlast
+	# specialists.
+	var starve_thresh: float = 1.0
+	if sim != null and (snail_predator or float(herbivory) < 0.15):
+		var food_scarce: float = 1.0 - clampf(float(sim.total_plant_biomass) / 220.0, 0.0, 1.0)
+		starve_thresh -= food_scarce * 0.12
+	if hunger >= starve_thresh and energy < 0.12:
+		events["die"] = true
+		return true
+
+	return false
+
+
 func _process(dt: float) -> void:
 	if _food_glow != null and _food_glow.light_energy > 0.0:
 		_food_glow.light_energy = maxf(0.0, _food_glow.light_energy - dt * 1.5)
@@ -8426,8 +8575,8 @@ func _process(dt: float) -> void:
 		if dt <= 0.0:
 			return  # paused
 	# #352: under slow-mo, pose interpolation keeps wall-clock fidelity.
-	set_meta("_pose_wall_dt", wall_dt)
-	set_meta("_sim_time_scale", time_scale)
+	_pose_wall_dt = wall_dt
+	_sim_time_scale = time_scale
 	# Off-camera fish still swim. They do not need glows, trails, or extra
 	# integration steps the player cannot see.
 	var on_cam: bool = sim == null or not sim.has_method("is_creature_visible_to_camera") \
@@ -8481,15 +8630,15 @@ func _process(dt: float) -> void:
 	else:
 		_biolum_live = 0.0
 	# Witnessable dream wisp (#22) — faint night glow over sleeping dreamers.
-	if on_cam and _asleep and _dreaming and _dream_wisp != "" and sim != null and sim.has_method("daylight"):
-		var dl_w: float = float(sim.daylight())
+	if on_cam and _asleep and _dreaming and _dream_wisp != "" and sim != null:
+		var dl_w: float = SimGate.daylight(sim, 1.0)
 		if dl_w < 0.38:
 			var wisp: float = 0.14 + 0.11 * absf(sin(_motor_phase * 1.85 + float(get_instance_id() % 23) * 0.07))
 			if stress > 0.5:
 				wisp *= 1.35
 			_apply_bioluminescence_uniform(wisp)
-	if on_cam and species == "glowlight" and sim != null and sim.has_method("daylight"):
-		var glow_day: float = float(sim.daylight())
+	if on_cam and species == "glowlight" and sim != null:
+		var glow_day: float = SimGate.daylight(sim, 1.0)
 		if glow_day < 0.4:
 			_apply_bioluminescence_uniform(lerpf(0.42, 0.05, glow_day / 0.4))
 	if on_cam and float(_replay_glow) > 0.01:
@@ -8587,7 +8736,7 @@ func _process(dt: float) -> void:
 	var n_steps: int = clampi(int(ceil(dt / maxf(0.05 / clampf(speed / maxf(max_speed, 0.15), 0.55, 1.6), 0.028))), 1, step_cap)
 	var sub_dt: float = dt / float(n_steps)
 	var pose_frame: float = FishTiming.pose_dt_for_time_scale(
-		dt, float(get_meta("_pose_wall_dt", dt)), float(get_meta("_sim_time_scale", 1.0)))
+		dt, _pose_wall_dt, _sim_time_scale)
 	for step in n_steps:
 		# Integration needs small steps; fin/bank transforms only need the
 		# final pose that this rendered frame can actually display.
@@ -8816,9 +8965,8 @@ func _animate_death(dt: float) -> void:
 	if sim != null and position.y < sim.substrate_top_y + 0.1:
 		position.y = sim.substrate_top_y + 0.1
 	if sim != null:
-		var w: Node = sim.get_parent()
-		if w != null and w.has_method("clamp_xyz_in_tank"):
-			global_position = w.clamp_xyz_in_tank(global_position, 0.24, _body_tank_margin())
+		var w: Node = _world_node()
+		global_position = SimGate.clamp_xyz_in_tank(w, global_position, 0.24, _body_tank_margin())
 	# At the end of the sequence, drop the mulm and remove the node.
 	if _dying_timer <= 0.0:
 		if sim != null and sim.has_method("_spawn_waste"):
@@ -8828,7 +8976,7 @@ func _animate_death(dt: float) -> void:
 		# corpse if the cleanup crew doesn't grab the waste fast enough.
 		# About 55% of deaths produce a visible patch.
 		if sim != null:
-			var w_node: Node = sim.get_parent()
+			var w_node: Node = _world_node()
 			if w_node != null and w_node.has_method("spawn_mycelium_patch"):
 				var mc_pos := Vector3(position.x, sim.substrate_top_y + 0.04, position.z)
 				w_node.spawn_mycelium_patch(mc_pos)
@@ -8958,9 +9106,7 @@ func _breath_motion_delta(dt: float) -> float:
 
 
 func _floor_y_here(w: Node) -> float:
-	if w != null and w.has_method("column_surface_y"):
-		return float(w.column_surface_y(global_position.x, global_position.z))
-	return 0.0
+	return SimGate.column_surface_y(w, global_position.x, global_position.z, 0.0)
 
 
 func _motion_velocity_floor(current_speed: float) -> float:
@@ -9043,7 +9189,7 @@ func _beat_rate_mult(target_spd: float, flow: Vector3) -> float:
 	# #334 / #335: temperature + oxygen swim tempo.
 	if sim != null:
 		var warmth: float = 0.55
-		if sim.has_method("_tank_warmth_sample"):
+		if sim.has_method("tank_warmth_sample"):
 			warmth = float(sim._tank_warmth_sample())
 		elif sim.get("care_stats") is Dictionary:
 			warmth = float((sim.care_stats as Dictionary).get("effective_warmth", warmth))
@@ -9083,7 +9229,9 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 			home_z if is_finite(home_z) else 0.0)
 	var music_mm: Dictionary = _music_mods()
 	var eff_accel: float = linear_accel * float(music_mm.get("accel", 1.0))
-	var eff_turn: float = max_turn_rate * float(music_mm.get("turn", 1.0))
+	var eff_turn: float = max_turn_rate * float(music_mm.get("turn", 1.0)) * _hesitation_turn_mult
+	if _hesitation_turn_mult < 1.0:
+		_hesitation_turn_mult = minf(1.0, _hesitation_turn_mult + dt * 0.25)
 	var settle_factor: float = 1.0
 	if _spawn_settle_remaining > 0.0:
 		_spawn_settle_remaining = maxf(0.0, _spawn_settle_remaining - dt)
@@ -9157,8 +9305,8 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 	var full_hydro: bool = Hydrodynamics.use_full_physics(sim, self)
 	var flow_vel: Vector3 = Vector3.ZERO
 	var w_h: Node = _world_node()
-	if w_h != null and w_h.has_method("sample_flow"):
-		flow_vel = w_h.sample_flow(global_position)
+	if w_h != null:
+		flow_vel = SimGate.sample_flow(w_h, global_position)
 		if not flow_vel.is_finite():
 			flow_vel = Vector3.ZERO
 	# #387: crab into a cross-current (heading turns into flow; track can lag).
@@ -9307,7 +9455,7 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 		target_spd *= 1.0 + clampf(absf(_last_yaw_rate) * 0.06, 0.0, 0.1)
 	target_spd *= lerpf(1.0, 0.68, smoothstep(0.15, 0.9, wall_t))
 	# #351: above 4×, request a calmer pace so trajectories smooth in time-lapse.
-	var ts_now: float = float(get_meta("_sim_time_scale", 1.0))
+	var ts_now: float = _sim_time_scale
 	if ts_now > 4.0:
 		target_spd *= lerpf(1.0, 0.55, clampf((ts_now - 4.0) / 8.0, 0.0, 1.0))
 	_motion_target_spd = target_spd
@@ -9372,12 +9520,18 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 			_hover_depth = global_position.y
 			_buoy_bob_t += dt * 0.55
 		else:
-			var buoy_prof: Dictionary = _hydro_profile.duplicate()
 			# #378: bottom fish sink when not thrusting.
 			FishPhase2Pose.apply_bottom_contact(self, dt, _world_node())
 			var sink_boost: float = FishPhase2Pose.bottom_sink_boost(self)
+			var buoy_prof: Dictionary = _hydro_profile
 			if sink_boost > 0.0:
-				buoy_prof["buoyancy"] = float(buoy_prof.get("buoyancy", 1.0)) * (1.0 - sink_boost * 0.55)
+				if _buoy_prof_scratch.is_empty():
+					_buoy_prof_scratch = _hydro_profile.duplicate()
+				else:
+					for k in _hydro_profile:
+						_buoy_prof_scratch[k] = _hydro_profile[k]
+				_buoy_prof_scratch["buoyancy"] = float(_hydro_profile.get("buoyancy", 1.0)) * (1.0 - sink_boost * 0.55)
+				buoy_prof = _buoy_prof_scratch
 			# #259: ease into hover-depth changes (bettas keep a slight bounce).
 			var buoy_hover: float = FishEaseArcs.ease_hover_depth(self, _hover_depth, dt)
 			var buoy: Dictionary = Hydrodynamics.buoyancy_step(
@@ -9387,7 +9541,7 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 				global_position.y += y_delta
 			_buoy_bob_t = float(buoy.get("bob_t", _buoy_bob_t))
 			# #271: bottom sitters glide onto the bed.
-			if swim_pattern in ["sit", "shuffle"] and target_spd < max_speed * 0.25:
+			if (swim_pattern == "sit" or swim_pattern == "shuffle") and target_spd < max_speed * 0.25:
 				var floor_y: float = _floor_y_here(_world_node())
 				global_position.y = FishEaseArcs.bottom_land_y(self, floor_y, dt)
 
@@ -9442,10 +9596,7 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 		global_position = gp + move_dir * allowed
 		if not global_position.is_finite():
 			var w_fix := _world_node()
-			if w_fix != null and w_fix.has_method("clamp_xyz_in_tank"):
-				global_position = w_fix.clamp_xyz_in_tank(gp, margin, body_r)
-			else:
-				global_position = gp
+			global_position = SimGate.clamp_xyz_in_tank(w_fix, gp, margin, body_r)
 		speed = allowed / maxf(dt, 1e-5) if allowed > 0.0 else 0.0
 		if not is_finite(speed):
 			speed = 0.0
@@ -9579,6 +9730,12 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 		_last_yaw_rate = wrapf(substep_yaw - _last_yaw, -PI, PI) / maxf(dt, 0.0001)
 		_last_yaw = substep_yaw
 		return
+	_update_motion_pose(dt, pose_dt, flow_vel, settle_factor, wall_t)
+
+
+
+func _update_motion_pose(dt: float, pose_dt: float, flow_vel: Vector3,
+		settle_factor: float, wall_t: float) -> void:
 	var cam_vis: bool = sim == null or not sim.has_method("is_creature_visible_to_camera") \
 		or sim.is_creature_visible_to_camera(self)
 	# #273: seed/blend body pose when entering the frustum so it doesn't pop.
@@ -9734,7 +9891,7 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 	# A traveling head→tail wave needs head leading, body mid leading by
 	# half, tail trailing — values below produce that for anguilliform.
 	var prof: Dictionary = FishMotionProfiles.get_profile(locomotion_type)
-	var tl_amp: float = FishTiming.timelapse_amp_scale(float(get_meta("_sim_time_scale", 1.0)))
+	var tl_amp: float = FishTiming.timelapse_amp_scale(_sim_time_scale)
 	var tail_amp: float = float(prof["tail_amp"]) * wag_vis_scale * tl_amp
 	# #396: reduce tail sweep near glass / hardscape so voxels don't clip.
 	if wall_t > 0.15:
@@ -10167,7 +10324,7 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 		# Music eye flash scales the eye pivots instead of the skull.
 		var eye_flash: float = _music_eye_flash
 		if eye_flash > 0.001:
-			var beat_cfg := get_node_or_null("/root/TankConfig")
+			var beat_cfg := AppServices.tank_config()
 			if beat_cfg != null and not bool(beat_cfg.get("music_visual_beat")):
 				eye_flash = 0.0
 		var eye_pulse: float = 1.0 + eye_flash * 0.035
@@ -10389,9 +10546,20 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 		elif not _display_scale.is_equal_approx(Vector3.ONE):
 			# Ease back to normal scale when not displaying.
 			_display_scale = _display_scale.lerp(Vector3.ONE, 1.0 - exp(-dt * 6.0))
+		# Pufferfish startle puffing (#35): puffers swell briefly when startled, then relax.
+		var puff_scale := Vector3.ONE
+		if species in ["pea_puffer", "pufferfish", "figure_eight_puffer", "figure_eight"]:
+			var puff_target: float = 1.0 if (_startle_remaining > 0.0 or spooked > 0.55) else 0.0
+			var puff_rate: float = 5.5 if puff_target > _puffer_inflate else 1.4
+			_puffer_inflate = lerpf(_puffer_inflate, puff_target, 1.0 - exp(-dt * puff_rate))
+			if _puffer_inflate > 0.005:
+				puff_scale = Vector3(
+					1.0 + _puffer_inflate * 0.42,
+					1.0 + _puffer_inflate * 0.34,
+					1.0 + _puffer_inflate * 0.14)
 		# The bank pivot's scale also carries the body proportions, so every
 		# layer multiplies onto them instead of overwriting them.
-		_bank_pivot.scale = _body_proportions * _display_scale * _affect_scale
+		_bank_pivot.scale = _body_proportions * _display_scale * _affect_scale * puff_scale
 
 	_update_motion_quiet()
 	_tick_eye_shine(dt)
@@ -10410,18 +10578,21 @@ func _motion_substep(dt: float, pose_dt: float = -1.0) -> void:
 # Life-stage, stress and display all use this writer. It runs once per
 # rendered frame (never in integration substeps), easing the wash before
 # admitting a changed color to the GPU at at most 10 Hz.
+
 func _tick_fauna_body_color(dt: float) -> void:
 	if _cached_meshes.is_empty() or _dying:
 		return
-	var target: Vector4 = _pigment_target()
+	_fed_glow = maxf(0.0, _fed_glow - dt)
+	_fauna_color_t -= dt
+	var target_due: bool = _fauna_color_t <= 0.0
+	if target_due:
+		_pigment_target_cached = _pigment_target()
 	var flush: float = clampf((stress - 0.40) / 0.60, 0.0, 1.0)
 	# Visual easing is bounded on a stalled frame; biological time is intact.
 	var blend: float = 1.0 - exp(-minf(maxf(dt, 0.0), 0.10) * 1.6)
-	_pigment_state = _pigment_state.lerp(target, blend)
+	_pigment_state = _pigment_state.lerp(_pigment_target_cached, blend)
 	_pigment_flush = lerpf(_pigment_flush, flush, blend)
-	_fed_glow = maxf(0.0, _fed_glow - dt)
-	_fauna_color_t -= dt
-	if _fauna_color_t > 0.0:
+	if not target_due:
 		return
 	_fauna_color_t = 0.10
 	_refresh_distance_read()
@@ -10457,7 +10628,10 @@ func _pigment_target() -> Vector4:
 			flare = maxf(flare, 0.45)
 		elif rank_within_species < 0.35:
 			pallor = clampf(pallor + 0.18, 0.0, 0.75)
-	var species_l: String = species.to_lower()
+	if _species_lower_src != species:
+		_species_lower_src = species
+		_species_lower_cached = species.to_lower()
+	var species_l: String = _species_lower_cached
 	var shy: float = _shy_k()
 	if shy > 0.02:
 		pallor = maxf(pallor, shy * 0.48)
@@ -10659,6 +10833,9 @@ func _write_fauna_pigment(force: bool = false) -> void:
 			if not handle.alive:
 				continue
 			var original: Color = FaunaVoxelBuilder.handle_orig_color(handle)
+			var linear_pigment: bool = bool(handle.get_meta("linear_pigment", false))
+			if linear_pigment:
+				original = original.linear_to_srgb()
 			var painted: Color = FishPigment.compose(original,
 				_pigment_state, _pigment_flush, accent_color, base_color)
 			if gravid_spot and _lb_sigmoid > 0.45 and original.v < base_color.v * 0.72:
@@ -10670,6 +10847,8 @@ func _write_fauna_pigment(force: bool = false) -> void:
 				continue
 			var role: String = str(handle.get_meta("lod_role", "body")) if handle.has_meta("lod_role") else "body"
 			painted = _apply_group_wash(painted, original, role)
+			if linear_pigment:
+				painted = painted.srgb_to_linear()
 			if maturity == MATURITY_FRY and role != "eye" and painted.a < original.a - 0.04:
 				handle.set_color(painted)
 			else:
@@ -11063,8 +11242,10 @@ func _all_meshes(node: Node) -> Array:
 
 
 func _world_node() -> Node:
-	if sim == null:
+	if sim == null or not is_instance_valid(sim):
 		return null
+	if sim.has_method("world_node"):
+		return sim.world_node()
 	return sim.get_parent()
 
 
@@ -11215,7 +11396,7 @@ func _color_vibrancy(c: Color) -> float:
 func _habitat_trait_match_score(f: Fish) -> float:
 	if sim == null:
 		return 0.5
-	var world: Node = sim.get_parent()
+	var world: Node = _world_node()
 	if world == null or not world.has_method("habitat_profile_at"):
 		return 0.5
 	var hv: Variant = world.habitat_profile_at(f.position)
@@ -11254,7 +11435,7 @@ func _short_subspecies_tag(subspecies: String) -> String:
 
 
 func _founder_divergence_score(genome: Dictionary) -> int:
-	var lib: Node = get_node_or_null("/root/TankConfig") if is_inside_tree() else null
+	var lib: Node = AppServices.tank_config()
 	if lib == null or not lib.SPECIES_LIBRARY.has(species):
 		return 0
 	var template: Dictionary = lib.SPECIES_LIBRARY[species].get("genome", {})
@@ -11330,8 +11511,7 @@ func _plant_graze_y(p: Plant) -> float:
 func _find_nearest_plant(plants: Array, max_dist: float) -> Plant:
 	var best: Plant = null
 	var best_d2: float = max_dist * max_dist
-	var candidates: Array = sim.query_plants_in_radius(position, max_dist) \
-		if sim != null and sim.has_method("query_plants_in_radius") else plants
+	var candidates: Array = SimGate.query_plants_in_radius(sim, position, max_dist, plants)
 	for p in candidates:
 		if not is_instance_valid(p) or p.biomass() <= 0:
 			continue
@@ -11371,8 +11551,7 @@ func _find_nearest_tall_plant(plants: Array, max_dist: float, min_biomass: int) 
 	# Spares saplings + carpets. Prefer open canopy flowers when hungry.
 	var best: Plant = null
 	var best_d2: float = max_dist * max_dist
-	var candidates: Array = sim.query_plants_in_radius(position, max_dist) \
-		if sim != null and sim.has_method("query_plants_in_radius") else plants
+	var candidates: Array = SimGate.query_plants_in_radius(sim, position, max_dist, plants)
 	for p in candidates:
 		if not is_instance_valid(p) or p.biomass() < min_biomass:
 			continue
@@ -11462,7 +11641,8 @@ func _paint_lateral_pattern(ptype: int, body: Node3D, v: float, seg_count: int,
 	var i0: int = 0
 	if strength < 0.95:
 		i0 = maxi(1, int(seg / 2.0))
-	var count_j: int = (_pattern_hash() % 5) - 2
+	var count_j: int = int(round(float((_pattern_hash() % 5) - 2) *
+		clampf(float(_saved_genome.get("pattern_variation", 1.0)), 0.0, 1.0)))
 	seg = clampi(seg + count_j, 1, seg_count)
 	if i0 >= seg:
 		i0 = maxi(0, seg - 1)
@@ -11778,9 +11958,9 @@ func produce_offspring_genome(partner: Fish) -> Dictionary:
 		else (partner.snout_pointed if _behavior_rng().randf() < 0.5 else not snout_pointed))
 	var new_body_shape: String = body_shape if _behavior_rng().randf() < 0.86 else partner.body_shape
 	if _behavior_rng().randf() < 0.04:
-		var shapes: Array[String] = ["fusiform", "compressed", "globiform",
-			"anguilliform", "depressed", "sagittiform", "ribbon"]
+		var shapes: Array[String] = FishSpeciesData.allowed_shapes_for_clade(species, body_shape)
 		new_body_shape = shapes[_behavior_rng().randi() % shapes.size()]
+	var new_form_template: String = form_template if _behavior_rng().randf() < 0.85 else partner.form_template
 	var new_mouth_orientation: int = (mouth_orientation if _behavior_rng().randf() < 0.93
 		else partner.mouth_orientation if _behavior_rng().randf() < 0.5
 		else clampi(mouth_orientation + (1 if _behavior_rng().randf() < 0.5 else -1), -1, 1))
@@ -11886,6 +12066,13 @@ func produce_offspring_genome(partner: Fish) -> Dictionary:
 		"tail_shape": (tail_shape if _behavior_rng().randf() < 0.94
 			else partner.tail_shape if _behavior_rng().randf() < 0.5
 			else _behavior_rng().randi() % 6),
+		"hue_variation": (float(_saved_genome.get("hue_variation", 0.07))
+			+ float(partner._saved_genome.get("hue_variation", 0.07))) * 0.5,
+		"pattern_variation": (float(_saved_genome.get("pattern_variation", 1.0))
+			+ float(partner._saved_genome.get("pattern_variation", 1.0))) * 0.5,
+		"eye_sac_size": (eye_sac_size + partner.eye_sac_size) * 0.5,
+		"dorsal_absent": dorsal_absent if _behavior_rng().randf() < 0.5 else partner.dorsal_absent,
+		"double_tail": double_tail if _behavior_rng().randf() < 0.5 else partner.double_tail,
 		"eye_size_factor": clampf((eye_size_factor + partner.eye_size_factor) * 0.5
 			+ _behavior_rng().randf_range(-0.10, 0.10), 0.55, 1.7),
 		"ventral_profile": clampf((ventral_profile + partner.ventral_profile) * 0.5
@@ -11909,6 +12096,7 @@ func produce_offspring_genome(partner: Fish) -> Dictionary:
 		"adipose_fin": new_adipose_fin,
 		"snout_pointed": new_snout_pointed,
 		"body_shape": new_body_shape,
+		"form_template": new_form_template,
 		"body_width_factor": new_body_width,
 		"snout_length_factor": new_snout_len,
 		"dorsal_length_factor": new_dorsal_len,
@@ -12125,7 +12313,11 @@ func to_save_dict() -> Dictionary:
 func apply_save_dict(d: Dictionary) -> void:
 	_music_mods_render_stamp = -1
 	FishExperience.restore(self, d.get("experience", {}))
-	id = String(d.get("id", id))
+	var raw_id: Variant = d.get("id", id)
+	if raw_id is String or raw_id is StringName:
+		var s_id := String(raw_id)
+		if not s_id.is_empty():
+			id = s_id
 	# Old saves have no cosmetic roll; derive a stable one from their identity.
 	var color_fallback := Vector3(
 		lerpf(-0.07, 0.07, FishSpawnSettle.seeded_phase(id, 41)),
@@ -12144,12 +12336,12 @@ func apply_save_dict(d: Dictionary) -> void:
 	var g: Dictionary = _genome_from_json(d.get("genome", {}))
 	init_genome(g)
 	# Patch dynamic state AFTER init so init_genome doesn't clobber it.
-	age = float(d.get("age", 0.0))
-	_known_s = float(d.get("known_s", age))
-	hunger = float(d.get("hunger", 0.3))
-	energy = float(d.get("energy", 1.0))
-	stress = float(d.get("stress", 0.0))
-	maturity = int(d.get("maturity", MATURITY_FRY))
+	age = maxf(0.0, SaveHelpers._num(d.get("age", 0.0), 0.0))
+	_known_s = maxf(0.0, SaveHelpers._num(d.get("known_s", age), age))
+	hunger = clampf(SaveHelpers._num(d.get("hunger", 0.3), 0.3), 0.0, 1.0)
+	energy = clampf(SaveHelpers._num(d.get("energy", 1.0), 1.0), 0.0, 1.0)
+	stress = clampf(SaveHelpers._num(d.get("stress", 0.0), 0.0), 0.0, 1.0)
+	maturity = clampi(int(SaveHelpers._num(d.get("maturity", MATURITY_FRY), float(MATURITY_FRY))), MATURITY_FRY, MATURITY_SENESCENT)
 	velocity = SaveHelpers.array_to_vec3(d.get("velocity", []), Vector3.ZERO)
 	if not velocity.is_finite():
 		velocity = Vector3.ZERO
@@ -12194,7 +12386,8 @@ func apply_save_dict(d: Dictionary) -> void:
 	_life_jitter = float(d.get("life_jitter", _life_jitter))
 	_growth_variance = float(d.get("growth_variance", _growth_variance))
 	_scarred = not not d.get("scarred", false)
-	_mate_id = String(d.get("mate_id", ""))
+	var raw_mate: Variant = d.get("mate_id", "")
+	_mate_id = String(raw_mate) if (raw_mate is String or raw_mate is StringName) else ""
 	_sleep_depth = float(d.get("sleep_depth", 0.0))
 	_sleep_stage = int(d.get("sleep_stage", 0))
 	_rest_debt = float(d.get("rest_debt", 0.0))
@@ -12236,10 +12429,12 @@ func apply_save_dict(d: Dictionary) -> void:
 	# Persistent identity + memory. init_genome already populated defaults;
 	# we overwrite with the saved values when present so the player's named
 	# fish keep their stats and personality across sessions.
-	if d.has("display_name") and String(d["display_name"]) != "":
-		fish_name = String(d["display_name"])
-	if d.has("name_source"):
-		name_source = String(d["name_source"])
+	var raw_dn: Variant = d.get("display_name", "")
+	if (raw_dn is String or raw_dn is StringName) and String(raw_dn) != "":
+		fish_name = String(raw_dn)
+	var raw_ns: Variant = d.get("name_source", null)
+	if raw_ns is String or raw_ns is StringName:
+		name_source = String(raw_ns)
 	var saved_personality: Variant = d.get("personality", null)
 	if saved_personality is Dictionary and not (saved_personality as Dictionary).is_empty():
 		personality = (saved_personality as Dictionary).duplicate()
@@ -12256,10 +12451,10 @@ func apply_save_dict(d: Dictionary) -> void:
 	var saved_hab: Variant = d.get("habituated", null)
 	if saved_hab is Dictionary:
 		habituated = (saved_hab as Dictionary).duplicate()
-	rank_within_species = float(d.get("rank_within_species", 0.5))
-	familiarity = float(d.get("familiarity", 0.0))
-	mood = float(d.get("mood", 0.2))
-	arousal = float(d.get("arousal", 0.3))
+	rank_within_species = clampf(SaveHelpers._num(d.get("rank_within_species", 0.5), 0.5), 0.0, 1.0)
+	familiarity = clampf(SaveHelpers._num(d.get("familiarity", 0.0), 0.0), 0.0, 1.0)
+	mood = clampf(SaveHelpers._num(d.get("mood", 0.2), 0.2), -1.0, 1.0)
+	arousal = clampf(SaveHelpers._num(d.get("arousal", 0.3), 0.3), 0.0, 1.0)
 	var mind_d: Variant = d.get("mind", null)
 	if mind_d is Dictionary:
 		FishMind.apply_mind_dict(self, mind_d as Dictionary)
@@ -12392,10 +12587,10 @@ func _heading_away_from_meniscus(hz_hint: Vector3) -> Vector3:
 
 func _slide_anchor_in_tank(p: Vector3, margin: float, body_m: float) -> Vector3:
 	var w := _world_node()
-	if w == null or not w.has_method("clamp_xyz_in_tank"):
+	if w == null:
 		return p
 	var total_m: float = margin + body_m
-	p = w.clamp_xyz_in_tank(p, margin, body_m)
+	p = SimGate.clamp_xyz_in_tank(w, p, margin, body_m)
 	if w.has_method("is_inside_tank_volume") and w.has_method("tank_lateral_boundary_info") \
 			and w.has_method("boundary_point_on_wall"):
 		if not w.is_inside_tank_volume(p.x, p.y, p.z, total_m * 0.45):
@@ -12419,8 +12614,8 @@ func _reclamp_territory_to_tank() -> void:
 			home_z = global_position.z
 		else:
 			return
-	var w: Node = sim.get_parent()
-	if w == null or not w.has_method("clamp_xyz_in_tank"):
+	var w: Node = _world_node()
+	if w == null:
 		return
 	var m: float = _body_tank_margin()
 	# Territory anchors only — body position is integrated in _motion_substep.
@@ -12512,7 +12707,7 @@ func _boundary_context(gp: Vector3 = global_position, body_m: float = -1.0) -> D
 func _max_inside_travel(from: Vector3, dir: Vector3, max_len: float,
 		margin: float, body_r: float) -> float:
 	var w := _world_node()
-	if w == null or not w.has_method("clamp_xyz_in_tank") or max_len <= 0.0:
+	if w == null or max_len <= 0.0:
 		return 0.0
 	if not from.is_finite() or not dir.is_finite() or not is_finite(max_len):
 		return 0.0
@@ -12525,7 +12720,7 @@ func _max_inside_travel(from: Vector3, dir: Vector3, max_len: float,
 	var endpoint: Vector3 = from + dir * max_len
 	var water_line: float = _water_surface_y()
 	if endpoint.is_finite() and from.y <= water_line and endpoint.y <= water_line:
-		var endpoint_clamped: Vector3 = w.clamp_xyz_in_tank(endpoint, margin, body_r)
+		var endpoint_clamped: Vector3 = SimGate.clamp_xyz_in_tank(w, endpoint, margin, body_r)
 		if endpoint_clamped.is_finite() and endpoint.distance_squared_to(endpoint_clamped) < 1e-10:
 			return max_len
 	var lo: float = 0.0
@@ -12537,7 +12732,7 @@ func _max_inside_travel(from: Vector3, dir: Vector3, max_len: float,
 		var probe: Vector3 = from + dir * mid
 		if not probe.is_finite():
 			return lo
-		var clamped: Vector3 = w.clamp_xyz_in_tank(probe, margin, body_r)
+		var clamped: Vector3 = SimGate.clamp_xyz_in_tank(w, probe, margin, body_r)
 		if not clamped.is_finite():
 			hi = mid
 			continue
@@ -12710,3 +12905,94 @@ func _update_pheromone_trail() -> void:
 		if _pheromone_trail != null:
 			_pheromone_trail.queue_free()
 			_pheromone_trail = null
+
+
+# ---- Narrow public mind/pose APIs (Item 35) ----
+
+func set_felt_self(fs: Dictionary) -> void:
+	_felt_self = fs
+
+
+func set_homeostasis(h: Dictionary) -> void:
+	_homeostasis = h
+
+
+func set_homeostatic_feed_point(p: Vector3) -> void:
+	_homeostatic_feed_point = p
+
+
+func set_learned_mind(st: Dictionary) -> void:
+	_learned_mind = st
+
+
+func set_soul_mind(st: Dictionary) -> void:
+	_soul_mind = st
+
+
+func set_belief_cue(cue: Dictionary) -> void:
+	_belief_cue = cue
+
+
+func mark_bid_dirty(mask: int = 4) -> void:
+	_bid_dirty = _bid_dirty | mask
+
+
+func set_thought(line: String) -> void:
+	_current_thought = line
+	_thought_stream = line
+	_thought_stream_age = 0.0
+
+
+func set_salient_ring_head(h: int) -> void:
+	_salient_ring_head = h
+
+
+func set_salient_top_cache(arr: Array) -> void:
+	_salient_top_cache = arr
+
+
+func set_prospective(intent: String, pos: Vector3, ttl: float) -> void:
+	_prospective = {"intent": intent, "pos": pos, "t": ttl}
+
+
+func set_respiratory_strain(breath: float, gill: float) -> void:
+	_breath_hunger = breath
+	_gill_burn = gill
+
+
+func set_signal_state(st: Dictionary) -> void:
+	_signal_state = st
+
+
+func set_workspace_cache(digest: int, res: Dictionary) -> void:
+	_ws_bids_digest = digest
+	_ws_competition_cache = res
+
+
+func set_workspace_broadcast_digest(dig: int) -> void:
+	_ws_broadcast_digest = dig
+
+
+func set_keeper_model(km: Dictionary) -> void:
+	_keeper_model = km
+
+
+func set_learned_words(words: Dictionary) -> void:
+	_learned_words = words
+
+
+func set_self_model_cache(key: String, cache: Dictionary) -> void:
+	_self_model_key = key
+	_self_model_cache = cache
+
+
+func spawn_adult_action_smear() -> void:
+	_spawn_adult_action_smear()
+
+
+func trigger_mouth_gape() -> void:
+	_trigger_mouth_gape()
+
+
+func trait_value(key: String) -> float:
+	return _trait(key)

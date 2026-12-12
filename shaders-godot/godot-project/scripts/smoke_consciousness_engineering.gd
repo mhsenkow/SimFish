@@ -14,11 +14,11 @@ const MindNarrator = preload("res://scripts/mind_narrator.gd")
 
 func _initialize() -> void:
 	MindScheduler.reset_stats_for_test()
-	if not _run_all():
-		quit(1)
-		return
+	var _t := TestSupport.Suite.new("smoke_consciousness_engineering")
+	var _ok: bool = _run_all()
+	_t.check(_ok, "smoke_consciousness_engineering checks passed")
 	print("[smoke_consciousness_engineering] OK")
-	quit(0)
+	quit(_t.finish())
 
 
 func _run_all() -> bool:

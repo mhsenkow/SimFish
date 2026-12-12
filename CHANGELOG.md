@@ -6,6 +6,22 @@ Format: version → highlights. For full diffs, see git tags and GitHub release 
 Per-version stubs (GitHub Pages): `docs/RELEASE_v0.2.*.md` → anchors below.
 Historical pass measurements: `docs/archive/passes/`.
 
+## v0.2.56 — Engineering pass
+
+- **Shipped:** World-class 40-item engineering pass across bugs/data-loss, leaks & concurrency, persistence/numerics/determinism, shader & CPU hot paths, architecture contracts, and CI/Rust/schema hardening.
+- Binaries: [GitHub Releases](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.56) (macOS / Windows / Linux / Android). Stub: [docs/RELEASE_v0.2.56.md](docs/RELEASE_v0.2.56.md).
+
+- **Correctness:** Null/save clamps, transient hesitation state, glass/boids shader logic, recursive slot delete + backup rotation, atomic secondary I/O, Coral/Motion numerical guards, SimRng/sim-clock determinism.
+- **Lifecycle:** RenderingDevice teardown, bounded static material caches, named disconnectable World/LibraryPanel signals, TankFlowField flush, GuardianLlm thread reaping, MindBrainPool mutex sync.
+- **Hot paths:** Shared caustic/vibrancy includes, pruned dead uniforms (look contract preserved), Fish/main allocation storms removed, Plant pearling material isolation, World mote merge.
+- **Architecture:** SimGate enforced (127 sites), `AppServices` for all autoload access, GuardianLlm↔AIDirector cycle broken via signals, TankConfig split (~1.9k LOC + catalogs/schema), `SpeciesCatalog` 100-key parity, public APIs replacing reflection, `PlantEcology` + `PanelTheme.flat_box`, mega-function strangler carve.
+- **CI / Rust / schemas:** Release boot smokes assert exit 0 (incl. Windows), architecture gates + expanded gdlint + `.glsl` compile checks, four `vivarium_serve` security/panic fixes with tests, data-schemas 64-color + missing categories, `render_preview.py` 512×288 from `make_palette.py`.
+
+## Unreleased
+
+- Fish signatures: livebearers, cichlids, tetras, bottom dwellers, and centrepiece oddballs each keep the colour and pattern that names them. Morph palettes carry tail pattern, neon arrangement, and value separation. Females keep their hue. At night tetras pale and cichlids darken.
+- Looks: pixel stays the default. Watercolor, ink, gouache, woodblock, stained glass, pastel, storybook, cyanotype, lantern, and oil are selectable in the Rendering panel. Shift+L cycles them.
+
 ## v0.2.55 — Visual Truth pass
 
 - **Shipped:** 484 of 500 `VISUAL_TRUTH_500` items. The 16 still open (look sweeps, footprint gate, roster/day/aging captures, blind test, final judgment) are listed in [docs/VISUAL_TRUTH_LEDGER.md](docs/VISUAL_TRUTH_LEDGER.md).
@@ -16,11 +32,6 @@ Historical pass measurements: `docs/archive/passes/`.
 - **Fish, plants & inverts:** Species silhouettes, fins, eyes, and plant leaf shapes are easier to name at a glance; shrimp, snails, and tiny tankmates got the same form pass.
 - **Camera & photo mode:** Scenario hero framing, layout elevation, macro limits, photo grids, and near-glass fade make screenshots and reviews look intentional.
 - **UI & accessibility:** Panels share one chrome and token set; focus rings, colour-blind checks, and reduced-motion gates keep new cues readable.
-
-## Unreleased
-
-- Fish signatures: livebearers, cichlids, tetras, bottom dwellers, and centrepiece oddballs each keep the colour and pattern that names them. Morph palettes carry tail pattern, neon arrangement, and value separation. Females keep their hue. At night tetras pale and cichlids darken.
-- Looks: pixel stays the default. Watercolor, ink, gouache, woodblock, stained glass, pastel, storybook, cyanotype, lantern, and oil are selectable in the Rendering panel. Shift+L cycles them.
 
 ## v0.2.54
 

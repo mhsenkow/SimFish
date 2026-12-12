@@ -22,8 +22,9 @@ func _initialize() -> void:
 	if not is_equal_approx(float(g.vascular_transport_rate), 0.2):
 		return _fail("transport trait did not round-trip")
 	print("SMOKE_PLANT_GROWTH_31_OK")
-	quit(0)
+	var _t := TestSupport.Suite.new("smoke_plant_growth_31")
+	_t.check(true, "smoke_plant_growth_31 passed")
+	quit(_t.finish())
 
 func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
+	quit(TestSupport.report("smoke_plant_growth_31", [message], 1))

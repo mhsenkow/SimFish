@@ -31,9 +31,7 @@ static func tick(fish_arr: Array, dt: float, world: Node = null) -> void:
 
 
 static func sample_flow(world: Node, pos: Vector3) -> Vector3:
-	if world == null or not world.has_method("sample_flow"):
-		return Vector3.ZERO
-	return world.sample_flow(pos)
+	return SimGate.sample_flow(world, pos)
 
 
 static func inject_startle(fish_arr: Array, origin: Vector3, salience: float = 1.0,

@@ -133,7 +133,11 @@ static func enrich(src: Dictionary) -> Dictionary:
 		out.allelopathy_resistance = maxf(
 			float(out.allelopathy_resistance), 0.85)
 	if out.asymmetry_seed == 0:
-		out.asymmetry_seed = randi()
+		var seed_key: String = "%s|%s|%s|%.2f" % [
+			sid, String(out.parent_lineage), String(out.leaf_form), float(out.max_height)
+		]
+		var h: int = int(abs(seed_key.hash()))
+		out.asymmetry_seed = h if h != 0 else 1
 	return out
 
 

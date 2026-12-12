@@ -15,11 +15,13 @@ static var _pending_jobs: Dictionary = {}
 static var _results: Dictionary = {}  # fish_id -> {ms, proxy}
 static var _owners: Dictionary = {}  # fish_id -> Node instance id; no Node on workers
 static var _task_id: int = -1
+static var _active_batch: Array = []
+static var _active_sim_snap: Dictionary = {}
 static var _snap_banks: Array = [{}, {}]
 static var _snap_write_idx: int = 0
 static var _worker_cfg: Dictionary = {}
 static var _config: Node = null
-static var _in_worker: bool = false
+static var _worker_thread_id: int = -1
 static var _stats: Dictionary = {
 	"queued": 0, "applied": 0, "worker_batches": 0, "worker_jobs": 0,
 	"deferred_flushes": 0,
@@ -33,11 +35,13 @@ static func reset_for_test() -> void:
 	_results.clear()
 	_owners.clear()
 	_task_id = -1
+	_active_batch.clear()
+	_active_sim_snap.clear()
 	_snap_banks = [{}, {}]
 	_snap_write_idx = 0
 	_worker_cfg.clear()
 	_config = null
-	_in_worker = false
+	_worker_thread_id = -1
 	_stats = {"queued": 0, "applied": 0, "worker_batches": 0, "worker_jobs": 0,
 			"deferred_flushes": 0}
 	_mutex.unlock()
@@ -58,14 +62,17 @@ static func enabled() -> bool:
 	var st: SceneTree = ml as SceneTree
 	if st == null or st.root == null:
 		return false
-	_config = st.root.get_node_or_null("/root/TankConfig")
+	_config = AppServices.tank_config()
 	if _config == null:
 		return true
 	return bool(_config.mind_brain_threads)
 
 
 static func in_worker() -> bool:
-	return _in_worker
+	_mutex.lock()
+	var wid: int = _worker_thread_id
+	_mutex.unlock()
+	return wid != -1 and OS.get_thread_caller_id() == wid
 
 
 static func worker_cfg(key: String, default: Variant = true) -> Variant:
@@ -84,7 +91,7 @@ static func begin_tick(sim: Node) -> void:
 	var mind_pressure: float = 0.0
 	var ml: MainLoop = Engine.get_main_loop()
 	if ml is SceneTree and (ml as SceneTree).root != null:
-		var cfg: Node = (ml as SceneTree).root.get_node_or_null("/root/TankConfig")
+		var cfg: Node = AppServices.tank_config()
 		if cfg != null:
 			ws_on = bool(cfg.get("consciousness_workspace_enabled") if cfg.get("consciousness_workspace_enabled") != null else true)
 			voice_off = bool(cfg.get("sentience_voice_off"))
@@ -133,18 +140,25 @@ static func apply_pending(f: Fish, ms: MindState = null) -> bool:
 	var result: Dictionary = packed as Dictionary
 	if int(result.get("owner_id", 0)) != f.get_instance_id():
 		return false
-	# The result crossed the thread boundary and is owned here alone: adopt its
-	# containers instead of deep-copying them twice more.
-	var proxy: MindFishProxy = MindFishProxy.from_dict(result.get("proxy", {}), true)
+	# The result crossed the thread boundary and is owned here alone: adopt
+	# its proxy and MindState directly without Dictionary round-tripping.
+	var proxy_v: Variant = result.get("proxy", null)
+	var proxy: MindFishProxy = proxy_v as MindFishProxy if proxy_v is MindFishProxy \
+		else MindFishProxy.from_dict(proxy_v as Dictionary, true)
 	proxy.apply_mind_to(f, true)
-	var ms_dict: Variant = result.get("ms", null)
-	if ms_dict is Dictionary:
-		var result_state: MindState = ms if ms != null else MindState.new()
-		result_state.from_dict(ms_dict as Dictionary, true)
-		# Recall belongs to the proxy and may have been invalidated by a new
-		# main-thread experience while the job was running.
+	var ms_v: Variant = result.get("ms", null)
+	if ms_v is MindState:
+		var src_ms: MindState = ms_v as MindState
+		var result_state: MindState = ms if ms != null else src_ms
+		if ms != null and ms != src_ms:
+			ms.adopt_from(src_ms)
 		result_state.capture_runtime_updates(f)
 		result_state.apply_to_fish(f, ms == null)
+	elif ms_v is Dictionary:
+		var result_state2: MindState = ms if ms != null else MindState.new()
+		result_state2.from_dict(ms_v as Dictionary, true)
+		result_state2.capture_runtime_updates(f)
+		result_state2.apply_to_fish(f, ms == null)
 	_stats["applied"] = int(_stats.get("applied", 0)) + 1
 	return true
 
@@ -154,13 +168,12 @@ static func queue_cognition(f: Fish, ms: MindState, dt: float) -> void:
 		return
 	if not enabled():
 		return
-	var tier_v: Variant = f.get("_mind_lod_tier")
-	var tier: int = int(tier_v) if tier_v != null else MindLOD.T2_WORLD_MODEL
+	var tier: int = f._mind_lod_tier
 	var job: Dictionary = {
 		"fish_id": str(f.id),
 		"owner_id": f.get_instance_id(),
-		"proxy": MindFishProxy.capture(f),
-		"ms": ms.to_dict(),
+		"proxy": MindFishProxy.capture_proxy(f),
+		"ms": ms.clone_detached(),
 		"dt": dt,
 		"tier": tier,
 	}
@@ -206,17 +219,45 @@ static func flush_tick() -> void:
 	_pending_jobs.clear()
 	var read_idx: int = _snap_write_idx
 	_snap_write_idx = 1 - _snap_write_idx
-	var sim_copy: Dictionary = (_snap_banks[read_idx] as Dictionary).duplicate(true)
+	var sim_copy: Dictionary = _snap_banks[read_idx] as Dictionary
 	_mutex.unlock()
 	batch.sort_custom(_spatial_job_less)
 	# Main thread, no batch running: safe point to swap in this batch's
 	# immutable config snapshot.
 	var cfg_v: Variant = sim_copy.get("worker_cfg", null)
 	_MindWorkerCfgScript.publish(cfg_v as Dictionary if cfg_v is Dictionary else _worker_cfg)
-	_task_id = WorkerThreadPool.add_task(_worker_run_batch.bind(batch, sim_copy))
+	_mutex.lock()
+	_active_batch = batch
+	_active_sim_snap = sim_copy
+	_mutex.unlock()
+	_task_id = WorkerThreadPool.add_task(_worker_run_active_batch)
 	_stats["worker_batches"] = int(_stats.get("worker_batches", 0)) + 1
 	_stats["worker_jobs"] = int(_stats.get("worker_jobs", 0)) + batch.size()
 	poll()
+
+
+static func shutdown_join() -> void:
+	_join_inflight()
+	_mutex.lock()
+	_active_batch.clear()
+	_active_sim_snap.clear()
+	_pending_jobs.clear()
+	_results.clear()
+	_owners.clear()
+	_snap_banks = [{}, {}]
+	_snap_write_idx = 0
+	_worker_thread_id = -1
+	_mutex.unlock()
+
+
+static func _worker_run_active_batch() -> void:
+	_mutex.lock()
+	var batch: Array = _active_batch
+	var sim_snap: Dictionary = _active_sim_snap
+	_active_batch = []
+	_active_sim_snap = {}
+	_mutex.unlock()
+	_worker_run_batch(batch, sim_snap)
 
 
 static func _join_inflight() -> void:
@@ -245,7 +286,9 @@ static func wait_for_batch(timeout_ms: int = 5000) -> bool:
 # no shared static except _results (under _mutex): config comes from the
 # immutable MindWorkerCfg snapshot published by flush_tick before launch.
 static func _worker_run_batch(batch: Array, sim_snap: Dictionary) -> void:
-	_in_worker = true
+	_mutex.lock()
+	_worker_thread_id = OS.get_thread_caller_id()
+	_mutex.unlock()
 	var sim_host: MindSimSnap = MindSimSnap.from_dict(sim_snap)
 	var out: Dictionary = {}
 	for job_v in batch:
@@ -255,20 +298,27 @@ static func _worker_run_batch(batch: Array, sim_snap: Dictionary) -> void:
 		var fid: String = str(job.get("fish_id", ""))
 		if fid == "":
 			continue
-		# Jobs are handed over whole (flush_tick keeps no reference): adopt.
-		var proxy: MindFishProxy = MindFishProxy.from_dict(job.get("proxy", {}), true)
-		var ms: MindState = MindState.new()
-		ms.from_dict(job.get("ms", {}), true)
+		# Jobs carry detached MindFishProxy + MindState directly — zero dict
+		# serialization round-trip across the thread boundary.
+		var proxy_v: Variant = job.get("proxy", null)
+		var proxy: MindFishProxy = proxy_v as MindFishProxy if proxy_v is MindFishProxy \
+			else MindFishProxy.from_dict(proxy_v as Dictionary, true)
+		var ms_v: Variant = job.get("ms", null)
+		var ms: MindState
+		if ms_v is MindState:
+			ms = ms_v as MindState
+		else:
+			ms = MindState.new()
+			ms.from_dict(ms_v as Dictionary, true)
 		var dt: float = float(job.get("dt", 0.1))
 		var tier: int = int(job.get("tier", MindLOD.T2_WORLD_MODEL))
 		proxy._cycle_lod_tier = tier
 		proxy._mind_lod_tier = tier
 		_MindCycleScript.begin_cycle(proxy, sim_host)
 		_MindCycleScript.run_attention_phase_worker(proxy, sim_host, ms, dt)
-		out[fid] = {"proxy": proxy.to_dict(false), "ms": ms.to_dict(false),
-				"owner_id": job.get("owner_id", 0)}
-	_in_worker = false
+		out[fid] = {"proxy": proxy, "ms": ms, "owner_id": job.get("owner_id", 0)}
 	_mutex.lock()
+	_worker_thread_id = -1
 	for k in out.keys():
 		if int(_owners.get(k, -1)) == int(out[k]["owner_id"]):
 			_results[k] = out[k]
@@ -300,15 +350,20 @@ static func _spatial_job_less(a: Variant, b: Variant) -> bool:
 
 static func _spatial_job_key(job: Dictionary) -> int:
 	var proxy: Variant = job.get("proxy", null)
+	if proxy is MindFishProxy:
+		var v: Vector3 = (proxy as MindFishProxy).position
+		var cx: int = int(floor(v.x * 0.5))
+		var cz: int = int(floor(v.z * 0.5))
+		return (cx * 73856093) ^ (cz * 19349663)
 	if not (proxy is Dictionary):
 		return 0
 	var p: Dictionary = proxy as Dictionary
 	var pos: Variant = p.get("position", null)
 	if pos is Vector3:
-		var v: Vector3 = pos as Vector3
-		var cx: int = int(floor(v.x * 0.5))
-		var cz: int = int(floor(v.z * 0.5))
-		return (cx * 73856093) ^ (cz * 19349663)
+		var v2: Vector3 = pos as Vector3
+		var cx3: int = int(floor(v2.x * 0.5))
+		var cz3: int = int(floor(v2.z * 0.5))
+		return (cx3 * 73856093) ^ (cz3 * 19349663)
 	if pos is Array and (pos as Array).size() >= 3:
 		var pa: Array = pos as Array
 		var cx2: int = int(floor(float(pa[0]) * 0.5))

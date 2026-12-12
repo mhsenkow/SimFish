@@ -325,9 +325,8 @@ static func fry_trail_allowed(f: Fish) -> bool:
 		return false
 	if f._startle_remaining > 0.05:
 		return true
-	# Play chase sets a short burst while Mode.CRUISE and another fry is near —
-	# approximate via meta set by the play block.
-	return bool(f.get_meta("_fry_play_chase", false))
+	# Play chase sets a short burst while Mode.CRUISE and another fry is near.
+	return f._fry_play_chase
 
 
 static func hero_face_detail(tier: int) -> bool:

@@ -52,8 +52,44 @@ static func weave_callback(journal: Array, text: String, situation: String) -> S
 				return "%s (after %s)" % [body, note.to_lower()]
 		if tags.has("quiet") and randf() < 0.35:
 			return "%s — %s" % [body, prev.to_lower()]
-		break
 	return body
+
+
+# Evolving "Theory of the Glass" — a deadpan philosophical school of thought
+# derived from real tank telemetry (chemistry, O2, algae, hunger, generations).
+static func tank_thesis(stats: Dictionary) -> Dictionary:
+	var ammonia: float = float(stats.get("ammonia", 0.0))
+	var nitrite: float = float(stats.get("nitrite", 0.0))
+	var o2: float = float(stats.get("o2", 1.0))
+	var algae: float = float(stats.get("algae", 0.0))
+	var hunger: float = float(stats.get("hunger_avg", 0.2))
+	var max_gen: int = int(stats.get("max_generation", 0))
+	var days: int = maxi(1, int(stats.get("days_elapsed", 1)))
+
+	if ammonia > 0.35 or nitrite > 0.45 or o2 < 0.40:
+		return {
+			"school": "Apocalyptic Bureaucracy",
+			"thesis": "The water has developed opinions. Filing an urgent complaint with the bubbles.",
+		}
+	if algae > 0.55:
+		return {
+			"school": "Green Singularity",
+			"thesis": "The walls are slowly becoming salad. Several snails view this as enlightenment.",
+		}
+	if hunger > 0.65:
+		return {
+			"school": "Cargo-Cult Flake Theology",
+			"thesis": "Sky-manna arrives on an inscrutable schedule. Leading hypothesis: the Giant is a committee.",
+		}
+	if max_gen >= 2 and ammonia < 0.15 and o2 >= 0.65:
+		return {
+			"school": "Walstad Stoicism",
+			"thesis": "The glass is finite, the nitrogen cycle is mostly polite, and we have decided this counts as a civilization.",
+		}
+	return {
+		"school": "First-Principles Empiricism",
+		"thesis": "Day %d of measuring the rectangle. All four walls remain suspiciously transparent." % days,
+	}
 
 
 static func upgrade_entry_text(journal: Array, cache_key: String, new_text: String) -> void:

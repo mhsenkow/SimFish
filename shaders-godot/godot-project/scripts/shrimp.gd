@@ -296,7 +296,7 @@ func init_genome(genome: Dictionary) -> void:
 			# CreatureNaming when the model is offline.
 			var ai: Node = null
 			if is_inside_tree():
-				ai = get_node_or_null("/root/AIDirector")
+				ai = AppServices.ai_director()
 			var picked: Dictionary
 			if ai != null and ai.has_method("consume_name"):
 				picked = ai.consume_name("shrimp", {})
@@ -568,9 +568,24 @@ func _build_caridean_core(v: float, lenf: float, mat_body: Material, mat_belly: 
 		_voxel(_tail_pivot, Vector3(0, v * 0.15, band_z + v * 0.16),
 			Vector3(v * 0.62, v * 0.08, v * 0.06), mat_dark)
 	var fan_edge: Material = VoxelMat.fauna_color_carrier(accent_color)
+	_voxel(_tail_pivot, Vector3(0.0, v * 0.46 * curl, v * 1.24 * lenf),
+		Vector3(v * 0.26, v * 0.08, v * 0.34), fan_edge)
 	for fan_side in [-1.0, 1.0]:
-		_voxel(_tail_pivot, Vector3(fan_side * v * 0.38, v * 0.42 * curl, v * 1.15 * lenf),
-			Vector3(v * 0.28, v * 0.08, v * 0.22), fan_edge)
+		_voxel(_tail_pivot, Vector3(fan_side * v * 0.40, v * 0.42 * curl, v * 1.18 * lenf),
+			Vector3(v * 0.30, v * 0.08, v * 0.28), fan_edge)
+	# Delicate forward sensory antennules + dorsal Neocaridina racing stripe + swimmeret tufts.
+	var feeler_mat: Material = VoxelMat.make(Color8(236, 240, 244))
+	for f_side in [-1.0, 1.0]:
+		_voxel(_bank_pivot, Vector3(f_side * v * 0.22, v * 0.16, -v * 1.48 * lenf),
+			Vector3(v * 0.045, v * 0.045, v * 0.58 * lenf), feeler_mat)
+	var stripe_mat: Material = VoxelMat.fauna_color_carrier(base_color.lightened(0.32))
+	_voxel(_bank_pivot, Vector3(0.0, v * 0.82, -v * 0.2 * lenf),
+		Vector3(v * 0.22, v * 0.06, v * 1.45 * lenf), stripe_mat)
+	for pleo_i in 3:
+		var pz: float = v * (0.05 + float(pleo_i) * 0.28) * lenf
+		for p_side in [-1.0, 1.0]:
+			_voxel(_tail_pivot, Vector3(p_side * v * 0.24, -v * 0.28, pz),
+				Vector3(v * 0.07, v * 0.22, v * 0.08), mat_belly)
 	_stamp_gut(v, lenf)
 	_build_claws(v, lenf)
 	_build_legs(v, mat_dark)
@@ -679,20 +694,20 @@ func _build_eyes(v: float, z: float, mat_eye: Material, mat_dark: Material) -> v
 	var stalk: float = eye_stalk_length
 	var qs: float = FaunaVoxelBuilder.QUARTER_STEP * v
 	var mat_facet: Material = VoxelMat.make(Color8(6, 6, 10))
-	var dome_s: float = v * (0.28 if body_shape == "mantis" else 0.20)
+	var dome_s: float = v * (0.32 if body_shape == "mantis" else 0.24)
 	for x_side in [-1.0, 1.0]:
-		var eye_y: float = v * (0.3 + 0.55 * stalk)
-		var eye_z: float = z - v * (0.1 + 0.06 * stalk)
+		var eye_y: float = v * (0.32 + 0.56 * stalk)
+		var eye_z: float = z - v * (0.11 + 0.06 * stalk)
 		if stalk > 0.05:
 			_voxel(_bank_pivot,
 				Vector3(x_side * v * 0.4, v * (0.3 + 0.27 * stalk), z - v * 0.05 * stalk),
-				Vector3(v * 0.07, v * (0.2 + 0.45 * stalk), v * 0.07), mat_dark)
+				Vector3(v * 0.075, v * (0.22 + 0.46 * stalk), v * 0.075), mat_dark)
 		_voxel(_bank_pivot,
 			Vector3(x_side * v * 0.55, eye_y, eye_z),
-			Vector3(dome_s, dome_s * 0.92, dome_s * 0.88), mat_eye,
+			Vector3(dome_s, dome_s * 0.94, dome_s * 0.90), mat_eye,
 			Vector3(x_side * qs * 0.15, qs * 0.12, -qs * 0.1))
 		_tag_last_voxel_as_fauna_eye()
-		var facet_s: float = v * 0.07
+		var facet_s: float = v * 0.075
 		for facet_i in 4:
 			var ang: float = float(facet_i) * TAU * 0.25 + x_side * 0.35
 			_voxel(_bank_pivot,
@@ -701,9 +716,9 @@ func _build_eyes(v: float, z: float, mat_eye: Material, mat_dark: Material) -> v
 				Vector3(cos(ang) * qs * 0.2, sin(ang) * qs * 0.18, -qs * 0.12))
 			_tag_last_voxel_as_fauna_eye()
 		_voxel(_bank_pivot,
-			Vector3(x_side * v * 0.62, eye_y + v * 0.08, eye_z - v * 0.08),
-			Vector3(v * 0.055, v * 0.055, v * 0.055),
-			VoxelMat.make(Color8(230, 236, 248)),
+			Vector3(x_side * v * 0.62, eye_y + v * 0.09, eye_z - v * 0.09),
+			Vector3(v * 0.072, v * 0.072, v * 0.072),
+			VoxelMat.make(Color8(250, 252, 255)),
 			Vector3(x_side * qs * 0.08, qs * 0.1, -qs * 0.14))
 		_tag_last_voxel_as_fauna_eye()
 
@@ -891,7 +906,7 @@ func _form_detail_tier() -> int:
 	var cfg: Node = null
 	var ml: MainLoop = Engine.get_main_loop()
 	if ml is SceneTree and (ml as SceneTree).root != null:
-		cfg = (ml as SceneTree).root.get_node_or_null("TankConfig")
+		cfg = AppServices.tank_config()
 	if cfg != null:
 		return clampi(int(cfg.form_detail), 0, 2)
 	return 2
@@ -901,7 +916,7 @@ func _tank_day_length_s() -> float:
 	var cfg: Node = null
 	var ml: MainLoop = Engine.get_main_loop()
 	if ml is SceneTree and (ml as SceneTree).root != null:
-		cfg = (ml as SceneTree).root.get_node_or_null("TankConfig")
+		cfg = AppServices.tank_config()
 	if cfg != null and cfg.get("day_length_s") != null:
 		return maxf(15.0, float(cfg.day_length_s))
 	return 360.0
@@ -1068,9 +1083,7 @@ func _pick_shelter_plant(plants: Array) -> Plant:
 
 
 func _nearby_plants(plants: Array, radius: float) -> Array:
-	if sim != null and sim.has_method("query_plants_in_radius"):
-		return sim.query_plants_in_radius(position, radius)
-	return plants
+	return SimGate.query_plants_in_radius(sim, position, radius, plants)
 
 
 func _nearby_algae(algae_array: Array, radius: float) -> Array:
@@ -1106,8 +1119,7 @@ func tick(dt: float, plants: Array, algae_array: Array, waste: Array, _fry_array
 	if _floor_sample_remaining <= 0.0:
 		_floor_sample_remaining = 0.25
 		var habitat: Node = sim.get_parent() if sim != null else null
-		if habitat != null and habitat.has_method("column_surface_y"):
-			substrate_top_y = float(habitat.column_surface_y(global_position.x, global_position.z))
+		substrate_top_y = SimGate.column_surface_y(habitat, global_position.x, global_position.z, substrate_top_y)
 
 	# Dying shrimp are inert — no behavior, no events. _process handles
 	# the sinking + fading animation and queue_free.
@@ -1585,6 +1597,23 @@ func tick(dt: float, plants: Array, algae_array: Array, waste: Array, _fry_array
 					_apply_target(target_velocity)
 					return events
 
+	# Placed biofilm objects (cholla wood, almond leaves, sponge filter, moss ball, feed dish).
+	if hunger > 0.24 and sim != null:
+		var w_bio: Node = sim.get("world")
+		if w_bio != null and w_bio.has_method("query_biofilm_site_near"):
+			var bio_pt: Vector3 = w_bio.call("query_biofilm_site_near", position, 5.5)
+			if bio_pt != Vector3.ZERO:
+				current_mode = Mode.NIBBLE
+				if position.distance_squared_to(bio_pt) < 0.25:
+					hunger = maxf(0.0, hunger - dt * 0.22)
+					energy = minf(1.0, energy + dt * 0.10)
+					_forage_pause_s = 0.65
+					_apply_target(target_velocity * 0.15)
+					return events
+				target_velocity += (bio_pt - position).normalized() * max_speed * 0.88
+				_apply_target(target_velocity)
+				return events
+
 	# Tier 6: PLANTS - Only if plants are growing well and algae/food is scarce.
 	if hunger > 0.4:
 		# Corals are fallback forage when detritus/algae are scarce.
@@ -1807,7 +1836,7 @@ func _sample_music_mods() -> Dictionary:
 	_music_mods_next_ms = now_ms + 100
 	if not _music_ctx_checked:
 		_music_ctx_checked = true
-		_music_ctx_ref = get_node_or_null("/root/MusicContext")
+		_music_ctx_ref = AppServices.music_context()
 		if _music_ctx_ref == null and get_tree() != null:
 			_music_ctx_ref = get_tree().get_first_node_in_group("music_reactive")
 	if _music_ctx_ref != null and is_instance_valid(_music_ctx_ref) \
@@ -1890,9 +1919,8 @@ func _motion_substep(dt: float) -> void:
 	else:
 		_yaw_rate_state = move_toward(_yaw_rate_state, 0.0, max_turn_rate * 2.5 * dt)
 	var w: Node = sim.get_parent() if sim != null else null
-	var flow_vel: Vector3 = Vector3.ZERO
-	if w != null and w.has_method("sample_flow"):
-		flow_vel = w.sample_flow(global_position)
+	var flow_vel: Vector3 = SimGate.sample_flow(w, global_position)
+	if w != null:
 		target_spd *= Hydrodynamics.upstream_effort(flow_vel, heading)
 	var move_dir: Vector3 = heading
 	if _escape_remaining > 0.0:
@@ -1960,8 +1988,7 @@ func _motion_substep(dt: float) -> void:
 	if bottom_walker or global_position.y < substrate_top_y + 0.08:
 		global_position.y = move_toward(global_position.y, substrate_top_y + 0.08, dt * 2.0)
 		global_position.y = maxf(global_position.y, substrate_top_y + 0.08)
-	if w != null and w.has_method("clamp_xyz_in_tank"):
-		global_position = w.clamp_xyz_in_tank(global_position, 0.20, 0.14)
+	global_position = SimGate.clamp_xyz_in_tank(w, global_position, 0.20, 0.14)
 	if speed > 0.55 and w != null:
 		if w.has_method("deposit_wake"):
 			w.deposit_wake(global_position, move_dir * speed, 0.14)
@@ -2015,7 +2042,7 @@ func _motion_substep(dt: float) -> void:
 	var bank_limit: float = 0.12 if grounded else 0.4
 	var bank_target: float = clampf(-yaw_rate * (0.07 if grounded else 0.2),
 		-bank_limit, bank_limit)
-	_bank = lerpf(_bank, bank_target, clampf(dt * 5.0, 0.0, 1.0))
+	_bank = lerpf(_bank, bank_target, 1.0 - exp(-dt * 5.0))
 	if _bank_pivot != null:
 		_bank_pivot.rotation.z = _bank
 	var ground_delta: Vector3 = global_position - pre_move
@@ -2117,7 +2144,7 @@ func _tick_gait(dt: float, grounded: bool, travel_distance: float = -1.0) -> voi
 
 	# Body bob at twice leg frequency — two footfalls per cycle.
 	var bob: float = sin(_gait_phase * 2.0) * float(g["bob"]) * moving
-	_gait_bob = lerpf(_gait_bob, bob, clampf(dt * 12.0, 0.0, 1.0))
+	_gait_bob = lerpf(_gait_bob, bob, 1.0 - exp(-dt * 12.0))
 	# Touchdown settle (#37): one soft dip and recovery as the legs take the
 	# weight, scaled by how far the animal eased down onto the floor.
 	var settle: float = 0.0
@@ -2302,7 +2329,7 @@ func _process(dt: float) -> void:
 			_pleopod_phase += kick * 0.45
 			if _tail_pivot != null:
 				_tail_pivot.rotation.x += sin(_swim_phase) * kick * 0.12
-	scale = scale.lerp(Vector3.ONE * scale_target, dt * 0.5)
+	scale = scale.lerp(Vector3.ONE * scale_target, 1.0 - exp(-dt * 0.5))
 
 
 # Day/night activity multiplier. Shrimp are crepuscular — they peak at the
@@ -2677,12 +2704,9 @@ func produce_offspring_genome(other: Shrimp) -> Dictionary:
 		(claw_asymmetry + other.claw_asymmetry) * 0.5 + _g.randf_range(-0.10, 0.12), 0.0, 1.0)
 	var new_filter_fans: bool = (filter_fans if _g.randf() < 0.95
 		else (other.filter_fans if _g.randf() < 0.5 else not filter_fans))
-	# body_shape stays in the lineage; rare mutation to a sibling plan lets a
-	# colony slowly diverge into crabs / crayfish / mantis morphs over time.
+	# body_shape is clade-locked to the parents' body plan so a crab colony
+	# stays crab and a caridean shrimp colony never mutates into a mantis.
 	var new_body_shape: String = body_shape if _g.randf() < 0.9 else other.body_shape
-	if _g.randf() < 0.04:
-		var plans: Array[String] = ["caridean", "crab", "lobster", "mantis"]
-		new_body_shape = plans[_g.randi() % plans.size()]
 	var new_pattern: int = pattern_type if _g.randf() < 0.85 else other.pattern_type
 	if _g.randf() < 0.06:
 		new_pattern = _g.randi() % 4

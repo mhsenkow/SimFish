@@ -70,10 +70,20 @@ static func arc_chapter_line(f: Fish, _sim: Node, arc: Dictionary, chapter: int,
 	match situation:
 		"arrival":
 			if naive:
-				return "%s! You're back — I was watching everything." % moniker.capitalize()
+				return [
+					"%s! You're back — I was watching everything." % moniker.capitalize(),
+					"%s! There you are — the glass brightened when you came back." % moniker.capitalize(),
+				][randi() % 2]
 			if elder:
-				return "%s — good to see you again. The light's been kind today." % moniker.capitalize()
-			return "%s — you're back. I've been watching the light move." % moniker.capitalize()
+				return [
+					"%s — good to see you again. The light's been kind today." % moniker.capitalize(),
+					"%s — welcome back. The water settled into its old rhythm while you were away." % moniker.capitalize(),
+					"%s — I kept an eye on the current for you." % moniker.capitalize(),
+				][randi() % 3]
+			return [
+				"%s — you're back. I've been watching the light move." % moniker.capitalize(),
+				"%s — you returned. Everything in here breathed a little slower today." % moniker.capitalize(),
+			][randi() % 2]
 		"departure":
 			return "Go carefully, %s. I'll keep watch." % moniker
 		"feed_nudge":
@@ -97,7 +107,11 @@ static func arc_chapter_line(f: Fish, _sim: Node, arc: Dictionary, chapter: int,
 				return "...%s, the water's heavy. %s" % [moniker, hint]
 			return "%s — steady the tank first? %s" % [moniker.capitalize(), hint]
 		"morning":
-			return "...morning, %s. lights mean breakfast, right?" % moniker
+			return [
+				"...morning, %s. lights mean breakfast, right?" % moniker,
+				"...morning, %s. the leaves are already pearling in the first light." % moniker,
+				"...first light, %s. the whole school woke up at once." % moniker,
+			][randi() % 3]
 		"away_recap":
 			var gap: String = str(arc.get("_away_gap", ""))
 			var recap: String = str(arc.get("_away_summary", ""))
@@ -138,7 +152,12 @@ static func arc_chapter_line(f: Fish, _sim: Node, arc: Dictionary, chapter: int,
 		"observe":
 			var on: String = str(arc.get("_observe_name", "someone"))
 			var of: String = str(arc.get("_observe_feel", "calm"))
-			return "...%s seems %s today." % [on, of]
+			return [
+				"...%s seems %s today." % [on, of],
+				"...%s seems %s near the stems." % [on, of],
+				"...%s seems %s in this light." % [on, of],
+				"...%s seems quietly %s right now." % [on, of],
+			][randi() % 4]
 		"closing_loop":
 			if drift == "wry":
 				return "Nothing added, nothing removed — the tank keeps its own counsel now."
@@ -190,8 +209,26 @@ static func guardian_thought(f: Fish, sim: Node) -> String:
 	if f.stress > 0.55:
 		return "...scary..."
 	if f.mood > 0.35:
-		return "...good tank."
-	return "...watching."
+		return [
+			"...good tank.",
+			"...the light is gentle on the leaves.",
+			"...steady current, easy water.",
+			"...everyone breathing in time.",
+			"...a small green world, holding together.",
+		][randi() % 5]
+	var dl: float = SimGate.daylight(sim, 0.5) if sim != null else 0.5
+	if dl < 0.25:
+		return [
+			"...watching the dark glass.",
+			"...just the filter and the night.",
+			"...keeping the quiet watch.",
+		][randi() % 3]
+	return [
+		"...watching.",
+		"...counting the bubbles climb.",
+		"...listening to the room past the glass.",
+		"...letting the water think.",
+	][randi() % 4]
 
 
 static func evaluate_tick(f: Fish, sim: Node, arc: Dictionary, dt: float) -> Dictionary:
@@ -236,7 +273,7 @@ static func evaluate_tick(f: Fish, sim: Node, arc: Dictionary, dt: float) -> Dic
 			action = "drop_feed" if avg_h > STARVE_THRESHOLD else "nudge_feed"
 		if nudges >= AUTOFeed_ARM_NUDGES and not bool(arc.get("autofeed_done", false)) \
 				and avg_h > STARVE_THRESHOLD:
-			var cfg := sim.get_node_or_null("/root/TankConfig")
+			var cfg := AppServices.tank_config()
 			var may: bool = cfg == null or bool(cfg.get("guardian_may_enable_autofeed"))
 			var already: bool = cfg != null and bool(cfg.auto_feed_fauna)
 			if may and not already:
@@ -245,8 +282,8 @@ static func evaluate_tick(f: Fish, sim: Node, arc: Dictionary, dt: float) -> Dic
 				situation = "autofeed_on"
 				chapter = mini(chapter + 1, 4)
 				arc["chapter"] = chapter
-	elif situation == "" and sim.has_method("daylight"):
-		var dl: float = float(sim.daylight())
+	elif situation == "" and sim != null:
+		var dl: float = SimGate.daylight(sim, 1.0)
 		var was: float = float(arc.get("last_daylight", dl))
 		arc["last_daylight"] = dl
 		if was < 0.2 and dl > 0.35 and f.familiarity > 0.2 and urgency > 0.2:

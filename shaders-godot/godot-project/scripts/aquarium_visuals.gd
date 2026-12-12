@@ -49,7 +49,7 @@ const MAX_RIPPLES: int = 24
 func setup(world: Node3D, sim: Node) -> void:
 	_world = world
 	_sim = sim
-	_cfg = get_node_or_null("/root/TankConfig")
+	_cfg = AppServices.tank_config()
 	_seasonal_hue = _compute_seasonal_hue()
 	_build_ambient_emitters()
 	_build_waterline_tick()
@@ -108,10 +108,10 @@ func tick(dt: float, ambient_due: bool) -> void:
 	_accum += dt
 	if _accum < TICK_INTERVAL:
 		return
+	# `dt` passed from World is already sim-scaled (`adt`); step using the
+	# accumulated sim-scaled interval instead of multiplying time_scale twice.
+	var sdt: float = _accum
 	_accum = 0.0
-	var sdt: float = dt
-	if _sim != null:
-		sdt = dt * float(_sim.time_scale)
 	_update_glass_cosmetics(sdt)
 	_tune_current_ribbons()
 	_update_bubble_tints()
@@ -172,7 +172,7 @@ func play_pearl_tick(pos: Vector3) -> void:
 func seasonal_palette_shift() -> float:
 	var cfg: Node = null
 	if _world != null and _world.is_inside_tree():
-		cfg = _world.get_node_or_null("/root/TankConfig")
+		cfg = AppServices.tank_config()
 	var season: String = String(WorldAtmosphere.seasonal_light_for(cfg).get("name", "autumn"))
 	return WorldAtmosphere.palette_hue(season)
 
@@ -751,9 +751,9 @@ func _make_current_ribbons(wh: float, hw: float, hd: float) -> GPUParticles3D:
 func _tune_current_ribbons() -> void:
 	if _current_ribbons == null or not is_instance_valid(_current_ribbons):
 		return
-	if _world == null or not _world.has_method("sample_flow"):
+	if _world == null:
 		return
-	var spd: float = _world.sample_flow(_current_ribbons.global_position).length()
+	var spd: float = SimGate.sample_flow(_world, _current_ribbons.global_position).length()
 	_current_ribbons.emitting = spd > 0.05
 	var mesh := _current_ribbons.draw_pass_1 as BoxMesh
 	if mesh != null:
@@ -783,7 +783,7 @@ func _update_glass_cosmetics(sdt: float) -> void:
 	var cfg_v: Variant = _world.get("_cfg_node")
 	if cfg_v is Node and String((cfg_v as Node).get("lighting_preset")) == "greenhouse":
 		condensation = maxf(condensation, 0.62)
-	var lidded: bool = _world.has_method("_vessel_style") and float(_world.call("_vessel_style")) == 6.0
+	var lidded: bool = _world.has_method("vessel_style") and float(_world.vessel_style()) == 6.0
 	if lidded:
 		condensation = maxf(condensation, 0.42)
 	_glass_mat.set_shader_parameter("condensation", condensation)
@@ -1105,5 +1105,5 @@ func _make_floater_shadow() -> MeshInstance3D:
 func _compute_seasonal_hue() -> float:
 	var cfg: Node = null
 	if _world != null and _world.is_inside_tree():
-		cfg = _world.get_node_or_null("/root/TankConfig")
+		cfg = AppServices.tank_config()
 	return float(WorldAtmosphere.seasonal_light_for(cfg).get("hue", 0.0))

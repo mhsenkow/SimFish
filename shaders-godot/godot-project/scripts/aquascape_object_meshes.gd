@@ -33,6 +33,60 @@ static func footprint(id: String, params: Dictionary = {}) -> Vector3:
 			return Vector3(0.75, 0.75, 0.75)
 		"blossom_tree":
 			return Vector3(0.95, 1.15, 0.95)
+		"clay_pot":
+			return Vector3(0.85, 0.65, 0.95)
+		"coconut_hut":
+			return Vector3(0.85, 0.58, 0.85)
+		"pleco_cave":
+			return Vector3(0.68, 0.48, 1.15)
+		"shrimp_tubes":
+			return Vector3(0.65, 0.45, 0.65)
+		"hollow_log":
+			return Vector3(1.85, 0.68, 0.72)
+		"cholla_wood":
+			return Vector3(1.25, 0.36, 0.36)
+		"slate_cave":
+			return Vector3(1.65, 0.75, 1.05)
+		"dragon_spire":
+			return Vector3(0.95, 1.75, 0.85)
+		"leaf_pile":
+			return Vector3(1.10, 0.14, 0.95)
+		"stone_lantern":
+			return Vector3(0.75, 1.45, 0.75)
+		"buddha_statue":
+			return Vector3(0.88, 1.25, 0.78)
+		"coral_arch":
+			return Vector3(1.75, 1.25, 0.65)
+		"spiderwood":
+			return Vector3(1.80, 1.45, 1.20)
+		"seiryu_stone":
+			return Vector3(1.25, 1.35, 0.90)
+		"mopani_stump":
+			return Vector3(1.40, 0.78, 0.92)
+		"moss_ball":
+			return Vector3(0.46, 0.44, 0.46)
+		"sponge_filter":
+			return Vector3(0.54, 1.15, 0.54)
+		"betta_hammock":
+			return Vector3(0.72, 1.10, 0.52)
+		"feeding_dish":
+			return Vector3(0.78, 0.16, 0.78)
+		"catappa_bark":
+			return Vector3(1.15, 0.42, 0.52)
+		"bonsai_tree":
+			return Vector3(1.55, 1.45, 1.10)
+		"shell_bed":
+			return Vector3(1.15, 0.34, 0.95)
+		"glass_lily_pipe":
+			return Vector3(0.56, 1.25, 0.44)
+		"heater_tube":
+			return Vector3(0.28, 1.32, 0.28)
+		"sand_castle":
+			return Vector3(1.15, 1.48, 1.05)
+		"emerald_horse":
+			return Vector3(0.72, 1.65, 1.05)
+		"rocket_lava_lamp":
+			return Vector3(0.95, 1.85, 0.95)
 		_:
 			return Vector3(0.8, 0.8, 0.8)
 
@@ -71,6 +125,60 @@ static func spawn(id: String, params: Dictionary = {}) -> Node3D:
 			_gift_box(root)
 		"blossom_tree":
 			_blossom_tree(root)
+		"clay_pot":
+			_clay_pot(root)
+		"coconut_hut":
+			_coconut_hut(root)
+		"pleco_cave":
+			_pleco_cave(root)
+		"shrimp_tubes":
+			_shrimp_tubes(root)
+		"hollow_log":
+			_hollow_log(root)
+		"cholla_wood":
+			_cholla_wood(root)
+		"slate_cave":
+			_slate_cave(root)
+		"dragon_spire":
+			_dragon_spire(root)
+		"leaf_pile":
+			_leaf_pile(root)
+		"stone_lantern":
+			_stone_lantern(root)
+		"buddha_statue":
+			_buddha_statue(root)
+		"coral_arch":
+			_coral_arch(root)
+		"spiderwood":
+			_spiderwood(root)
+		"seiryu_stone":
+			_seiryu_stone(root)
+		"mopani_stump":
+			_mopani_stump(root)
+		"moss_ball":
+			_moss_ball(root)
+		"sponge_filter":
+			_sponge_filter(root)
+		"betta_hammock":
+			_betta_hammock(root)
+		"feeding_dish":
+			_feeding_dish(root)
+		"catappa_bark":
+			_catappa_bark(root)
+		"bonsai_tree":
+			_bonsai_tree(root)
+		"shell_bed":
+			_shell_bed(root)
+		"glass_lily_pipe":
+			_glass_lily_pipe(root)
+		"heater_tube":
+			_heater_tube(root)
+		"sand_castle":
+			_sand_castle(root)
+		"emerald_horse":
+			_emerald_horse(root)
+		"rocket_lava_lamp":
+			_rocket_lava_lamp(root)
 		_:
 			_box(root, Vector3(0.6, 0.6, 0.6), Vector3(0, 0.3, 0), Color8(120, 115, 125))
 	return root
@@ -83,6 +191,18 @@ static func _mat(color: Color) -> Material:
 static func _glass(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> MeshInstance3D:
 	var mi := _box(parent, size, pos, color)
 	mi.material_override = VoxelMat.make_translucent(color)
+	return mi
+
+
+static func _glow_box(parent: Node3D, size: Vector3, pos: Vector3, color: Color, energy: float = 0.85) -> MeshInstance3D:
+	var mi := _box(parent, size, pos, color)
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = color
+	sm.emission_enabled = true
+	sm.emission = color
+	sm.emission_energy_multiplier = energy
+	sm.roughness = 0.45
+	mi.material_override = sm
 	return mi
 
 
@@ -297,3 +417,345 @@ static func _blossom_tree(parent: Node3D) -> void:
 	_box(parent, Vector3(0.08, 0.06, 0.08), Vector3(0.12, 0.48, 0.1), bloom)
 	_box(parent, Vector3(0.07, 0.05, 0.07), Vector3(-0.1, 0.28, -0.04), bloom.lightened(0.05))
 	_box(parent, Vector3(0.06, 0.04, 0.06), Vector3(0.02, 0.12, 0.14), bloom.darkened(0.05))
+
+
+static func _clay_pot(parent: Node3D) -> void:
+	var clay := Color8(182, 92, 54)
+	var rim := Color8(198, 108, 66)
+	var dark := Color8(32, 20, 14)
+	# Sideways terracotta pot half-buried in substrate.
+	_box(parent, Vector3(0.14, 0.50, 0.82), Vector3(-0.32, 0.25, 0), clay)
+	_box(parent, Vector3(0.14, 0.50, 0.82), Vector3(0.32, 0.25, 0), clay)
+	_box(parent, Vector3(0.76, 0.14, 0.82), Vector3(0, 0.52, 0), clay.lightened(0.05))
+	_box(parent, Vector3(0.56, 0.44, 0.12), Vector3(0, 0.24, -0.38), clay.darkened(0.12))
+	_box(parent, Vector3(0.84, 0.16, 0.14), Vector3(0, 0.54, 0.38), rim)
+	_box(parent, Vector3(0.50, 0.42, 0.55), Vector3(0, 0.22, 0.05), dark)
+
+
+static func _coconut_hut(parent: Node3D) -> void:
+	var shell := Color8(94, 58, 34)
+	var moss := Color8(68, 124, 58)
+	var dark := Color8(24, 16, 12)
+	_box(parent, Vector3(0.78, 0.30, 0.72), Vector3(0, 0.15, -0.04), shell)
+	_box(parent, Vector3(0.62, 0.20, 0.58), Vector3(0, 0.38, -0.02), shell.lightened(0.06))
+	_box(parent, Vector3(0.38, 0.10, 0.34), Vector3(0.04, 0.50, -0.02), moss)
+	_box(parent, Vector3(0.30, 0.28, 0.18), Vector3(0, 0.14, 0.30), dark)
+
+
+static func _pleco_cave(parent: Node3D) -> void:
+	var clay := Color8(136, 98, 72)
+	var dark := Color8(26, 20, 18)
+	_box(parent, Vector3(0.12, 0.36, 1.08), Vector3(-0.24, 0.18, 0), clay)
+	_box(parent, Vector3(0.12, 0.36, 1.08), Vector3(0.24, 0.18, 0), clay)
+	_box(parent, Vector3(0.58, 0.12, 1.08), Vector3(0, 0.38, 0), clay.lightened(0.08))
+	_box(parent, Vector3(0.46, 0.34, 0.10), Vector3(0, 0.18, -0.50), clay.darkened(0.14))
+	_box(parent, Vector3(0.36, 0.28, 0.60), Vector3(0, 0.15, 0.12), dark)
+
+
+static func _shrimp_tubes(parent: Node3D) -> void:
+	var ceramic := Color8(82, 74, 70)
+	var hole := Color8(18, 18, 22)
+	for pos in [Vector3(-0.16, 0.11, 0), Vector3(0.16, 0.11, 0), Vector3(0.0, 0.30, 0)]:
+		_box(parent, Vector3(0.24, 0.20, 0.58), pos, ceramic)
+		_box(parent, Vector3(0.13, 0.11, 0.60), pos, hole)
+
+
+static func _hollow_log(parent: Node3D) -> void:
+	var bark := Color8(88, 56, 34)
+	var moss := Color8(66, 118, 56)
+	var dark := Color8(24, 18, 14)
+	_box(parent, Vector3(1.75, 0.36, 0.16), Vector3(0, 0.18, -0.26), bark)
+	_box(parent, Vector3(1.75, 0.36, 0.16), Vector3(0, 0.18, 0.26), bark.darkened(0.06))
+	_box(parent, Vector3(1.68, 0.18, 0.64), Vector3(0, 0.44, 0), bark.lightened(0.08))
+	_box(parent, Vector3(1.40, 0.28, 0.38), Vector3(0, 0.16, 0), dark)
+	_box(parent, Vector3(0.62, 0.10, 0.34), Vector3(-0.28, 0.56, 0.04), moss)
+	_box(parent, Vector3(0.42, 0.08, 0.26), Vector3(0.42, 0.55, -0.05), moss.lightened(0.08))
+
+
+static func _cholla_wood(parent: Node3D) -> void:
+	var wood := Color8(186, 164, 128)
+	var pore := Color8(62, 48, 34)
+	_box(parent, Vector3(1.18, 0.26, 0.26), Vector3(0, 0.15, 0), wood)
+	for px in [-0.40, -0.14, 0.12, 0.38]:
+		_box(parent, Vector3(0.09, 0.08, 0.28), Vector3(px, 0.18, 0), pore)
+		_box(parent, Vector3(0.08, 0.28, 0.08), Vector3(px + 0.06, 0.15, 0), pore)
+
+
+static func _slate_cave(parent: Node3D) -> void:
+	var slate := Color8(72, 76, 86)
+	var dark := Color8(22, 26, 32)
+	_box(parent, Vector3(0.32, 0.52, 0.68), Vector3(-0.56, 0.26, -0.06), slate.darkened(0.10))
+	_box(parent, Vector3(0.32, 0.52, 0.68), Vector3(0.56, 0.26, 0.04), slate.darkened(0.08))
+	_box(parent, Vector3(1.60, 0.16, 0.96), Vector3(0, 0.58, 0), slate.lightened(0.06))
+	_box(parent, Vector3(0.86, 0.36, 0.54), Vector3(0, 0.18, -0.08), dark)
+
+
+static func _dragon_spire(parent: Node3D) -> void:
+	var ohko := Color8(146, 118, 82)
+	var crevice := Color8(84, 64, 42)
+	_box(parent, Vector3(0.86, 0.52, 0.76), Vector3(0, 0.26, 0), ohko.darkened(0.08))
+	_box(parent, Vector3(0.62, 0.54, 0.56), Vector3(0.08, 0.74, -0.02), ohko)
+	_box(parent, Vector3(0.38, 0.48, 0.36), Vector3(0.18, 1.20, 0.02), ohko.lightened(0.08))
+	_box(parent, Vector3(0.20, 0.30, 0.20), Vector3(0.24, 1.54, 0.04), ohko.lightened(0.14))
+	_box(parent, Vector3(0.48, 0.09, 0.60), Vector3(0.04, 0.62, 0), crevice)
+	_box(parent, Vector3(0.30, 0.08, 0.40), Vector3(0.14, 1.08, 0), crevice)
+
+
+static func _leaf_pile(parent: Node3D) -> void:
+	var l1 := Color8(138, 82, 40)
+	var l2 := Color8(116, 66, 32)
+	var l3 := Color8(162, 102, 52)
+	_box(parent, Vector3(0.58, 0.04, 0.38), Vector3(-0.18, 0.03, -0.10), l1)
+	_box(parent, Vector3(0.52, 0.04, 0.36), Vector3(0.24, 0.05, 0.12), l2)
+	_box(parent, Vector3(0.48, 0.04, 0.34), Vector3(0.04, 0.08, -0.18), l3)
+	_box(parent, Vector3(0.44, 0.04, 0.32), Vector3(-0.22, 0.06, 0.22), l3.darkened(0.10))
+
+
+static func _stone_lantern(parent: Node3D) -> void:
+	var stone := Color8(138, 136, 130)
+	var moss := Color8(72, 118, 60)
+	var glow := Color8(255, 214, 128)
+	_box(parent, Vector3(0.58, 0.18, 0.58), Vector3(0, 0.09, 0), stone.darkened(0.10))
+	_box(parent, Vector3(0.24, 0.48, 0.24), Vector3(0, 0.42, 0), stone)
+	_box(parent, Vector3(0.44, 0.10, 0.44), Vector3(0, 0.70, 0), stone.lightened(0.04))
+	_glow_box(parent, Vector3(0.28, 0.28, 0.28), Vector3(0, 0.88, 0), glow, 0.95)
+	_box(parent, Vector3(0.68, 0.16, 0.68), Vector3(0, 1.10, 0), stone.lightened(0.08))
+	_box(parent, Vector3(0.32, 0.16, 0.32), Vector3(0, 1.24, 0), stone)
+	_box(parent, Vector3(0.22, 0.08, 0.22), Vector3(0.14, 1.20, 0.08), moss)
+
+
+static func _buddha_statue(parent: Node3D) -> void:
+	var sand := Color8(168, 158, 138)
+	var moss := Color8(74, 122, 66)
+	_box(parent, Vector3(0.82, 0.22, 0.68), Vector3(0, 0.11, 0), sand.darkened(0.10))
+	_box(parent, Vector3(0.64, 0.26, 0.52), Vector3(0, 0.34, 0), sand)
+	_box(parent, Vector3(0.46, 0.38, 0.36), Vector3(0, 0.66, -0.02), sand.lightened(0.04))
+	_box(parent, Vector3(0.28, 0.30, 0.26), Vector3(0, 0.98, 0), sand.lightened(0.08))
+	_box(parent, Vector3(0.18, 0.10, 0.18), Vector3(-0.20, 0.80, 0.04), moss)
+
+
+static func _coral_arch(parent: Node3D) -> void:
+	var reef := Color8(178, 166, 148)
+	var pink := Color8(226, 112, 146)
+	var teal := Color8(74, 196, 188)
+	var gold := Color8(238, 184, 78)
+	_box(parent, Vector3(0.38, 0.96, 0.48), Vector3(-0.68, 0.48, 0), reef)
+	_box(parent, Vector3(0.38, 0.96, 0.48), Vector3(0.68, 0.48, 0), reef.darkened(0.04))
+	_box(parent, Vector3(1.66, 0.26, 0.48), Vector3(0, 0.96, 0), reef.lightened(0.05))
+	_glow_box(parent, Vector3(0.36, 0.24, 0.32), Vector3(-0.42, 1.18, 0.04), pink, 0.45)
+	_glow_box(parent, Vector3(0.32, 0.22, 0.30), Vector3(0.38, 1.16, -0.04), teal, 0.50)
+	_glow_box(parent, Vector3(0.24, 0.18, 0.24), Vector3(0.0, 1.14, 0.06), gold, 0.40)
+
+
+static func _spiderwood(parent: Node3D) -> void:
+	var pale := Color8(186, 148, 102)
+	var knot := Color8(138, 98, 60)
+	_box(parent, Vector3(0.54, 0.28, 0.42), Vector3(0, 0.14, 0), knot)
+	var b1 := _box(parent, Vector3(0.14, 1.15, 0.14), Vector3(-0.34, 0.62, 0.06), pale)
+	b1.rotation_degrees = Vector3(10, 0, 28)
+	var b2 := _box(parent, Vector3(0.12, 1.28, 0.12), Vector3(0.38, 0.68, -0.08), pale.lightened(0.06))
+	b2.rotation_degrees = Vector3(-12, 0, -32)
+	var b3 := _box(parent, Vector3(0.10, 0.92, 0.10), Vector3(0.06, 0.56, 0.28), pale.darkened(0.05))
+	b3.rotation_degrees = Vector3(30, 0, -8)
+	var b4 := _box(parent, Vector3(0.08, 0.72, 0.08), Vector3(-0.56, 0.98, 0.16), pale.lightened(0.08))
+	b4.rotation_degrees = Vector3(14, 0, 48)
+
+
+static func _seiryu_stone(parent: Node3D) -> void:
+	var grey := Color8(96, 106, 118)
+	var vein := Color8(196, 204, 212)
+	var main_r := _box(parent, Vector3(0.72, 1.12, 0.58), Vector3(-0.08, 0.54, 0), grey)
+	main_r.rotation_degrees = Vector3(4, 14, -12)
+	var side_r := _box(parent, Vector3(0.46, 0.66, 0.42), Vector3(0.38, 0.32, 0.12), grey.darkened(0.08))
+	side_r.rotation_degrees = Vector3(-6, -18, 16)
+	var v1 := _box(parent, Vector3(0.06, 0.92, 0.60), Vector3(-0.04, 0.56, 0.02), vein)
+	v1.rotation_degrees = Vector3(4, 14, -12)
+	var v2 := _box(parent, Vector3(0.05, 0.50, 0.44), Vector3(0.36, 0.34, 0.12), vein)
+	v2.rotation_degrees = Vector3(-6, -18, 16)
+
+
+static func _mopani_stump(parent: Node3D) -> void:
+	var dark := Color8(76, 48, 30)
+	var ochre := Color8(168, 122, 74)
+	_box(parent, Vector3(1.18, 0.36, 0.72), Vector3(0, 0.18, 0), dark)
+	_box(parent, Vector3(0.84, 0.32, 0.56), Vector3(0.14, 0.44, -0.04), ochre)
+	_box(parent, Vector3(0.48, 0.24, 0.36), Vector3(-0.34, 0.38, 0.10), dark.lightened(0.08))
+
+
+static func _moss_ball(parent: Node3D) -> void:
+	var moss := Color8(56, 118, 52)
+	var sm := SphereMesh.new()
+	sm.radius = 0.22
+	sm.height = 0.40
+	sm.radial_segments = 10
+	sm.rings = 6
+	var mi := MeshInstance3D.new()
+	mi.mesh = sm
+	mi.position = Vector3(0, 0.20, 0)
+	mi.material_override = _mat(moss)
+	parent.add_child(mi)
+
+
+static func _sponge_filter(parent: Node3D) -> void:
+	var foam := Color8(36, 40, 46)
+	var base := Color8(26, 28, 32)
+	var tube := Color8(180, 206, 220, 170)
+	_box(parent, Vector3(0.46, 0.08, 0.46), Vector3(0, 0.04, 0), base)
+	for i in 4:
+		_box(parent, Vector3(0.40, 0.11, 0.40), Vector3(0, 0.15 + float(i) * 0.13, 0),
+			foam.lightened(0.04 if i % 2 == 0 else 0.0))
+	_glass(parent, Vector3(0.12, 0.56, 0.12), Vector3(0, 0.86, 0), tube)
+
+
+static func _betta_hammock(parent: Node3D) -> void:
+	var stem := Color8(62, 118, 56)
+	var leaf := Color8(78, 152, 68)
+	_box(parent, Vector3(0.10, 0.92, 0.10), Vector3(-0.18, 0.46, 0), stem)
+	var pad := _box(parent, Vector3(0.56, 0.07, 0.38), Vector3(0.08, 0.94, 0), leaf)
+	pad.rotation_degrees = Vector3(0, 0, 8)
+	var tip := _box(parent, Vector3(0.24, 0.06, 0.24), Vector3(0.36, 0.98, 0), leaf.lightened(0.08))
+	tip.rotation_degrees = Vector3(0, 0, 14)
+
+
+static func _feeding_dish(parent: Node3D) -> void:
+	var glass := Color8(196, 224, 232, 140)
+	var pellet := Color8(136, 94, 52)
+	_glass(parent, Vector3(0.68, 0.04, 0.68), Vector3(0, 0.02, 0), glass)
+	_glass(parent, Vector3(0.72, 0.11, 0.05), Vector3(0, 0.07, -0.34), glass)
+	_glass(parent, Vector3(0.72, 0.11, 0.05), Vector3(0, 0.07, 0.34), glass)
+	_glass(parent, Vector3(0.05, 0.11, 0.64), Vector3(-0.34, 0.07, 0), glass)
+	_glass(parent, Vector3(0.05, 0.11, 0.64), Vector3(0.34, 0.07, 0), glass)
+	_box(parent, Vector3(0.09, 0.05, 0.09), Vector3(-0.08, 0.06, 0.04), pellet)
+	_box(parent, Vector3(0.08, 0.05, 0.08), Vector3(0.10, 0.06, -0.06), pellet.darkened(0.10))
+
+
+static func _catappa_bark(parent: Node3D) -> void:
+	var bark := Color8(116, 68, 38)
+	var inner := Color8(78, 42, 20)
+	_box(parent, Vector3(1.06, 0.07, 0.44), Vector3(0, 0.04, 0), inner)
+	_box(parent, Vector3(1.06, 0.28, 0.08), Vector3(0, 0.19, -0.20), bark)
+	_box(parent, Vector3(1.06, 0.28, 0.08), Vector3(0, 0.19, 0.20), bark.darkened(0.05))
+	_box(parent, Vector3(1.02, 0.09, 0.42), Vector3(0, 0.35, 0), bark.lightened(0.06))
+
+
+static func _bonsai_tree(parent: Node3D) -> void:
+	var trunk := Color8(116, 74, 42)
+	var moss := Color8(62, 134, 58)
+	_box(parent, Vector3(0.62, 0.18, 0.48), Vector3(0, 0.09, 0), trunk.darkened(0.10))
+	var t1 := _box(parent, Vector3(0.24, 0.88, 0.22), Vector3(0.06, 0.52, 0), trunk)
+	t1.rotation_degrees = Vector3(0, 0, -14)
+	_box(parent, Vector3(0.92, 0.24, 0.68), Vector3(0.24, 1.06, 0.04), moss)
+	_box(parent, Vector3(0.68, 0.20, 0.52), Vector3(-0.34, 0.88, -0.06), moss.darkened(0.06))
+	_box(parent, Vector3(0.56, 0.18, 0.44), Vector3(0.28, 1.24, 0.02), moss.lightened(0.08))
+	_box(parent, Vector3(0.32, 0.10, 0.28), Vector3(0.36, 1.35, -0.04), moss.lightened(0.18))
+	_box(parent, Vector3(0.28, 0.10, 0.24), Vector3(-0.36, 1.00, 0.04), moss.lightened(0.14))
+
+
+static func _shell_bed(parent: Node3D) -> void:
+	var cream := Color8(224, 210, 180)
+	var swirl := Color8(168, 146, 114)
+	for off in [Vector3(-0.32, 0.12, -0.14), Vector3(0.28, 0.12, 0.18), Vector3(-0.08, 0.13, 0.28), Vector3(0.22, 0.11, -0.26)]:
+		_box(parent, Vector3(0.28, 0.22, 0.24), off, cream)
+		_box(parent, Vector3(0.16, 0.12, 0.16), off + Vector3(0.05, 0.10, 0.0), swirl)
+
+
+static func _glass_lily_pipe(parent: Node3D) -> void:
+	var glass := Color8(198, 232, 242, 150)
+	_glass(parent, Vector3(0.14, 0.96, 0.14), Vector3(-0.10, 0.48, 0), glass)
+	_glass(parent, Vector3(0.32, 0.16, 0.18), Vector3(0.08, 0.96, 0), glass)
+	_glass(parent, Vector3(0.22, 0.28, 0.28), Vector3(0.24, 1.00, 0), glass)
+
+
+static func _heater_tube(parent: Node3D) -> void:
+	var glass := Color8(168, 194, 206, 155)
+	var cap := Color8(32, 36, 42)
+	var coil := Color8(248, 114, 46)
+	_box(parent, Vector3(0.20, 0.14, 0.20), Vector3(0, 0.07, 0), cap)
+	_glass(parent, Vector3(0.16, 1.02, 0.16), Vector3(0, 0.64, 0), glass)
+	_glow_box(parent, Vector3(0.08, 0.36, 0.08), Vector3(0, 0.48, 0), coil, 1.1)
+	_box(parent, Vector3(0.22, 0.16, 0.22), Vector3(0, 1.22, 0), cap)
+
+
+static func _sand_castle(parent: Node3D) -> void:
+	var sand := Color8(194, 152, 98)
+	var cobble := Color8(168, 126, 76)
+	var dark := Color8(56, 40, 26)
+	# Cobbled hill base.
+	_box(parent, Vector3(1.06, 0.26, 0.96), Vector3(0, 0.13, 0), cobble)
+	_box(parent, Vector3(0.94, 0.18, 0.86), Vector3(0, 0.34, 0), cobble.lightened(0.06))
+	for off in [Vector3(-0.42, 0.22, 0.34), Vector3(0.40, 0.20, 0.36), Vector3(-0.38, 0.24, -0.34), Vector3(0.42, 0.22, -0.32), Vector3(0.0, 0.20, 0.44)]:
+		_box(parent, Vector3(0.22, 0.18, 0.20), off, cobble.darkened(0.06))
+	# Central keep + doorway + slit windows.
+	_box(parent, Vector3(0.56, 0.46, 0.46), Vector3(0, 0.64, 0), sand)
+	_box(parent, Vector3(0.60, 0.14, 0.50), Vector3(0, 0.92, 0), sand.lightened(0.05))
+	_box(parent, Vector3(0.14, 0.22, 0.06), Vector3(0, 0.52, 0.23), dark)
+	for wx in [-0.16, 0.16]:
+		_box(parent, Vector3(0.06, 0.12, 0.05), Vector3(wx, 0.72, 0.23), dark)
+	# Left turret + conical spire.
+	_box(parent, Vector3(0.26, 0.58, 0.26), Vector3(-0.34, 0.70, -0.02), sand.darkened(0.04))
+	_box(parent, Vector3(0.32, 0.12, 0.32), Vector3(-0.34, 1.04, -0.02), sand.lightened(0.06))
+	_box(parent, Vector3(0.22, 0.18, 0.22), Vector3(-0.34, 1.18, -0.02), sand.lightened(0.08))
+	_box(parent, Vector3(0.10, 0.16, 0.10), Vector3(-0.34, 1.34, -0.02), sand.lightened(0.10))
+	# Taller right turret + conical spire.
+	_box(parent, Vector3(0.30, 0.68, 0.30), Vector3(0.32, 0.75, 0.04), sand)
+	_box(parent, Vector3(0.06, 0.14, 0.06), Vector3(0.32, 0.82, 0.19), dark)
+	_box(parent, Vector3(0.38, 0.12, 0.38), Vector3(0.32, 1.14, 0.04), sand.lightened(0.06))
+	_box(parent, Vector3(0.26, 0.20, 0.26), Vector3(0.32, 1.29, 0.04), sand.lightened(0.08))
+	_box(parent, Vector3(0.12, 0.20, 0.12), Vector3(0.32, 1.46, 0.04), sand.lightened(0.12))
+
+
+static func _emerald_horse(parent: Node3D) -> void:
+	var emerald := Color8(18, 98, 72)
+	var sheen := Color8(36, 134, 98)
+	var obsidian := Color8(18, 22, 24)
+	# Sleek glazed plinth base.
+	_box(parent, Vector3(0.42, 0.12, 0.96), Vector3(0, 0.06, 0), obsidian)
+	# Hind legs + haunch.
+	var hind := _box(parent, Vector3(0.24, 0.56, 0.26), Vector3(0, 0.36, -0.18), obsidian)
+	hind.rotation_degrees = Vector3(-18, 0, 0)
+	_box(parent, Vector3(0.32, 0.42, 0.38), Vector3(0, 0.64, -0.10), emerald)
+	# Rearing torso + chest.
+	var torso := _box(parent, Vector3(0.30, 0.56, 0.34), Vector3(0, 0.96, 0.04), sheen)
+	torso.rotation_degrees = Vector3(22, 0, 0)
+	# Raised forelegs.
+	for sx in [-0.11, 0.11]:
+		var upper := _box(parent, Vector3(0.09, 0.32, 0.10), Vector3(sx, 0.98, 0.24), obsidian)
+		upper.rotation_degrees = Vector3(58, 0, 0)
+		var lower := _box(parent, Vector3(0.08, 0.28, 0.08), Vector3(sx, 0.86, 0.38), obsidian)
+		lower.rotation_degrees = Vector3(-18, 0, 0)
+	# Arched neck + mane + sculpted head.
+	var neck := _box(parent, Vector3(0.20, 0.46, 0.24), Vector3(0, 1.30, 0.06), emerald)
+	neck.rotation_degrees = Vector3(-12, 0, 0)
+	_box(parent, Vector3(0.10, 0.44, 0.14), Vector3(0, 1.24, -0.08), obsidian)
+	var head := _box(parent, Vector3(0.18, 0.18, 0.36), Vector3(0, 1.52, 0.22), obsidian)
+	head.rotation_degrees = Vector3(16, 0, 0)
+	# Flowing tail.
+	var tail := _box(parent, Vector3(0.14, 0.42, 0.16), Vector3(0, 0.42, -0.34), obsidian)
+	tail.rotation_degrees = Vector3(18, 0, 0)
+
+
+static func _rocket_lava_lamp(parent: Node3D) -> void:
+	var silver := Color8(182, 188, 196)
+	var fin_col := Color8(142, 148, 158)
+	var amber_glass := Color8(226, 118, 28, 185)
+	var lava_glow := Color8(255, 146, 36)
+	# Three retro rocket tripod fins.
+	for i in 3:
+		var ang: float = float(i) * TAU / 3.0
+		var fx: float = cos(ang) * 0.26
+		var fz: float = sin(ang) * 0.26
+		var fin := _box(parent, Vector3(0.06, 0.56, 0.22), Vector3(fx, 0.28, fz), fin_col)
+		fin.rotation = Vector3(0, -ang + PI * 0.5, 0)
+	# Lower silver rocket body.
+	_box(parent, Vector3(0.34, 0.36, 0.34), Vector3(0, 0.46, 0), silver)
+	_box(parent, Vector3(0.42, 0.12, 0.42), Vector3(0, 0.68, 0), silver.lightened(0.06))
+	# Tapered amber lava glass vessel + glowing inner lava blobs.
+	_glass(parent, Vector3(0.38, 0.40, 0.38), Vector3(0, 0.94, 0), amber_glass)
+	_glass(parent, Vector3(0.30, 0.34, 0.30), Vector3(0, 1.28, 0), amber_glass)
+	_glow_box(parent, Vector3(0.24, 0.22, 0.24), Vector3(0, 0.86, 0), lava_glow, 1.35)
+	_glow_box(parent, Vector3(0.16, 0.18, 0.16), Vector3(0.03, 1.16, -0.02), lava_glow.lightened(0.15), 1.45)
+	_glow_box(parent, Vector3(0.12, 0.14, 0.12), Vector3(-0.02, 1.38, 0.02), lava_glow.lightened(0.20), 1.35)
+	# Silver conical nosecone.
+	_box(parent, Vector3(0.28, 0.18, 0.28), Vector3(0, 1.54, 0), silver)
+	_box(parent, Vector3(0.18, 0.16, 0.18), Vector3(0, 1.70, 0), silver.lightened(0.06))
+	_box(parent, Vector3(0.09, 0.12, 0.09), Vector3(0, 1.82, 0), silver.lightened(0.12))

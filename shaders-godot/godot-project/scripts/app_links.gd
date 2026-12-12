@@ -23,29 +23,26 @@ static func open_pages() -> void:
 static func show_info_popup(parent: Node) -> void:
 	if parent == null:
 		return
-	var overlay := Control.new()
-	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	overlay.z_index = 500
-	parent.add_child(overlay)
-
-	var bg := ColorRect.new()
-	bg.color = Color(0, 0, 0, 0.55)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_STOP
-	overlay.add_child(bg)
+	var existing: Node = parent.get_node_or_null("InfoPopup")
+	if existing != null and is_instance_valid(existing):
+		existing.queue_free()
+		return
+	var root := PanelTheme.make_modal_root(parent, 500, Callable(), PackedStringArray(["Close", "Open project website"]))
+	var overlay: Control = root["overlay"]
+	# Named so main.gd's Esc chain and camera gate can find it.
+	overlay.name = "InfoPopup"
+	var scrim: ColorRect = root["scrim"]
+	scrim.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			overlay.queue_free())
+	var center: CenterContainer = root["center"]
 
 	var panel := PanelContainer.new()
-	panel.anchor_left = 0.5
-	panel.anchor_top = 0.5
-	panel.anchor_right = 0.5
-	panel.anchor_bottom = 0.5
-	panel.offset_left = -240
-	panel.offset_top = -170
-	panel.offset_right = 240
-	panel.offset_bottom = 170
 	PanelTheme.apply_modal_chrome(panel)
-	overlay.add_child(panel)
+	var vp_size: Vector2 = parent.get_viewport().get_visible_rect().size \
+			if parent.get_viewport() != null else Vector2(1280.0, 720.0)
+	PanelTheme.layout_modal_panel(panel, vp_size, 480.0, 340.0, 0.90, 0.85)
+	center.add_child(panel)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)

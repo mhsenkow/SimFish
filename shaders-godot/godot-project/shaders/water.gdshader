@@ -95,8 +95,11 @@ uniform float pond_wake_activity : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 pond_color_spill : source_color = vec3(0.0);
 uniform float pond_color_spill_gain : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 pond_dimple_points[12];
+uniform int dimple_count = -1;
 uniform vec4 surface_fish[8];
+uniform int surface_fish_count = -1;
 uniform vec4 surface_food[6];
+uniform int surface_food_count = -1;
 // Specular glint band — tracks fixture position along tank width (#52).
 uniform float fixture_glint_center : hint_range(-24.0, 24.0) = 0.0;
 uniform float fixture_glint_width : hint_range(0.5, 16.0) = 7.0;
@@ -275,6 +278,9 @@ vec3 lamp_rgb(vec3 fallback, vec3 incident) {
 // Floater proximity at a surface point: x = inside a canopy (0..1),
 // y = the still-water ring around it where film and bubbles pile up.
 vec2 floater_cover(vec2 p) {
+	if (floater_count <= 0) {
+		return vec2(0.0);
+	}
 	float inside = 0.0;
 	float ring = 0.0;
 	for (int i = 0; i < 32; i++) {
@@ -363,6 +369,9 @@ float iaq_surface_glare_sharpness() {
 
 // VISUAL_TRUTH #043 — tight meniscus ring at each live floater canopy edge.
 float iaq_floater_dimple_ring(vec2 p) {
+	if (floater_count <= 0) {
+		return 0.0;
+	}
 	float ring = 0.0;
 	for (int i = 0; i < 32; i++) {
 		if (i >= floater_count) {
@@ -472,27 +481,7 @@ vec3 iaq_under_mirror_fallback(vec3 wpos, vec3 fixture_pos, vec3 lamp, vec3 shee
 }
 
 // Organic caustics web (matches caustics.gdshader) — drifting Worley cells.
-vec2 caustic_hash(vec2 p) {
-	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
-	return fract(sin(p) * 43758.5453);
-}
-float worley_caustic(vec2 uv, float tt) {
-	vec2 g = floor(uv);
-	vec2 fr = fract(uv);
-	float d1 = 8.0;
-	float d2 = 8.0;
-	for (int y = -1; y <= 1; y++) {
-		for (int x = -1; x <= 1; x++) {
-			vec2 cell = vec2(float(x), float(y));
-			vec2 fp = caustic_hash(g + cell);
-			vec2 pt = cell + 0.5 + 0.42 * sin(tt + 6.2831 * fp);
-			float d = length(pt - fr);
-			if (d < d1) { d2 = d1; d1 = d; }
-			else if (d < d2) { d2 = d; }
-		}
-	}
-	return pow(clamp(d2 - d1, 0.0, 1.0), 1.6);
-}
+#include "res://shaders/caustic_common.gdshaderinc"
 
 // One caustic web sample: baked tile when bound, live Worley otherwise.
 float water_web(vec2 uv, float tt) {
@@ -650,16 +639,21 @@ void vertex() {
 				surface_lift -= exp(-dot(fd, fd) / (fr * fr)) * 0.012;
 			}
 		}
-		for (int i = 0; i < 12; i++) {
-			vec4 pt = pond_dimple_points[i];
-			if (pt.w < 0.01) {
-				continue;
+		if (dimple_count != 0) {
+			for (int i = 0; i < 12; i++) {
+				if (dimple_count >= 0 && i >= dimple_count) {
+					break;
+				}
+				vec4 pt = pond_dimple_points[i];
+				if (pt.w < 0.01) {
+					continue;
+				}
+				vec2 d = wp.xz - pt.xz;
+				float r2 = dot(d, d);
+				surface_lift -= pt.w * exp(-r2 * 7.5) * pt.z * 0.14;
+				float ring = sin(length(d) * 8.0 - TIME * wave_speed * 2.2) * exp(-r2 * 1.6);
+				surface_lift += pt.w * ring * pt.z * 0.045;
 			}
-			vec2 d = wp.xz - pt.xz;
-			float r2 = dot(d, d);
-			surface_lift -= pt.w * exp(-r2 * 7.5) * pt.z * 0.14;
-			float ring = sin(length(d) * 8.0 - TIME * wave_speed * 2.2) * exp(-r2 * 1.6);
-			surface_lift += pt.w * ring * pt.z * 0.045;
 		}
 		surface_lift *= 1.0 + agitation + boil_v.y;
 		if (vessel_style > 4.5 && vessel_style < 5.5) {
@@ -863,15 +857,20 @@ void fragment() {
 		depth_absorption);
 	col += light_color * caustics * 0.24 * caustic_absorb;
 	vec3 near_water = mix(shallow_color.rgb, deep_color.rgb, 0.3);
-	for (int fi = 0; fi < 8; fi++) {
-		vec4 sf = surface_fish[fi];
-		if (sf.w < 0.01) {
-			continue;
+	if (surface_fish_count != 0) {
+		for (int fi = 0; fi < 8; fi++) {
+			if (surface_fish_count >= 0 && fi >= surface_fish_count) {
+				break;
+			}
+			vec4 sf = surface_fish[fi];
+			if (sf.w < 0.01) {
+				continue;
+			}
+			float fd = length(world_pos.xz - sf.xy);
+			float halo = exp(-fd * fd * 3.5) * sf.w;
+			col = mix(col, col * vec3(0.62, 0.7, 0.74), halo * 0.5);
+			col = mix(col, near_water, halo * 0.22);
 		}
-		float fd = length(world_pos.xz - sf.xy);
-		float halo = exp(-fd * fd * 3.5) * sf.w;
-		col = mix(col, col * vec3(0.62, 0.7, 0.74), halo * 0.5);
-		col = mix(col, near_water, halo * 0.22);
 	}
 	float spark_h = fract(sin(dot(floor(world_pos.xz * 48.0), vec2(127.1, 311.7))) * 43758.5453);
 	float spark_on = step(mod(floor(TIME * 12.0), 6.0), 1.5);
@@ -1090,16 +1089,21 @@ void fragment() {
 				under_col += vec3(0.75, 0.9, 0.62) * rim;
 			}
 		}
-		for (int food_i = 0; food_i < 6; food_i++) {
-			vec4 crumb = surface_food[food_i];
-			if (crumb.w < 0.5) {
-				continue;
+		if (surface_food_count != 0) {
+			for (int food_i = 0; food_i < 6; food_i++) {
+				if (surface_food_count >= 0 && food_i >= surface_food_count) {
+					break;
+				}
+				vec4 crumb = surface_food[food_i];
+				if (crumb.w < 0.5) {
+					continue;
+				}
+				float crumb_d = length(world_pos.xz - crumb.xy);
+				float crumb_dot = 1.0 - smoothstep(0.02, 0.055, crumb_d);
+				float crumb_ring = smoothstep(0.045, 0.07, crumb_d) * (1.0 - smoothstep(0.07, 0.11, crumb_d));
+				under_col = mix(under_col, under_col * vec3(0.18, 0.2, 0.16), crumb_dot);
+				under_col += vec3(0.92, 0.96, 0.88) * crumb_ring;
 			}
-			float crumb_d = length(world_pos.xz - crumb.xy);
-			float crumb_dot = 1.0 - smoothstep(0.02, 0.055, crumb_d);
-			float crumb_ring = smoothstep(0.045, 0.07, crumb_d) * (1.0 - smoothstep(0.07, 0.11, crumb_d));
-			under_col = mix(under_col, under_col * vec3(0.18, 0.2, 0.16), crumb_dot);
-			under_col += vec3(0.92, 0.96, 0.88) * crumb_ring;
 		}
 		// A floater's canopy sits just ABOVE the cap, so from below the cap
 		// is the nearer surface and an opaque mirror would paint over every

@@ -56,5 +56,5 @@ static func _cfg() -> Node:
 	var st: SceneTree = ml as SceneTree
 	if st == null or st.root == null:
 		return null
-	_cfg_cache = st.root.get_node_or_null("TankConfig")
+	_cfg_cache = AppServices.tank_config()
 	return _cfg_cache

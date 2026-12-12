@@ -26,12 +26,7 @@ static func integrate(waste: Array, dt: float, sim: Node, substrate_top_y: float
 	if sim != null and sim.get("filter_intake_pos") != null:
 		intake = sim.filter_intake_pos
 		have_intake = true
-	var flow_fn: Callable
-	if w != null and w.has_method("sample_flow"):
-		flow_fn = Callable(w, "sample_flow")
-	var floor_fn: Callable
-	if w != null and w.has_method("column_surface_y"):
-		floor_fn = Callable(w, "column_surface_y")
+	var have_world: bool = w != null and is_instance_valid(w)
 	_pos.clear()
 	_life.clear()
 	_map.clear()
@@ -51,9 +46,7 @@ static func integrate(waste: Array, dt: float, sim: Node, substrate_top_y: float
 	for i in n:
 		var p: Vector3 = _pos[i]
 		var life: float = _life[i]
-		var floor_y: float = substrate_top_y
-		if floor_fn.is_valid():
-			floor_y = float(floor_fn.call(p.x, p.z))
+		var floor_y: float = SimGate.column_surface_y(w, p.x, p.z, substrate_top_y) if have_world else substrate_top_y
 		# Detritus is a tracer that sinks: the water carries it and it settles
 		# through the water at its own speed. Where the current is strong it
 		# travels; in the dead spot it drops - which is where mulm piles up in
@@ -64,8 +57,8 @@ static func integrate(waste: Array, dt: float, sim: Node, substrate_top_y: float
 			sin(life * 2.3 + p.x * 0.4) * 0.03, 0.0,
 			sin(life * 1.9 + p.z * 0.4 + 1.3) * 0.03)
 		var water := Vector3.ZERO
-		if flow_fn.is_valid():
-			water = flow_fn.call(Vector3(p.x, p.y, p.z))
+		if have_world:
+			water = SimGate.sample_flow(w, Vector3(p.x, p.y, p.z))
 		elif have_intake:
 			var dx: float = intake.x - p.x
 			var dz: float = intake.z - p.z

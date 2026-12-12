@@ -205,6 +205,16 @@ func prewarm(seconds: float, step_dt: float = 0.25) -> void:
 	_take_snapshot()
 
 
+func flush() -> void:
+	_wait()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _task_id >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task_id)
+		_task_id = -1
+
+
 func _wait() -> void:
 	if _task_id >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task_id)

@@ -101,8 +101,12 @@ class Suite:
 
 # --- Drop-in helpers -------------------------------------------------------
 
+static var _dropin_checks: int = 0
+
+
 # Matches the `_assert(failed, cond, msg)` shape the smokes already use.
 static func check(failed: Array[String], ok: bool, message: String) -> bool:
+	_dropin_checks += 1
 	if not ok:
 		failed.append(message)
 	return ok
@@ -112,6 +116,32 @@ static func approx(failed: Array[String], got: float, want: float,
 		message: String, tolerance: float = 0.0001) -> bool:
 	return check(failed, absf(got - want) <= tolerance,
 		"%s (expected %.6f, got %.6f)" % [message, want, got])
+
+
+# --- Repo path resolution (QA-009) ----------------------------------------
+
+# Walk upward from res:// (works both in shaders-godot/godot-project/ and inside
+# .scratch/smoke_projects/<run_id>/<script>/ isolation copies) until `rel` exists.
+static func find_repo_file(rel: String, max_levels: int = 8) -> String:
+	var dir: String = ProjectSettings.globalize_path("res://").rstrip("/")
+	for _i in max_levels:
+		var cand: String = dir.path_join(rel)
+		if FileAccess.file_exists(cand) or DirAccess.dir_exists_absolute(cand):
+			return cand
+		var parent: String = dir.get_base_dir()
+		if parent == dir or parent.is_empty():
+			break
+		dir = parent
+	return ""
+
+
+static func find_repo_root() -> String:
+	var hit: String = find_repo_file("scripts/smoke_baseline.txt")
+	if hit.is_empty():
+		hit = find_repo_file("docs/INDEX.md")
+	if hit.is_empty():
+		return ""
+	return hit.get_base_dir().get_base_dir()
 
 
 # --- Reporting -------------------------------------------------------------
@@ -125,23 +155,20 @@ static func approx(failed: Array[String], got: float, want: float,
 #   SMOKE <name> FAIL checks=42 failures=3
 static func report(suite_name: String, failures: Array[String],
 		checks: int = -1) -> int:
-	if checks == 0:
+	var shown: int = checks
+	if shown < 0:
+		shown = _dropin_checks
+		_dropin_checks = 0
+	if shown == 0 and failures.is_empty():
 		# Not a pass. A suite that ran no assertions has not tested anything,
 		# and the most common cause is an early return that skipped the body.
 		printerr("SMOKE %s FAIL checks=0 failures=0" % suite_name)
 		printerr("  no assertions ran — the suite body was skipped or empty")
 		return 1
-	var shown: int = checks if checks >= 0 else -1
 	if failures.is_empty():
-		if shown >= 0:
-			print("SMOKE %s PASS checks=%d failures=0" % [suite_name, shown])
-		else:
-			print("SMOKE %s PASS failures=0" % suite_name)
+		print("SMOKE %s PASS checks=%d failures=0" % [suite_name, shown])
 		return 0
-	if shown >= 0:
-		printerr("SMOKE %s FAIL checks=%d failures=%d" % [suite_name, shown, failures.size()])
-	else:
-		printerr("SMOKE %s FAIL failures=%d" % [suite_name, failures.size()])
+	printerr("SMOKE %s FAIL checks=%d failures=%d" % [suite_name, maxi(shown, failures.size()), failures.size()])
 	for f in failures:
 		printerr("  - %s" % f)
 	return 1

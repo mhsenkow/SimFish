@@ -45,6 +45,10 @@ var _tank_score_paused: VBoxContainer
 var _calibrate_latency_label: Label
 var _listening_label: Label
 var _bar_legend: Label
+var _force_show_tank_score: bool = false
+var _ui_sounds_check: CheckBox
+var _no_room_check: CheckBox
+var _visual_beat_check: CheckBox
 
 # Bundled demo tracks — secondary ghost buttons under the primary upload CTA.
 const DEMO_TRACKS: Array = [
@@ -371,6 +375,10 @@ func _ready() -> void:
 	_tabs.current_tab = 0 if _external_sync_live() else 1
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_connect_music_reactive()
+
+
+func _connect_music_reactive() -> void:
 	var mr := _music_reactive()
 	if mr != null:
 		if not mr.search_results_ready.is_connected(_on_sync_search_results):
@@ -391,8 +399,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_M and not event.shift_pressed:
 			var main: Node = get_tree().current_scene
-			if main != null and main.has_method("_ui_toggle_side"):
-				main.call("_ui_toggle_side", "sound")
+			if main != null and main.has_method("ui_toggle_side"):
+				main.ui_toggle_side( "sound")
 				get_viewport().set_input_as_handled()
 
 
@@ -404,7 +412,7 @@ func _process(dt: float) -> void:
 
 
 func _bind_ui_ticker(on: bool) -> void:
-	var ticker: Node = get_node_or_null("/root/UiTicker")
+	var ticker: Node = AppServices.ui_ticker()
 	if ticker == null:
 		set_process(on and visible)
 		return
@@ -438,6 +446,7 @@ func toggle() -> void:
 	if PanelTheme.is_panel_open(self):
 		_close()
 	else:
+		_connect_music_reactive()
 		PanelTheme.transition_panel(self, true)
 		_bind_ui_ticker(true)
 		_pull_from_config()
@@ -523,6 +532,7 @@ func _build_tank_score_tab(vbox: VBoxContainer) -> void:
 	_tank_score_paused.add_child(paused_desc)
 	var show_score_btn := PanelTheme.make_secondary_button("Show tank score anyway")
 	show_score_btn.pressed.connect(func():
+		_force_show_tank_score = true
 		if _tank_score_body != null:
 			_tank_score_body.visible = true
 		if _tank_score_paused != null:
@@ -555,16 +565,21 @@ func _build_tank_score_tab(vbox: VBoxContainer) -> void:
 
 	_add_section(_tank_score_body, "Master & character")
 	_add_check(_tank_score_body, "music_enabled", "Enable procedural sound")
+	if _check_rows.has("music_enabled"):
+		(_check_rows["music_enabled"] as Control).set_meta("explore_skip", true)
 	var ui_sounds := CheckBox.new()
 	ui_sounds.text = tr("Interface sounds")
 	ui_sounds.button_pressed = _UiSfx.enabled
 	ui_sounds.tooltip_text = tr("Soft clicks for buttons, panels, and sliders. Stays off when the master bus is muted.")
 	ui_sounds.toggled.connect(func(on: bool) -> void:
 		_UiSfx.enabled = on)
+	ui_sounds.set_meta("explore_skip", true)
+	_ui_sounds_check = ui_sounds
 	_tank_score_body.add_child(ui_sounds)
 	var ui_vol_label := Label.new()
 	var ui_vol: HSlider = PanelTheme.add_slider_row(_tank_score_body, tr("Interface volume"),
 		0.0, 1.0, 0.05, ui_vol_label)
+	ui_vol.set_meta("explore_skip", true)
 	var ui_bus: int = AudioServer.get_bus_index("UI")
 	ui_vol.set_value_no_signal(db_to_linear(AudioServer.get_bus_volume_db(ui_bus)) if ui_bus >= 0 else 1.0)
 	ui_vol_label.text = "%d%%" % roundi(ui_vol.value * 100.0)
@@ -574,34 +589,39 @@ func _build_tank_score_tab(vbox: VBoxContainer) -> void:
 	var no_room := CheckBox.new()
 	no_room.text = tr("No room tone")
 	no_room.button_pressed = false
-	var cfg_room := get_node_or_null("/root/TankConfig")
+	var cfg_room := AppServices.tank_config()
 	if cfg_room != null:
-		no_room.button_pressed = not bool(cfg_room.get("room_tone_enabled"))
+		no_room.button_pressed = cfg_room.get("room_tone_enabled") == false
 	no_room.tooltip_text = tr("Silence the desk, the window, the clock, and the lamp. The tank's own sounds stay.")
 	no_room.toggled.connect(func(on: bool) -> void:
-		var cfg_n := get_node_or_null("/root/TankConfig")
+		var cfg_n := AppServices.tank_config()
 		if cfg_n != null:
 			cfg_n.set("room_tone_enabled", not on)
 			if cfg_n.has_method("save_to_disk"):
 				cfg_n.save_to_disk())
+	no_room.set_meta("explore_skip", true)
+	_no_room_check = no_room
 	_tank_score_body.add_child(no_room)
 	var visual_beat := CheckBox.new()
 	visual_beat.text = tr("Visual beat")
 	visual_beat.button_pressed = true
 	if cfg_room != null:
-		visual_beat.button_pressed = bool(cfg_room.get("music_visual_beat"))
+		visual_beat.button_pressed = cfg_room.get("music_visual_beat") != false
 	visual_beat.tooltip_text = tr("A small pulse in the caustics and the eye, only while music is playing. Leave it off for a still picture.")
 	visual_beat.toggled.connect(func(on: bool) -> void:
-		var cfg_b := get_node_or_null("/root/TankConfig")
+		var cfg_b := AppServices.tank_config()
 		if cfg_b != null:
 			cfg_b.set("music_visual_beat", on)
 			if cfg_b.has_method("save_to_disk"):
 				cfg_b.save_to_disk())
+	_visual_beat_check = visual_beat
 	_tank_score_body.add_child(visual_beat)
 	for def in SLIDERS["master"]:
 		if String(def["key"]) == "music_showiness":
 			continue
 		_add_slider_group(_tank_score_body, [def])
+	if _slider_rows.has("music_volume"):
+		((_slider_rows["music_volume"] as Dictionary)["slider"] as Control).set_meta("explore_skip", true)
 	var groove := _fold_section(_tank_score_body, "Groove")
 	_add_slider_group(groove, SLIDERS["groove"])
 
@@ -802,6 +822,7 @@ func _build_music_sync_section(vbox: VBoxContainer) -> void:
 	_sync_enable_check = CheckBox.new()
 	_sync_enable_check.text = tr("Sync tank to music")
 	_sync_enable_check.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_sync_enable_check.set_meta("explore_skip", true)
 	_sync_enable_check.toggled.connect(_on_sync_enabled_toggled)
 	sync_top.add_child(_sync_enable_check)
 	var intensity_box := VBoxContainer.new()
@@ -873,7 +894,7 @@ func _build_music_sync_section(vbox: VBoxContainer) -> void:
 		var bar := ColorRect.new()
 		bar.custom_minimum_size = Vector2(0, 28)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bar.color = Color(0.2, 0.25, 0.35, 0.85)
+		bar.color = PanelTheme.METER_BAR_IDLE
 		bar_row.add_child(bar)
 		_sync_bars.append(bar)
 
@@ -1003,7 +1024,9 @@ func _update_panel_mode() -> void:
 	if _tank_score_body == null or _tank_score_paused == null:
 		return
 	var hide_score := TankConfig.music_sync_enabled and _external_sync_live()
-	if hide_score:
+	if not hide_score:
+		_force_show_tank_score = false
+	if hide_score and not _force_show_tank_score:
 		_tank_score_paused.visible = true
 		_tank_score_body.visible = false
 	else:
@@ -1183,12 +1206,7 @@ func _refresh_sync_visualizer() -> void:
 		float(levels.get("high", 0.0)),
 		float(levels.get("beat", 0.0)),
 	]
-	var colors: Array = [
-		Color(0.95, 0.35, 0.45),
-		Color(0.45, 0.85, 0.95),
-		Color(0.75, 0.55, 1.0),
-		Color(1.0, 0.82, 0.35),
-	]
+	var colors: Array[Color] = PanelTheme.METER_CHANNELS
 	for i in mini(_sync_bars.size(), vals.size()):
 		var raw: float = clampf(float(vals[i]), 0.0, 1.0)
 		# Beat is a transient pulse; bands are sustained — use sqrt so quiet bands still read.
@@ -1196,10 +1214,15 @@ func _refresh_sync_visualizer() -> void:
 		if raw > 0.015:
 			h = maxf(h, 0.12)
 		_sync_bars[i].custom_minimum_size.y = 8.0 + h * 28.0
-		_sync_bars[i].color = (colors[i] as Color).lerp(Color(0.15, 0.18, 0.25), 1.0 - h)
+		_sync_bars[i].color = colors[i].lerp(PanelTheme.METER_BAR_OFF, 1.0 - h)
 
 
 func _music_reactive() -> Node:
+	var p: Node = get_parent()
+	if p != null:
+		var sibling: Node = p.get_node_or_null("MusicReactive")
+		if sibling != null:
+			return sibling
 	var ml: MainLoop = Engine.get_main_loop()
 	if not (ml is SceneTree):
 		return null
@@ -1261,10 +1284,16 @@ func _add_slider_group(parent: Node, defs: Array) -> void:
 
 func _pull_from_config() -> void:
 	for key in _check_rows.keys():
-		(_check_rows[key] as CheckBox).button_pressed = not not TankConfig.get(key)
+		(_check_rows[key] as CheckBox).set_pressed_no_signal(not not TankConfig.get(key))
+	if _ui_sounds_check != null:
+		_ui_sounds_check.set_pressed_no_signal(_UiSfx.enabled)
+	if _no_room_check != null:
+		_no_room_check.set_pressed_no_signal(TankConfig.get("room_tone_enabled") == false)
+	if _visual_beat_check != null:
+		_visual_beat_check.set_pressed_no_signal(TankConfig.get("music_visual_beat") != false)
 	for key in _slider_rows.keys():
 		var row: Dictionary = _slider_rows[key]
-		(row["slider"] as HSlider).value = float(TankConfig.get(key))
+		(row["slider"] as HSlider).set_value_no_signal(float(TankConfig.get(key)))
 		_update_slider_label(key)
 	_sync_option(_mood_option, String(TankConfig.music_mood))
 	_sync_option(_style_option, String(TankConfig.music_style))
@@ -1272,16 +1301,16 @@ func _pull_from_config() -> void:
 	_sync_option(_scale_option, String(TankConfig.music_scale))
 	_sync_option(_form_option, String(TankConfig.music_phrase_form))
 	if _sync_enable_check != null:
-		_sync_enable_check.button_pressed = TankConfig.music_sync_enabled
+		_sync_enable_check.set_pressed_no_signal(TankConfig.music_sync_enabled)
 	if _sync_intensity_slider != null:
-		_sync_intensity_slider.value = float(TankConfig.music_sync_intensity)
+		_sync_intensity_slider.set_value_no_signal(float(TankConfig.music_sync_intensity))
 		_sync_intensity_label.text = "%.0f%%" % (float(TankConfig.music_sync_intensity) * 100.0)
 	if _slider_rows.has("music_showiness"):
 		var show_row: Dictionary = _slider_rows["music_showiness"]
-		(show_row["slider"] as HSlider).value = float(TankConfig.music_showiness)
+		(show_row["slider"] as HSlider).set_value_no_signal(float(TankConfig.music_showiness))
 		_update_slider_label("music_showiness")
 	for key in _sync_channel_checks.keys():
-		(_sync_channel_checks[key] as CheckBox).button_pressed = not not TankConfig.get(key)
+		(_sync_channel_checks[key] as CheckBox).set_pressed_no_signal(not not TankConfig.get(key))
 	if _sync_client_id_edit != null:
 		_sync_client_id_edit.text = String(TankConfig.spotify_client_id)
 	if _sync_client_secret_edit != null:
@@ -1325,22 +1354,16 @@ func _state_badge_style(state_name: String) -> String:
 
 
 func _state_badge_color(state_name: String) -> Color:
-	match state_name:
-		"build":     return Color(1.0, 0.78, 0.32)
-		"drop":      return Color(1.0, 0.42, 0.32)
-		"breakdown": return Color(0.55, 0.55, 0.82)
-		"chorus":    return Color(0.42, 1.0, 0.78)
-		"verse":     return Color(0.85, 0.85, 0.92)
-		_:           return Color(0.6, 0.6, 0.7)
+	return PanelTheme.music_section_color(state_name)
 
 
 func _refresh_live_readout() -> void:
 	var amb := _ambient()
-	var music: Node = get_node_or_null("/root/MusicContext")
+	var music: Node = AppServices.music_context()
 	if _listening_label != null:
 		_listening_label.text = music.describe_now_playing().capitalize() if music != null and music.is_active() else tr("Quiet water · no musical score is playing.")
 	var status: Dictionary = amb.get_live_status() if amb != null and amb.has_method("get_live_status") else {}
-	var mc := get_node_or_null("/root/MusicContext")
+	var mc := AppServices.music_context()
 	var ctx: Dictionary = mc.get_context() if mc != null and mc.has_method("get_context") else {}
 	var bpm: float = float(status.get("bpm", ctx.get("tempo", 0.0)))
 	var vit: float = float(status.get("vitality", ctx.get("energy", 0.0)))
@@ -1400,6 +1423,11 @@ func _refresh_live_readout() -> void:
 
 
 func _ambient() -> Node:
+	var p: Node = get_parent()
+	if p != null:
+		var sibling: Node = p.get_node_or_null("AmbientAudio")
+		if sibling != null:
+			return sibling
 	var ml: MainLoop = Engine.get_main_loop()
 	if not (ml is SceneTree):
 		return null
@@ -1416,7 +1444,7 @@ func _silence_audio() -> void:
 
 
 func _conduct_move(cmd: Dictionary) -> void:
-	var mc := get_node_or_null("/root/MusicContext")
+	var mc := AppServices.music_context()
 	if mc != null and mc.has_method("conduct"):
 		mc.conduct(String(cmd.get("move", "wave")), String(cmd.get("formation", "")))
 

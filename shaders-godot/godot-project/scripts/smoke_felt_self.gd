@@ -20,11 +20,11 @@ const EpisodicMemory = preload("res://scripts/episodic_memory.gd")
 
 
 func _initialize() -> void:
-	if not _run_all():
-		quit(1)
-		return
+	var _t := TestSupport.Suite.new("smoke_felt_self")
+	var _ok: bool = _run_all()
+	_t.check(_ok, "smoke_felt_self checks passed")
 	print("[smoke_felt_self] OK")
-	quit(0)
+	quit(_t.finish())
 
 
 func _fail(msg: String) -> bool:

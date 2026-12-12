@@ -428,9 +428,18 @@ var _pearling_host: VoxelBatch.Handle = null
 var _pearling_host_restore: Color = Color.WHITE
 var _pearling_detach_t: float = 0.0
 var _pearling_highlight_t: float = 0.0
+var _pearl_hold_dot: MeshInstance3D = null
 static var _shared_pearling_material: ParticleProcessMaterial = null
 static var _shared_pearling_mesh: SphereMesh = null
 static var _shared_pearling_mesh_medium: SphereMesh = null
+static var _shared_pearl_hold_mesh: SphereMesh = null
+
+
+static func shutdown_static_caches() -> void:
+	_shared_pearling_material = null
+	_shared_pearling_mesh = null
+	_shared_pearling_mesh_medium = null
+	_shared_pearl_hold_mesh = null
 
 # ---- Leaf structure tracking ----
 # Leaf voxels render through a single per-plant MultiMesh (one draw call for all
@@ -648,14 +657,14 @@ func _resolve_phyllotaxis() -> void:
 		phyllotaxis = _canonical_phyllotaxis(phyllotaxis)
 		return
 	if whorled_leaves:
-		# Most stem tanks are opposite pairs; full whorls when whorl_count asks.
-		phyllotaxis = PHYLLO_WHORLED if whorl_count >= 4 else PHYLLO_DECUSSATE
+		# Opposite pairs when whorl_count == 2; true radial whorls for 3+.
+		phyllotaxis = PHYLLO_WHORLED if whorl_count >= 3 else PHYLLO_DECUSSATE
 		return
 	match leaf_form:
 		"ribbon":
 			# Vallisneria and friends fan from the crown in two ranks.
 			phyllotaxis = PHYLLO_DISTICHOUS
-		"needle", "pinnate":
+		"needle", "pinnate", "feathery":
 			phyllotaxis = PHYLLO_WHORLED
 			whorl_count = 4
 		"round", "lotus", "four_leaf", "starburst":
@@ -677,7 +686,7 @@ func _compute_substrate_boost() -> float:
 		return 1.0
 	if max_height < 12 or is_carpet:
 		return 1.0
-	var cfg: Node = get_node_or_null("/root/TankConfig")
+	var cfg: Node = AppServices.tank_config()
 	if cfg == null:
 		return 1.0
 	var st_v: Variant = cfg.get("substrate_type")
@@ -928,7 +937,7 @@ func _warm_start_growth_vitals() -> void:
 	var sim_v: Node = _find_sim()
 	if sim_v == null:
 		return
-	var w: Node = sim_v.get_parent()
+	var w: Node = _world_node(sim_v)
 	if w == null or not w.has_method("light_penetration_at"):
 		return
 	var dl: float = _photosynthetic_exposure(sim_v, 0.5)
@@ -973,10 +982,10 @@ func _compute_growth_rate(growth_nutrient: float, light_pen: float, sim_v: Node)
 		f_transport = clampf(_shoot_reserve / maxf(nutrient_demand, 0.001), 0.12, 1.0)
 	var f_temp: float = 1.0
 	if sim_v != null:
-		var w_temp: Node = sim_v.get_parent()
-		if w_temp != null and w_temp.has_method("effective_warmth_at"):
-			var warmth: float = float(w_temp.effective_warmth_at(_world_pos))
-			f_temp = clampf(1.0 - absf(warmth - temp_opt) * 1.4, 0.35, 1.15)
+		var w_temp: Node = _world_node(sim_v)
+		if w_temp != null:
+			var warmth: float = PlantEcology.warmth_at(w_temp, _world_pos, temp_opt)
+			f_temp = PlantEcology.temp_response(warmth, temp_opt)
 	var core: float = _softmin_chain([f_nutrient, f_light, f_co2, f_starch, f_temp, f_transport])
 	var curve_mult: float = _species_growth_curve_multiplier()
 	var effective_rate: float = growth_rate * core * curve_mult
@@ -1210,7 +1219,7 @@ func _apply_sway_personality() -> void:
 
 
 func _visual_youth_scale() -> float:
-	var cfg: Node = get_node_or_null("/root/TankConfig")
+	var cfg: Node = AppServices.tank_config()
 	var youth: float = 1.0
 	if cfg != null and String(cfg.get("cycle_start_mode")) == "fresh":
 		youth = clampf(float(cfg.get("plant_youth_scale")), 0.25, 1.0)
@@ -1630,7 +1639,7 @@ func _lodge_drifted_fern_plantlet(world_pos: Vector3) -> void:
 	var sim_d: Node = _find_sim()
 	if sim_d == null:
 		return
-	var w: Node = sim_d.get_parent()
+	var w: Node = _world_node(sim_d)
 	if w == null or not w.has_method("spawn_seedling"):
 		return
 	if w.has_method("fits_plant_at") \
@@ -1681,25 +1690,30 @@ func _extend_rhizome() -> bool:
 		_rhizome_dir * float(_rhizome_segments) * RHIZOME_STEP)
 	var seg := MeshInstance3D.new()
 	seg.mesh = VoxelMat.get_box(Vector3(
-		VOXEL_SIZE * 0.72, VOXEL_SIZE * 0.4, VOXEL_SIZE * 0.58))
+		VOXEL_SIZE * 0.48, VOXEL_SIZE * 0.34, VOXEL_SIZE * 0.78))
 	seg.material_override = VoxelMat.make_foliage(rhizome_color)
 	seg.position = seg_pos
+	seg.rotation.y = atan2(_rhizome_dir.x, _rhizome_dir.z)
 	var seg_handle: VoxelBatch.Handle = _bake_root_voxel(seg)
 	_rhizome_voxels.append(seg_handle)
 	_rhizome_attach_points.append(seg_pos)
 	if _is_anubias_species():
 		_add_anubias_rhizome_scale_cells(seg_pos, _rhizome_dir, rhizome_color)
 	var cross: Vector3 = Vector3(-_rhizome_dir.z, 0.0, _rhizome_dir.x)
+	var cling_col: Color = hair_color.lerp(Color(0.54, 0.48, 0.36), 0.35)
 	for side in [-1.0, 1.0]:
-		var hair := MeshInstance3D.new()
-		hair.mesh = VoxelMat.get_box(Vector3(
-			VOXEL_SIZE * 0.10, VOXEL_SIZE * 0.18, VOXEL_SIZE * 0.10))
-		hair.material_override = VoxelMat.make_foliage(hair_color)
-		hair.position = seg_pos + cross * side * VOXEL_SIZE * 0.30 \
-			+ Vector3(0.0, -VOXEL_SIZE * 0.20, 0.0)
-		hair.rotation.z = -side * 0.35
-		var hair_handle: VoxelBatch.Handle = _bake_root_voxel(hair)
-		root_voxels.append(hair_handle)
+		for seg_r in 2:
+			var hair := MeshInstance3D.new()
+			var r_thick: float = VOXEL_SIZE * (0.09 if seg_r == 0 else 0.065)
+			hair.mesh = VoxelMat.get_box(Vector3(
+				r_thick, VOXEL_SIZE * 0.24, r_thick))
+			hair.material_override = VoxelMat.make_foliage(
+				cling_col.lightened(0.08 * float(seg_r)))
+			hair.position = seg_pos + cross * side * VOXEL_SIZE * (0.26 + float(seg_r) * 0.14) \
+				+ Vector3(0.0, -VOXEL_SIZE * (0.16 + float(seg_r) * 0.22), 0.0)
+			hair.rotation.z = -side * (0.42 if seg_r == 0 else 0.18)
+			var hair_handle: VoxelBatch.Handle = _bake_root_voxel(hair)
+			root_voxels.append(hair_handle)
 	_rhizome_segments += 1
 	_root_count = root_voxels.size()
 	return true
@@ -1767,7 +1781,7 @@ func _add_root(root_ramp: Array) -> void:
 
 
 func _substrate_stain(fallback: Color) -> Color:
-	var cfg: Node = get_node_or_null("/root/TankConfig")
+	var cfg: Node = AppServices.tank_config()
 	if cfg == null or not cfg.has_method("current_substrate_profile"):
 		return fallback
 	var colors: Array = cfg.current_substrate_profile().get("colors", [])
@@ -1900,8 +1914,10 @@ func _ensure_shared_pearling_assets() -> void:
 
 func _configure_pearling_emitter(particles: GPUParticles3D) -> void:
 	_ensure_shared_pearling_assets()
-	if particles.process_material != _shared_pearling_material:
-		particles.process_material = _shared_pearling_material
+	# Duplicate once per emitter so per-plant flow direction, gravity, and
+	# scale ladder updates never clobber other pearling plants.
+	if particles.process_material == null or particles.process_material == _shared_pearling_material:
+		particles.process_material = _shared_pearling_material.duplicate()
 	var bubble_mesh: SphereMesh = _shared_pearling_mesh.duplicate()
 	var bubble_mat: ShaderMaterial = bubble_mesh.material.duplicate()
 	bubble_mat.set_shader_parameter("bubble_color", Color(
@@ -1916,7 +1932,7 @@ func _setup_pearling() -> void:
 	if _pearling_particles != null or not _pearling_eligible:
 		return
 	var sim_driver: Node = _find_sim()
-	var w: Node = sim_driver.get_parent() if sim_driver != null else null
+	var w: Node = _world_node(sim_driver)
 	if w != null and w.has_method("claim_pearling_emitter"):
 		_pearling_particles = w.claim_pearling_emitter(self)
 		if _pearling_particles == null:
@@ -2295,6 +2311,8 @@ func _grow_one() -> bool:
 			_grow_shaped_leaf(effective_ramp, age_frac, rel, photo_offset, "oval")
 		"lobed":
 			_grow_shaped_leaf(effective_ramp, age_frac, rel, photo_offset, "lobed")
+		"christmas_moss", "weeping_moss", "flame_moss", "feathery":
+			_grow_shaped_leaf(effective_ramp, age_frac, rel, photo_offset, leaf_form)
 		_:
 			_grow_column_voxel(effective_ramp, rel, photo_offset)
 	if _moss_growth_front_applies():
@@ -2526,7 +2544,8 @@ func _ensure_foliage_batch() -> VoxelBatch:
 			_foliage_mat.set_shader_parameter("caustic_leaf", 1.0 if broad_leaf else 0.12)
 			if leaf_thickness > 0.62 or leaf_form in ["paddle", "oval", "spade", "cordate"]:
 				_foliage_mat.set_shader_parameter("edge_bias", 0.75)
-			elif leaf_form in ["needle", "ribbon", "lance", "downy"]:
+			elif leaf_form in ["needle", "ribbon", "lance", "downy", "feathery",
+					"christmas_moss", "weeping_moss", "flame_moss"]:
 				_foliage_mat.set_shader_parameter("edge_bias", -0.7)
 			if iridescence > 0.01:
 				_foliage_mat.set_shader_parameter("iridescence", iridescence)
@@ -2590,9 +2609,11 @@ func _bake_leaf(leaf_node: Node3D, leaf_voxels: Array) -> Array:
 		var baked_color: Color = _apply_baked_self_occlusion(
 			_voxel_depth_jitter(col, inst_xform.origin), inst_xform.origin)
 		var handle: VoxelBatch.Handle = batch.add(scaled, baked_color)
+		var init_light_dose: float = clampf(
+			inst_xform.origin.y / maxf(float(max_height) * VOXEL_SIZE, 1.0), 0.15, 0.85)
 		handle.set_custom_data(Color(
-			_leaf_thickness(size, voxel_i, leaf_voxels.size()) * thin, leaf_phase, 0.0,
-			_leaf_flex_weight(inst_xform.origin.y)))
+			_leaf_thickness(size, voxel_i, leaf_voxels.size()) * thin, leaf_phase,
+			init_light_dose, _leaf_flex_weight(inst_xform.origin.y)))
 		group.append(handle)
 		voxel_i += 1
 		mi.queue_free()
@@ -2623,7 +2644,7 @@ func _bake_leaf_template(leaf_xform: Transform3D, template: Array,
 		var inst_xform: Transform3D = leaf_xform * lv.xform
 		if leaf_form in ["paddle", "spade", "oval", "cordate"] and absf(inst_xform.origin.x) > VOXEL_SIZE * 0.35:
 			var curl_sign: float = 1.0 if asymmetry_seed % 2 == 0 else -1.0
-			inst_xform.origin.y += curl_sign * absf(inst_xform.origin.x) * 0.4
+			inst_xform.origin.y += curl_sign * absf(inst_xform.origin.x) * 0.12
 		var scaled := Transform3D(inst_xform.basis.scaled(lv.size), inst_xform.origin)
 		var color: Color = _voxel_depth_jitter(
 			lv.base_color(ramp, age_frac, mods), inst_xform.origin)
@@ -2635,9 +2656,11 @@ func _bake_leaf_template(leaf_xform: Transform3D, template: Array,
 		color = _apply_baked_self_occlusion(color, inst_xform.origin)
 		var handle: VoxelBatch.Handle = batch.add_deferred(scaled, color) if defer_upload \
 			else batch.add(scaled, color)
+		var init_light_dose: float = clampf(
+			inst_xform.origin.y / maxf(float(max_height) * VOXEL_SIZE, 1.0), 0.15, 0.85)
 		handle.set_custom_data(Color(
-			_leaf_thickness(lv.size, voxel_i, template.size()) * thin, leaf_phase, 0.0,
-			_leaf_flex_weight(inst_xform.origin.y)))
+			_leaf_thickness(lv.size, voxel_i, template.size()) * thin, leaf_phase,
+			init_light_dose, _leaf_flex_weight(inst_xform.origin.y)))
 		group.append(handle)
 		voxel_i += 1
 	if defer_upload:
@@ -2833,7 +2856,7 @@ const RIBBON_ROSETTE_STEP: float = VOXEL_SIZE * 1.6
 # surface once the plant has reached it.
 const RIBBON_TRAIL_K: float = 0.35
 const RIBBON_MAX_TRAIL: float = 6.0
-const RIBBON_THICKNESS: float = VOXEL_SIZE * 0.24
+const RIBBON_THICKNESS: float = VOXEL_SIZE * 0.30
 const RIBBON_BEND_RADIUS: float = 0.55
 # New blades emerge short and reach full length over this many growth steps.
 const RIBBON_EXPAND_STEPS: float = 6.0
@@ -2998,7 +3021,7 @@ func _ribbon_blade_segments(serial: int, birth_h: int, h: int,
 	var base_w: float = VOXEL_SIZE * lerpf(0.45, 1.0, clampf((rows - 4.0) / 14.0, 0.0, 1.0)) \
 		* clampf(leaf_size_mult, 0.8, 1.2) * 0.9 * lerpf(0.88, 1.12, _ribbon_hash(serial, 15))
 	# VISUAL_TRUTH #277 — crinum's spiral-ribbon twist is the species read.
-	var twist_turns: float = 1.65 if crinum_spiral else 0.5
+	var twist_turns: float = 1.65 if crinum_spiral else 0.35
 	var twist_phase: float = _ribbon_hash(serial, 5) * TAU
 	var wob_amp: float = lerpf(0.05, 0.16, _ribbon_hash(serial, 6)) * (1.4 if wavy_edges else 1.0)
 	var wob_phase: float = _ribbon_hash(serial, 7) * TAU
@@ -3083,7 +3106,7 @@ func _ribbon_blade_segments(serial: int, birth_h: int, h: int,
 			tip_shift = [0.0, 0.0, -0.2, 0.08][tip_style]
 		elif i == 0:
 			width *= 0.9
-		var size := Vector3(width, seg * 1.12, RIBBON_THICKNESS)
+		var size := Vector3(width, seg * 1.18, RIBBON_THICKNESS)
 		var seg_basis := Basis(wv * size.x, dir * size.y, zv * size.z)
 		var xf := Transform3D(seg_basis, (p + p2) * 0.5 + wv * width * tip_shift)
 		# Dark at the crown, lighter toward the lit tip and where it floats.
@@ -3423,9 +3446,9 @@ func _refresh_carpet_stolon_links(ramp: Array) -> void:
 	if not _carpet_stolon_runner_species() or current_height < 1:
 		return
 	var sim_driver: Node = _find_sim()
-	if sim_driver == null or not sim_driver.has_method("query_plants_in_radius"):
+	if sim_driver == null:
 		return
-	for candidate in sim_driver.query_plants_in_radius(_world_pos, 1.75):
+	for candidate in SimGate.query_plants_in_radius(sim_driver, _world_pos, 1.75):
 		if not is_instance_valid(candidate) or candidate == self:
 			continue
 		if not (candidate is Plant):
@@ -3595,17 +3618,16 @@ func _stem_node_roots_apply(rel: float) -> bool:
 
 func _add_stem_node_root_nub(at: Vector3, yaw: float) -> void:
 	var outward := Vector3(cos(yaw), 0.0, sin(yaw))
-	var hair_color: Color = Color(0.9, 0.88, 0.8)
-	for j in 2:
+	var hair_color: Color = Color(0.86, 0.84, 0.75)
+	for j in 3:
+		var t: float = float(j) / 2.0
 		var mi := MeshInstance3D.new()
-		mi.mesh = VoxelMat.get_box(Vector3(
-			VOXEL_SIZE * 0.07,
-			VOXEL_SIZE * 0.16,
-			VOXEL_SIZE * 0.07,
-		))
-		mi.material_override = VoxelMat.make_foliage(hair_color.darkened(float(j) * 0.08))
-		mi.position = at + outward * VOXEL_SIZE * 0.14 * float(j + 1) \
-			+ Vector3(0.0, -VOXEL_SIZE * 0.12 * float(j), 0.0)
+		var w: float = VOXEL_SIZE * lerpf(0.068, 0.048, t)
+		mi.mesh = VoxelMat.get_box(Vector3(w, VOXEL_SIZE * 0.22, w))
+		mi.material_override = VoxelMat.make_foliage(hair_color.darkened(float(j) * 0.06))
+		mi.position = at + outward * VOXEL_SIZE * (0.14 + float(j) * 0.10) \
+			+ Vector3(0.0, -VOXEL_SIZE * (0.08 + float(j) * 0.18), 0.0)
+		mi.rotation = Vector3(outward.z * (0.35 - t * 0.22), 0.0, -outward.x * (0.35 - t * 0.22))
 		root_voxels.append(_bake_root_voxel(mi))
 
 
@@ -3616,7 +3638,7 @@ func _grow_lance_pair(ramp: Array, age_frac: float, rel: float,
 	# leaves' own mid tone: on a healthy stem plant the stem is a thread the
 	# foliage hides, not the dark pole every other node used to hang off.
 	var stem_mi := MeshInstance3D.new()
-	stem_mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.4, VOXEL_SIZE * 0.9, VOXEL_SIZE * 0.4))
+	stem_mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.28, VOXEL_SIZE * 0.9, VOXEL_SIZE * 0.28))
 	var stem_color: Color = Color8(40, 70, 30)
 	if ramp.size() > 2:
 		stem_color = (ramp[1] as Color).lerp(ramp[2] as Color, 0.35)
@@ -4041,6 +4063,14 @@ func _grow_shaped_leaf(ramp: Array, age_frac: float, rel: float,
 		"lobed":
 			var ll: int = clampi(int(leaf_length * lsm), 3, 8)
 			template = LeafShapes.get_leaf_template("lobed", {"length": ll})
+		"christmas_moss", "weeping_moss", "flame_moss":
+			var ml: int = clampi(int(leaf_length * lsm), 3, 7)
+			template = LeafShapes.get_leaf_template(kind, {"length": ml})
+		"feathery":
+			# Feathery fan whorls stay level around the stem node with slight twist.
+			leaf_node.rotation = Vector3(0.0, yaw, 0.0)
+			var flen: int = clampi(int(leaf_length * lsm), 2, 5)
+			template = LeafShapes.get_leaf_template("feathery", {"length": flen})
 		_:
 			_grow_column_voxel(ramp, rel, photo_offset)
 			leaf_node.free()
@@ -4234,7 +4264,7 @@ func _biofilm_spread_factor() -> float:
 	var sim_driver: Node = _find_sim()
 	if sim_driver == null:
 		return 1.0
-	var w: Node = sim_driver.get_parent()
+	var w: Node = _world_node(sim_driver)
 	if w == null or w.get("biofilm_progress") == null:
 		return 0.5
 	var bio: float = clampf(float(w.biofilm_progress), 0.0, 0.7)
@@ -4264,8 +4294,8 @@ func _recompute_shade() -> void:
 	_shade_mult = 1.0
 	var sim_driver: Node = _find_sim()
 	var candidates: Array = []
-	if sim_driver != null and sim_driver.has_method("query_plants_in_radius"):
-		candidates = sim_driver.query_plants_in_radius(_world_pos, SHADE_RADIUS)
+	if sim_driver != null:
+		candidates = SimGate.query_plants_in_radius(sim_driver, _world_pos, SHADE_RADIUS)
 	else:
 		var parent := get_parent()
 		if parent == null:
@@ -4516,9 +4546,7 @@ func _clamp_root_to_footprint() -> void:
 		return
 	var reach: float = _plant_lateral_reach()
 	var g: Vector3 = global_position
-	var floor_y: float = g.y
-	if w.has_method("column_surface_y"):
-		floor_y = float(w.call("column_surface_y", g.x, g.z))
+	var floor_y: float = SimGate.column_surface_y(w, g.x, g.z, g.y)
 	var xz: Vector2 = Vector2(g.x, g.z)
 	if w.has_method("clamp_plant_site"):
 		xz = w.clamp_plant_site(g.x, g.z, reach, 0.2, floor_y)
@@ -4812,8 +4840,7 @@ func _sleep_environment_signature(substrate: SubstrateGrid) -> int:
 	if substrate != null and not is_epiphyte:
 		nutrient_bucket = int(round(substrate.get_at(global_position) * 20.0))
 	var sim: Node = _find_sim()
-	var daylight_bucket: int = int(round(sim.daylight() * 8.0)) \
-		if sim != null and sim.has_method("daylight") else 4
+	var daylight_bucket: int = int(round(SimGate.daylight(sim, 0.5) * 8.0))
 	var irradiance_bucket: int = int(round(_photosynthetic_exposure(sim, 0.5) * 8.0))
 	var flow_bucket: int = int(round(_get_flow_bias() * 10.0))
 	return hash([nutrient_bucket, daylight_bucket, irradiance_bucket, flow_bucket])
@@ -4955,7 +4982,7 @@ func tick(dt: float, substrate: SubstrateGrid) -> void:
 	var sim_v: Node = _find_sim()
 	var light_pen: float = 1.0
 	if sim_v != null:
-		var w: Node = sim_v.get_parent()
+		var w: Node = _world_node(sim_v)
 		if w != null and w.has_method("light_penetration_at"):
 			light_pen = float(w.light_penetration_at(_world_pos))
 		# Submerged melt from floater shade (#22).
@@ -5035,11 +5062,10 @@ func tick(dt: float, substrate: SubstrateGrid) -> void:
 
 	# Temperature-gated growth (#10)
 	if sim_v != null:
-		var w_temp: Node = sim_v.get_parent()
-		if w_temp != null and w_temp.has_method("effective_warmth_at"):
-			var warmth: float = float(w_temp.effective_warmth_at(_world_pos))
-			var temp_mult: float = 1.0 - absf(warmth - temp_opt) * 1.4
-			nutrient_mult *= clampf(temp_mult, 0.35, 1.15)
+		var w_temp: Node = _world_node(sim_v)
+		if w_temp != null:
+			var warmth: float = PlantEcology.warmth_at(w_temp, _world_pos, temp_opt)
+			nutrient_mult *= PlantEcology.temp_response(warmth, temp_opt)
 
 	# Photosynthetic starch + light average (#3, #2). The lamp supplies carbon
 	# even at night; master blackout removes it even at noon. Stored starch
@@ -5438,7 +5464,7 @@ func _finalize_runner() -> void:
 	# brand-new independent plant registered with SimDriver.
 	var sim_driver: Node = _find_sim()
 	if sim_driver != null:
-		var w: Node = sim_driver.get_parent()
+		var w: Node = _world_node(sim_driver)
 		if w != null and w.has_method("spawn_seedling"):
 			# Convert local target → world for spawn. Y snaps to substrate
 			# in spawn_seedling via the plant's own _ready logic.
@@ -5497,7 +5523,7 @@ func _begin_flowering() -> void:
 	if flower_stage != FlowerStage.NONE:
 		return
 	var sim_gate: Node = _find_sim()
-	var season_cfg: Node = get_node_or_null("/root/TankConfig") if is_inside_tree() else null
+	var season_cfg: Node = AppServices.tank_config()
 	var bloom_week: bool = false
 	if season_cfg != null and bool(season_cfg.get("calendar_enabled")):
 		var today: Dictionary = Time.get_datetime_dict_from_system()
@@ -5815,7 +5841,7 @@ func _photosynthetic_exposure(sim_v: Node, fallback: float = 0.5) -> float:
 	var tank_light: float = SimGate.irradiance(sim_v, fallback)
 	if not is_instance_valid(sim_v):
 		return tank_light
-	var world: Node = sim_v.get_parent()
+	var world: Node = _world_node(sim_v)
 	if world == null:
 		return tank_light
 	var pos: Vector3 = _world_pos
@@ -5824,6 +5850,19 @@ func _photosynthetic_exposure(sim_v: Node, fallback: float = 0.5) -> float:
 	# Source geometry is sampled before the existing water/floater absorption
 	# and canopy shade. Applying those here too would shade the plant twice.
 	return SimGate.irradiance_at(world, pos, tank_light)
+
+
+func _world_node(sim_hint: Node = null) -> Node:
+	var s: Node = sim_hint if sim_hint != null else _find_sim()
+	if s != null and is_instance_valid(s):
+		if s.has_method("world_node"):
+			return s.world_node()
+		if s.get_parent() != null:
+			return s.get_parent()
+	var fw: Node = _footprint_world()
+	if fw != null:
+		return fw
+	return get_parent()
 
 
 func _find_sim() -> Node:
@@ -5868,7 +5907,7 @@ func _cast_root_shadow() -> void:
 	var sim_driver: Node = _find_sim()
 	if sim_driver == null:
 		return
-	var w: Node = sim_driver.get_parent()
+	var w: Node = _world_node(sim_driver)
 	if w != null and w.has_method("tint_substrate_cell"):
 		w.tint_substrate_cell(global_position.x, global_position.z,
 			Color(0.14, 0.24, 0.12), 0.26)
@@ -5920,7 +5959,7 @@ func _tick_pearling(dt: float) -> void:
 	# plant's co2_demand is being met. Pearling cranks visibly under good
 	# conditions, fades to subtle under poor ones.
 	pearl_factor *= (1.0 + co2_met * 1.2)
-	var w: Node = sim_driver.get_parent()
+	var w: Node = _world_node(sim_driver)
 	if w != null and w.has_method("light_penetration_at"):
 		pearl_factor *= float(w.light_penetration_at(global_position))
 	var global_damp: float = 1.0
@@ -5939,20 +5978,25 @@ func _tick_pearling(dt: float) -> void:
 			_pearling_active = true
 			_pearling_particles.emitting = false
 			_pearl_hold_left = randf_range(1.0, 3.0)
-			var dot := MeshInstance3D.new()
-			dot.name = "PearlHold"
-			var pearl_mesh := SphereMesh.new()
-			pearl_mesh.radius = 0.012
-			pearl_mesh.height = 0.024
-			pearl_mesh.radial_segments = 4
-			pearl_mesh.rings = 1
-			pearl_mesh.material = VoxelMat.make_bubble(Color(1.1, 1.15, 1.05, 0.7), 1.3)
-			dot.mesh = pearl_mesh
-			dot.position = Vector3(0, _get_stem_top(), 0)
-			add_child(dot)
+			if _shared_pearl_hold_mesh == null:
+				var pearl_mesh := SphereMesh.new()
+				pearl_mesh.radius = 0.012
+				pearl_mesh.height = 0.024
+				pearl_mesh.radial_segments = 4
+				pearl_mesh.rings = 1
+				pearl_mesh.material = VoxelMat.make_bubble(Color(1.1, 1.15, 1.05, 0.7), 1.3)
+				_shared_pearl_hold_mesh = pearl_mesh
+			if _pearl_hold_dot == null or not is_instance_valid(_pearl_hold_dot):
+				_pearl_hold_dot = MeshInstance3D.new()
+				_pearl_hold_dot.name = "PearlHold"
+				_pearl_hold_dot.mesh = _shared_pearl_hold_mesh
+				add_child(_pearl_hold_dot)
+			_pearl_hold_dot.position = Vector3(0, _get_stem_top(), 0)
+			_pearl_hold_dot.visible = true
+			var dot: MeshInstance3D = _pearl_hold_dot
 			get_tree().create_timer(_pearl_hold_left).timeout.connect(func() -> void:
 				if is_instance_valid(dot):
-					dot.queue_free()
+					dot.visible = false
 				if is_instance_valid(_pearling_particles):
 					_pearling_particles.emitting = true
 			)
@@ -5969,7 +6013,7 @@ func _tick_pearling(dt: float) -> void:
 		if form == "carpet" or form == "downy":
 			if daylight > 0.65:
 				amount_ratio = maxf(amount_ratio, 0.4)
-		var host: Node = sim_driver.get_parent()
+		var host: Node = _world_node(sim_driver)
 		if host != null and host.get("_visuals") != null and host._visuals.screenshot_boost_active():
 			amount_ratio = minf(0.9, amount_ratio * 1.6)
 		_pearl_sfx_cd = maxf(0.0, _pearl_sfx_cd - 0.1)
@@ -5981,8 +6025,8 @@ func _tick_pearling(dt: float) -> void:
 		# pearling hard (style-guide 1px → 2×2 → 3×3 tiers after quantize).
 		var pm: ParticleProcessMaterial = _pearling_particles.process_material as ParticleProcessMaterial
 		if pm != null:
-			if w != null and w.has_method("sample_flow"):
-				var flow_v: Vector3 = w.sample_flow(global_position)
+			if w != null:
+				var flow_v: Vector3 = SimGate.sample_flow(w, global_position)
 				var rise: Vector3 = Vector3(flow_v.x * 0.35, 1.0, flow_v.z * 0.35).normalized()
 				pm.direction = rise
 				pm.gravity = Vector3(flow_v.x * 0.12, 0.10, flow_v.z * 0.12)
@@ -6063,7 +6107,7 @@ func _tick_seeding(dt: float) -> void:
 	if sim_d != null and sim_d.substrate != null:
 		var bank: float = sim_d.substrate.get_seed_bank_at(_world_pos)
 		if bank > 0.2 and seed_timer > 12.0:
-			var world: Node = sim_d.get_parent()
+			var world: Node = _world_node(sim_d)
 			if SimGate.plants_at_capacity(world):
 				return
 			var dl: float = SimGate.daylight(sim_d, 0.5)
@@ -6383,22 +6427,20 @@ func _flutter_leaves(_dt: float) -> void:
 
 func _sample_plant_flow_velocity() -> Vector3:
 	var w: Node = _footprint_world()
-	if w != null and w.has_method("sample_flow"):
-		return w.sample_flow(_world_pos)
-	return Vector3.ZERO
+	return SimGate.sample_flow(w, _world_pos)
 
 
 func _get_flow_bias() -> float:
 	var w: Node = _footprint_world()
-	if w != null and w.has_method("sample_flow"):
-		var flow: Vector3 = w.sample_flow(_world_pos)
+	if w != null:
+		var flow: Vector3 = SimGate.sample_flow(w, _world_pos)
 		return clampf(flow.x * 0.55 + flow.z * 0.35, -0.65, 0.65)
 	var sim_driver: Node = _find_sim()
 	if sim_driver == null:
 		return 0.0
 	var aeration_x: float = 0.0
 	if _cfg_ref == null or not is_instance_valid(_cfg_ref):
-		_cfg_ref = sim_driver.get_node_or_null("/root/TankConfig")
+		_cfg_ref = AppServices.tank_config()
 	var cfg := _cfg_ref
 	if cfg != null:
 		aeration_x = float(cfg.get("aeration_x_frac")) * 8.0  # rough world space
@@ -6948,7 +6990,7 @@ var _leaf_hair_nodes: Array = []
 func _aufwuchs_pressure(sim_v: Node) -> float:
 	var light: float = clampf(_photosynthetic_exposure(sim_v, 0.5), 0.0, 1.0)
 	var algae: float = 0.6
-	var w: Node = sim_v.get_parent() if sim_v != null else null
+	var w: Node = _world_node(sim_v)
 	if w != null and w.get("biofilm_progress") != null:
 		algae = clampf(float(w.get("biofilm_progress")) / 0.42, 0.0, 1.5)
 	return clampf((0.4 + 0.8 * light) * (0.35 + 1.1 * algae), 0.1, 2.0)
@@ -7083,11 +7125,9 @@ func _tick_dormant_bulb(dt: float, substrate: SubstrateGrid) -> void:
 	var warmth: float = temp_opt
 	var sim: Node = _find_sim()
 	if sim != null:
-		if sim.has_method("daylight"):
-			daylight = float(sim.daylight())
-		var world: Node = sim.get_parent()
-		if world != null and world.has_method("effective_warmth_at"):
-			warmth = float(world.effective_warmth_at(_world_pos))
+		daylight = SimGate.daylight(sim, daylight)
+		var world: Node = _world_node(sim)
+		warmth = SimGate.effective_warmth_at(world, _world_pos, warmth)
 	if not _bulb_wake_allowed(daylight, warmth, n):
 		return
 	life_phase = LifePhase.VEGETATIVE
@@ -7161,13 +7201,13 @@ func _tick_nyctinasty(sim_v: Node) -> void:
 		if whorled_leaves or leaf_form == "lance" or leaf_form == "needle":
 			layer *= lerpf(1.0, 0.74, 1.0 - dl)
 		_foliage_mat.set_shader_parameter("palette_value", layer)
-		var season_cfg: Node = get_node_or_null("/root/TankConfig") if is_inside_tree() else null
+		var season_cfg: Node = AppServices.tank_config()
 		var season_shift: float = float(WorldAtmosphere.seasonal_light_for(season_cfg).get("hue", 0.0))
 		_foliage_mat.set_shader_parameter("palette_hue_shift", season_shift)
 
 
 func _apply_limiting_factor_tint() -> void:
-	var cfg: Node = get_node_or_null("/root/TankConfig")
+	var cfg: Node = AppServices.tank_config()
 	if cfg == null or not bool(cfg.get("plant_limit_overlay")):
 		return
 	if _foliage_mat == null:
@@ -7185,7 +7225,7 @@ func _apply_limiting_factor_tint() -> void:
 func _tick_dynamic_blush(sim_v: Node) -> void:
 	if _foliage_mat == null:
 		return
-	var w: Node = sim_v.get_parent() if sim_v != null else null
+	var w: Node = _world_node(sim_v)
 	var depth: float = 0.5
 	if w != null and w.get("WATER_HEIGHT") != null:
 		depth = clampf((_world_pos.y - float(w.SUBSTRATE_DEPTH)) / maxf(float(w.WATER_HEIGHT) - float(w.SUBSTRATE_DEPTH), 0.5), 0.0, 1.0)
@@ -7324,7 +7364,7 @@ func substrate_nutrient_ok(sub: SubstrateGrid) -> bool:
 
 
 func _germinate_seed_at(pos: Vector3, sim_d: Node, seed_genome: Dictionary = {}) -> void:
-	var world: Node = sim_d.get_parent()
+	var world: Node = _world_node(sim_d)
 	if world == null or not world.has_method("spawn_seedling"):
 		return
 	var mutated_ramp: Array = ramp_override.duplicate()
@@ -7342,7 +7382,7 @@ func _cast_seed() -> bool:
 	var sim_driver: Node = _find_sim()
 	if sim_driver == null:
 		return false
-	var world: Node = sim_driver.get_parent()
+	var world: Node = _world_node(sim_driver)
 	if world == null:
 		return false
 	if sim_driver.substrate != null and world.has_method("begin_seed_drift"):
@@ -7380,7 +7420,7 @@ func _flower() -> void:
 func get_seed_config() -> Dictionary:
 	_ensure_plant_named()
 	var my_key: String = ""
-	var lib := get_node_or_null("/root/SpeciesLibrary")
+	var lib := AppServices.species_library()
 	if lib != null and lib.has_method("make_species_key"):
 		my_key = String(lib.make_species_key(get_plant_genome()))
 	var base_g: Dictionary = PlantGenome.from_plant(self)
@@ -7419,12 +7459,12 @@ func _find_pollination_partner() -> Plant:
 	if _pollination_cooldown_s > 0.0:
 		return null
 	var sim_n: Node = _find_sim()
-	if sim_n == null or not sim_n.has_method("query_plants_in_radius"):
+	if sim_n == null:
 		return null
 	var checked: int = 0
 	var best: Plant = null
 	var best_d2: float = POLLINATION_RADIUS * POLLINATION_RADIUS
-	for candidate_v in sim_n.query_plants_in_radius(global_position, POLLINATION_RADIUS):
+	for candidate_v in SimGate.query_plants_in_radius(sim_n, global_position, POLLINATION_RADIUS):
 		if not is_instance_valid(candidate_v) or not (candidate_v is Plant):
 			continue
 		var candidate: Plant = candidate_v
@@ -7520,10 +7560,11 @@ func _stem_leaf_slot_count(rel: float) -> int:
 			n = 1
 	# VISUAL_TRUTH #268 — tighter packing toward the growing apex on stem tanks.
 	if whorled_leaves and leaf_form == "lance":
-		if rel > 0.74:
+		n = maxi(3, whorl_count)
+		if rel > 0.68:
 			n += 1
 		elif rel < 0.22:
-			n = maxi(1, n - 1)
+			n = maxi(2, n - 1)
 	return clampi(n, 1, 6)
 
 
@@ -7679,10 +7720,7 @@ func _refresh_tropism() -> void:
 	var light_w: float = 0.42
 	var flow_w: float = 0.22
 	var light_dir: Vector3 = Vector3.ZERO
-	var cfg := _find_sim()
-	var tc: Node = null
-	if cfg != null and cfg.has_node("/root/TankConfig"):
-		tc = cfg.get_node("/root/TankConfig")
+	var tc: Node = AppServices.tank_config()
 	if tc != null:
 		var yaw_rad: float = float(tc.light_yaw) * TAU
 		_light_yaw_cache = yaw_rad
@@ -7690,8 +7728,8 @@ func _refresh_tropism() -> void:
 		light_dir = Vector3(sin(yaw_rad), 0.35, cos(yaw_rad)).normalized()
 	var flow_dir: Vector3 = Vector3.ZERO
 	var w: Node = get_parent()
-	if w != null and w.has_method("sample_flow"):
-		flow_dir = w.sample_flow(_world_pos if _world_pos != Vector3.ZERO else global_position)
+	if w != null:
+		flow_dir = SimGate.sample_flow(w, _world_pos if _world_pos != Vector3.ZERO else global_position)
 		if flow_dir.length_squared() > 1e-8:
 			flow_dir = flow_dir.normalized()
 	# Shade-stressed plants lean harder into light; healthy plants stay upright.
@@ -8055,10 +8093,8 @@ func _local_flow_at(pos: Vector3) -> Vector3:
 	var sim_v: Node = _find_sim()
 	if sim_v == null:
 		return Vector3.ZERO
-	var w: Node = sim_v.get_parent()
-	if w != null and w.has_method("sample_flow"):
-		return w.sample_flow(pos)
-	return Vector3.ZERO
+	var w: Node = _world_node(sim_v)
+	return SimGate.sample_flow(w, pos)
 
 
 # Low-rate skeleton update (tropism cadence, ~2 Hz): phototropic bow, local

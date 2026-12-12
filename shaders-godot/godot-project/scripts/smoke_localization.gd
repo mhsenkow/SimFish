@@ -115,12 +115,19 @@ func _initialize() -> void:
 	t.check(ConfigCuration.is_setting("locale"),
 		"locale must be a real setting, not persisted state")
 	var cfg_src: String = FileAccess.get_file_as_string("res://scripts/tank_config.gd")
-	t.check(cfg_src.contains('cfg.set_value("ui", "locale"'),
+	var schema_src: String = FileAccess.get_file_as_string("res://scripts/tank_config_schema.gd")
+	t.check(
+		cfg_src.contains('cfg.set_value("ui", "locale"')
+			or schema_src.contains('["ui", "locale"'),
 		"locale must be WRITTEN to disk — it was reachable from Settings but "
 			+ "not persisted, so it reset on every restart")
-	t.check(cfg_src.contains('cfg.get_value("ui", "locale"'),
+	t.check(
+		cfg_src.contains('cfg.get_value("ui", "locale"')
+			or schema_src.contains('["ui", "locale"'),
 		"locale must be READ back from disk")
-	t.check(cfg_src.contains('cfg.set_value("ui", "settings_mode"'),
+	t.check(
+		cfg_src.contains('cfg.set_value("ui", "settings_mode"')
+			or schema_src.contains('["ui", "settings_mode"'),
 		"settings_mode must be persisted too (same bug)")
 
 	# --- Coverage ratchet ---

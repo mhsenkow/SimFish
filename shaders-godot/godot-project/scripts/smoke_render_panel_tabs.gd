@@ -46,7 +46,10 @@ func _initialize() -> void:
 
 	# Each tab body must be able to scroll, or a tall section is unreachable.
 	for i in tabs.get_tab_count():
-		var sc := tabs.get_tab_control(i) as ScrollContainer
+		var tab_ctrl: Control = tabs.get_tab_control(i)
+		var sc := tab_ctrl as ScrollContainer
+		if sc == null and tab_ctrl != null:
+			sc = tab_ctrl.get_node_or_null("Body") as ScrollContainer
 		t.check(sc != null, "tab '%s' body is a ScrollContainer" % titles[i])
 		if sc == null:
 			continue

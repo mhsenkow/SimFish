@@ -48,6 +48,18 @@ static func normalize_token(text: String) -> String:
 	return first.substr(0, 24)
 
 
+static func _lex_now_ms(f: Fish, sim: Node = null) -> int:
+	var s: Variant = sim if sim != null else (f.get("sim") if f != null else null)
+	if s != null:
+		var age_v: Variant = s.get("tank_age_s")
+		if age_v != null:
+			return int(round(float(age_v) * 1000.0))
+		var st_v: Variant = s.get("sim_time")
+		if st_v != null:
+			return int(round(float(st_v) * 1000.0))
+	return Time.get_ticks_msec()
+
+
 static func try_pair_on_feed(f: Fish, sim: Node) -> void:
 	if sim == null or not sim.has_method("feed_anticipation_active"):
 		return
@@ -58,7 +70,7 @@ static func try_pair_on_feed(f: Fish, sim: Node) -> void:
 	# several "pairings" and crossed PAIR_THRESHOLD by itself.
 	var prev: Variant = ensure_dict(f).get("dinner", null)
 	if prev is Dictionary:
-		var since: int = Time.get_ticks_msec() - int((prev as Dictionary).get("last_t", 0))
+		var since: int = _lex_now_ms(f, sim) - int((prev as Dictionary).get("last_t", 0))
 		if since >= 0 and since < FEED_PAIR_REFRACTORY_MS:
 			return
 	_pair_event(f, "dinner", "food", sim)
@@ -94,7 +106,7 @@ static func _pair_event(f: Fish, token: String, kind: String, sim: Node) -> void
 	entry["pairings"] = int(entry.get("pairings", 0)) + 1
 	entry["strength"] = clampf(float(entry.get("strength", 0.0)) + 0.12, 0.0, 1.0)
 	entry["kind"] = kind
-	entry["last_t"] = Time.get_ticks_msec()
+	entry["last_t"] = _lex_now_ms(f, sim)
 	entry["situation"] = sit
 	entry["teach_count"] = int(entry.get("teach_count", 0))
 	if str(entry.get("last_situation", "")) == sit:
@@ -113,7 +125,7 @@ static func _pair_event(f: Fish, token: String, kind: String, sim: Node) -> void
 	lex[token] = entry
 	# Food generalization (#26).
 	if kind == "food" and int(entry.get("pairings", 0)) >= 2:
-		_weak_generalize(f, token, lex)
+		_weak_generalize(f, token, lex, sim)
 	while lex.size() > MAX_WORDS:
 		_prune_weakest(lex)
 	f._learned_words = lex
@@ -126,7 +138,8 @@ static func _pair_event(f: Fish, token: String, kind: String, sim: Node) -> void
 		_log_understood(f, token, sim, true)
 
 
-static func _weak_generalize(_f: Fish, token: String, lex: Dictionary) -> void:
+static func _weak_generalize(f: Fish, token: String, lex: Dictionary, sim: Node = null) -> void:
+	var now_ms: int = _lex_now_ms(f, sim)
 	for alias in ["food", "flake", "dinner"]:
 		if alias == token or lex.has(alias):
 			continue
@@ -134,7 +147,7 @@ static func _weak_generalize(_f: Fish, token: String, lex: Dictionary) -> void:
 			"kind": "food",
 			"pairings": 1,
 			"strength": float(lex[token].get("strength", 0.5)) * 0.45,
-			"last_t": Time.get_ticks_msec(),
+			"last_t": now_ms,
 			"generalized_from": token,
 		}
 
@@ -147,7 +160,7 @@ static func _log_understood(f: Fish, token: String, sim: Node, behavior: bool) -
 	f._word_milestones[token] = true
 	if f.sim != null and f.sim.has_method("log_story_event"):
 		var nm: String = f.fish_name if f.fish_name != "" else f.species
-		var day: int = int(f.sim.sim_day()) if f.sim.get("sim_day") != null else 0
+		var day: int = int(f.sim.sim_day()) if f.sim.has_method("sim_day") else 0
 		if behavior:
 			f.sim.log_story_event("Day %d: %s came when \"%s\" was said." % [day, nm, token])
 		else:

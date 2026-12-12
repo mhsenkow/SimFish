@@ -323,7 +323,7 @@ func _portrait_mark() -> Control:
 	mark.name = "PortraitMark"
 	mark.custom_minimum_size = Vector2(22, 22)
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var disc := StyleBoxFlat.new()
+	var disc := PanelTheme.flat_box()
 	disc.bg_color = Color(0.55, 0.75, 0.95, 0.45)
 	disc.set_corner_radius_all(11)
 	mark.add_theme_stylebox_override("panel", disc)

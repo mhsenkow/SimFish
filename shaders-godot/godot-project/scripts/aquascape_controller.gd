@@ -77,8 +77,22 @@ var _craft_label: Label = null
 var _import_queue: Array = []
 var _import_busy: bool = false
 var _object_panel: ScrollContainer = null
-var _object_row: HBoxContainer = null
-var _cat_row: HBoxContainer = null
+var _object_row: Container = null
+var _cat_row: Container = null
+var _object_info_label: Label = null
+var _object_xform_label: Label = null
+var _ghost_chip_panel: PanelContainer = null
+var _ghost_chip_label: Label = null
+var _footprint_ring: Node3D = null
+var _footprint_ring_mat: StandardMaterial3D = null
+var _object_search: LineEdit = null
+var _object_search_text: String = ""
+var _object_ghost: Node3D = null
+var _object_ghost_id: String = ""
+var _object_ghost_mat: StandardMaterial3D = null
+var object_yaw_deg: float = 0.0
+var object_sink: float = 0.0
+var object_scale_factor: float = 1.0
 var _budget_label: Label = null
 var _toggle_buttons: Dictionary = {}
 var _finish_buttons: Dictionary = {}
@@ -135,8 +149,8 @@ func toggle() -> void:
 			if cur > 0.0:
 				TimeAuthority.set_base_scale(cur)
 				_saved_time_scale = cur
-				if _host != null and _host.has_method("_push_time_pause"):
-					_host.call("_push_time_pause", "aquascape")
+				if _host != null and _host.has_method("push_time_pause"):
+					_host.push_time_pause( "aquascape")
 				else:
 					sim.time_scale = 0.0
 				_paused_sim_for_aquascape = true
@@ -153,14 +167,22 @@ func toggle() -> void:
 			_composition_guide.visible = false
 		if _placement_gizmo != null:
 			_placement_gizmo.visible = false
+		if _object_ghost != null and is_instance_valid(_object_ghost):
+			_object_ghost.visible = false
+		if _ghost_chip_panel != null and is_instance_valid(_ghost_chip_panel):
+			_ghost_chip_panel.visible = false
+		if _footprint_ring != null and is_instance_valid(_footprint_ring):
+			_footprint_ring.visible = false
 		if sim != null and _paused_sim_for_aquascape:
-			if _host != null and _host.has_method("_pop_time_pause"):
-				_host.call("_pop_time_pause", "aquascape")
+			if _host != null and _host.has_method("pop_time_pause"):
+				_host.pop_time_pause( "aquascape")
 			else:
 				sim.time_scale = _saved_time_scale
 		_paused_sim_for_aquascape = false
 		if _preview != null:
 			_preview.visible = false
+		if _object_ghost != null:
+			_object_ghost.visible = false
 		if _palette != null:
 			_palette.visible = false
 		set_hide_fauna_layers(false)
@@ -171,8 +193,8 @@ func toggle() -> void:
 	var mobile: Node = _host.get("_mobile_hud") if _host != null else null
 	if mobile != null and mobile.has_method("set_aquascape_mode"):
 		mobile.set_aquascape_mode(is_active)
-	if _host != null and _host.has_method("_sync_aquascape_chrome"):
-		_host.call("_sync_aquascape_chrome", is_active)
+	if _host != null and _host.has_method("sync_aquascape_chrome"):
+		_host.sync_aquascape_chrome( is_active)
 	mode_changed.emit(is_active)
 
 
@@ -182,7 +204,7 @@ func _set_flow_overlay(on: bool) -> void:
 
 
 func _flow_overlay_on() -> bool:
-	return _world != null and bool(_world.get("_flow_overlay_on"))
+	return _world != null and _world.get("_flow_overlay_on") == true
 
 
 func set_tool(key: String) -> void:
@@ -193,8 +215,8 @@ func set_tool(key: String) -> void:
 		_last_substrate_tool = key
 	_click_anchor = INVALID_GRID
 	_refresh_tool_buttons()
-	if _host != null and _host.has_method("_render_header"):
-		_host.call("_render_header")
+	if _host != null and _host.has_method("render_header"):
+		_host.render_header()
 
 
 func _tool_shows_footprint(key: String) -> bool:
@@ -223,6 +245,155 @@ func _snap_xz(x: float, z: float) -> Vector2:
 
 func adjust_brush(delta: int) -> void:
 	brush_radius = clampi(brush_radius + delta, 1, 4)
+
+
+func _play_designer_sfx(kind: String, pos: Vector3 = Vector3.ZERO) -> void:
+	if _host == null:
+		return
+	var audio: Node = _host.get_node_or_null("AmbientAudio")
+	if audio == null:
+		return
+	match kind:
+		"place":
+			if audio.has_method("play_plant_sfx"):
+				audio.call("play_plant_sfx", 0.42)
+		"place_bubbler":
+			if audio.has_method("play_plant_sfx"):
+				audio.call("play_plant_sfx", 0.38)
+			if audio.has_method("play_bubble_sfx"):
+				audio.call("play_bubble_sfx", 0.30)
+		"settle":
+			if audio.has_method("play_plant_sfx"):
+				audio.call("play_plant_sfx", 0.24)
+		"step":
+			if audio.has_method("play_event_plink"):
+				audio.call("play_event_plink", 0.14)
+		"delete":
+			if audio.has_method("play_surface_plip"):
+				audio.call("play_surface_plip", pos)
+
+
+func rotate_object_preview(delta_deg: float) -> void:
+	object_yaw_deg = fposmod(object_yaw_deg + delta_deg, 360.0)
+	if _object_ghost != null and is_instance_valid(_object_ghost):
+		_object_ghost.rotation_degrees = Vector3(0.0, object_yaw_deg, 0.0)
+	_refresh_object_xform_label()
+	_play_designer_sfx("step")
+	_haptic(6)
+
+
+func adjust_object_scale(delta: float) -> void:
+	object_scale_factor = snappedf(clampf(object_scale_factor + delta, 0.6, 1.6), 0.05)
+	if _object_ghost != null and is_instance_valid(_object_ghost):
+		_object_ghost.scale = Vector3.ONE * object_scale_factor
+	_refresh_object_xform_label()
+	_play_designer_sfx("step")
+	_haptic(6)
+
+
+func reset_object_transform() -> void:
+	object_yaw_deg = 0.0
+	object_scale_factor = 1.0
+	object_sink = 0.0
+	if _object_ghost != null and is_instance_valid(_object_ghost):
+		_object_ghost.rotation_degrees = Vector3.ZERO
+		_object_ghost.scale = Vector3.ONE
+	_refresh_object_xform_label()
+	_haptic(8)
+
+
+func _refresh_object_xform_label() -> void:
+	if _object_xform_label == null:
+		return
+	_object_xform_label.text = "Yaw %.0f° · Size %.2f× · Sink %d%%  (Q/E · [/])" % [
+		object_yaw_deg, object_scale_factor, int(roundf(object_sink * 100.0)),
+	]
+
+
+func _update_footprint_ring(center: Vector3, fp: Vector3, yaw_deg: float, show_ring: bool, valid_spot: bool) -> void:
+	if not show_ring or not is_active or _world == null:
+		if _footprint_ring != null and is_instance_valid(_footprint_ring):
+			_footprint_ring.visible = false
+		return
+	if _footprint_ring == null or not is_instance_valid(_footprint_ring):
+		_footprint_ring = Node3D.new()
+		_footprint_ring.name = "AquascapeFootprintRing"
+		_footprint_ring_mat = StandardMaterial3D.new()
+		_footprint_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_footprint_ring_mat.emission_enabled = true
+		_footprint_ring_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_footprint_ring_mat.render_priority = 12
+		for edge_def in [
+			[Vector3(1.0, 0.03, 0.05), Vector3(0.0, 0.02, 0.5)],
+			[Vector3(1.0, 0.03, 0.05), Vector3(0.0, 0.02, -0.5)],
+			[Vector3(0.05, 0.03, 1.0), Vector3(0.5, 0.02, 0.0)],
+			[Vector3(0.05, 0.03, 1.0), Vector3(-0.5, 0.02, 0.0)],
+		]:
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = edge_def[0]
+			mi.mesh = bm
+			mi.position = edge_def[1]
+			mi.material_override = _footprint_ring_mat
+			_footprint_ring.add_child(mi)
+		_world.add_child(_footprint_ring)
+	if _footprint_ring_mat != null:
+		if valid_spot:
+			_footprint_ring_mat.albedo_color = Color(0.58, 0.92, 1.0, 0.62)
+			_footprint_ring_mat.emission = Color(0.45, 0.88, 1.0)
+			_footprint_ring_mat.emission_energy_multiplier = 0.85
+		else:
+			_footprint_ring_mat.albedo_color = Color(1.0, 0.38, 0.34, 0.72)
+			_footprint_ring_mat.emission = Color(1.0, 0.32, 0.28)
+			_footprint_ring_mat.emission_energy_multiplier = 1.0
+	_footprint_ring.visible = true
+	_footprint_ring.global_position = Vector3(center.x, center.y + 0.02, center.z)
+	_footprint_ring.rotation_degrees = Vector3(0.0, yaw_deg, 0.0)
+	_footprint_ring.scale = Vector3(maxf(fp.x, 0.35), 1.0, maxf(fp.z, 0.35))
+
+
+func _update_ghost_chip(mouse_pos: Vector2, show_chip: bool, valid_spot: bool) -> void:
+	if not show_chip or not is_active:
+		if _ghost_chip_panel != null and is_instance_valid(_ghost_chip_panel):
+			_ghost_chip_panel.visible = false
+		return
+	if _ghost_chip_panel == null or not is_instance_valid(_ghost_chip_panel):
+		if _palette == null or _palette.get_parent() == null:
+			return
+		_ghost_chip_panel = PanelContainer.new()
+		_ghost_chip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ghost_chip_panel.z_index = 40
+		var sb := PanelTheme.flat_box()
+		sb.bg_color = Color(0.06, 0.09, 0.13, 0.86)
+		sb.border_color = Color(0.45, 0.78, 0.92, 0.65)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(5)
+		sb.content_margin_left = 8
+		sb.content_margin_right = 8
+		sb.content_margin_top = 3
+		sb.content_margin_bottom = 3
+		_ghost_chip_panel.add_theme_stylebox_override("panel", sb)
+		_ghost_chip_label = Label.new()
+		_ghost_chip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		PanelTheme.as_mono(_ghost_chip_label, PanelTheme.SIZE_CAPTION)
+		_ghost_chip_panel.add_child(_ghost_chip_label)
+		_palette.get_parent().add_child(_ghost_chip_panel)
+	var sel: Dictionary = AquascapeObjectLibrary.get_object(selected_object_id)
+	var nm: String = String(sel.get("name", selected_object_id))
+	if valid_spot:
+		_ghost_chip_label.text = "%s · %.0f° · %.1f×" % [nm, object_yaw_deg, object_scale_factor]
+		_ghost_chip_label.add_theme_color_override("font_color", Color(0.84, 0.96, 1.0))
+	else:
+		_ghost_chip_label.text = "%s · Move inside glass" % nm
+		_ghost_chip_label.add_theme_color_override("font_color", Color(1.0, 0.56, 0.50))
+	_ghost_chip_panel.position = mouse_pos + Vector2(18.0, 18.0)
+	_ghost_chip_panel.visible = true
+
+
+func hovering_pickable(mouse_pos: Vector2) -> bool:
+	if not is_active or tool != "select":
+		return false
+	return _pick_hardscape_piece(mouse_pos) != null
 
 
 func cycle_tool(dir: int) -> void:
@@ -265,23 +436,87 @@ func mark_painted() -> void:
 	_paint_cooldown = PAINT_INTERVAL
 
 
+func _ensure_object_ghost() -> void:
+	if _world == null:
+		return
+	if _object_ghost != null and is_instance_valid(_object_ghost) and _object_ghost_id == selected_object_id:
+		return
+	if _object_ghost != null and is_instance_valid(_object_ghost):
+		_object_ghost.queue_free()
+		_object_ghost = null
+	_object_ghost_id = selected_object_id
+	if _object_ghost_mat == null:
+		_object_ghost_mat = StandardMaterial3D.new()
+		_object_ghost_mat.albedo_color = Color(0.68, 0.90, 1.0, 0.50)
+		_object_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_object_ghost_mat.emission_enabled = true
+		_object_ghost_mat.emission = Color(0.55, 0.85, 1.0)
+		_object_ghost_mat.emission_energy_multiplier = 0.55
+		_object_ghost_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_object_ghost_mat.render_priority = 11
+	_object_ghost = ObjectMeshes.spawn(selected_object_id, _object_mesh_params())
+	_object_ghost.name = "AquascapeObjectGhost"
+	for c in _object_ghost.get_children():
+		if c is MeshInstance3D:
+			(c as MeshInstance3D).material_override = _object_ghost_mat
+	_world.add_child(_object_ghost)
+
+
 func update_preview(mouse_pos: Vector2) -> void:
 	if _preview == null or _camera == null or _world == null:
 		return
+	if tool != "object" and _object_ghost != null and is_instance_valid(_object_ghost):
+		_object_ghost.visible = false
+	if tool != "object":
+		_update_ghost_chip(mouse_pos, false, true)
+		_update_footprint_ring(Vector3.ZERO, Vector3.ONE, 0.0, false, true)
 	if tool in ["block", "eraser", "object", "eyedropper", "line", "box", "paste"]:
 		var g: Vector3i = _target_build_cell(mouse_pos)
 		if g == Vector3i(99999, 99999, 99999):
 			_preview.visible = false
+			if _object_ghost != null and is_instance_valid(_object_ghost):
+				_object_ghost.visible = false
+			_update_ghost_chip(mouse_pos, false, true)
 			return
 		if _build_grid.has_cell(g) and tool != "eraser":
 			_preview.visible = false
+			if _object_ghost != null and is_instance_valid(_object_ghost):
+				_object_ghost.visible = false
+			_update_ghost_chip(mouse_pos, false, true)
 			return
-		_preview.visible = true
 		var wp: Vector3 = _library_object_surface_point(mouse_pos) \
 			if tool == "object" else _build_grid.grid_to_world(g)
 		if wp == INVALID_HIT:
 			_preview.visible = false
+			if _object_ghost != null and is_instance_valid(_object_ghost):
+				_object_ghost.visible = false
+			_update_ghost_chip(mouse_pos, false, true)
 			return
+		if tool == "object":
+			_preview.visible = false
+			_ensure_object_ghost()
+			if _object_ghost != null and is_instance_valid(_object_ghost):
+				var fp_g: Vector3 = ObjectMeshes.footprint(selected_object_id, _object_mesh_params()) * object_scale_factor
+				var margin_g: float = maxf(fp_g.x, fp_g.z) * 0.42
+				var valid_spot: bool = SimGate.is_inside_tank(_world, wp.x, wp.z, margin_g)
+				if _object_ghost_mat != null:
+					var pulse: float = 0.50 + 0.14 * sin(float(Time.get_ticks_msec()) * 0.0055)
+					if valid_spot:
+						_object_ghost_mat.albedo_color = Color(0.68, 0.90, 1.0, 0.50)
+						_object_ghost_mat.emission = Color(0.55, 0.85, 1.0)
+					else:
+						_object_ghost_mat.albedo_color = Color(1.0, 0.42, 0.38, 0.54)
+						_object_ghost_mat.emission = Color(1.0, 0.38, 0.34)
+					_object_ghost_mat.emission_energy_multiplier = pulse
+				_object_ghost.visible = true
+				_object_ghost.scale = Vector3.ONE * object_scale_factor
+				_object_ghost.rotation_degrees = Vector3(0.0, object_yaw_deg, 0.0)
+				_object_ghost.global_position = Vector3(wp.x, wp.y - fp_g.y * object_sink, wp.z)
+				_update_ghost_chip(mouse_pos, true, valid_spot)
+				_update_footprint_ring(wp, fp_g, object_yaw_deg, true, valid_spot)
+			_refresh_budget_label()
+			return
+		_preview.visible = true
 		var overlaps_solid: bool = _preview_overlaps_solid(g)
 		if overlaps_solid and tool != "object":
 			wp.y += TerrainVoxelGrid.CELL_SIZE * 0.08
@@ -406,12 +641,83 @@ func end_drag() -> void:
 		tw.tween_property(dragged, "global_position", dest, 0.16)
 		tw.tween_callback(func() -> void:
 			if _world != null and _world.has_method("spawn_substrate_dust") and is_instance_valid(dragged):
-				_world.spawn_substrate_dust(dragged.global_position))
+				_world.spawn_substrate_dust(dragged.global_position)
+			_play_designer_sfx("settle")
+			_sync_placed_object_habitats())
+	elif dragged != null and is_instance_valid(dragged):
+		_sync_placed_object_habitats()
 	_wood_drag = null
 	_drag_cluster.clear()
 	_wood_drag_last_hit = INVALID_HIT
 	end_gumball_drag()
 	_sync_placement_gizmo()
+
+
+func duplicate_selected() -> bool:
+	if not is_active or not has_selection():
+		return false
+	var targets: Array[Node3D] = _selection_nodes()
+	if targets.is_empty():
+		return false
+	var src: Node3D = targets[0]
+	if not is_instance_valid(src) or not src.has_meta("aquascape_object_id"):
+		return false
+	var oid: String = String(src.get_meta("aquascape_object_id", ""))
+	if oid.is_empty():
+		return false
+	var params: Dictionary = src.get_meta("aquascape_object_params") if src.has_meta("aquascape_object_params") else {}
+	var prev_yaw: float = object_yaw_deg
+	var prev_sc: float = object_scale_factor
+	var prev_sink: float = object_sink
+	object_yaw_deg = src.rotation_degrees.y
+	object_scale_factor = clampf(src.scale.x, 0.5, 2.0)
+	object_sink = 0.0
+	var dest: Vector3 = src.global_position + Vector3(0.55, 0.0, 0.25)
+	if _world != null:
+		var fp: Vector3 = ObjectMeshes.footprint(oid, params) * object_scale_factor
+		var margin: float = maxf(0.35, maxf(fp.x, fp.z) * 0.42)
+		if not SimGate.is_inside_tank(_world, dest.x, dest.z, margin):
+			dest = src.global_position + Vector3(-0.55, 0.0, -0.25)
+	dest.y = column_top_y(dest.x, dest.z)
+	_place_object_mesh(dest, oid, params, true)
+	object_yaw_deg = prev_yaw
+	object_scale_factor = prev_sc
+	object_sink = prev_sink
+	if not _placed.is_empty() and is_instance_valid(_placed.back()):
+		_multi_select = [_placed.back()]
+		_wood_drag = _placed.back()
+		_sync_placement_gizmo()
+	return true
+
+
+func delete_selected() -> bool:
+	if not is_active or not has_selection():
+		return false
+	if _selected_build_cell != INVALID_GRID and _build_grid.has_cell(_selected_build_cell):
+		var prev: Dictionary = _build_grid.remove_cell(_selected_build_cell)
+		if not prev.is_empty():
+			_push_undo({"kind": "build_remove", "prev": prev, "grid": _selected_build_cell})
+		_selected_build_cell = INVALID_GRID
+		_sync_placement_gizmo()
+		_refresh_budget_label()
+		_refresh_craft_readout()
+		_haptic(12)
+		return true
+	var targets: Array[Node3D] = _selection_nodes()
+	if targets.is_empty():
+		return false
+	for node in targets:
+		if not is_instance_valid(node):
+			continue
+		node.visible = false
+		_placed.erase(node)
+		_push_undo({"kind": "hardscape_delete", "node": node})
+	clear_selection()
+	_sync_placed_object_habitats()
+	_refresh_craft_readout()
+	_play_designer_sfx("delete")
+	_haptic(14)
+	return true
 
 
 func has_selection() -> bool:
@@ -488,8 +794,8 @@ func snap_camera(view: String) -> void:
 	if _host == null:
 		return
 	if view == "top":
-		if _host.has_method("_aquascape_camera_snap"):
-			_host.call("_aquascape_camera_snap", view)
+		if _host.has_method("aquascape_camera_snap"):
+			_host.aquascape_camera_snap( view)
 		if _host.has_method("apply_camera_preset"):
 			_host.call("apply_camera_preset", "top")
 		if _host.has_method("apply_camera_projection"):
@@ -497,8 +803,8 @@ func snap_camera(view: String) -> void:
 	else:
 		if _host.has_method("apply_camera_projection"):
 			_host.call("apply_camera_projection", "perspective")
-		if _host.has_method("_aquascape_camera_snap"):
-			_host.call("_aquascape_camera_snap", view)
+		if _host.has_method("aquascape_camera_snap"):
+			_host.aquascape_camera_snap( view)
 
 
 func update_workbench(mouse_pos: Vector2) -> void:
@@ -688,6 +994,15 @@ func drag_hardscape(mouse_pos: Vector2) -> void:
 	_drag_lag -= step
 	if has_single:
 		var np: Vector3 = _wood_drag.global_position + step
+		if _world != null:
+			var margin: float = 0.45
+			if _wood_drag.has_meta("aquascape_object_id"):
+				var oid_d: String = String(_wood_drag.get_meta("aquascape_object_id", ""))
+				var fp_d: Vector3 = ObjectMeshes.footprint(oid_d) * _wood_drag.scale.x
+				margin = maxf(0.35, maxf(fp_d.x, fp_d.z) * 0.42)
+			if not SimGate.is_inside_tank(_world, np.x, np.z, margin):
+				np.x = _wood_drag.global_position.x
+				np.z = _wood_drag.global_position.z
 		np.y = column_top_y(np.x, np.z, _wood_drag) + _wood_drag_y_offset
 		_wood_drag.global_position = np
 	else:
@@ -787,6 +1102,7 @@ func _apply_undo_record(rec: Dictionary, _is_undo: bool) -> void:
 			var node: Node = rec.get("node") as Node
 			if is_instance_valid(node):
 				_placed.erase(node)
+				_sync_placed_object_habitats()
 				if node is Node3D and not AccessibilityRuntime.reduced_motion_enabled():
 					var piece: Node3D = node as Node3D
 					var tw := piece.create_tween()
@@ -794,6 +1110,14 @@ func _apply_undo_record(rec: Dictionary, _is_undo: bool) -> void:
 					tw.tween_callback(piece.queue_free)
 				else:
 					node.queue_free()
+		"hardscape_delete":
+			var dnode: Node = rec.get("node") as Node
+			if is_instance_valid(dnode) and dnode is Node3D:
+				(dnode as Node3D).visible = true
+				if not _placed.has(dnode):
+					_placed.append(dnode)
+				_sync_placed_object_habitats()
+				_refresh_craft_readout()
 		"plant_trim":
 			var plant: Plant = rec.get("plant") as Plant
 			var snap: Dictionary = rec.get("snapshot", {})
@@ -831,6 +1155,13 @@ func _apply_redo_record(rec: Dictionary) -> void:
 			var oid: String = String(rec.get("object_id", ""))
 			var params: Dictionary = rec.get("params", {})
 			_place_object_mesh(origin, oid, params, false)
+		"hardscape_delete":
+			var dnode: Node = rec.get("node") as Node
+			if is_instance_valid(dnode) and dnode is Node3D:
+				(dnode as Node3D).visible = false
+				_placed.erase(dnode)
+				_sync_placed_object_habitats()
+				_refresh_craft_readout()
 		_:
 			pass
 
@@ -842,6 +1173,8 @@ func to_save_arr() -> Array:
 			continue
 		var t: String = String(v.get_meta("aquascape_tool", ""))
 		if v.has_meta("aquascape_object_id"):
+			if bool(v.get_meta("starter_object", false)):
+				continue
 			var params: Dictionary = {}
 			if v.has_meta("aquascape_object_params"):
 				params = v.get_meta("aquascape_object_params")
@@ -850,6 +1183,8 @@ func to_save_arr() -> Array:
 				"tool": t,
 				"object_id": String(v.get_meta("aquascape_object_id")),
 				"pos": SaveHelpers.vec3_to_array(v.global_position),
+				"yaw": v.rotation_degrees.y,
+				"scale": v.scale.x,
 				"params": params,
 			})
 			continue
@@ -888,6 +1223,34 @@ func to_save_arr() -> Array:
 				"segments": segs,
 			})
 	out.append_array(_build_grid.to_save_arr())
+	var hs_save: Node3D = _hardscape_node()
+	if hs_save != null:
+		var deleted_starters: Array = []
+		var starter_overrides: Array = []
+		for child in hs_save.get_children():
+			if not is_instance_valid(child) or not (child is Node3D):
+				continue
+			if not bool(child.get_meta("starter_object", false)):
+				continue
+			var sidx: int = int(child.get_meta("starter_object_idx", -1))
+			if sidx < 0:
+				continue
+			var c3: Node3D = child as Node3D
+			if not c3.visible:
+				deleted_starters.append(sidx)
+			else:
+				starter_overrides.append({
+					"idx": sidx,
+					"pos": SaveHelpers.vec3_to_array(c3.global_position),
+					"yaw": c3.rotation_degrees.y,
+					"scale": c3.scale.x,
+				})
+		if not deleted_starters.is_empty() or not starter_overrides.is_empty():
+			out.append({
+				"kind": "starter_state",
+				"deleted": deleted_starters,
+				"overrides": starter_overrides,
+			})
 	out.append({
 		"kind": "build_meta",
 		"gravity_mode": gravity_mode,
@@ -913,20 +1276,49 @@ func restore_from_save(arr: Array) -> void:
 		if kind == "build_voxel" or kind == "build_meta":
 			build_entries.append(entry)
 			continue
+		if kind == "starter_state":
+			var del_arr: Array = entry.get("deleted", [])
+			var ov_arr: Array = entry.get("overrides", [])
+			var ov_map: Dictionary = {}
+			for ov_v in ov_arr:
+				if ov_v is Dictionary:
+					ov_map[int((ov_v as Dictionary).get("idx", -1))] = ov_v
+			for child in hardscape.get_children():
+				if not is_instance_valid(child) or not (child is Node3D):
+					continue
+				if not bool(child.get_meta("starter_object", false)):
+					continue
+				var sidx: int = int(child.get_meta("starter_object_idx", -1))
+				if sidx < 0:
+					continue
+				var c3: Node3D = child as Node3D
+				if del_arr.has(sidx):
+					c3.visible = false
+				elif ov_map.has(sidx):
+					var ov: Dictionary = ov_map[sidx]
+					c3.global_position = SaveHelpers.array_to_vec3(ov.get("pos", []), c3.global_position)
+					c3.rotation_degrees = Vector3(0.0, float(ov.get("yaw", c3.rotation_degrees.y)), 0.0)
+					var ov_sc: float = clampf(float(ov.get("scale", c3.scale.x)), 0.5, 2.0)
+					c3.scale = Vector3.ONE * ov_sc
+			continue
 		var t: String = String(entry.get("tool", ""))
 		var pos: Vector3 = SaveHelpers.array_to_vec3(entry.get("pos", []), Vector3.ZERO)
 		if kind == "library_object":
 			var oid: String = String(entry.get("object_id", ""))
 			var params: Dictionary = entry.get("params", {})
+			var yaw: float = float(entry.get("yaw", 0.0))
+			var sc: float = clampf(float(entry.get("scale", 1.0)), 0.5, 2.0)
 			var obj_node: Node3D = ObjectMeshes.spawn(oid, params)
 			hardscape.add_child(obj_node)
 			obj_node.global_position = pos
+			obj_node.rotation_degrees = Vector3(0.0, yaw, 0.0)
+			obj_node.scale = Vector3.ONE * sc
 			obj_node.set_meta("aquascape_tool", "object")
 			obj_node.set_meta("aquascape_object_id", oid)
 			if not params.is_empty():
 				obj_node.set_meta("aquascape_object_params", params)
 			_placed.append(obj_node)
-			var fp: Vector3 = ObjectMeshes.footprint(oid, params)
+			var fp: Vector3 = ObjectMeshes.footprint(oid, params) * sc
 			if _world.has_method("_mark_hardscape_occupancy"):
 				_world._mark_hardscape_occupancy(pos, fp)
 		elif kind == "voxel":
@@ -979,6 +1371,7 @@ func restore_from_save(arr: Array) -> void:
 				_build_grid.set_gravity_mode(gravity_mode)
 	if _build_grid != null:
 		_build_grid.restore_from_save(build_entries)
+	_sync_placed_object_habitats()
 	refresh_build_appearance()
 
 
@@ -992,7 +1385,7 @@ func refresh_build_appearance() -> void:
 func project_to_substrate(mouse_pos: Vector2) -> Vector3:
 	if _camera == null:
 		return INVALID_HIT
-	var sv_pos: Vector2 = _host.call("_window_mouse_to_viewport", mouse_pos)
+	var sv_pos: Vector2 = _host.window_mouse_to_viewport( mouse_pos)
 	var origin: Vector3 = _camera.project_ray_origin(sv_pos)
 	var dir: Vector3 = _camera.project_ray_normal(sv_pos)
 	var plane_y: float = float(_world.get("SUBSTRATE_DEPTH")) if _world != null else 1.6
@@ -1002,18 +1395,15 @@ func project_to_substrate(mouse_pos: Vector2) -> Vector3:
 	if t < 0.0:
 		return INVALID_HIT
 	var hit: Vector3 = origin + dir * t
-	if _world.has_method("is_inside_tank"):
-		if not _world.is_inside_tank(hit.x, hit.z, 0.3):
-			return INVALID_HIT
-	if _world.has_method("column_surface_y"):
-		hit.y = _world.column_surface_y(hit.x, hit.z)
+	if not SimGate.is_inside_tank(_world, hit.x, hit.z, 0.3):
+		return INVALID_HIT
+	hit.y = SimGate.column_surface_y(_world, hit.x, hit.z, hit.y)
 	return hit
 
 
 func column_top_y(x: float, z: float, exclude: Node = null) -> float:
-	var top: float = float(_world.get("SUBSTRATE_DEPTH")) if _world != null else 1.6
-	if _world.has_method("column_surface_y"):
-		top = _world.column_surface_y(x, z)
+	var default_top: float = float(_world.get("SUBSTRATE_DEPTH")) if _world != null else 1.6
+	var top: float = SimGate.column_surface_y(_world, x, z, default_top)
 	var hs: Node3D = _hardscape_node()
 	if hs != null:
 		top = _scan_column_top(hs, x, z, exclude, top)
@@ -1074,9 +1464,7 @@ func _place_terrain(hit: Vector3) -> void:
 
 
 func _dig(hit: Vector3) -> void:
-	var terrain_top: float = hit.y
-	if _world.has_method("column_surface_y"):
-		terrain_top = _world.column_surface_y(hit.x, hit.z)
+	var terrain_top: float = SimGate.column_surface_y(_world, hit.x, hit.z, hit.y)
 	var hs: Node3D = _hardscape_node()
 	var acc: Dictionary = {"node": null, "y": -INF}
 	if hs != null:
@@ -1086,6 +1474,7 @@ func _dig(hit: Vector3) -> void:
 	if best != null and hs_top_y > terrain_top + 0.05:
 		_push_undo({"kind": "hardscape", "node": best, "label": "hardscape"})
 		_placed.erase(best)
+		_sync_placed_object_habitats()
 		best.queue_free()
 		_haptic(12)
 		return
@@ -1607,9 +1996,19 @@ func _build_objects_tab(parent: VBoxContainer) -> void:
 		wood.add_child(_make_action_button(wf.capitalize(), func(f = wf):
 			wood_form = f
 			set_tool("wood"), wf + " wood silhouette"))
-	parent.add_child(PanelTheme.make_section("Library"))
-	_cat_row = HBoxContainer.new()
-	_cat_row.add_theme_constant_override("separation", 4)
+	parent.add_child(PanelTheme.make_section("Objects & Hides"))
+	_object_search = LineEdit.new()
+	_object_search.placeholder_text = "Search objects, hides, wood, stone..."
+	_object_search.clear_button_enabled = true
+	_object_search.custom_minimum_size = Vector2(0, 28)
+	_object_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_object_search.text_changed.connect(func(q: String) -> void:
+		_object_search_text = q.strip_edges().to_lower()
+		_refresh_object_buttons())
+	parent.add_child(_object_search)
+	_cat_row = HFlowContainer.new()
+	_cat_row.add_theme_constant_override("h_separation", 4)
+	_cat_row.add_theme_constant_override("v_separation", 4)
 	parent.add_child(_cat_row)
 	for cat in ["All"] + AquascapeObjectLibrary.CATEGORIES:
 		var cb := _make_action_button(cat, func(c = cat):
@@ -1620,13 +2019,43 @@ func _build_objects_tab(parent: VBoxContainer) -> void:
 		_cat_row.add_child(cb)
 	var scroll := ScrollContainer.new()
 	_object_panel = scroll
-	scroll.custom_minimum_size = Vector2(0, 56)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(0, 196)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	parent.add_child(scroll)
-	_object_row = HBoxContainer.new()
-	_object_row.add_theme_constant_override("separation", 4)
+	var obj_grid := GridContainer.new()
+	obj_grid.columns = 2
+	obj_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	obj_grid.add_theme_constant_override("h_separation", 5)
+	obj_grid.add_theme_constant_override("v_separation", 5)
+	_object_row = obj_grid
 	scroll.add_child(_object_row)
+	_object_info_label = PanelTheme.make_description()
+	_object_info_label.custom_minimum_size = Vector2(0, 32)
+	parent.add_child(_object_info_label)
+	var xform_row := HFlowContainer.new()
+	xform_row.add_theme_constant_override("h_separation", 4)
+	xform_row.add_theme_constant_override("v_separation", 4)
+	xform_row.add_child(_make_action_button("↺ -45°", func():
+		rotate_object_preview(-45.0), "Rotate object counter-clockwise 45° (Q)"))
+	xform_row.add_child(_make_action_button("↻ +45°", func():
+		rotate_object_preview(45.0), "Rotate object clockwise 45° (E)"))
+	xform_row.add_child(_make_action_button("Sink %", func():
+		object_sink = 0.0 if object_sink >= 0.45 else object_sink + 0.15
+		_refresh_object_xform_label(),
+		"Cycle half-buried substrate sink depth (0% / 15% / 30% / 45%)"))
+	xform_row.add_child(_make_action_button("Size", func():
+		object_scale_factor = 0.8 if object_scale_factor >= 1.25 else (1.0 if object_scale_factor < 0.95 else 1.3)
+		_refresh_object_xform_label(),
+		"Cycle object placement scale (0.8× / 1.0× / 1.3×) or use [ / ]"))
+	xform_row.add_child(_make_action_button("Reset", func():
+		reset_object_transform(), "Reset object rotation, scale, and sink (Shift+R)"))
+	parent.add_child(xform_row)
+	_object_xform_label = Label.new()
+	PanelTheme.as_mono(_object_xform_label, PanelTheme.SIZE_CAPTION)
+	_object_xform_label.add_theme_color_override("font_color", Color(0.68, 0.82, 0.92))
+	parent.add_child(_object_xform_label)
+	_refresh_object_xform_label()
 	_refresh_object_buttons()
 	_refresh_category_buttons(_cat_row, _object_category)
 	var castle := _add_palette_section(parent, "Castle")
@@ -1654,7 +2083,10 @@ func _build_tools_tab(parent: VBoxContainer) -> void:
 		{"t": "Photo", "fn": export_scape_photo, "tip": "Export scape photo"},
 		{"t": "Top cam", "fn": func():
 			if _host:
-				_host.call("_aquascape_camera_snap", "top"), "tip": "Snap camera to top-down"},
+				_host.aquascape_camera_snap( "top"), "tip": "Snap camera to top-down"},
+		{"t": "Eye level", "fn": func():
+			if _host:
+				_host.aquascape_camera_snap( "low"), "tip": "Inspect scape at fish eye-level"},
 		{"t": "Library", "fn": open_my_builds_panel, "tip": "My saved builds"},
 		{"t": "Gallery", "fn": open_showcase_gallery, "tip": "Community showcase"},
 	]:
@@ -1721,31 +2153,102 @@ func _make_choice_button(key: String, label: String, apply_fn: Callable, read_fn
 	return btn
 
 
-func _refresh_category_buttons(cat_row: HBoxContainer, active: String) -> void:
+func _refresh_category_buttons(cat_row: Container, active: String) -> void:
 	for cb in cat_row.get_children():
 		if cb is Button:
 			var cat: String = String(cb.get_meta("category", ""))
 			PanelTheme.style_compact_tool_button(cb as Button, cat == active)
 
 
+func _object_swatch_colors(o: Dictionary) -> Array[Color]:
+	var cols: Array[Color] = []
+	var voxels: Array = o.get("voxels", [])
+	for cell in voxels:
+		if not (cell is Dictionary):
+			continue
+		var c: Color = cell.get("color", Color.GRAY)
+		var dup: bool = false
+		for prev in cols:
+			if absf(prev.r - c.r) + absf(prev.g - c.g) + absf(prev.b - c.b) < 0.14:
+				dup = true
+				break
+		if not dup:
+			cols.append(c)
+			if cols.size() >= 3:
+				break
+	if cols.is_empty():
+		cols.append(Color8(130, 125, 135))
+	return cols
+
+
+func _refresh_object_info() -> void:
+	if _object_info_label == null:
+		return
+	var sel: Dictionary = AquascapeObjectLibrary.get_object(selected_object_id)
+	if sel.is_empty():
+		_object_info_label.text = "Pick an object above, then click the tank bed to place."
+		return
+	var fp: Vector3 = ObjectMeshes.footprint(selected_object_id)
+	_object_info_label.text = "%s (%s · %.1f×%.1f) — %s" % [
+		String(sel.get("name", selected_object_id)),
+		String(sel.get("category", "")),
+		fp.x, fp.y,
+		String(sel.get("description", "")),
+	]
+
+
 func _refresh_object_buttons() -> void:
 	if _object_row == null:
 		return
 	for c in _object_row.get_children():
+		_object_row.remove_child(c)
 		c.queue_free()
 	var objects: Array = AquascapeObjectLibrary.all_objects()
 	for o in objects:
 		if _object_category != "All" and String(o.get("category", "")) != _object_category:
 			continue
-		var ob := Button.new()
-		ob.text = String(o.get("icon", "?"))
-		ob.tooltip_text = "%s — click bed to place 3D prop" % String(o.get("name", ""))
 		var oid: String = String(o.get("id", ""))
+		var oname: String = String(o.get("name", oid))
+		var oicon: String = String(o.get("icon", "◆"))
+		var odesc: String = String(o.get("description", ""))
+		if not _object_search_text.is_empty():
+			var hay: String = ("%s %s %s %s" % [
+				oid, oname, String(o.get("category", "")), odesc]).to_lower()
+			if hay.find(_object_search_text) == -1:
+				continue
+		var active: bool = tool == "object" and selected_object_id == oid
+		var ob := Button.new()
+		ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ob.custom_minimum_size = Vector2(0, 42)
+		ob.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		ob.clip_text = true
+		ob.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		ob.text = "  %s  %s" % [oicon, oname]
+		ob.tooltip_text = "%s — %s\nClick bed to place 3D prop." % [oname, odesc]
+		# Left-edge mini palette strip sampled from the object's real colors.
+		var swatches: Array[Color] = _object_swatch_colors(o)
+		var strip := VBoxContainer.new()
+		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		strip.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+		strip.offset_left = 2.0
+		strip.offset_right = 7.0
+		strip.offset_top = 4.0
+		strip.offset_bottom = -4.0
+		strip.add_theme_constant_override("separation", 0)
+		for sc in swatches:
+			var sw := ColorRect.new()
+			sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sw.color = sc
+			sw.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			strip.add_child(sw)
+		ob.add_child(strip)
 		ob.pressed.connect(func():
 			selected_object_id = oid
-			set_tool("object"))
-		PanelTheme.style_compact_tool_button(ob, tool == "object" and selected_object_id == oid)
+			set_tool("object")
+			_refresh_object_buttons())
+		PanelTheme.style_compact_tool_button(ob, active)
 		_object_row.add_child(ob)
+	_refresh_object_info()
 
 
 func _make_toggle(label: String, fn: Callable) -> Button:
@@ -1845,7 +2348,7 @@ func _refresh_tool_buttons() -> void:
 
 
 func _color_swatch_style(active: bool) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
+	var s := PanelTheme.flat_box()
 	s.bg_color = Color(0.08, 0.10, 0.15, 0.45)
 	s.border_color = Color8(255, 220, 80) if active else Color(0.35, 0.45, 0.6, 0.35)
 	s.border_width_left = 2 if active else 1
@@ -1885,8 +2388,8 @@ func _preview_overlaps_solid(g: Vector3i) -> bool:
 	if _build_grid.has_cell(g):
 		return true
 	var wp: Vector3 = _build_grid.grid_to_world(g)
-	if _world != null and _world.has_method("column_surface_y"):
-		var surface_y: float = _world.column_surface_y(wp.x, wp.z)
+	if _world != null:
+		var surface_y: float = SimGate.column_surface_y(_world, wp.x, wp.z, -INF)
 		var cell_bottom: float = wp.y - TerrainVoxelGrid.CELL_SIZE * 0.5
 		if cell_bottom <= surface_y + 0.04:
 			return true
@@ -1921,30 +2424,46 @@ func _hardscape_node() -> Node3D:
 	return (hs as Node3D) if hs != null else _world
 
 
+func _all_interactive_objects() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for v in _placed:
+		if is_instance_valid(v) and v is Node3D and (v as Node3D).visible:
+			out.append(v as Node3D)
+	var hs: Node3D = _hardscape_node()
+	if hs != null:
+		for child in hs.get_children():
+			if is_instance_valid(child) and child is Node3D and (child as Node3D).visible \
+					and child.has_meta("aquascape_object_id") and not out.has(child):
+				out.append(child as Node3D)
+	return out
+
+
 func _pick_hardscape_piece(mouse_pos: Vector2) -> Node3D:
 	if _camera == null:
 		return null
-	var sv_pos: Vector2 = _host.call("_window_mouse_to_viewport", mouse_pos)
+	var sv_pos: Vector2 = _host.window_mouse_to_viewport( mouse_pos)
 	var origin: Vector3 = _camera.project_ray_origin(sv_pos)
 	var dir: Vector3 = _camera.project_ray_normal(sv_pos)
 	var best: Node3D = null
 	var best_t: float = 1e9
-	for v in _placed:
-		if not is_instance_valid(v):
-			continue
+	for v in _all_interactive_objects():
 		if String(v.get_meta("aquascape_tool", "")) in AQUASCAPE_TERRAIN_TOOLS:
 			continue
+		var pick_center: Vector3 = v.global_position
 		var radius: float = 1.6 if String(v.get_meta("aquascape_tool", "")) == "wood" else 0.9
-		if String(v.get_meta("aquascape_tool", "")) == "object":
+		if String(v.get_meta("aquascape_tool", "")) == "object" or v.has_meta("aquascape_object_id"):
 			var oid: String = String(v.get_meta("aquascape_object_id", "boulder"))
 			var params: Dictionary = v.get_meta("aquascape_object_params") if v.has_meta("aquascape_object_params") else {}
-			radius = maxf(ObjectMeshes.footprint(oid, params).x, 0.8) * 0.55
-		var to_c: Vector3 = v.global_position - origin
+			var fp: Vector3 = ObjectMeshes.footprint(oid, params) * maxf(v.scale.x, 0.5)
+			pick_center = v.global_position + Vector3(0.0, fp.y * 0.45, 0.0)
+			radius = maxf(maxf(fp.x, fp.z), fp.y * 0.7) * 0.62
+			radius = maxf(radius, 0.55)
+		var to_c: Vector3 = pick_center - origin
 		var t: float = to_c.dot(dir)
 		if t < 0.0:
 			continue
 		var closest: Vector3 = origin + dir * t
-		var perp_sq: float = (closest - v.global_position).length_squared()
+		var perp_sq: float = (closest - pick_center).length_squared()
 		if perp_sq < radius * radius and t < best_t:
 			best_t = t
 			best = v
@@ -2003,20 +2522,19 @@ func _scan_top_voxel(node: Node, x: float, z: float, acc: Dictionary) -> void:
 
 
 func _substrate_top_y() -> float:
-	if _world.has_method("column_surface_y"):
-		return _world.column_surface_y(0.0, 0.0)
-	return float(_world.get("SUBSTRATE_DEPTH")) if _world != null else 1.6
+	var fallback_y: float = float(_world.get("SUBSTRATE_DEPTH")) if _world != null else 1.6
+	return SimGate.column_surface_y(_world, 0.0, 0.0, fallback_y)
 
 
 func _haptic(ms: int) -> void:
-	if _host.has_method("_haptic"):
-		_host.call("_haptic", ms)
+	if _host.has_method("haptic"):
+		_host.haptic( ms)
 
 
 func _camera_ray(mouse_pos: Vector2) -> Dictionary:
 	if _camera == null or _host == null:
 		return {}
-	var sv_pos: Vector2 = _host.call("_window_mouse_to_viewport", mouse_pos)
+	var sv_pos: Vector2 = _host.window_mouse_to_viewport( mouse_pos)
 	return {
 		"origin": _camera.project_ray_origin(sv_pos),
 		"dir": _camera.project_ray_normal(sv_pos),
@@ -2130,6 +2648,34 @@ func _library_object_surface_point(mouse_pos: Vector2) -> Vector3:
 	return Vector3(snap_xz.x, top_y + fp.y * 0.5, snap_xz.y)
 
 
+func _sync_placed_object_habitats() -> void:
+	if _world == null or not _world.has_method("sync_object_habitats"):
+		return
+	var shelters: Array = []
+	var bubbles: Array = []
+	var biofilm: Array = []
+	var hammocks: Array = []
+	var tannin_count: int = 0
+	for node in _all_interactive_objects():
+		var oid: String = String(node.get_meta("aquascape_object_id", ""))
+		if oid.is_empty():
+			continue
+		var pos: Vector3 = node.global_position
+		var sc: float = node.scale.x
+		var fp: Vector3 = ObjectMeshes.footprint(oid) * sc
+		if AquascapeObjectLibrary.is_hide_object(oid):
+			shelters.append(pos + Vector3(0.0, fp.y * 0.32, 0.0))
+		if AquascapeObjectLibrary.is_bubbler_object(oid):
+			bubbles.append(pos + Vector3(0.0, fp.y * 0.85, 0.0))
+		if AquascapeObjectLibrary.is_biofilm_object(oid):
+			biofilm.append(pos + Vector3(0.0, fp.y * 0.25, 0.0))
+		if AquascapeObjectLibrary.is_tannin_object(oid):
+			tannin_count += 1
+		if oid == "betta_hammock":
+			hammocks.append(pos + Vector3(0.0, fp.y * 0.72, 0.0))
+	_world.call("sync_object_habitats", shelters, bubbles, biofilm, tannin_count, hammocks)
+
+
 func _place_library_object(mouse_pos: Vector2) -> void:
 	var center: Vector3 = _library_object_surface_point(mouse_pos)
 	if center == INVALID_HIT:
@@ -2169,24 +2715,37 @@ func _place_object_mesh(center: Vector3, oid: String, params: Dictionary, push_u
 		node.queue_free()
 		return
 	hs.add_child(node)
-	node.global_position = center
+	var fp: Vector3 = ObjectMeshes.footprint(oid, params) * object_scale_factor
+	var placed_pos := Vector3(center.x, center.y - fp.y * object_sink, center.z)
+	node.global_position = placed_pos
+	node.rotation_degrees = Vector3(0.0, object_yaw_deg, 0.0)
+	node.scale = Vector3.ONE * object_scale_factor
 	node.set_meta("aquascape_tool", "object")
 	node.set_meta("aquascape_object_id", oid)
 	if not params.is_empty():
 		node.set_meta("aquascape_object_params", params)
 	_placed.append(node)
-	var fp: Vector3 = ObjectMeshes.footprint(oid, params)
+	_sync_placed_object_habitats()
 	if _world.has_method("_mark_hardscape_occupancy"):
-		_world._mark_hardscape_occupancy(center, fp)
+		_world._mark_hardscape_occupancy(placed_pos, fp)
 	if push_undo:
 		_push_undo({"kind": "hardscape", "node": node, "label": oid})
+		if not AccessibilityRuntime.reduced_motion_enabled():
+			var target_sc: Vector3 = Vector3.ONE * object_scale_factor
+			node.scale = target_sc * 0.84
+			var tw := node.create_tween()
+			tw.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(node, "scale", target_sc, 0.18)
+		if _world.has_method("spawn_substrate_dust"):
+			_world.spawn_substrate_dust(placed_pos)
+		_play_designer_sfx("place_bubbler" if AquascapeObjectLibrary.is_bubbler_object(oid) else "place", placed_pos)
 	_haptic(12)
 	_refresh_craft_readout()
 
 
 func _notify_object_failed(msg: String) -> void:
-	if _host != null and _host.has_method("_push_notification"):
-		_host.call("_push_notification", "object_place", "warn", "Could not place", msg, false)
+	if _host != null and _host.has_method("push_notification"):
+		_host.push_notification( "object_place", "warn", "Could not place", msg, false)
 
 
 func _refresh_budget_label() -> void:
@@ -2277,9 +2836,8 @@ func apply_back_slope() -> void:
 
 
 func _notify_build_cap() -> void:
-	if _host != null and _host.has_method("_push_notification"):
-		_host.call(
-			"_push_notification",
+	if _host != null and _host.has_method("push_notification"):
+		_host.push_notification(
 			"build_cap",
 			"warn",
 			"Voxel budget full",
@@ -2321,8 +2879,8 @@ func _sync_composition_guide() -> void:
 			_composition_guide.add_child(_guide_line(gold, Vector3(0.015, wh * 0.7, hd * 1.3), Vector3(phi * hw * 2.0, wh * 0.4, 0)))
 	if show_focal:
 		var fx: float = 0.0
-		if _world.has_method("_focal_side"):
-			fx = float(_world.call("_focal_side")) * hw * 0.45
+		if _world.has_method("focal_side"):
+			fx = float(_world.focal_side()) * hw * 0.45
 		var marker := _guide_line(mat, Vector3(0.35, 0.08, 0.35), Vector3(fx, wh * 0.42, 0.0))
 		_composition_guide.add_child(marker)
 	if show_negative:
@@ -2370,8 +2928,8 @@ func _save_blueprint_prompt() -> void:
 	AquascapeBlueprint.add_to_library(name, voxels)
 	var code: String = AquascapeBlueprint.encode_voxels(voxels, {"name": name})
 	DisplayServer.clipboard_set(code)
-	if _host != null and _host.has_method("_push_notification"):
-		_host.call("_push_notification", "blueprint", "info", "Blueprint saved", "Code copied to clipboard.", false)
+	if _host != null and _host.has_method("push_notification"):
+		_host.push_notification( "blueprint", "info", "Blueprint saved", "Code copied to clipboard.", false)
 
 
 func _import_blueprint_prompt() -> void:
@@ -2380,8 +2938,8 @@ func _import_blueprint_prompt() -> void:
 		return
 	var voxels: Array = parsed.get("voxels", [])
 	var n: int = _build_grid.import_voxel_list(voxels)
-	if _host != null and _host.has_method("_push_notification"):
-		_host.call("_push_notification", "blueprint", "info", "Blueprint imported", "%d voxels placed." % n, false)
+	if _host != null and _host.has_method("push_notification"):
+		_host.push_notification( "blueprint", "info", "Blueprint imported", "%d voxels placed." % n, false)
 	_refresh_budget_label()
 
 
@@ -2425,8 +2983,8 @@ func _commit_build_cells(cells: Array) -> void:
 
 func copy_build() -> void:
 	_clipboard = _build_grid.export_voxel_list()
-	if _host != null and _host.has_method("_push_notification") and not _clipboard.is_empty():
-		_host.call("_push_notification", "build_copy", "info", "Build copied", "%d voxels ready to paste." % _clipboard.size(), false)
+	if _host != null and _host.has_method("push_notification") and not _clipboard.is_empty():
+		_host.push_notification( "build_copy", "info", "Build copied", "%d voxels ready to paste." % _clipboard.size(), false)
 
 
 func _paste_clipboard(mouse_pos: Vector2) -> void:
@@ -2495,8 +3053,8 @@ func rotate_selected_hardscape(delta_deg: float) -> void:
 
 func set_hide_fauna_layers(on: bool) -> void:
 	hide_fauna_layers = on
-	if _host != null and _host.has_method("_set_aquascape_fauna_hidden"):
-		_host.call("_set_aquascape_fauna_hidden", on)
+	if _host != null and _host.has_method("set_aquascape_fauna_hidden"):
+		_host.set_aquascape_fauna_hidden( on)
 	_refresh_tool_buttons()
 
 
@@ -2506,7 +3064,7 @@ func _stamp_themed_kit(kit_id: String) -> void:
 	for oid in AquascapeObjectLibrary.themed_kit_objects(kit_id):
 		var x: float = randf_range(-3.0, 3.0)
 		var z: float = randf_range(-1.5, 1.5)
-		if _world.has_method("is_inside_tank") and not _world.is_inside_tank(x, z, 0.4):
+		if not SimGate.is_inside_tank(_world, x, z, 0.4):
 			continue
 		var snap_xz: Vector2 = _snap_xz(x, z)
 		var surface_y: float = column_top_y(snap_xz.x, snap_xz.y)
@@ -2685,15 +3243,15 @@ func preview_life(seconds: float = 3.0) -> void:
 		return
 	sim.time_scale = _saved_time_scale if _saved_time_scale > 0.0 else 1.0
 	_paused_sim_for_aquascape = false
-	if _host != null and _host.has_method("_push_notification"):
-		_host.call("_push_notification", "preview", "info", "Preview life", "Sim running %.0fs…" % seconds, false)
+	if _host != null and _host.has_method("push_notification"):
+		_host.push_notification( "preview", "info", "Preview life", "Sim running %.0fs…" % seconds, false)
 
 
 func snapshot_ab_compare() -> void:
 	if _ab_snapshot.is_empty():
 		_ab_snapshot = _build_grid.export_voxel_list()
-		if _host != null and _host.has_method("_push_notification"):
-			_host.call("_push_notification", "ab", "info", "A snapshot saved", "Edit, then click again to restore A.", false)
+		if _host != null and _host.has_method("push_notification"):
+			_host.push_notification( "ab", "info", "A snapshot saved", "Edit, then click again to restore A.", false)
 	else:
 		_build_grid.import_voxel_list(_ab_snapshot)
 		_ab_snapshot.clear()
@@ -2789,14 +3347,14 @@ func continue_import(batch: int = 80) -> void:
 func camera_snap(mode: String) -> void:
 	if _host == null or _camera == null:
 		return
-	if not _host.has_method("_aquascape_camera_snap"):
+	if not _host.has_method("aquascape_camera_snap"):
 		return
-	_host.call("_aquascape_camera_snap", mode)
+	_host.aquascape_camera_snap( mode)
 
 
 func export_scape_photo() -> void:
-	if _host != null and _host.has_method("_take_photo"):
-		_host.call("_take_photo")
+	if _host != null and _host.has_method("take_photo"):
+		_host.take_photo()
 
 
 func adjust_build_plane_public(delta: float) -> void:

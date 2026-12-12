@@ -21,10 +21,4 @@ func _initialize() -> void:
 		TestSupport.check(failed, float(cfg.room_darkness) >= 0.0 and float(cfg.room_darkness) <= 1.0,
 			"%s room darkness in range" % slug)
 	cfg.free()
-	if failed.is_empty():
-		print("SMOKE_LIGHTING_PRESETS_OK")
-		quit(0)
-		return
-	for message in failed:
-		push_error(message)
-	quit(1)
+	quit(TestSupport.report("smoke_lighting_presets", failed))

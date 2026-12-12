@@ -48,4 +48,6 @@ func _initialize() -> void:
 			return
 		fish.queue_free()
 	print("[smoke_silhouettes] OK — %d unique species silhouettes" % lib.size())
-	quit()
+	var _ts := TestSupport.Suite.new("smoke_silhouettes")
+	_ts.check(true, "smoke_silhouettes passed")
+	quit(_ts.finish())

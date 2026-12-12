@@ -3,7 +3,7 @@
 class_name AquascapeObjectLibrary
 extends RefCounted
 
-const CATEGORIES: Array[String] = ["Natural", "Ornaments", "Themed", "Starter"]
+const CATEGORIES: Array[String] = ["Natural", "Hides", "Ornaments", "Themed", "Starter"]
 
 const BUILD_PALETTE: Array[Color] = [
 	Color8(85, 85, 96), Color8(120, 120, 130), Color8(105, 100, 92),
@@ -28,6 +28,30 @@ static func get_object(id: String) -> Dictionary:
 		if String(o.get("id", "")) == id:
 			return o.duplicate(true)
 	return {}
+
+
+static func is_hide_object(id: String) -> bool:
+	return id in [
+		"clay_pot", "coconut_hut", "pleco_cave", "shrimp_tubes",
+		"hollow_log", "slate_cave", "catappa_bark", "betta_hammock",
+		"cave_mouth", "arch", "coral_arch", "shipwreck", "castle", "sand_castle", "amphora",
+		"bonsai_tree", "shell_bed",
+	]
+
+
+static func is_bubbler_object(id: String) -> bool:
+	return id in ["sponge_filter", "treasure", "shipwreck", "anchor", "glass_lily_pipe"]
+
+
+static func is_biofilm_object(id: String) -> bool:
+	return id in [
+		"cholla_wood", "leaf_pile", "catappa_bark", "moss_ball",
+		"sponge_filter", "feeding_dish", "hollow_log", "mopani_stump", "bonsai_tree",
+	]
+
+
+static func is_tannin_object(id: String) -> bool:
+	return id in ["leaf_pile", "catappa_bark", "mopani_stump", "hollow_log", "spiderwood"]
 
 
 static func voxels_for(id: String, params: Dictionary = {}) -> Array:
@@ -117,19 +141,23 @@ static func list_by_category(cat: String) -> Array[Dictionary]:
 
 
 static func themed_kit_ids() -> Array[String]:
-	return ["zen", "fantasy", "ruins", "reef"]
+	return ["zen", "biotope", "shrimp_cove", "fantasy", "ruins", "reef"]
 
 
 static func themed_kit_objects(kit_id: String) -> Array[String]:
 	match kit_id:
 		"zen":
-			return ["torii", "pebble", "arch"]
+			return ["torii", "stone_lantern", "pebble", "arch"]
+		"biotope":
+			return ["hollow_log", "leaf_pile", "slate_cave", "coconut_hut"]
+		"shrimp_cove":
+			return ["cholla_wood", "shrimp_tubes", "leaf_pile", "pebble"]
 		"fantasy":
 			return ["castle", "crystal_spire", "treasure"]
 		"ruins":
 			return ["ruin_column", "cave_mouth", "amphora"]
 		"reef":
-			return ["shipwreck", "treasure", "anchor"]
+			return ["coral_arch", "shipwreck", "treasure", "anchor"]
 	return []
 
 
@@ -387,6 +415,359 @@ static func _seasonal_blossom_voxels() -> Array:
 	]
 
 
+static func _clay_pot_voxels() -> Array:
+	var clay := Color8(182, 92, 54)
+	var rim := Color8(198, 108, 66)
+	var dark := Color8(48, 28, 20)
+	var v: Array = []
+	for z in range(-1, 2):
+		v.append(_v(-1, 0, z, clay))
+		v.append(_v(1, 0, z, clay))
+		v.append(_v(-1, 1, z, clay.lightened(0.06)))
+		v.append(_v(1, 1, z, clay.lightened(0.06)))
+		v.append(_v(0, 2, z, rim))
+	v.append(_v(0, 0, -1, clay.darkened(0.12)))
+	v.append(_v(0, 1, -1, clay.darkened(0.10)))
+	v.append(_v(0, 0, 1, dark))
+	return v
+
+
+static func _coconut_hut_voxels() -> Array:
+	var shell := Color8(94, 58, 34)
+	var moss := Color8(68, 124, 58)
+	var v: Array = []
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			if not (x == 0 and z == 1):
+				v.append(_v(x, 0, z, shell))
+			if absi(x) + absi(z) <= 1:
+				v.append(_v(x, 1, z, shell.lightened(0.06)))
+	v.append(_v(0, 2, 0, moss))
+	return v
+
+
+static func _pleco_cave_voxels() -> Array:
+	var clay := Color8(136, 98, 72)
+	var dark := Color8(36, 26, 22)
+	var v: Array = []
+	for z in range(-2, 2):
+		v.append(_v(-1, 0, z, clay))
+		v.append(_v(1, 0, z, clay))
+		v.append(_v(0, 1, z, clay.lightened(0.08)))
+	v.append(_v(0, 0, -2, clay.darkened(0.15)))
+	v.append(_v(0, 0, 1, dark))
+	return v
+
+
+static func _shrimp_tubes_voxels() -> Array:
+	var ceramic := Color8(82, 74, 70)
+	var hole := Color8(24, 22, 24)
+	return [
+		_v(-1, 0, 0, ceramic), _v(-1, 0, -1, ceramic.darkened(0.08)),
+		_v(1, 0, 0, ceramic), _v(1, 0, -1, ceramic.darkened(0.08)),
+		_v(0, 1, 0, ceramic.lightened(0.08)), _v(0, 1, -1, ceramic),
+		_v(0, 0, 0, hole),
+	]
+
+
+static func _hollow_log_voxels() -> Array:
+	var bark := Color8(88, 56, 34)
+	var inner := Color8(42, 28, 18)
+	var moss := Color8(66, 118, 56)
+	var v: Array = []
+	for x in range(-2, 3):
+		v.append(_v(x, 0, -1, bark))
+		v.append(_v(x, 0, 1, bark))
+		v.append(_v(x, 1, 0, bark.lightened(0.08)))
+		v.append(_v(x, 0, 0, inner))
+	v.append(_v(-1, 2, 0, moss))
+	v.append(_v(1, 2, 0, moss.lightened(0.06)))
+	return v
+
+
+static func _cholla_wood_voxels() -> Array:
+	var wood := Color8(186, 164, 128)
+	var pore := Color8(72, 58, 42)
+	var v: Array = []
+	for x in range(-2, 3):
+		v.append(_v(x, 0, 0, wood if x % 2 == 0 else pore))
+		v.append(_v(x, 1, 0, wood.lightened(0.08) if x % 2 != 0 else wood))
+	return v
+
+
+static func _slate_cave_voxels() -> Array:
+	var slate := Color8(72, 76, 86)
+	var shadow := Color8(28, 32, 38)
+	var v: Array = []
+	for y in range(0, 2):
+		v.append(_v(-2, y, 0, slate.darkened(0.10)))
+		v.append(_v(2, y, 0, slate.darkened(0.10)))
+	for x in range(-2, 3):
+		for z in range(-1, 2):
+			v.append(_v(x, 2, z, slate.lightened(0.06)))
+	v.append(_v(0, 0, 0, shadow))
+	return v
+
+
+static func _dragon_spire_voxels() -> Array:
+	var ohko := Color8(146, 118, 82)
+	var crevice := Color8(92, 70, 46)
+	var v: Array = []
+	_append_oct_prism(v, 0, 0, 0, 2, 1, ohko, "matte", 0.0)
+	v.append(_v(0, 3, 0, ohko.lightened(0.08)))
+	v.append(_v(1, 3, 0, crevice))
+	v.append(_v(1, 4, 0, ohko.lightened(0.12)))
+	v.append(_v(1, 5, 0, ohko.lightened(0.16)))
+	return v
+
+
+static func _leaf_pile_voxels() -> Array:
+	var leaf1 := Color8(138, 82, 40)
+	var leaf2 := Color8(116, 66, 32)
+	var leaf3 := Color8(162, 102, 52)
+	return [
+		_v(0, 0, 0, leaf1), _v(-1, 0, 0, leaf2), _v(1, 0, 0, leaf3),
+		_v(0, 0, -1, leaf3), _v(0, 0, 1, leaf2), _v(1, 0, 1, leaf1),
+	]
+
+
+static func _stone_lantern_voxels() -> Array:
+	var stone := Color8(138, 136, 130)
+	var moss := Color8(72, 118, 60)
+	var glow := Color8(255, 214, 128)
+	var v: Array = []
+	_append_oct_prism(v, 0, 0, 0, 0, 1, stone.darkened(0.08))
+	v.append(_v(0, 1, 0, stone))
+	v.append(_v(0, 2, 0, glow, "glow"))
+	_append_oct_prism(v, 0, 0, 3, 3, 1, stone.lightened(0.08))
+	v.append(_v(0, 4, 0, moss))
+	return v
+
+
+static func _buddha_statue_voxels() -> Array:
+	var sand := Color8(168, 158, 138)
+	var moss := Color8(74, 122, 66)
+	var v: Array = []
+	_append_oct_prism(v, 0, 0, 0, 0, 1, sand.darkened(0.08))
+	_append_oct_prism(v, 0, 0, 1, 2, 1, sand, "matte", 0.35)
+	v.append(_v(0, 3, 0, sand.lightened(0.08)))
+	v.append(_v(-1, 2, 0, moss))
+	return v
+
+
+static func _coral_arch_voxels() -> Array:
+	var reef := Color8(178, 166, 148)
+	var pink := Color8(226, 112, 146)
+	var teal := Color8(74, 196, 188)
+	var v: Array = []
+	_append_oct_prism(v, -2, 0, 0, 3, 0, reef)
+	_append_oct_prism(v, 2, 0, 0, 3, 0, reef)
+	for x in range(-1, 2):
+		v.append(_v(x, 3, 0, reef.lightened(0.06)))
+	v.append(_v(-1, 4, 0, pink))
+	v.append(_v(1, 4, 0, teal))
+	v.append(_v(0, 4, 0, pink.lightened(0.10)))
+	return v
+
+
+static func _spiderwood_voxels() -> Array:
+	var pale := Color8(186, 148, 102)
+	var knot := Color8(138, 98, 60)
+	var v: Array = []
+	for x in range(-1, 2):
+		v.append(_v(x, 0, 0, knot))
+	for i in range(1, 5):
+		v.append(_v(-i, i, 0, pale))
+		v.append(_v(i, i, (i % 2) - 1, pale.lightened(0.06)))
+		v.append(_v(0, i, i >> 1, pale.darkened(0.05)))
+	return v
+
+
+static func _seiryu_stone_voxels() -> Array:
+	var grey := Color8(96, 106, 118)
+	var vein := Color8(196, 204, 212)
+	var v: Array = []
+	for y in 5:
+		var inset: int = y >> 1
+		for x in range(-2 + inset, 3 - inset):
+			for z in range(-1, 2):
+				var is_vein: bool = (x + y) % 3 == 0 and z == 0
+				v.append(_v(x, y, z, vein if is_vein else grey.lightened(float(y) * 0.03)))
+	return v
+
+
+static func _mopani_stump_voxels() -> Array:
+	var dark := Color8(76, 48, 30)
+	var ochre := Color8(168, 122, 74)
+	var v: Array = []
+	for y in 3:
+		for x in range(-2, 3):
+			for z in range(-1, 2):
+				if abs(x) == 2 and y > 1:
+					continue
+				v.append(_v(x, y, z, ochre if (x + y) > 0 else dark))
+	return v
+
+
+static func _moss_ball_voxels() -> Array:
+	var moss := Color8(56, 118, 52)
+	var v: Array = []
+	for x in range(-1, 2):
+		for y in range(0, 3):
+			for z in range(-1, 2):
+				if abs(x) + abs(y - 1) + abs(z) <= 2:
+					v.append(_v(x, y, z, moss.lightened(float(y) * 0.06)))
+	return v
+
+
+static func _sponge_filter_voxels() -> Array:
+	var foam := Color8(36, 40, 46)
+	var tube := Color8(164, 184, 198)
+	var v: Array = []
+	for y in 3:
+		for x in range(-1, 2):
+			for z in range(-1, 2):
+				if abs(x) + abs(z) <= 1:
+					v.append(_v(x, y, z, foam.lightened(0.05 if y % 2 == 0 else 0.0)))
+	for y in range(3, 6):
+		v.append(_v(0, y, 0, tube))
+	return v
+
+
+static func _betta_hammock_voxels() -> Array:
+	var stem := Color8(62, 118, 56)
+	var leaf := Color8(78, 152, 68)
+	var v: Array = []
+	for y in 4:
+		v.append(_v(0, y, 0, stem))
+	for x in range(-1, 3):
+		for z in range(-1, 2):
+			v.append(_v(x, 4, z, leaf.lightened(0.06 if x > 0 else 0.0)))
+	return v
+
+
+static func _feeding_dish_voxels() -> Array:
+	var glass := Color8(196, 224, 232)
+	var pellet := Color8(136, 94, 52)
+	var v: Array = []
+	for x in range(-2, 3):
+		for z in range(-2, 3):
+			if abs(x) == 2 and abs(z) == 2:
+				continue
+			v.append(_v(x, 0, z, glass))
+			if abs(x) == 2 or abs(z) == 2:
+				v.append(_v(x, 1, z, glass.lightened(0.08)))
+	v.append(_v(0, 1, 0, pellet))
+	v.append(_v(1, 1, 0, pellet.darkened(0.10)))
+	return v
+
+
+static func _catappa_bark_voxels() -> Array:
+	var bark := Color8(116, 68, 38)
+	var inner := Color8(88, 48, 24)
+	var v: Array = []
+	for x in range(-2, 3):
+		v.append(_v(x, 0, -1, bark))
+		v.append(_v(x, 0, 1, bark))
+		v.append(_v(x, 1, -1, bark.lightened(0.05)))
+		v.append(_v(x, 1, 1, bark.lightened(0.05)))
+		v.append(_v(x, 2, 0, inner))
+	return v
+
+
+static func _bonsai_tree_voxels() -> Array:
+	var trunk := Color8(118, 76, 44)
+	var moss := Color8(62, 134, 58)
+	var v: Array = []
+	for y in 4:
+		v.append(_v(0 if y < 2 else 1, y, 0, trunk))
+	for x in range(-2, 3):
+		for z in range(-1, 2):
+			v.append(_v(x, 4, z, moss.lightened(0.05 if x > 0 else 0.0)))
+	for x in range(-1, 2):
+		v.append(_v(x, 5, 0, moss.lightened(0.10)))
+	return v
+
+
+static func _shell_bed_voxels() -> Array:
+	var cream := Color8(222, 208, 178)
+	var swirl := Color8(168, 146, 114)
+	var v: Array = []
+	for p in [Vector3i(-2, 0, 0), Vector3i(0, 0, -1), Vector3i(2, 0, 1), Vector3i(-1, 0, 2)]:
+		v.append(_v(p.x, p.y, p.z, cream))
+		v.append(_v(p.x, p.y + 1, p.z, swirl))
+	return v
+
+
+static func _glass_lily_pipe_voxels() -> Array:
+	var glass := Color8(198, 232, 242)
+	var v: Array = []
+	for y in 5:
+		v.append(_v(0, y, 0, glass))
+	v.append(_v(1, 4, 0, glass.lightened(0.08)))
+	v.append(_v(2, 4, 0, glass.lightened(0.12)))
+	return v
+
+
+static func _heater_tube_voxels() -> Array:
+	var glass := Color8(164, 186, 198)
+	var cap := Color8(34, 38, 44)
+	var coil := Color8(242, 108, 44)
+	var v: Array = []
+	v.append(_v(0, 0, 0, cap))
+	for y in range(1, 5):
+		v.append(_v(0, y, 0, coil if y == 2 else glass))
+	v.append(_v(0, 5, 0, cap))
+	return v
+
+
+static func _sand_castle_voxels() -> Array:
+	var sand := Color8(194, 152, 98)
+	var cobble := Color8(168, 126, 76)
+	var v: Array = []
+	for x in range(-2, 3):
+		for z in range(-1, 2):
+			v.append(_v(x, 0, z, cobble))
+	for x in range(-1, 2):
+		for y in range(1, 3):
+			v.append(_v(x, y, 0, sand))
+	for y in range(1, 5):
+		v.append(_v(-2, y, 0, sand))
+	for y in range(1, 6):
+		v.append(_v(2, y, 0, sand))
+	return v
+
+
+static func _emerald_horse_voxels() -> Array:
+	var emerald := Color8(18, 98, 72)
+	var obsidian := Color8(18, 22, 24)
+	var v: Array = []
+	for z in range(-2, 3):
+		v.append(_v(0, 0, z, obsidian))
+	v.append(_v(0, 1, -1, obsidian))
+	v.append(_v(0, 2, -1, emerald))
+	v.append(_v(0, 3, 0, emerald))
+	v.append(_v(0, 4, 0, emerald))
+	v.append(_v(0, 4, 1, obsidian))
+	v.append(_v(0, 3, 1, obsidian))
+	return v
+
+
+static func _rocket_lava_lamp_voxels() -> Array:
+	var silver := Color8(182, 188, 196)
+	var amber := Color8(248, 138, 32)
+	var v: Array = []
+	v.append(_v(-1, 0, 0, silver))
+	v.append(_v(1, 0, 0, silver))
+	v.append(_v(0, 0, 1, silver))
+	v.append(_v(0, 1, 0, silver))
+	for y in range(2, 5):
+		v.append(_v(0, y, 0, amber))
+	v.append(_v(0, 5, 0, silver))
+	v.append(_v(0, 6, 0, silver))
+	return v
+
+
 static var _OBJECTS: Array[Dictionary] = []
 
 
@@ -454,6 +835,141 @@ static func _ensure_objects() -> void:
 		"id": "anchor", "name": "Sunken Anchor", "category": "Themed", "icon": "⚓",
 		"description": "Reef wreck accent — rusted iron anchor.",
 		"voxels": _anchor_voxels(),
+	},
+	{
+		"id": "clay_pot", "name": "Terracotta Pot", "category": "Hides", "icon": "🪴",
+		"description": "Sideways clay flowerpot half-buried in substrate — classic cichlid & pleco spawning cave.",
+		"voxels": _clay_pot_voxels(),
+	},
+	{
+		"id": "coconut_hut", "name": "Coconut Hut", "category": "Hides", "icon": "🥥",
+		"description": "Halved coconut shell with doorway and moss cap — dwarf cichlid & betta shelter.",
+		"voxels": _coconut_hut_voxels(),
+	},
+	{
+		"id": "pleco_cave", "name": "Breeding Tube", "category": "Hides", "icon": "🧱",
+		"description": "Tapered ceramic spawning tunnel — plecos, loaches, and shy catfish love it.",
+		"voxels": _pleco_cave_voxels(),
+	},
+	{
+		"id": "shrimp_tubes", "name": "Shrimp Tubes", "category": "Hides", "icon": "🪵",
+		"description": "Stacked ceramic micro-tunnels — safe molting and grazing hide for shrimp colonies.",
+		"voxels": _shrimp_tubes_voxels(),
+	},
+	{
+		"id": "hollow_log", "name": "Hollow Log", "category": "Natural", "icon": "🪵",
+		"description": "Gnarled sunken driftwood tunnel with moss ridge — swim-through shelter.",
+		"voxels": _hollow_log_voxels(),
+	},
+	{
+		"id": "cholla_wood", "name": "Cholla Wood", "category": "Natural", "icon": "🌵",
+		"description": "Porous desert-cactus wood tube — biofilm buffet for shrimp and nano fish.",
+		"voxels": _cholla_wood_voxels(),
+	},
+	{
+		"id": "slate_cave", "name": "Slate Ledge", "category": "Natural", "icon": "🪨",
+		"description": "Flat dark slate overhang on stone piers — classic cichlid spawning slab & shade.",
+		"voxels": _slate_cave_voxels(),
+	},
+	{
+		"id": "dragon_spire", "name": "Dragon Stone", "category": "Natural", "icon": "⛰",
+		"description": "Angled Ohko stone pinnacle with eroded warm-ochre crevices — Iwagumi centerpiece.",
+		"voxels": _dragon_spire_voxels(),
+	},
+	{
+		"id": "leaf_pile", "name": "Almond Leaf Bed", "category": "Natural", "icon": "🍂",
+		"description": "Cluster of warm Indian almond leaves — authentic blackwater litter & foraging bed.",
+		"voxels": _leaf_pile_voxels(),
+	},
+	{
+		"id": "stone_lantern", "name": "Pagoda Lantern", "category": "Themed", "icon": "🏮",
+		"description": "Moss-dusted Japanese stone lantern with warm glowing chamber.",
+		"voxels": _stone_lantern_voxels(),
+	},
+	{
+		"id": "buddha_statue", "name": "Zen Meditator", "category": "Themed", "icon": "🧘",
+		"description": "Weathered sandstone seated statue — serene courtyard centerpiece.",
+		"voxels": _buddha_statue_voxels(),
+	},
+	{
+		"id": "coral_arch", "name": "Reef Coral Arch", "category": "Natural", "icon": "🪸",
+		"description": "Living limestone reef bridge encrusted with pink & turquoise coral heads.",
+		"voxels": _coral_arch_voxels(),
+	},
+	{
+		"id": "spiderwood", "name": "Spiderwood Root", "category": "Natural", "icon": "🌿",
+		"description": "Pale branching driftwood fingers — breaks sightlines for puffers and cichlids.",
+		"voxels": _spiderwood_voxels(),
+	},
+	{
+		"id": "seiryu_stone", "name": "Seiryu Cluster", "category": "Natural", "icon": "🪨",
+		"description": "Blue-grey striated limestone with white calcite veins — classic Iwagumi focal rock.",
+		"voxels": _seiryu_stone_voxels(),
+	},
+	{
+		"id": "mopani_stump", "name": "Mopani Stump", "category": "Natural", "icon": "🪵",
+		"description": "Dense two-tone African driftwood stump — heavy anchor for epiphytes and grazing.",
+		"voxels": _mopani_stump_voxels(),
+	},
+	{
+		"id": "moss_ball", "name": "Marimo Moss Ball", "category": "Natural", "icon": "🟢",
+		"description": "Velvety green Cladophora sphere — shrimp graze it and goldfish nudge it around.",
+		"voxels": _moss_ball_voxels(),
+	},
+	{
+		"id": "sponge_filter", "name": "Sponge Filter", "category": "Hides", "icon": "🫧",
+		"description": "Breeder-safe ribbed air sponge — zero fry suction and rich biofilm grazing surface.",
+		"voxels": _sponge_filter_voxels(),
+	},
+	{
+		"id": "betta_hammock", "name": "Betta Leaf Rest", "category": "Hides", "icon": "🍃",
+		"description": "Broad upturned resting leaf held up in mid-water — favorite perch for labyrinth fish.",
+		"voxels": _betta_hammock_voxels(),
+	},
+	{
+		"id": "feeding_dish", "name": "Glass Feed Dish", "category": "Hides", "icon": "🥣",
+		"description": "Clear low-rimmed glass petri dish — keeps sinking wafers tidy for shrimp & corys.",
+		"voxels": _feeding_dish_voxels(),
+	},
+	{
+		"id": "catappa_bark", "name": "Catappa Bark Roll", "category": "Hides", "icon": "🪵",
+		"description": "Curled Indian almond bark tube — dark cozy hide that releases gentle tannins.",
+		"voxels": _catappa_bark_voxels(),
+	},
+	{
+		"id": "bonsai_tree", "name": "Bonsai Driftwood", "category": "Natural", "icon": "🌳",
+		"description": "Miniature gnarled driftwood tree topped with velvety moss canopy pads.",
+		"voxels": _bonsai_tree_voxels(),
+	},
+	{
+		"id": "shell_bed", "name": "Escargot Shell Bed", "category": "Hides", "icon": "🐚",
+		"description": "Cluster of pale spiral Lake Tanganyika shells — cozy shelters for dwarf cichlids & shrimp.",
+		"voxels": _shell_bed_voxels(),
+	},
+	{
+		"id": "glass_lily_pipe", "name": "Glass Lily Pipe", "category": "Themed", "icon": "🫧",
+		"description": "Blown-glass rimless filter trumpet — sleek surface ripple and gentle aeration.",
+		"voxels": _glass_lily_pipe_voxels(),
+	},
+	{
+		"id": "heater_tube", "name": "Aquarium Heater", "category": "Starter", "icon": "🌡",
+		"description": "Classic glass immersion heater with warm amber thermostat indicator.",
+		"voxels": _heater_tube_voxels(),
+	},
+	{
+		"id": "sand_castle", "name": "Sandstone Fairy Castle", "category": "Ornaments", "icon": "🏰",
+		"description": "Textured warm sandstone turret castle perched on a cobbled hill — fish love weaving around its spires.",
+		"voxels": _sand_castle_voxels(),
+	},
+	{
+		"id": "emerald_horse", "name": "Emerald Rearing Horse", "category": "Ornaments", "icon": "🐎",
+		"description": "Glossy mid-century emerald and obsidian glazed ceramic stallion — striking vertical focal point.",
+		"voxels": _emerald_horse_voxels(),
+	},
+	{
+		"id": "rocket_lava_lamp", "name": "Rocket Lava Lamp", "category": "Themed", "icon": "🚀",
+		"description": "Retro silver three-fin rocket with a warm glowing amber core — a surreal beacon for curious fish.",
+		"voxels": _rocket_lava_lamp_voxels(),
 	},
 	]
 	var month: int = Time.get_datetime_dict_from_system().get("month", 1)

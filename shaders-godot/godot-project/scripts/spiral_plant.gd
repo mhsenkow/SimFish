@@ -225,8 +225,7 @@ func _inside_tank_world(x: float, z: float, margin: float, y: float = NAN) -> bo
 	if w != null:
 		if not is_nan(y) and w.has_method("is_inside_tank_volume"):
 			return w.is_inside_tank_volume(x, y, z, margin)
-		if w.has_method("is_inside_tank"):
-			return w.is_inside_tank(x, z, margin, y)
+		return SimGate.is_inside_tank(w, x, z, margin, y)
 	return _inside_shape(x, z, _tank_inner_bounds(margin))
 
 
@@ -238,14 +237,14 @@ func _leaf_base_inside_world(local_pos: Vector3) -> bool:
 func _aquarium_world() -> Node:
 	var n: Node = self
 	while n != null:
-		if n.has_method("is_inside_tank"):
+		if n.is_in_group("world") or n.name == "World" or n.has_method("is_inside_tank_volume"):
 			return n
 		n = n.get_parent()
 	return null
 
 
 func _tank_inner_bounds(margin: float) -> Dictionary:
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	var hw: float = 8.0 - margin
 	var hd: float = 4.0 - margin
 	var shape: String = "box"

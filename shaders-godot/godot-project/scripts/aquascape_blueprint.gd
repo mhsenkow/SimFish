@@ -6,6 +6,8 @@ extends RefCounted
 const PREFIX: String = "WLBP1:"
 const PREFIX_V2: String = "WLBP2:"
 const LIB_PATH: String = "user://aquascape_blueprints.json"
+const MAX_CODE_CHARS: int = 262144
+const MAX_DECODED_VOXELS: int = 32768
 
 
 static func encode_voxels(voxels: Array, meta: Dictionary = {}) -> String:
@@ -26,6 +28,8 @@ static func encode_voxels(voxels: Array, meta: Dictionary = {}) -> String:
 
 static func decode_voxels(code: String) -> Dictionary:
 	var c: String = code.strip_edges()
+	if c.length() > MAX_CODE_CHARS:
+		return {}
 	var is_v2: bool = c.begins_with(PREFIX_V2)
 	if not is_v2 and not c.begins_with(PREFIX):
 		return {}
@@ -42,6 +46,8 @@ static func decode_voxels(code: String) -> Dictionary:
 	var d: Dictionary = parsed as Dictionary
 	if int(d.get("v", 1)) >= 2 and d.get("voxels") is Array:
 		d["voxels"] = AquascapeCraft.decompress_voxels(d["voxels"])
+	if d.get("voxels") is Array and (d["voxels"] as Array).size() > MAX_DECODED_VOXELS:
+		return {}
 	return d
 
 
@@ -52,10 +58,17 @@ static func load_library() -> Array:
 
 
 static func save_library(entries: Array) -> void:
-	var f := FileAccess.open(LIB_PATH, FileAccess.WRITE)
+	var tmp: String = LIB_PATH + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return
 	f.store_string(JSON.stringify(entries))
+	var err: int = f.get_error()
+	f.close()
+	if err != OK:
+		DirAccess.remove_absolute(tmp)
+		return
+	DirAccess.rename_absolute(tmp, LIB_PATH)
 
 
 static func add_to_library(name: String, voxels: Array, author: String = "") -> void:

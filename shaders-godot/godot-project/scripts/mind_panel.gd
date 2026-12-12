@@ -137,7 +137,7 @@ func _notification(what: int) -> void:
 
 
 func _bind_ticker(on: bool) -> void:
-	var ticker: Node = get_node_or_null("/root/UiTicker")
+	var ticker: Node = AppServices.ui_ticker()
 	if ticker == null or not ticker.has_signal("tick"):
 		return
 	if on and not ticker.is_connected("tick", _on_tick):

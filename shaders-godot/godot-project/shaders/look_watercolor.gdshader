@@ -19,9 +19,7 @@ uniform vec3 paper_tint = vec3(0.965, 0.945, 0.905);
 uniform float pigment_load : hint_range(0.6, 1.4) = 1.0;
 uniform float wash_radius : hint_range(1.0, 4.0) = 2.0;
 uniform float wet_edge : hint_range(0.0, 1.5) = 0.65;
-uniform float granulation : hint_range(0.0, 0.6) = 0.18;
 uniform float reserve_white : hint_range(0.7, 0.98) = 0.86;
-uniform float paper_strength : hint_range(0.0, 0.2) = 0.06;
 uniform sampler2D pigment_tex : filter_linear, repeat_disable;
 uniform float pigment_gain : hint_range(0.0, 2.0) = 0.0;
 uniform float water_wash_thin : hint_range(0.0, 1.0) = 0.35;
@@ -86,11 +84,11 @@ void fragment() {
 		float n = 0.0;
 		for (int y = 0; y <= 4; y++) {
 			if (y > r) {
-				continue;
+				break;
 			}
 			for (int x = 0; x <= 4; x++) {
 				if (x > r) {
-					continue;
+					break;
 				}
 				vec2 off = vec2(float(x * x_sign), float(y * y_sign)) * px;
 				vec3 rgb = texture(TEXTURE, UV + off).rgb;
@@ -126,21 +124,21 @@ void fragment() {
 		density += pig * night_mul * pigment_gain * clamp(water_like, 0.0, 1.0) * behind;
 	}
 
+	vec3 rgb_tc = texture(TEXTURE, UV + vec2(0.0, -px.y)).rgb;
+	vec3 rgb_ml = texture(TEXTURE, UV + vec2(-px.x, 0.0)).rgb;
+	vec3 rgb_mr = texture(TEXTURE, UV + vec2(px.x, 0.0)).rgb;
+	vec3 rgb_bc = texture(TEXTURE, UV + vec2(0.0, px.y)).rgb;
 	float tl = luma_of(texture(TEXTURE, UV + vec2(-px.x, -px.y)).rgb);
-	float tc = luma_of(texture(TEXTURE, UV + vec2(0.0, -px.y)).rgb);
+	float tc = luma_of(rgb_tc);
 	float tr = luma_of(texture(TEXTURE, UV + vec2(px.x, -px.y)).rgb);
-	float ml = luma_of(texture(TEXTURE, UV + vec2(-px.x, 0.0)).rgb);
-	float mr = luma_of(texture(TEXTURE, UV + vec2(px.x, 0.0)).rgb);
+	float ml = luma_of(rgb_ml);
+	float mr = luma_of(rgb_mr);
 	float bl = luma_of(texture(TEXTURE, UV + vec2(-px.x, px.y)).rgb);
-	float bc = luma_of(texture(TEXTURE, UV + vec2(0.0, px.y)).rgb);
+	float bc = luma_of(rgb_bc);
 	float br = luma_of(texture(TEXTURE, UV + vec2(px.x, px.y)).rgb);
 	float edge = length(vec2(-tl - 2.0 * ml - bl + tr + 2.0 * mr + br, -tl - 2.0 * tc - tr + bl + 2.0 * bc + br));
-	float centre_l = luma_of(texture(TEXTURE, UV).rgb);
-	vec3 blur_rgb = texture(TEXTURE, UV).rgb * 0.4;
-	blur_rgb += texture(TEXTURE, UV + vec2(px.x, 0.0)).rgb * 0.15;
-	blur_rgb += texture(TEXTURE, UV + vec2(-px.x, 0.0)).rgb * 0.15;
-	blur_rgb += texture(TEXTURE, UV + vec2(0.0, px.y)).rgb * 0.15;
-	blur_rgb += texture(TEXTURE, UV + vec2(0.0, -px.y)).rgb * 0.15;
+	float centre_l = luma;
+	vec3 blur_rgb = src * 0.4 + (rgb_mr + rgb_ml + rgb_bc + rgb_tc) * 0.15;
 	float neigh_l = luma_of(blur_rgb);
 	if (fauna_like > 0.55 && (neigh_l - centre_l) > 0.25) {
 		density = -log(max(src, vec3(0.02)));
@@ -157,16 +155,16 @@ void fragment() {
 	rim += 0.2 * max(-gy, 0.0) * wet_edge;
 	float soft = 1.0 - smoothstep(0.02, 0.12, edge);
 	vec2 wet_step = px * (1.0 + 2.0 * clamp(texture(pigment_tex, UV).a, 0.0, 1.0));
-	vec3 wet_blur = texture(TEXTURE, UV).rgb * 0.4;
+	vec3 wet_blur = src * 0.4;
 	wet_blur += texture(TEXTURE, UV + vec2(wet_step.x, 0.0)).rgb * 0.15;
 	wet_blur += texture(TEXTURE, UV + vec2(-wet_step.x, 0.0)).rgb * 0.15;
 	wet_blur += texture(TEXTURE, UV + vec2(0.0, wet_step.y)).rgb * 0.15;
 	wet_blur += texture(TEXTURE, UV + vec2(0.0, -wet_step.y)).rgb * 0.15;
 	density = mix(density, -log(max(wet_blur, vec3(0.02))), soft * 0.35);
 	density += vec3(rim);
-	float hi = smoothstep(0.88, 0.98, luma_of(src));
+	float hi = smoothstep(0.88, 0.98, luma);
 	density *= 1.0 - hi * 0.4;
-	vec3 blur13 = texture(TEXTURE, UV).rgb * 0.28;
+	vec3 blur13 = src * 0.28;
 	float blur_w = 0.28;
 	for (int i = 1; i <= 3; i++) {
 		float w = 0.12;

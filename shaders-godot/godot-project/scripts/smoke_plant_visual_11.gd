@@ -25,6 +25,4 @@ func _initialize() -> void:
 	TestSupport.check(failed, source.contains("shader_perf_tier() < 2"),
 		"lowest tier disables canopy attenuation")
 	plant.queue_free()
-	if failed.is_empty(): print("SMOKE_PLANT_VISUAL_11_OK"); quit(0); return
-	for message in failed: push_error(message)
-	quit(1)
+	quit(TestSupport.report("smoke_plant_visual_11", failed))

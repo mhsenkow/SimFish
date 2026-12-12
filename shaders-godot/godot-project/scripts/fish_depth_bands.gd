@@ -32,14 +32,126 @@ const DEFAULT_HALF: float = 0.14
 # species -> Vector2(centre_frac, half_width_frac)
 # Centres are the intended living depth on the shared 0..1 column (no probe
 # compensation offset). Saves that already store preferred_y_frac keep it.
+# Complete 100-species ecological stratification (Holistic Pass III).
 const BANDS: Dictionary = {
-	"guppy": Vector2(0.80, 0.13),
+	# ── Surface & canopy (0.78–0.90) ─────────────────────────────────────────
+	"marble_hatchetfish": Vector2(0.90, 0.06),
+	"killifish": Vector2(0.86, 0.09),
 	"endler": Vector2(0.84, 0.11),
+	"danio": Vector2(0.82, 0.11),
+	"white_cloud": Vector2(0.80, 0.11),
+	"guppy": Vector2(0.80, 0.13),
+	"mosquito_fish": Vector2(0.84, 0.10),
+	"betta": Vector2(0.80, 0.13),
+	"halfmoon_betta": Vector2(0.80, 0.13),
+	"crowntail_betta": Vector2(0.80, 0.13),
+	"freshwater_gar": Vector2(0.84, 0.09),
+	"platy": Vector2(0.76, 0.13),
+	"sunset_platy": Vector2(0.76, 0.13),
+	"black_balloon_molly": Vector2(0.76, 0.13),
+	"gold_balloon_molly": Vector2(0.76, 0.13),
+	"marble_molly": Vector2(0.76, 0.13),
+	"sailfin_molly": Vector2(0.78, 0.12),
+	"swordtail": Vector2(0.76, 0.13),
+	"black_swordtail": Vector2(0.76, 0.13),
+
+	# ── Upper-mid & open-water schoolers (0.52–0.74) ─────────────────────────
+	"green_chromis": Vector2(0.72, 0.12),
+	"paradise_fish": Vector2(0.72, 0.12),
+	"dwarf_gourami": Vector2(0.70, 0.13),
+	"honey_gourami": Vector2(0.70, 0.13),
+	"pearl_gourami": Vector2(0.68, 0.13),
+	"sparkling_gourami": Vector2(0.68, 0.13),
+	"boesemani_rainbow": Vector2(0.66, 0.13),
+	"galaxy_rasbora": Vector2(0.64, 0.12),
+	"chili_rasbora": Vector2(0.64, 0.12),
 	"harlequin_rasbora": Vector2(0.60, 0.12),
+	"lambchop": Vector2(0.60, 0.12),
+	"scissortail": Vector2(0.64, 0.12),
+	"neon_tetra": Vector2(0.58, 0.12),
+	"cardinal_tetra": Vector2(0.56, 0.12),
+	"black_neon": Vector2(0.58, 0.12),
+	"glowlight": Vector2(0.56, 0.12),
+	"penguin_tetra": Vector2(0.62, 0.12),
+	"lemon_tetra": Vector2(0.56, 0.12),
+	"congo_tetra": Vector2(0.60, 0.13),
 	"ember_tetra": Vector2(0.52, 0.11),
+	"firefish_goby": Vector2(0.56, 0.12),
+	"angelfish": Vector2(0.58, 0.14),
+	"discus": Vector2(0.54, 0.13),
+	"severum": Vector2(0.50, 0.14),
+	"cherry_barb": Vector2(0.54, 0.13),
+	"tiger_barb": Vector2(0.56, 0.13),
+	"silver_dollar": Vector2(0.54, 0.14),
+	"fantail_goldfish": Vector2(0.58, 0.14),
+	"bubble_eye_goldfish": Vector2(0.52, 0.13),
+
+	# ── Lower-mid, reef & structure cruisers (0.34–0.50) ─────────────────────
 	"glassdart": Vector2(0.44, 0.12),
 	"rummy_nose": Vector2(0.36, 0.11),
+	"glass_cat": Vector2(0.48, 0.11),
+	"blue_hippo_tang": Vector2(0.48, 0.14),
+	"yellow_tang": Vector2(0.46, 0.14),
+	"coral_beauty": Vector2(0.42, 0.13),
+	"clownfish": Vector2(0.42, 0.13),
+	"reef_fish": Vector2(0.46, 0.13),
+	"royal_gramma": Vector2(0.38, 0.12),
+	"pajama_cardinal": Vector2(0.42, 0.11),
+	"pufferfish": Vector2(0.46, 0.13),
+	"pea_puffer": Vector2(0.44, 0.13),
+	"figure_eight_puffer": Vector2(0.46, 0.13),
+	"yellow_lab": Vector2(0.38, 0.13),
+	"demasoni": Vector2(0.36, 0.12),
+	"acei": Vector2(0.46, 0.13),
+	"peacock": Vector2(0.42, 0.13),
+	"frontosa": Vector2(0.36, 0.13),
+	"oscar": Vector2(0.48, 0.14),
+	"flowerhorn": Vector2(0.48, 0.14),
+	"snakehead": Vector2(0.44, 0.14),
+	"convict": Vector2(0.34, 0.12),
+	"firemouth": Vector2(0.36, 0.12),
+	"jewel": Vector2(0.36, 0.12),
+	"ram": Vector2(0.34, 0.11),
+	"krib": Vector2(0.32, 0.11),
+	"apisto": Vector2(0.32, 0.11),
+	"peacock_gudgeon": Vector2(0.36, 0.11),
+
+	# ── Benthic & substrate dwellers (0.10–0.24) ─────────────────────────────
+	"red_tail_shark": Vector2(0.24, 0.11),
+	"clown_loach": Vector2(0.20, 0.10),
+	"yoyo_loach": Vector2(0.20, 0.10),
+	"otocinclus": Vector2(0.22, 0.12),
+	"mudsifter": Vector2(0.18, 0.09),
+	"corydoras": Vector2(0.14, 0.08),
+	"panda_cory": Vector2(0.14, 0.08),
+	"julii_cory": Vector2(0.14, 0.08),
+	"pygmy_cory": Vector2(0.22, 0.11),
+	"sterbai_cory": Vector2(0.14, 0.08),
+	"bristlenose_pleco": Vector2(0.14, 0.09),
+	"hillstream_loach": Vector2(0.12, 0.08),
+	"panda_garra": Vector2(0.16, 0.09),
+	"kuhli_loach": Vector2(0.10, 0.07),
+	"synodontis": Vector2(0.18, 0.10),
+	"upside_down_cat": Vector2(0.24, 0.12),
+	"goby": Vector2(0.14, 0.08),
+	"bumblebee_goby": Vector2(0.14, 0.08),
+	"dragon_goby": Vector2(0.10, 0.07),
+	"watchman_goby": Vector2(0.12, 0.08),
+	"mandarin_dragonet": Vector2(0.16, 0.09),
+	"black_ghost_knifefish": Vector2(0.24, 0.11),
+	"ropefish": Vector2(0.16, 0.09),
+	"reedfish": Vector2(0.16, 0.09),
 }
+
+
+static func stratum_label(centre: float) -> String:
+	if centre >= 0.75:
+		return "Surface"
+	if centre >= 0.52:
+		return "Upper-mid"
+	if centre >= 0.28:
+		return "Midwater"
+	return "Benthic"
 
 
 # Absolute Y for a column fraction. floor_y = substrate top, surface_y = meniscus.
@@ -55,7 +167,9 @@ static func frac_from_y(y: float, floor_y: float, surface_y: float) -> float:
 # Band for a genome; x < 0 means "no species band - use the legacy
 # preferred_y". y is always a usable half-width.
 static func band_for(genome: Dictionary) -> Vector2:
-	var b: Vector2 = BANDS.get(String(genome.get("species", "")), Vector2(-1.0, DEFAULT_HALF))
+	var raw_sp: String = String(genome.get("species", ""))
+	var canon_sp: String = SpeciesCatalog.canonical_key(raw_sp)
+	var b: Vector2 = BANDS.get(canon_sp, Vector2(-1.0, DEFAULT_HALF))
 	if genome.has("depth_frac"):
 		b.x = clampf(float(genome["depth_frac"]), 0.05, 0.95)
 	if genome.has("depth_band"):

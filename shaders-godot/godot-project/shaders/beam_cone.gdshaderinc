@@ -373,10 +373,9 @@ vec3 iaq_point_light(vec3 pigment, vec3 world_pos, vec3 n, vec4 source, vec4 tin
 // difference between a lit object and a tinted one.
 //
 // `world_normal` need not be normalised. Pass vec3(0.0) to skip the key.
-vec3 iaq_beam_light_surface_n_fill(vec3 world_pos, vec3 world_normal, vec3 base_col,
-		float catch_opacity, float front_fill_strength) {
+vec3 iaq_beam_light_surface_n_fill_sampled(vec3 world_pos, vec3 world_normal, vec3 base_col,
+		float catch_opacity, float front_fill_strength, vec4 sample_light) {
 	float energy = max(iaq_beam_cone.w, 0.0);
-	vec4 sample_light = iaq_beam_at(world_pos);
 	float cone = sample_light.w;
 	vec3 n = world_normal * inversesqrt(max(dot(world_normal, world_normal), 1e-6));
 	float ndl = 1.0;
@@ -402,17 +401,6 @@ vec3 iaq_beam_light_surface_n_fill(vec3 world_pos, vec3 world_normal, vec3 base_
 	float pigment_luma = dot(base_col, vec3(0.299, 0.587, 0.114));
 	vec3 pigment = mix(vec3(pigment_luma), base_col, 0.72);
 	lit += pigment * beam_rgb * direct * energy * 0.40;
-	// Hot core: the term that lets a face turned up at the bar reach the
-	// bright end of the palette, which nothing in the frame did before
-	// (VISUAL_DIRECTIONS #3 — a measured p99 of 158 out of 255).
-	//
-	// Exponent 3, not 6. A bar fixture is a wide source and its specular is
-	// correspondingly broad; at 6 the core only lit faces within about 30
-	// degrees of pointing straight at the lamp, which in a planted tank is
-	// almost nothing, and the frame kept its missing top end.
-	// The core scales with sqrt(energy) below full power: a dimmed LED still
-	// glints where a face turns straight at it - it is the pool around the
-	// glint that dims. Linear energy left a 0.28 fixture no highlight at all.
 	float core_e = energy < 1.0 ? sqrt(energy) : energy;
 	lit += beam_rgb * pow(ndl, 3.0) * direct * direct * core_e * 0.62
 		* catch_opacity;
@@ -425,6 +413,16 @@ vec3 iaq_beam_light_surface_n_fill(vec3 world_pos, vec3 world_normal, vec3 base_
 	float front_fill = iaq_front_fill_term(world_pos, world_normal, front_fill_strength);
 	lit += pigment * beam_rgb * direct * front_fill;
 	return lit;
+}
+
+vec3 iaq_beam_light_surface_n_fill(vec3 world_pos, vec3 world_normal, vec3 base_col,
+		float catch_opacity, float front_fill_strength) {
+	return iaq_beam_light_surface_n_fill_sampled(world_pos, world_normal, base_col,
+		catch_opacity, front_fill_strength, iaq_beam_at(world_pos));
+}
+
+vec3 iaq_beam_light_n_sampled(vec3 world_pos, vec3 world_normal, vec3 base_col, vec4 sample_light) {
+	return iaq_beam_light_surface_n_fill_sampled(world_pos, world_normal, base_col, 1.0, 0.0, sample_light);
 }
 
 

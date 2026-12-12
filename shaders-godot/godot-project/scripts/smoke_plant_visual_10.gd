@@ -21,6 +21,4 @@ func _initialize() -> void:
 	TestSupport.check(failed, plant._senescence_batch._count == 1,
 		"one batch serves migrated leaf voxels")
 	plant.queue_free()
-	if failed.is_empty(): print("SMOKE_PLANT_VISUAL_10_OK"); quit(0); return
-	for message in failed: push_error(message)
-	quit(1)
+	quit(TestSupport.report("smoke_plant_visual_10", failed))

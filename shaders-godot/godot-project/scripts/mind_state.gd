@@ -81,6 +81,14 @@ static func for_fish(f: Fish, rich: bool):
 	return ms
 
 
+static func _dc_dict(d: Dictionary) -> Dictionary:
+	return d.duplicate(true) if not d.is_empty() else {}
+
+
+static func _dc_arr(a: Array) -> Array:
+	return a.duplicate(true) if not a.is_empty() else []
+
+
 func sync_from_fish(f: Fish) -> void:
 	if f == null:
 		return
@@ -103,28 +111,128 @@ func sync_from_fish(f: Fish) -> void:
 	current_thought = f._current_thought
 	goal_kind = f.goal_kind
 	workspace_ignited = f._workspace_ignited
-	workspace = f._mind_workspace.duplicate(true)
-	self_model = f._mind_self_model.duplicate(true)
+	workspace = _dc_arr(f._mind_workspace)
+	self_model = _dc_dict(f._mind_self_model)
 	thought_stream = f._thought_stream
 	thought_age_s = f._thought_stream_age
 	eligibility_peak = f._td_eligibility_peak
-	writeback_log = f._mind_writeback_log.duplicate(true)
+	writeback_log = _dc_arr(f._mind_writeback_log)
 	prediction_error = f._prediction_error
 	life_stance = f._life_stance
 	self_summary = f._self_summary
-	active_plan = f._active_plan.duplicate(true)
-	world_model = f._world_model.duplicate(true)
-	keeper_pending = f._keeper_pending.duplicate(true)
-	episodic_retrieval_hint = f._episodic_retrieval_hint.duplicate(true)
-	bid_salience_mods = f._bid_salience_mods.duplicate(true)
+	active_plan = _dc_dict(f._active_plan)
+	world_model = _dc_dict(f._world_model)
+	keeper_pending = _dc_dict(f._keeper_pending)
+	episodic_retrieval_hint = _dc_dict(f._episodic_retrieval_hint)
+	bid_salience_mods = _dc_dict(f._bid_salience_mods)
 	writeback_cd = f._writeback_cd
-	felt_self = f._felt_self.duplicate(true)
+	felt_self = _dc_dict(f._felt_self)
 	sleep_depth = f._sleep_depth
 	dream_wisp = f._dream_wisp
 	energy = f.energy
 	emotional_state = FishMind.emotional_state(f)
 	dominant_need = FishMind.dominant_need(f)
 	meta_states = MindSelfModel.meta_to_array(f)
+
+
+# Clone directly into a detached MindState without Dictionary serialization.
+func clone_detached() -> MindState:
+	var c := MindState.new()
+	c.schema_version = schema_version
+	c.full_fidelity = full_fidelity
+	c.mood = mood
+	c.arousal = arousal
+	c.vigilance = vigilance
+	c.stress = stress
+	c.hunger = hunger
+	c.surprise = surprise
+	c.curiosity_drive = curiosity_drive
+	c.spooked = spooked
+	c.familiarity = familiarity
+	c.mood_disposition = mood_disposition
+	c.emotional_state = emotional_state
+	c.dominant_need = dominant_need
+	c.energy = energy
+	c.dopamine = dopamine
+	c.serotonin = serotonin
+	c.cortisol = cortisol
+	c.noradrenaline = noradrenaline
+	c.attention_focus = attention_focus
+	c.current_intention = current_intention
+	c.current_thought = current_thought
+	c.goal_kind = goal_kind
+	c.workspace = _dc_arr(workspace)
+	c.workspace_ignited = workspace_ignited
+	c.self_model = _dc_dict(self_model)
+	c.meta_states = meta_states.duplicate() if not meta_states.is_empty() else PackedStringArray()
+	c.thought_stream = thought_stream
+	c.thought_age_s = thought_age_s
+	c.system2_pending = system2_pending
+	c.eligibility_peak = eligibility_peak
+	c.writeback_log = _dc_arr(writeback_log)
+	c.prediction_error = prediction_error
+	c.life_stance = life_stance
+	c.self_summary = self_summary
+	c.active_plan = _dc_dict(active_plan)
+	c.world_model = _dc_dict(world_model)
+	c.keeper_pending = _dc_dict(keeper_pending)
+	c.episodic_retrieval_hint = _dc_dict(episodic_retrieval_hint)
+	c.bid_salience_mods = _dc_dict(bid_salience_mods)
+	c.writeback_cd = writeback_cd
+	c.felt_self = _dc_dict(felt_self)
+	c.sleep_depth = sleep_depth
+	c.dream_wisp = dream_wisp
+	return c
+
+
+# Adopt fields directly from a worker-owned MindState (zero dict round-trip).
+func adopt_from(src: MindState) -> void:
+	if src == null:
+		return
+	schema_version = src.schema_version
+	full_fidelity = src.full_fidelity
+	mood = src.mood
+	arousal = src.arousal
+	vigilance = src.vigilance
+	stress = src.stress
+	hunger = src.hunger
+	surprise = src.surprise
+	curiosity_drive = src.curiosity_drive
+	spooked = src.spooked
+	familiarity = src.familiarity
+	mood_disposition = src.mood_disposition
+	emotional_state = src.emotional_state
+	dominant_need = src.dominant_need
+	energy = src.energy
+	dopamine = src.dopamine
+	serotonin = src.serotonin
+	cortisol = src.cortisol
+	noradrenaline = src.noradrenaline
+	attention_focus = src.attention_focus
+	current_intention = src.current_intention
+	current_thought = src.current_thought
+	goal_kind = src.goal_kind
+	workspace = src.workspace
+	workspace_ignited = src.workspace_ignited
+	self_model = src.self_model
+	meta_states = src.meta_states
+	thought_stream = src.thought_stream
+	thought_age_s = src.thought_age_s
+	system2_pending = src.system2_pending
+	eligibility_peak = src.eligibility_peak
+	writeback_log = src.writeback_log
+	prediction_error = src.prediction_error
+	life_stance = src.life_stance
+	self_summary = src.self_summary
+	active_plan = src.active_plan
+	world_model = src.world_model
+	keeper_pending = src.keeper_pending
+	episodic_retrieval_hint = src.episodic_retrieval_hint
+	bid_salience_mods = src.bid_salience_mods
+	writeback_cd = src.writeback_cd
+	felt_self = src.felt_self
+	sleep_depth = src.sleep_depth
+	dream_wisp = src.dream_wisp
 
 
 # Runtime modules still write Fish directly. Capture their completed work

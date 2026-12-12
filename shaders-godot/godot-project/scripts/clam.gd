@@ -290,9 +290,7 @@ func _process(dt: float) -> void:
 		dt *= float(sim.time_scale)
 	if dt <= 0.0:
 		return
-	var lit: float = 1.0
-	if sim != null and sim.has_method("daylight"):
-		lit = clampf(float(sim.daylight()), 0.0, 1.0)
+	var lit: float = clampf(SimGate.daylight(sim, 1.0), 0.0, 1.0)
 	var goal: float = _open_target * lerpf(0.18, 1.0, lit)
 	_open_amount = lerpf(_open_amount, goal, 1.0 - exp(-dt * 4.0))
 	if _upper_hinge != null and is_instance_valid(_upper_hinge):

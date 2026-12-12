@@ -16,4 +16,6 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("[smoke] mind_kernel OK (%s)" % MindKernel.backend_name())
-	quit(0)
+	var _ts := TestSupport.Suite.new("smoke_mind_kernel")
+	_ts.check(true, "smoke_mind_kernel passed")
+	quit(_ts.finish())

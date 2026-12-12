@@ -158,14 +158,7 @@ func _initialize() -> void:
 				% [form, groups, handles])
 		p.free()
 
-	if failed.is_empty():
-		print("[smoke] plant_leaf_templates OK")
-		quit(0)
-	else:
-		for f in failed:
-			push_error("[smoke] FAIL: %s" % f)
-		print("[smoke] plant_leaf_templates FAILED (%d)" % failed.size())
-		quit(1)
+	quit(TestSupport.report("smoke_plant_leaf_templates", failed))
 
 
 # Bake one leaf twice into the same plant — once from the shared template,

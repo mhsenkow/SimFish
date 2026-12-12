@@ -51,7 +51,7 @@ const TEMPLATE_CACHE_LIMIT: int = 192
 const TEMPLATE_KINDS := [
 	"paddle", "ribbon", "lance", "needle", "oval", "lobed",
 	"spade", "cordate", "pinnate", "bolbitis", "fingered", "four_leaf",
-	"christmas_moss", "weeping_moss", "flame_moss",
+	"christmas_moss", "weeping_moss", "flame_moss", "feathery",
 ]
 
 static var _template_cache: Dictionary = {}
@@ -96,11 +96,11 @@ static func _petiole_size(full: Vector3) -> Vector3:
 	return Vector3(full.x * 0.5, full.y * 0.55, full.z * 0.5)
 
 
-# VISUAL_TRUTH #294 — single-voxel midrib ridge on the underside of broad blades.
+# VISUAL_TRUTH #294 — subtle midrib vein ridge on the underside of broad blades.
 static func _append_underside_midrib(out: Array, center: Vector3, t: float) -> void:
 	out.append(LeafVoxel.new(
-		center + Vector3(0.0, 0.0, -VOXEL_SIZE * 0.32),
-		Vector3(VOXEL_SIZE * 0.22, VOXEL_SIZE * 0.15, VOXEL_SIZE * 0.44),
+		center + Vector3(0.0, 0.0, -VOXEL_SIZE * 0.18),
+		Vector3(VOXEL_SIZE * 0.18, VOXEL_SIZE * 0.14, VOXEL_SIZE * 0.24),
 		t, true, false))
 
 
@@ -108,12 +108,12 @@ static func _size_at_shade(full: Vector3, shade_t: float) -> Vector3:
 	return _petiole_size(full) if shade_t < 0.08 else full
 
 
-# VISUAL_TRUTH #262 — alternating half-voxel bites along ruffled margins.
+# Subtle alternating bites along ruffled margins (stays connected as one blade).
 static func _ruffle_margin_offset(dx: int, row: int) -> float:
 	if dx == 0:
 		return 0.0
 	var alt: float = 1.0 if (row + absi(dx)) % 2 == 0 else -1.0
-	return alt * VOXEL_SIZE * 0.5
+	return alt * VOXEL_SIZE * 0.18
 
 
 # Apply wavy edge: lateral offset on a leaf's edge voxel only.
@@ -264,7 +264,7 @@ static func normalize_template_params(kind: String, params: Dictionary) -> Dicti
 				"fingers": clampi(int(params.get("fingers", 3)), 1, TEMPLATE_MAX_FINGERS),
 				"quilted": bool(params.get("quilted", false)),
 			}
-		"christmas_moss", "weeping_moss", "flame_moss":
+		"christmas_moss", "weeping_moss", "flame_moss", "feathery":
 			return {"length": _tpl_len(params.get("length", 4))}
 	# "oval" and "four_leaf" are fixed forms with no geometry parameters.
 	return {}
@@ -350,6 +350,8 @@ static func _build_template(kind: String, n: Dictionary) -> Array:
 			return _template_weeping_moss(n["length"])
 		"flame_moss":
 			return _template_flame_moss(n["length"])
+		"feathery":
+			return _template_feathery(n["length"])
 	return []
 
 
@@ -408,25 +410,26 @@ static func _template_paddle(length: int, width: int, flatten: float,
 		# VISUAL_TRUTH #261 — arched droop: midrib row peaks, tips hang.
 		var arch_y: float = sin(t * PI) * VOXEL_SIZE * 0.2
 		for dx in range(-row_half, row_half + 1):
-			var sx: float = VOXEL_SIZE * 0.9
-			var sy: float = VOXEL_SIZE * 0.9
-			var sz: float = VOXEL_SIZE * flatten
 			var is_midrib: bool = dx == 0
-			# Tip voxels are smaller.
+			var sx: float = VOXEL_SIZE * lerpf(0.78, 0.96, profile)
+			var sy: float = VOXEL_SIZE * 0.96
+			var blade_thick: float = minf(flatten, 0.22)
+			var sz: float = VOXEL_SIZE * (blade_thick if is_midrib else blade_thick * 0.78)
+			# Tip voxels taper smoothly to a point.
 			if i == length - 1:
-				sx *= 0.6
-				sz *= 0.6
+				sx *= 0.50
+				sy *= 0.78
+				sz *= 0.62
 			# Raised midrib ridge along the center column.
 			var ridge_z: float = 0.0
 			if is_midrib and t > 0.1 and t < 0.92:
-				ridge_z = VOXEL_SIZE * 0.26
+				ridge_z = VOXEL_SIZE * 0.10
 				sz *= 1.12
 			var center := Vector3(
-				float(dx) * VOXEL_SIZE * 0.75 + _wave_x_offset(wavy, dx, i),
-				float(i) * VOXEL_SIZE * 0.85 + arch_y + _quilt_offset(quilted, i * 3 + dx),
-				# A cupped blade: raised margins and a gently returning tip.
-				# Keep adjacent boxes overlapping so the voxel silhouette is solid.
-				VOXEL_SIZE * (0.16 * absf(float(dx)) - 0.32 * sin(t * PI)) + ridge_z,
+				float(dx) * VOXEL_SIZE * 0.68 + _wave_x_offset(wavy, dx, i),
+				float(i) * VOXEL_SIZE * 0.82 + arch_y + _quilt_offset(quilted, i * 3 + dx),
+				# Graceful arching cupped blade with gently drooping tip.
+				VOXEL_SIZE * (0.12 * absf(float(dx)) - 0.42 * sin(t * PI) - 0.16 * t * t) + ridge_z,
 			)
 			out.append(LeafVoxel.new(
 				center,
@@ -502,7 +505,7 @@ const LANCE_RISE: Array[float] = [0.22, 0.55, 0.92]
 static func _template_lance_pair(pair_index: int, rise: int = 0,
 		blade_side: int = 0) -> Array:
 	var out: Array = []
-	var leaf_len: int = 3
+	var leaf_len: int = 4
 	var yaw_offset: float = float(pair_index % 2) * PI * 0.5
 	var up: float = LANCE_RISE[clampi(rise, 0, LANCE_RISE_STEPS - 1)]
 	var sides: Array = [-1, 1] if blade_side == 0 else [blade_side]
@@ -513,16 +516,16 @@ static func _template_lance_pair(pair_index: int, rise: int = 0,
 		# its tip, the way a real leaf's weight bows it.
 		for i in leaf_len:
 			var t: float = float(i) / float(leaf_len - 1)
-			var dist: float = (0.34 + float(i) * 0.52) * VOXEL_SIZE
+			var dist: float = (0.30 + float(i) * 0.56) * VOXEL_SIZE
 			# VISUAL_TRUTH #261 — arch droop: climb at the base, sag toward the tip.
-			var bow: float = sin(t * PI) * 0.18
-			var seg_up: float = up * (1.0 - 0.35 * t) - t * 0.28 + bow
+			var bow: float = sin(t * PI) * 0.26
+			var seg_up: float = (up + 0.26) * (1.0 - 0.34 * t) - t * 0.22 + bow
 			var tip: bool = i == leaf_len - 1
-			var width: float = 0.22 if tip else (0.70 if i == 1 else 0.42)
+			var width: float = 0.42 if tip else (1.12 if i == 1 else (0.94 if i == 2 else 0.62))
 			var base_pos: Vector3 = outward * (dist * cos(seg_up)) \
 				+ Vector3.UP * (VOXEL_SIZE * 0.08 + dist * sin(seg_up))
-			var lv_sz := Vector3(VOXEL_SIZE * (0.2 if tip else 0.66),
-				VOXEL_SIZE * (0.2 if tip else 0.24),
+			var lv_sz := Vector3(VOXEL_SIZE * (0.42 if tip else 0.78),
+				VOXEL_SIZE * (0.22 if tip else 0.28),
 				VOXEL_SIZE * width)
 			if i == 0:
 				lv_sz = _petiole_size(lv_sz)
@@ -537,7 +540,7 @@ static func _template_lance_pair(pair_index: int, rise: int = 0,
 			if i == 1:
 				var ridge := LeafVoxel.new(
 					base_pos + Vector3.UP * VOXEL_SIZE * 0.07,
-					Vector3(VOXEL_SIZE * 0.2, VOXEL_SIZE * 0.18, VOXEL_SIZE * 0.52),
+					Vector3(VOXEL_SIZE * 0.22, VOXEL_SIZE * 0.16, VOXEL_SIZE * 0.58),
 					t, true)
 				ridge.xform.basis = lv.xform.basis
 				out.append(ridge)
@@ -552,22 +555,23 @@ static func build_needle(length: int, ramp: Array, age_frac: float) -> Array:
 
 static func _template_needle(length: int) -> Array:
 	var out: Array = []
-	# VISUAL_TRUTH #275 — clump fan (not a full ring) with arcing tips.
-	var count: int = 5
-	var fan: float = 0.72
+	# Lush velvety Eleocharis / hairgrass tuft with gracefully arching tapered blades.
+	var count: int = 7
+	var fan: float = 0.92
 	var fan_bias: float = -fan * 0.5
 	for k in count:
 		var ang: float = fan_bias + float(k) / float(maxi(1, count - 1)) * fan * TAU
 		var len_k: int = maxi(2, length + (k % 3) - 1)
 		for i in len_k:
 			var t: float = float(i) / float(maxi(1, len_k - 1))
-			var radius: float = float(i) * VOXEL_SIZE * 0.22
-			var bow: float = sin(t * PI) * VOXEL_SIZE * 0.42
+			var radius: float = float(i) * VOXEL_SIZE * 0.24
+			var bow: float = sin(t * PI) * VOXEL_SIZE * 0.48
 			var dir := Vector3(cos(ang), 0.0, sin(ang))
 			var pos: Vector3 = dir * radius \
 				+ Vector3(0.0, float(i) * VOXEL_SIZE * 0.68, 0.0) \
 				+ dir * bow
-			var tile := Vector3(VOXEL_SIZE * 0.16, VOXEL_SIZE * 0.5, VOXEL_SIZE * 0.16)
+			var bw: float = VOXEL_SIZE * lerpf(0.24, 0.13, t)
+			var tile := Vector3(bw, VOXEL_SIZE * 0.56, bw)
 			if i == 0:
 				tile = _petiole_size(tile)
 			var lv := LeafVoxel.new(pos, tile, t, false, false)
@@ -597,10 +601,11 @@ static func _template_oval() -> Array:
 				continue
 			var t: float = float(row) / float(pattern.size() - 1)
 			var col_centered: int = col - 1
+			var is_tip: bool = row == pattern.size() - 1
 			var oval_sz := Vector3(
-				VOXEL_SIZE * 0.85,
-				VOXEL_SIZE * 0.72,
-				VOXEL_SIZE * 0.30,
+				VOXEL_SIZE * (0.68 if is_tip else 0.85),
+				VOXEL_SIZE * (0.62 if is_tip else 0.72),
+				VOXEL_SIZE * (0.18 if is_tip else 0.22),
 			)
 			if row == 0 and col == 1:
 				oval_sz = _petiole_size(oval_sz)
@@ -634,17 +639,18 @@ static func _template_lobed(length: int) -> Array:
 		var row_width: int = maxi(1, int(2.0 * lobe))
 		var row_half: int = int(row_width / 2.0)
 		for dx in range(-row_half, row_half + 1):
+			var is_tip: bool = i == length - 1
 			var lob_sz := Vector3(
-				VOXEL_SIZE * 0.8,
-				VOXEL_SIZE * 0.9,
-				VOXEL_SIZE * 0.45,
+				VOXEL_SIZE * (0.48 if is_tip else 0.76),
+				VOXEL_SIZE * (0.72 if is_tip else 0.88),
+				VOXEL_SIZE * (0.18 if is_tip else 0.22),
 			)
 			if i == 0 and dx == 0:
 				lob_sz = _petiole_size(lob_sz)
 			var center := Vector3(
-				float(dx) * VOXEL_SIZE * 0.7,
-				float(i) * VOXEL_SIZE * 0.8,
-				0.0,
+				float(dx) * VOXEL_SIZE * 0.68,
+				float(i) * VOXEL_SIZE * 0.78,
+				VOXEL_SIZE * (0.10 * absf(float(dx)) - 0.28 * sin(t * PI) - 0.14 * t * t),
 			)
 			out.append(LeafVoxel.new(
 				center,
@@ -682,22 +688,22 @@ static func _template_spade(length: int, width: int, quilted: bool,
 		var row_width: int = 1 if row == length - 1 else clampi(int(float(width) * profile), 1, width + 1)
 		var row_half: int = int(float(row_width) / 2.0)
 		for dx in range(-row_half, row_half + 1):
-			var sy: float = VOXEL_SIZE * 0.4
-			var sx: float = VOXEL_SIZE * 0.95
-			var sz: float = VOXEL_SIZE * 0.85
+			var sy: float = VOXEL_SIZE * 0.78
+			var sx: float = VOXEL_SIZE * 0.88
+			var sz: float = VOXEL_SIZE * (0.24 if dx == 0 else 0.20)
 			if row == 0:
 				var pet := _petiole_size(Vector3(sx, sy, sz))
 				sx = pet.x
 				sy = pet.y
 				sz = pet.z
 			if row == length - 1:
-				sy = VOXEL_SIZE * 0.22
-				sx = VOXEL_SIZE * 0.22
-				sz = VOXEL_SIZE * 0.22
+				sy = VOXEL_SIZE * 0.56
+				sx = VOXEL_SIZE * 0.48
+				sz = VOXEL_SIZE * 0.18
 			var center := Vector3(
 				float(dx) * VOXEL_SIZE * 0.7 + _wave_x_offset(wavy, dx, row),
 				float(row) * VOXEL_SIZE * 0.72 + _quilt_offset(quilted, row * 3 + dx),
-				0.0,
+				VOXEL_SIZE * (0.14 * absf(float(dx)) - 0.26 * sin(t * PI) - 0.10 * t * t),
 			)
 			out.append(LeafVoxel.new(
 				center,
@@ -741,12 +747,12 @@ static func _template_cordate(quilted: bool, wavy: bool) -> Array:
 						+ _wave_x_offset(wavy, col_centered, row),
 					float(pattern.size() - 1 - row) * VOXEL_SIZE * 0.55
 						+ _quilt_offset(quilted, row * 3 + col),
-					0.0,
+					VOXEL_SIZE * (0.10 * absf(float(col_centered)) - 0.18 * sin(t * PI)),
 				),
 				Vector3(
-					VOXEL_SIZE * 0.85,
-					VOXEL_SIZE * 0.35,
-					VOXEL_SIZE * 0.85,
+					VOXEL_SIZE * 0.82,
+					VOXEL_SIZE * 0.62,
+					VOXEL_SIZE * 0.24,
 				),
 				t, col == 2 or col == 3))
 	return out
@@ -766,33 +772,36 @@ static func _template_pinnate(length: int, quilted: bool) -> Array:
 	var out: Array = []
 	for i in length:
 		var t: float = float(i) / float(maxi(1, length - 1))
+		var arch_z: float = -sin(t * PI) * VOXEL_SIZE * 0.32 - t * t * VOXEL_SIZE * 0.14
 		# Central rachis (midrib).
-		var rach_sz := Vector3(VOXEL_SIZE * 0.32, VOXEL_SIZE * 0.85, VOXEL_SIZE * 0.32)
+		var rach_sz := Vector3(VOXEL_SIZE * 0.24, VOXEL_SIZE * 0.86, VOXEL_SIZE * 0.22)
 		if i == 0:
 			rach_sz = _petiole_size(rach_sz)
 		out.append(LeafVoxel.new(
-			Vector3(0.0, float(i) * VOXEL_SIZE * 0.75
-				+ _quilt_offset(quilted, i), 0.0),
+			Vector3(0.0, float(i) * VOXEL_SIZE * 0.76
+				+ _quilt_offset(quilted, i), arch_z),
 			rach_sz,
 			t, true, false))
-		# VISUAL_TRUTH #296 — paired leaflets on both sides; bare base/tip.
+		# VISUAL_TRUTH #296 — paired thin arched leaflets on both sides; bare base/tip.
 		if i < 1 or i >= length - 1:
 			continue
 		var leaflet_len: int = clampi(int(round(3.0 - t * 2.2)), 1, 3)
 		for side in [-1, 1]:
 			for j in leaflet_len:
-				var pin_y: float = float(i) * VOXEL_SIZE * 0.75 \
+				var jt: float = float(j) / float(maxi(1, leaflet_len - 1))
+				var pin_y: float = float(i) * VOXEL_SIZE * 0.76 \
+					+ float(j) * VOXEL_SIZE * 0.14 \
 					+ _quilt_offset(quilted, i + j) * 0.25
-				var pin_x: float = float(side) * (VOXEL_SIZE * 0.52 + float(j) * VOXEL_SIZE * 0.52)
-				var pin_z: float = float(j) * VOXEL_SIZE * 0.06
+				var pin_x: float = float(side) * (VOXEL_SIZE * 0.46 + float(j) * VOXEL_SIZE * 0.48)
+				var pin_z: float = arch_z + VOXEL_SIZE * (0.08 * float(j) - 0.10 * jt * jt)
 				out.append(LeafVoxel.new(
 					Vector3(pin_x, pin_y, pin_z),
 					Vector3(
-						VOXEL_SIZE * 0.50,
-						VOXEL_SIZE * 0.34,
-						VOXEL_SIZE * 0.42,
+						VOXEL_SIZE * lerpf(0.56, 0.42, jt),
+						VOXEL_SIZE * lerpf(0.36, 0.24, jt),
+						VOXEL_SIZE * 0.18,
 					),
-					t, j == 0))
+					minf(t + jt * 0.15, 1.0), j == 0))
 	return out
 
 
@@ -808,16 +817,17 @@ static func _template_bolbitis(length: int, quilted: bool) -> Array:
 	var out: Array = []
 	for i in length:
 		var t: float = float(i) / float(maxi(1, length - 1))
+		var arch_z: float = -sin(t * PI) * VOXEL_SIZE * 0.28 - t * t * VOXEL_SIZE * 0.12
 		var crag_x: float = sin(float(i) * 2.31 + 0.4) * VOXEL_SIZE * 0.28
-		var crag_z: float = cos(float(i) * 1.73) * VOXEL_SIZE * 0.22
-		var rach_sz := Vector3(VOXEL_SIZE * 0.24, VOXEL_SIZE * 0.82, VOXEL_SIZE * 0.24)
+		var crag_z: float = cos(float(i) * 1.73) * VOXEL_SIZE * 0.16
+		var rach_sz := Vector3(VOXEL_SIZE * 0.20, VOXEL_SIZE * 0.84, VOXEL_SIZE * 0.18)
 		if i == 0:
 			rach_sz = _petiole_size(rach_sz)
 		out.append(LeafVoxel.new(
 			Vector3(
 				crag_x * 0.35,
-				float(i) * VOXEL_SIZE * 0.70 + _quilt_offset(quilted, i),
-				crag_z * 0.5,
+				float(i) * VOXEL_SIZE * 0.72 + _quilt_offset(quilted, i),
+				arch_z + crag_z * 0.45,
 			),
 			rach_sz,
 			t, true, false))
@@ -831,14 +841,15 @@ static func _template_bolbitis(length: int, quilted: bool) -> Array:
 				var jag: float = sin(float(i + j) * 1.9) * VOXEL_SIZE * 0.14
 				out.append(LeafVoxel.new(
 					Vector3(
-						float(side) * (VOXEL_SIZE * 0.48 + float(j) * VOXEL_SIZE * 0.48) + jag,
-						float(i) * VOXEL_SIZE * 0.70 + _quilt_offset(quilted, i + j) * 0.35,
-						crag_z * 0.85 + float(j) * VOXEL_SIZE * 0.08,
+						float(side) * (VOXEL_SIZE * 0.44 + float(j) * VOXEL_SIZE * 0.46) + jag,
+						float(i) * VOXEL_SIZE * 0.72 + float(j) * VOXEL_SIZE * 0.10
+							+ _quilt_offset(quilted, i + j) * 0.35,
+						arch_z + crag_z * 0.75 + float(j) * VOXEL_SIZE * 0.06,
 					),
 					Vector3(
-						VOXEL_SIZE * 0.42,
-						VOXEL_SIZE * 0.28,
-						VOXEL_SIZE * 0.38,
+						VOXEL_SIZE * 0.48,
+						VOXEL_SIZE * 0.26,
+						VOXEL_SIZE * 0.16,
 					),
 					t, j == 0))
 	return out
@@ -853,22 +864,25 @@ static func build_starburst(blades: int, blade_len: int, ramp: Array,
 	var iridescence: float = float(mods.get("iridescence", 0.0))
 	var tone_under_v: Variant = mods.get("tone_under", null)
 	for b in blades:
-		var angle: float = float(b) / float(maxi(1, blades)) * TAU
-		var tilt: float = randf_range(0.15, 0.45) * PI * 0.5
+		var angle: float = float(b) / float(maxi(1, blades)) * TAU + randf_range(-0.08, 0.08)
+		var tilt: float = randf_range(0.22, 0.58) * PI * 0.5
 		for j in blade_len:
 			var t: float = float(j) / float(maxi(1, blade_len - 1))
 			var c: Color = _modify_color(
 				_leaf_color(ramp, t, age_frac, false), t, varieg, tone_under_v, iridescence)
 			var mi := MeshInstance3D.new()
-			var w: float = (1.0 - t * 0.6) * VOXEL_SIZE * 0.3
-			mi.mesh = VoxelMat.get_box(Vector3(w, VOXEL_SIZE * 0.65, w))
+			var w: float = (1.0 - t * 0.58) * VOXEL_SIZE * 0.30
+			mi.mesh = VoxelMat.get_box(Vector3(w, VOXEL_SIZE * 0.72, w * 0.55))
 			mi.material_override = VoxelMat.make_foliage(c)
-			var r: float = float(j) * VOXEL_SIZE * 0.55
+			var r: float = float(j) * VOXEL_SIZE * 0.56
+			var droop: float = t * t * VOXEL_SIZE * 0.48
 			mi.position = Vector3(
 				cos(angle) * r * cos(tilt),
-				sin(tilt) * r,
+				maxf(0.02, sin(tilt) * r - droop),
 				sin(angle) * r * cos(tilt),
 			)
+			var seg_pitch: float = (PI * 0.5 - tilt) + t * 0.42
+			mi.basis = Basis(Vector3.UP, -angle) * Basis(Vector3.BACK, -seg_pitch)
 			nodes.append(mi)
 	return nodes
 
@@ -881,22 +895,24 @@ static func build_four_leaf(ramp: Array, age_frac: float,
 
 static func _template_four_leaf() -> Array:
 	var out: Array = []
-	# Tiny vertical stem.
+	# Slender vertical petiole.
 	out.append(LeafVoxel.new(
 		Vector3.ZERO,
-		Vector3(VOXEL_SIZE * 0.25, VOXEL_SIZE * 0.6, VOXEL_SIZE * 0.25),
+		Vector3(VOXEL_SIZE * 0.16, VOXEL_SIZE * 0.62, VOXEL_SIZE * 0.16),
 		0.0, true, false))
-	# Four leaflets at 90° offsets.
+	# Four thin, gently cupped clover leaflets at 90° offsets.
 	for i in 4:
 		var angle: float = float(i) * PI * 0.5
-		out.append(LeafVoxel.new(
+		var lv := LeafVoxel.new(
 			Vector3(
-				cos(angle) * VOXEL_SIZE * 0.55,
-				VOXEL_SIZE * 0.55,
-				sin(angle) * VOXEL_SIZE * 0.55,
+				cos(angle) * VOXEL_SIZE * 0.50,
+				VOXEL_SIZE * 0.56,
+				sin(angle) * VOXEL_SIZE * 0.50,
 			),
-			Vector3(VOXEL_SIZE * 0.55, VOXEL_SIZE * 0.3, VOXEL_SIZE * 0.55),
-			1.0, false))
+			Vector3(VOXEL_SIZE * 0.56, VOXEL_SIZE * 0.14, VOXEL_SIZE * 0.52),
+			1.0, false)
+		lv.xform.basis = Basis(Vector3.UP, -angle) * Basis(Vector3.BACK, 0.14)
+		out.append(lv)
 	return out
 
 
@@ -913,27 +929,39 @@ static func _template_fingered(length: int, fingers: int, quilted: bool) -> Arra
 	var base_len: int = int(length * 0.65)
 	for i in base_len:
 		var t: float = float(i) / float(maxi(1, length - 1))
+		var arch_z: float = -sin(t * PI) * VOXEL_SIZE * 0.34 - t * t * VOXEL_SIZE * 0.12
+		var b_sz := Vector3(
+			VOXEL_SIZE * lerpf(0.46, 0.72, t),
+			VOXEL_SIZE * 0.90,
+			VOXEL_SIZE * 0.18)
+		if i == 0:
+			b_sz = _petiole_size(b_sz)
 		out.append(LeafVoxel.new(
-			Vector3(0, float(i) * VOXEL_SIZE * 0.78
-				+ _quilt_offset(quilted, i), 0),
-			Vector3(VOXEL_SIZE * 0.5, VOXEL_SIZE * 0.85, VOXEL_SIZE * 0.4),
+			Vector3(0.0, float(i) * VOXEL_SIZE * 0.78
+				+ _quilt_offset(quilted, i), arch_z),
+			b_sz,
 			t, true))
 	var tip_start_y: float = float(base_len) * VOXEL_SIZE * 0.78
+	var tip_t: float = float(base_len) / float(maxi(1, length - 1))
+	var tip_start_z: float = -sin(tip_t * PI) * VOXEL_SIZE * 0.34 - tip_t * tip_t * VOXEL_SIZE * 0.12
 	for f in fingers:
 		var rel: float = float(f) / float(maxi(1, fingers - 1)) - 0.5
-		var fang: float = rel * 0.9
+		var fang: float = rel * 0.92
 		var finger_len: int = length - base_len
 		for j in finger_len:
 			var t2: float = float(base_len + j) / float(maxi(1, length - 1))
-			var r: float = float(j) * VOXEL_SIZE * 0.7
-			out.append(LeafVoxel.new(
+			var r: float = float(j) * VOXEL_SIZE * 0.70
+			var droop_z: float = tip_start_z - float(j + 1) * VOXEL_SIZE * 0.14
+			var flv := LeafVoxel.new(
 				Vector3(
 					sin(fang) * r,
 					tip_start_y + cos(fang) * r,
-					0.0,
+					droop_z,
 				),
-				Vector3(VOXEL_SIZE * 0.32, VOXEL_SIZE * 0.7, VOXEL_SIZE * 0.32),
-				t2, false))
+				Vector3(VOXEL_SIZE * 0.30, VOXEL_SIZE * 0.74, VOXEL_SIZE * 0.14),
+				t2, false)
+			flv.xform.basis = Basis(Vector3.BACK, -fang * 0.55)
+			out.append(flv)
 	return out
 
 
@@ -1031,34 +1059,79 @@ static func _template_flame_moss(length: int) -> Array:
 	return out
 
 
-# ---- Downy / Pogostemon helferi ----
+# ---- Feathery whorled fan (Cabomba, Limnophila, Myriophyllum) ----
+# Radiating fine needle-fronds arranged in a lush circular whorl around a
+# slender stem node, curving gently upward at the tips like real fanwort.
+static func build_feathery(length: int, ramp: Array, age_frac: float,
+		mods: Dictionary = {}) -> Array:
+	return _nodes_from_template(_template_feathery(length), ramp, age_frac, mods)
+
+
+static func _template_feathery(length: int) -> Array:
+	var out: Array = []
+	var fronds: int = 6
+	var steps: int = clampi(length, 2, 5)
+	for f in fronds:
+		var ang: float = TAU * float(f) / float(fronds)
+		var tier_y: float = (0.14 if f % 2 == 0 else -0.10) * VOXEL_SIZE
+		var dir := Vector3(cos(ang), 0.0, sin(ang))
+		var side := Vector3(-sin(ang), 0.0, cos(ang))
+		for s in steps:
+			var t: float = float(s + 1) / float(steps)
+			var reach: float = (0.26 + float(s) * 0.42) * VOXEL_SIZE
+			var lift: float = tier_y + (0.16 + sin(t * PI * 0.80) * 0.42) * VOXEL_SIZE
+			var w: float = VOXEL_SIZE * lerpf(0.28, 0.18, t)
+			var seg_len: float = VOXEL_SIZE * lerpf(0.52, 0.38, t)
+			var pos: Vector3 = dir * reach + Vector3(0.0, lift, 0.0)
+			var lv := LeafVoxel.new(pos, Vector3(seg_len, w, w), t, s == 0)
+			lv.xform.basis = Basis(Vector3.UP, -ang) * Basis(Vector3.BACK, 0.38 - t * 0.24)
+			out.append(lv)
+			# Bifurcated fine pinnules on outer steps for lush Cabomba / Limnophila plume.
+			if s >= 1:
+				for fork in [-1, 1]:
+					var fpos: Vector3 = pos + side * (float(fork) * VOXEL_SIZE * (0.22 + t * 0.14)) \
+						+ Vector3(0.0, VOXEL_SIZE * (0.14 if fork > 0 else -0.08), 0.0)
+					var flv := LeafVoxel.new(
+						fpos,
+						Vector3(seg_len * 0.86, w * 0.90, w * 0.90),
+						minf(t + 0.12, 1.0), false)
+					flv.xform.basis = Basis(Vector3.UP, -ang + float(fork) * 0.44) \
+						* Basis(Vector3.BACK, 0.32 if fork > 0 else 0.08)
+					out.append(flv)
+	return out
+
+
+# ---- Downy / Pogostemon helferi ("Downoi" curly star rosette) ----
 static func build_downy(ramp: Array, age_frac: float,
 		mods: Dictionary = {}) -> Array:
 	var nodes: Array = []
 	var varieg: float = float(mods.get("variegation", 0.0))
 	var iridescence: float = float(mods.get("iridescence", 0.0))
 	var tone_under_v: Variant = mods.get("tone_under", null)
-	var n: int = 18
-	for i in n:
-		var angle: float = float(i) / float(n) * TAU
-		var r: float = VOXEL_SIZE * (0.15 + 0.55 * float(i % 4) / 3.0)
-		var t: float = 0.45 + 0.5 * float(i % 5) / 4.0
-		var c: Color = _modify_color(
-			_leaf_color(ramp, t, age_frac, false), t, varieg, tone_under_v, iridescence)
-		c = c.lightened(0.16)
-		var mi := MeshInstance3D.new()
-		var sz: float = VOXEL_SIZE * (0.16 if i % 3 == 0 else 0.28)
-		if i % 3 == 0:
-			c = Color(0.86, 0.84, 0.72, c.a)
-		mi.mesh = VoxelMat.get_box(Vector3(sz, sz, sz))
-		mi.material_override = VoxelMat.make_foliage(c)
-		mi.position = Vector3(
-			cos(angle) * r,
-			randf_range(0.0, VOXEL_SIZE * 0.5),
-			sin(angle) * r,
-		)
-		mi.rotation.z = randf_range(-0.4, 0.4)
-		nodes.append(mi)
+	# Two staggered rings of crinkled, curly-margined lime-emerald star leaves.
+	var leaves: int = 8
+	for i in leaves:
+		var tier: int = i % 2
+		var angle: float = float(i) / float(leaves) * TAU + float(tier) * 0.22
+		var dir := Vector3(cos(angle), 0.0, sin(angle))
+		var segs: int = 3 if tier == 0 else 2
+		for s in segs:
+			var t: float = float(s + 1) / float(segs)
+			var c: Color = _modify_color(
+				_leaf_color(ramp, lerpf(0.25, 0.95, t), age_frac, s == 0),
+				t, varieg, tone_under_v, iridescence)
+			var mi := MeshInstance3D.new()
+			var w: float = VOXEL_SIZE * lerpf(0.36, 0.24, t)
+			mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.44, VOXEL_SIZE * 0.14, w))
+			mi.material_override = VoxelMat.make_foliage(c)
+			var r: float = VOXEL_SIZE * (0.20 + float(s) * 0.34)
+			var crinkle_y: float = (0.14 + float(tier) * 0.20 + sin(t * PI) * 0.18
+				+ (0.06 if (i + s) % 2 == 0 else -0.05)) * VOXEL_SIZE
+			mi.position = dir * r + Vector3(0.0, crinkle_y, 0.0)
+			var pitch: float = (0.34 if tier == 1 else 0.14) - t * 0.26
+			var roll: float = 0.26 if (i + s) % 2 == 0 else -0.26
+			mi.basis = Basis(Vector3.UP, -angle) * Basis(Vector3.BACK, pitch) * Basis(Vector3.RIGHT, roll)
+			nodes.append(mi)
 	return nodes
 
 
@@ -1081,12 +1154,12 @@ static func build_round_pad(radius: int, ramp: Array, age_frac: float,
 				_leaf_color(ramp, 1.0 - t, age_frac, false), 1.0 - t, varieg, tone_under_v, iridescence)
 			var mi := MeshInstance3D.new()
 			mi.mesh = VoxelMat.get_box(Vector3(
-				VOXEL_SIZE * 0.85, VOXEL_SIZE * 0.18, VOXEL_SIZE * 0.85))
+				VOXEL_SIZE * 0.84, VOXEL_SIZE * 0.15, VOXEL_SIZE * 0.84))
 			mi.material_override = VoxelMat.make_foliage(color)
 			mi.position = Vector3(
-				float(dx) * VOXEL_SIZE * 0.75,
-				0.0,
-				float(dz) * VOXEL_SIZE * 0.75,
+				float(dx) * VOXEL_SIZE * 0.72,
+				t * t * VOXEL_SIZE * 0.14,
+				float(dz) * VOXEL_SIZE * 0.72,
 			)
 			nodes.append(mi)
 	return nodes
@@ -1099,54 +1172,62 @@ static func build_roots(count: int, ramp: Array, depth: float = 1.0) -> Array:
 	var root_color: Color = ramp[0] if ramp.size() > 0 else Color8(60, 45, 30)
 	var root_light: Color = ramp[1] if ramp.size() > 1 else Color8(80, 60, 40)
 	for i in count:
-		# Each root goes down and slightly outward.
-		var angle: float = float(i) / float(maxi(1, count)) * TAU
+		# Each root meanders gently downward and outward like a real rhizoid.
+		var base_angle: float = float(i) / float(maxi(1, count)) * TAU
 		var r_len: int = maxi(2, int(depth / VOXEL_SIZE))
 		for j in r_len:
 			var t: float = float(j) / float(r_len)
-			var spread: float = t * VOXEL_SIZE * 1.5
+			var angle: float = base_angle + sin(t * 3.8 + float(i) * 1.7) * 0.26
+			var spread: float = t * VOXEL_SIZE * 1.6
 			var mi := MeshInstance3D.new()
-			# Roots taper: thicker near the base.
-			var taper: float = 1.0 - t * 0.5
+			var taper: float = 1.0 - t * 0.55
 			mi.mesh = VoxelMat.get_box(Vector3(
-				VOXEL_SIZE * 0.25 * taper,
-				VOXEL_SIZE * 0.7,
-				VOXEL_SIZE * 0.25 * taper,
+				VOXEL_SIZE * 0.22 * taper,
+				VOXEL_SIZE * 0.72,
+				VOXEL_SIZE * 0.22 * taper,
 			))
 			mi.material_override = VoxelMat.make_foliage(
-				root_color.lerp(root_light, t * 0.3))
+				root_color.lerp(root_light, t * 0.35))
 			mi.position = Vector3(
 				cos(angle) * spread,
-				-float(j) * VOXEL_SIZE * 0.6,
+				-float(j) * VOXEL_SIZE * 0.58,
 				sin(angle) * spread,
 			)
+			mi.rotation = Vector3(sin(angle) * 0.22, 0.0, -cos(angle) * 0.22)
 			nodes.append(mi)
 	return nodes
 
 
 # ---- Runner stolon ----
-# Horizontal root connecting parent to daughter plant position.
+# Continuous arched stolon connecting parent to a two-leaf daughter plantlet.
 static func build_runner(start: Vector3, end: Vector3, color: Color) -> Array:
 	var nodes: Array = []
 	var dir: Vector3 = end - start
 	var dist: float = dir.length()
 	if dist < 0.01:
 		return nodes
-	var pale: Color = color.lightened(0.38)
-	var steps: int = maxi(2, int(dist / (VOXEL_SIZE * 0.6)))
+	var pale: Color = color.lightened(0.32)
+	var steps: int = maxi(2, int(dist / (VOXEL_SIZE * 0.52)))
+	var yaw: float = atan2(dir.x, dir.z)
+	var seg_len: float = (dist / float(maxi(1, steps - 1))) * 1.08
 	for i in steps:
 		var t: float = float(i) / float(maxi(1, steps - 1))
-		var pos: Vector3 = start.lerp(end, t)
+		var arch_y: float = sin(t * PI) * VOXEL_SIZE * 0.22
+		var pos: Vector3 = start.lerp(end, t) + Vector3(0.0, arch_y, 0.0)
 		var mi := MeshInstance3D.new()
-		mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.16, VOXEL_SIZE * 0.1, VOXEL_SIZE * 0.16))
+		mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.11, VOXEL_SIZE * 0.08, maxf(VOXEL_SIZE * 0.22, seg_len)))
 		mi.material_override = VoxelMat.make_foliage(pale)
 		mi.position = pos
+		mi.rotation.y = yaw
 		nodes.append(mi)
-	var plantlet := MeshInstance3D.new()
-	plantlet.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.28, VOXEL_SIZE * 0.22, VOXEL_SIZE * 0.28))
-	plantlet.material_override = VoxelMat.make_foliage(Color(0.35, 0.62, 0.32))
-	plantlet.position = end + Vector3(0.0, VOXEL_SIZE * 0.16, 0.0)
-	nodes.append(plantlet)
+	# Two tiny sprouting leaves on the daughter plantlet.
+	for side in [-1.0, 1.0]:
+		var leaf := MeshInstance3D.new()
+		leaf.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.14, VOXEL_SIZE * 0.32, VOXEL_SIZE * 0.08))
+		leaf.material_override = VoxelMat.make_foliage(Color(0.38, 0.68, 0.34))
+		leaf.position = end + Vector3(side * VOXEL_SIZE * 0.08, VOXEL_SIZE * 0.18, 0.0)
+		leaf.rotation = Vector3(0.0, yaw, -side * 0.38)
+		nodes.append(leaf)
 	return nodes
 
 
@@ -1326,13 +1407,18 @@ static func build_spike_flower(stalk_color: Color, tip_color: Color) -> Array:
 		var along: float = float(i) / 4.0
 		var floret := MeshInstance3D.new()
 		var open: float = 1.0 - along
+		var ang: float = float(i) * 2.39996  # golden-angle raceme florets
 		floret.mesh = VoxelMat.get_box(Vector3(
-			VOXEL_SIZE * lerpf(0.16, 0.28, open),
+			VOXEL_SIZE * lerpf(0.14, 0.24, open),
 			VOXEL_SIZE * 0.14,
-			VOXEL_SIZE * lerpf(0.16, 0.28, open)))
+			VOXEL_SIZE * lerpf(0.14, 0.24, open)))
 		floret.material_override = VoxelMat.make_flower_foliage(
-			tip_color if open > 0.45 else stalk_color.darkened(0.1))
-		floret.position = Vector3(0.0, VOXEL_SIZE * (0.12 + along * 0.85), 0.0)
+			tip_color if open > 0.35 else stalk_color.darkened(0.1))
+		floret.position = Vector3(
+			cos(ang) * VOXEL_SIZE * 0.10 * (0.4 + 0.6 * open),
+			VOXEL_SIZE * (0.12 + along * 0.85),
+			sin(ang) * VOXEL_SIZE * 0.10 * (0.4 + 0.6 * open))
+		floret.rotation.y = ang
 		nodes.append(floret)
 	return nodes
 
@@ -1341,9 +1427,9 @@ static func build_spike_flower(stalk_color: Color, tip_color: Color) -> Array:
 static func build_crypt_bud(color: Color) -> Array:
 	var nodes: Array = []
 	for spec in [
-		[Vector3(0.0, VOXEL_SIZE * 0.10, 0.0), Vector3(0.40, 0.36, 0.40)],
-		[Vector3(0.0, VOXEL_SIZE * 0.28, VOXEL_SIZE * 0.04), Vector3(0.30, 0.22, 0.26)],
-		[Vector3(0.0, VOXEL_SIZE * 0.18, -VOXEL_SIZE * 0.06), Vector3(0.22, 0.18, 0.20)],
+		[Vector3(0.0, VOXEL_SIZE * 0.10, 0.0), Vector3(0.36, 0.36, 0.32)],
+		[Vector3(0.0, VOXEL_SIZE * 0.28, VOXEL_SIZE * 0.04), Vector3(0.24, 0.24, 0.20)],
+		[Vector3(0.0, VOXEL_SIZE * 0.18, -VOXEL_SIZE * 0.06), Vector3(0.20, 0.20, 0.16)],
 	]:
 		var spathe := MeshInstance3D.new()
 		spathe.mesh = VoxelMat.get_box(VOXEL_SIZE * spec[1])
@@ -1355,28 +1441,27 @@ static func build_crypt_bud(color: Color) -> Array:
 
 static func build_crypt_flower(petal_color: Color, center_color: Color) -> Array:
 	var nodes: Array = []
-	var hood := MeshInstance3D.new()
-	hood.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.36, VOXEL_SIZE * 0.28, VOXEL_SIZE * 0.32))
 	var cream: bool = petal_color.v > 0.78 and petal_color.s < 0.22
 	if not cream:
 		petal_color = petal_color.lerp(Color8(140, 36, 52), 0.62)
 		center_color = center_color.lerp(Color8(245, 228, 196), 0.7)
+	# Curved aroid spathe bract cupping the upright spadix.
+	var hood := MeshInstance3D.new()
+	hood.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.36, VOXEL_SIZE * 0.34, VOXEL_SIZE * 0.13))
 	hood.material_override = VoxelMat.make_flower_foliage(petal_color)
-	hood.position = Vector3(0.0, VOXEL_SIZE * 0.16, VOXEL_SIZE * 0.03)
-	hood.rotation.y = 0.7
-	hood.rotation.z = 0.4
+	hood.position = Vector3(0.0, VOXEL_SIZE * 0.18, -VOXEL_SIZE * 0.07)
+	hood.rotation = Vector3(-0.28, 0.35, 0.12)
 	nodes.append(hood)
 	var spadix := MeshInstance3D.new()
-	spadix.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.16, VOXEL_SIZE * 0.22, VOXEL_SIZE * 0.16))
+	spadix.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.13, VOXEL_SIZE * 0.30, VOXEL_SIZE * 0.13))
 	spadix.material_override = VoxelMat.make_flower_foliage(center_color)
-	spadix.position = Vector3(0.0, VOXEL_SIZE * 0.22, 0.0)
+	spadix.position = Vector3(0.0, VOXEL_SIZE * 0.22, VOXEL_SIZE * 0.03)
 	nodes.append(spadix)
-	# "spathe" is the botanical name for the bract wrapping a spadix, and it
-	# avoids shadowing the built-in wrap().
+	# Lower wrapping bract base.
 	var spathe := MeshInstance3D.new()
-	spathe.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.28, VOXEL_SIZE * 0.14, VOXEL_SIZE * 0.22))
-	spathe.material_override = VoxelMat.make_flower_foliage(petal_color.darkened(0.08))
-	spathe.position = Vector3(0.0, VOXEL_SIZE * 0.06, -VOXEL_SIZE * 0.04)
+	spathe.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.26, VOXEL_SIZE * 0.16, VOXEL_SIZE * 0.18))
+	spathe.material_override = VoxelMat.make_flower_foliage(petal_color.darkened(0.10))
+	spathe.position = Vector3(0.0, VOXEL_SIZE * 0.06, -VOXEL_SIZE * 0.02)
 	nodes.append(spathe)
 	return nodes
 

@@ -18,6 +18,7 @@
 #   FISH_PORTRAIT_SPECIES   comma list of SPECIES_LIBRARY keys
 #                           (default guppy,glassdart)
 #   FISH_PORTRAIT_SPACING   world units between columns (default 1.5)
+#   FISH_PORTRAIT_CLEAR     1 hides scenery and other fauna for inspection
 #   FISH_PORTRAIT_YAW       lineup heading in radians (default 0 = facing +X)
 #
 # Every VISUAL_CAPTURE_* override still applies; pair it with a close
@@ -31,7 +32,7 @@ var _spawned: bool = false
 
 
 func _process(dt: float) -> void:
-	if not _spawned and _frame >= _settle - 2 and _main != null:
+	if not _spawned and _world_ready and _frame >= _settle - 2 and _main != null:
 		_spawned = true
 		_spawn_lineup()
 	super._process(dt)
@@ -76,9 +77,10 @@ func _spawn_lineup() -> void:
 			var x: float = (float(i) - float(n - 1) * 0.5) * spacing
 			var y: float = mid_y + (0.45 if sex == 0 else -0.45)
 			f.global_position = Vector3(x, y, 0.0)
+			f.init_genome(g)
+			f.pose_as_adult_portrait()
 			if sim is Node:
 				f.sim = sim
-			f.init_genome(g)
 			_lineup.append({"fish": f, "pos": f.global_position})
 	if _env("FISH_PORTRAIT_TANK_ROW", "1") != "0":
 		_spawn_tank_row(root, sim, cfg, keys, spacing, mid_y)
@@ -111,9 +113,10 @@ func _spawn_tank_row(root: Node, sim: Variant, cfg: Node, keys: PackedStringArra
 		root.add_child(f)
 		var x: float = (float(i) - float(n - 1) * 0.5) * spacing
 		f.global_position = center + right * x
+		f.init_genome(g)
+		f.pose_as_adult_portrait()
 		if sim is Node:
 			f.sim = sim
-		f.init_genome(g)
 		_lineup.append({"fish": f, "pos": f.global_position})
 
 
@@ -127,5 +130,18 @@ func _pin_lineup() -> void:
 		var fn: Node3D = f
 		fn.global_position = e["pos"]
 		fn.look_at(fn.global_position + fwd, Vector3.UP)
+		fn.set("heading", fwd)
 		fn.set("velocity", Vector3.ZERO)
 		fn.set("target_velocity", Vector3.ZERO)
+
+	if _env("FISH_PORTRAIT_CLEAR", "0") == "1" and _main != null:
+		# Hide nested scenery too; some rocks live below non-spatial roots.
+		for geometry: Node in _main.find_children("*", "GeometryInstance3D", true, false):
+			var belongs_to_lineup: bool = false
+			for item: Dictionary in _lineup:
+				var specimen: Node = item["fish"]
+				if specimen.is_ancestor_of(geometry):
+					belongs_to_lineup = true
+					break
+			if not belongs_to_lineup:
+				(geometry as GeometryInstance3D).hide()

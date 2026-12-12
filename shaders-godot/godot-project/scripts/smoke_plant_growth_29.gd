@@ -28,8 +28,9 @@ func _initialize() -> void:
 	if not saved.init_params.has("etiolation_sensitivity"):
 		return _fail("trait not saved")
 	print("SMOKE_PLANT_GROWTH_29_OK")
-	quit(0)
+	var _t := TestSupport.Suite.new("smoke_plant_growth_29")
+	_t.check(true, "smoke_plant_growth_29 passed")
+	quit(_t.finish())
 
 func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
+	quit(TestSupport.report("smoke_plant_growth_29", [message], 1))

@@ -10,6 +10,8 @@ var _accum: float = 0.0
 
 
 func _process(dt: float) -> void:
+	if tick.get_connections().is_empty():
+		return
 	_accum += dt
 	if _accum < TICK_INTERVAL:
 		return

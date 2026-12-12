@@ -19,11 +19,11 @@ const MindSoulPass3 = preload("res://scripts/mind_soul_pass3.gd")
 
 func _initialize() -> void:
 	await process_frame
-	if not _run_all():
-		quit(1)
-		return
+	var _t := TestSupport.Suite.new("smoke_soul_mind")
+	var _ok: bool = _run_all()
+	_t.check(_ok, "smoke_soul_mind checks passed")
 	print("[smoke_soul_mind] OK")
-	quit(0)
+	quit(_t.finish())
 
 
 func _fail(msg: String) -> bool:

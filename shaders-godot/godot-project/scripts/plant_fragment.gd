@@ -32,20 +32,30 @@ func init(from_pos: Vector3, g: Dictionary, ramp: Array, units: int,
 func _build_mesh() -> void:
 	if _mesh != null and is_instance_valid(_mesh):
 		_mesh.free()
-	_mesh = MeshInstance3D.new()
-	_mesh.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.7, VOXEL_SIZE * 0.35, VOXEL_SIZE * 0.7))
 	var c: Color = Color8(44, 90, 48)
 	if ramp_override.size() >= 3:
 		c = ramp_override[2]
-	_mesh.material_override = VoxelMat.make_foliage(c)
+	var leaf_c: Color = ramp_override[3] if ramp_override.size() >= 4 else c.lightened(0.12)
+	# Slender stem cutting with two opposite angled leaves so drifting trimmings
+	# read as real plant sprigs rather than lone tumbling blocks.
+	_mesh = MeshInstance3D.new()
+	_mesh.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.16, VOXEL_SIZE * 0.72, VOXEL_SIZE * 0.16))
+	_mesh.material_override = VoxelMat.make_foliage(c.darkened(0.10))
 	add_child(_mesh)
+	for side in [-1.0, 1.0]:
+		var blade := MeshInstance3D.new()
+		blade.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.54, VOXEL_SIZE * 0.08, VOXEL_SIZE * 0.24))
+		blade.material_override = VoxelMat.make_foliage(leaf_c)
+		blade.position = Vector3(side * VOXEL_SIZE * 0.24, side * VOXEL_SIZE * 0.10, 0.0)
+		blade.rotation = Vector3(0.12 * side, side * 0.25, side * 0.42)
+		_mesh.add_child(blade)
 
 
 func tick(dt: float, sim: SimDriver, world: Node) -> void:
 	_age += dt
 	# Naturalism #201 — fragments ride the same flow field as foliage/floaters.
-	if world != null and world.has_method("sample_flow"):
-		var flow: Vector3 = world.sample_flow(global_position)
+	if world != null:
+		var flow: Vector3 = PlantEcology.flow_at(world, global_position)
 		_velocity += flow * dt * 0.55
 	_velocity *= 1.0 - DRIFT_DECAY * dt
 	global_position += _velocity * dt

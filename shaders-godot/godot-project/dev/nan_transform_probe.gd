@@ -1,9 +1,12 @@
-# Headless sweep for Node3D / MultiMesh transforms that go non-finite.
-# Reproduces the debugger flood: instance_set_transform "!v.is_finite()".
+# Headless sweep for Node3D / MultiMesh transforms that go non-finite (QA-018 / QA-034).
+# Supports multi-scenario sweeps via NAN_PROBE_SCENARIOS (e.g. "valli_jungle,reef,hex_jungle")
+# and JSON reporting via NAN_PROBE_OUT.
 #
-#   GODOT_ISOLATE=1 ./scripts/godot.sh --headless --path shaders-godot/godot-project \
+#   scripts/dev_run.sh --headless --path shaders-godot/godot-project \
 #     --script res://dev/nan_transform_probe.gd
 extends SceneTree
+
+const ScenarioPickerScript = preload("res://scripts/scenario_picker.gd")
 
 const WARMUP_FRAMES: int = 240
 const SAMPLE_FRAMES: int = 180
@@ -14,34 +17,90 @@ func _init() -> void:
 
 
 func _run() -> void:
+	var cfg: Node = root.get_node_or_null("TankConfig")
+	if cfg != null:
+		cfg.set("capture_mode", true)
+	var saves: Node = root.get_node_or_null("TankSaves")
+	if saves != null and saves.has_method("has_state_for_active_slot") \
+			and bool(saves.call("has_state_for_active_slot")):
+		push_error("nan_transform_probe: active save slot holds a tank; run through scripts/dev_run.sh")
+		quit(2)
+		return
 	var main_ps: PackedScene = load("res://main.tscn") as PackedScene
 	if main_ps == null:
 		push_error("nan_transform_probe: cannot load main.tscn")
 		quit(1)
 		return
-	var main: Node = main_ps.instantiate()
-	root.add_child(main)
-	var hits: Dictionary = {}  # path -> count
-	var first_detail: Dictionary = {}
-	for i in range(WARMUP_FRAMES + SAMPLE_FRAMES):
+
+	var scen_env: String = OS.get_environment("NAN_PROBE_SCENARIOS").strip_edges()
+	var scenarios: Array[String] = []
+	if scen_env.is_empty():
+		scenarios.append("")
+	else:
+		for s in scen_env.split(",", false):
+			scenarios.append(s.strip_edges())
+
+	var warmup: int = int(OS.get_environment("NAN_PROBE_WARMUP")) \
+		if OS.get_environment("NAN_PROBE_WARMUP").strip_edges() != "" else WARMUP_FRAMES
+	var samples: int = int(OS.get_environment("NAN_PROBE_SAMPLES")) \
+		if OS.get_environment("NAN_PROBE_SAMPLES").strip_edges() != "" else SAMPLE_FRAMES
+
+	var all_reports: Array = []
+	var total_bad: int = 0
+
+	for scen_id in scenarios:
+		if cfg != null:
+			if cfg.has_method("reset_to_defaults"):
+				cfg.call("reset_to_defaults")
+			cfg.set("capture_mode", true)
+			if not scen_id.is_empty():
+				for sc in ScenarioPickerScript.SCENARIOS:
+					if String(sc.get("id", "")) == scen_id:
+						ScenarioPickerScript.apply_scenario(sc, cfg)
+						break
+		var main: Node = main_ps.instantiate()
+		root.add_child(main)
+		var hits: Dictionary = {}
+		var first_detail: Dictionary = {}
+		for i in range(warmup + samples):
+			await process_frame
+			if i < warmup:
+				continue
+			_sweep(root, hits, first_detail)
+		main.queue_free()
 		await process_frame
-		if i < WARMUP_FRAMES:
-			continue
-		_sweep(root, hits, first_detail)
-	print("=== nan_transform_probe ===")
-	print("unique bad paths: %d" % hits.size())
-	var keys: Array = hits.keys()
-	keys.sort_custom(func(a, b): return int(hits[a]) > int(hits[b]))
-	var shown: int = 0
-	for k in keys:
-		print("%5d  %s" % [hits[k], k])
-		if first_detail.has(k):
-			print("       %s" % first_detail[k])
-		shown += 1
-		if shown >= 40:
-			break
-	var code: int = 0 if hits.is_empty() else 2
-	quit(code)
+		await process_frame
+		total_bad += hits.size()
+		all_reports.append({
+			"scenario": scen_id if not scen_id.is_empty() else "default",
+			"unique_bad_paths": hits.size(),
+			"hits": hits,
+			"first_detail": first_detail,
+		})
+		print("=== nan_transform_probe (%s) ===" % (scen_id if not scen_id.is_empty() else "default"))
+		print("unique bad paths: %d" % hits.size())
+		var keys: Array = hits.keys()
+		keys.sort_custom(func(a, b): return int(hits[a]) > int(hits[b]))
+		for idx in mini(40, keys.size()):
+			var k: Variant = keys[idx]
+			print("%5d  %s" % [hits[k], k])
+			if first_detail.has(k):
+				print("       %s" % first_detail[k])
+
+	var out_path: String = OS.get_environment("NAN_PROBE_OUT").strip_edges()
+	if not out_path.is_empty():
+		var abs_out: String = ProjectSettings.globalize_path(out_path)
+		DirAccess.make_dir_recursive_absolute(abs_out.get_base_dir())
+		var f := FileAccess.open(abs_out, FileAccess.WRITE)
+		if f != null:
+			f.store_string(JSON.stringify({
+				"passed": total_bad == 0,
+				"total_bad_paths": total_bad,
+				"scenarios": all_reports,
+			}, "  ") + "\n")
+			f.close()
+
+	quit(0 if total_bad == 0 else 2)
 
 
 func _sweep(n: Node, hits: Dictionary, first_detail: Dictionary) -> void:

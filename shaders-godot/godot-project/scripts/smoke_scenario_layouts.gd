@@ -74,8 +74,7 @@ func _initialize() -> void:
 			if count >= min_children and stable >= 8:
 				break
 		var err: String = _check_case(w, case)
-		if not err.is_empty():
-			failed.append("%s: %s" % [case["preset"], err])
+		TestSupport.check(failed, err.is_empty(), "%s: %s" % [case["preset"], err])
 		w.queue_free()
 		await process_frame
 	quit(TestSupport.report("smoke_scenario_layouts", failed))

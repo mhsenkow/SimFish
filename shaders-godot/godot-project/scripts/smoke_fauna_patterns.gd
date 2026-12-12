@@ -94,14 +94,7 @@ func _initialize() -> void:
 	var wild: int = _voxel_count(host, 999, "solid")
 	TestSupport.check(failed, wild == solid_count, "unknown pattern id degrades to solid")
 
-	if failed.is_empty():
-		print("[smoke] fauna_patterns OK — %d motifs, %d/200 nicked" % [FishScript.PATTERN_TYPE_COUNT, nicks])
-		quit(0)
-	else:
-		for f in failed:
-			push_error("[smoke] FAIL: %s" % f)
-		print("[smoke] fauna_patterns FAILED (%d)" % failed.size())
-		quit(1)
+	quit(TestSupport.report("smoke_fauna_patterns", failed))
 
 
 # Build one fish with the given motif and count the voxel instances it emitted.

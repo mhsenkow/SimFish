@@ -174,9 +174,7 @@ func _step(dt: float) -> void:
 			_kill(p)
 			continue
 		p.hop_cd = maxf(0.0, p.hop_cd - dt)
-		var flow_vel: Vector3 = Vector3.ZERO
-		if w != null and w.has_method("sample_flow"):
-			flow_vel = w.sample_flow(p.pos)
+		var flow_vel: Vector3 = SimGate.sample_flow(w, p.pos)
 		var wake_push: Vector3 = Vector3.ZERO
 		if w != null and w.has_method("wake_push_at"):
 			wake_push = w.wake_push_at(p.pos)
@@ -232,7 +230,7 @@ func _step(dt: float) -> void:
 			# VISUAL_TRUTH #318 — flat-oval bottom scurry along the substrate.
 			var bed_y: float = _substrate_y()
 			var floor_y: float = bed_y + 0.07
-			p.pos.y = lerpf(p.pos.y, floor_y, dt * 3.4)
+			p.pos.y = lerpf(p.pos.y, floor_y, 1.0 - exp(-dt * 3.4))
 			if p.hop_cd <= 0.0 and randf() < dt * 0.14:
 				p.hop_t = 0.09
 				p.hop_cd = randf_range(0.45, 1.6)
@@ -247,7 +245,7 @@ func _step(dt: float) -> void:
 		elif p.morph == MORPH_PLANARIA:
 			# VISUAL_TRUTH #320 — flat arrow-head glides along the back glass.
 			var glass_z: float = _planaria_glass_z(w)
-			p.pos.z = lerpf(p.pos.z, glass_z, dt * 4.2)
+			p.pos.z = lerpf(p.pos.z, glass_z, 1.0 - exp(-dt * 4.2))
 			p.pos.x += sin(p.bob * 0.75 + float(p.age) * 0.02) * 0.042 * dt
 			var bed: float = _substrate_y() + 0.35
 			var surf: float = bed + _water_column_span() * 0.72
@@ -362,7 +360,15 @@ func _speck_color(p: Plankton) -> Color:
 
 
 func _new_moon() -> bool:
-	var phase: float = fposmod(Time.get_unix_time_from_system() / 86400.0 / 29.53, 1.0)
+	var world: Node = get_parent()
+	var day: float = 0.0
+	if world != null and world.get("sim") != null:
+		var s: Variant = world.sim
+		if s != null and s.has_method("sim_day"):
+			day = float(s.sim_day())
+		elif s != null and s.get("tank_age_s") != null:
+			day = float(s.tank_age_s) / 86400.0
+	var phase: float = fposmod(day / 29.53, 1.0)
 	return phase < 0.08 or phase > 0.92
 
 
@@ -432,8 +438,8 @@ func _scenario_allows_planaria() -> bool:
 	var mulm_v: Variant = world.get("_mulm_voxels")
 	if mulm_v is Array and (mulm_v as Array).size() > 70:
 		return true
-	if world.has_method("_hardscape_age_days"):
-		var age_days: float = float(world.call("_hardscape_age_days"))
+	if world.has_method("hardscape_age_days"):
+		var age_days: float = float(world.hardscape_age_days())
 		if age_days > 21.0:
 			return true
 	return false

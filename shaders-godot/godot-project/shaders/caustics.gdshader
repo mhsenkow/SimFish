@@ -20,7 +20,6 @@ uniform float wave_amplitude : hint_range(0.0, 0.30) = 0.028;
 uniform float wave_speed = 0.85;
 uniform float wave_scale = 0.42;
 uniform float wave_coupling : hint_range(0.0, 1.0) = 0.65;
-uniform float day_phase_offset = 0.0;
 // Baked two-layer caustic tile (scripts/baked_caustics.gd). 1 = two texture
 // reads instead of up to three 3x3 Worley searches per fragment.
 uniform sampler2D baked_caustics_tex : filter_linear, repeat_enable;
@@ -29,51 +28,10 @@ uniform float caustic_baked = 0.0;
 global uniform vec4 iaq_tank_box;
 #include "res://shaders/surface_field.gdshaderinc"
 
-// ---- Organic caustics ----
-// Real caustics are sharp, branching light filaments that drift and morph, not
-// a smooth sine grid. We approximate them with a two-layer Worley (cellular)
-// pattern: the distance to the nearest of a set of moving feature points forms
-// the dark cell walls; the bright cores between them read as focused light.
-vec2 caustic_hash(vec2 p) {
-    p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
-    return fract(sin(p) * 43758.5453);
-}
-
-// Returns ~[0,1] caustic brightness for a UV; animated by `t`.
-float worley_caustic(vec2 uv, float t) {
-    vec2 g = floor(uv);
-    vec2 f = fract(uv);
-    float d1 = 8.0;
-    float d2 = 8.0;
-    for (int y = -1; y <= 1; y++) {
-        for (int x = -1; x <= 1; x++) {
-            vec2 cell = vec2(float(x), float(y));
-            vec2 fp = caustic_hash(g + cell);
-            // Animate feature points on little orbits so cells drift + breathe.
-            vec2 pt = cell + 0.5 + 0.42 * sin(t + 6.2831 * fp);
-            float d = length(pt - f);
-            if (d < d1) { d2 = d1; d1 = d; }
-            else if (d < d2) { d2 = d; }
-        }
-    }
-    // F2 - F1 gives bright filaments along the cell boundaries (the classic
-    // caustic web). Sharpen with a power and lift the cores.
-    float web = clamp(d2 - d1, 0.0, 1.0);
-    return pow(web, 1.6);
-}
+#include "res://shaders/caustic_common.gdshaderinc"
 
 float floater_cut(vec2 xz) {
-    float keep = 1.0;
-    for (int i = 0; i < 8; i++) {
-        if (i >= floater_hole_count) {
-            break;
-        }
-        vec4 h = floater_holes[i];
-        float d = length(xz - h.xy);
-        float hole = 1.0 - smoothstep(h.z * 0.28, max(h.z, 0.05), d);
-        keep *= 1.0 - hole * 0.88;
-    }
-    return keep;
+    return iaq_floater_cut(xz, floater_holes, floater_hole_count);
 }
 
 void fragment() {
@@ -90,16 +48,19 @@ void fragment() {
     // surface wave's spatial derivative and shift the UV by it. The
     // pattern visibly slides + warps with the surface motion instead
     // of holding its shape and only flickering brighter/dimmer.
-    vec2 surf_uv = world_pos.xz * wave_scale;
-    float ts = TIME * wave_speed + caustic_phase;
-    vec2 surf_grad_proc = vec2(
-        cos(surf_uv.x + ts) * cos(surf_uv.y * 0.91 - ts * 0.74)
-        + cos(surf_uv.x * 1.55 - ts * 1.05) * sin(surf_uv.y * 1.35 + ts * 0.88) * 1.55,
-        -sin(surf_uv.x + ts) * sin(surf_uv.y * 0.91 - ts * 0.74) * 0.91
-        + sin(surf_uv.x * 1.55 - ts * 1.05) * cos(surf_uv.y * 1.35 + ts * 0.88) * 1.35);
-    vec4 surf_field = iaq_surface_caustic_field(world_pos.xz);
-    vec2 surf_grad = mix(surf_grad_proc * wave_amplitude,
-        surf_field.rg, surf_field.a);
+    float surf_h = 0.0;
+    vec4 surf_field = iaq_surface_caustic_field_h(world_pos.xz, surf_h);
+    vec2 surf_grad = surf_field.rg;
+    if (surf_field.a < 0.999) {
+        vec2 surf_uv = world_pos.xz * wave_scale;
+        float ts = TIME * wave_speed + caustic_phase;
+        vec2 surf_grad_proc = vec2(
+            cos(surf_uv.x + ts) * cos(surf_uv.y * 0.91 - ts * 0.74)
+            + cos(surf_uv.x * 1.55 - ts * 1.05) * sin(surf_uv.y * 1.35 + ts * 0.88) * 1.55,
+            -sin(surf_uv.x + ts) * sin(surf_uv.y * 0.91 - ts * 0.74) * 0.91
+            + sin(surf_uv.x * 1.55 - ts * 1.05) * cos(surf_uv.y * 1.35 + ts * 0.88) * 1.35);
+        surf_grad = mix(surf_grad_proc * wave_amplitude, surf_field.rg, surf_field.a);
+    }
     float grad_scale = wave_coupling * 6.0;
     uv += surf_grad * grad_scale;
 
@@ -165,13 +126,15 @@ void fragment() {
     // uses, projected to XZ. High wave crests focus light brighter onto
     // the substrate (real caustics); troughs dim. Multiply rather than
     // add so the existing dual-Voronoi pattern still drives the shape.
-    float sw1 = sin(world_pos.x * wave_scale + TIME * wave_speed)
-        * cos(world_pos.z * wave_scale * 0.91 - TIME * wave_speed * 0.74);
-    float sw2 = sin(world_pos.x * wave_scale * 1.55 - TIME * wave_speed * 1.05)
-        * sin(world_pos.z * wave_scale * 1.35 + TIME * wave_speed * 0.88);
-    float surface_lift_proc = wave_amplitude * (sw1 * 0.52 + sw2 * 0.33);
-    float surf_h = texture(iaq_surface_tex, iaq_surface_uv(world_pos.xz)).b;
-    float surface_lift = mix(surface_lift_proc, surf_h, surf_field.a);
+    float surface_lift = surf_h;
+    if (surf_field.a < 0.999) {
+        float sw1 = sin(world_pos.x * wave_scale + TIME * wave_speed)
+            * cos(world_pos.z * wave_scale * 0.91 - TIME * wave_speed * 0.74);
+        float sw2 = sin(world_pos.x * wave_scale * 1.55 - TIME * wave_speed * 1.05)
+            * sin(world_pos.z * wave_scale * 1.35 + TIME * wave_speed * 0.88);
+        float surface_lift_proc = wave_amplitude * (sw1 * 0.52 + sw2 * 0.33);
+        surface_lift = mix(surface_lift_proc, surf_h, surf_field.a);
+    }
     // surface_lift ≈ -wave_amplitude .. +wave_amplitude. Map to [0..1] then
     // lerp the caustic intensity between (1 - coupling) and (1 + coupling).
     float lift_n = clamp(0.5 + surface_lift / max(wave_amplitude * 0.85, 0.001), 0.0, 1.0);

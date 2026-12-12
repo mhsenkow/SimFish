@@ -24,14 +24,14 @@ func _test_profiles(cfg: Node, failed: Array[String]) -> void:
 	cfg.aeration_type = "stick"
 	cfg.aeration_strength = 1.0
 	var rates: Dictionary = SimDriver.compute_aeration_rates(cfg)
-	if float(rates.get("air_rate", 0.0)) < 0.65:
-		failed.append("stick@1.0 air_rate expected ~0.7 got %.3f" % float(rates["air_rate"]))
+	TestSupport.check(failed, float(rates.get("air_rate", 0.0)) >= 0.65,
+		"stick@1.0 air_rate expected ~0.7 got %.3f" % float(rates["air_rate"]))
 	for key in ["none", "disk", "stick", "filter"]:
 		cfg.aeration_type = key
 		cfg.aeration_strength = 1.0
 		var r: Dictionary = SimDriver.compute_aeration_rates(cfg)
-		if String(r.get("fixture", "")) != key:
-			failed.append("profile %s fixture mismatch" % key)
+		TestSupport.check(failed, String(r.get("fixture", "")) == key,
+			"profile %s fixture mismatch" % key)
 
 
 func _test_sync_and_heal(cfg: Node, failed: Array[String]) -> void:
@@ -43,18 +43,18 @@ func _test_sync_and_heal(cfg: Node, failed: Array[String]) -> void:
 	sim.aeration_fixture = "none"
 	sim.dissolved_o2 = 0.0
 	sim.sync_aeration_from_config(true)
-	if sim.aeration_air_rate < 0.65:
-		failed.append("sync should set air_rate from config")
-	if sim.dissolved_o2 < 0.45:
-		failed.append("sync should heal O2 above stress band (got %.3f)" % sim.dissolved_o2)
+	TestSupport.check(failed, sim.aeration_air_rate >= 0.65,
+		"sync should set air_rate from config")
+	TestSupport.check(failed, sim.dissolved_o2 >= 0.45,
+		"sync should heal O2 above stress band (got %.3f)" % sim.dissolved_o2)
 	var o2_floor: float = sim._o2_equipment_floor()
-	if o2_floor < O2_floor_target("stick", 1.0):
-		failed.append("stick@1.0 floor too low: %.3f" % o2_floor)
+	TestSupport.check(failed, o2_floor >= O2_floor_target("stick", 1.0),
+		"stick@1.0 floor too low: %.3f" % o2_floor)
 	cfg.aeration_type = "disk"
 	cfg.aeration_strength = 1.0
 	sim.sync_aeration_from_config(true)
-	if sim._o2_equipment_floor() < O2_floor_target("disk", 1.0):
-		failed.append("disk@1.0 floor below stress band: %.3f" % sim._o2_equipment_floor())
+	TestSupport.check(failed, sim._o2_equipment_floor() >= O2_floor_target("disk", 1.0),
+		"disk@1.0 floor below stress band: %.3f" % sim._o2_equipment_floor())
 	sim.queue_free()
 
 
@@ -65,13 +65,13 @@ func _test_steady_state(cfg: Node, failed: Array[String]) -> void:
 	sim.day_phase = 0.25
 	for _i in 120:
 		sim._tick_dissolved_o2(1.0)
-	if sim.dissolved_o2 < 0.55:
-		failed.append("disk@0.85 + 12 fish day steady O2 low: %.3f" % sim.dissolved_o2)
+	TestSupport.check(failed, sim.dissolved_o2 >= 0.55,
+		"disk@0.85 + 12 fish day steady O2 low: %.3f" % sim.dissolved_o2)
 	sim.day_phase = 0.82
 	for _j in 180:
 		sim._tick_dissolved_o2(1.0)
-	if sim.dissolved_o2 < 0.48:
-		failed.append("disk@0.85 + 12 fish night steady O2 low: %.3f" % sim.dissolved_o2)
+	TestSupport.check(failed, sim.dissolved_o2 >= 0.48,
+		"disk@0.85 + 12 fish night steady O2 low: %.3f" % sim.dissolved_o2)
 	sim.queue_free()
 
 
@@ -83,8 +83,8 @@ func _test_overstock_floor(cfg: Node, failed: Array[String]) -> void:
 	sim.sync_aeration_from_config(false)
 	var equip: float = sim._o2_equipment_floor()
 	var effective: float = sim._o2_effective_floor()
-	if effective >= equip * 0.85:
-		failed.append("overstock should erode O2 floor (equip %.3f eff %.3f)" % [equip, effective])
+	TestSupport.check(failed, effective < equip * 0.85,
+		"overstock should erode O2 floor (equip %.3f eff %.3f)" % [equip, effective])
 	cfg.aeration_type = "none"
 	cfg.aeration_strength = 1.0
 	sim.sync_aeration_from_config(false)
@@ -92,8 +92,8 @@ func _test_overstock_floor(cfg: Node, failed: Array[String]) -> void:
 	sim.day_phase = 0.85
 	for _k in 300:
 		sim._tick_dissolved_o2(1.0)
-	if sim.dissolved_o2 > 0.36:
-		failed.append("48 fish / no aeration should crash O2 at night (got %.3f)" % sim.dissolved_o2)
+	TestSupport.check(failed, sim.dissolved_o2 <= 0.36,
+		"48 fish / no aeration should crash O2 at night (got %.3f)" % sim.dissolved_o2)
 	sim.queue_free()
 
 

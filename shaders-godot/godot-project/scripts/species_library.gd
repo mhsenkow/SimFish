@@ -1,7 +1,10 @@
-# Species Library autoload.
+# Species Library autoload (genotype discovery journal).
 #
-# Tracks every distinct genotype the player has encountered across fish,
-# shrimp, snails, and plants. Two scopes:
+# NOTE: For the read-only canonical registry of the 100 playable fish species
+# and alias resolution, see SpeciesCatalog (scripts/species_catalog.gd).
+# SpeciesLibrary is the mutable player discovery journal tracking every
+# distinct genotype the player has encountered across fish, shrimp, snails,
+# and plants. Two scopes:
 #   - tank_entries: discoveries made in the currently-loaded tank. Persisted
 #     inside the tank's state.json (saved by SimDriver.save_state, restored by
 #     load_state). Cleared when the player switches tanks.
@@ -475,6 +478,13 @@ static func _species_key_fish(g: Dictionary) -> String:
 		"sal" + String(g.get("saltation", "")),
 		"dm" + str(int(round(clampf(float(g.get("dimorphism", 0.0)), 0.0, 1.0) * 3.0))),
 	]
+	# Preserve legacy keys when no new anatomy is expressed.
+	if float(g.get("eye_sac_size", 0.0)) > 0.0:
+		parts.append("sac" + str(int(round(float(g["eye_sac_size"]) * 4.0))))
+	if bool(g.get("double_tail", false)):
+		parts.append("double_tail")
+	if bool(g.get("dorsal_absent", false)):
+		parts.append("dorsal_absent")
 	return "::".join(parts)
 
 
@@ -717,8 +727,13 @@ func _save_global() -> void:
 		"saved_unix": int(Time.get_unix_time_from_system()),
 		"entries": global_entries,
 	}
-	var f := FileAccess.open(GLOBAL_PATH, FileAccess.WRITE)
+	var tmp: String = GLOBAL_PATH + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
+		push_warning("[SpeciesLibrary] save open failed: err %d" % FileAccess.get_open_error())
 		return
 	f.store_string(JSON.stringify(d, "  "))
 	f.close()
+	var err: Error = DirAccess.rename_absolute(tmp, GLOBAL_PATH)
+	if err != OK:
+		push_warning("[SpeciesLibrary] save rename failed: err %d" % err)

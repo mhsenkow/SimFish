@@ -20,7 +20,18 @@ func _run() -> void:
 	root.get_node("TankConfig").capture_mode = true
 	var suite := TestSupport.Suite.new("glint_cap_probe")
 	suite.equals(GlintBudget.MAX_GLINTS_PER_FRAME, 12, "authoritative glint cap")
-	suite.approx(OPEN_GLINT_THRESHOLD, 0.9962, "shader sparse threshold", 0.0001)
+	# Read live shader constant directly so probe cannot drift from water.gdshader (QA-033).
+	var water_src: String = FileAccess.get_file_as_string("res://shaders/water.gdshader")
+	var re_thr := RegEx.new()
+	re_thr.compile("IAQ_OPEN_GLINT_THRESHOLD\\s*=\\s*([0-9.]+)")
+	var m_thr := re_thr.search(water_src)
+	var live_thr: float = float(m_thr.get_string(1)) if m_thr != null else -1.0
+	suite.check(m_thr != null, "water.gdshader defines IAQ_OPEN_GLINT_THRESHOLD")
+	suite.approx(live_thr, OPEN_GLINT_THRESHOLD, "probe threshold matches water.gdshader", 0.0001)
+	# Also verify SurfaceField instantiates and exposes a live texture alongside GlintBudget.
+	var sf := SurfaceField.new(_half_w, _half_d)
+	suite.check(sf.texture() != null, "SurfaceField publishes live texture")
+	suite.check(sf.sample_slope(Vector2(0.5, 0.5)).is_finite(), "SurfaceField slope is finite")
 	var frames: Array[Dictionary] = []
 	var max_raw := 0
 	var max_budgeted := 0

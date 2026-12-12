@@ -189,7 +189,7 @@ func toggle() -> void:
 
 
 func _bind_ui_ticker(on: bool) -> void:
-	var ticker: Node = get_node_or_null("/root/UiTicker")
+	var ticker: Node = AppServices.ui_ticker()
 	if ticker == null:
 		set_process(on and visible)
 		return
@@ -252,6 +252,28 @@ func _build_ui() -> void:
 	_accessibility_tab_idx = _settings_tabs.get_tab_count() - 1
 	var vbox_adv := _new_settings_tab(_settings_tabs, SETTINGS_TABS[6])
 
+	_build_tank_tab(vbox_tank)
+	_build_stocking_tab(vbox_stock)
+	_build_environment_tab(vbox_env)
+	_build_fauna_tab(vbox_fauna)
+	_build_accessibility_tab(vbox_access, vbox_adv)
+	_build_advanced_tab(vbox_adv)
+	_build_ai_tab(vbox_ai)
+
+	# Footer buttons — attached to `outer` so they stay pinned at
+	# the bottom of the panel below the scroll area. Without this, when the
+	# section list grew past the screen height the Apply button scrolled off
+	# the bottom and became unreachable.
+	var apply := PanelTheme.make_primary_button("Apply (reload tank)")
+	apply.pressed.connect(_on_apply)
+	# Actions only — Close is the header ×.
+	outer.add_child(PanelTheme.make_panel_footer(Callable(), apply))
+	_search_roots = [vbox_tank, vbox_stock, vbox_env, vbox_fauna, vbox_ai, vbox_access, vbox_adv]
+	PanelTheme.arm_explore_sections(outer)
+	PanelTheme.fit_panel_content(outer)
+
+
+func _build_tank_tab(vbox_tank: VBoxContainer) -> void:
 	# -- Tank tab --
 	_add_section(vbox_tank, "Shape & size")
 	# Browsing beats a dropdown: the picker draws every vessel to a shared
@@ -385,6 +407,8 @@ func _build_ui() -> void:
 	look_hint.text = tr("Sun, warmth, and post-process live in Look → Lighting on the right rail.")
 	_row_host(vbox_tank).add_child(look_hint)
 
+
+func _build_stocking_tab(vbox_stock: VBoxContainer) -> void:
 	# -- Stocking tab --
 	_add_section(vbox_stock, "Preset")
 
@@ -406,12 +430,14 @@ func _build_ui() -> void:
 	_diet_chart.fit_content = true
 	_diet_chart.scroll_active = false
 	_diet_chart.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_diet_chart.add_theme_color_override("default_color", Color(0.86, 0.90, 0.96, 0.95))
+	_diet_chart.add_theme_color_override("default_color", PanelTheme.LABEL_FG)
 	_diet_chart.add_theme_font_size_override("normal_font_size", 11)
 	_row_host(vbox_stock).add_child(_diet_chart)
 
 	_build_density_section(vbox_stock)
 
+
+func _build_environment_tab(vbox_env: VBoxContainer) -> void:
 	# -- Environment tab --
 	_add_section(vbox_env, "Substrate")
 	_substrate_option = OptionButton.new()
@@ -542,7 +568,7 @@ func _build_ui() -> void:
 		room_btn.custom_minimum_size = Vector2(36, 28)
 		room_btn.tooltip_text = String(room_preset.get("label", room_key))
 		var wall_swatch := ColorRect.new()
-		wall_swatch.color = _room_swatch(room_preset, "wall_color", Color(0.1, 0.1, 0.12))
+		wall_swatch.color = _room_swatch(room_preset, "wall_color", PanelTheme.SWATCH_FALLBACK)
 		wall_swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		wall_swatch.set_anchors_preset(Control.PRESET_FULL_RECT)
 		wall_swatch.offset_left = 3.0
@@ -586,6 +612,8 @@ func _build_ui() -> void:
 	_environment_desc = PanelTheme.make_description()
 	_row_host(vbox_env).add_child(_environment_desc)
 
+
+func _build_fauna_tab(vbox_fauna: VBoxContainer) -> void:
 	# -- Fauna tab (live swim/grouping — no Apply/reload required) --
 	_add_section(vbox_fauna, "Schooling")
 	var fauna_school_hint := PanelTheme.make_description()
@@ -672,6 +700,8 @@ func _build_ui() -> void:
 	_fauna_glance_check.toggled.connect(func(v): TankConfig.fauna_player_glance_enabled = v)
 	_row_host(vbox_fauna).add_child(_fauna_glance_check)
 
+
+func _build_accessibility_tab(vbox_access: VBoxContainer, vbox_adv: VBoxContainer) -> void:
 	# -- Accessibility tab --
 	_add_section(vbox_access, "Reading and motion")
 	_reduced_motion_check = CheckBox.new()
@@ -859,6 +889,8 @@ func _build_ui() -> void:
 		_ui_font_scale_label.text = "%.0f%%" % (v * 100.0)
 		TankConfig.request_save_to_disk())
 
+
+func _build_advanced_tab(vbox_adv: VBoxContainer) -> void:
 	_add_section(vbox_adv, "Automation")
 	_auto_respawn_check = CheckBox.new()
 	_auto_respawn_check.text = tr("Auto-respawn when tank is empty (~6 fish + cleanup crew)")
@@ -964,7 +996,7 @@ func _build_ui() -> void:
 	)
 	_row_host(vbox_adv).add_child(lang_hint)
 	_locale_option = PanelTheme.add_dropdown_row(_row_host(vbox_adv), tr("Language"))
-	var i18n: Node = get_node_or_null("/root/Localization")
+	var i18n: Node = AppServices.localization()
 	if i18n != null:
 		for entry in i18n.available_locales():
 			_locale_option.add_item(String(entry["label"]))
@@ -975,7 +1007,7 @@ func _build_ui() -> void:
 		var code: String = String(_locale_option.get_item_metadata(idx))
 		TankConfig.locale = code
 		TankConfig.request_save_to_disk()
-		var svc: Node = get_node_or_null("/root/Localization")
+		var svc: Node = AppServices.localization()
 		if svc != null:
 			svc.set_locale(code))
 
@@ -1037,6 +1069,8 @@ func _build_ui() -> void:
 		_on_clear_active_save_confirmed)
 	_row_host(vbox_adv).add_child(clear_save_btn)
 
+
+func _build_ai_tab(vbox_ai: VBoxContainer) -> void:
 	# -- AI tab --
 	# Voice first (on-device, private) — separate from optional Ollama names/chronicle.
 	_add_section(vbox_ai, "Voice & thoughts (on-device)")
@@ -1221,17 +1255,6 @@ func _build_ui() -> void:
 	onboard_btn.pressed.connect(_on_ai_onboard_pressed)
 	ai_btn_row.add_child(onboard_btn)
 
-	# Footer buttons — attached to `outer` so they stay pinned at
-	# the bottom of the panel below the scroll area. Without this, when the
-	# section list grew past the screen height the Apply button scrolled off
-	# the bottom and became unreachable.
-	var apply := PanelTheme.make_primary_button("Apply (reload tank)")
-	apply.pressed.connect(_on_apply)
-	# Actions only — Close is the header ×.
-	outer.add_child(PanelTheme.make_panel_footer(Callable(), apply))
-	_search_roots = [vbox_tank, vbox_stock, vbox_env, vbox_fauna, vbox_ai, vbox_access, vbox_adv]
-	PanelTheme.arm_explore_sections(outer)
-	PanelTheme.fit_panel_content(outer)
 
 
 # Header × / Escape-equivalent: drop staged stocking edits and hide.
@@ -1357,7 +1380,7 @@ func _make_fold_section(tab: VBoxContainer, title: String) -> VBoxContainer:
 	header.text = ("%s  %s" % ["▼", title]) if start_open else ("%s  %s" % ["▶", title])
 	PanelTheme.as_sans(header, PanelTheme.SIZE_CAPTION, true)
 	header.add_theme_color_override("font_color", PanelTheme.SECTION_FG)
-	var header_normal := StyleBoxFlat.new()
+	var header_normal := PanelTheme.flat_box()
 	header_normal.bg_color = Color(0, 0, 0, 0)
 	header_normal.border_color = PanelTheme.BORDER
 	header_normal.border_width_bottom = 1
@@ -1366,14 +1389,25 @@ func _make_fold_section(tab: VBoxContainer, title: String) -> VBoxContainer:
 	header_normal.content_margin_top = 6
 	header_normal.content_margin_bottom = 6
 	var header_hover := header_normal.duplicate()
-	header_hover.bg_color = Color(0.14, 0.18, 0.26, 0.55)
+	header_hover.bg_color = PanelTheme.SECTION_HEADER_HOVER_BG
 	header.add_theme_stylebox_override("normal", header_normal)
 	header.add_theme_stylebox_override("hover", header_hover)
 	header.add_theme_stylebox_override("pressed", header_hover)
 	header.set_meta("explore_fold", true)
+	if title in [
+		"Reading and motion",
+		"Automation",
+		"Performance",
+		"Voice & thoughts (on-device)",
+		"Keeper ears (local)",
+		"AI Companion (optional Ollama)",
+		"Advanced: HTTP fallback (optional)",
+	]:
+		header.set_meta("explore_skip", true)
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 6)
 	body.visible = start_open
+	header.set_meta("fold_body", body)
 	section_root.add_child(header)
 	section_root.add_child(body)
 	header.pressed.connect(func() -> void:
@@ -1414,22 +1448,18 @@ func _apply_settings_search(query: String) -> void:
 
 func _open_matching_folds(node: Node, q: String) -> void:
 	if node is Button and bool(node.get_meta("explore_fold", false)):
-		var parent := node.get_parent()
-		if parent != null and parent.get_child_count() > 1 and _search_hit(parent.get_child(1), q):
-			var body := parent.get_child(1) as CanvasItem
-			if body != null:
-				body.visible = true
+		var body: CanvasItem = node.get_meta("fold_body", null) as CanvasItem
+		if body != null and _search_hit(body, q):
+			body.visible = true
 	for child in node.get_children():
 		_open_matching_folds(child, q)
 
 
 func _restore_fold_bodies(node: Node) -> void:
 	if node is Button and bool(node.get_meta("explore_fold", false)):
-		var parent := node.get_parent()
-		if parent != null and parent.get_child_count() > 1:
-			var body := parent.get_child(1) as CanvasItem
-			if body != null:
-				body.visible = String((node as Button).text).begins_with("▼")
+		var body: CanvasItem = node.get_meta("fold_body", null) as CanvasItem
+		if body != null:
+			body.visible = String((node as Button).text).begins_with("▼")
 	for child in node.get_children():
 		_restore_fold_bodies(child)
 
@@ -1881,7 +1911,7 @@ func _pull_from_config() -> void:
 func _refresh_ai_status() -> void:
 	if _ai_status_label == null:
 		return
-	var ai := get_node_or_null("/root/AIDirector")
+	var ai := AppServices.ai_director()
 	if ai == null:
 		_ai_status_label.text = tr("AI Director unavailable.")
 	else:
@@ -1893,7 +1923,7 @@ func _refresh_ai_status() -> void:
 func _sync_guardian_download_progress() -> void:
 	if _guardian_dl_progress_label == null:
 		return
-	var glm := get_node_or_null("/root/GuardianLlm")
+	var glm := AppServices.guardian_llm()
 	if glm == null:
 		_guardian_dl_progress_label.text = ""
 		return
@@ -1905,7 +1935,7 @@ func _sync_guardian_download_progress() -> void:
 
 
 func _push_ai_to_director() -> void:
-	var ai := get_node_or_null("/root/AIDirector")
+	var ai := AppServices.ai_director()
 	if ai == null:
 		return
 	ai.apply_config({
@@ -2017,11 +2047,11 @@ func _on_guardian_download_pressed() -> void:
 		_guardian_voice_check.set_pressed_no_signal(true)
 	TankConfig.request_save_to_disk()
 	_push_ai_to_director()
-	var glm := get_node_or_null("/root/GuardianLlm")
+	var glm := AppServices.guardian_llm()
 	if glm != null and glm.has_method("ensure_boot"):
 		glm.call("ensure_boot")
-	if glm != null and glm.has_method("_begin_load_if_needed"):
-		glm.call("_begin_load_if_needed")
+	if glm != null and glm.has_method("begin_load_if_needed"):
+		glm.begin_load_if_needed()
 	_sync_guardian_download_button()
 
 
@@ -2029,7 +2059,7 @@ func _sync_guardian_download_button() -> void:
 	var btn := find_child("GuardianDownloadBtn", true, false) as Button
 	if btn == null:
 		return
-	var glm := get_node_or_null("/root/GuardianLlm")
+	var glm := AppServices.guardian_llm()
 	var llm_ready: bool = glm != null and glm.has_method("is_ready") and bool(glm.call("is_ready"))
 	var declined: bool = str(TankConfig.guardian_mind_consent) == "declined"
 	btn.visible = declined or (not llm_ready and str(TankConfig.guardian_mind_consent) != "accepted")
@@ -2044,11 +2074,11 @@ func _on_guardian_voice_toggled(on: bool) -> void:
 	TankConfig.guardian_voice_enabled = on
 	TankConfig.request_save_to_disk()
 	_push_ai_to_director()
-	var glm := get_node_or_null("/root/GuardianLlm")
+	var glm := AppServices.guardian_llm()
 	if glm != null and on and glm.has_method("ensure_boot"):
 		glm.call("ensure_boot")
-	if glm != null and on and glm.has_method("_begin_load_if_needed"):
-		glm.call("_begin_load_if_needed")
+	if glm != null and on and glm.has_method("begin_load_if_needed"):
+		glm.begin_load_if_needed()
 	_sync_guardian_download_button()
 
 
@@ -2134,7 +2164,7 @@ func _on_ai_theme_changed(text: String) -> void:
 
 func _on_ai_test_pressed() -> void:
 	_push_ai_to_director()
-	var ai := get_node_or_null("/root/AIDirector")
+	var ai := AppServices.ai_director()
 	if ai != null:
 		if not TankConfig.ai_enabled:
 			TankConfig.ai_enabled = true
@@ -2149,7 +2179,7 @@ func _on_ai_pick_installed() -> void:
 	# the best installed candidate. Two-step: if available_models is empty
 	# (never tested), fire a test first and re-enter on the connection
 	# signal; otherwise pick + apply + re-test immediately.
-	var ai := get_node_or_null("/root/AIDirector")
+	var ai := AppServices.ai_director()
 	if ai == null:
 		return
 	if not TankConfig.ai_enabled:
@@ -2171,7 +2201,7 @@ func _on_ai_pick_installed() -> void:
 
 
 func _on_ai_pick_after_probe(_success: bool, _msg: String) -> void:
-	var ai := get_node_or_null("/root/AIDirector")
+	var ai := AppServices.ai_director()
 	if ai != null:
 		_apply_picked_model(ai)
 
@@ -2258,8 +2288,8 @@ func _open_sound_studio() -> void:
 	var main: Node = get_tree().current_scene
 	if main == null:
 		return
-	if main.has_method("_ui_open_side"):
-		main.call("_ui_open_side", "sound")
+	if main.has_method("ui_open_side"):
+		main.ui_open_side( "sound")
 
 
 func _update_substrate_desc() -> void:
@@ -2671,7 +2701,7 @@ func _on_apply() -> void:
 	# Drop stale fauna whenever stocking/substrate changed in this panel OR
 	# the on-disk save's header doesn't match what we're applying. Without
 	# staging, autosave could rewrite tank_preset while keeping old fish.
-	var saves := get_node_or_null("/root/TankSaves")
+	var saves := AppServices.tank_saves()
 	if saves != null:
 		var clear_save: bool = _stocking_settings_changed()
 		if not clear_save and saves.has_method("is_active_save_compatible"):
@@ -2710,7 +2740,7 @@ func _apply_fps_cap_live() -> void:
 # --- Diagnostics (BROAD_DIRECTIONS #5) -------------------------------------
 
 func _applog() -> Node:
-	return get_node_or_null("/root/AppLog")
+	return AppServices.app_log()
 
 
 func _diag_summary() -> String:
@@ -2750,7 +2780,7 @@ func _on_reset_settings_confirmed() -> void:
 
 
 func _on_clear_active_save_confirmed() -> void:
-	var saves := get_node_or_null("/root/TankSaves")
+	var saves := AppServices.tank_saves()
 	if saves != null and saves.has_method("clear_active_state"):
 		saves.clear_active_state()
 	TankConfig.rebuild_terrain_on_load = true
@@ -2831,8 +2861,8 @@ func _open_render_polish_link() -> void:
 		if rp.has_method("focus_post_process_tab"):
 			rp.call("focus_post_process_tab")
 		return
-	if main.has_method("_ui_toggle_side"):
-		main.call("_ui_toggle_side", "render")
+	if main.has_method("ui_toggle_side"):
+		main.ui_toggle_side( "render")
 	if rp != null and rp.has_method("focus_post_process_tab"):
 		rp.call("focus_post_process_tab")
 

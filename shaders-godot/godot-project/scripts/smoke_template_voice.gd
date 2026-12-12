@@ -7,11 +7,11 @@ const MakeItThere = preload("res://scripts/make_it_there.gd")
 
 
 func _initialize() -> void:
-	if not _run_all():
-		quit(1)
-		return
+	var _t := TestSupport.Suite.new("smoke_template_voice")
+	var _ok: bool = _run_all()
+	_t.check(_ok, "smoke_template_voice checks passed")
 	print("[smoke_template_voice] OK")
-	quit(0)
+	quit(_t.finish())
 
 
 func _fail(msg: String) -> bool:

@@ -19,10 +19,4 @@ func _initialize() -> void:
 		"batched stems reuse foliage shader")
 	TestSupport.check(failed, plant_source.contains("register_foliage_mm(_stem_mat)"),
 		"stem material remains in bounded uniform registry")
-	if failed.is_empty():
-		print("SMOKE_PLANT_VISUAL_03_OK")
-		quit(0)
-		return
-	for message in failed:
-		push_error(message)
-	quit(1)
+	quit(TestSupport.report("smoke_plant_visual_03", failed))

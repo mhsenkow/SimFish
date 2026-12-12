@@ -414,12 +414,15 @@ static func region_rect(img: Image, region_name: String) -> Rect2i:
 		maxi(int(round(r.size.y * float(h))), 1))
 
 
-## Per-view expectations. Missing keys inherit the hero/universal defaults.
-static func view_profile(view: String) -> Dictionary:
+## Per-view (+ optional look_id, QA-031) expectations. Missing keys inherit
+## the hero/universal defaults.
+static func view_profile(view: String, look_id: String = "pixel") -> Dictionary:
 	var v: String = view.strip_edges().to_lower()
+	var lid: String = look_id.strip_edges().to_lower()
 	# Hero / fit / front: full room-inclusive contract.
 	var hero := {
 		"view": "hero",
+		"look_id": lid if lid != "" else "pixel",
 		"require_shadow_floor": true,
 		"shadow_p05_max": float(SHADOW_P05_MAX),
 		"midtone_mass_max": MIDTONE_MASS_MAX,
@@ -431,9 +434,10 @@ static func view_profile(view: String) -> Dictionary:
 		"min_tonal_spread": 35.0,
 		"subject_region": "water_column",
 	}
+	var out: Dictionary = hero
 	match v:
 		"hero", "fit", "front", "":
-			return hero
+			out = hero
 		"close":
 			var close_p: Dictionary = hero.duplicate()
 			close_p["view"] = "close"
@@ -445,7 +449,7 @@ static func view_profile(view: String) -> Dictionary:
 			# manufactured whole-frame blacks for the hero histogram.
 			close_p["require_shadow_structure"] = true
 			close_p["min_shadow_structure"] = 16.0
-			return close_p
+			out = close_p
 		"surface":
 			var surface_p: Dictionary = hero.duplicate()
 			surface_p["view"] = "surface"
@@ -456,7 +460,7 @@ static func view_profile(view: String) -> Dictionary:
 			# Looking onto the surface compresses values; allow a slightly
 			# louder stipple step without blessing salt-and-pepper.
 			surface_p["stipple_contrast_max"] = 30.0
-			return surface_p
+			out = surface_p
 		"photo", "photo_up":
 			var photo_p: Dictionary = hero.duplicate()
 			photo_p["view"] = v
@@ -465,17 +469,30 @@ static func view_profile(view: String) -> Dictionary:
 			photo_p["subject_region"] = "subject_center"
 			photo_p["min_tonal_spread"] = 30.0
 			photo_p["stipple_contrast_max"] = 32.0
-			return photo_p
+			out = photo_p
 		"custom":
 			var custom_p: Dictionary = hero.duplicate()
 			custom_p["view"] = "custom"
 			custom_p["require_shadow_floor"] = false
-			return custom_p
+			out = custom_p
 		_:
 			var other: Dictionary = hero.duplicate()
 			other["view"] = v
 			other["require_shadow_floor"] = false
-			return other
+			out = other
+
+	# Per-look calibration overrides (VISUAL_TRUTH #099 / QA-031):
+	# Pastel intentionally lifts dark tones onto tinted chalk paper; ink uses
+	# high-key rice paper with sparse sumi strokes.
+	match lid:
+		"pastel":
+			out["shadow_p05_max"] = maxf(float(out.get("shadow_p05_max", 40.0)), 85.0)
+			out["midtone_mass_max"] = maxf(float(out.get("midtone_mass_max", 0.45)), 0.58)
+		"ink":
+			out["midtone_mass_max"] = maxf(float(out.get("midtone_mass_max", 0.45)), 0.55)
+		"watercolor", "gouache", "storybook":
+			out["shadow_p05_max"] = maxf(float(out.get("shadow_p05_max", 40.0)), 52.0)
+	return out
 
 
 # The whole contract in one call. Returns a list of {name, ok, value, want}
@@ -486,8 +503,9 @@ static func view_profile(view: String) -> Dictionary:
 # read used for the washed-out-subject check; when empty, the full-frame
 # tonal spread is used instead.
 static func grade(report: Dictionary, palette_size: int, view: String = "hero",
-		subject_report: Dictionary = {}, palette_policy: String = "locked") -> Array[Dictionary]:
-	var profile: Dictionary = view_profile(view)
+		subject_report: Dictionary = {}, palette_policy: String = "locked",
+		look_id: String = "pixel") -> Array[Dictionary]:
+	var profile: Dictionary = view_profile(view, look_id)
 	var out: Array[Dictionary] = []
 	var mid_max: float = float(profile.get("midtone_mass_max", MIDTONE_MASS_MAX))
 	out.append({

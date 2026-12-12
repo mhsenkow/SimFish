@@ -60,6 +60,58 @@ static func _cache_admit(cache: Dictionary, queue: Array, key, value) -> void:
 	cache[key] = value
 	queue.append(key)
 
+
+static func _cache_put_bounded(cache: Dictionary, key: Variant, value: Variant, limit: int = _CACHE_MAX) -> void:
+	if cache.size() >= limit:
+		var drop_n: int = maxi(1, limit >> 2)
+		var keys: Array = cache.keys()
+		for i in mini(drop_n, keys.size()):
+			cache.erase(keys[i])
+	cache[key] = value
+
+
+static func shutdown() -> void:
+	_shader = null
+	_mat_cache.clear()
+	_fauna_mat_cache.clear()
+	_mesh_cache.clear()
+	_foliage_key_queue.clear()
+	_fauna_key_queue.clear()
+	_room_mat_cache.clear()
+	_fauna_mm_template = null
+	_fauna_skinned_template = null
+	_fauna_mm_mats.clear()
+	_sub_opaque_shader = null
+	_sub_opaque_mat_cache.clear()
+	_sub_caustic_shader = null
+	_sub_caustic_mat_cache.clear()
+	_foliage_shader = null
+	_foliage_mat_cache.clear()
+	_flower_foliage_cache.clear()
+	_water_shader = null
+	_bubble_shader = null
+	_bubble_mat = null
+	_ripple_shader = null
+	_ripple_mat = null
+	_glass_shader = null
+	_glass_mat = null
+	_silicone_shader = null
+	_silicone_mat = null
+	_trans_shader = null
+	_trans_cache.clear()
+	_mouthbrood_cache.clear()
+	_foliage_mm_mats.clear()
+	_voxel_mm_mat = null
+	_occluder_img = null
+	_occluder_tex = null
+	_blob_shadow_img = null
+	_blob_shadow_tex = null
+	_palette_cfg_pending = null
+	_palette_water_pending = null
+	_palette_pending = false
+	_palette_hash = 0
+	_shader_warm_done = false
+
 const FAUNA_SATURATION: float = 1.30
 const FAUNA_SSS_DEFAULT: float = 0.22
 const FAUNA_IRID_DEFAULT: float = 0.18
@@ -94,7 +146,7 @@ static func boost_life_color(color: Color, sat_mult: float = FAUNA_SATURATION) -
 static func _biotope_fauna_sat_mult() -> float:
 	var ml: MainLoop = Engine.get_main_loop()
 	if ml is SceneTree:
-		var tc: Node = (ml as SceneTree).root.get_node_or_null("TankConfig")
+		var tc: Node = AppServices.tank_config()
 		if tc != null:
 			var Aesthetics := preload("res://scripts/aesthetics_runtime.gd")
 			var key: String = Aesthetics.biotope_palette_key(tc)
@@ -127,7 +179,7 @@ static func get_box(size: Vector3) -> BoxMesh:
 		return _mesh_cache[key]
 	var bm := BoxMesh.new()
 	bm.size = size
-	_mesh_cache[key] = bm
+	_cache_put_bounded(_mesh_cache, key, bm)
 	return bm
 
 
@@ -167,7 +219,7 @@ static func make_room(color: Color, haze_strength: float = 0.65,
 	# grain is noise.
 	# HOLISTIC #072 — quieter room grain so the aquarium keeps first glance.
 	m.set_shader_parameter("grain_variation", 0.11)
-	_room_mat_cache[key] = m
+	_cache_put_bounded(_room_mat_cache, key, m)
 	return m
 
 
@@ -196,14 +248,14 @@ static func make(color: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _get_shader()
 	m.set_shader_parameter("albedo", color)
-	_mat_cache[cache_key] = m
+	_cache_put_bounded(_mat_cache, cache_key, m)
 	return m
 
 
 static func _experimental_on() -> bool:
 	var ml: MainLoop = Engine.get_main_loop()
 	if ml is SceneTree:
-		var tc: Node = (ml as SceneTree).root.get_node_or_null("TankConfig")
+		var tc: Node = AppServices.tank_config()
 		if tc != null:
 			return bool(tc.get("experimental_visuals"))
 	return false
@@ -371,7 +423,7 @@ static func make_substrate_opaque(color: Color, material_id: int = 0) -> ShaderM
 		and (color.r * 0.299 + color.g * 0.587 + color.b * 0.114) > 0.58)
 	m.set_shader_parameter("palette_saturation", 1.0 if is_bright_sand else 0.82)
 	m.set_shader_parameter("beam_response", substrate_beam_response(material_id))
-	_sub_opaque_mat_cache[cache_key] = m
+	_cache_put_bounded(_sub_opaque_mat_cache, cache_key, m)
 	return m
 
 
@@ -449,7 +501,7 @@ static func make_substrate_caustic(color: Color, material_id: int = 0,
 	m.set_shader_parameter("blob_shadow_max", 16 if _shader_perf_tier >= 2 else 32)
 	# Baked two-layer caustic tile on every tier (see baked_caustics.gd).
 	_BakedCaustics.apply_to_material(m, _shader_perf_tier)
-	_sub_caustic_mat_cache[cache_key] = m
+	_cache_put_bounded(_sub_caustic_mat_cache, cache_key, m)
 	return m
 
 # Hardscape that has been underwater a while (REAL_TANK top-10 #7): the
@@ -516,7 +568,7 @@ static func make_flower_foliage(color: Color) -> ShaderMaterial:
 	m.set_shader_parameter("flutter_speed", 0.0)
 	m.set_shader_parameter("flow_strength", 0.0)
 	m.set_shader_parameter("motion_lock", 1.0)
-	_flower_foliage_cache[key] = m
+	_cache_put_bounded(_flower_foliage_cache, key, m)
 	return m
 
 
@@ -696,7 +748,7 @@ static func make_mouthbrood_bulge(color: Color) -> ShaderMaterial:
 	if _mouthbrood_cache.has(key):
 		return _mouthbrood_cache[key]
 	var m: ShaderMaterial = make_fauna(color)
-	_mouthbrood_cache[key] = m
+	_cache_put_bounded(_mouthbrood_cache, key, m)
 	return m
 
 
@@ -709,7 +761,7 @@ static func make_translucent(color: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _trans_shader
 	m.set_shader_parameter("albedo", color)
-	_trans_cache[key] = m
+	_cache_put_bounded(_trans_cache, key, m)
 	return m
 
 
@@ -1559,7 +1611,7 @@ static func _warm_shaders_cpu(cfg: Node = null) -> void:
 	else:
 		var tree: SceneTree = Engine.get_main_loop() as SceneTree
 		if tree != null and tree.root != null:
-			var tank_cfg: Node = tree.root.get_node_or_null("TankConfig")
+			var tank_cfg: Node = AppServices.tank_config()
 			if tank_cfg != null:
 				apply_global_palette(tank_cfg)
 

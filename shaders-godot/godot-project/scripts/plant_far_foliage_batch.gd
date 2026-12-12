@@ -89,7 +89,9 @@ func _eligible_for_mirroring(plant: Plant) -> bool:
 	# far consolidation cannot collapse stems / rosettes / carpets together.
 	if plant.biomass() < 6:
 		return false
-	if plant.is_carpet or plant.leaf_form == "needle":
+	if plant.is_carpet or plant.leaf_form == "needle" or plant.leaf_form == "feathery":
+		return false
+	if plant.red_potential >= 0.35:
 		return false
 	if plant._uses_ribbon_blades() and plant.biomass() < 12:
 		return false

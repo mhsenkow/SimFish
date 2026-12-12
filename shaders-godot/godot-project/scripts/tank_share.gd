@@ -270,9 +270,10 @@ static func wallpaper_canvas(img: Image, kind: String) -> Image:
 	if kind == "phone":
 		canvas = Vector2i(1170, 2532)
 		safe = 80
-	var out := Image.create(canvas.x, canvas.y, false, img.get_format())
+	var fmt: Image.Format = img.get_format() if img != null else Image.FORMAT_RGBA8
+	var out := Image.create(canvas.x, canvas.y, false, fmt)
 	out.fill(Color(0.04, 0.05, 0.07))
-	if img == null:
+	if img == null or img.get_width() <= 0 or img.get_height() <= 0:
 		return out
 	var max_w: int = canvas.x - safe * 2
 	var max_h: int = canvas.y - safe * 2

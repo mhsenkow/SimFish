@@ -31,7 +31,7 @@ var _step: int = 0
 
 
 func _ready() -> void:
-	_ai = get_node_or_null("/root/AIDirector")
+	_ai = AppServices.ai_director()
 	custom_minimum_size = Vector2(PanelTheme.PANEL_MIN_W, 0)
 	_build_ui()
 	if _ai != null and _ai.has_signal("connection_tested"):
@@ -173,7 +173,7 @@ func _on_connection_tested(success: bool, message: String) -> void:
 
 func _on_close() -> void:
 	if _step >= 3 and _ai != null and bool(_ai.enabled):
-		var cfg := get_node_or_null("/root/TankConfig")
+		var cfg := AppServices.tank_config()
 		if cfg != null:
 			cfg.ai_enabled = true
 			cfg.save_to_disk()

@@ -20,8 +20,9 @@ func _initialize() -> void:
 	if float(e.auxin_dominance) != 0.0:
 		return _fail("legacy default changed")
 	print("SMOKE_PLANT_GROWTH_28_OK")
-	quit(0)
+	var _t := TestSupport.Suite.new("smoke_plant_growth_28")
+	_t.check(true, "smoke_plant_growth_28 passed")
+	quit(_t.finish())
 
 func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
+	quit(TestSupport.report("smoke_plant_growth_28", [message], 1))

@@ -2,7 +2,6 @@ shader_type spatial;
 render_mode unshaded, cull_back, blend_mix, depth_draw_opaque;
 
 uniform float alpha_scale : hint_range(0.0, 1.0) = 0.62;
-uniform float water_surface_y = 99.0;
 // Same PlantSkeleton rest pose as foliage_mm, so a yellowing leaf stays on
 // its bent stem (static part only - dying leaves hang, they do not sway).
 uniform vec2 chain_bend = vec2(0.0);

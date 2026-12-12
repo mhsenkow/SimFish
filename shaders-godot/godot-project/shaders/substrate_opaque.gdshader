@@ -89,9 +89,9 @@ float hash31(vec3 p) {
 
 vec3 apply_material_grain(vec3 col, vec3 n, int mat_id, vec3 world_pos, float variation) {
 	vec2 xz = world_pos.xz * 3.5;
-	float region_hash = hash21(floor(world_pos.xz * 0.4));
 	float patch = sg_grain_neighborhood(world_pos.xz);
-	float density_mod = mix(1.0, region_hash * 1.4 + 0.3, variation);
+	float region_hash = sg_grain_neighborhood(world_pos.xz * 0.65 + vec2(3.7, 1.9));
+	float density_mod = mix(1.0, region_hash * 1.3 + 0.35, variation);
 	density_mod *= mix(1.0, 0.86 + patch * 0.28, variation);
 	col *= mix(1.0, mix(0.94, 1.07, patch), variation * 0.38);
 	if (mat_id == 3) {
@@ -233,7 +233,7 @@ float substrate_water_line_y() {
 }
 
 // VISUAL_TRUTH #093 — curved glass focuses the beam into a bright stripe beside the axis.
-float iaq_curved_lens_caustic(vec3 world_pos, float shape_id) {
+float iaq_curved_lens_caustic(vec3 world_pos, float shape_id, float beam_k) {
 	if (shape_id < 0.5) {
 		return 0.0;
 	}
@@ -258,7 +258,6 @@ float iaq_curved_lens_caustic(vec3 world_pos, float shape_id) {
 	float across = dot(world_pos.xz, bitan) - lens_shift;
 	float w_across = shape_id < 1.5 ? 0.16 : 0.12;
 	float stripe = exp(-(across * across) / (w_across * w_across));
-	float beam_k = iaq_beam_at(world_pos).w * max(iaq_beam_cone.w, 0.0);
 	stripe *= smoothstep(0.28, 0.88, beam_k);
 	float chop = 0.68 + 0.32 * sin(along * 6.2 - TIME * 1.35 + radial * 0.55);
 	return stripe * chop;
@@ -303,7 +302,7 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 	// Local surface height hint from slope — banks higher at back/left.
 	float local_top = bed_top_y + slope_hint * (
 		(world_pos.z * -0.08) + (world_pos.x * -0.04)
-		+ (hash21(floor(world_pos.xz * 0.55)) - 0.5) * 0.12);
+		+ sg_vnoise(world_pos.x * 0.65 + world_pos.z * 0.45) * 0.08);
 	// VISUAL_TRUTH #166 — strata depth follows this column, not the tank-wide span.
 	float column_h = max(local_top - bed_bottom_y, 0.05);
 	float bed_h = column_h;
@@ -396,26 +395,39 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 		// Fine sand specks in the soil.
 		float spk = step(0.93, sg_hash(floor(q * 26.0)));
 		col = mix(col, cap_color.rgb * (aragonite_sand ? 0.92 : 0.7), spk * soil_w * 0.55);
-		float pebble = step(0.955, sg_hash(floor(q * 1.3 + 4.0)));
+		// Rounded river pebbles pressed against the glass (jittered ellipse, not a square tile).
+		vec2 p_uv = q * 2.1 + vec2(4.0, 1.7);
+		vec2 p_cell = floor(p_uv);
+		vec2 p_f = fract(p_uv);
+		float p_present = step(0.91, sg_hash(p_cell + 4.0));
+		vec2 p_ctr = vec2(0.30 + sg_hash(p_cell + 11.3) * 0.40, 0.30 + sg_hash(p_cell + 17.9) * 0.40);
+		vec2 p_d = (p_f - p_ctr) * vec2(1.0, 1.38);
+		float p_dist = length(p_d);
+		float p_rad = 0.22 + sg_hash(p_cell + 23.1) * 0.14;
+		float pebble = p_present * (1.0 - smoothstep(p_rad * 0.65, p_rad, p_dist));
 		vec3 pebble_col = aragonite_sand ? vec3(0.91, 0.87, 0.79)
-			: grain_palette_sample(sg_hash(floor(q * 1.3)));
-		col = mix(col, pebble_col, pebble * grain_population * (aragonite_sand ? 0.55 : 0.9));
+			: grain_palette_sample(sg_hash(p_cell));
+		pebble_col *= mix(1.06, 0.82, clamp(p_dist / max(p_rad, 0.01), 0.0, 1.0));
+		col = mix(col, pebble_col, pebble * grain_population * (aragonite_sand ? 0.50 : 0.78));
 		// Wet-dark contact where grains press the glass.
 		float contact_floor = aragonite_sand ? 0.88 : 0.62;
 		col *= mix(1.0, contact_floor, glass_contact * 0.85 * (1.0 - soil_w));
 	}
 
-	// Roots against the glass: thin pale lines wandering down through the
-	// soil, a few per hand-width - not the field of tan rectangles a cell
-	// hash drew once a dense planting saturated root_density.
+	// Roots against the glass: delicate earthy filaments wandering down through
+	// the soil — muted tan-ochre so they read as organic roots, not bright streaks.
 	if (side && root_density > 0.01 && soil_w > 0.25) {
-		float rx = q.x * 6.0 + sin(q.y * 4.3 + floor(q.x * 6.0) * 1.7) * 0.22;
+		float base_lane = floor(q.x * 5.2);
+		float wander = sin(q.y * 2.9 + base_lane * 1.7) * 0.38
+			+ sin(q.y * 6.3 + base_lane * 4.1) * 0.14;
+		float rx = q.x * 5.2 + wander;
 		float lane = floor(rx);
-		float present = step(sg_hash(vec2(lane, 3.3)), root_density * 0.62);
-		float thin = 1.0 - smoothstep(0.02, 0.055, abs(fract(rx) - 0.5));
-		float run = step(0.08, sg_vnoise(q.y * 1.8 + lane * 3.1));
-		vec3 root_col = vec3(0.86, 0.80, 0.66);
-		col = mix(col, root_col, present * thin * run * soil_w * 0.82);
+		float present = step(sg_hash(vec2(lane, 3.3)), root_density * 0.52);
+		float thin = 1.0 - smoothstep(0.018, 0.052, abs(fract(rx) - 0.5));
+		float run = smoothstep(0.05, 0.28, sg_vnoise(q.y * 1.6 + lane * 3.1));
+		float depth_fade = 1.0 - smoothstep(0.75, 0.98, depth_frac);
+		vec3 root_col = vec3(0.46, 0.39, 0.28);
+		col = mix(col, root_col, present * thin * run * depth_fade * soil_w * 0.56);
 	}
 
 	// MTS tunnels — pale voids in soil.
@@ -538,8 +550,9 @@ void fragment() {
 	// See shaders/beam_cone.gdshaderinc (VISUAL_DIRECTIONS #1).
 	vec3 n_ws = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 	vec3 pre_beam = col;
-	col = iaq_beam_light_n(v_wpos, n_ws, col);
-	float direct = iaq_beam_at(v_wpos).w * max(iaq_beam_cone.w, 0.0);
+	vec4 beam_sample = iaq_beam_at(v_wpos);
+	col = iaq_beam_light_n_sampled(v_wpos, n_ws, col, beam_sample);
+	float direct = beam_sample.w * max(iaq_beam_cone.w, 0.0);
 	{
 		float albedo_luma = dot(pre_beam, vec3(0.299, 0.587, 0.114));
 		float profile = beam_response
@@ -549,7 +562,7 @@ void fragment() {
 	}
 	// VISUAL_TRUTH #091 — bright sand: rare specular winks on caustic peaks (#021 / #054).
 	if (curved_vessel_shape > 0.5 && n.y > 0.7 && direct > 0.35) {
-		float lens_hot = iaq_curved_lens_caustic(world_pos, curved_vessel_shape);
+		float lens_hot = iaq_curved_lens_caustic(world_pos, curved_vessel_shape, direct);
 		vec3 lamp_stripe = mix(pre_beam, vec3(0.92, 0.96, 1.0), 0.42);
 		col += lamp_stripe * lens_hot * direct * 0.22;
 	}

@@ -63,6 +63,7 @@ var _dance_envelopes: Dictionary = {}
 var _env_dt: float = 0.016
 var _spark_calm: float = 0.0
 var _spark_liturgy: String = ""
+var _idle_probe_accum: float = 0.0
 
 
 func _ready() -> void:
@@ -72,6 +73,17 @@ func _ready() -> void:
 
 
 func _process(dt: float) -> void:
+	if not bool(_ctx.active) and _bow_blend <= 0.0001 and _dance_blend <= 0.0001 \
+			and _conduct_until <= 0.0 and _drop_flash <= 0.0001 and _drop_tension <= 0.0001 \
+			and float(_ctx.energy_env) <= 0.0001:
+		_idle_probe_accum += dt
+		if _idle_probe_accum < 0.25:
+			return
+		var idt: float = _idle_probe_accum
+		_idle_probe_accum = 0.0
+		_refresh(idt)
+		return
+	_idle_probe_accum = 0.0
 	_refresh(dt)
 
 
@@ -201,7 +213,7 @@ func life_emphasis(instance_id: int) -> float:
 
 func fauna_behavior_mods(instance_id: int, traits: Dictionary = {}) -> Dictionary:
 	if not _should_dance():
-		return _FAUNA_NEUTRAL.duplicate()
+		return _FAUNA_NEUTRAL
 	# CREATURE_MOTION #682 — leftover dancers ease out together; don't drop
 	# them to participation-neutral while the bow / blend is still decaying.
 	if bool(_ctx.active) and not _fish_participates(instance_id):
@@ -222,7 +234,7 @@ func fauna_behavior_mods(instance_id: int, traits: Dictionary = {}) -> Dictionar
 	if not bool(_ctx.active):
 		i *= clampf(maxf(_dance_blend, _bow_blend), 0.0, 1.0)
 	if i <= 0.001:
-		return _FAUNA_NEUTRAL.duplicate()
+		return _FAUNA_NEUTRAL
 	var comfort: float = (1.0 - sleep_d) * (1.0 - stress_t * 0.55)
 	i *= lerpf(0.35, 1.0, comfort)
 	var confidence: float = clampf(float(_ctx.confidence), 0.0, 1.0)
@@ -972,7 +984,7 @@ func _update_dance_blend(dt: float) -> void:
 			target = maxf(baseline, 0.22)
 	var world: Node = _world_node()
 	var sim_hush: Node = world.get_node_or_null("SimDriver") if world != null else null
-	if sim_hush != null and sim_hush.has_method("daylight") and float(sim_hush.daylight()) < 0.28:
+	if sim_hush != null and SimGate.daylight(sim_hush, 1.0) < 0.28:
 		target *= 0.48
 	# λ ≈ 0.7 → ~1.4 s to 63%, full settle over a bar.
 	var lam: float = 0.85 if target > _dance_blend else 0.65

@@ -63,15 +63,13 @@ static func in_vision_cone(f, target_pos: Vector3) -> bool:
 
 
 static func perceives_pos(f, target_pos: Vector3, max_dist: float, sim: Node = null) -> bool:
-	var scale: float = 1.0
-	if sim != null and sim.has_method("daylight"):
-		scale = lerpf(0.45, 1.0, clampf(float(sim.daylight()) / 0.35, 0.0, 1.0))
+	var scale: float = lerpf(0.45, 1.0, clampf(SimGate.daylight(sim, 1.0) / 0.35, 0.0, 1.0)) if sim != null else 1.0
 	var eff_dist: float = max_dist * scale
 	var to_t: Vector3 = target_pos - f.position
 	if to_t.length_squared() > eff_dist * eff_dist:
 		return false
 	var thresh: float = VIEW_DOT_THRESHOLD
-	if sim != null and sim.has_method("daylight") and float(sim.daylight()) < 0.28:
+	if sim != null and SimGate.daylight(sim, 1.0) < 0.28:
 		thresh = -0.15
 	var to_n: Vector3 = to_t.normalized() if to_t.length_squared() > 1e-4 else Vector3.FORWARD
 	return f.heading.dot(to_n) >= thresh
@@ -550,7 +548,7 @@ static func record_salient(f, kind: String, text: String, intensity: float = 0.5
 		"text": text,
 		"weight": weight,
 		"w0": weight,
-		"t0": Time.get_ticks_msec() / 1000.0,
+		"t0": _mind_now(f),
 		"decay_mult": memory_decay_mult(kind),
 		"age": 0.0,
 	}
@@ -577,14 +575,27 @@ static func record_salient(f, kind: String, text: String, intensity: float = 0.5
 		EpisodicMemory.ingest_salient_entry(f, entry)
 
 
-static func _salient_weight_now(e: Dictionary, now: float = -1.0) -> float:
+static func _mind_now(f = null) -> float:
+	if f != null:
+		var s: Variant = f.get("sim")
+		if s != null:
+			var age_v: Variant = s.get("tank_age_s")
+			if age_v != null:
+				return float(age_v)
+			var st_v: Variant = s.get("sim_time")
+			if st_v != null:
+				return float(st_v)
+	return Time.get_ticks_msec() / 1000.0
+
+
+static func _salient_weight_now(e: Dictionary, now: float = -1.0, f = null) -> float:
 	if now < 0.0:
-		now = Time.get_ticks_msec() / 1000.0
+		now = _mind_now(f)
 	if e.has("w0") and e.has("t0"):
 		var mult: float = float(e.get("decay_mult", 1.0))
-		var elapsed: float = now - float(e.get("t0", now))
-		return maxf(0.0, float(e.get("w0", 0.0)) - elapsed * 0.004 * mult)
-	return float(e.get("weight", 0.0))
+		var elapsed: float = maxf(0.0, now - float(e.get("t0", now)))
+		return clampf(float(e.get("w0", 0.0)) - elapsed * 0.004 * mult, 0.0, 1.0)
+	return clampf(float(e.get("weight", 0.0)), 0.0, 1.0)
 
 
 static func tick_salient_decay(f, dt: float) -> void:
@@ -593,12 +604,12 @@ static func tick_salient_decay(f, dt: float) -> void:
 	if float(f._salient_prune_t) > 0.0:
 		return
 	f._salient_prune_t = 2.0
-	var now: float = Time.get_ticks_msec() / 1000.0
+	var now: float = _mind_now(f)
 	var keep: Array = []
 	for e in f.salient_memories:
 		if not (e is Dictionary):
 			continue
-		var w: float = _salient_weight_now(e as Dictionary, now)
+		var w: float = _salient_weight_now(e as Dictionary, now, f)
 		if w > 0.08:
 			e["weight"] = w
 			e["w0"] = w
@@ -610,13 +621,14 @@ static func tick_salient_decay(f, dt: float) -> void:
 
 static func _rebuild_salient_top(f, n: int = 3) -> void:
 	var mem: Array = _salient_memories(f)
+	var now: float = _mind_now(f)
 	var best: Array = []
 	for e in mem:
 		if e is not Dictionary:
 			continue
 		var w: float = float(e.get("weight", 0.0))
 		if e.has("w0"):
-			w = _salient_weight_now(e as Dictionary)
+			w = _salient_weight_now(e as Dictionary, now, f)
 		if w < 0.08:
 			continue
 		var insert_at: int = best.size()
@@ -676,9 +688,9 @@ static func salient_avoid_steer(f, at_pos: Vector3) -> Vector3:
 
 
 static func bond_seek_steer(f, neighbors: Array, dist2: Array, count: int) -> Vector3:
-	var now: float = Time.get_ticks_msec() / 1000.0
-	var t0: float = float(f.get("_bond_seek_t0") if f.get("_bond_seek_t0") != null else 0.0)
-	if now - t0 < 5.0 and f.get("_bond_seek_cached") is Vector3:
+	var now: float = _mind_now(f)
+	var t0: float = float(f.get("_bond_seek_t0") if f.get("_bond_seek_t0") != null else -10.0)
+	if now >= t0 and now - t0 < 5.0 and f.get("_bond_seek_cached") is Vector3:
 		return f._bond_seek_cached as Vector3
 	var best: Vector3 = Vector3.ZERO
 	var best_w: float = 0.0
@@ -907,8 +919,7 @@ static func refresh_patrol_from_heatmap(f) -> void:
 					(ix + 0.5) / float(sz) * hw * 2.0 - hw,
 					(iy + 0.5) / float(sz) * hh,
 					(iz + 0.5) / float(sz) * hd * 2.0 - hd)
-				if w.has_method("clamp_xyz_in_tank"):
-					pos = w.clamp_xyz_in_tank(pos, 0.5, f._body_tank_margin())
+				pos = SimGate.clamp_xyz_in_tank(w, pos, 0.5, f._body_tank_margin())
 				best.append({"heat": heat, "pos": pos})
 	best.sort_custom(func(a, b): return float(a["heat"]) > float(b["heat"]))
 	f.patrol_anchors.clear()
@@ -947,8 +958,7 @@ static func _refresh_patrol_from_top3(f) -> void:
 			(ix + 0.5) / float(sz) * hw * 2.0 - hw,
 			(iy + 0.5) / float(sz) * hh,
 			(iz + 0.5) / float(sz) * hd * 2.0 - hd)
-		if w.has_method("clamp_xyz_in_tank"):
-			pos = w.clamp_xyz_in_tank(pos, 0.5, f._body_tank_margin())
+		pos = SimGate.clamp_xyz_in_tank(w, pos, 0.5, f._body_tank_margin())
 		if EpisodicMemory.schema_valence_at(f, pos) < -0.55:
 			continue
 		f.patrol_anchors.append(pos)
@@ -979,7 +989,7 @@ static func mind_to_dict(f, delta: bool = false) -> Dictionary:
 		"schema_version": MIND_SCHEMA_VERSION,
 		"food_preferences": f.food_preferences.duplicate(),
 		"home_confidence": f.home_confidence,
-		"salient_memories": _salient_to_save(f.salient_memories),
+		"salient_memories": _salient_to_save(f.salient_memories, _mind_now(f)),
 		"fish_journal": f.fish_journal.duplicate(true),
 		"mate_grief": f._mate_grief,
 		"hypotheses": f._hypotheses.duplicate(true),
@@ -1021,24 +1031,34 @@ static func mind_to_dict(f, delta: bool = false) -> Dictionary:
 # Salient memories carry a Vector3 "pos" that JSON turns into the string
 # "(x, y, z)". Loaded memories then failed every `pos is Vector3` check, so a
 # fish forgot WHERE it was frightened (salient_avoid_steer) on every reload.
-static func _salient_to_save(mem: Array) -> Array:
+static func _salient_to_save(mem: Array, now: float = -1.0) -> Array:
 	var out: Array = []
+	var t_now: float = now if now >= 0.0 else _mind_now(null)
 	for e in mem:
 		if not (e is Dictionary):
 			continue
 		var d: Dictionary = (e as Dictionary).duplicate(true)
+		var w: float = _salient_weight_now(d, t_now)
+		d["weight"] = w
+		d["w0"] = w
+		d["t0"] = 0.0
 		if d.get("pos") is Vector3:
 			d["pos"] = SaveHelpers.vec3_to_array(d["pos"] as Vector3)
 		out.append(d)
 	return out
 
 
-static func _salient_from_save(mem: Array) -> Array:
+static func _salient_from_save(mem: Array, now: float = -1.0) -> Array:
 	var out: Array = []
+	var t_now: float = now if now >= 0.0 else _mind_now(null)
 	for e in mem:
 		if not (e is Dictionary):
 			continue
 		var d: Dictionary = (e as Dictionary).duplicate(true)
+		var w: float = clampf(float(d.get("weight", d.get("w0", 0.0))), 0.0, 1.0)
+		d["weight"] = w
+		d["w0"] = w
+		d["t0"] = t_now
 		if d.has("pos"):
 			var p: Variant = EpisodicMemory._parse_pos(d["pos"])
 			if p is Vector3:
@@ -1062,7 +1082,7 @@ static func apply_mind_dict(f, d: Dictionary) -> void:
 	f.home_confidence = float(d.get("home_confidence", f.home_confidence))
 	var sm: Variant = d.get("salient_memories", null)
 	if sm is Array:
-		f.salient_memories = _salient_from_save(sm as Array)
+		f.salient_memories = _salient_from_save(sm as Array, _mind_now(f))
 	var q: Variant = d.get("quirks", null)
 	if q is Array:
 		f.quirks = (q as Array).duplicate()

@@ -47,7 +47,9 @@ const INIT_KIND_COOLDOWN_S: float = 480.0
 const INIT_PENDING_TTL_S: float = 180.0
 const INIT_ABSENCE_S: float = 900.0
 const INIT_RETURN_GAP_S: float = 6.0 * 3600.0
-const INIT_PRIORITY: Array = ["o2_low", "death", "birth", "arrival", "promise", "dream", "absence"]
+const INIT_MUSING_QUIET_S: float = 55.0
+const INIT_MUSING_COOLDOWN_S: float = 165.0
+const INIT_PRIORITY: Array = ["o2_low", "death", "birth", "arrival", "promise", "dream", "absence", "musing"]
 
 # One id per process: entries from another session read as "last time".
 static var session_id: String = ""
@@ -701,7 +703,122 @@ static func initiation_line(tm: Dictionary, p: Dictionary, st: Dictionary) -> St
 			if bool(p.get("return", false)):
 				return ["you were gone a long while. we kept the water", "you're back. the days went on without you"][randi() % 2]
 			return ["it's been quiet a long time. are you still there?", "we haven't heard you in a while, keeper"][randi() % 2]
+		"musing":
+			return str(p.get("line", ""))
 	return ""
+
+
+static func _musing_line(sim, tm: Dictionary, rt: Dictionary, st: Dictionary) -> String:
+	var pool: Array[String] = []
+	var dl: float = float(st.get("daylight", 0.5))
+	var o2: float = float(st.get("o2", 0.85))
+	var nights: int = int(tm.get("nights_tended", 0))
+	var fish_names: Array[String] = []
+	if sim != null and sim.get("fish") is Array:
+		for f in sim.fish:
+			if _alive(f):
+				var nm: String = _moniker(f as Fish)
+				if nm != "" and not fish_names.has(nm):
+					fish_names.append(nm)
+	var plants_n: int = 0
+	if sim != null and sim.get("plants") is Array:
+		plants_n = (sim.plants as Array).size()
+	var mem: Dictionary = memory(tm)
+	var turns: int = int(mem.get("turns", 0))
+	var kept: int = int(mem.get("kept", 0))
+
+	# Grounded fish-individual musings.
+	if fish_names.size() >= 1:
+		var a: String = fish_names[randi() % fish_names.size()]
+		pool.append("%s has been studying the same patch of glass for a while. I wonder what looks back" % a)
+		pool.append("every time %s turns through the current, the whole water remembers the shape for a second" % a)
+		pool.append("%s seems unhurried today — like there is nothing left to prove to the tank" % a)
+	if fish_names.size() >= 2:
+		var idx_a: int = randi() % fish_names.size()
+		var idx_b: int = (idx_a + 1 + randi() % (fish_names.size() - 1)) % fish_names.size()
+		var fa: String = fish_names[idx_a]
+		var fb: String = fish_names[idx_b]
+		pool.append("%s and %s keep crossing wakes without colliding — a quiet agreement" % [fa, fb])
+		pool.append("between %s and %s, the school keeps a rhythm none of them could hold alone" % [fa, fb])
+
+	# Light & time-of-day musings.
+	if dl < 0.25:
+		pool.append("at night the glass turns into a mirror, and we watch ourselves drift")
+		pool.append("darkness makes the filter hum feel like a heartbeat")
+		pool.append("even when everyone rests, the water never stops thinking its slow chemistry")
+	elif dl < 0.52:
+		pool.append("the slanted light makes every leaf look twice as old as it is")
+		pool.append("dusk softens the corners — the whole tank seems to exhale")
+	else:
+		pool.append("sunlight through moving water never draws the same pattern twice")
+		pool.append("strange how a little box of water can feel larger than the room around it")
+		pool.append("warm light on the substrate, slow current overhead — a good hour to simply exist")
+
+	# Plants, oxygen, and Walstad-loop musings.
+	if plants_n >= 4 or o2 > 0.78:
+		pool.append("the leaves are quietly trading light for breath — we live inside their generosity")
+		pool.append("roots hold the gravel still while everything above them drifts")
+		pool.append("tiny silver bubbles rising off the leaves — the tank proving it is alive")
+
+	# Keeper-bond & membrane musings.
+	if nights >= 2:
+		pool.append("%d nights we have kept this water together. it starts to feel like a shared memory" % nights)
+	if turns >= 3:
+		pool.append("sometimes I think you come to the glass for the same reason we swim to it")
+	if turns >= 5 or nights >= 3:
+		pool.append("sometimes a thought moves through the school and none of us know who had it first")
+		pool.append("we know our reflections in the glass are only us — most of the time")
+		pool.append("you watch us to see if we are really here, and we watch you for the exact same reason")
+	if kept >= 1:
+		pool.append("we remember that you keep your word — it makes the stillness feel safer")
+
+	# Deep memory callbacks: answered keeper questions, fish episodic memories, recent dreams.
+	var kq_v: Variant = tm.get("keeper_questions", null)
+	if kq_v is Dictionary:
+		var ans_v: Variant = (kq_v as Dictionary).get("answers", null)
+		if ans_v is Dictionary and not (ans_v as Dictionary).is_empty():
+			var ans_keys: Array = (ans_v as Dictionary).keys()
+			var picked_k: Variant = ans_keys[randi() % ans_keys.size()]
+			var ans_list: Variant = (ans_v as Dictionary).get(picked_k, null)
+			if ans_list is Array and not (ans_list as Array).is_empty():
+				var latest: Variant = (ans_list as Array)[-1]
+				if latest is Dictionary:
+					var atxt: String = str((latest as Dictionary).get("a", "")).strip_edges()
+					if atxt != "":
+						pool.append("we still turn over what you told us — \"%s\" — like a smooth stone in the gravel" % atxt.substr(0, 44))
+						pool.append("sometimes someone still repeats \"%s\" in the quiet water" % atxt.substr(0, 44))
+	if sim != null and sim.get("fish") is Array:
+		var mem_fish: Array = []
+		for f in sim.fish:
+			if _alive(f):
+				var tm_ep: String = _top_memory(f as Fish)
+				if tm_ep != "":
+					mem_fish.append([_moniker(f as Fish), tm_ep])
+		if not mem_fish.is_empty():
+			var mf: Array = mem_fish[randi() % mem_fish.size()] as Array
+			pool.append("%s still carries the memory of \"%s\" — funny what stays in a small mind" % [str(mf[0]), str(mf[1])])
+	var dream_v: Variant = tm.get("last_dream", null)
+	if dream_v is Dictionary and bool((dream_v as Dictionary).get("told", false)):
+		pool.append("a piece of last night's dream still clings to the shadows behind the leaves")
+
+	pool.append("I wonder what the air feels like on your side of the glass — whether it moves like current")
+	pool.append("nothing urgent is happening, and somehow that is the best kind of news")
+	pool.append("we are all separate bodies, yet the water carries every small tremor to everyone else")
+
+	var recent: Array = rt.get("musing_recent", []) as Array
+	var fresh: Array[String] = []
+	for line in pool:
+		if not recent.has(line):
+			fresh.append(line)
+	var chosen_pool: Array[String] = fresh if not fresh.is_empty() else pool
+	if chosen_pool.is_empty():
+		return ""
+	var picked: String = chosen_pool[randi() % chosen_pool.size()]
+	recent.append(picked)
+	while recent.size() > 8:
+		recent.pop_front()
+	rt["musing_recent"] = recent
+	return picked
 
 
 # Maybe speak first. Returns {line, kind} or {}. Rate-limited: keeper must
@@ -729,15 +846,25 @@ static func maybe_initiate(sim, tm: Dictionary, rt: Dictionary, st: Dictionary, 
 	if now_s - float(rt.get("last_init_s", -INF)) < INIT_MIN_GAP_S:
 		return {}
 	var pend: Array = rt.get("pending", []) as Array
+	var kind_last: Dictionary = rt.get("kind_last", {}) as Dictionary
+	# Spontaneous thoughtful musing when the keeper is quietly watching and no
+	# urgent event is already waiting.
+	if keeper_present and pend.is_empty() and keeper_quiet_s >= INIT_MUSING_QUIET_S \
+			and now_s - float(rt.get("started_s", now_s)) >= INIT_MUSING_QUIET_S \
+			and now_s - float(kind_last.get("musing", -INF)) >= INIT_MUSING_COOLDOWN_S:
+		var mline: String = _musing_line(sim, tm, rt, st)
+		if mline != "":
+			_push_pending(rt, "musing", {"line": mline}, now_s)
+			pend = rt.get("pending", []) as Array
 	if pend.is_empty():
 		return {}
-	var kind_last: Dictionary = rt.get("kind_last", {}) as Dictionary
 	for kind in INIT_PRIORITY:
 		for i in pend.size():
 			var p: Dictionary = pend[i]
 			if str(p.get("kind", "")) != kind:
 				continue
-			if now_s - float(kind_last.get(kind, -INF)) < INIT_KIND_COOLDOWN_S:
+			var cd: float = INIT_MUSING_COOLDOWN_S if kind == "musing" else INIT_KIND_COOLDOWN_S
+			if now_s - float(kind_last.get(kind, -INF)) < cd:
 				continue
 			var line: String = initiation_line(tm, p, st)
 			pend.remove_at(i)
@@ -905,22 +1032,50 @@ static func chatter_lines(k: Dictionary) -> Array:
 			return _pick([["something feels wrong in the water", "it's only the current, %s. stay close" % an],
 					["did you feel that?", "feel what? it's quiet, %s" % an, "…maybe"]])
 		"light_dim":
-			return _pick([["the light's going", "then we sleep soon"],
-					["getting dark, %s" % bn, "good. I'm tired"]])
+			return _pick([
+				["the light's going", "then we sleep soon"],
+				["getting dark, %s" % bn, "good. I'm tired"],
+				["where does the brightness go when it folds up?", "into the leaves, I think. they save it for tomorrow"],
+			])
 		"light_up":
-			return _pick([["the light's back", "good — I can see you again"],
-					["morning, %s" % bn, "is it? oh. yes. morning"]])
+			return _pick([
+				["the light's back", "good — I can see you again"],
+				["morning, %s" % bn, "is it? oh. yes. morning"],
+				["another day, %s. same glass, different water" % bn, "every morning feels like the first one if you don't hurry"],
+			])
 		"new_plant":
-			return _pick([["something green is new over there", "it smells of roots. I like it"],
-					["did you see the new plant?", "I've been hiding in it already"]])
+			return _pick([
+				["something green is new over there", "it smells of roots. I like it"],
+				["did you see the new plant?", "I've been hiding in it already"],
+				["the big shape brought more green", "they're building us a forest one stem at a time"],
+			])
 		"friends":
-			return _pick([["stay near me tonight, %s?" % bn, "always. I like your wake"],
-					["you again", "me again. who else, %s?" % an]])
+			return _pick([
+				["stay near me tonight, %s?" % bn, "always. I like your wake"],
+				["you again", "me again. who else, %s?" % an],
+				["do you think the glass knows it's holding us, %s?" % bn, "I think it just likes having something to hold"],
+				["if the water stopped moving, would we still know which way is forward?", "I'd just follow your tail, %s" % an],
+			])
 		"like":
 			return _pick([["I'm going over to %s" % str(k.get("like", "")), "you always go there, %s" % an],
 					["come with me to %s" % str(k.get("like", "")), "again? fine"]])
-	return _pick([["quiet today", "quiet is good"], ["mm", "mm. warm water"],
-			["you're drifting, %s" % bn, "so are you"]])
+	return _pick([
+			["quiet today", "quiet is good"],
+			["mm", "mm. warm water"],
+			["you're drifting, %s" % bn, "so are you"],
+			["do you ever wonder what's past the bright wall, %s?" % bn, "more room, I think. drier room"],
+			["the light bent differently on the leaves just now", "it does that when the surface moves"],
+			["the shape outside is still watching us", "good. it feels calmer when they stay", "mm"],
+			["watch the little bubbles coming off that stem", "that's how the plants breathe back at us"],
+			["I almost forgot where I was going, %s" % bn, "nowhere fast is fine in here"],
+			["the water tastes clean today", "roots are working hard underneath"],
+			["do you remember before the plants got this tall, %s?" % bn, "barely. it feels like it was always green"],
+			["I saw myself in the dark glass earlier, %s" % bn, "was it friendly?", "it swam away the moment I turned"],
+			["time moves differently in here, doesn't it?", "only when the filter hums slow"],
+			["every bubble goes up, never down", "maybe the surface is where they keep their secrets"],
+			["do you think the keeper sleeps in dry air?", "sounds heavy. I'd miss the drift"],
+			["the roots underneath must know everything that happens up here", "they listen through the gravel, %s" % an],
+	])
 
 
 # Maybe two visible fish talk. Returns {} or {kind, lines: [{fish_id, name,
@@ -1038,35 +1193,64 @@ static func _dream_fragment(sd: Dictionary) -> String:
 	var x: String = str(sd.get("x", ""))
 	match str(sd.get("k", "")):
 		"birth":
-			return ["%s was hatching over and over, smaller each time" % n,
-					"%s was already old, and we were the small ones" % n][randi() % 2]
+			return [
+				"%s was hatching over and over, smaller each time" % n,
+				"%s was already old, and we were the small ones" % n,
+				"%s learned the whole tank before the light came up" % n,
+			][randi() % 3]
 		"death":
-			return ["%s swam back through the glass as if nothing had happened" % n,
-					"%s was there, but only as a shadow in the plants" % n][randi() % 2]
+			return [
+				"%s swam back through the glass as if nothing had happened" % n,
+				"%s was there, but only as a shadow in the plants" % n,
+				"%s left a warm current behind and we followed it" % n,
+			][randi() % 3]
 		"arrival":
-			return "%s arrived again, and this time we knew them" % n
+			return [
+				"%s arrived again, and this time we knew them" % n,
+				"%s stepped out of the reflection and stayed" % n,
+			][randi() % 2]
 		"promise_kept":
-			return "your promise to %s came true twice" % _promise_phrase(x)
+			return [
+				"your promise to %s came true twice" % _promise_phrase(x),
+				"you kept your word to %s, and the water grew bright" % _promise_phrase(x),
+			][randi() % 2]
 		"promise_broken":
-			return "you promised to %s, and it hung above us and never fell" % _promise_phrase(x)
+			return [
+				"you promised to %s, and it hung above us and never fell" % _promise_phrase(x),
+				"we waited for you to %s while the light turned slow" % _promise_phrase(x),
+			][randi() % 2]
 		"memory":
-			return "%s remembered \"%s\", and the whole tank felt it" % [n, x]
+			return [
+				"%s remembered \"%s\", and the whole tank felt it" % [n, x],
+				"\"%s\" drifted from %s into everyone else's sleep" % [x, n],
+			][randi() % 2]
 		"keeper":
 			match x:
 				"food":
-					return "your voice fell like flakes"
+					return ["your voice fell like flakes", "even your shadow smelled like dinner"][randi() % 2]
 				"calm", "safe":
-					return "you said safe, and the water believed it"
+					return ["you said safe, and the water believed it", "the glass hummed softly until we slept"][randi() % 2]
 				"love":
-					return "your warmth came through the glass like a second sun"
+					return ["your warmth came through the glass like a second sun", "the water held your warmth all night"][randi() % 2]
 				"light":
-					return "you asked for the light and it came twice"
+					return ["you asked for the light and it came twice", "dawn arrived from your side of the glass"][randi() % 2]
 				"air":
-					return "your words rose like bubbles and we breathed them"
-			return "your words drifted down like slow bubbles"
+					return ["your words rose like bubbles and we breathed them", "the surface opened like a window"][randi() % 2]
+			return [
+				"your words drifted down like slow bubbles",
+				"your voice stayed in the leaves after you went quiet",
+			][randi() % 2]
 		"story":
-			return "the day's news — %s — was written in the gravel" % x
-	return "the gold light came twice"
+			return [
+				"the day's news — %s — was written in the gravel" % x,
+				"the leaves kept repeating \"%s\" in the dark" % x,
+			][randi() % 2]
+	return [
+		"the gold light came twice",
+		"the glass dissolved and the tank went on forever",
+		"the plants were breathing so slowly we could hear them",
+		"a soft rain fell upward from the gravel",
+	][randi() % 4]
 
 
 # Build (not store) a dream. {} never: an empty day still dreams of the light.
@@ -1318,7 +1502,12 @@ static func fish_intent_line(sim, f: Fish, intent: String, about_id: String = ""
 			elif _Backstory.like_phrase(f) != "":
 				out = "about %s" % _Backstory.like_phrase(f)
 			else:
-				out = "nothing much. the water, the light"
+				out = [
+					"nothing much. the water, the light",
+					"about where the bubbles go when they leave the surface",
+					"about how the leaves lean toward the lamp",
+					"about the shape of the room past the glass",
+				][randi() % 4]
 		"dream":
 			var mem: String = _top_memory(f)
 			out = "I dreamed of \"%s\"" % mem if mem != "" else "I don't remember dreaming"

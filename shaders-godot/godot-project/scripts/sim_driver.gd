@@ -82,6 +82,10 @@ var _attention_by_fish: Dictionary = {}
 var _attention_summary_ready: bool = false
 
 
+func _exit_tree() -> void:
+	MindBrainPool.shutdown_join()
+
+
 func _rebuild_attention_summary() -> void:
 	_attention_counts.clear()
 	_attention_by_fish.clear()
@@ -513,7 +517,7 @@ func _import_night_runtime(d: Variant) -> void:
 
 
 func _ensure_thought_connection() -> void:
-	var ai: Node = get_node_or_null("/root/AIDirector")
+	var ai: Node = AppServices.ai_director()
 	if ai == null or _ai_thought_connected:
 		return
 	if ai.has_signal("fish_thought_ready"):
@@ -548,7 +552,7 @@ func request_creature_thought(creature: Node, situation: String = "inspect") -> 
 		return ""
 	var ff: Fish = creature
 	_ensure_thought_connection()
-	var ai: Node = get_node_or_null("/root/AIDirector")
+	var ai: Node = AppServices.ai_director()
 	if ai != null and ai.has_method("queue_fish_thought"):
 		return String(ai.queue_fish_thought(ff, self, situation))
 	return ff.get_inspect_thought()
@@ -678,7 +682,7 @@ func restore_fish_journal(f: Fish) -> void:
 
 
 func _export_voice_caches() -> Dictionary:
-	var ai: Node = get_node_or_null("/root/AIDirector")
+	var ai: Node = AppServices.ai_director()
 	if ai != null and ai.has_method("export_voice_caches"):
 		return ai.export_voice_caches()
 	return {}
@@ -687,13 +691,13 @@ func _export_voice_caches() -> Dictionary:
 func _import_voice_caches(d: Variant) -> void:
 	if not (d is Dictionary):
 		return
-	var ai: Node = get_node_or_null("/root/AIDirector")
+	var ai: Node = AppServices.ai_director()
 	if ai != null and ai.has_method("import_voice_caches"):
 		ai.import_voice_caches(d)
 
 
 func _tick_crisis_voice() -> void:
-	var ai: Node = get_node_or_null("/root/AIDirector")
+	var ai: Node = AppServices.ai_director()
 	if ai == null or not ai.has_method("set_crisis_active"):
 		return
 	var crisis: bool = dissolved_o2 < 0.35
@@ -756,7 +760,7 @@ func record_feed_drop(world_pos: Vector3, food_subtype: int = WasteParticle.FOOD
 	if _guardian_companion_enabled():
 		_ensure_guardian_arc()
 		GuardianMind.record_player_action(_guardian_arc, "fed")
-	var w_feed: Node = get_parent()
+	var w_feed: Node = world_node()
 	if w_feed != null and w_feed.has_method("scatter_floaters_at") \
 			and world_pos.y > w_feed.WATER_HEIGHT - 0.5:
 		w_feed.scatter_floaters_at(world_pos, 1.6, 1.1)
@@ -824,7 +828,7 @@ func _compute_feed_anticipation(now_mod: int) -> bool:
 # strength rises further when the camera holds still — proxy for "the
 # player has been staring at the tank, the fish notice."
 func update_player_glance(camera_pos: Vector3) -> void:
-	var w: Node = get_parent()
+	var w: Node = world_node()
 	if w == null:
 		_player_glance_strength = 0.0
 		return
@@ -880,7 +884,7 @@ func co2_level() -> float:
 func dissolved_co2_level() -> float:
 	if water_chemistry != null:
 		return water_chemistry.dissolved_co2_level()
-	var cfg: Node = get_node_or_null("/root/TankConfig")
+	var cfg: Node = AppServices.tank_config()
 	if cfg == null:
 		return 0.35
 	var v: Variant = cfg.get("co2_level")
@@ -954,7 +958,7 @@ func plant_fragment_pool_stats() -> Dictionary:
 # them. Same plumbing pattern as co2_level — single read, cached implicitly
 # by the per-tick caller.
 func light_spectrum() -> float:
-	var cfg: Node = get_node_or_null("/root/TankConfig")
+	var cfg: Node = AppServices.tank_config()
 	if cfg == null:
 		return 0.5
 	var v: Variant = cfg.get("light_spectrum")
@@ -1020,7 +1024,7 @@ func pulse_shadow(origin: Vector3, extent: float = 1.0) -> void:
 	_shadow_cooldown = 0.35
 	_MotionFieldScript.inject_shadow(fish, origin, extent)
 	topdown.pulse_density_wave(origin, 0.72)
-	var w_node: Node = get_parent()
+	var w_node: Node = world_node()
 	if w_node != null and w_node.has_method("spawn_burst_ripple"):
 		w_node.spawn_burst_ripple(origin, 0.55)
 	_play_ambient_event("startle", 0.72, "", origin)
@@ -1114,7 +1118,7 @@ func pulse_startle_bolt(origin: Vector3, salience: float = 1.0, turn_away: Vecto
 	_MotionFieldScript.inject_startle(fish, origin, eff_sal, away, eff_sal > 0.5)
 	# SENTIENCE_THE_SPARK #67 — radial water pulse when the tank startles.
 	topdown.pulse_density_wave(origin, 0.88)
-	var w_node: Node = get_parent()
+	var w_node: Node = world_node()
 	if w_node != null and w_node.has_method("spawn_burst_ripple"):
 		w_node.spawn_burst_ripple(origin)
 	_play_ambient_event("startle", 0.55, "", origin)
@@ -1414,7 +1418,7 @@ const CARRYING_CAPACITY_MAX: int = 80
 # to a few hundred voxels at most. Throttled to once a second per fish
 # via the caller's gating.
 func nearest_driftwood_pos(pos: Vector3) -> Vector3:
-	var w: Node = get_parent()
+	var w: Node = world_node()
 	if w == null:
 		return Vector3.ZERO
 	var dw_v: Variant = w.get("_driftwood_voxels")
@@ -1437,7 +1441,7 @@ func nearest_driftwood_pos(pos: Vector3) -> Vector3:
 
 func fish_carrying_capacity() -> int:
 	var w_volume_mult: float = 1.0
-	var w: Node = get_parent()
+	var w: Node = world_node()
 	if w != null:
 		# Scale gently with tank volume. Tiny scenarios (polyp jar) get a
 		# proportionally lower cap; big show tanks get a little more.
@@ -1605,7 +1609,7 @@ func _guardian_companion_enabled() -> bool:
 func _connect_ai_bio() -> void:
 	if _ai_bio_connected:
 		return
-	var ai: Node = get_node_or_null("/root/AIDirector")
+	var ai: Node = AppServices.ai_director()
 	if ai != null and ai.has_signal("fish_bio_ready"):
 		ai.fish_bio_ready.connect(_on_fish_bio_ready)
 		_ai_bio_connected = true
@@ -1668,7 +1672,7 @@ func _ensure_guardian_arc() -> void:
 func _connect_guardian_ai() -> void:
 	if _ai_guardian_connected:
 		return
-	var ai: Node = get_node_or_null("/root/AIDirector")
+	var ai: Node = AppServices.ai_director()
 	if ai == null:
 		return
 	if ai.has_signal("guardian_line_ready"):
@@ -1723,7 +1727,7 @@ func _speak_guardian(g: Fish, situation: String, action: String = "", extra: Dic
 	for k in extra:
 		ctx[k] = extra[k]
 	var line: String = template
-	var ai: Node = get_node_or_null("/root/AIDirector")
+	var ai: Node = AppServices.ai_director()
 	if ai != null and ai.has_method("queue_guardian_line"):
 		line = String(ai.queue_guardian_line(ctx, template, cache_key))
 	GuardianMind.remember_line(_guardian_arc, line)
@@ -1767,7 +1771,7 @@ func usual_feed_hour() -> int:
 
 func greet_known_fish() -> void:
 	var front_z: float = -2.4
-	var host: Node = get_parent()
+	var host: Node = world_node()
 	if host != null and host.get("TANK_HALF_D") != null:
 		front_z = -float(host.TANK_HALF_D) * 0.72
 	for f in fish:
@@ -1790,7 +1794,7 @@ func note_time_away(gap_s: int) -> void:
 	var away_days: float = float(gap_s) / 86400.0
 	var add_s: float = minf(away_days * 0.5 * WaterChemistry.SIM_DAY_S, WaterChemistry.SIM_DAY_S * 14.0)
 	tank_age_s += add_s
-	var host: Node = get_parent()
+	var host: Node = world_node()
 	if host != null and host.has_method("_push_hardscape_age"):
 		host._push_hardscape_age()
 
@@ -2027,7 +2031,7 @@ func _handle_guardian_action(action: String) -> void:
 
 
 func _guardian_drop_feed() -> void:
-	var w := get_parent()
+	var w := world_node()
 	var spawn_x: float = 0.0
 	var spawn_z: float = 0.0
 	if w != null and w.has_method("sample_xz_in_tank"):
@@ -2214,7 +2218,7 @@ func _drop_automatic_food(count: int) -> void:
 		if is_instance_valid(f) and not f.is_queued_for_deletion() and not f._dying and f.hunger > 0.32:
 			hungry.append(f)
 	hungry.sort_custom(func(a: Fish, b: Fish) -> bool: return a.hunger > b.hunger)
-	var w: Node = get_parent()
+	var w: Node = world_node()
 	var fy: float = 5.95
 	if w != null and w.get("WATER_HEIGHT") != null:
 		fy = float(w.get("WATER_HEIGHT")) - 0.55
@@ -2364,7 +2368,7 @@ func emit_eco_event(kind: String, text: String, severity: int = 1,
 
 
 func apply_cycle_start_from_config() -> void:
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg == null or water_chemistry == null:
 		return
 	var mode: String = String(cfg.get("cycle_start_mode") if cfg.get("cycle_start_mode") != null else "fresh")
@@ -2479,14 +2483,14 @@ func _cycle_label_for_hud() -> String:
 
 
 func _floater_coverage() -> float:
-	var w: Node = get_parent()
+	var w: Node = world_node()
 	if w != null and w.has_method("floater_coverage"):
 		return float(w.floater_coverage())
 	return 0.0
 
 
 func _floater_count() -> int:
-	var w: Node = get_parent()
+	var w: Node = world_node()
 	if w != null and w.has_method("floater_count"):
 		return int(w.floater_count())
 	return 0
@@ -2496,7 +2500,7 @@ func _floater_count() -> int:
 func _tick_floater_nutrients(dt: float) -> void:
 	if water_chemistry == null:
 		return
-	var w: Node = get_parent()
+	var w: Node = world_node()
 	if w == null or not w.has_method("floater_count"):
 		return
 	var floaters: Array = w.get("_floaters") if w.get("_floaters") != null else []
@@ -2522,13 +2526,10 @@ func _tick_floater_nutrients(dt: float) -> void:
 
 
 func _tank_warmth_sample() -> float:
-	var w: Node = get_parent()
-	if w != null and w.has_method("effective_warmth_at"):
-		return float(w.effective_warmth_at(Vector3.ZERO))
-	var cfg := get_node_or_null("/root/TankConfig")
-	if cfg != null and cfg.get("light_warmth") != null:
-		return float(cfg.light_warmth)
-	return 0.55
+	var w: Node = world_node()
+	var cfg: Node = AppServices.tank_config()
+	var fallback_w: float = float(cfg.light_warmth) if cfg != null and cfg.get("light_warmth") != null else 0.55
+	return SimGate.effective_warmth_at(w, Vector3.ZERO, fallback_w)
 
 
 func _max_reef_bleach() -> float:
@@ -2683,7 +2684,7 @@ func _fish_count_for_o2() -> int:
 
 
 func _floater_o2_exchange_mult() -> Dictionary:
-	var w_o2: Node = get_parent()
+	var w_o2: Node = world_node()
 	if w_o2 == null or not w_o2.has_method("floater_coverage"):
 		return {"drift": 1.0, "inject": 1.0}
 	var fc: float = clampf(float(w_o2.floater_coverage()), 0.0, 1.0)
@@ -2735,7 +2736,7 @@ func _tick_dissolved_o2(dt: float) -> void:
 	if cfg_air != null and bool(cfg_air.get("smart_air_enabled")) and dissolved_o2 < 0.5:
 		inject += (0.5 - dissolved_o2) * 0.45
 	var floater_n: int = 0
-	var w_o2: Node = get_parent()
+	var w_o2: Node = world_node()
 	if w_o2 != null and w_o2.has_method("floater_count"):
 		floater_n = w_o2.floater_count()
 	var dl: float = daylight()
@@ -2761,9 +2762,7 @@ func _tick_dissolved_o2(dt: float) -> void:
 		predawn = clampf((day_phase - 0.6) / 0.4, 0.0, 1.0)
 	respire += photo_biomass * O2_RESPIRE_PLANT * predawn * 0.32
 	respire += clampf(bloom_intensity, 0.0, 1.0) * 0.004 * night
-	var warmth_o2: float = 0.55
-	if w_o2 != null and w_o2.has_method("effective_warmth_at"):
-		warmth_o2 = float(w_o2.effective_warmth_at(Vector3.ZERO))
+	var warmth_o2: float = SimGate.effective_warmth_at(w_o2, Vector3.ZERO, 0.55)
 	var warm_penalty: float = clampf((warmth_o2 - 0.55) / 0.45, 0.0, 1.0) * 0.12
 	var drift_target: float = (O2_TARGET_NATURAL - warm_penalty) + night * 0.10
 	var drift_rate: float = (O2_PASSIVE_SURFACE_GAS + night * O2_NIGHT_SURFACE_BONUS) \
@@ -2831,8 +2830,8 @@ func register_snail(sn: Node) -> void:
 		return
 	if not sn.has_method("get_saved_genome"):
 		return
-	if sn is Node3D and sn.has_method("_reclamp_to_footprint"):
-		sn.call("_reclamp_to_footprint")
+	if sn is Node3D and sn.has_method("reclamp_to_footprint"):
+		sn.reclamp_to_footprint()
 	elif sn is Node3D:
 		_clamp_entity_to_bounds(sn as Node3D, 0.28, 0.06, 0.10)
 	_record_organism_discovery(sn.get_saved_genome())
@@ -2997,7 +2996,7 @@ func _creature_name_for(c: Node) -> String:
 
 # Feed a notable moment to the AI chronicle (no-op when AI/chronicle is off).
 func _note_ai_event(kind: String, summary: String) -> void:
-	var ai := get_node_or_null("/root/AIDirector")
+	var ai := AppServices.ai_director()
 	if ai != null and ai.has_method("note_event") \
 			and bool(ai.get("enabled")) and bool(ai.get("chronicle_enabled")):
 		ai.note_event(kind, summary)
@@ -3034,7 +3033,7 @@ func _prune_dead_favorites() -> void:
 func ensure_snails_root() -> Node3D:
 	if snails_root != null and is_instance_valid(snails_root):
 		return snails_root
-	var w: Node = get_parent()
+	var w: Node = world_node()
 	if w == null:
 		return null
 	var best: Node3D = null
@@ -3093,7 +3092,7 @@ func sync_species_discoveries() -> void:
 
 # Notify the SpeciesLibrary autoload that an organism entered the world.
 func _record_organism_discovery(g: Dictionary, silent: bool = false) -> void:
-	var lib := get_node_or_null("/root/SpeciesLibrary")
+	var lib := AppServices.species_library()
 	if lib == null:
 		return
 	if g.is_empty():
@@ -3251,7 +3250,11 @@ func _physics_process(dt: float) -> void:
 			cycle_len = maxf(15.0, float(cfg_tc.day_length_s))
 		day_phase = fposmod(day_phase + sdt / cycle_len, 1.0)
 	if fast_forward:
-		if _accum > 0.0001:
+		# Coalesce fast-forward into ~10 Hz ticks (one 0.4s slice at 4×) so 4×
+		# costs the same CPU as 1× instead of calling _tick() at 60 Hz and
+		# tripping SIM_RENDER_WORK_BUDGET_USEC on multi-tick frames.
+		var fast_threshold: float = maxf(SIM_DT, SIM_DT * 4.0 - sdt * 0.5)
+		if _accum >= fast_threshold:
 			var step: float = _accum
 			_accum = 0.0
 			var tick_start: int = Time.get_ticks_usec()
@@ -3259,12 +3262,20 @@ func _physics_process(dt: float) -> void:
 			_last_tick_usec = maxi(1, Time.get_ticks_usec() - tick_start)
 			_sim_work_usec += _last_tick_usec
 	else:
+		var ran_tick: bool = false
 		while _accum >= SIM_DT:
 			_accum -= SIM_DT
+			ran_tick = true
 			var tick_start: int = Time.get_ticks_usec()
+			_live_fish_slicing = fish.size() >= _LIVE_FISH_SLICE_MIN and _accum < SIM_DT
 			_tick(SIM_DT)
+			_live_fish_slicing = false
 			_last_tick_usec = maxi(1, Time.get_ticks_usec() - tick_start)
 			_sim_work_usec += _last_tick_usec
+		if not ran_tick and _fish_slice_cursor < _fish_slice_queue.size():
+			var slice_start: int = Time.get_ticks_usec()
+			_drain_fish_slice(false)
+			_sim_work_usec += maxi(1, Time.get_ticks_usec() - slice_start)
 	_stats_timer += sdt
 	if _stats_timer >= 1.0:
 		_stats_timer = 0.0
@@ -3317,11 +3328,11 @@ func irradiance() -> float:
 func _cfg() -> Node:
 	if _cfg_cache == null or not is_instance_valid(_cfg_cache):
 		if is_inside_tree():
-			_cfg_cache = get_node_or_null("/root/TankConfig")
+			_cfg_cache = AppServices.tank_config()
 		else:
 			var ml: MainLoop = Engine.get_main_loop()
 			if ml is SceneTree and (ml as SceneTree).root != null:
-				_cfg_cache = (ml as SceneTree).root.get_node_or_null("TankConfig")
+				_cfg_cache = AppServices.tank_config()
 	return _cfg_cache
 
 
@@ -3331,11 +3342,11 @@ func _cfg() -> Node:
 func _ai_director() -> Node:
 	if _ai_cache == null or not is_instance_valid(_ai_cache):
 		if is_inside_tree():
-			_ai_cache = get_node_or_null("/root/AIDirector")
+			_ai_cache = AppServices.ai_director()
 		else:
 			var ml: MainLoop = Engine.get_main_loop()
 			if ml is SceneTree and (ml as SceneTree).root != null:
-				_ai_cache = (ml as SceneTree).root.get_node_or_null("AIDirector")
+				_ai_cache = AppServices.ai_director()
 	return _ai_cache
 
 
@@ -3403,7 +3414,7 @@ func _tick_plant_distance_bucketed(plant: Plant, dt: float, camera: Camera3D) ->
 
 func _update_plant_far_batch(camera: Camera3D, dt: float) -> void:
 	if _plant_far_batch == null:
-		var host := get_parent() as Node3D
+		var host := world_node() as Node3D
 		if host == null:
 			return
 		_plant_far_batch = _PlantFarFoliageBatchScript.new()
@@ -3413,7 +3424,7 @@ func _update_plant_far_batch(camera: Camera3D, dt: float) -> void:
 
 
 func _entity_near_tank_wall(pos: Vector3, band: float = 0.65) -> bool:
-	var w: Node = get_parent()
+	var w: Node = world_node()
 	if w != null and w.has_method("tank_lateral_boundary_info"):
 		var lat: Dictionary = w.tank_lateral_boundary_info(pos, 0.28)
 		if float(lat.get("clearance", 99.0)) < band:
@@ -3575,7 +3586,7 @@ func _begin_music_mods_frame() -> void:
 	if _music_mods_frame == frame and is_instance_valid(_music_mc_cache):
 		return
 	_music_mods_frame = frame
-	_music_mc_cache = get_node_or_null("/root/MusicContext")
+	_music_mc_cache = AppServices.music_context()
 
 
 func music_mods_for(f: Fish) -> Dictionary:
@@ -3664,39 +3675,137 @@ func query_fish_in_radius(pos: Vector3, radius_sq: float) -> Array:
 	return result
 
 
+# Live cross-frame fish-tick time-slicing (META #24) + hoisted per-tick tank invariants.
+const _LIVE_FISH_SLICE_MIN: int = 25
+const _LIVE_FISH_SLICE_FRAMES: int = 4
+var _live_fish_slicing: bool = false
+var _fish_slice_queue: Array = []
+var _fish_slice_cursor: int = 0
+var _fish_slice_per_frame: int = 16
+var _fish_slice_dt: float = SIM_DT
+var _fish_slice_baby_shrimp: Array = []
+var _fish_slice_events: Array = []
+var _fish_spatial_grid: Dictionary = {}
+
+var _tick_invariants_ready: bool = false
+var cached_daylight: float = 0.5
+var cached_no2_stress: float = 0.0
+var cached_total_chem: float = 0.0
+var cached_world_parent: Node = null
+var cached_has_stagnant_pocket: bool = false
+var cached_has_build_shade: bool = false
+
+
+func world_node() -> Node:
+	if cached_world_parent != null and is_instance_valid(cached_world_parent):
+		return cached_world_parent
+	var p: Node = get_parent()
+	if p != null:
+		cached_world_parent = p
+	return p
+
+
+func _step_single_fish(f: Fish, dt: float, fish_n: int, cam: Camera3D, have_cam: bool,
+		spark_enabled: bool, baby_shrimp_list: Array, out_events: Array) -> void:
+	var fish_visible: bool = not have_cam or cam.is_position_in_frustum(f.position)
+	var cur_tier: int = f._mind_lod_tier
+	f._mind_lod_tier = MindLOD.tier_for_hysteresis(f, fish_visible, _mind_budget_pressure, dt, cur_tier)
+	if have_cam and not fish_visible:
+		if not _entity_near_tank_wall(f.position):
+			var frustum_mask: int = 3 if _mind_budget_pressure > 0.55 else 1
+			if (f.get_instance_id() & frustum_mask) != (_off_frustum_phase & frustum_mask):
+				f.analytic_body_step(dt)
+				f._skipped_tick_dt += dt
+				return
+	elif fish_n > CROWD_HALF_TICK_FISH and not f.is_guardian \
+			and f._cached_glance_strength <= 0.12 \
+			and (f.get_instance_id() & 1) != (_off_frustum_phase & 1) \
+			and not _entity_near_tank_wall(f.position):
+		f._skipped_tick_dt += dt
+		return
+	f._player_watched = have_cam and fish_visible and f._cached_glance_strength > 0.12
+	var tick_dt: float = minf(dt + f._skipped_tick_dt, dt * 4.0)
+	f._skipped_tick_dt = 0.0
+	var neighbors: Array = _spatial_query_grid(_fish_spatial_grid, f.position, 9.0, f)
+	var ev: Dictionary = f.tick(tick_dt, neighbors, plants, algae, waste, baby_shrimp_list, world_bounds)
+	if fish_visible and spark_enabled:
+		FishSparkExpression.tick(f, null, tick_dt)
+	_refresh_fish_attention(f)
+	if f.arousal > 0.06:
+		_MindArousalFieldScript.deposit(f, f.arousal * tick_dt)
+	if ev.size() > 0:
+		ev["actor"] = f
+		ev["actor_kind"] = "fish"
+		out_events.append(ev)
+
+
+func _drain_fish_slice(flush_all: bool) -> void:
+	var q_size: int = _fish_slice_queue.size()
+	if _fish_slice_cursor >= q_size:
+		return
+	var cam: Camera3D = _get_camera()
+	var have_cam: bool = cam != null
+	_begin_music_mods_frame()
+	var spark_enabled: bool = FishSparkExpression.enabled()
+	var fish_n: int = fish.size()
+	var end_idx: int = q_size if flush_all else mini(q_size, _fish_slice_cursor + _fish_slice_per_frame)
+	while _fish_slice_cursor < end_idx:
+		var f: Variant = _fish_slice_queue[_fish_slice_cursor]
+		_fish_slice_cursor += 1
+		if not is_instance_valid(f) or not (f is Fish) or (f as Fish)._dying:
+			continue
+		_step_single_fish(f as Fish, _fish_slice_dt, fish_n, cam, have_cam, spark_enabled,
+			_fish_slice_baby_shrimp, _fish_slice_events)
+	MindBrainPool.flush_tick()
+	if _fish_slice_cursor >= q_size:
+		_fish_slice_queue.clear()
+		_fish_slice_cursor = 0
+		_MindDriveSoAScript.clear_flags(fish)
+
+
 func _spatial_rebuild(entities: Array) -> void:
-	_spatial_grid.clear()
+	_spatial_rebuild_into(_spatial_grid, entities)
+
+
+func _spatial_rebuild_into(grid: Dictionary, entities: Array) -> void:
+	for k in grid:
+		(grid[k] as Array).clear()
+	var inv_cell: float = 1.0 / SPATIAL_CELL_SIZE
 	for e in entities:
 		if not is_instance_valid(e):
 			continue
-		if e.get("_dying") == true:
+		if e is Fish:
+			if (e as Fish)._dying:
+				continue
+		elif e.get("_dying") == true:
 			continue
-		var cell := Vector2i(
-			int(floor(e.position.x / SPATIAL_CELL_SIZE)),
-			int(floor(e.position.z / SPATIAL_CELL_SIZE)),
-		)
-		if _spatial_grid.has(cell):
-			_spatial_grid[cell].append(e)
+		var p: Vector3 = (e as Node3D).position
+		var cell := Vector2i(floori(p.x * inv_cell), floori(p.z * inv_cell))
+		var bucket: Variant = grid.get(cell, null)
+		if bucket != null:
+			(bucket as Array).append(e)
 		else:
-			_spatial_grid[cell] = [e]
+			grid[cell] = [e]
 
 
 func _spatial_query(pos: Vector3, radius_sq: float, exclude: Node3D = null) -> Array:
+	return _spatial_query_grid(_spatial_grid, pos, radius_sq, exclude)
+
+
+func _spatial_query_grid(grid: Dictionary, pos: Vector3, radius_sq: float, exclude: Node3D = null) -> Array:
 	_spatial_scratch.clear()
-	var cx: int = int(floor(pos.x / SPATIAL_CELL_SIZE))
-	var cz: int = int(floor(pos.z / SPATIAL_CELL_SIZE))
+	var inv_cell: float = 1.0 / SPATIAL_CELL_SIZE
+	var cx: int = floori(pos.x * inv_cell)
+	var cz: int = floori(pos.z * inv_cell)
 	for dx in _CELL_OFFSETS:
 		for dz in _CELL_OFFSETS:
-			var cell := Vector2i(cx + dx, cz + dz)
-			if not _spatial_grid.has(cell):
+			var bucket: Variant = grid.get(Vector2i(cx + dx, cz + dz), null)
+			if bucket == null:
 				continue
-			var bucket: Array = _spatial_grid[cell]
-			for e in bucket:
-				if not is_instance_valid(e) or e.get("_dying") == true:
+			for e in (bucket as Array):
+				if e == exclude or not is_instance_valid(e):
 					continue
-				if e == exclude:
-					continue
-				if e.position.distance_squared_to(pos) < radius_sq:
+				if (e as Node3D).position.distance_squared_to(pos) < radius_sq:
 					_spatial_scratch.append(e)
 	return _spatial_scratch
 
@@ -3780,12 +3889,12 @@ func _clamp_entity_to_bounds(e: Variant, margin: float = 0.22,
 	var node: Node3D = _live_node3d(e)
 	if node == null:
 		return
-	var w: Node = get_parent()
+	var w: Node = world_node()
 	if w != null and w.has_method("enforce_entity_in_tank"):
 		w.enforce_entity_in_tank(node, margin, body_radius)
 		return
-	if w != null and w.has_method("clamp_xyz_in_tank"):
-		node.global_position = w.clamp_xyz_in_tank(node.global_position, margin, body_radius)
+	if w != null:
+		node.global_position = SimGate.clamp_xyz_in_tank(w, node.global_position, margin, body_radius)
 
 
 # Keep body position AND territory anchors inside the tank. Clamping position
@@ -3982,8 +4091,8 @@ func _resolve_soft_overlaps() -> void:
 		var snail_n: Node3D = _live_node3d(e)
 		if snail_n == null:
 			continue
-		if snail_n.has_method("_reclamp_to_footprint"):
-			snail_n.call("_reclamp_to_footprint")
+		if snail_n.has_method("reclamp_to_footprint"):
+			snail_n.reclamp_to_footprint()
 		else:
 			_clamp_entity_to_bounds(snail_n, 0.28, 0.06, 0.10)
 
@@ -4007,8 +4116,8 @@ func _enforce_all_fauna_in_tank() -> void:
 			var snail_n: Node3D = _live_node3d(sn)
 			if snail_n == null:
 				continue
-			if snail_n.has_method("_reclamp_to_footprint"):
-				snail_n.call("_reclamp_to_footprint")
+			if snail_n.has_method("reclamp_to_footprint"):
+				snail_n.reclamp_to_footprint()
 			else:
 				_clamp_entity_to_bounds(snail_n, 0.28, 0.06, 0.10)
 	for e in eggs:
@@ -4203,7 +4312,7 @@ func _tick(dt: float) -> void:
 
 	_watch_aeration_config(dt)
 	_tick_dissolved_o2(dt)
-	var w_ripple: Node = get_parent()
+	var w_ripple: Node = world_node()
 	if w_ripple != null and w_ripple.has_method("advance_substrate_ripple"):
 		w_ripple.advance_substrate_ripple(dt)
 
@@ -4215,7 +4324,7 @@ func _tick(dt: float) -> void:
 	_terrain_sync_timer += dt
 	if _terrain_sync_timer >= TERRAIN_SYNC_INTERVAL_S:
 		_terrain_sync_timer = 0.0
-		var w_sync: Node = get_parent()
+		var w_sync: Node = world_node()
 		if w_sync != null and w_sync.has_method("sync_terrain_nutrients"):
 			w_sync.sync_terrain_nutrients()
 
@@ -4257,7 +4366,7 @@ func _tick(dt: float) -> void:
 		if not is_instance_valid(frag):
 			plant_fragments.remove_at(frag_i)
 		else:
-			frag.tick(dt, self, get_parent())
+			frag.tick(dt, self, world_node())
 			if not is_instance_valid(frag):
 				plant_fragments.remove_at(frag_i)
 		frag_i -= 1
@@ -4350,9 +4459,17 @@ func _tick(dt: float) -> void:
 	# #35 — under load, off-frustum brains drop from 5 Hz toward ~3 Hz.
 	_off_frustum_hz = 3 if _mind_budget_pressure > 0.55 else 5
 
+	# Flush any remaining time-sliced fish from the prior live frame before
+	# starting a new sim tick so no fish is ever dropped or starved.
+	if _fish_slice_cursor < _fish_slice_queue.size():
+		_drain_fish_slice(true)
+	if not _fish_slice_events.is_empty():
+		events.append_array(_fish_slice_events)
+		_fish_slice_events.clear()
+
 	# Build spatial hash grid from all live (non-dying) fish. One O(N)
 	# insert pass replaces the old O(N²) nested neighbor loop.
-	_spatial_rebuild(fish)
+	_spatial_rebuild_into(_fish_spatial_grid, fish)
 	_mind_tick_index += 1
 	_profile_tick_stage("fish_setup")
 	_MindBoidsBufferScript.capture(fish, _mind_tick_index)
@@ -4364,6 +4481,24 @@ func _tick(dt: float) -> void:
 	_FaunaSpeciesBatchScript.set_active(_FaunaSpeciesBatchScript.should_enable(fish_n))
 
 	_profile_tick_stage("school_fields")
+	# Hoist tank-global invariants once per tick so fish.tick() avoids 150-300x
+	# redundant chemistry/daylight/has_method() calls.
+	cached_daylight = daylight()
+	cached_world_parent = get_parent()
+	cached_has_stagnant_pocket = cached_world_parent != null and cached_world_parent.has_method("query_stagnant_build_pocket")
+	cached_has_build_shade = cached_world_parent != null and cached_world_parent.has_method("build_shade_factor")
+	if water_chemistry != null:
+		var _c_nh3: float = float(water_chemistry.toxic_ammonia_level()) \
+			if water_chemistry.has_method("toxic_ammonia_level") else float(water_chemistry.ammonia)
+		var _c_no2: float = float(water_chemistry.nitrite)
+		var _c_nh3_s: float = clampf((_c_nh3 - 0.02) / 0.18, 0.0, 1.0)
+		cached_no2_stress = clampf((_c_no2 - 0.35) / 0.85, 0.0, 1.0)
+		cached_total_chem = maxf(_c_nh3_s, cached_no2_stress * 0.85)
+	else:
+		cached_no2_stress = 0.0
+		cached_total_chem = 0.0
+	_tick_invariants_ready = true
+
 	# Off-frustum brain throttle. Flip the phase each tick so off-screen
 	# fish whose (instance_id % 2) matches run their brain; the other half
 	# skip. Net effect: brain ticks at 5 Hz for entities the player can't
@@ -4396,73 +4531,38 @@ func _tick(dt: float) -> void:
 	var cam: Camera3D = _get_camera()
 	var have_cam: bool = cam != null
 	_begin_music_mods_frame()
+	var spark_enabled: bool = FishSparkExpression.enabled()
 	MindBrainPool.begin_tick(self)
 	var mind_eligible: int = 0
 	for _mf in fish:
-		if is_instance_valid(_mf) and _mf.get("_dying") != true:
+		if is_instance_valid(_mf) and not _mf._dying:
 			mind_eligible += 1
 	_MindTickScript.set_eligible_fish(mind_eligible)
 
 	_profile_tick_stage("brain_setup")
+	var do_slice: bool = _live_fish_slicing and fish_n >= _LIVE_FISH_SLICE_MIN
+	var immediate_budget: int = int(ceil(float(fish_n) / float(_LIVE_FISH_SLICE_FRAMES))) if do_slice else fish_n
+	var ticked_now: int = 0
+	_fish_slice_queue.clear()
+	_fish_slice_cursor = 0
+	_fish_slice_per_frame = maxi(1, immediate_budget)
+	_fish_slice_dt = dt
+	_fish_slice_baby_shrimp = baby_shrimp_list
 	for f in fish:
 		if not is_instance_valid(f):
 			continue
-		# Dying fish are inert: skip the tick entirely so the death pose
-		# isn't fought by the brain, and skip them from any other fish's
-		# neighbor list so schoolers don't cluster around the sinking
-		# corpse and predators don't try to eat it mid-death.
-		if f.get("_dying") == true:
+		if f._dying:
 			continue
-		var fish_visible: bool = not have_cam or cam.is_position_in_frustum(f.position)
-		var cur_tier: int = int(f._mind_lod_tier if f.get("_mind_lod_tier") != null else MindLOD.T2_WORLD_MODEL)
-		f._mind_lod_tier = MindLOD.tier_for_hysteresis(f, fish_visible, _mind_budget_pressure, dt, cur_tier)
-		# Off-frustum brain skip. is_position_in_frustum is cheap (4 plane
-		# tests). We only skip half the off-screen fish per tick, but we
-		# never skip fish near a tank wall — keeping the brain at 10 Hz
-		# there avoids wall-stuck artifacts when reflection commands lag.
-		if have_cam and not fish_visible:
-			if not _entity_near_tank_wall(f.position):
-				var frustum_mask: int = 3 if _mind_budget_pressure > 0.55 else 1
-				if (f.get_instance_id() & frustum_mask) != (_off_frustum_phase & frustum_mask):
-					f.analytic_body_step(dt)
-					f._skipped_tick_dt += dt
-					continue
-		# Crowded tank: like shrimp, each fish runs its behaviour tick every
-		# other sim tick with the elapsed time. Motion still integrates every
-		# frame from the current velocity, so on screen this reads the same;
-		# at 64 fish the fish stage was ~42 of a ~70 ms tick. The guardian,
-		# the fish being looked at and fish at a wall keep the full rate.
-		elif fish_n > CROWD_HALF_TICK_FISH and not f.is_guardian \
-				and f._cached_glance_strength <= 0.12 \
-				and (f.get_instance_id() & 1) != (_off_frustum_phase & 1) \
-				and not _entity_near_tank_wall(f.position):
-			f._skipped_tick_dt += dt
+		if do_slice and ticked_now >= immediate_budget and not f.is_guardian \
+				and f._cached_glance_strength <= 0.12 and not _entity_near_tank_wall(f.position):
+			_fish_slice_queue.append(f)
 			continue
-		f._player_watched = have_cam and fish_visible and f._cached_glance_strength > 0.12
-		# Skipped ticks are carried, not dropped: age, timers and gestation
-		# advance by the real elapsed time (off-screen fish used to age at
-		# half speed).
-		var tick_dt: float = minf(dt + f._skipped_tick_dt, dt * 4.0)
-		f._skipped_tick_dt = 0.0
-		# Spatial query: 9 cells checked instead of all fish. Radius² = 9.0
-		var neighbors: Array = _spatial_query(f.position, 9.0, f)
-		var ev: Dictionary = f.tick(tick_dt, neighbors, plants, algae, waste, baby_shrimp_list, world_bounds)
-		# Mind stance → fin carriage, tail effort, stillness, and spark shaders
-		# (SPARK §A, CREATURE_MOTION_700 #17, SENTIENCE_THE_LOOM #193).
-		# tick() applies motion_modifiers + apply_shaders; calling modifiers
-		# alone left irid_strength / color_vibrancy never mind-driven.
-		if fish_visible and FishSparkExpression.enabled():
-			FishSparkExpression.tick(f, null, tick_dt)
-		_refresh_fish_attention(f)
-		if f.arousal > 0.06:
-			_MindArousalFieldScript.deposit(f, f.arousal * tick_dt)
-		if ev.size() > 0:
-			ev["actor"] = f
-			ev["actor_kind"] = "fish"
-			events.append(ev)
+		ticked_now += 1
+		_step_single_fish(f, dt, fish_n, cam, have_cam, spark_enabled, baby_shrimp_list, events)
 
 	MindBrainPool.flush_tick()
-	_MindDriveSoAScript.clear_flags(fish)
+	if not do_slice or _fish_slice_queue.is_empty():
+		_MindDriveSoAScript.clear_flags(fish)
 
 	if world != null and world.has_method("set_tank_phi_coherence"):
 		world.set_tank_phi_coherence(FishSparkExpression.tank_phi_coherence(fish))
@@ -4470,8 +4570,8 @@ func _tick(dt: float) -> void:
 	var arousal_sum: float = 0.0
 	var arousal_n: int = 0
 	for af in fish:
-		if is_instance_valid(af) and af.get("_dying") != true:
-			arousal_sum += float(af.arousal if af.get("arousal") != null else 0.0)
+		if is_instance_valid(af) and not af._dying:
+			arousal_sum += af.arousal
 			arousal_n += 1
 	if arousal_n > 0:
 		var mean_arousal: float = arousal_sum / float(arousal_n)
@@ -4521,6 +4621,24 @@ func _tick(dt: float) -> void:
 	# 4d. Periodic footprint enforcement — SimCadence (~0.22 s).
 
 	_profile_tick_stage("shrimp")
+	_tick_waste_clams_eggs(dt)
+	_tick_chemistry_and_algae(dt, plant_biomass)
+	_resolve_tick_events(events)
+
+	# Push a tank summary to AIDirector when the LLM is ready for a new
+	# intent refresh. The whole call is a single HTTP POST every ~60 s and
+	# returns asynchronously; no per-tick latency. Off when AI is disabled
+	# or Ollama is unreachable.
+	var ai_d: Node = _ai_director()
+	if ai_d != null and ai_d.has_method("intent_refresh_due") and ai_d.intent_refresh_due():
+		if ai_d.has_method("flush_minute_batch"):
+			ai_d.flush_minute_batch(_build_ai_summary())
+		else:
+			ai_d.push_tank_summary(_build_ai_summary())
+
+
+
+func _tick_waste_clams_eggs(dt: float) -> void:
 	# 5. Waste — batch physics for drifting detritus (#61), then per-particle logic.
 	var sub_top: float = substrate_top_y if substrate != null else 0.0
 	_waste_physics_batched = true
@@ -4593,9 +4711,9 @@ func _tick(dt: float) -> void:
 			_extinction_timer += dt
 			if _extinction_timer >= 5.0:
 				_extinction_timer = 0.0
-				var w: Node = get_parent()
-				if w != null and w.has_method("_respawn_extinct_fauna"):
-					w.call("_respawn_extinct_fauna")
+				var w: Node = world_node()
+				if w != null and w.has_method("respawn_extinct_fauna"):
+					w.respawn_extinct_fauna()
 		else:
 			_extinction_timer = 0.0
 
@@ -4614,7 +4732,7 @@ func _tick(dt: float) -> void:
 		_food_pulse_timer = rng.randf_range(180.0, 420.0, SimRngScript.STREAM_SPAWN)
 		if (water_chemistry == null or water_chemistry.ammonia < 0.4) \
 				and not _is_saltwater_tank():
-			var wpz: Node = get_parent()
+			var wpz: Node = world_node()
 			var fy2: float = 5.95
 			if wpz != null:
 				var wh: Variant = wpz.get("WATER_HEIGHT")
@@ -4632,6 +4750,8 @@ func _tick(dt: float) -> void:
 			log_story_event("Something drifts in at the surface — a brief feeding frenzy.")
 
 	_profile_tick_stage("broods_food")
+
+func _tick_chemistry_and_algae(dt: float, plant_biomass: int) -> void:
 	# 6c. Algae bloom dynamics.
 	#
 	# Real planted tanks cycle: nutrients spike from over-feeding or new
@@ -4692,7 +4812,7 @@ func _tick(dt: float) -> void:
 	# Plant-shortage pressure: 0 when biomass >=450 (mature planted tank),
 	# 1.0 when biomass <=150 (sparse / cycling tank).
 	var plant_shortage: float = clampf((450.0 - float(plant_biomass)) / 300.0, 0.0, 1.0)
-	var w_shade: Node = get_parent()
+	var w_shade: Node = world_node()
 	# floater_coverage() walks every floater; nothing in this section adds or
 	# removes floaters, so read it once for the bloom, spawn and kind checks.
 	var has_shade_cov: bool = w_shade != null and w_shade.has_method("floater_coverage")
@@ -4750,7 +4870,7 @@ func _tick(dt: float) -> void:
 	var pore_no3: float = 0.0
 	if substrate != null and substrate.has_method("pore_water_nitrate_leak"):
 		pore_no3 = substrate.pore_water_nitrate_leak()
-	water_chemistry.tick(dt, self, get_parent(), plant_biomass,
+	water_chemistry.tick(dt, self, world_node(), plant_biomass,
 		waste_nh3 + substrate_nh3, pore_no3, _is_saltwater_tank())
 	_apply_chemistry_stress_relief_immediate()
 	_refresh_tank_vitals(bloom_pressure, n_total, plant_biomass)
@@ -4792,7 +4912,7 @@ func _tick(dt: float) -> void:
 		#   HAIR algae prefers hardscape and high-flow zones.
 		#   GSA appears on the glass walls under bright light.
 		#   CLUSTER is the default substrate biofilm clump.
-		var w := get_parent()
+		var w := world_node()
 		var floater_cov: float = shade_cov if has_shade_cov else 0.0
 		var kind: int = Algae.AlgaeKind.CLUSTER
 		var pick_kind: float = sp_rng.randf()
@@ -4832,9 +4952,7 @@ func _tick(dt: float) -> void:
 			Algae.AlgaeKind.SURFACE:
 				# Pin to the local water-column surface so cylindrical /
 				# sphere tanks still place scum at the air-water film.
-				var surf_y: float = substrate_top_y + 6.0
-				if w != null and w.has_method("column_surface_y"):
-					surf_y = w.column_surface_y(spawn_x, spawn_z)
+				var surf_y: float = SimGate.column_surface_y(w, spawn_x, spawn_z, substrate_top_y + 6.0)
 				apos = Vector3(spawn_x, surf_y - 0.05, spawn_z)
 			Algae.AlgaeKind.HAIR:
 				# Try to anchor near a piece of hardscape; otherwise fall
@@ -4859,9 +4977,9 @@ func _tick(dt: float) -> void:
 							sp_rng.randf_range(-0.18, 0.18),
 							sp_rng.randf_range(0.18, 0.45),
 							sp_rng.randf_range(-0.18, 0.18))
-				if w != null and w.has_method("column_surface_y"):
+				if w != null:
 					apos.y = clampf(apos.y, substrate_top_y + 0.1,
-						w.column_surface_y(apos.x, apos.z) - 0.1)
+						SimGate.column_surface_y(w, apos.x, apos.z, substrate_top_y + 6.0) - 0.1)
 			Algae.AlgaeKind.GSA, Algae.AlgaeKind.GDA:
 				# Pin to the nearest glass wall. We pick a side at random
 				# and snap X or Z to the tank wall half-extent.
@@ -4903,10 +5021,9 @@ func _tick(dt: float) -> void:
 				else:
 					apos.y = substrate_top_y + sp_rng.randf_range(0.2, 0.8)
 			_:
-				if w != null and w.has_method("column_surface_y"):
-					apos.y = w.column_surface_y(spawn_x, spawn_z) + sp_rng.randf_range(0.3, 1.2)
-		if w != null and w.has_method("clamp_xyz_in_tank"):
-			apos = w.clamp_xyz_in_tank(apos, 0.35)
+				if w != null:
+					apos.y = SimGate.column_surface_y(w, spawn_x, spawn_z, substrate_top_y) + sp_rng.randf_range(0.3, 1.2)
+		apos = SimGate.clamp_xyz_in_tank(w, apos, 0.35)
 		a.global_position = apos
 		var palette: Array[Color] = [
 			Color8(120, 165, 60),
@@ -4963,6 +5080,8 @@ func _tick(dt: float) -> void:
 		ai -= 1
 
 	_profile_tick_stage("chemistry_algae")
+
+func _resolve_tick_events(events: Array[Dictionary]) -> void:
 	# 7. Resolve events from fish + shrimp.
 	#
 	# Targets that get consumed (waste particles, prey, snails, algae) are
@@ -5023,7 +5142,7 @@ func _tick(dt: float) -> void:
 				consumed[w] = true
 				if actor is Shrimp:
 					(actor as Shrimp).finish_detritus_meal()
-					var dust_host: Node = get_parent()
+					var dust_host: Node = world_node()
 					if dust_host != null and dust_host.has_method("spawn_substrate_dust"):
 						dust_host.spawn_substrate_dust(actor.global_position)
 				_play_ambient_event("eat", -1.0, _node_species(actor), actor.position)
@@ -5044,7 +5163,7 @@ func _tick(dt: float) -> void:
 						trace_food_web(chain_id, FoodWebTraceScript.STAGE_DOCUMENTED_LOSS,
 							heat_loss, "metabolic_heat")
 				if w.kind == WasteParticle.KIND_FOOD:
-					var world_n: Node = get_parent()
+					var world_n: Node = world_node()
 					if world_n != null and world_n.has_method("spawn_food_crumbs"):
 						world_n.spawn_food_crumbs(w.global_position)
 				waste.erase(w)
@@ -5063,7 +5182,7 @@ func _tick(dt: float) -> void:
 				# matching call). The fragment the eater drops back into
 				# the substrate AND the act of breaking the particle both
 				# feed soil bacteria, speeding the N-cycle.
-				var w_bio: Node = get_parent()
+				var w_bio: Node = world_node()
 				if w_bio != null and w_bio.has_method("boost_biofilm"):
 					w_bio.boost_biofilm(consumed_nv)
 				if actor is Fish or actor is Shrimp:
@@ -5086,7 +5205,7 @@ func _tick(dt: float) -> void:
 				# the flash covers the eye. Spawned BEFORE queue_free
 				# so we can read prey.global_position safely.
 				var prey_pos: Vector3 = (prey as Node3D).global_position
-				var w_node: Node = get_parent()
+				var w_node: Node = world_node()
 				if w_node != null:
 					var av := w_node.get_node_or_null("AquariumVisuals")
 					if av != null and av.has_method("spawn_predation_flash"):
@@ -5223,7 +5342,7 @@ func _tick(dt: float) -> void:
 						# Visible marker at the death point — re-uses the
 						# existing burst ripple shader for a clean
 						# "something happened here" pulse.
-						var w_node: Node = get_parent()
+						var w_node: Node = world_node()
 						if w_node != null and w_node.has_method("spawn_burst_ripple"):
 							w_node.spawn_burst_ripple(actor.position)
 				if actor.has_method("start_dying"):
@@ -5263,16 +5382,6 @@ func _tick(dt: float) -> void:
 						species_name = String(actor.species)
 					log_story_event("First natural death — a %s reached the end of its lifespan." % species_name)
 
-	# Push a tank summary to AIDirector when the LLM is ready for a new
-	# intent refresh. The whole call is a single HTTP POST every ~60 s and
-	# returns asynchronously; no per-tick latency. Off when AI is disabled
-	# or Ollama is unreachable.
-	var ai_d: Node = _ai_director()
-	if ai_d != null and ai_d.has_method("intent_refresh_due") and ai_d.intent_refresh_due():
-		if ai_d.has_method("flush_minute_batch"):
-			ai_d.flush_minute_batch(_build_ai_summary())
-		else:
-			ai_d.push_tank_summary(_build_ai_summary())
 
 
 # Home-screen widget snapshot. A flat JSON file at user://widget_state.json
@@ -5324,11 +5433,16 @@ func _export_widget_state() -> void:
 		"bloom_intensity": "%.2f" % bloom_intensity,
 		"last_named_fish": last_birth_name,
 	}
-	var f := FileAccess.open(WIDGET_EXPORT_PATH, FileAccess.WRITE)
+	var tmp: String = WIDGET_EXPORT_PATH + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
+		push_warning("[SimDriver] widget export open failed: err %d" % FileAccess.get_open_error())
 		return
 	f.store_string(JSON.stringify(state))
 	f.close()
+	var err: Error = DirAccess.rename_absolute(tmp, WIDGET_EXPORT_PATH)
+	if err != OK:
+		push_warning("[SimDriver] widget export rename failed: err %d" % err)
 
 
 # Build the compact JSON-able summary handed to AIDirector. Kept under
@@ -5494,7 +5608,7 @@ func spawn_player_food(world_pos: Vector3, food_subtype: int = WasteParticle.FOO
 		var jy: float = rng.randf_range(-0.01, 0.04, ev)
 		var pos: Vector3 = Vector3(world_pos.x + jx, base_y + jy, world_pos.z + jz)
 		_spawn_waste(pos, value, WasteParticle.KIND_FOOD, food_subtype, chain_id)
-		var feed_host: Node = get_parent()
+		var feed_host: Node = world_node()
 		if feed_host != null and feed_host.has_method("spawn_surface_dimple"):
 			feed_host.spawn_surface_dimple(Vector3(pos.x, base_y, pos.z), 0.42)
 	record_feed_drop(world_pos, food_subtype)
@@ -5504,7 +5618,7 @@ func spawn_player_food(world_pos: Vector3, food_subtype: int = WasteParticle.FOO
 
 func _player_food_spawn_y(world_pos: Vector3, food_subtype: int) -> float:
 	var surf: float = world_pos.y
-	var w := get_parent()
+	var w := world_node()
 	if w != null and w.get("WATER_HEIGHT") != null:
 		# Match spawn_feeding_boil ripple plane so food sits on the visible meniscus.
 		surf = float(w.WATER_HEIGHT) - 0.025
@@ -5533,7 +5647,7 @@ func _release_shrimp_brood(mother: Shrimp, brood_genome: Dictionary) -> void:
 	# while its senescent cohort is still alive - but the total stays under
 	# 125% of capacity.
 	var room: int = 99
-	var w_cap: Node = get_parent()
+	var w_cap: Node = world_node()
 	if w_cap != null and w_cap.has_method("shrimp_carrying_capacity"):
 		var cap: int = int(w_cap.shrimp_carrying_capacity())
 		var breeding_age: int = 0
@@ -5542,17 +5656,18 @@ func _release_shrimp_brood(mother: Shrimp, brood_genome: Dictionary) -> void:
 				breeding_age += 1
 		room = mini(cap - breeding_age, int(float(cap) * 1.25) - shrimp.size())
 	var n: int = mini(mini(mother.clutch_size, 4), room)
+	var sp_s: String = SimRngScript.STREAM_SPAWN
 	for i in n:
 		var g: Dictionary = brood_genome.duplicate(true)
-		g["sex"] = randi() % 2
+		g["sex"] = rng.randi(sp_s) % 2
 		# Tiny per-baby color jitter so the litter isn't identical.
 		if g.has("base_color"):
 			g["base_color"] = (g["base_color"] as Color).lerp(
-				Color(randf(), randf(), randf()), 0.05)
+				Color(rng.randf(sp_s), rng.randf(sp_s), rng.randf(sp_s)), 0.05)
 		var baby := Shrimp.new()
 		fauna_root.add_child(baby)
 		baby.global_position = mother.global_position + Vector3(
-			randf_range(-0.2, 0.2), randf_range(0.0, 0.05), randf_range(-0.2, 0.2)
+			rng.randf_range(-0.2, 0.2, sp_s), rng.randf_range(0.0, 0.05, sp_s), rng.randf_range(-0.2, 0.2, sp_s)
 		)
 		baby.init_genome(g)
 		baby.age = 0.0
@@ -5606,7 +5721,7 @@ func _release_livebearer_fry(mother: Fish, brood_genome: Dictionary) -> void:
 	# Mother's belly is empty: extra exhaustion + small recovery cooldown.
 	mother.energy = maxf(0.0, mother.energy - 0.20)
 	_play_ambient_event("birth", -1.0, _node_species(mother))
-	var birth_world: Node = get_parent()
+	var birth_world: Node = world_node()
 	if birth_world != null and birth_world.has_method("spawn_birth_shimmer"):
 		birth_world.spawn_birth_shimmer(mother.global_position)
 
@@ -5646,7 +5761,7 @@ func _release_brooded_fry(mother: Fish, brood_genome: Dictionary, count: int) ->
 	mother.energy = maxf(0.0, mother.energy - 0.25)
 	mother.stress = clampf(mother.stress * 0.5, 0.0, 0.5)
 	_play_ambient_event("birth", -1.0, _node_species(mother))
-	var brood_world: Node = get_parent()
+	var brood_world: Node = world_node()
 	if brood_world != null and brood_world.has_method("spawn_birth_shimmer"):
 		brood_world.spawn_birth_shimmer(mother.global_position)
 	if not _logged_first_hatch:
@@ -5670,14 +5785,15 @@ func _lay_eggs(a: Fish, b: Fish) -> void:
 		# whichever parent flagged the trait as the "mother" (in dimorphic
 		# species the larger silvery female is sex == 1).
 		var mother: Fish = a if a.sex == 1 else b
+		var sp_f: String = SimRngScript.STREAM_SPAWN
 		for i in n:
 			var g: Dictionary = a.produce_offspring_genome(b)
 			var fry := Fish.new()
 			fauna_root.add_child(fry)
 			fry.global_position = mother.global_position + Vector3(
-				randf_range(-0.15, 0.15),
-				randf_range(-0.10, 0.05),
-				randf_range(-0.15, 0.15),
+				rng.randf_range(-0.15, 0.15, sp_f),
+				rng.randf_range(-0.10, 0.05, sp_f),
+				rng.randf_range(-0.15, 0.15, sp_f),
 			)
 			fry.init_genome(g)
 			fry.maturity = Fish.MATURITY_FRY
@@ -5710,7 +5826,7 @@ func _lay_eggs(a: Fish, b: Fish) -> void:
 		lay_at = best_plant.global_position
 		lay_at.y = best_plant.top_world_y()
 	# Bubble-nest anchoring (#35): labyrinth breeders prefer floater shade.
-	var w_lay: Node = get_parent()
+	var w_lay: Node = world_node()
 	if (a.labyrinth_breather or b.labyrinth_breather) and w_lay != null \
 			and w_lay.has_method("query_floaters_in_radius"):
 		var near_floaters: Array = w_lay.query_floaters_in_radius(mid, 3.0)
@@ -5741,7 +5857,7 @@ func _lay_eggs(a: Fish, b: Fish) -> void:
 	]
 	if neat_clutch:
 		lay_at = Vector3(mid.x, substrate_top_y + 0.12, mid.z)
-		var pit_host: Node = get_parent()
+		var pit_host: Node = world_node()
 		if pit_host != null and pit_host.has_method("carve_cichlid_pit"):
 			var pit_top: float = float(pit_host.call("carve_cichlid_pit", lay_at))
 			if pit_top > 0.05:
@@ -5758,11 +5874,15 @@ func _lay_eggs(a: Fish, b: Fish) -> void:
 			var row: int = int(float(i) / 4.0)
 			egg_off = Vector3(float(col) * 0.07 - 0.1, 0.02, float(row) * 0.07)
 		elif scatter:
-			egg_off = Vector3(randf_range(-0.55, 0.55), randf_range(0.0, 0.22),
-				randf_range(-0.55, 0.55))
+			egg_off = Vector3(
+				rng.randf_range(-0.55, 0.55, SimRngScript.STREAM_SPAWN),
+				rng.randf_range(0.0, 0.22, SimRngScript.STREAM_SPAWN),
+				rng.randf_range(-0.55, 0.55, SimRngScript.STREAM_SPAWN))
 		else:
-			egg_off = Vector3(randf_range(-0.2, 0.2), randf_range(0.0, 0.15),
-				randf_range(-0.2, 0.2))
+			egg_off = Vector3(
+				rng.randf_range(-0.2, 0.2, SimRngScript.STREAM_SPAWN),
+				rng.randf_range(0.0, 0.15, SimRngScript.STREAM_SPAWN),
+				rng.randf_range(-0.2, 0.2, SimRngScript.STREAM_SPAWN))
 		e.global_position = lay_at + egg_off
 		_clamp_entity_to_bounds(e, 0.22, 0.06)
 		e.init(g)
@@ -5788,7 +5908,7 @@ func _lay_eggs(a: Fish, b: Fish) -> void:
 		b.brooding_remaining = Fish.BROODING_DURATION if b.swim_pattern == "hover" else Fish.BROODING_DURATION_LIGHT
 
 	_play_ambient_event("spawn", -1.0, _node_species(a))
-	var tour_host: Node = get_parent()
+	var tour_host: Node = world_node()
 	if tour_host != null and tour_host.has_method("cinema_cut_to_event"):
 		tour_host.cinema_cut_to_event("birth", a)
 
@@ -5824,7 +5944,7 @@ func _hatch(e: FishEgg) -> void:
 		fry.max_turn_rate = maxf(fry.max_turn_rate, 4.2)
 	register_fish(fry)
 	fry._reclamp_territory_to_tank()
-	var mc := get_node_or_null("/root/MusicContext")
+	var mc := AppServices.music_context()
 	if mc != null and mc.has_method("on_life_event"):
 		mc.on_life_event(fry.get_instance_id())
 	_play_ambient_event("birth", -1.0, _node_species(e))
@@ -5896,7 +6016,7 @@ func _maybe_schooling_audio() -> void:
 	# Bidirectional: a cohesion spike also revs MusicContext so dancers lock in.
 	if audio != null and audio.has_method("note_swim_activity"):
 		audio.note_swim_activity(clampf(0.55 + lock * 0.4, 0.55, 1.0))
-	var mc_school: Node = get_node_or_null("/root/MusicContext")
+	var mc_school: Node = AppServices.music_context()
 	if mc_school != null and schoolers.size() > 0 and is_instance_valid(schoolers[0]):
 		if mc_school.has_method("on_life_event"):
 			mc_school.on_life_event((schoolers[0] as Node).get_instance_id())
@@ -5943,7 +6063,7 @@ func _push_swim_activity() -> void:
 # deaths resolve to the tonic; starvation/hypoxia bend the chord). Falls back
 # to the plain death event on older audio builds.
 func _moment_cfg() -> Node:
-	return get_node_or_null("/root/TankConfig")
+	return AppServices.tank_config()
 
 
 func _note_first_birth(fry: Node) -> void:
@@ -5954,7 +6074,7 @@ func _note_first_birth(fry: Node) -> void:
 	if _Moments.has_flag(flags, "first_birth"):
 		return
 	cfg.set("moment_flags", _Moments.add_flag(flags, "first_birth"))
-	var host: Node = get_parent()
+	var host: Node = world_node()
 	if host != null and host.has_method("spawn_moment_ring"):
 		host.spawn_moment_ring(fry.global_position)
 	var main: Node = host.get_parent() if host != null else null
@@ -5973,7 +6093,7 @@ func note_first_flower(plant: Node) -> void:
 	if _Moments.has_flag(flags, "first_flower"):
 		return
 	cfg.set("moment_flags", _Moments.add_flag(flags, "first_flower"))
-	var host: Node = get_parent()
+	var host: Node = world_node()
 	if host != null and host.has_method("spawn_moment_ring"):
 		host.spawn_moment_ring(plant.global_position)
 	var main: Node = host.get_parent() if host != null else null
@@ -5996,14 +6116,14 @@ func _note_calendar_moments() -> void:
 		flags = _Moments.add_flag(flags, "day_%d" % due)
 		changed = true
 		log_story_event(_Moments.album_line(due))
-		var main: Node = get_parent().get_parent() if get_parent() != null else null
-		if main != null and main.has_method("_push_notification"):
+		var main: Node = world_node().get_parent() if world_node() != null else null
+		if main != null and main.has_method("push_notification"):
 			main._push_notification("story", "info", "Day %d" % due, _Moments.album_line(due), true)
 	if not _Moments.has_flag(flags, "balanced") and water_chemistry != null \
 			and water_chemistry.cycle_phase >= WaterChemistry.CyclePhase.ESTABLISHED:
 		flags = _Moments.add_flag(flags, "balanced")
 		changed = true
-		var host: Node = get_parent()
+		var host: Node = world_node()
 		if host != null and host.has_method("clear_a_little"):
 			host.clear_a_little()
 		var audio := _ambient_audio()
@@ -6025,7 +6145,7 @@ func _note_calendar_moments() -> void:
 			flags = _Moments.add_flag(flags, "keeper_%d" % year_n)
 			changed = true
 			log_story_event("A small light for the keeper's day.")
-			var bday_host: Node = get_parent()
+			var bday_host: Node = world_node()
 			if bday_host != null and bday_host.has_method("spawn_moment_ring"):
 				bday_host.spawn_moment_ring(Vector3(0.0, 0.4, 0.0))
 	if changed:
@@ -6068,7 +6188,7 @@ func _apply_ecosystem_engineering_body() -> void:
 	# The resulting nutrient map biases seedling/coral settlement sites.
 	if substrate == null:
 		return
-	var w: Node = get_parent()
+	var w: Node = world_node()
 
 	var fish_n: int = 0
 	for f in fish:
@@ -6079,8 +6199,7 @@ func _apply_ecosystem_engineering_body() -> void:
 		if f.get("_dying") == true:
 			continue
 		var p: Vector3 = f.global_position
-		if w != null and w.has_method("is_inside_tank") \
-				and not w.is_inside_tank(p.x, p.z, 0.35, p.y):
+		if not SimGate.is_inside_tank(w, p.x, p.z, 0.35, p.y):
 			continue
 		substrate.consume_at(Vector3(p.x, substrate_top_y, p.z), 0.0014)
 		var plume: Vector3 = Vector3(
@@ -6105,8 +6224,7 @@ func _apply_ecosystem_engineering_body() -> void:
 		if s.get("_dying") == true:
 			continue
 		var sp: Vector3 = s.global_position
-		if w != null and w.has_method("is_inside_tank") \
-				and not w.is_inside_tank(sp.x, sp.z, 0.35, sp.y):
+		if not SimGate.is_inside_tank(w, sp.x, sp.z, 0.35, sp.y):
 			continue
 		substrate.add_at(Vector3(sp.x, substrate_top_y, sp.z), 0.0016)
 		shrimp_n += 1
@@ -6123,8 +6241,7 @@ func _apply_ecosystem_engineering_body() -> void:
 		if not n.is_in_group("snails"):
 			continue
 		var np: Vector3 = (n as Node3D).global_position
-		if w != null and w.has_method("is_inside_tank") \
-				and not w.is_inside_tank(np.x, np.z, 0.35, np.y):
+		if not SimGate.is_inside_tank(w, np.x, np.z, 0.35, np.y):
 			continue
 		substrate.add_at(Vector3(np.x, substrate_top_y, np.z), 0.0013)
 		snail_n += 1
@@ -6193,7 +6310,7 @@ func fauna_completely_extinct() -> bool:
 		for n in tree.get_nodes_in_group("sea_cucumbers"):
 			if is_instance_valid(n):
 				return false
-	var w: Node = get_parent()
+	var w: Node = world_node()
 	if w != null:
 		var wriggle: Variant = w.get("wriggle_root")
 		if wriggle is Node3D and (wriggle as Node3D).get_child_count() > 0:
@@ -6202,7 +6319,7 @@ func fauna_completely_extinct() -> bool:
 
 
 func _refresh_library_analysis_cache() -> void:
-	var lib := get_node_or_null("/root/SpeciesLibrary")
+	var lib := AppServices.species_library()
 	if lib == null or not lib.has_method("analyze_organism"):
 		return
 	_library_analysis_cache["fish"] = lib.analyze_organism("fish", true)
@@ -6228,47 +6345,48 @@ func _apply_library_guided_fish_tuning(g: Dictionary) -> Dictionary:
 	if int(a.get("entry_count", 0)) <= 0:
 		return g
 	var k: float = _analysis_strength(a)
+	var gs: String = SimRngScript.STREAM_GENETICS
 	g["body_elongation"] = clampf(
 		lerpf(float(g.get("body_elongation", 1.0)), float(a.get("avg_elongation", 1.0)), 0.20 + k * 0.25)
-			+ randf_range(-0.07, 0.07),
+			+ rng.randf_range(-0.07, 0.07, gs),
 		0.5, 2.0)
 	g["body_depth_factor"] = clampf(
 		lerpf(float(g.get("body_depth_factor", 1.0)), float(a.get("avg_depth", 1.0)), 0.20 + k * 0.25)
-			+ randf_range(-0.06, 0.06),
+			+ rng.randf_range(-0.06, 0.06, gs),
 		0.5, 2.0)
 	g["head_proportion"] = clampf(
 		lerpf(float(g.get("head_proportion", 1.0)), float(a.get("avg_head", 1.0)), 0.16 + k * 0.20)
-			+ randf_range(-0.06, 0.06),
+			+ rng.randf_range(-0.06, 0.06, gs),
 		0.5, 2.0)
 	g["fin_length_factor"] = clampf(
 		lerpf(float(g.get("fin_length_factor", 1.0)), float(a.get("avg_fin_length", 1.0)), 0.15 + k * 0.22)
-			+ randf_range(-0.08, 0.08),
+			+ rng.randf_range(-0.08, 0.08, gs),
 		0.5, 2.5)
 	g["max_speed"] = clampf(
 		lerpf(float(g.get("max_speed", 1.2)), float(a.get("avg_speed", 1.2)), 0.18 + k * 0.24)
-			+ randf_range(-0.08, 0.08),
+			+ rng.randf_range(-0.08, 0.08, gs),
 		0.55, 3.0)
 	g["jaw_claw_size"] = clampf(
 		lerpf(float(g.get("jaw_claw_size", 0.0)), float(a.get("avg_jaw_claw_size", 0.0)), 0.18 + k * 0.24)
-			+ randf_range(-0.10, 0.12),
+			+ rng.randf_range(-0.10, 0.12, gs),
 		0.0, 1.2)
 	g["size_potential"] = clampf(
 		lerpf(float(g.get("size_potential", 1.0)), float(a.get("avg_size_potential", 1.0)), 0.20 + k * 0.22)
-			+ randf_range(-0.09, 0.10),
+			+ rng.randf_range(-0.09, 0.10, gs),
 		0.6, 2.4)
 	var pred_bias: float = clampf(
 		(float(a.get("snail_predator_ratio", 0.0)) + float(a.get("shrimp_predator_ratio", 0.0))) * 0.5,
 		0.0, 1.0)
-	if randf() < 0.22 + pred_bias * 0.38:
-		g["snail_predator"] = g.get("snail_predator", false) or randf() < float(a.get("snail_predator_ratio", 0.0))
-	if randf() < 0.22 + pred_bias * 0.38:
-		g["shrimp_predator"] = g.get("shrimp_predator", false) or randf() < float(a.get("shrimp_predator_ratio", 0.0))
-	if randf() < 0.10 + float(a.get("armor_ratio", 0.0)) * 0.35:
-		g["armor_plates"] = g.get("armor_plates", false) or randf() < float(a.get("armor_ratio", 0.0))
-	if randf() < 0.10 + float(a.get("barbels_ratio", 0.0)) * 0.30:
-		g["has_barbels"] = g.get("has_barbels", false) or randf() < float(a.get("barbels_ratio", 0.0))
+	if rng.randf(gs) < 0.22 + pred_bias * 0.38:
+		g["snail_predator"] = g.get("snail_predator", false) or rng.randf(gs) < float(a.get("snail_predator_ratio", 0.0))
+	if rng.randf(gs) < 0.22 + pred_bias * 0.38:
+		g["shrimp_predator"] = g.get("shrimp_predator", false) or rng.randf(gs) < float(a.get("shrimp_predator_ratio", 0.0))
+	if rng.randf(gs) < 0.10 + float(a.get("armor_ratio", 0.0)) * 0.35:
+		g["armor_plates"] = g.get("armor_plates", false) or rng.randf(gs) < float(a.get("armor_ratio", 0.0))
+	if rng.randf(gs) < 0.10 + float(a.get("barbels_ratio", 0.0)) * 0.30:
+		g["has_barbels"] = g.get("has_barbels", false) or rng.randf(gs) < float(a.get("barbels_ratio", 0.0))
 	var dom_shape: String = String(a.get("dominant_body_shape", ""))
-	if dom_shape != "" and randf() < 0.15 + k * 0.22:
+	if dom_shape != "" and rng.randf(gs) < 0.15 + k * 0.22:
 		g["body_shape"] = dom_shape
 	return g
 
@@ -6278,32 +6396,33 @@ func _apply_library_guided_shrimp_tuning(g: Dictionary) -> Dictionary:
 	if int(a.get("entry_count", 0)) <= 0:
 		return g
 	var k: float = _analysis_strength(a)
+	var gs: String = SimRngScript.STREAM_GENETICS
 	g["defense_spines"] = clampf(
 		lerpf(float(g.get("defense_spines", 0.0)), float(a.get("avg_spines", 0.0)), 0.18 + k * 0.25)
-			+ randf_range(-0.07, 0.08),
+			+ rng.randf_range(-0.07, 0.08, gs),
 		0.0, 1.0)
 	g["toxin_level"] = clampf(
 		lerpf(float(g.get("toxin_level", 0.0)), float(a.get("avg_toxin", 0.0)), 0.18 + k * 0.25)
-			+ randf_range(-0.06, 0.08),
+			+ rng.randf_range(-0.06, 0.08, gs),
 		0.0, 1.0)
 	g["adult_voxel_scale"] = clampf(
 		lerpf(float(g.get("adult_voxel_scale", 0.10)), float(a.get("avg_size", 0.10)), 0.15 + k * 0.20)
-			+ randf_range(-0.008, 0.010),
+			+ rng.randf_range(-0.008, 0.010, gs),
 		0.07, 0.30)
 	g["max_speed"] = clampf(
 		lerpf(float(g.get("max_speed", 0.85)), float(a.get("avg_speed", 0.85)), 0.16 + k * 0.20)
-			+ randf_range(-0.05, 0.06),
+			+ rng.randf_range(-0.05, 0.06, gs),
 		0.45, 1.55)
 	g["claw_size"] = clampf(
 		lerpf(float(g.get("claw_size", 0.25)), float(a.get("avg_claw_size", 0.25)), 0.20 + k * 0.24)
-			+ randf_range(-0.10, 0.14),
+			+ rng.randf_range(-0.10, 0.14, gs),
 		0.0, 1.2)
 	g["body_length_factor"] = clampf(
 		lerpf(float(g.get("body_length_factor", 1.0)), float(a.get("avg_length_factor", 1.0)), 0.18 + k * 0.22)
-			+ randf_range(-0.10, 0.12),
+			+ rng.randf_range(-0.10, 0.12, gs),
 		0.75, 1.7)
-	if randf() < 0.10 + float(a.get("cleaner_ratio", 0.0)) * 0.28:
-		g["is_cleaner"] = g.get("is_cleaner", false) or randf() < float(a.get("cleaner_ratio", 0.0))
+	if rng.randf(gs) < 0.10 + float(a.get("cleaner_ratio", 0.0)) * 0.28:
+		g["is_cleaner"] = g.get("is_cleaner", false) or rng.randf(gs) < float(a.get("cleaner_ratio", 0.0))
 	return g
 
 
@@ -6312,20 +6431,21 @@ func _apply_library_guided_snail_tuning(g: Dictionary) -> Dictionary:
 	if int(a.get("entry_count", 0)) <= 0:
 		return g
 	var k: float = _analysis_strength(a)
+	var gs: String = SimRngScript.STREAM_GENETICS
 	g["shell_size"] = clampf(
 		lerpf(float(g.get("shell_size", 1.0)), float(a.get("avg_shell_size", 1.0)), 0.18 + k * 0.24)
-			+ randf_range(-0.05, 0.06),
+			+ rng.randf_range(-0.05, 0.06, gs),
 		0.65, 1.6)
 	g["shell_spines"] = clampf(
 		lerpf(float(g.get("shell_spines", 0.0)), float(a.get("avg_spines", 0.0)), 0.20 + k * 0.24)
-			+ randf_range(-0.08, 0.09),
+			+ rng.randf_range(-0.08, 0.09, gs),
 		0.0, 1.0)
 	g["toxin_level"] = clampf(
 		lerpf(float(g.get("toxin_level", 0.0)), float(a.get("avg_toxin", 0.0)), 0.18 + k * 0.24)
-			+ randf_range(-0.06, 0.08),
+			+ rng.randf_range(-0.06, 0.08, gs),
 		0.0, 1.0)
 	var dom_shape: String = String(a.get("dominant_shell_shape", ""))
-	if dom_shape != "" and randf() < 0.18 + k * 0.26:
+	if dom_shape != "" and rng.randf(gs) < 0.18 + k * 0.26:
 		g["shell_shape"] = dom_shape
 	return g
 
@@ -6630,7 +6750,7 @@ func _update_resilience_bank() -> void:
 func _spawn_resilience_genome(genome: Dictionary, organism_type: String) -> bool:
 	if genome.is_empty():
 		return false
-	var w: Node = get_parent()
+	var w: Node = world_node()
 	if w == null or not w.has_method("spawn_library_entry"):
 		return false
 	return not not w.spawn_library_entry(genome, organism_type)
@@ -6639,7 +6759,7 @@ func _spawn_resilience_genome(genome: Dictionary, organism_type: String) -> bool
 func _spawn_resilience_plant(seed_data: Dictionary) -> bool:
 	if seed_data.is_empty():
 		return false
-	var w: Node = get_parent()
+	var w: Node = world_node()
 	if w == null or not w.has_method("spawn_seedling"):
 		return false
 	var xz: Vector2 = Vector2.ZERO
@@ -6697,7 +6817,7 @@ func _try_resilience_seed() -> bool:
 			spawned = _spawn_resilience_plant(_make_resilience_plant_seed())
 
 	if spawned and fish_live < RESILIENCE_FISH_FLOOR:
-		var w: Node = get_parent()
+		var w: Node = world_node()
 		if w != null:
 			var xz: Vector2 = Vector2.ZERO
 			if w.has_method("sample_xz_in_tank"):
@@ -6722,13 +6842,13 @@ func _run_evolution_burst(dt: float) -> void:
 	var seed_data: Dictionary = _make_resilience_plant_seed()
 	if seed_data.is_empty():
 		return
-	var w: Node = get_parent()
+	var w: Node = world_node()
 	if w == null or not w.has_method("spawn_seedling"):
 		return
 	# Bursts are succession, not stocking: they used to bypass the plant
 	# ceiling (spawn_seedling only checks it for autonomous spread), adding
 	# ~3 plants every 24 s for as long as the tank ran.
-	if w.has_method("plants_at_capacity") and bool(w.plants_at_capacity()):
+	if SimGate.plants_at_capacity(w):
 		return
 	var is_saltwater: bool = false
 	var sw: Variant = w.get("_active_substrate_profile")
@@ -6903,7 +7023,7 @@ func _compose_walstad_pulse(fish_n: int, shrimp_n: int, snail_n: int, plant_n: i
 
 
 func _log_growth_debug(dt: float) -> void:
-	var cfg: Node = _cfg_cache if _cfg_cache != null else get_node_or_null("/root/TankConfig")
+	var cfg: Node = _cfg_cache if _cfg_cache != null else AppServices.tank_config()
 	if cfg == null or not bool(cfg.get("debug_growth_logging")):
 		return
 	_growth_debug_timer += dt
@@ -7244,7 +7364,7 @@ func save_state() -> Dictionary:
 	# plant lists — corals can't live in freshwater, vice versa). If the
 	# loaded value doesn't match TankConfig.substrate_type at load time, the
 	# loader bails and lets world.gd do a fresh initial spawn instead.
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	var cfg_substrate: String = String(cfg.substrate_type) if cfg != null else ""
 	# Stocking preset goes in the save header too. Substrate alone wasn't
 	# enough to invalidate the save on preset change — switching e.g.
@@ -7360,7 +7480,7 @@ func save_state() -> Dictionary:
 			out["clams"].append(cl.to_save_dict())
 	# Floating surface plants live on World (not in plants[]). Persist them so
 	# custom Creature-Creator floaters survive a reload.
-	var w_save: Node = get_parent()
+	var w_save: Node = world_node()
 	if w_save != null and w_save.has_method("floaters_to_save"):
 		out["floaters"] = w_save.floaters_to_save()
 	if w_save != null and w_save.has_method("ambient_to_save"):
@@ -7372,7 +7492,7 @@ func save_state() -> Dictionary:
 # an empty array if the autoload isn't available (defensive — see comment on
 # _record_species_discovery).
 func _get_discovered_species_for_save() -> Array:
-	var lib := get_node_or_null("/root/SpeciesLibrary")
+	var lib := AppServices.species_library()
 	if lib == null:
 		return []
 	return lib.get_tank_entries()
@@ -7407,7 +7527,7 @@ func load_state(d: Dictionary) -> void:
 	# 0. Restore species discoveries BEFORE any spawn happens. Spawn helpers
 	# in load_state bypass register_fish (no double-recording risk), but we
 	# want the library populated before the panel can open during load.
-	var lib := get_node_or_null("/root/SpeciesLibrary")
+	var lib := AppServices.species_library()
 	if lib != null:
 		lib.set_tank_entries(d.get("discovered_species", []))
 
@@ -7564,7 +7684,7 @@ func load_state(d: Dictionary) -> void:
 			waste.append(w)
 
 	# 9b. Floating surface plants (stored on World, not in plants[]).
-	var w_load: Node = get_parent()
+	var w_load: Node = world_node()
 	if w_load != null and w_load.has_method("restore_floaters"):
 		w_load.restore_floaters(d.get("floaters", []))
 	if w_load != null and w_load.has_method("restore_ambient"):
@@ -7657,7 +7777,7 @@ func _emit_away_recap(gap_s: int) -> void:
 		return
 	# Snapshot stats the LLM can talk about: counts of living creatures,
 	# how many bio'd fish (proxy for "named individuals"), tank cycle phase.
-	var ai_d: Node = get_node_or_null("/root/AIDirector")
+	var ai_d: Node = AppServices.ai_director()
 	var ai_on: bool = ai_d != null and bool(ai_d.enabled) and bool(ai_d.chronicle_enabled) \
 		and int(ai_d.conn_state) == int(ai_d.ConnState.OK)
 	if not ai_on:
@@ -7742,23 +7862,23 @@ func _clamp_loaded_entities() -> void:
 	if snails_root != null:
 		for sn in snails_root.get_children():
 			if is_instance_valid(sn) and sn is Node3D:
-				if sn.has_method("_reclamp_to_footprint"):
-					sn.call("_reclamp_to_footprint")
+				if sn.has_method("reclamp_to_footprint"):
+					sn.reclamp_to_footprint()
 				else:
 					_clamp_entity_to_bounds(sn as Node3D, 0.28, 0.06, 0.10)
 	# Ground plants: re-anchor crowns to the sculpted terrain surface after load
 	# or tank resize. Epiphytes/corals keep their saved attach height.
-	var w: Node = get_parent()
+	var w: Node = world_node()
 	for p in plants:
 		if not is_instance_valid(p) or p.is_epiphyte or p is Coral:
 			continue
 		p._clamp_root_to_footprint()
-	if w != null and w.has_method("column_surface_y"):
+	if w != null:
 		for a in algae:
 			if not is_instance_valid(a) or not (a is Node3D):
 				continue
 			var g: Vector3 = (a as Node3D).global_position
-			var floor_y: float = float(w.call("column_surface_y", g.x, g.z))
+			var floor_y: float = SimGate.column_surface_y(w, g.x, g.z, substrate_top_y)
 			(a as Node3D).global_position = Vector3(g.x, floor_y + 0.02, g.z)
 
 
@@ -7901,3 +8021,22 @@ func _resolve_refs(saved: Dictionary, id_map: Dictionary) -> void:
 		var sh: Shrimp = shrimp[i]
 		if is_instance_valid(sh) and sh.has_method("resolve_refs"):
 			sh.resolve_refs(shrimp_saves[i], id_map)
+
+
+# ---- Narrow public SimDriver APIs (Item 35) ----
+
+func clamp_loaded_entities() -> void:
+	_clamp_loaded_entities()
+
+
+func tank_warmth_sample() -> float:
+	return _tank_warmth_sample()
+
+
+func set_spark_atmosphere(vespers: bool, night_cathedral: bool) -> void:
+	_spark_vespers = vespers
+	_spark_night_cathedral = night_cathedral
+
+
+func set_spark_calm(value: float) -> void:
+	_spark_calm = value

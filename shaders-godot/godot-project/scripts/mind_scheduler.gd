@@ -49,9 +49,9 @@ static func _resolve_autoloads() -> void:
 	var st: SceneTree = ml as SceneTree
 	if st == null or st.root == null or not st.root.is_inside_tree():
 		return
-	_tank_config = st.root.get_node_or_null("/root/TankConfig")
-	_ai_director = st.root.get_node_or_null("/root/AIDirector")
-	_guardian_llm = st.root.get_node_or_null("/root/GuardianLlm")
+	_tank_config = AppServices.tank_config()
+	_ai_director = AppServices.ai_director()
+	_guardian_llm = AppServices.guardian_llm()
 
 
 static func _autoload(name: String) -> Node:

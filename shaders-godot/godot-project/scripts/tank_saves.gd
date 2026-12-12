@@ -35,6 +35,7 @@ func _ready() -> void:
 	_ensure_dir(TANKS_DIR)
 	_migrate_legacy_if_needed()
 	_load_index()
+	set_process(false)
 
 
 # ---- Public API ----
@@ -50,8 +51,17 @@ func _save_manager() -> Script:
 		_save_manager_script = load("res://scripts/save_manager.gd")
 	return _save_manager_script
 
+func arm_write_poll() -> void:
+	_save_manager()
+	set_process(true)
+
 func _process(_dt: float) -> void:
-	_save_manager().poll_writes()
+	if _save_manager_script == null:
+		set_process(false)
+		return
+	_save_manager_script.poll_writes()
+	if not _save_manager_script.has_pending_writes():
+		set_process(false)
 
 func _exit_tree() -> void:
 	if _save_manager_script != null:
@@ -135,18 +145,7 @@ func duplicate_tank(src_slot: int, new_name: String = "") -> int:
 func delete_tank(slot: int) -> void:
 	_save_manager().flush_pending_writes()
 	var dir: String = _slot_dir(slot)
-	var d := DirAccess.open(dir)
-	if d != null:
-		d.list_dir_begin()
-		while true:
-			var entry: String = d.get_next()
-			if entry == "":
-				break
-			if d.current_is_dir():
-				continue
-			d.remove(entry)
-		d.list_dir_end()
-	DirAccess.remove_absolute(dir)
+	_remove_dir_recursive(dir)
 	if active_slot == slot:
 		# Fall back to whatever the most-recent remaining tank is, or 1 if
 		# nothing's left (a fresh blank slot will be created on next save).
@@ -155,8 +154,33 @@ func delete_tank(slot: int) -> void:
 	_save_index()
 
 
+static func _remove_dir_recursive(path: String) -> void:
+	var d := DirAccess.open(path)
+	if d != null:
+		d.list_dir_begin()
+		while true:
+			var entry: String = d.get_next()
+			if entry == "":
+				break
+			if entry == "." or entry == "..":
+				continue
+			var child: String = path.path_join(entry)
+			if d.current_is_dir():
+				_remove_dir_recursive(child)
+			else:
+				var rerr: Error = d.remove(entry)
+				if rerr != OK:
+					push_warning("[TankSaves] failed to remove %s: err %d" % [child, rerr])
+		d.list_dir_end()
+	if DirAccess.dir_exists_absolute(path):
+		var derr: Error = DirAccess.remove_absolute(path)
+		if derr != OK:
+			push_warning("[TankSaves] failed to remove dir %s: err %d" % [path, derr])
+
+
 # Mark a slot active and persist that choice in the index.
 func set_active(slot: int) -> void:
+	_save_manager().flush_pending_writes()
 	active_slot = slot
 	# Touch last_opened so the menu sorts this one to the top next time.
 	var meta: Dictionary = _read_meta(slot)
@@ -230,7 +254,7 @@ func peek_saved_preset() -> String:
 func is_active_save_compatible() -> bool:
 	if not has_state_for_active_slot():
 		return false
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg == null:
 		return true  # can't validate, assume OK
 	# Substrate mismatch — the original compatibility check. Saltwater corals
@@ -271,7 +295,7 @@ func is_active_save_compatible() -> bool:
 func is_stocking_fauna_compatible(preset_key: String = "", substrate_type: String = "") -> bool:
 	if not has_state_for_active_slot():
 		return true
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	var p_key: String = preset_key
 	if p_key == "":
 		p_key = String(cfg.tank_preset) if cfg != null else ""
@@ -389,16 +413,26 @@ func write_text_atomic(path: String, text: String) -> Error:
 
 
 func _rotate_backups(path: String) -> void:
+	rotate_backups_static(path, BACKUP_COUNT)
+
+
+static func rotate_backups_static(path: String, backup_count: int = BACKUP_COUNT) -> void:
 	var base: String = path + ".bak"
-	for i in range(BACKUP_COUNT - 1, 0, -1):
+	for i in range(backup_count - 1, 0, -1):
 		var from: String = base if i == 1 else "%s.%d" % [base, i - 1]
 		var to: String = "%s.%d" % [base, i]
 		if FileAccess.file_exists(from):
 			if FileAccess.file_exists(to):
-				DirAccess.remove_absolute(to)
-			DirAccess.rename_absolute(from, to)
+				var rerr: Error = DirAccess.remove_absolute(to)
+				if rerr != OK:
+					push_warning("[TankSaves] remove backup failed %s: err %d" % [to, rerr])
+			var mv_err: Error = DirAccess.rename_absolute(from, to)
+			if mv_err != OK:
+				push_warning("[TankSaves] rotate backup failed %s -> %s: err %d" % [from, to, mv_err])
 	if FileAccess.file_exists(path):
-		DirAccess.copy_absolute(path, base)
+		var cp_err: Error = DirAccess.copy_absolute(path, base)
+		if cp_err != OK:
+			push_warning("[TankSaves] copy backup failed %s -> %s: err %d" % [path, base, cp_err])
 
 
 # Read JSON dict from disk. Returns empty dict on parse error.
@@ -450,11 +484,20 @@ func _read_meta(slot: int) -> Dictionary:
 	var cf := ConfigFile.new()
 	if cf.load(path) != OK:
 		return {}
+	var species_raw: Variant = cf.get_value("tank", "species_ids", [])
+	var species_ids: Array = species_raw as Array if species_raw is Array else []
 	return {
 		"name": cf.get_value("tank", "name", "Tank %d" % slot),
 		"runtime_s": int(cf.get_value("tank", "runtime_s", 0)),
 		"created_unix": int(cf.get_value("tank", "created_unix", 0)),
 		"last_opened_unix": int(cf.get_value("tank", "last_opened_unix", 0)),
+		"tank_age_s": float(cf.get_value("tank", "tank_age_s", 0.0)),
+		"species_ids": species_ids,
+		"health": float(cf.get_value("tank", "health", 1.0)),
+		"cycle_label": String(cf.get_value("tank", "cycle_label", "")),
+		"sim_day_label": String(cf.get_value("tank", "sim_day_label", "")),
+		"hud_mode": String(cf.get_value("tank", "hud_mode", "")),
+		"ambient_hint": String(cf.get_value("tank", "ambient_hint", "")),
 	}
 
 
@@ -465,7 +508,17 @@ func _write_meta(slot: int, meta: Dictionary) -> void:
 	cf.set_value("tank", "runtime_s", int(meta.get("runtime_s", 0)))
 	cf.set_value("tank", "created_unix", int(meta.get("created_unix", 0)))
 	cf.set_value("tank", "last_opened_unix", int(meta.get("last_opened_unix", 0)))
-	cf.save(_slot_dir(slot) + "/meta.cfg")
+	cf.set_value("tank", "tank_age_s", float(meta.get("tank_age_s", 0.0)))
+	var sp_v: Variant = meta.get("species_ids", [])
+	cf.set_value("tank", "species_ids", sp_v if sp_v is Array else [])
+	cf.set_value("tank", "health", float(meta.get("health", 1.0)))
+	cf.set_value("tank", "cycle_label", String(meta.get("cycle_label", "")))
+	cf.set_value("tank", "sim_day_label", String(meta.get("sim_day_label", "")))
+	cf.set_value("tank", "hud_mode", String(meta.get("hud_mode", "")))
+	cf.set_value("tank", "ambient_hint", String(meta.get("ambient_hint", "")))
+	var err: int = cf.save(_slot_dir(slot) + "/meta.cfg")
+	if err != OK:
+		push_warning("[TankSaves] failed to write meta.cfg for slot %d (err %d)" % [slot, err])
 
 
 # ---- Internals ----
@@ -488,7 +541,9 @@ func _ensure_dir(path: String) -> void:
 
 
 func _copy_file(src: String, dst: String) -> void:
-	DirAccess.copy_absolute(src, dst)
+	var err: Error = DirAccess.copy_absolute(src, dst)
+	if err != OK:
+		push_warning("[TankSaves] copy failed %s -> %s: err %d" % [src, dst, err])
 
 
 func _load_index() -> void:
@@ -505,7 +560,9 @@ func _load_index() -> void:
 func _save_index() -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("session", "active_slot", active_slot)
-	cf.save(INDEX_PATH)
+	var err: Error = cf.save(INDEX_PATH)
+	if err != OK:
+		push_warning("[TankSaves] _save_index failed at %s: err %d" % [INDEX_PATH, err])
 
 
 # One-shot migration: if the legacy user://tank_config.cfg exists but no

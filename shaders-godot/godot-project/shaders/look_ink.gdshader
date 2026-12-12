@@ -51,8 +51,8 @@ void fragment() {
 
 	float steps = floor(clamp(l, 0.0, 1.0) * 5.0) / 4.0;
 	vec3 paper = vec3(0.96, 0.93, 0.86);
-	vec3 ink = vec3(0.10, 0.08, 0.07) * (1.15 - steps);
-	vec3 painted = mix(paper, ink, 0.92);
+	vec3 ink = vec3(0.10, 0.08, 0.07) * (1.15 - steps * 0.35);
+	vec3 painted = mix(ink, paper, clamp(steps, 0.0, 1.0) * 0.92);
 
 	float empty_water = smoothstep(0.5, 0.8, water_like) * (1.0 - smoothstep(0.05, 0.2, edge));
 	painted = mix(painted, paper, empty_water);

@@ -193,14 +193,7 @@ func _initialize() -> void:
 			and child._shell_thickness_explicit,
 		"an explicit thickness overrides the shape default")
 
-	if failed.is_empty():
-		print("[smoke] snail_shell OK")
-		quit(0)
-	else:
-		for f in failed:
-			push_error("[smoke] FAIL: %s" % f)
-		print("[smoke] snail_shell FAILED (%d)" % failed.size())
-		quit(1)
+	quit(TestSupport.report("smoke_snail_shell", failed))
 
 
 func _make(host: Node3D, shape: String) -> Node3D:

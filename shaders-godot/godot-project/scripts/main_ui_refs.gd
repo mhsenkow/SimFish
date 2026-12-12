@@ -29,13 +29,13 @@ static func reset_for_test() -> void:
 static func bind_from(host: Node) -> void:
 	if host == null:
 		return
-	_cfg = host.get_node_or_null("/root/TankConfig")
-	_ai = host.get_node_or_null("/root/AIDirector")
-	_glm = host.get_node_or_null("/root/GuardianLlm")
-	_music = host.get_node_or_null("/root/MusicContext")
-	_species = host.get_node_or_null("/root/SpeciesLibrary")
-	_saves = host.get_node_or_null("/root/TankSaves")
-	_ui_ticker = host.get_node_or_null("/root/UiTicker")
+	_cfg = AppServices.tank_config()
+	_ai = AppServices.ai_director()
+	_glm = AppServices.guardian_llm()
+	_music = AppServices.music_context()
+	_species = AppServices.species_library()
+	_saves = AppServices.tank_saves()
+	_ui_ticker = AppServices.ui_ticker()
 	_night_watch = host.get_node_or_null("/root/NightWatch")
 	_valid = true
 

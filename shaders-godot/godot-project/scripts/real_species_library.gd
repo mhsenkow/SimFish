@@ -651,7 +651,7 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Flat triangular branching pattern — actually resembles tiny pine boughs. The most visually distinct moss.",
 			"genome": {
-				"leaf_form": "pinnate", "max_height": 4, "leaf_length": 5,
+				"leaf_form": "christmas_moss", "max_height": 4, "leaf_length": 5,
 				"leaf_size_mult": 0.7, "growth_rate": 0.09,
 				"is_epiphyte": true, "sway_amplitude": 0.18,
 				"ramp_override": [
@@ -670,12 +670,31 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Drooping downward strands like a tiny willow. Best on driftwood tops where it can cascade. Slow-growing, dramatic silhouette.",
 			"genome": {
-				"leaf_form": "ribbon", "max_height": 6, "leaf_length": 4,
+				"leaf_form": "weeping_moss", "max_height": 6, "leaf_length": 4,
 				"leaf_size_mult": 0.5, "growth_rate": 0.08,
 				"is_epiphyte": true, "sway_amplitude": 0.7,
 				"ramp_override": [
 					_c(28, 58, 28), _c(46, 84, 44), _c(68, 114, 62),
 					_c(92, 142, 82), _c(120, 168, 106), _c(150, 192, 130),
+				],
+			},
+		},
+		{
+			"id": "flame_moss",
+			"common_name": "Flame Moss",
+			"latin_name": "Taxiphyllum sp. 'Flame'",
+			"category": "moss",
+			"role": "Epiphyte / Upright tuft",
+			"origin": "Southeast Asia",
+			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
+			"description": "Dark emerald strands that twist upward like green flames. Ideal for driftwood ridges and stone ledges where upright texture is needed.",
+			"genome": {
+				"leaf_form": "flame_moss", "max_height": 5, "leaf_length": 5,
+				"leaf_size_mult": 0.62, "growth_rate": 0.09,
+				"is_epiphyte": true, "sway_amplitude": 0.16,
+				"ramp_override": [
+					_c(18, 48, 24), _c(30, 72, 34), _c(46, 100, 48),
+					_c(68, 128, 64), _c(94, 156, 82), _c(122, 182, 102),
 				],
 			},
 		},
@@ -877,8 +896,8 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "easy",
 			"description": "Whorls of fine feathery leaves.",
 			"genome": {
-				"leaf_form": "pinnate", "max_height": 16, "leaf_length": 4,
-				"leaf_size_mult": 0.55, "growth_rate": 0.2,
+				"leaf_form": "feathery", "max_height": 16, "leaf_length": 4,
+				"leaf_size_mult": 0.65, "growth_rate": 0.2,
 				"whorled_leaves": true,
 				"ramp_override": [
 					_c(36, 90, 40), _c(52, 120, 52), _c(70, 146, 64),
@@ -894,10 +913,10 @@ static func entries() -> Array:
 			"role": "Midground column",
 			"origin": "India",
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "med",
-			"description": "Soft needle whorls in bright green columns.",
+			"description": "Soft bottlebrush needle whorls in bright pine-green columns.",
 			"genome": {
-				"leaf_form": "needle", "max_height": 16, "leaf_length": 4,
-				"leaf_size_mult": 0.5, "growth_rate": 0.16,
+				"leaf_form": "feathery", "max_height": 16, "leaf_length": 4,
+				"leaf_size_mult": 0.72, "growth_rate": 0.16,
 				"whorled_leaves": true,
 				"ramp_override": [
 					_c(70, 160, 60), _c(90, 184, 72), _c(112, 204, 84),
@@ -1066,10 +1085,10 @@ static func entries() -> Array:
 			"role": "Background stem",
 			"origin": "North America",
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "med",
-			"description": "Needle-thin orange-red leaves.",
+			"description": "Feathery needle-thin copper-orange whorls under bright light.",
 			"genome": {
-				"leaf_form": "needle", "max_height": 16, "leaf_length": 4,
-				"leaf_size_mult": 0.35, "growth_rate": 0.16,
+				"leaf_form": "feathery", "max_height": 16, "leaf_length": 4,
+				"leaf_size_mult": 0.65, "growth_rate": 0.16,
 				"whorled_leaves": true, "red_potential": 0.9,
 				"ramp_override": [
 					_c(180, 70, 24), _c(196, 80, 28), _c(210, 92, 32),
@@ -1085,11 +1104,11 @@ static func entries() -> Array:
 			"role": "Background stem",
 			"origin": "Asia",
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "hard",
-			"description": "Fine needle whorls with pink tips.",
+			"description": "Gossamer whorled needle-fans that blush magenta-pink at the crown under bright light.",
 			"genome": {
-				"leaf_form": "needle", "max_height": 16, "leaf_length": 4,
-				"leaf_size_mult": 0.32, "growth_rate": 0.16,
-				"whorled_leaves": true, "red_potential": 0.75,
+				"leaf_form": "feathery", "max_height": 18, "leaf_length": 4,
+				"leaf_size_mult": 0.68, "growth_rate": 0.16,
+				"whorled_leaves": true, "red_potential": 0.85,
 				"ramp_override": [
 					_c(40, 100, 48), _c(70, 120, 60), _c(120, 110, 80),
 					_c(170, 100, 110), _c(200, 110, 130), _c(220, 130, 150),
@@ -1106,8 +1125,8 @@ static func entries() -> Array:
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "med",
 			"description": "Feathery red-brown plumes.",
 			"genome": {
-				"leaf_form": "pinnate", "max_height": 16, "leaf_length": 5,
-				"leaf_size_mult": 0.7, "growth_rate": 0.16,
+				"leaf_form": "feathery", "max_height": 16, "leaf_length": 4,
+				"leaf_size_mult": 0.75, "growth_rate": 0.16,
 				"whorled_leaves": true, "red_potential": 0.6,
 				"ramp_override": [
 					_c(90, 40, 28), _c(120, 52, 34), _c(146, 64, 40),
@@ -1125,8 +1144,8 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "med",
 			"description": "Fan-shaped finely divided leaves.",
 			"genome": {
-				"leaf_form": "pinnate", "max_height": 16, "leaf_length": 4,
-				"leaf_size_mult": 0.6, "growth_rate": 0.16,
+				"leaf_form": "feathery", "max_height": 16, "leaf_length": 4,
+				"leaf_size_mult": 0.72, "growth_rate": 0.16,
 				"whorled_leaves": true,
 				"ramp_override": [
 					_c(40, 110, 48), _c(56, 136, 60), _c(74, 158, 74),
@@ -1142,10 +1161,10 @@ static func entries() -> Array:
 			"role": "Free floater or anchor",
 			"origin": "Cosmopolitan",
 			"light": "low", "co2": "no", "substrate": "no", "difficulty": "easy",
-			"description": "Stiff dark green needle whorls.",
+			"description": "Feathery dark-emerald coontail whorls — fast oxygenator.",
 			"genome": {
-				"leaf_form": "needle", "max_height": 14, "leaf_length": 4,
-				"leaf_size_mult": 0.55, "growth_rate": 0.18,
+				"leaf_form": "feathery", "max_height": 14, "leaf_length": 4,
+				"leaf_size_mult": 0.72, "growth_rate": 0.18,
 				"whorled_leaves": true, "emergent_growth": false,
 				"ramp_override": [
 					_c(16, 48, 22), _c(22, 62, 28), _c(28, 74, 34),
@@ -1229,6 +1248,278 @@ static func entries() -> Array:
 				],
 			},
 		},
+		{
+			"id": "madagascar_lace",
+			"common_name": "Madagascar Lace",
+			"latin_name": "Aponogeton madagascariensis",
+			"category": "specialty",
+			"role": "Architectural centerpiece",
+			"origin": "Madagascar",
+			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "hard",
+			"description": "Dramatic fenestrated latticework leaves arising from a bulb. One of the rarest botanical silhouettes in the aquarium hobby.",
+			"genome": {
+				"leaf_form": "pinnate", "max_height": 16, "leaf_length": 7,
+				"leaf_size_mult": 1.25, "leaf_thickness": 0.22, "growth_rate": 0.10,
+				"sway_amplitude": 0.30, "wavy_edges": true,
+				"dormancy_type": "tuber",
+				"ramp_override": [
+					_c(16, 44, 24), _c(26, 66, 36), _c(40, 92, 50),
+					_c(58, 120, 68), _c(82, 146, 86), _c(108, 170, 106),
+				],
+			},
+		},
+		{
+			"id": "crypt_flamingo",
+			"common_name": "Cryptocoryne 'Flamingo'",
+			"latin_name": "Cryptocoryne wendtii 'Flamingo'",
+			"category": "crypt",
+			"role": "Midground accent rosette",
+			"origin": "Cultivar",
+			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "hard",
+			"description": "Rare tissue-culture cultivar with ruffled dusty-pink and rose leaves. A prized focal rosette against deep emerald greens.",
+			"genome": {
+				"leaf_form": "paddle", "max_height": 5, "leaf_length": 4,
+				"leaf_size_mult": 0.85, "growth_rate": 0.08,
+				"wavy_edges": true, "red_potential": 0.88, "co2_demand": 0.72,
+				"sway_amplitude": 0.14,
+				"ramp_override": [
+					_c(96, 46, 56), _c(134, 66, 78), _c(168, 90, 104),
+					_c(198, 118, 130), _c(222, 148, 158), _c(240, 178, 186),
+				],
+			},
+		},
+		{
+			"id": "buce_skeleton_king",
+			"common_name": "Bucephalandra 'Skeleton King'",
+			"latin_name": "Bucephalandra sp. 'Achilles'",
+			"category": "buce",
+			"role": "Collector Epiphyte",
+			"origin": "Borneo",
+			"light": "med", "co2": "opt", "substrate": "epi", "difficulty": "med",
+			"description": "Large quilted obsidian-emerald leaves with pronounced venation and subtle blue-violet grazing iridescence.",
+			"genome": {
+				"leaf_form": "spade", "max_height": 6, "leaf_length": 5,
+				"leaf_size_mult": 1.05, "leaf_thickness": 0.90, "growth_rate": 0.04,
+				"is_epiphyte": true, "quilted": true, "wavy_edges": true,
+				"iridescence": 0.85, "sway_amplitude": 0.14,
+				"ramp_override": [
+					_c(14, 24, 28), _c(22, 38, 42), _c(32, 54, 56),
+					_c(44, 72, 72), _c(60, 92, 90), _c(78, 114, 110),
+				],
+			},
+		},
+		{
+			"id": "microsorum_narrow",
+			"common_name": "Java Fern 'Narrow Leaf'",
+			"latin_name": "Microsorum pteropus 'Narrow'",
+			"category": "fern",
+			"role": "Midground Epiphyte",
+			"origin": "Southeast Asia",
+			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
+			"description": "Slender, gracefully arching emerald fronds that form dense fountain-like tufts on driftwood.",
+			"genome": {
+				"leaf_form": "lobed", "max_height": 12, "leaf_length": 8,
+				"leaf_size_mult": 0.78, "growth_rate": 0.08,
+				"is_epiphyte": true, "has_plantlets": true, "sway_amplitude": 0.24,
+				"ramp_override": [
+					_c(18, 48, 22), _c(30, 72, 34), _c(46, 100, 48),
+					_c(66, 128, 64), _c(92, 156, 84), _c(122, 182, 108),
+				],
+			},
+		},
+		{
+			"id": "ludwigia_rubin",
+			"common_name": "Ludwigia repens 'Rubin'",
+			"latin_name": "Ludwigia repens 'Rubin'",
+			"category": "stem",
+			"role": "Background red accent",
+			"origin": "North America",
+			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "easy",
+			"description": "Rich ruby-wine stem plant whose paired leaves deepen to burgundy even under moderate light.",
+			"genome": {
+				"leaf_form": "oval", "max_height": 18, "leaf_length": 4,
+				"leaf_size_mult": 1.0, "growth_rate": 0.16,
+				"red_potential": 0.92, "underside_tone": _c(128, 28, 42),
+				"sway_amplitude": 0.22,
+				"ramp_override": [
+					_c(68, 24, 28), _c(104, 32, 36), _c(142, 42, 46),
+					_c(176, 56, 56), _c(206, 76, 72), _c(230, 104, 96),
+				],
+			},
+		},
+		{
+			"id": "echinodorus_ozelot",
+			"common_name": "Red Ozelot Sword",
+			"latin_name": "Echinodorus 'Ozelot Red'",
+			"category": "sword",
+			"role": "Midground centerpiece",
+			"origin": "Cultivar",
+			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "easy",
+			"description": "Broad arching rosette sword with deep bronze-crimson new blades and mottled olive-emerald mature leaves.",
+			"genome": {
+				"leaf_form": "paddle", "max_height": 16, "leaf_length": 7,
+				"leaf_size_mult": 1.35, "growth_rate": 0.12,
+				"wavy_edges": true, "red_potential": 0.72, "sway_amplitude": 0.22,
+				"ramp_override": [
+					_c(38, 52, 28), _c(64, 62, 34), _c(98, 66, 38),
+					_c(138, 68, 46), _c(176, 78, 56), _c(208, 98, 72),
+				],
+			},
+		},
+		{
+			"id": "hygrophila_difformis",
+			"common_name": "Water Wisteria",
+			"latin_name": "Hygrophila difformis",
+			"category": "stem",
+			"role": "Lacy emerald background",
+			"origin": "Indian Subcontinent",
+			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "easy",
+			"description": "Deeply pinnately lobed bright-green leaves — fast nutrient sponge that fills the midground and back wall effortlessly.",
+			"genome": {
+				"leaf_form": "lobed", "max_height": 19, "leaf_length": 5,
+				"leaf_size_mult": 1.15, "growth_rate": 0.22,
+				"wavy_edges": true, "sway_amplitude": 0.28,
+				"ramp_override": [
+					_c(26, 68, 30), _c(42, 98, 44), _c(64, 132, 58),
+					_c(92, 166, 76), _c(126, 196, 98), _c(162, 222, 126),
+				],
+			},
+		},
+		{
+			"id": "vallisneria_nana",
+			"common_name": "Vallisneria nana",
+			"latin_name": "Vallisneria nana",
+			"category": "specialty",
+			"role": "Slender background curtain",
+			"origin": "Northern Australia",
+			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "easy",
+			"description": "Fine dark-emerald grass ribbons narrower than spiralis — forms a graceful, airy swaying backdrop.",
+			"genome": {
+				"leaf_form": "ribbon", "max_height": 22, "leaf_length": 16,
+				"leaf_size_mult": 0.72, "growth_rate": 0.18,
+				"surface_pooling": true, "sway_amplitude": 0.44,
+				"ramp_override": [
+					_c(18, 46, 22), _c(30, 70, 34), _c(46, 98, 48),
+					_c(68, 126, 66), _c(94, 154, 86), _c(122, 180, 108),
+				],
+			},
+		},
+		{
+			"id": "microsorum_trident",
+			"common_name": "Trident Java Fern",
+			"latin_name": "Microsorum pteropus 'Trident'",
+			"category": "epiphyte",
+			"role": "Wood & stone fern cluster",
+			"origin": "Southeast Asia",
+			"light": "low", "co2": "no", "substrate": "no", "difficulty": "easy",
+			"description": "Deeply three-pronged emerald fronds that arch dramatically off driftwood and lava rock.",
+			"genome": {
+				"leaf_form": "fingered", "max_height": 11, "leaf_length": 6,
+				"leaf_size_mult": 0.96, "growth_rate": 0.08,
+				"is_epiphyte": true, "wavy_edges": true, "sway_amplitude": 0.16,
+				"ramp_override": [
+					_c(16, 48, 24), _c(28, 72, 36), _c(44, 102, 48),
+					_c(66, 132, 64), _c(92, 162, 82), _c(122, 188, 104),
+				],
+			},
+		},
+		{
+			"id": "anubias_barteri_glabra",
+			"common_name": "Anubias Glabra",
+			"latin_name": "Anubias barteri var. glabra",
+			"category": "epiphyte",
+			"role": "Sleek dark-green epiphyte",
+			"origin": "West Africa",
+			"light": "low", "co2": "no", "substrate": "no", "difficulty": "easy",
+			"description": "Slender, glossy deep-jade lance leaves on a creeping rhizome — thrives in shaded driftwood hollows.",
+			"genome": {
+				"leaf_form": "spade", "max_height": 10, "leaf_length": 5,
+				"leaf_size_mult": 0.88, "growth_rate": 0.06,
+				"is_epiphyte": true, "sway_amplitude": 0.05,
+				"ramp_override": [
+					_c(14, 42, 26), _c(22, 62, 38), _c(34, 86, 52),
+					_c(50, 112, 68), _c(72, 138, 86), _c(96, 162, 106),
+				],
+			},
+		},
+		{
+			"id": "riccardia_chamedryfolia",
+			"common_name": "Coral Moss (Mini Pellia)",
+			"latin_name": "Riccardia chamedryfolia",
+			"category": "moss",
+			"role": "Velvety shrimp-tank epiphyte",
+			"origin": "Southeast Asia",
+			"light": "med", "co2": "opt", "substrate": "no", "difficulty": "med",
+			"description": "Ultra-fine branching deep-jade cushions prized by aquascapers for carpeting driftwood knots and stone ledges.",
+			"genome": {
+				"leaf_form": "christmas_moss", "max_height": 4, "leaf_length": 3,
+				"leaf_size_mult": 0.78, "growth_rate": 0.06,
+				"is_epiphyte": true, "is_carpet": true, "sway_amplitude": 0.04,
+				"ramp_override": [
+					_c(16, 52, 26), _c(28, 76, 38), _c(44, 104, 52),
+					_c(66, 134, 68), _c(92, 164, 86), _c(122, 192, 108),
+				],
+			},
+		},
+		{
+			"id": "pogostemon_stellatus_octopus",
+			"common_name": "Octopus Plant",
+			"latin_name": "Pogostemon stellatus 'Octopus'",
+			"category": "stem",
+			"role": "Fast, airy feathery background stem",
+			"origin": "Asia / Australia cultivar",
+			"light": "low", "co2": "no", "substrate": "root", "difficulty": "easy",
+			"description": "Long, wavy star-whorled foliage that reaches across the upper water column and sways like sea grass in gentle filter current.",
+			"genome": {
+				"leaf_form": "feathery", "max_height": 24, "leaf_length": 7,
+				"leaf_size_mult": 1.10, "growth_rate": 0.24,
+				"whorled_leaves": true, "whorl_count": 4, "reaches_surface": true,
+				"sway_amplitude": 0.34,
+				"ramp_override": [
+					_c(24, 72, 46), _c(38, 104, 66), _c(58, 138, 86),
+					_c(86, 168, 108), _c(120, 196, 134), _c(156, 222, 164),
+				],
+			},
+		},
+		{
+			"id": "alternanthera_reineckii_mini",
+			"common_name": "AR Mini (Scarlet Temple Mini)",
+			"latin_name": "Alternanthera reineckii 'Mini'",
+			"category": "stem",
+			"role": "Compact crimson midground focal bush",
+			"origin": "South America cultivar",
+			"light": "med", "co2": "opt", "substrate": "root", "difficulty": "med",
+			"description": "Compact ruby-magenta midground stem prized in Dutch and Nature aquascapes for bold red contrast against bright green carpets.",
+			"genome": {
+				"leaf_form": "oval", "max_height": 11, "leaf_length": 5,
+				"leaf_size_mult": 0.96, "growth_rate": 0.12,
+				"whorled_leaves": true, "whorl_count": 3, "red_potential": 0.92,
+				"sway_amplitude": 0.14,
+				"ramp_override": [
+					_c(72, 18, 34), _c(104, 24, 46), _c(138, 32, 58),
+					_c(172, 44, 72), _c(202, 62, 90), _c(228, 92, 114),
+				],
+			},
+		},
+		{
+			"id": "anubias_nana_pinto",
+			"common_name": "Anubias Nana 'Pinto'",
+			"latin_name": "Anubias barteri var. nana 'Pinto'",
+			"category": "epiphyte",
+			"role": "Variegated ivory-emerald collector epiphyte",
+			"origin": "West Africa cultivar",
+			"light": "med", "co2": "no", "substrate": "epi", "difficulty": "easy",
+			"description": "Slow-growing variegated miniature Anubias with marbled cream-ivory and deep jade spade leaves on a creeping rhizome.",
+			"genome": {
+				"leaf_form": "spade", "max_height": 5, "leaf_length": 4,
+				"leaf_size_mult": 0.88, "growth_rate": 0.04,
+				"is_epiphyte": true, "sway_amplitude": 0.05,
+				"ramp_override": [
+					_c(22, 64, 38), _c(40, 96, 56), _c(74, 134, 84),
+					_c(126, 174, 128), _c(184, 212, 180), _c(226, 236, 218),
+				],
+			},
+		},
 	]
 
 
@@ -1302,7 +1593,7 @@ static func plant_leaf_constructor(species_id: String, genome: Dictionary) -> St
 	if form == "round" and (sid.contains("lotus") or sid.contains("nymphaea")):
 		return "lotus_pad"
 	match form:
-		"paddle", "ribbon", "lance", "needle", "oval", "lobed", "spade", "cordate", "pinnate", "fingered", "four_leaf", "bolbitis":
+		"paddle", "ribbon", "lance", "needle", "oval", "lobed", "spade", "cordate", "pinnate", "fingered", "four_leaf", "bolbitis", "christmas_moss", "weeping_moss", "flame_moss", "feathery":
 			return form
 		"starburst":
 			return "starburst"

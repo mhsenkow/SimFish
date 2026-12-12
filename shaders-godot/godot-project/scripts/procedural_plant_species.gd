@@ -8,6 +8,10 @@ const ARCHETYPES: Array[Dictionary] = [
 	{"category": "anubias", "height": 0.82, "rate": 0.72, "thickness": 1.2, "co2": 0.75},
 	{"category": "carpet", "height": 0.62, "rate": 1.12, "thickness": 0.72, "co2": 1.0},
 	{"category": "crypt", "height": 0.95, "rate": 0.86, "thickness": 1.05, "co2": 0.88},
+	{"category": "fern", "height": 0.92, "rate": 0.78, "thickness": 0.95, "co2": 0.72},
+	{"category": "moss", "height": 0.75, "rate": 0.85, "thickness": 0.70, "co2": 0.65},
+	{"category": "sword", "height": 1.08, "rate": 0.95, "thickness": 1.10, "co2": 0.95},
+	{"category": "ribbon", "height": 1.18, "rate": 1.10, "thickness": 0.76, "co2": 0.80},
 ]
 
 

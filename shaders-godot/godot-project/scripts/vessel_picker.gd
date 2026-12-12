@@ -215,7 +215,7 @@ func _choose(key: String) -> void:
 	TankConfig.end_settings_batch()
 	TankConfig.request_save_to_disk()
 	vessel_chosen.emit(key)
-	var lg: Node = get_node_or_null("/root/AppLog")
+	var lg: Node = AppServices.app_log()
 	if lg != null and lg.has_method("info"):
 		lg.info("vessel", "chose %s (%s)" % [key, TankSpec.volume_label(key)])
 	_request_close()

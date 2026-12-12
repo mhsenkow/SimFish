@@ -335,7 +335,8 @@ func _init() -> void:
 			"%s includes the cone" % sh.get_file())
 		# Either form counts: iaq_beam_light_n is the directional variant that
 		# took over these call sites when the cone gained a normal.
-		t.check(src.contains("iaq_beam_light(") or src.contains("iaq_beam_light_n("),
+		t.check(src.contains("iaq_beam_light(") or src.contains("iaq_beam_light_n(")
+				or src.contains("iaq_beam_light_n_sampled("),
 			"%s actually applies the cone to its albedo" % sh.get_file())
 
 	# --- room lights obey darkness ---------------------------------------

@@ -159,4 +159,6 @@ func _initialize() -> void:
 		return
 
 	print("[smoke] aquascape build grid + library + blueprint OK")
-	quit(0)
+	var _ts := TestSupport.Suite.new("smoke_aquascape")
+	_ts.check(true, "smoke_aquascape passed")
+	quit(_ts.finish())

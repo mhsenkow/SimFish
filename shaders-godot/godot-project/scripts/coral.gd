@@ -362,12 +362,12 @@ func _grow_marimo() -> void:
 	var R: float = VOXEL_SIZE * 0.65
 	var px: float = cos(theta) * r_ring * R
 	var pz: float = sin(theta) * r_ring * R
-	var py: float = y * R + R * 0.95  # lift the ball so it sits on the substrate
-	var col := Color(0.08, 0.2, 0.1)
-	if y > 0.25:
-		col = col.lightened(0.22)
-	var fuzz: float = lerpf(0.26, 0.46, r_ring)
-	var vsize := Vector3(VOXEL_SIZE * fuzz, VOXEL_SIZE * fuzz, VOXEL_SIZE * fuzz)
+	var py: float = y * R + R * 0.92  # lift the ball so it sits on the substrate
+	var crown_t: float = clampf((y + 0.6) * 0.65, 0.0, 1.0)
+	var col: Color = Color(0.06, 0.20, 0.09).lerp(Color(0.24, 0.54, 0.22), crown_t)
+	col = col.lightened(sin(float(idx) * 2.3) * 0.05)
+	var fuzz: float = lerpf(0.34, 0.52, r_ring)
+	var vsize := Vector3(VOXEL_SIZE * fuzz, VOXEL_SIZE * fuzz * 0.88, VOXEL_SIZE * fuzz)
 	var vpos := Vector3(px, py, pz)
 	var h: VoxelBatch.Handle = _add_body_voxel(vpos, vsize, col)
 	# Every voxel reads as a polyp surface — pulse the whole sphere
@@ -394,14 +394,20 @@ func _grow_riccia() -> void:
 	# than tall, and bunches up in the middle.
 	var idx: int = current_height
 	var theta: float = float(idx) * GOLDEN_ANGLE
-	var r: float = minf(VOXEL_SIZE * 0.26 * sqrt(float(idx) + 1.0), VOXEL_SIZE * 1.4)
-	# Mostly flat — y only varies by a tiny amount.
-	var y: float = VOXEL_SIZE * (0.18 + sin(float(idx) * 0.7) * 0.04)
-	var col := Color(0.55, 0.95, 0.28)
-	var vsize := Vector3(VOXEL_SIZE * 0.22, VOXEL_SIZE * 0.12, VOXEL_SIZE * 0.22)
+	var max_r: float = VOXEL_SIZE * 1.45
+	var r: float = minf(VOXEL_SIZE * 0.27 * sqrt(float(idx) + 1.0), max_r)
+	var r_norm: float = clampf(r / maxf(max_r, 0.01), 0.0, 1.0)
+	# Softly mounded liverwort pillow — fuller in the center, tapering at the edge.
+	var dome_y: float = (1.0 - r_norm * r_norm) * 0.26
+	var y: float = VOXEL_SIZE * (0.12 + dome_y + sin(float(idx) * 0.9) * 0.03)
+	var col: Color = Color(0.22, 0.60, 0.18).lerp(Color(0.58, 0.94, 0.30), 1.0 - r_norm * 0.65)
+	var vsize := Vector3(VOXEL_SIZE * 0.28, VOXEL_SIZE * 0.10, VOXEL_SIZE * 0.18)
 	var vpos := Vector3(cos(theta) * r, y, sin(theta) * r)
 	var h: VoxelBatch.Handle = _add_body_voxel(vpos, vsize, col)
-	_add_body_voxel(vpos + Vector3(0.05, 0.02, 0.02), vsize * 0.7, col.lightened(0.12))
+	_add_body_voxel(
+		vpos + Vector3(cos(theta + 0.6) * 0.05, 0.025, sin(theta + 0.6) * 0.05),
+		Vector3(VOXEL_SIZE * 0.20, VOXEL_SIZE * 0.08, VOXEL_SIZE * 0.13),
+		col.lightened(0.14))
 	# Every voxel is a live pearling site — riccia is famous for
 	# producing dramatic O2 bubble columns.
 	_register_polyp_tip(h, 1.0, Transform3D(Basis().scaled(vsize), vpos))
@@ -521,8 +527,12 @@ func _grow_staghorn_fern() -> void:
 	var thickness: float = clampf(0.5 - tip.gen * 0.12, 0.2, 0.5)
 	var vsize := Vector3(VOXEL_SIZE * thickness, VOXEL_SIZE * 0.75, VOXEL_SIZE * thickness)
 	var tip_basis := Basis.IDENTITY
-	if tip.dir != Vector3.UP:
-		tip_basis = Basis.looking_at(tip.dir, Vector3.UP)
+	var dir_n: Vector3 = tip.dir.normalized() if tip.dir.length_squared() > 1e-6 else Vector3.UP
+	if absf(dir_n.dot(Vector3.UP)) < 0.999:
+		tip_basis = Basis.looking_at(dir_n, Vector3.UP)
+		tip_basis = tip_basis.rotated(Vector3.RIGHT, PI * 0.5)
+	elif dir_n.y < 0.0:
+		tip_basis = Basis.looking_at(dir_n, Vector3.FORWARD)
 		tip_basis = tip_basis.rotated(Vector3.RIGHT, PI * 0.5)
 	var h: VoxelBatch.Handle = _add_body_voxel(new_pos, vsize, c, tip_basis)
 	# Highest-gen tip voxels are the youngest fronds with active polyps.
@@ -931,8 +941,8 @@ func _animate_polyp_tips(sim_n: Node = null) -> void:
 	# nothing at dawn / dusk.
 	var night_glow: float = 0.0
 	var day_zoox: float = 0.0
-	if sim_n != null and sim_n.has_method("daylight"):
-		var dl: float = float(sim_n.daylight())
+	if sim_n != null:
+		var dl: float = SimGate.daylight(sim_n, 1.0)
 		# daylight() is 0 at night, 1 at noon. Strong glow when dl < 0.25.
 		night_glow = (1.0 - bleach_glow_dim()) * smoothstep(0.32, 0.05, dl)
 		day_zoox = (1.0 - bleach_glow_dim()) * smoothstep(0.22, 0.88, dl)
@@ -1220,14 +1230,13 @@ func tick(dt: float, substrate: SubstrateGrid) -> void:
 	var warmth: float = 0.5
 	if sim_n != null:
 		var w: Node = sim_n.get_parent()
-		if w != null and w.has_method("effective_warmth_at"):
-			warmth = float(w.effective_warmth_at(global_position))
-		else:
-			var cfg: Node = sim_n.get_node_or_null("/root/TankConfig")
-			if cfg != null:
-				var wv: Variant = cfg.get("light_warmth")
-				if wv != null:
-					warmth = clampf(float(wv), 0.0, 1.0)
+		var cfg: Node = AppServices.tank_config()
+		var fallback_warmth: float = warmth
+		if cfg != null:
+			var wv: Variant = cfg.get("light_warmth")
+			if wv != null:
+				fallback_warmth = clampf(float(wv), 0.0, 1.0)
+		warmth = PlantEcology.warmth_at(w, global_position, fallback_warmth)
 	var prev_bleach: float = _bleach_level
 	if is_reef_coral():
 		# Climb when warmth >=0.78 or o2 <=0.35; decay when both safe.

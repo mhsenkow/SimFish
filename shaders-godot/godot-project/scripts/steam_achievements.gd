@@ -122,7 +122,7 @@ func _gather_extra(sim: Node, _stats: Dictionary) -> Dictionary:
 			extra["tank_age_days"] = float(sim.call("sim_day"))
 		elif sim.get("tank_age_s") != null:
 			extra["tank_age_days"] = float(sim.tank_age_s) / WaterChemistry.SIM_DAY_S
-	var lib: Node = get_node_or_null("/root/SpeciesLibrary")
+	var lib: Node = AppServices.species_library()
 	if lib != null and lib.get("tank_entries") != null:
 		var tank_n: int = (lib.tank_entries as Array).size()
 		var global_n: int = 0

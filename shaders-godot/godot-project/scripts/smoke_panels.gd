@@ -19,12 +19,10 @@ func _initialize() -> void:
 	var failed: Array[String] = []
 	for entry in panels:
 		var scr: Script = load(String(entry["script"]))
-		if scr == null:
-			failed.append("%s: script load failed" % entry["name"])
+		if not TestSupport.check(failed, scr != null, "%s: script load failed" % entry["name"]):
 			continue
 		var panel: PanelContainer = scr.new() as PanelContainer
-		if panel == null:
-			failed.append("%s: instantiate failed" % entry["name"])
+		if not TestSupport.check(failed, panel != null, "%s: instantiate failed" % entry["name"]):
 			continue
 		panel.name = String(entry["name"])
 		root.add_child(panel)

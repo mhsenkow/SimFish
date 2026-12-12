@@ -72,7 +72,7 @@ func _build_ui() -> void:
 	row1.add_child(_make_preset_btn("Front", PRESET_FRONT))
 	row1.add_child(_make_preset_btn("Side", PRESET_SIDE))
 	var row2 := HBoxContainer.new()
-	row2.add_theme_constant_override("separation", PanelTheme.SPACE_2)
+	row2.add_theme_constant_override("separation", 6)
 	body.add_child(row2)
 	row2.add_child(_make_preset_btn("Top", PRESET_TOP))
 	row2.add_child(_make_preset_btn("3/4", PRESET_THREE_QUARTER))
@@ -283,14 +283,14 @@ func _slot_view(idx: int) -> Dictionary:
 func _refresh_slot_thumbs() -> void:
 	for i in _slot_thumbs.size():
 		var img := Image.create(36, 28, false, Image.FORMAT_RGB8)
-		img.fill(Color(0.07, 0.1, 0.12))
-		img.fill_rect(Rect2i(10, 8, 16, 12), Color(0.18, 0.42, 0.48))
+		img.fill(PanelTheme.THUMB_BG)
+		img.fill_rect(Rect2i(10, 8, 16, 12), PanelTheme.THUMB_WATER)
 		var view: Dictionary = _slot_view(i)
 		var aim: float = float(view.get("yaw", 0.0))
 		var px: int = clampi(18 + int(cos(aim) * 8.0), 1, 34)
 		var py: int = clampi(14 + int(sin(aim) * 6.0), 1, 26)
-		img.set_pixel(px, py, Color(0.95, 0.88, 0.62))
-		img.set_pixel(clampi(px + 1, 0, 35), py, Color(0.95, 0.88, 0.62))
+		img.set_pixel(px, py, PanelTheme.THUMB_MARKER)
+		img.set_pixel(clampi(px + 1, 0, 35), py, PanelTheme.THUMB_MARKER)
 		_slot_thumbs[i].texture = ImageTexture.create_from_image(img)
 
 
@@ -308,7 +308,7 @@ func _on_recall_slot(idx: int) -> void:
 func _on_auto_orbit_toggled(on: bool) -> void:
 	if main_ref == null:
 		return
-	main_ref.set("_auto_orbit", on)
+	main_ref.set_auto_orbit(on)
 
 
 func _on_auto_orbit_speed_changed(v: float) -> void:

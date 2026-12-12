@@ -203,8 +203,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_R:
 			var main: Node = PanelTheme.main_scene(self)
-			if main != null and main.has_method("_ui_toggle_side"):
-				main.call("_ui_toggle_side", "render")
+			if main != null and main.has_method("ui_toggle_side"):
+				main.ui_toggle_side( "render")
 			else:
 				toggle()
 			get_viewport().set_input_as_handled()
@@ -222,7 +222,7 @@ func toggle() -> void:
 
 
 func _bind_ui_ticker(on: bool) -> void:
-	var ticker: Node = get_node_or_null("/root/UiTicker")
+	var ticker: Node = AppServices.ui_ticker()
 	if ticker == null:
 		set_process(on and visible)
 		return
@@ -287,7 +287,7 @@ func _build_ui() -> void:
 	outer.add_theme_constant_override("separation", 8)
 	add_child(outer)
 
-	outer.add_child(PanelTheme.make_panel_header("Rendering", func(): visible = false, "R"))
+	outer.add_child(PanelTheme.make_panel_header("Rendering", func(): PanelTheme.transition_panel(self, false), "R"))
 	outer.add_child(PanelTheme.make_subtitle(
 		"Pick a fidelity tier, then tune the look. Apply rebuilds the render viewport."))
 	var search := LineEdit.new()
@@ -412,7 +412,9 @@ func _build_look_tab(parent: VBoxContainer) -> void:
 		row.add_child(btn)
 	var dice := preload("res://scripts/dice_button.gd").new()
 	dice.tooltip_text = tr("Pick a look")
-	dice.pressed.connect(_roll_surprise_look)
+	dice.pressed.connect(func() -> void:
+		dice.call("roll_face")
+		_roll_surprise_look())
 	row.add_child(dice)
 	var reset := PanelTheme.make_ghost_button("Reset look")
 	reset.pressed.connect(_reset_look_params)
@@ -440,8 +442,8 @@ func _on_crt_mode_selected(idx: int) -> void:
 	if _crt_mode_desc != null:
 		_crt_mode_desc.text = _crt_mode_blurb(idx)
 	var main := PanelTheme.main_scene(self)
-	if main != null and main.has_method("_apply_render_config"):
-		main.call("_apply_render_config")
+	if main != null and main.has_method("apply_render_config"):
+		main.apply_render_config()
 
 
 func _add_region_pattern(parent: Node, label: String, key: String) -> void:
@@ -487,7 +489,12 @@ func _on_look_preset(look_id: String, preset_id: String) -> void:
 func _roll_surprise_look() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
+	var prev_id: String = _RenderLook.resolve_id(String(TankConfig.render_look))
 	var pick: Dictionary = _RenderLook.random_choice(rng)
+	for _try in 3:
+		if String(pick.get("look", "pixel")) != prev_id:
+			break
+		pick = _RenderLook.random_choice(rng)
 	var id: String = String(pick.get("look", "pixel"))
 	_RenderLook.apply(TankConfig, id)
 	var preset: String = String(pick.get("preset", ""))
@@ -496,6 +503,7 @@ func _roll_surprise_look() -> void:
 	_RenderLook.apply_paired_stock(TankConfig, id)
 	_rebuild_look_params()
 	_sync_pixel_only_controls()
+	_commit_render_to_main()
 
 
 func _on_look_selected(id: String) -> void:
@@ -515,8 +523,8 @@ func _reset_look_params() -> void:
 	TankConfig.set("render_look_params", all)
 	_rebuild_look_params()
 	var main := PanelTheme.main_scene(self)
-	if main != null and main.has_method("_apply_render_config"):
-		main.call("_apply_render_config")
+	if main != null and main.has_method("apply_render_config"):
+		main.apply_render_config()
 
 
 func _sync_pixel_only_controls() -> void:
@@ -631,8 +639,8 @@ func _on_pixel_knob(v: float, key: String, value_label: Label) -> void:
 	value_label.text = "%.2f" % v
 	TankConfig.set(key, v)
 	var main := PanelTheme.main_scene(self)
-	if main != null and main.has_method("_apply_render_config"):
-		main.call("_apply_render_config")
+	if main != null and main.has_method("apply_render_config"):
+		main.apply_render_config()
 
 
 func _on_look_param(v: float, key: String, value_label: Label) -> void:
@@ -856,8 +864,8 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 		TankConfig.light_shaping = v
 		_light_shaping_label.text = "%.2f" % v
 		var main_n: Node = PanelTheme.main_scene(self)
-		if main_n != null and main_n.has_method("_apply_render_config"):
-			main_n.call("_apply_render_config"))
+		if main_n != null and main_n.has_method("apply_render_config"):
+			main_n.apply_render_config())
 	# Water column: how hard the tank's water eats light on its way to the eye.
 	# Red goes first, so raising this pushes depth toward blue-green and gives
 	# the tank atmospheric perspective. 0 renders the contents as if in air.
@@ -993,8 +1001,8 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 	_pixel_purity_check.toggled.connect(func(v):
 		TankConfig.pixel_purity = v
 		var main: Node = PanelTheme.main_scene(self)
-		if main != null and main.has_method("_apply_render_config"):
-			main.call("_apply_render_config"))
+		if main != null and main.has_method("apply_render_config"):
+			main.apply_render_config())
 	polish_body.add_child(_pixel_purity_check)
 	_colorblind_option = OptionButton.new()
 	_colorblind_option.add_item("Standard palette", 0)
@@ -1118,22 +1126,18 @@ func _search_hit(node: Node, q: String) -> bool:
 
 func _open_matching_folds(node: Node, q: String) -> void:
 	if node is Button and bool(node.get_meta("explore_fold", false)):
-		var parent := node.get_parent()
-		if parent != null and parent.get_child_count() > 1 and _search_hit(parent.get_child(1), q):
-			var body := parent.get_child(1) as CanvasItem
-			if body != null:
-				body.visible = true
+		var body: CanvasItem = node.get_meta("fold_body", null) as CanvasItem
+		if body != null and _search_hit(body, q):
+			body.visible = true
 	for child in node.get_children():
 		_open_matching_folds(child, q)
 
 
 func _restore_fold_bodies(node: Node) -> void:
 	if node is Button and bool(node.get_meta("explore_fold", false)):
-		var parent := node.get_parent()
-		if parent != null and parent.get_child_count() > 1:
-			var body := parent.get_child(1) as CanvasItem
-			if body != null:
-				body.visible = String((node as Button).text).begins_with("▼")
+		var body: CanvasItem = node.get_meta("fold_body", null) as CanvasItem
+		if body != null:
+			body.visible = String((node as Button).text).begins_with("▼")
 	for child in node.get_children():
 		_restore_fold_bodies(child)
 
@@ -1149,7 +1153,7 @@ func _make_fold_section(parent: VBoxContainer, title: String, start_open: bool) 
 	header.text = ("%s  %s" % ["▼", title]) if start_open else ("%s  %s" % ["▶", title])
 	PanelTheme.as_sans(header, PanelTheme.SIZE_CAPTION, true)
 	header.add_theme_color_override("font_color", PanelTheme.SECTION_FG)
-	var header_normal := StyleBoxFlat.new()
+	var header_normal := PanelTheme.flat_box()
 	header_normal.bg_color = Color(0, 0, 0, 0)
 	header_normal.border_color = PanelTheme.BORDER
 	header_normal.border_width_bottom = 1
@@ -1158,7 +1162,7 @@ func _make_fold_section(parent: VBoxContainer, title: String, start_open: bool) 
 	header_normal.content_margin_top = 6
 	header_normal.content_margin_bottom = 6
 	var header_hover := header_normal.duplicate()
-	header_hover.bg_color = Color(0.14, 0.18, 0.26, 0.55)
+	header_hover.bg_color = PanelTheme.SECTION_HEADER_HOVER_BG
 	header.add_theme_stylebox_override("normal", header_normal)
 	header.add_theme_stylebox_override("hover", header_hover)
 	header.add_theme_stylebox_override("pressed", header_hover)
@@ -1166,6 +1170,7 @@ func _make_fold_section(parent: VBoxContainer, title: String, start_open: bool) 
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 6)
 	body.visible = start_open
+	header.set_meta("fold_body", body)
 	section_root.add_child(header)
 	section_root.add_child(body)
 	header.pressed.connect(func():
@@ -1237,8 +1242,8 @@ func _apply_fidelity_preset(preset: Dictionary) -> void:
 
 func _commit_render_to_main() -> void:
 	var main: Node = PanelTheme.main_scene(self)
-	if main != null and main.has_method("_apply_render_config"):
-		main.call("_apply_render_config")
+	if main != null and main.has_method("apply_render_config"):
+		main.apply_render_config()
 
 
 func sync_colorblind_option() -> void:
@@ -1273,8 +1278,8 @@ func _open_accessibility_link() -> void:
 		if sp.has_method("focus_settings_tab"):
 			sp.call("focus_settings_tab", "Accessibility")
 		return
-	if main.has_method("_ui_toggle_side"):
-		main.call("_ui_toggle_side", "settings")
+	if main.has_method("ui_toggle_side"):
+		main.ui_toggle_side( "settings")
 	sp = main.get("settings_panel")
 	if sp != null and sp.has_method("focus_settings_tab"):
 		sp.call("focus_settings_tab", "Accessibility")
@@ -1731,7 +1736,7 @@ func _draw_frame_graph() -> void:
 		return
 	# Background.
 	_frame_graph.draw_rect(Rect2(Vector2.ZERO, _frame_graph.size),
-		Color(0.06, 0.07, 0.12, 0.6), true)
+		PanelTheme.GRAPH_BG, true)
 	# Budget reference line at 1/target_fps frame time (the "good" line).
 	var target_fps: float = float(TankConfig.adaptive_quality_target_fps)
 	var budget_dt: float = 1.0 / maxf(target_fps, 10.0)
@@ -1740,7 +1745,7 @@ func _draw_frame_graph() -> void:
 	var budget_y: float = h - clampf(budget_dt / y_max_dt, 0.0, 1.0) * h
 	_frame_graph.draw_line(
 		Vector2(0, budget_y), Vector2(w, budget_y),
-		Color(0.55, 0.85, 0.55, 0.45), 1.0)
+		PanelTheme.GRAPH_BUDGET, 1.0)
 	# Sample line — reuse polyline buffer.
 	if _graph_pts.size() != hist.size():
 		_graph_pts.resize(hist.size())
@@ -1753,7 +1758,7 @@ func _draw_frame_graph() -> void:
 		var y: float = h - ynorm * h
 		_graph_pts[i] = Vector2(x, y)
 	if _graph_pts.size() >= 2:
-		_frame_graph.draw_polyline(_graph_pts, Color(0.85, 0.92, 0.55, 0.95), 1.2)
+		_frame_graph.draw_polyline(_graph_pts, PanelTheme.GRAPH_SAMPLE, 1.2)
 
 
 # Set a slider without re-firing its value_changed handler. Several of these
@@ -1888,8 +1893,8 @@ func _on_apply() -> void:
 	if main != null and main.has_method("save_camera_state"):
 		main.save_camera_state()
 	TankConfig.save_to_disk()
-	if main != null and main.has_method("_apply_render_config"):
-		main.call("_apply_render_config")
+	if main != null and main.has_method("apply_render_config"):
+		main.apply_render_config()
 		return
 	var tree := PanelTheme.main_tree(self)
 	if tree != null:

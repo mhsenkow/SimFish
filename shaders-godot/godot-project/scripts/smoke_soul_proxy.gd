@@ -58,4 +58,6 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("[smoke_soul_proxy] OK")
-	quit(0)
+	var _ts := TestSupport.Suite.new("smoke_soul_proxy")
+	_ts.check(true, "smoke_soul_proxy passed")
+	quit(_ts.finish())

@@ -28,6 +28,8 @@ const PlantEcologyAdapterScript = preload("res://scripts/plant_ecology_adapter.g
 const SeedMoteDynamics = preload("res://scripts/seed_mote_dynamics.gd")
 const SeedPlantScripts = preload("res://scripts/plant_seed_scripts.gd")
 const SeedPlantBase = preload("res://scripts/plant.gd")
+const _ObjectMeshes = preload("res://scripts/aquascape_object_meshes.gd")
+const _ObjectLib = preload("res://scripts/aquascape_object_library.gd")
 const EpiphyteAttachment = preload("res://scripts/epiphyte_attachment.gd")
 
 # How much tannin has leached into the water (0..1). Driftwood releases it
@@ -297,7 +299,7 @@ func _ready() -> void:
 	_set_build_stage("init")
 	# Pull tank dimensions + substrate profile from the autoload config.
 	# Settings panel writes here and reloads the scene to apply.
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	_cfg_node = cfg
 	MotionEvents.subscribe(&"gulp", _on_surface_gulp)
 	# Active substrate profile - normally driven by cfg.substrate_type, but
@@ -351,11 +353,10 @@ func _ready() -> void:
 	# Pipe AIDirector chronicle lines into the sim's story_events log so
 	# they surface in the existing story dialog. Cheap connection; fires
 	# at most every 18 seconds when AI chronicle is on, never otherwise.
-	var ai_d: Node = get_node_or_null("/root/AIDirector")
-	if ai_d != null and ai_d.has_signal("chronicle_line"):
-		ai_d.chronicle_line.connect(func(text: String, _tags: PackedStringArray):
-			if sim != null and sim.has_method("log_story_event"):
-				sim.log_story_event(text))
+	var ai_d: Node = AppServices.ai_director()
+	if ai_d != null and ai_d.has_signal("chronicle_line") \
+			and not ai_d.chronicle_line.is_connected(_on_ai_chronicle_line):
+		ai_d.chronicle_line.connect(_on_ai_chronicle_line)
 	substrate_grid = SubstrateGrid.new()
 	substrate_grid.name = "SubstrateGrid"
 	add_child(substrate_grid)
@@ -423,7 +424,7 @@ func _ready() -> void:
 	_apply_water_wave_scale_uniforms()
 	# Empty / guided tanks (walkthrough): start the tank completely bare so
 	# the player stocks plants, fauna, snails, and hardscape themselves.
-	var cfg_empty := get_node_or_null("/root/TankConfig")
+	var cfg_empty := AppServices.tank_config()
 	var start_empty: bool = cfg_empty != null and String(cfg_empty.tank_preset) == "empty"
 	_build_hardscape(not start_empty)
 	_build_water_volume()
@@ -447,11 +448,11 @@ func _ready() -> void:
 	# menu into a different tank, last-tank's discoveries would otherwise
 	# leak. The loading branch overwrites this with the saved set; the
 	# fresh-spawn branch starts from zero and accumulates as founders enter.
-	var lib_for_reset := get_node_or_null("/root/SpeciesLibrary")
+	var lib_for_reset := AppServices.species_library()
 	if lib_for_reset != null:
 		lib_for_reset.clear_tank()
 
-	var saves := get_node_or_null("/root/TankSaves")
+	var saves := AppServices.tank_saves()
 	_loading_from_save = false
 	# A capture run must neither read nor write the player's tank.
 	# SaveManager already refuses to load or save under capture_mode, but this
@@ -464,7 +465,7 @@ func _ready() -> void:
 		saves = null
 	if saves != null:
 		if saves.has_state_for_active_slot() and not saves.is_active_save_compatible():
-			var cfg_for_log := get_node_or_null("/root/TankConfig")
+			var cfg_for_log := AppServices.tank_config()
 			var cur_sub: String = String(cfg_for_log.substrate_type) if cfg_for_log != null else "?"
 			print_verbose("[walstad_loom] save substrate mismatch (saved=%s, current=%s); discarding state.json" % [
 				saves.peek_saved_substrate_type(), cur_sub,
@@ -678,7 +679,7 @@ func _push_water_column() -> void:
 	# player's Render-panel setting was ignored in exactly those cases.
 	var cfg: Node = _cfg_node
 	if cfg == null or not is_instance_valid(cfg):
-		cfg = get_node_or_null("/root/TankConfig")
+		cfg = AppServices.tank_config()
 	var strength: float = VoxelMat.WATER_EXTINCTION_DEFAULT
 	if cfg != null and cfg.get("water_extinction") != null:
 		strength = float(cfg.get("water_extinction"))
@@ -738,8 +739,11 @@ func _refresh_atmosphere_caches(adt: float) -> void:
 		_cached_water_column[wk] = wc_fresh[wk]
 	var leach_days: float = _hardscape_age_days()
 	var leach: float = _HardscapeAge.tannin_leach(leach_days)
-	if leach > 0.05:
-		tannins = minf(0.55, tannins + 0.00014 * adt * leach)
+	var obj_tannin: float = object_tannin_level()
+	if leach > 0.05 or obj_tannin > 0.02:
+		var cap: float = maxf(0.55, obj_tannin)
+		var rate: float = maxf(leach, obj_tannin * 1.4)
+		tannins = minf(cap, tannins + 0.00014 * adt * rate)
 	else:
 		tannins = move_toward(tannins, 0.08, adt * 0.00005)
 
@@ -758,6 +762,23 @@ func _boot_world_cadence() -> void:
 
 func _cadence_env_field(_dt: float) -> void:
 	_rebuild_environment_field()
+
+
+func _on_ai_chronicle_line(text: String, _tags: PackedStringArray) -> void:
+	if sim != null and sim.has_method("log_story_event"):
+		sim.log_story_event(text)
+
+
+func _exit_tree() -> void:
+	var ai_d: Node = AppServices.ai_director()
+	if ai_d != null and ai_d.has_signal("chronicle_line") \
+			and ai_d.chronicle_line.is_connected(_on_ai_chronicle_line):
+		ai_d.chronicle_line.disconnect(_on_ai_chronicle_line)
+	if _flow_field != null:
+		_flow_field.flush()
+	if _surface_field != null:
+		_surface_field.flush()
+	MindBoidsBuffer.reset_for_test()
 
 
 func _cadence_life_bounds(_dt: float) -> void:
@@ -797,6 +818,29 @@ func _process(dt: float) -> void:
 		adt = _ambient_accum * _amb_ts
 		_ambient_accum = 0.0
 
+	_tick_flow_and_room_visuals(dt, sdt, adt, _ambient_due)
+	_tick_microfauna_and_fidelity(sdt, adt, _ambient_due)
+	_tick_daylight_cycle(dt, sdt)
+
+	# Floater drift + surface-plant sway are cosmetic and slow; run them on the
+	# 10 Hz ambient cadence with accumulated dt so motion looks identical.
+	if _ambient_due:
+		_drift_floaters(adt)
+		_sway_surface_plants(adt)
+		_tick_foliage_gust(adt)
+
+	# Floating-plant growth: a light + nutrient + grazing driven step that
+	# spreads the surface mat when conditions favor it and thins it back when
+	# crowded, grazed, or dark. See _floater_growth_step.
+	_duckweed_accum += sdt
+	if _duckweed_accum >= FLOATER_GROWTH_INTERVAL:
+		_duckweed_accum = 0.0
+		_floater_growth_step()
+
+
+
+
+func _tick_flow_and_room_visuals(dt: float, sdt: float, adt: float, _ambient_due: bool) -> void:
 	# Water time is real time: fast-forward speeds the ecology, not the physics
 	# of a current, so the solver steps on wall-clock dt.
 	_flow_tick_accum += dt
@@ -814,7 +858,6 @@ func _process(dt: float) -> void:
 
 	_tick_flow_lane_motes(sdt)
 	_tick_flow_overlay(sdt)
-	_tick_seed_drifts(sdt)
 
 	if _ambient_due and sim != null:
 		_refresh_atmosphere_caches(adt)
@@ -1043,6 +1086,8 @@ func _process(dt: float) -> void:
 			_room_lava_lamp_light.light_energy = (0.12 + 0.08 * sin(_room_time_passed * 2.2)) * lerpf(1.0, 1.85, lava_night)
 			_room_lava_lamp_light.light_color = Color(1.0, 0.55, 0.85).lerp(Color(1.0, 0.72, 0.42), lava_night)
 
+
+func _tick_microfauna_and_fidelity(sdt: float, adt: float, _ambient_due: bool) -> void:
 	# Keep the microfauna swarm + detrital worms topped up. Cheap (one
 	# child_count + a handful of conditional spawns per ~1 s window).
 	_maintain_microfauna(sdt)
@@ -1159,6 +1204,8 @@ func _process(dt: float) -> void:
 				clampf(bloom * 0.55 + 0.32, 0.0, 0.75), WATER_HEIGHT, foliage_light,
 				fvec, clampf(fvec.length() * 2.2, 0.0, 1.0))
 
+
+func _tick_daylight_cycle(dt: float, sdt: float) -> void:
 	# Day/night light cycle. The DirectionalLight gives soft ambient room
 	# light; the SpotLight3Ds in the fixture give the focused aquarium beam.
 	# Both are dimmed by the day/night cycle. Throttled to 10 Hz using
@@ -1707,21 +1754,6 @@ func _process(dt: float) -> void:
 		# Soft fish occluders + substrate blob shadows share one fish[] scan.
 		_update_fish_lighting_contributors()
 
-	# Floater drift + surface-plant sway are cosmetic and slow; run them on the
-	# 10 Hz ambient cadence with accumulated dt so motion looks identical.
-	if _ambient_due:
-		_drift_floaters(adt)
-		_sway_surface_plants(adt)
-		_tick_foliage_gust(adt)
-
-	# Floating-plant growth: a light + nutrient + grazing driven step that
-	# spreads the surface mat when conditions favor it and thins it back when
-	# crowded, grazed, or dark. See _floater_growth_step.
-	_duckweed_accum += sdt
-	if _duckweed_accum >= FLOATER_GROWTH_INTERVAL:
-		_duckweed_accum = 0.0
-		_floater_growth_step()
-
 
 
 ## Extends Main's post-process quality ladder to the costly procedural water
@@ -1749,7 +1781,7 @@ func _tick_tank_fidelity(sdt: float) -> void:
 		return
 	fidelity.tick_cap_toast(sdt)
 	# Item 200 — auto-tune ceilings from PerfGovernor budget pressure.
-	var cfg := _cfg_node if _cfg_node != null else get_node_or_null("/root/TankConfig")
+	var cfg := _cfg_node if _cfg_node != null else AppServices.tank_config()
 	if cfg != null:
 		var pressure: float = float(PerfGovernor.budget_pressure)
 		var cur: float = float(cfg.get("pop_cap_pressure_scale"))
@@ -1841,7 +1873,7 @@ func _tick_tank_fidelity(sdt: float) -> void:
 func _apply_equipment_in_frame() -> void:
 	# REAL_TANK_FIDELITY #162 — aesthetic choice: hide plumbing/fixtures in shot.
 	var visible_now: bool = true
-	var cfg := _cfg_node if _cfg_node != null else get_node_or_null("/root/TankConfig")
+	var cfg := _cfg_node if _cfg_node != null else AppServices.tank_config()
 	if cfg != null:
 		visible_now = SaveHelpers._flag(cfg.get("equipment_in_frame"), false)
 	if bool(get_meta("photo_hide_gear", false)):
@@ -1950,7 +1982,7 @@ func _dissolve_empty_shell(n: Node) -> void:
 
 
 func cfg_preset_is(id: String) -> bool:
-	var cfg := _cfg_node if _cfg_node != null else get_node_or_null("/root/TankConfig")
+	var cfg := _cfg_node if _cfg_node != null else AppServices.tank_config()
 	return cfg != null and String(cfg.get("tank_preset")) == id
 
 
@@ -2157,8 +2189,8 @@ func _drift_floaters(adt: float) -> void:
 		drift_vec += Vector3(flow_probe.x, 0.0, flow_probe.z) * 0.04
 	var dance_pull: Vector3 = Vector3.ZERO
 	var dance_strength: float = 0.0
-	if TopdownMotion.pond_active and has_node("/root/MusicContext"):
-		var mc: Node = get_node("/root/MusicContext")
+	var mc: Node = AppServices.music_context() if TopdownMotion.pond_active else null
+	if mc != null:
 		if mc.has_method("get_context"):
 			var ctx: Dictionary = mc.get_context()
 			if SaveHelpers._flag(ctx.get("active", false), false) and float(ctx.get("energy", 0.0)) > 0.35:
@@ -2301,7 +2333,7 @@ func _drift_floaters(adt: float) -> void:
 # an internal sin phase, so running at 10 Hz with accumulated dt keeps the sway
 # rate identical — slow sway reads as perfectly smooth at 10 Hz.
 func _music_visual_node() -> Node:
-	var mc := get_node_or_null("/root/MusicContext")
+	var mc := AppServices.music_context()
 	if mc != null and mc.is_active():
 		return mc
 	var mr := get_tree().get_first_node_in_group("music_reactive")
@@ -2835,7 +2867,7 @@ func algae_carrying_capacity() -> int:
 # autoload identifier so this file still compiles under the headless
 # `extends SceneTree` smoke scripts, which run without autoloads.
 func _pop_cap(kind: String, soft: int) -> int:
-	var cfg: Node = get_node_or_null("/root/TankConfig")
+	var cfg: Node = AppServices.tank_config()
 	if cfg == null or not cfg.has_method("population_cap"):
 		return soft
 	return int(cfg.population_cap(kind, soft))
@@ -3035,7 +3067,7 @@ func _dress_snail_kind(snail: Node3D, shape: String) -> void:
 
 
 func _active_preset_id() -> String:
-	var cfg := _cfg_node if _cfg_node != null else get_node_or_null("/root/TankConfig")
+	var cfg := _cfg_node if _cfg_node != null else AppServices.tank_config()
 	return String(cfg.get("tank_preset")) if cfg != null else ""
 
 
@@ -3082,7 +3114,7 @@ func _snail_founder_layout(is_saltwater: bool) -> Array:
 		"turbo", "apple", "ramshorn", "turbo", "tower", "ramshorn"]
 	var out: Array = []
 	var preset_id: String = ""
-	var cfg := _cfg_node if _cfg_node != null else get_node_or_null("/root/TankConfig")
+	var cfg := _cfg_node if _cfg_node != null else AppServices.tank_config()
 	if cfg != null:
 		preset_id = String(cfg.get("tank_preset"))
 	if is_saltwater:
@@ -3456,16 +3488,47 @@ func _is_hardscape_occupied(x: float, z: float, clearance: float = 0.6) -> bool:
 
 
 var _build_shelter_points: Array = []
+var _object_shelter_points: Array = []
+var _object_biofilm_points: Array = []
+var _object_bubble_points: Array = []
+var _object_hammock_points: Array = []
+var _object_tannin_count: int = 0
 
 
 func sync_build_shelter_points(points: Array) -> void:
 	_build_shelter_points = points
 
 
-func query_build_shelter_near(pos: Vector3, radius: float = 3.5) -> Vector3:
+func sync_object_habitats(shelters: Array, bubbles: Array = [],
+		biofilm: Array = [], tannin_count: int = 0, hammocks: Array = []) -> void:
+	_object_shelter_points = shelters
+	_object_biofilm_points = biofilm
+	_object_bubble_points = bubbles
+	_object_hammock_points = hammocks
+	_object_tannin_count = maxi(0, tannin_count)
+	if _object_tannin_count > 0:
+		tannins = maxf(tannins, clampf(object_tannin_level() * 0.55, 0.0, 0.45))
+	var container: Node3D = get_node_or_null("ObjectBubbleEmitters") as Node3D
+	if container == null:
+		if bubbles.is_empty():
+			return
+		container = Node3D.new()
+		container.name = "ObjectBubbleEmitters"
+		add_child(container)
+	for c in container.get_children():
+		c.queue_free()
+	for a_v in bubbles:
+		if not (a_v is Vector3):
+			continue
+		var a: Vector3 = a_v
+		var rise: float = maxf(1.2, WATER_HEIGHT - a.y)
+		_emit_rising_bubbles(container, a, Vector3(0.10, 0.04, 0.10), rise, 8, 0.038)
+
+
+func query_biofilm_site_near(pos: Vector3, radius: float = 4.0) -> Vector3:
 	var best_d2: float = radius * radius
 	var best: Vector3 = Vector3.ZERO
-	for p_v in _build_shelter_points:
+	for p_v in _object_biofilm_points:
 		if not (p_v is Vector3):
 			continue
 		var p: Vector3 = p_v
@@ -3474,6 +3537,55 @@ func query_build_shelter_near(pos: Vector3, radius: float = 3.5) -> Vector3:
 		if d2 < best_d2:
 			best_d2 = d2
 			best = p
+	return best
+
+
+func object_tannin_level() -> float:
+	return clampf(float(_object_tannin_count) * 0.14, 0.0, 0.85)
+
+
+func query_bubble_column_near(pos: Vector3, radius: float = 4.0) -> Vector3:
+	var best_d2: float = radius * radius
+	var best: Vector3 = Vector3.ZERO
+	for p_v in _object_bubble_points:
+		if not (p_v is Vector3):
+			continue
+		var p: Vector3 = p_v
+		var d2: float = Vector2(p.x - pos.x, p.z - pos.z).length_squared()
+		if d2 < best_d2:
+			best_d2 = d2
+			best = p
+	return best
+
+
+func query_hammock_near(pos: Vector3, radius: float = 4.5) -> Vector3:
+	var best_d2: float = radius * radius
+	var best: Vector3 = Vector3.ZERO
+	for p_v in _object_hammock_points:
+		if not (p_v is Vector3):
+			continue
+		var p: Vector3 = p_v
+		var d2: float = Vector2(p.x - pos.x, p.z - pos.z).length_squared() \
+			+ absf(p.y - pos.y) * 0.25
+		if d2 < best_d2:
+			best_d2 = d2
+			best = p
+	return best
+
+
+func query_build_shelter_near(pos: Vector3, radius: float = 3.5) -> Vector3:
+	var best_d2: float = radius * radius
+	var best: Vector3 = Vector3.ZERO
+	for pool in [_build_shelter_points, _object_shelter_points]:
+		for p_v in pool:
+			if not (p_v is Vector3):
+				continue
+			var p: Vector3 = p_v
+			var d2: float = Vector2(p.x - pos.x, p.z - pos.z).length_squared() \
+				+ absf(p.y - pos.y) * 0.35
+			if d2 < best_d2:
+				best_d2 = d2
+				best = p
 	return best
 
 
@@ -3799,7 +3911,7 @@ func _build_substrate() -> void:
 		grid_hw = grid_r
 		grid_hd = grid_r
 	var default_cap: int = TerrainVoxelGrid.CellMaterial.AQUASOIL
-	var cfg := _cfg_node if _cfg_node != null else get_node_or_null("/root/TankConfig")
+	var cfg := _cfg_node if _cfg_node != null else AppServices.tank_config()
 	if cfg != null:
 		default_cap = TerrainVoxelGrid.material_from_substrate_type(String(cfg.substrate_type))
 
@@ -3826,7 +3938,7 @@ func _build_substrate() -> void:
 # x/z are FRACTIONS of half-extents (-1..1), radius is in cells, and
 # mode is "dig" (lower the surface) or "raise" (stack cells higher).
 func _apply_scenario_terrain_relief(default_cap: int) -> void:
-	var cfg := _cfg_node if _cfg_node != null else get_node_or_null("/root/TankConfig")
+	var cfg := _cfg_node if _cfg_node != null else AppServices.tank_config()
 	if cfg == null:
 		return
 	var preset: Dictionary = cfg.current_tank_preset()
@@ -3870,7 +3982,7 @@ func _apply_default_substrate_grade(default_cap: int) -> void:
 		return
 	var slope_hint: float = float(_active_substrate_profile.get("slope_hint", 0.25))
 	var form_detail: int = 2
-	var cfg := _cfg_node if _cfg_node != null else get_node_or_null("/root/TankConfig")
+	var cfg := _cfg_node if _cfg_node != null else AppServices.tank_config()
 	if cfg != null:
 		form_detail = clampi(int(cfg.form_detail), 0, 2)
 	var sculpt_ok: Callable = _terrain_sculpt_ok()
@@ -4143,7 +4255,7 @@ func _build_hardscape(populate: bool = true) -> void:
 	var hs_driftwood_mult: float = 1.0
 	var hs_stones_mult: float = 1.0
 	var hs_pebbles_mult: float = 1.0
-	var cfg_hs := _cfg_node if _cfg_node != null else get_node_or_null("/root/TankConfig")
+	var cfg_hs := _cfg_node if _cfg_node != null else AppServices.tank_config()
 	if cfg_hs != null:
 		var preset_hs: Dictionary = cfg_hs.current_tank_preset()
 		hs_style = String(preset_hs.get("hardscape_style", "default"))
@@ -4510,6 +4622,7 @@ func _build_hardscape(populate: bool = true) -> void:
 	# bed, not floating above it"). Radius scaled by voxel size so a
 	# wide rock base AOs over a wider patch than a thin twig.
 	_publish_substrate_contact_ao()
+	_spawn_starter_objects(c)
 	_build_hardscape_occluders(c)
 	rebuild_hair_mounds()
 	# Publish the filter intake position as the flow-origin so the
@@ -4662,7 +4775,7 @@ func rebuild_hair_mounds() -> void:
 	if _hair_mounds != null and is_instance_valid(_hair_mounds):
 		_hair_mounds.queue_free()
 	_hair_mounds = null
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	var count: int = 0
 	if cfg != null and cfg.has_method("current_tank_preset"):
 		count = int((cfg.current_tank_preset() as Dictionary).get("hair_mound_count", 0))
@@ -4708,6 +4821,67 @@ func rebuild_hair_mounds() -> void:
 	_hair_mounds.build(centers, radii, seed_value)
 
 
+func _spawn_starter_objects(parent: Node3D) -> void:
+	var cfg := _cfg_node if _cfg_node != null else AppServices.tank_config()
+	if cfg == null or not cfg.has_method("current_tank_preset"):
+		return
+	var preset: Dictionary = cfg.current_tank_preset()
+	var specs: Variant = preset.get("starter_objects", null)
+	if not (specs is Array) or (specs as Array).is_empty():
+		return
+	var shelters: Array = []
+	var bubbles: Array = []
+	var biofilm: Array = []
+	var hammocks: Array = []
+	var tannin_count: int = 0
+	var hw: float = maxf(2.0, TANK_HALF_W)
+	var hd: float = maxf(2.0, TANK_HALF_D)
+	var starter_idx: int = 0
+	for entry_v in (specs as Array):
+		if not (entry_v is Dictionary):
+			continue
+		var entry: Dictionary = entry_v
+		var oid: String = String(entry.get("id", ""))
+		if oid.is_empty():
+			continue
+		var xz: Vector2 = entry.get("xz", Vector2.ZERO)
+		var yaw: float = float(entry.get("yaw", 0.0))
+		var sc: float = clampf(float(entry.get("scale", 1.0)), 0.5, 2.0)
+		var sink: float = clampf(float(entry.get("sink", 0.0)), 0.0, 0.5)
+		var fp: Vector3 = _ObjectMeshes.footprint(oid) * sc
+		var max_x: float = maxf(0.4, hw - fp.x * 0.55 - 0.35)
+		var max_z: float = maxf(0.4, hd - fp.z * 0.55 - 0.35)
+		var wx: float = clampf(xz.x * hw, -max_x, max_x)
+		var wz: float = clampf(xz.y * hd, -max_z, max_z)
+		var sy: float = column_surface_y(wx, wz)
+		var node: Node3D = _ObjectMeshes.spawn(oid)
+		if node.get_child_count() == 0:
+			node.free()
+			continue
+		var pos := Vector3(wx, sy - fp.y * sink, wz)
+		node.position = pos
+		node.rotation_degrees = Vector3(0.0, yaw, 0.0)
+		node.scale = Vector3.ONE * sc
+		node.set_meta("aquascape_tool", "object")
+		node.set_meta("aquascape_object_id", oid)
+		node.set_meta("starter_object", true)
+		node.set_meta("starter_object_idx", starter_idx)
+		starter_idx += 1
+		parent.add_child(node)
+		_mark_hardscape_occupancy(pos, fp)
+		if _ObjectLib.is_hide_object(oid):
+			shelters.append(pos + Vector3(0.0, fp.y * 0.32, 0.0))
+		if _ObjectLib.is_bubbler_object(oid):
+			bubbles.append(pos + Vector3(0.0, fp.y * 0.85, 0.0))
+		if _ObjectLib.is_biofilm_object(oid):
+			biofilm.append(pos + Vector3(0.0, fp.y * 0.25, 0.0))
+		if _ObjectLib.is_tannin_object(oid):
+			tannin_count += 1
+		if oid == "betta_hammock":
+			hammocks.append(pos + Vector3(0.0, fp.y * 0.72, 0.0))
+	sync_object_habitats(shelters, bubbles, biofilm, tannin_count, hammocks)
+
+
 func _build_hardscape_occluders(parent: Node3D) -> void:
 	var candidates: Array = []
 	for entry in [
@@ -4726,7 +4900,7 @@ func _build_hardscape_occluders(parent: Node3D) -> void:
 				"kind": entry.kind,
 			})
 	var quality_tier: int = 0
-	var cfg := _cfg_node if _cfg_node != null else get_node_or_null("/root/TankConfig")
+	var cfg := _cfg_node if _cfg_node != null else AppServices.tank_config()
 	if cfg != null and cfg.get("shader_cost_tier") != null:
 		quality_tier = int(cfg.shader_cost_tier)
 	_hardscape_occluder_stats = HardscapeOccludersScript.build(
@@ -6307,7 +6481,7 @@ func _build_snails(populate: bool = true) -> Node3D:
 		]
 	var morph: Dictionary = {}
 	var mystery_n: int = 0
-	var cfg_sn := _cfg_node if _cfg_node != null else get_node_or_null("/root/TankConfig")
+	var cfg_sn := _cfg_node if _cfg_node != null else AppServices.tank_config()
 	if cfg_sn != null and not is_saltwater:
 		var preset_sn: Dictionary = cfg_sn.current_tank_preset()
 		morph = SNAIL_MORPHS.get(String(preset_sn.get("snail_morph", "")), {})
@@ -6507,7 +6681,7 @@ func _respawn_extinct_fauna() -> void:
 	# Called by SimDriver if the auto-respawn toggle is checked and every
 	# fauna class has been gone for 5 seconds. Seeds a small starter mix —
 	# not a full preset restock.
-	var cfg = get_node_or_null("/root/TankConfig")
+	var cfg = AppServices.tank_config()
 	if cfg == null:
 		return
 	if sim != null and sim.has_method("fauna_completely_extinct") \
@@ -6586,7 +6760,7 @@ func _build_trumpet_snails() -> void:
 	if sim == null or sim.snails_root == null:
 		return
 	var count: int = _rng.randi_range(4, 7)
-	var cfg_ts := _cfg_node if _cfg_node != null else get_node_or_null("/root/TankConfig")
+	var cfg_ts := _cfg_node if _cfg_node != null else AppServices.tank_config()
 	if cfg_ts != null:
 		var boost_ts: Dictionary = TankFidelityRuntime.reference_snail_boost(
 			String(cfg_ts.get("tank_preset")))
@@ -6719,7 +6893,7 @@ const _DEFAULT_PLANT_EXTRAS: Dictionary = {
 
 func _current_plant_layout() -> Dictionary:
 	var preset: Dictionary = {}
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg != null:
 		preset = cfg.current_tank_preset()
 	var raw: Dictionary = preset.get("plant_layout", {})
@@ -6866,25 +7040,27 @@ func _spawn_plants_for_layout(mode: String, specs: Array, palette: Dictionary,
 				var dist2: float = sqrt(_rng.randf()) * island_r * 0.85
 				var mfit: Vector2 = clamp_plant_site(
 					cos(ang2) * dist2, sin(ang2) * dist2, 0.22, 0.38)
-				_spawn_plant(specs[4], spawn_position_on_floor(mfit.x, mfit.y),
+				var island_moss_spec: Dictionary = specs[4].duplicate()
+				island_moss_spec["is_epiphyte"] = false
+				_spawn_plant(island_moss_spec, spawn_position_on_floor(mfit.x, mfit.y),
 					_rng.randi_range(1, 2))
 			await get_tree().process_frame
-			_spawn_epiphytes_on_hardscape(specs, specs[4], specs[5],
-				maxi(0, int(round(float(moss_n) * 0.5 * _epiphyte_spawn_scalar()))),
-				maxi(0, int(round(float(m_fern) * 2.0 * _epiphyte_spawn_scalar()))))
 		"carpet_only":
+			# ADA Iwagumi stone-garden meadow: lush velvety hairgrass drifts
+			# sweeping over the left/right dunes while keeping open sand negative space.
 			var fg_band: Vector2 = _spawn_z_band("foreground")
-			var fg_carpet: int = maxi(0, int(round(12.0 * m_carpet)))
+			var scatter_band: Vector2 = _spawn_z_band("scatter")
+			var fg_carpet: int = maxi(0, int(round(24.0 * m_carpet)))
 			for i in fg_carpet:
+				var band_z: Vector2 = fg_band if (i % 3 != 0) else scatter_band
 				var xz: Vector2 = _sample_clear_xz_in_band(
-					fg_band.x, fg_band.y, 0.40, 0.55, 36, 0.30, 0.18)
-				_spawn_plant(specs[2], spawn_position_on_floor(xz.x, xz.y),
-					_rng.randi_range(1, 3))
-				if i == 6:
+					band_z.x, band_z.y, 0.36, 0.48, 36, 0.26, 0.22)
+				_spawn_stand(specs[2], xz, _rng.randi_range(2, 3), 0.42, 2, 4)
+				if i == 8 or i == 16:
 					await get_tree().process_frame
 		"corner_refuge":
 			var corners: Array = [
-				Vector2(-0.65, -0.55), Vector2(0.65, 0.55),
+				Vector2(-0.82, -0.72), Vector2(0.82, 0.72),
 			]
 			for corner in corners:
 				for _j in maxi(0, int(round(6.0 * m_crypt))):
@@ -6897,11 +7073,17 @@ func _spawn_plants_for_layout(mode: String, specs: Array, palette: Dictionary,
 						_rng.randi_range(1, 2))
 			await get_tree().process_frame
 			var bg_band: Vector2 = _spawn_z_band("background")
-			for _row in maxi(0, int(round(3.0 * m_valli))):
-				var bxz: Vector2 = _sample_clear_xz_in_band(
-					bg_band.x, bg_band.y, 0.55, 0.70, 24, 0.40, 0.35)
+			var refuge_count: int = maxi(3, int(round(5.0 * m_valli))) if m_valli > 0.05 else 0
+			var refuge_x: float = float(_focal_side()) * 0.68
+			for ri in refuge_count:
+				var bxz: Vector2 = _spawn_xz_at_fraction(
+					refuge_x + _rng.randf_range(-0.14, 0.14),
+					_rng.randf_range(-0.78, -0.45), 0.35)
+				if ri >= 3:
+					bxz = _sample_clear_xz_in_band(
+						bg_band.x, bg_band.y, 0.55, 0.70, 24, 0.40, 0.35)
 				_spawn_plant(specs[0], spawn_position_on_floor(bxz.x, bxz.y),
-					_rng.randi_range(1, 3))
+					_rng.randi_range(3, 5))
 			await get_tree().process_frame
 			_spawn_epiphytes_on_hardscape(specs, specs[4], specs[5],
 				maxi(0, int(round(6.0 * m_moss * _epiphyte_spawn_scalar()))),
@@ -6962,11 +7144,12 @@ func _spawn_plants_for_layout(mode: String, specs: Array, palette: Dictionary,
 				for _f in fill_n:
 					var vxz: Vector2 = _sample_clear_xz_in_band(
 						all_band.x, all_band.y, 0.45, 0.60, 36, 0.34, 0.34)
+					vxz.x = lerpf(vxz.x, mass_side * TANK_HALF_W * 0.45, 0.28)
 					if passage_clear and absf(vxz.x) < TANK_HALF_W * 0.18 \
 							and vxz.y > -TANK_HALF_D * 0.15:
 						# Keep the front mid passage clear of fill clumps.
 						continue
-					_spawn_stand(specs[0], vxz, _rng.randi_range(2, 3), 0.4, 2, 4)
+					_spawn_stand(specs[0], vxz, _rng.randi_range(2, 3), 0.55, 2, 4)
 			await get_tree().process_frame
 			var crypt_n: int = maxi(0, int(round(10.0 * m_crypt)))
 			for crypt_i in crypt_n:
@@ -6995,63 +7178,129 @@ func _spawn_plants_for_layout(mode: String, specs: Array, palette: Dictionary,
 				maxi(0, int(round(8.0 * m_moss * _epiphyte_spawn_scalar()))),
 				maxi(0, int(round(8.0 * m_fern * _epiphyte_spawn_scalar()))))
 		"dutch_rows":
-			var cols: int = 4
+			# Classic Dutch competition streets: dense alternating clusters of
+			# vivid red stems (Rotala / Ludwigia) and lush feathery green fanwort,
+			# terraced behind wavy emerald Cryptocoryne and a bright foreground lawn.
+			var fanwort_spec: Dictionary = {
+				"name": "fanwort", "max": [12, 19], "rate": 0.20, "sway": 0.22,
+				"reaches_surface": true,
+				"leaf_form": "feathery", "leaf_length": 4, "max_roots": 4,
+				"ramp": [Color8(26, 74, 34), Color8(42, 108, 48), Color8(62, 138, 62),
+						 Color8(88, 166, 78), Color8(118, 190, 96), Color8(148, 212, 116)],
+			}
+			var cols: int = 5
+			var stems_per_street: int = maxi(4, int(round(6.0 * maxf(m_red, 0.7))))
 			for col in cols:
-				var fx2: float = lerpf(-TANK_HALF_W * 0.72, TANK_HALF_W * 0.72,
-					float(col) / float(maxi(1, cols - 1)))
-				for _j in maxi(0, int(round(3.0 * m_red / float(cols)))):
-					var zj: float = _rng.randf_range(-TANK_HALF_D * 0.55, -TANK_HALF_D * 0.15) + fx2 * 0.18
-					var fit_r: Vector2 = clamp_plant_site(fx2, zj, 0.40, 0.42)
-					_spawn_plant(specs[3], spawn_position_on_floor(fit_r.x, fit_r.y),
-						_rng.randi_range(2, 4))
+				# Golden-ratio Dutch street spacing: lush feathery green curtain
+				# behind, vivid ruby-copper focal streets slightly forward,
+				# preserving an open front swim corridor and off-center focal mass.
+				var street_t: float = float(col) / float(maxi(1, cols - 1))
+				var fx2: float = lerpf(-TANK_HALF_W * 0.56, TANK_HALF_W * 0.84, street_t)
+				var is_red_street: bool = (col % 2 == 1)
+				var street_spec: Dictionary = specs[3] if is_red_street else fanwort_spec
+				var z_min: float = -TANK_HALF_D * (0.50 if is_red_street else 0.78)
+				var z_max: float = -TANK_HALF_D * (0.20 if is_red_street else 0.42)
+				for _j in stems_per_street:
+					var xj: float = fx2 + _rng.randf_range(-1.05, 1.05)
+					var zj: float = _rng.randf_range(z_min, z_max)
+					var fit_r: Vector2 = clamp_plant_site(xj, zj, 0.36, 0.38)
+					_spawn_plant(street_spec, spawn_position_on_floor(fit_r.x, fit_r.y),
+						_rng.randi_range(4, 7))
 			await get_tree().process_frame
 			var mid_band2: Vector2 = _spawn_z_band("mid")
-			for _j in maxi(0, int(round(8.0 * m_crypt))):
+			var rose_rosette_spec: Dictionary = {
+				"name": "flamingo_crypt", "max": [7, 11], "rate": 0.16, "sway": 0.10,
+				"leaf_form": "paddle", "leaf_length": 5, "max_roots": 5,
+				"wavy_edges": true, "red_potential": 0.90,
+				"ramp": [Color8(146, 26, 78), Color8(178, 36, 96), Color8(206, 48, 114),
+						 Color8(228, 64, 130), Color8(242, 82, 146), Color8(252, 112, 168)],
+			}
+			for m_i in maxi(12, int(round(16.0 * maxf(m_crypt, 0.8)))):
 				var mxz: Vector2 = _sample_clear_xz_in_band(
-					mid_band2.x, mid_band2.y, 0.45, 0.70, 36, 0.50, 0.48)
-				_spawn_plant(specs[1], spawn_position_on_floor(mxz.x, mxz.y),
-					_rng.randi_range(2, 3))
+					mid_band2.x, mid_band2.y, 0.45, 0.78, 36, 0.45, 0.44)
+				var mid_spec: Dictionary = rose_rosette_spec if (m_i % 3 == 0) else specs[1]
+				_spawn_plant(mid_spec, spawn_position_on_floor(mxz.x, mxz.y),
+					_rng.randi_range(3, 5))
 			await get_tree().process_frame
 			var fg_band3: Vector2 = _spawn_z_band("foreground")
-			for _j in maxi(0, int(round(8.0 * m_carpet))):
+			for _j in maxi(14, int(round(18.0 * maxf(m_carpet, 0.8)))):
 				var fxz2: Vector2 = _sample_clear_xz_in_band(
-					fg_band3.x, fg_band3.y, 0.40, 0.55, 36, 0.28, 0.42)
+					fg_band3.x, fg_band3.y, 0.40, 0.65, 36, 0.26, 0.38)
 				_spawn_plant(specs[2], spawn_position_on_floor(fxz2.x, fxz2.y),
-					_rng.randi_range(1, 2))
+					_rng.randi_range(2, 4))
 		"nano_planted":
+			# Jewel-box ADA nano aquascape: asymmetric focal stem corner,
+			# midground crypt rosettes, epiphyte-clad hardscape, and sweeping carpet.
+			var mass_n: float = float(_focal_side())
+			var nano_feathery: Dictionary = specs[3].duplicate()
+			nano_feathery["leaf_form"] = "feathery"
+			nano_feathery["whorled_leaves"] = true
+			nano_feathery["red_potential"] = 0.0
+			nano_feathery["reaches_surface"] = true
+			nano_feathery["max"] = [20, 28]
+			nano_feathery["ramp"] = [
+				Color8(24, 68, 28), Color8(38, 96, 40), Color8(58, 128, 54),
+				Color8(84, 158, 70), Color8(116, 186, 92), Color8(152, 212, 118),
+			]
+			for s_i in 9:
+				var sf: float = lerpf(0.22, 0.90, float(s_i) / 8.0)
+				var sxz: Vector2 = _spawn_xz_at_fraction(
+					mass_n * sf,
+					lerpf(-0.88, -0.22, fmod(float(s_i) * 0.618, 1.0)), 0.20)
+				_spawn_plant(nano_feathery, spawn_position_on_floor(sxz.x, sxz.y),
+					_rng.randi_range(16, 23))
+			var nano_red: Dictionary = specs[3].duplicate()
+			nano_red["reaches_surface"] = true
+			nano_red["max"] = [16, 22]
+			for r_i in 5:
+				var rf: float = lerpf(0.22, 0.72, float(r_i) / 4.0)
+				var rxz_n: Vector2 = _spawn_xz_at_fraction(
+					mass_n * rf,
+					lerpf(-0.74, -0.22, fmod(float(r_i) * 0.618 + 0.3, 1.0)), 0.25)
+				_spawn_plant(nano_red, spawn_position_on_floor(rxz_n.x, rxz_n.y),
+					_rng.randi_range(11, 17))
+			await get_tree().process_frame
 			var fg_band4: Vector2 = _spawn_z_band("foreground")
 			for _j in maxi(0, int(round(18.0 * m_carpet))):
 				var fxz3: Vector2 = _sample_clear_xz_in_band(
 					fg_band4.x, fg_band4.y, 0.38, 0.52, 36, 0.28, 0.35)
 				_spawn_plant(specs[2], spawn_position_on_floor(fxz3.x, fxz3.y),
-					_rng.randi_range(1, 3))
+					_rng.randi_range(2, 4))
+			var mid_band4: Vector2 = _spawn_z_band("mid")
+			for _j in maxi(0, int(round(10.0 * m_carpet))):
+				var mcxz: Vector2 = _sample_clear_xz_in_band(
+					mid_band4.x, mid_band4.y, 0.35, 0.48, 30, 0.28, 0.35)
+				_spawn_plant(specs[2], spawn_position_on_floor(mcxz.x, mcxz.y),
+					_rng.randi_range(2, 3))
 			await get_tree().process_frame
-			for _j in maxi(0, int(round(6.0 * m_crypt))):
-				var mxz2: Vector2 = _sample_clear_xz_in_band(
-					fg_band4.x, fg_band4.y, 0.42, 0.55, 24, 0.45, 0.40)
+			for _j in maxi(5, int(round(7.0 * maxf(m_crypt, 0.8)))):
+				var mxz2: Vector2 = _spawn_xz_at_fraction(
+					mass_n * _rng.randf_range(0.28, 0.75),
+					_rng.randf_range(-0.30, 0.22), 0.38)
 				_spawn_plant(specs[1], spawn_position_on_floor(mxz2.x, mxz2.y),
-					_rng.randi_range(1, 3))
+					_rng.randi_range(2, 4))
 			await get_tree().process_frame
 			_spawn_epiphytes_on_hardscape(specs, specs[4], specs[5],
-				maxi(0, int(round(6.0 * m_moss * _epiphyte_spawn_scalar()))),
-				maxi(0, int(round(3.0 * m_fern * _epiphyte_spawn_scalar()))))
+				maxi(0, int(round(8.0 * m_moss * _epiphyte_spawn_scalar()))),
+				maxi(0, int(round(4.0 * m_fern * _epiphyte_spawn_scalar()))))
 		"wood_moss":
 			var bg_band3: Vector2 = _spawn_z_band("background")
-			for _row in maxi(0, int(round(6.0 * m_valli))):
+			for _row in maxi(0, int(round(5.0 * m_valli))):
 				var bxz3: Vector2 = _sample_clear_xz_in_band(
 					bg_band3.x, bg_band3.y, 0.55, 0.70, 36, 0.40, 0.42)
 				_spawn_plant(specs[0], spawn_position_on_floor(bxz3.x, bxz3.y),
 					_rng.randi_range(2, 4))
 			await get_tree().process_frame
-			for _j in maxi(0, int(round(4.0 * m_crypt))):
-				var wxz: Vector2 = _spawn_xz_at_fraction(-0.35, -0.20, 0.55)
+			# Lush asymmetric lower-left crypt + fern base framing the driftwood root.
+			for _j in maxi(6, int(round(8.0 * maxf(m_crypt, 0.8)))):
+				var wxz: Vector2 = _spawn_xz_at_fraction(-0.42, -0.15, 0.52)
 				_spawn_plant(specs[1], spawn_position_on_floor(wxz.x, wxz.y),
-					_rng.randi_range(1, 3))
+					_rng.randi_range(2, 4))
 			await get_tree().process_frame
-			for _j in maxi(0, int(round(4.0 * m_carpet))):
-				var cxz2: Vector2 = _spawn_xz_at_fraction(0.40, 0.35, 0.70)
+			for _j in maxi(5, int(round(6.0 * maxf(m_carpet, 0.8)))):
+				var cxz2: Vector2 = _spawn_xz_at_fraction(-0.18, 0.35, 0.65)
 				_spawn_plant(specs[2], spawn_position_on_floor(cxz2.x, cxz2.y),
-					_rng.randi_range(1, 2))
+					_rng.randi_range(1, 3))
 			await get_tree().process_frame
 			_spawn_epiphytes_on_hardscape(specs, specs[4], specs[5],
 				maxi(0, int(round(12.0 * m_moss * _epiphyte_spawn_scalar()))),
@@ -7231,8 +7480,9 @@ func _spawn_initial_plants() -> void:
 				  Color8(62, 127, 64), Color8(87, 162, 83), Color8(121, 192, 105)]},
 		{"name": "crypt",    "max": [9, 14],  "rate": 0.20, "sway": 0.10,
 		 "leaf_form": "paddle", "leaf_length": 5, "max_roots": 6,
-		 "ramp": [Color8(34, 60, 28), Color8(54, 88, 38), Color8(78, 119, 53),
-				  Color8(110, 152, 73), Color8(140, 178, 95), Color8(170, 200, 120)]},
+		 "wavy_edges": true,
+		 "ramp": [Color8(22, 52, 26), Color8(36, 76, 36), Color8(56, 106, 48),
+				  Color8(84, 138, 62), Color8(116, 168, 82), Color8(152, 198, 108)]},
 		{"name": "carpet",   "max": [5, 9],   "rate": 0.30, "sway": 0.04,
 		 "leaf_form": "needle", "leaf_length": 3, "max_roots": 3,
 		 "ramp": [Color8(40, 90, 35), Color8(60, 122, 52), Color8(82, 152, 70),
@@ -7243,23 +7493,23 @@ func _spawn_initial_plants() -> void:
 		# The old ramp ran maroon -> tan, and with new-growth bronze on top
 		# every stem read as a brown pole.
 		{"name": "red_stem", "max": [11, 18], "rate": 0.18, "sway": 0.16,
-		 "reaches_surface": true,
+		 "reaches_surface": true, "red_potential": 0.95, "whorled_leaves": true,
 		 "leaf_form": "lance", "leaf_length": 3, "max_roots": 4,
-		 "ramp": [Color8(36, 64, 30), Color8(60, 96, 40), Color8(104, 118, 50),
-				  Color8(160, 98, 60), Color8(206, 96, 82), Color8(232, 140, 118)]},
+		 "ramp": [Color8(140, 18, 42), Color8(172, 24, 52), Color8(202, 30, 62),
+				  Color8(226, 40, 74), Color8(242, 56, 88), Color8(255, 82, 108)]},
 		{"name": "moss",     "max": [2, 4],   "rate": 0.10, "sway": 0.02,
-		 "leaf_form": "column", "leaf_length": 2, "max_roots": 2,
+		 "leaf_form": "christmas_moss", "leaf_length": 4, "max_roots": 2,
 		 "is_epiphyte": true,
-		 "ramp": [Color8(28, 50, 24), Color8(48, 80, 40), Color8(72, 110, 58),
-				  Color8(98, 140, 78), Color8(125, 168, 100), Color8(150, 190, 125)]},
+		 "ramp": [Color8(22, 50, 24), Color8(36, 76, 36), Color8(56, 106, 52),
+				  Color8(82, 136, 70), Color8(112, 166, 92), Color8(142, 192, 118)]},
 		# Java fern: epiphyte attaching to rock and driftwood, taller and
-		# more architectural than moss. Paddle leaves emerging from a
+		# more architectural than moss. Lobed emerald fronds emerging from a
 		# rhizome — never roots into substrate.
 		{"name": "java_fern", "max": [5, 9],  "rate": 0.12, "sway": 0.08,
-		 "leaf_form": "paddle", "leaf_length": 4, "max_roots": 2,
+		 "leaf_form": "lobed", "leaf_length": 5, "max_roots": 2,
 		 "is_epiphyte": true,
-		 "ramp": [Color8(22, 48, 26), Color8(38, 74, 36), Color8(58, 102, 48),
-				  Color8(82, 130, 62), Color8(110, 158, 84), Color8(140, 188, 110)]},
+		 "ramp": [Color8(16, 42, 22), Color8(28, 68, 34), Color8(44, 96, 46),
+				  Color8(66, 126, 62), Color8(94, 154, 82), Color8(124, 182, 106)]},
 	]
 
 	# Per-scenario plant palette. Each preset can override the density
@@ -7267,7 +7517,7 @@ func _spawn_initial_plants() -> void:
 	# (Iwagumi gets only carpet, blackwater gets moss-heavy, polyp lab
 	# gets a single moss-and-grass tuft, etc.). Missing keys → 1.0.
 	var preset: Dictionary = {}
-	var cfg_for_palette := get_node_or_null("/root/TankConfig")
+	var cfg_for_palette := AppServices.tank_config()
 	if cfg_for_palette != null:
 		preset = cfg_for_palette.current_tank_preset()
 	# Plant fill follows floor area vs the template's authored size.
@@ -7452,10 +7702,13 @@ func _spawn_initial_corals() -> void:
 	var staghorn_ramps: Array = [0, 1, 6, 7]
 	var soft_ramps: Array = [4, 8, 9]
 
-	# --- Background: staghorn forest (shape-aware) ---
+	# --- Background: staghorn forest grouped into asymmetric left/right bommies ---
 	for row_i in 10:
 		var xz: Vector2 = _sample_clear_xz_in_band(
-			-TANK_HALF_D * 0.95, -TANK_HALF_D * 0.55, 0.4, 0.55, 36, 0.35, 0.52)
+			-TANK_HALF_D * 0.95, -TANK_HALF_D * 0.52, 0.4, 0.55, 36, 0.35, 0.52)
+		# Keep an open central swim channel and weight the left bommie as primary focal.
+		var side_sign: float = -1.0 if row_i < 7 else 1.0
+		xz.x = side_sign * clampf(absf(xz.x), TANK_HALF_W * 0.24, TANK_HALF_W * 0.88)
 		var c := Coral.new()
 		plants_root.add_child(c)
 		c.global_position = _coral_base(c, xz, row_i, 3)
@@ -7473,9 +7726,11 @@ func _spawn_initial_corals() -> void:
 		sim.register_plant(c)
 	await get_tree().process_frame
  
-	# --- Midground: brain coral domes ---
-	for i in 14:
-		var xz: Vector2 = _sample_clear_xz_in_band(-0.5, 1.0, 0.4, 0.45, 36, 0.0, 0.40)
+	# --- Midground: brain coral domes flanking the central swim corridor ---
+	for i in 12:
+		var xz: Vector2 = _sample_clear_xz_in_band(-0.6, 0.8, 0.4, 0.45, 36, 0.0, 0.40)
+		var dome_side: float = -1.0 if i < 8 else 1.0
+		xz.x = dome_side * clampf(absf(xz.x), TANK_HALF_W * 0.22, TANK_HALF_W * 0.86)
 		var c := Coral.new()
 		plants_root.add_child(c)
 		c.global_position = _coral_base(c, xz, i, 2)
@@ -7486,16 +7741,19 @@ func _spawn_initial_corals() -> void:
 		c.water_surface_y = WATER_HEIGHT
 		c.generation = 0
 		c.init(_rng.randi_range(4, 7), {
-			"max_height": _rng.randi_range(16, 28),
+			"max_height": _rng.randi_range(16, 26),
 			"growth_rate": 0.14,
 			"sway_amplitude": 0.0,    # domes don't sway
 		})
 		sim.register_plant(c)
 	await get_tree().process_frame
  
-	# --- Soft corals: tall feathery / sea-fan, scattered through midground ---
-	for i in 12:
-		var xz: Vector2 = _sample_clear_xz_in_band(-1.5, 1.5, 0.5, 0.5, 36, 0.0, 0.44)
+	# --- Soft corals: tall feathery / sea-fan framing the back flanks ---
+	for i in 6:
+		var xz: Vector2 = _sample_clear_xz_in_band(
+			-TANK_HALF_D * 0.92, -TANK_HALF_D * 0.40, 0.5, 0.5, 36, 0.0, 0.44)
+		var fan_side: float = -1.0 if i < 4 else 1.0
+		xz.x = fan_side * clampf(absf(xz.x), TANK_HALF_W * 0.32, TANK_HALF_W * 0.88)
 		var c := Coral.new()
 		plants_root.add_child(c)
 		c.global_position = _coral_base(c, xz, i, 3)
@@ -7506,17 +7764,19 @@ func _spawn_initial_corals() -> void:
 		c.water_surface_y = WATER_HEIGHT
 		c.generation = 0
 		c.init(_rng.randi_range(2, 4), {
-			"max_height": _rng.randi_range(14, 22),
+			"max_height": _rng.randi_range(13, 20),
 			"growth_rate": 0.20,
 			"sway_amplitude": 0.22,
 		})
 		sim.register_plant(c)
 	await get_tree().process_frame
  
-	# --- Foreground: table corals on small pedestals ---
-	for i in 9:
+	# --- Foreground: low table corals framing the front sand corridor ---
+	for i in 6:
 		var xz: Vector2 = _sample_clear_xz_in_band(
-			TANK_HALF_D * 0.25, TANK_HALF_D * 0.95, 0.4, 0.45, 36, 0.30, 0.56)
+			TANK_HALF_D * 0.25, TANK_HALF_D * 0.88, 0.4, 0.45, 36, 0.30, 0.56)
+		var plate_side: float = -1.0 if i < 4 else 1.0
+		xz.x = plate_side * clampf(absf(xz.x), TANK_HALF_W * 0.26, TANK_HALF_W * 0.85)
 		var c := Coral.new()
 		plants_root.add_child(c)
 		c.global_position = spawn_position_on_floor(xz.x, xz.y)
@@ -7535,21 +7795,34 @@ func _spawn_initial_corals() -> void:
 
 	# --- Invertebrate layer: anemones, clams, and sponges ---
 	for i in 18:
-		var xz: Vector2 = _pick_ecology_site(
-			true, -TANK_HALF_D * 0.7, TANK_HALF_D * 0.85, 0.45, 0.45, 0.48)
+		var xz: Vector2
+		if i == 0:
+			xz = Vector2(TANK_HALF_W * 0.22, TANK_HALF_D * 0.10)
+		elif i == 1:
+			xz = Vector2(-TANK_HALF_W * 0.24, TANK_HALF_D * 0.16)
+		else:
+			xz = _pick_ecology_site(
+				true, -TANK_HALF_D * 0.7, TANK_HALF_D * 0.85, 0.45, 0.45, 0.48)
 		var c := Coral.new()
 		plants_root.add_child(c)
 		c.global_position = spawn_position_on_floor(xz.x, xz.y)
-		var form_roll: float = randf()
+		var form_roll: float = 0.0 if i < 2 else randf()
 		if form_roll < 0.45:
 			c.coral_form = "anemone"
-			c.ramp_override = [
-				Color8(82, 60, 118), Color8(110, 86, 150), Color8(142, 116, 186),
-				Color8(174, 148, 216), Color8(205, 182, 236), Color8(234, 214, 248),
-			]
+			if i == 0:
+				# Rose bubble-tip anemone right beside the centerpiece arch for clownfish hosting.
+				c.ramp_override = [
+					Color8(136, 48, 78), Color8(172, 66, 98), Color8(206, 92, 122),
+					Color8(232, 126, 150), Color8(246, 166, 182), Color8(255, 206, 214),
+				]
+			else:
+				c.ramp_override = [
+					Color8(82, 60, 118), Color8(110, 86, 150), Color8(142, 116, 186),
+					Color8(174, 148, 216), Color8(205, 182, 236), Color8(234, 214, 248),
+				]
 			c.tip_color = Color8(255, 235, 220)
-			c.init(_rng.randi_range(2, 4), {
-				"max_height": _rng.randi_range(10, 20),
+			c.init(_rng.randi_range(3, 5) if i < 2 else _rng.randi_range(2, 4), {
+				"max_height": _rng.randi_range(14, 22) if i < 2 else _rng.randi_range(10, 20),
 				"growth_rate": 0.18,
 				"sway_amplitude": 0.26,
 			})
@@ -7776,7 +8049,8 @@ func _spawn_plant(spec: Dictionary, pos: Vector3, initial_height: int) -> void:
 		# stops the visible vertical pile-up where dense initial scatter
 		# planted 5+ stems on the same square inch.
 		if plants_root != null:
-			var spacing: float = maxf(0.32, reach * 0.55)
+			var is_ribbon_spec: bool = String(spec.get("leaf_form", "")) == "ribbon"
+			var spacing: float = maxf(0.32, reach * (0.36 if is_ribbon_spec else 0.55))
 			var sp2: float = spacing * spacing
 			for sibling in plants_root.get_children():
 				if not is_instance_valid(sibling) or not (sibling is Plant):
@@ -7842,6 +8116,9 @@ func _spawn_plant(spec: Dictionary, pos: Vector3, initial_height: int) -> void:
 		"max_roots": int(spec.get("max_roots", 5)),
 		"is_epiphyte": is_epiphyte,
 		"surface_pooling": pools,
+		"wavy_edges": bool(spec.get("wavy_edges", false)),
+		"red_potential": float(spec.get("red_potential", 0.0)),
+		"whorled_leaves": bool(spec.get("whorled_leaves", false)),
 		"lean_dir": spec.get("lean_dir", Vector2.ZERO),
 		"lean_gain": float(spec.get("lean_gain", 1.0)),
 	})
@@ -8128,7 +8405,7 @@ func spawn_seedling(pos: Vector3, ramp: Array, generation: int, seed_config: Dic
 func _initial_phenotype_spread() -> float:
 	# How widely the founding cohort's phenotypes are scattered. Pulled from
 	# the active TankConfig.tank_preset. 0 = clones, 2.5 = highly diverse.
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg == null:
 		return 1.0
 	var preset: Dictionary = cfg.current_tank_preset()
@@ -8213,7 +8490,7 @@ static func resolve_stocking_fallbacks(preset: Dictionary) -> Dictionary:
 
 
 func _current_stocking_dict() -> Dictionary:
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg == null:
 		return {}
 	if cfg.tank_preset == "custom":
@@ -8229,7 +8506,7 @@ func _current_stocking_dict() -> Dictionary:
 # Template stocking scales with tank size (TankSizing); hand-set custom
 # counts are the player's own numbers and stay exact.
 func _stocking_fill_scale() -> float:
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg == null or cfg.tank_preset == "custom":
 		return 1.0
 	return TankSizing.stocking_scale(cfg)
@@ -8246,7 +8523,7 @@ func _spawn_initial_fish() -> void:
 	# Read the preset's "stocking" dict (species_name -> count) then look up
 	# each species' genome template in TankConfig.SPECIES_LIBRARY. New species
 	# added to the library appear automatically; no code change here required.
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	var stocking: Dictionary = {}
 	if cfg != null:
 		if cfg.tank_preset == "custom":
@@ -8342,7 +8619,7 @@ func _build_light_fixture() -> void:
 	# "bar" type: long horizontal box of dark voxels with light-colored
 	#   emissive panels underneath. Multiple SpotLights spaced along it.
 	# "spotlight" type: single circular pendant with one SpotLight.
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	var fixture_type: String = "bar"
 	var height_above: float = 1.4
 	var size_frac: float = 0.75
@@ -9476,7 +9753,7 @@ func _push_floater_caustic_holes() -> void:
 	for f in _floaters:
 		if n >= 8:
 			break
-		if not (f is FloatingPlant) or not is_instance_valid(f):
+		if not is_instance_valid(f) or not (f is FloatingPlant):
 			continue
 		var fp: FloatingPlant = f
 		if fp.turion_buried:
@@ -9821,6 +10098,7 @@ func _clear_surface_fish() -> void:
 	for i in 8:
 		blank[i] = Vector4.ZERO
 	_water_material_ref.set_shader_parameter("surface_fish", blank)
+	_water_material_ref.set_shader_parameter("surface_fish_count", 0)
 
 
 func _tick_topdown_surface(_sdt: float) -> void:
@@ -9873,6 +10151,7 @@ func _tick_topdown_surface(_sdt: float) -> void:
 		dimples[di] = Vector4(f.position.x, f.position.z, depth, strength)
 		di += 1
 	_water_material_ref.set_shader_parameter("pond_dimple_points", dimples)
+	_water_material_ref.set_shader_parameter("dimple_count", di)
 	var near_fish: Array[Vector4] = []
 	near_fish.resize(8)
 	for i in 8:
@@ -9888,6 +10167,7 @@ func _tick_topdown_surface(_sdt: float) -> void:
 		near_fish[ni] = Vector4(f2.position.x, f2.position.z, under, nearness)
 		ni += 1
 	_water_material_ref.set_shader_parameter("surface_fish", near_fish)
+	_water_material_ref.set_shader_parameter("surface_fish_count", ni)
 	VoxelMat.update_substrate_shadow_choreo(gain * 1.2, flash, calm, beat_p)
 
 
@@ -10250,7 +10530,7 @@ func _carve_canopy_floater_disk(image: Image, wx: float, wz: float, radius: floa
 
 func _stamp_canopy_floater_holes(image: Image) -> void:
 	for f in _floaters:
-		if not (f is FloatingPlant) or not is_instance_valid(f):
+		if not is_instance_valid(f) or not (f is FloatingPlant):
 			continue
 		var fp: FloatingPlant = f
 		if fp.turion_buried:
@@ -10383,7 +10663,7 @@ func _spawn_floaters() -> void:
 	var bloom: float = float(sim.bloom_intensity) if sim != null else 0.0
 	var count: int = WorldFloaterManager.initial_spawn_count(sim, bloom, TANK_SHAPE)
 	var preset_id: String = ""
-	var cfg_f := _cfg_node if _cfg_node != null else get_node_or_null("/root/TankConfig")
+	var cfg_f := _cfg_node if _cfg_node != null else AppServices.tank_config()
 	if cfg_f != null:
 		preset_id = String(cfg_f.get("tank_preset"))
 	var recipe: Dictionary = TankFidelityRuntime.reference_floater_recipe(preset_id)
@@ -10458,10 +10738,12 @@ var _surface_plant_biomass: float = 0.0
 # A monoculture valli jungle has no lily pads, reeds or spiral plants in it;
 # a reference photo of one never does. Saved extras restore as saved.
 func _surface_extra_count(kind: String, lo: int, hi: int) -> int:
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	var spec: Variant = null
+	var preset: Dictionary = {}
 	if cfg != null and cfg.has_method("current_tank_preset"):
-		spec = (cfg.current_tank_preset() as Dictionary).get("surface_extras", null)
+		preset = cfg.current_tank_preset() as Dictionary
+		spec = preset.get("surface_extras", null)
 	if spec is bool and not bool(spec):
 		return 0
 	if spec is Dictionary and (spec as Dictionary).has(kind):
@@ -10469,6 +10751,11 @@ func _surface_extra_count(kind: String, lo: int, hi: int) -> int:
 		if v is Array and (v as Array).size() == 2:
 			return _rng.randi_range(int((v as Array)[0]), int((v as Array)[1]))
 		return maxi(int(v), 0)
+	if spec == null:
+		var hs_style: String = String(preset.get("hardscape_style", ""))
+		var t_shape: String = String(cfg.get("tank_shape")) if cfg != null else ""
+		if hs_style == "live_rock" or (t_shape == "sphere" and kind != "fractal_moss"):
+			return 0
 	return _rng.randi_range(lo, hi)
 
 
@@ -11560,6 +11847,7 @@ func _note_surface_food() -> void:
 		crumbs[n] = Vector4(bit.position.x, bit.position.z, 0.12, 1.0)
 		n += 1
 	_water_material_ref.set_shader_parameter("surface_food", crumbs)
+	_water_material_ref.set_shader_parameter("surface_food_count", n)
 
 
 func _note_surface_flow() -> void:
@@ -11707,6 +11995,7 @@ func _apply_surface_dimples_to_water() -> void:
 		dimples[di] = Vector4(float(e["x"]), float(e["z"]), lift_z, float(e["s"]))
 		di += 1
 	_water_material_ref.set_shader_parameter("pond_dimple_points", dimples)
+	_water_material_ref.set_shader_parameter("dimple_count", di)
 	_water_material_ref.set_shader_parameter("tank_half_depth", TANK_HALF_D)
 	_water_material_ref.set_shader_parameter("tank_half_width", TANK_HALF_W)
 	_push_floor_bounce_tint()
@@ -12042,10 +12331,12 @@ func _spawn_glass_face_ring(pos: Vector3, reflected: bool) -> void:
 	ring.position = center
 	ring.scale = Vector3(0.16, 0.16, 1.0)
 	var base_col: Color = _ripple_tint(0.72 if reflected else 0.9)
-	var mat: ShaderMaterial = VoxelMat.make_surface_ripple(base_col).duplicate() as ShaderMaterial
+	var mat: ShaderMaterial = ring.material_override as ShaderMaterial
+	if mat == null:
+		mat = VoxelMat.make_surface_ripple(base_col).duplicate() as ShaderMaterial
+		ring.material_override = mat
 	mat.set_shader_parameter("ripple_color", base_col)
 	mat.set_shader_parameter("ring_strength", 0.8)
-	ring.material_override = mat
 	var end_size: float = 1.35 if reflected else 2.4
 	var tw: Tween = create_tween()
 	ring.set_meta("glass_tw", tw)
@@ -12083,10 +12374,12 @@ func _spawn_tap_ripple_ring(pos: Vector3, delay: float, alpha: float, end_size: 
 	var ring: MeshInstance3D = _acquire_tap_ripple_ring()
 	ring.visible = true
 	var base_col := _ripple_tint(alpha)
-	var mat := VoxelMat.make_surface_ripple(base_col).duplicate() as ShaderMaterial
+	var mat: ShaderMaterial = ring.material_override as ShaderMaterial
+	if mat == null:
+		mat = VoxelMat.make_surface_ripple(base_col).duplicate() as ShaderMaterial
+		ring.material_override = mat
 	mat.set_shader_parameter("ripple_color", base_col)
 	mat.set_shader_parameter("ring_strength", 0.88)
-	ring.material_override = mat
 	ring.position = Vector3(pos.x, WATER_HEIGHT - 0.025, pos.z)
 	ring.scale = Vector3(0.3, 1.0, 0.3)
 	ring.rotation = Vector3.ZERO
@@ -12293,7 +12586,7 @@ func _spawn_aeration_system() -> void:
 	container.name = "Aeration"
 	add_child(container)
 
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	var fixture: String = "disk"
 	var strength: float = 0.6
 	var x_frac: float = 0.0
@@ -12375,42 +12668,45 @@ func begin_seed_drift(start: Vector3, genome: Dictionary,
 	return true
 
 
+func _fit_seed_xz(x: float, z: float) -> Vector2:
+	return _fit_xz_inside_tank(x, z, 0.25)
+
+
+func _tick_seed_mote_entry(e: Dictionary, idx: int, dt: float) -> void:
+	var n: MeshInstance3D = e.get("node") as MeshInstance3D
+	var state: Dictionary = e.get("state", {})
+	if n == null or not is_instance_valid(n) or state.is_empty():
+		if n != null and is_instance_valid(n):
+			n.queue_free()
+		_flow_lane_motes.remove_at(idx)
+		return
+	var flow_v: Vector3 = sample_flow(state.get("position", n.global_position))
+	var settled: bool = SeedMoteDynamics.integrate(
+		state, dt, flow_v, SUBSTRATE_DEPTH + 0.08, WATER_HEIGHT, _fit_seed_xz)
+	n.global_position = state.position
+	n.rotate_y(dt * 1.15)
+	var catch: float = 0.92 + 0.16 * sin(float(state.get("life", 1.0)) * 7.0)
+	n.scale = Vector3.ONE * catch
+	if settled:
+		var shoreline_ok: bool = not SaveHelpers._flag(state.get("surface_only", false), false) \
+			or _valid_shoreline_seed_cell(state.position)
+		if substrate_grid != null and shoreline_ok:
+			substrate_grid.add_seed_lot_at(
+				state.position, state.get("genome", {}),
+				float(state.get("quantity", 0.35)),
+				state.get("dormancy", {}))
+		n.queue_free()
+		_flow_lane_motes.remove_at(idx)
+
+
 func _tick_seed_drifts(dt: float) -> void:
 	if _flow_lane_motes.is_empty():
 		return
 	var i: int = _flow_lane_motes.size() - 1
 	while i >= 0:
 		var e: Dictionary = _flow_lane_motes[i]
-		if e.get("kind", "") != "seed":
-			i -= 1
-			continue
-		var n: MeshInstance3D = e.get("node") as MeshInstance3D
-		var state: Dictionary = e.get("state", {})
-		if n == null or not is_instance_valid(n) or state.is_empty():
-			if n != null and is_instance_valid(n):
-				n.queue_free()
-			_flow_lane_motes.remove_at(i)
-			i -= 1
-			continue
-		var flow_v: Vector3 = sample_flow(state.get("position", n.global_position))
-		var settled: bool = SeedMoteDynamics.integrate(
-			state, dt, flow_v, SUBSTRATE_DEPTH + 0.08, WATER_HEIGHT,
-			func(x: float, z: float) -> Vector2:
-				return _fit_xz_inside_tank(x, z, 0.25))
-		n.global_position = state.position
-		n.rotate_y(dt * 1.15)
-		var catch: float = 0.92 + 0.16 * sin(float(state.get("life", 1.0)) * 7.0)
-		n.scale = Vector3.ONE * catch
-		if settled:
-			var shoreline_ok: bool = not SaveHelpers._flag(state.get("surface_only", false), false) \
-				or _valid_shoreline_seed_cell(state.position)
-			if substrate_grid != null and shoreline_ok:
-				substrate_grid.add_seed_lot_at(
-					state.position, state.get("genome", {}),
-					float(state.get("quantity", 0.35)),
-					state.get("dormancy", {}))
-			n.queue_free()
-			_flow_lane_motes.remove_at(i)
+		if e.get("kind", "") == "seed":
+			_tick_seed_mote_entry(e, i, dt)
 		i -= 1
 
 
@@ -12507,8 +12803,13 @@ func _tick_flow_lane_motes(dt: float) -> void:
 	var i: int = _flow_lane_motes.size() - 1
 	while i >= 0:
 		var e: Dictionary = _flow_lane_motes[i]
+		var mote_kind: String = String(e.get("kind", ""))
+		if mote_kind == "seed":
+			_tick_seed_mote_entry(e, i, dt)
+			i -= 1
+			continue
 		var life: float = float(e.get("life", 0.0)) - dt
-		if e.get("kind", "") == "wake":
+		if mote_kind == "wake":
 			e["life"] = life
 			var wake_node: MeshInstance3D = e.get("node") as MeshInstance3D
 			if life <= 0.0 or wake_node == null or not is_instance_valid(wake_node):
@@ -12520,7 +12821,6 @@ func _tick_flow_lane_motes(dt: float) -> void:
 				_flow_lane_motes[i] = e
 			i -= 1
 			continue
-		var mote_kind: String = String(e.get("kind", ""))
 		if mote_kind == "still" or mote_kind == "eddy":
 			e["life"] = life
 			var quiet: MeshInstance3D = e.get("node") as MeshInstance3D
@@ -13938,7 +14238,7 @@ func _room_calm_color(c: Color, darken: float, desat: float) -> Color:
 
 func _build_room_environment() -> void:
 	_room_fill_color = Color(0, 0, 0)
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg == null:
 		return
 	var preset_name: String = String(cfg.environment_preset)
@@ -16020,7 +16320,7 @@ func _publish_surface_texture() -> void:
 		var spout: Vector3 = outlet_v
 		outlet = Vector2(spout.x, spout.z)
 		outflow_strength = 1.0
-	_surface_field.step(_surface_field_time_s, outlet, outflow_strength, floater_coverage())
+	_surface_field.step_async(_surface_field_time_s, outlet, outflow_strength, floater_coverage())
 	var stex: ImageTexture = _surface_field.texture()
 	if stex != _surface_tex_bound:
 		_surface_tex_bound = stex
@@ -16090,7 +16390,7 @@ func wake_push_at(pos: Vector3) -> Vector3:
 
 
 func brush_plants_near(pos: Vector3, dir: Vector3, speed: float, radius: float = 0.72) -> void:
-	if sim == null or not sim.has_method("query_plants_in_radius"):
+	if sim == null:
 		return
 	if dir.length_squared() < 1e-6 or speed < 0.08:
 		return
@@ -16675,7 +16975,7 @@ func _library_tiny_life_scalars() -> Dictionary:
 	if _tiny_life_scalar_ttl > 0.0:
 		return _tiny_life_scalar_cache
 	_tiny_life_scalar_ttl = 3.0
-	var lib := get_node_or_null("/root/SpeciesLibrary")
+	var lib := AppServices.species_library()
 	if lib == null or not lib.has_method("analyze_organism"):
 		_tiny_life_scalar_cache = {"micro": 1.0, "wriggle": 1.0}
 		return _tiny_life_scalar_cache
@@ -17146,7 +17446,7 @@ func _spawn_fish_at(genome: Dictionary, pos: Vector3) -> void:
 				f.set_spawn_heading(biased)
 	f.init_genome(genome)
 	sim.register_fish(f)
-	var mc := get_node_or_null("/root/MusicContext")
+	var mc := AppServices.music_context()
 	if mc != null and mc.has_method("on_life_event"):
 		mc.on_life_event(f.get_instance_id())
 
@@ -17471,3 +17771,29 @@ func _seed_nutrient_hotspots() -> void:
 		var edge: float = 0.48 if TANK_SHAPE == "sphere" else 0.0
 		var hs_xz: Vector2 = _sample_substrate_xz(0.35, edge)
 		substrate_grid.add_at(Vector3(hs_xz.x, SUBSTRATE_DEPTH, hs_xz.y), randf_range(1.2, 2.0))
+
+
+# ---- Narrow public World APIs (Item 35) ----
+
+func vessel_style() -> float:
+	return _vessel_style()
+
+
+func focal_side() -> int:
+	return _focal_side()
+
+
+func hardscape_age_days() -> float:
+	return _hardscape_age_days()
+
+
+func pop_cap(kind: String, soft: int) -> int:
+	return _pop_cap(kind, soft)
+
+
+func tick_topdown_surface(sdt: float) -> void:
+	_tick_topdown_surface(sdt)
+
+
+func respawn_extinct_fauna() -> void:
+	_respawn_extinct_fauna()

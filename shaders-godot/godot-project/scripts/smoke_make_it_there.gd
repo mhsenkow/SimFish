@@ -36,4 +36,6 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("[smoke_make_it_there] OK")
-	quit(0)
+	var _ts := TestSupport.Suite.new("smoke_make_it_there")
+	_ts.check(true, "smoke_make_it_there passed")
+	quit(_ts.finish())

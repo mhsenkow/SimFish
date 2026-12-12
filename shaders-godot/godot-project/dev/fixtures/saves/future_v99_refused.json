@@ -1,0 +1,16 @@
+{
+  "save_version": 99,
+  "sim": {
+    "day_phase": 0.5,
+    "dissolved_o2": 0.9,
+    "new_future_feature": {"enabled": true}
+  },
+  "fish": [
+    {
+      "id": "future-fish-1",
+      "species": "guppy",
+      "fish_name": "Nova"
+    }
+  ],
+  "plants": []
+}

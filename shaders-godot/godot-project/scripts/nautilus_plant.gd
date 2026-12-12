@@ -68,11 +68,11 @@ func _add_spiral_voxel() -> void:
 	if is_tip:
 		s *= 1.15  # new growth slightly bigger
 	var mi := MeshInstance3D.new()
-	# Reuse the shared unit box mesh + scale — unique BoxMesh per voxel was
-	# triggering GPU fence timeouts on macOS when several spirals grew.
-	mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE, VOXEL_SIZE, VOXEL_SIZE))
+	# Reuse a slightly flattened fiddlehead scale box oriented tangent to the coil.
+	mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 1.15, VOXEL_SIZE * 0.78, VOXEL_SIZE * 0.72))
 	mi.scale = Vector3(s, s, s)
 	mi.position = Vector3(x, y, z)
+	mi.rotation = Vector3(0.22 * (1.0 - t_frac), -theta + PI * 0.5, 0.18)
 	var color: Color
 	if ramp.size() >= 5:
 		# New growth at the tip is brighter (higher ramp index).

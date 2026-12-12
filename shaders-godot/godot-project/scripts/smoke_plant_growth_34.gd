@@ -24,8 +24,9 @@ func _initialize() -> void:
 	if not is_equal_approx(float(g.growth_curve_acceleration), 10.0):
 		return _fail("curve genome did not round-trip")
 	print("SMOKE_PLANT_GROWTH_34_OK")
-	quit(0)
+	var _t := TestSupport.Suite.new("smoke_plant_growth_34")
+	_t.check(true, "smoke_plant_growth_34 passed")
+	quit(_t.finish())
 
 func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
+	quit(TestSupport.report("smoke_plant_growth_34", [message], 1))

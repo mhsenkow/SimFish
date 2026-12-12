@@ -13,7 +13,7 @@
     "description": { "type": "string" },
     "category": {
       "type": "string",
-      "enum": ["fish", "shrimp", "snail", "worm", "crab"],
+      "enum": ["fish", "shrimp", "snail", "worm", "crab", "coral", "clam", "sea_cucumber"],
       "description": "Coarse classification for UI grouping and predator/prey rules."
     },
 
@@ -122,8 +122,8 @@
       "required": ["base_palette_indices", "pattern"],
       "additionalProperties": false,
       "properties": {
-        "base_palette_indices": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 47 }, "description": "Genome picks one." },
-        "accent_palette_indices": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 47 } },
+        "base_palette_indices": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 63 }, "description": "Genome picks one." },
+        "accent_palette_indices": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 63 } },
         "pattern": {
           "type": "string",
           "enum": ["solid", "vertical_bars", "horizontal_stripe", "spots", "reaction_diffusion", "gradient"],

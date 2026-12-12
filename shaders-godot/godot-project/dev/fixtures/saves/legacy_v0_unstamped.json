@@ -1,0 +1,27 @@
+{
+  "sim": {
+    "day_phase": 0.35,
+    "dissolved_o2": 0.82,
+    "stability": 0.91,
+    "tank_age_s": 1440.0,
+    "time_scale": 1.0
+  },
+  "fish": [
+    {
+      "id": "legacy-fish-1",
+      "species": "guppy",
+      "fish_name": "Pip",
+      "pos": [0.5, 3.0, 0.2],
+      "maturity": 2,
+      "familiarity": 0.45
+    }
+  ],
+  "plants": [
+    {
+      "id": "legacy-plant-1",
+      "species": "vallisneria",
+      "pos": [-2.0, 1.0, -1.0],
+      "biomass": 1.2
+    }
+  ]
+}

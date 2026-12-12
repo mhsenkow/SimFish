@@ -25,19 +25,37 @@ export GODOT_SCRATCH_NAME="walstad_loom_eco_baseline_$$"
 export GODOT_DEV_OUT_ROOT="$OUT/dev_run"
 
 echo "[eco_baseline] out=$OUT mode=$BALANCE_MODE days=$BALANCE_DAYS seed=$BALANCE_SEED"
+set +e
 "$ROOT/scripts/dev_run.sh" --path "$ROOT/shaders-godot/godot-project" --headless \
 	res://dev/balance_soak.tscn
+ec=$?
+set -e
+
+python3 - "$OUT/verdict.json" "$STAMP" "$ec" "$BALANCE_MODE" "$BALANCE_DAYS" <<'PY'
+import json, sys
+from pathlib import Path
+ec = int(sys.argv[3])
+Path(sys.argv[1]).write_text(json.dumps({
+    "tool": "ecological_baseline",
+    "stamp": sys.argv[2],
+    "mode": sys.argv[4],
+    "days": sys.argv[5],
+    "exit_code": ec,
+    "passed": ec == 0,
+}, indent=2) + "\n")
+PY
 
 {
 	echo "# Ecological baselines wrapper"
 	echo
 	echo "- stamp: \`$STAMP\`"
 	echo "- commit: \`$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)\`"
-	echo "- mode: \`$BALANCE_MODE\` days: \`$BALANCE_DAYS\` seed: \`$BALANCE_SEED\`"
+	echo "- mode: \`$BALANCE_MODE\` days: \`$BALANCE_DAYS\` seed: \`$BALANCE_SEED\` exit: \`$ec\`"
 	echo
-	echo "See \`SUMMARY.md\` and per-trajectory JSON in this directory."
+	echo "See \`SUMMARY.md\`, \`verdict.json\`, and per-trajectory JSON in this directory."
 	echo "Sampled seeds are not universal guarantees."
 } >"$OUT/WRAPPER.md"
 
-echo "[eco_baseline] wrote $OUT"
+echo "[eco_baseline] wrote $OUT (exit=$ec)"
 ls -la "$OUT" | head -40
+exit "$ec"

@@ -86,6 +86,9 @@ void main() {
 		if (species.data[j] != sp_i) {
 			continue;
 		}
+		if (params.radius_sq > 0.0 && d2 > params.radius_sq) {
+			continue;
+		}
 		if (abs(diff.y) > home_y * 2.4) {
 			continue;
 		}

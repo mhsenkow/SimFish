@@ -34,6 +34,4 @@ func _initialize() -> void:
 	TestSupport.check(failed, source.contains("red_potential * v_light_dose"),
 		"shader combines dose with species red potential")
 	host.queue_free()
-	if failed.is_empty(): print("SMOKE_PLANT_VISUAL_09_OK"); quit(0); return
-	for message in failed: push_error(message)
-	quit(1)
+	quit(TestSupport.report("smoke_plant_visual_09", failed))

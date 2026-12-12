@@ -68,6 +68,9 @@ else
 	IFS=',' read -r -a LOOK_IDS <<<"$LOOKS_CSV"
 fi
 
+failed_cells=0
+metric_fails=0
+
 if [[ "$SCENARIOS_CSV" != "none" ]]; then
 for look_id in "${LOOK_IDS[@]}"; do
 	look_id="$(echo "$look_id" | tr -d '[:space:]')"
@@ -85,7 +88,6 @@ for scenario in "${SCENARIOS[@]}"; do
 		fi
 		mkdir -p "$cell"
 		echo "[visual_baseline] $scenario $name (day_phase=$phase look=${look_id:-pixel}) → $cell"
-		# Absolute filesystem path: visual_capture accepts user:// or absolute.
 		export VISUAL_CAPTURE_OUT="$cell"
 		export VISUAL_CAPTURE_SCENARIO="$scenario"
 		export VISUAL_CAPTURE_DAY_PHASE="$phase"
@@ -103,11 +105,14 @@ for scenario in "${SCENARIOS[@]}"; do
 		note="ok"
 		if (( ec != 0 )); then
 			note="exit $ec"
+			failed_cells=$((failed_cells + 1))
 		elif [[ ! -f "$cell/metrics.txt" ]]; then
 			note="missing metrics"
+			failed_cells=$((failed_cells + 1))
 		else
 			fails="$(grep -c 'FAIL' "$cell/metrics.txt" || true)"
 			note="$fails FAIL lines"
+			metric_fails=$((metric_fails + fails))
 		fi
 		rel="$scenario/$name"
 		if [[ -n "$LOOKS_CSV" ]]; then
@@ -166,5 +171,20 @@ fi
 	echo '```'
 } >>"$SUMMARY"
 
-echo "[visual_baseline] wrote $SUMMARY"
+echo "[visual_baseline] wrote $SUMMARY (failed_cells=$failed_cells metric_fails=$metric_fails)"
 cat "$SUMMARY"
+python3 - "$OUT_ROOT/verdict.json" "$STAMP" "$failed_cells" "$metric_fails" <<'PY'
+import json, sys
+from pathlib import Path
+fc, mf = int(sys.argv[3]), int(sys.argv[4])
+Path(sys.argv[1]).write_text(json.dumps({
+    "tool": "visual_baseline_matrix",
+    "stamp": sys.argv[2],
+    "failed_cells": fc,
+    "metric_fails": mf,
+    "passed": fc == 0 and mf == 0,
+}, indent=2) + "\n")
+PY
+if (( failed_cells > 0 )) || [[ "${VISUAL_BASELINE_STRICT:-0}" == "1" && "$metric_fails" -gt 0 ]]; then
+	exit 1
+fi

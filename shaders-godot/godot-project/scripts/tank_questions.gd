@@ -338,6 +338,9 @@ static func question_candidates(sim, f: Fish, qs: Dictionary, rt: Dictionary, st
 		push.call("light", "why does the light go away?", "", 0.55)
 	if f.familiarity >= 0.3:
 		push.call("beyond", "what is beyond the glass?", "", 0.4)
+	if f.familiarity >= 0.35:
+		push.call("plants_know", "do the plants know we are here?", "", 0.28)
+		push.call("filter_hum", "do you hear the filter hum on your side too?", "", 0.24)
 	if f._curiosity_about_keeper > 0.3 or f.familiarity > 0.4:
 		push.call("shape", "are you %s?" % _keeper_moniker(f), "", 0.35)
 	var fear: String = _Backstory.fear_phrase(f)
@@ -367,6 +370,8 @@ static func collective_candidates(rt: Dictionary, st: Dictionary, qs: Dictionary
 	if int(st.get("n", 0)) > 0:
 		push.call("other_water", "keeper, is there other water, beyond ours?", 0.4)
 		push.call("who", "keeper, what are you, when you're not at the glass?", 0.3)
+		push.call("your_glass", "keeper, do you have glass around your world too?", 0.26)
+		push.call("rain", "keeper, what does rain feel like from above the surface?", 0.22)
 	out.sort_custom(func(a, b): return float(a["w"]) > float(b["w"]))
 	return out
 
@@ -574,6 +579,14 @@ static func _subject(kind: String, about: String) -> String:
 			return "the other water"
 		"who":
 			return "what you are away from the glass"
+		"plants_know":
+			return "whether the plants know we are here"
+		"filter_hum":
+			return "whether you hear the filter hum"
+		"your_glass":
+			return "whether there is glass around your world"
+		"rain":
+			return "what rain feels like from above"
 	return "what I asked"
 
 

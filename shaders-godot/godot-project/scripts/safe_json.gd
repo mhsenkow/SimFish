@@ -125,7 +125,7 @@ static func _parse(text: String, tag: String, source: String) -> Variant:
 static func _warn(tag: String, message: String) -> void:
 	var ml: MainLoop = Engine.get_main_loop()
 	if ml is SceneTree:
-		var lg: Node = (ml as SceneTree).root.get_node_or_null("AppLog")
+		var lg: Node = AppServices.app_log()
 		if lg != null and lg.has_method("warn"):
 			lg.warn(tag, message)
 			return

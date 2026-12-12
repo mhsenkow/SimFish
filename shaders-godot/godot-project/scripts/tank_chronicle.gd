@@ -1485,11 +1485,11 @@ func _toast_chapter(title: String) -> void:
 	if title == "" or now - _last_toast_ms < TOAST_COOLDOWN_MS:
 		return
 	var host: Node = _host()
-	if host == null or not host.has_method("_push_notification"):
+	if host == null or not host.has_method("push_notification"):
 		return
 	_last_toast_ms = now
 	var name_part: String = title.get_slice(" — ", 1) if title.contains(" — ") else title
-	host.call("_push_notification", "milestone", "info",
+	host.push_notification( "milestone", "info",
 			"A chapter closes: %s" % name_part, "Read it in the Chronicle (L).", true,
 			{"chronicle": true})
 

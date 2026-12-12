@@ -294,7 +294,7 @@ func sync_from_main() -> void:
 
 
 func _bind_ui_ticker(on: bool) -> void:
-	var ticker: Node = get_node_or_null("/root/UiTicker")
+	var ticker: Node = AppServices.ui_ticker()
 	if ticker == null:
 		set_process(on and visible)
 		return
@@ -510,7 +510,7 @@ func _make_card(c: Node) -> Control:
 	card.flat = true
 	card.focus_mode = Control.FOCUS_ALL
 	card.custom_minimum_size = Vector2(0, 46)
-	var fs := StyleBoxFlat.new()
+	var fs := PanelTheme.flat_box()
 	fs.bg_color = Color(PanelTheme.PRIMARY_BG.r, PanelTheme.PRIMARY_BG.g, PanelTheme.PRIMARY_BG.b, 0.5)
 	fs.border_color = PanelTheme.SECTION_FG
 	fs.set_border_width_all(2)
@@ -636,7 +636,7 @@ func _update_now_following(node: Variant) -> void:
 		_now_lbl.text = "Following  %s" % _creature_name(n)
 	var card: Variant = _card_by_id.get(n.get_instance_id())
 	if card != null and is_instance_valid(card):
-		var hl := StyleBoxFlat.new()
+		var hl := PanelTheme.flat_box()
 		hl.bg_color = PanelTheme.RAIL_ACTIVE_BG
 		hl.corner_radius_top_left = 6
 		hl.corner_radius_top_right = 6
@@ -854,7 +854,7 @@ func _make_dot(color: Color) -> Panel:
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dot.custom_minimum_size = Vector2(10, 10)
 	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var disc := StyleBoxFlat.new()
+	var disc := PanelTheme.flat_box()
 	disc.set_corner_radius_all(PanelTheme.CORNER_CHIP)
 	disc.anti_aliasing = true
 	dot.add_theme_stylebox_override("panel", disc)
@@ -922,7 +922,16 @@ func _show_fish_journal(f: Fish) -> void:
 	vb.add_child(body)
 	var export_btn := PanelTheme.make_secondary_button("Export")
 	export_btn.pressed.connect(func():
-		var path: String = "user://journal_%s.txt" % String(f.id)
+		var raw_id: String = String(f.id)
+		var safe_id: String = ""
+		for ci in raw_id.length():
+			var ch: String = raw_id.substr(ci, 1)
+			if (ch >= "a" and ch <= "z") or (ch >= "A" and ch <= "Z") \
+					or (ch >= "0" and ch <= "9") or ch == "_" or ch == "-":
+				safe_id += ch
+		if safe_id == "":
+			safe_id = "fish"
+		var path: String = "user://journal_%s.txt" % safe_id
 		var f_out := FileAccess.open(path, FileAccess.WRITE)
 		if f_out != null:
 			f_out.store_string(FishJournal.export_plain(f.fish_journal, nm))

@@ -95,7 +95,7 @@ static func simulate_away_gap(sim, gap_s: int) -> PackedStringArray:
 	var steps: int = clampi(int(gap_s / 1800.0), 1, 48)
 	var step_s: float = float(gap_s) / float(steps)
 	for _i in steps:
-		if sim.has_method("daylight"):
+		if sim.get("day_phase") != null:
 			var advance: float = step_s / maxf(float(sim.day_length_s) if sim.get("day_length_s") != null else 600.0, 60.0)
 			sim.day_phase = fmod(float(sim.day_phase) + advance, 1.0)
 		TankMind.tick_coarse(sim, step_s, true)

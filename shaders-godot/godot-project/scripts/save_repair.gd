@@ -12,7 +12,7 @@ static func sanitize(d: Variant) -> Dictionary:
 		push_warning("[SaveRepair] root is not a dict — starting fresh tank")
 		return {}
 	var out: Dictionary = (d as Dictionary).duplicate(true)
-	out["version"] = clampi(int(out.get("version", 0)), 0, 999)
+	out["version"] = clampi(int(SaveHelpers._num(out.get("version", 0), 0.0)), 0, 999)
 	out["sim"] = _repair_sim(out.get("sim", {}))
 	out["fish"] = _repair_entity_array(out.get("fish", []), MAX_FISH)
 	out["plants"] = _repair_entity_array(out.get("plants", []), MAX_PLANTS)

@@ -107,7 +107,7 @@ func _rebuild_node_buttons() -> void:
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.clip_text = true
 		if k == _selected_key:
-			var sel := StyleBoxFlat.new()
+			var sel := PanelTheme.flat_box()
 			sel.bg_color = Color(0.18, 0.32, 0.55, 0.65)
 			sel.corner_radius_top_left = 4
 			sel.corner_radius_top_right = 4

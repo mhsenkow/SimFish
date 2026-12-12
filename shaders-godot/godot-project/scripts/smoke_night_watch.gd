@@ -9,11 +9,11 @@ const Stub = preload("res://scripts/night_watch_test_stub.gd")
 
 
 func _initialize() -> void:
-	if not _run_all():
-		quit(1)
-		return
+	var _t := TestSupport.Suite.new("smoke_night_watch")
+	var _ok: bool = _run_all()
+	_t.check(_ok, "smoke_night_watch checks passed")
 	print("[smoke] night watch OK")
-	quit(0)
+	quit(_t.finish())
 
 
 func _run_all() -> bool:

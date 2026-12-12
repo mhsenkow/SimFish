@@ -76,11 +76,15 @@ func _build_node(local_pos: Vector3, size: float, gen: int, parent: Node3D,
 	if gen == _current_depth and not is_initial:
 		color = color.lightened(0.15)
 
-	# Drop one voxel at this node.
+	# Drop one slightly flattened, organically oriented moss frondlet at this node.
 	var mi := MeshInstance3D.new()
 	var scale_v: float = size / VOXEL_SIZE
-	mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE, VOXEL_SIZE, VOXEL_SIZE))
+	mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 1.18, VOXEL_SIZE * 0.72, VOXEL_SIZE * 0.88))
 	mi.scale = Vector3(scale_v, scale_v, scale_v)
+	mi.rotation = Vector3(
+		sin(float(gen) * 2.1 + local_pos.x * 9.0) * 0.42,
+		cos(float(gen) * 1.7 + local_pos.z * 9.0) * 1.10,
+		sin(float(gen) * 2.9 + local_pos.y * 9.0) * 0.38)
 	mi.material_override = VoxelMat.make_foliage(color)
 	mi.position = local_pos
 	parent.add_child(mi)

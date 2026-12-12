@@ -42,4 +42,4 @@ func _init() -> void:
 	else:
 		for e in failed:
 			push_error("smoke_spark_expression: %s" % e)
-	quit(0 if failed.is_empty() else 1)
+	quit(TestSupport.report("smoke_spark_expression", failed, maxi(1, failed.size())))

@@ -1,10 +1,7 @@
 extends SceneTree
 
-const _TS = preload("res://scripts/test_support.gd")
-
-
 func _init() -> void:
-	var t := _TS.Suite.new("smoke_palette_bypass")
+	var t := TestSupport.Suite.new("smoke_palette_bypass")
 	var sh := load("res://shaders/palette_bypass.gdshader") as Shader
 	t.check(sh != null, "palette_bypass.gdshader loads")
 	if sh != null:

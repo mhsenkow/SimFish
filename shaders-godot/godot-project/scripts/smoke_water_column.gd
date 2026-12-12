@@ -99,7 +99,9 @@ func _initialize() -> void:
 	# is null on some boot paths — and then silently fell back to the constant,
 	# ignoring whatever the player had set.
 	var wsrc: String = FileAccess.get_file_as_string("res://scripts/world.gd")
-	TestSupport.check(failed, wsrc.contains("cfg = get_node_or_null(\"/root/TankConfig\")"),
+	TestSupport.check(failed,
+		wsrc.contains("cfg = get_node_or_null(\"/root/TankConfig\")")
+			or wsrc.contains("cfg = AppServices.tank_config()"),
 		"world resolves TankConfig even when its cached node is null")
 	TestSupport.check(failed, wsrc.contains("_push_water_column()"),
 		"world pushes the water column on its ambient tick")
@@ -109,9 +111,12 @@ func _initialize() -> void:
 	TestSupport.check(failed, aes_src.contains("blackwater_contrast_bundle"),
 		"aesthetics owns the blackwater contrast bundle")
 	var cfg_src: String = FileAccess.get_file_as_string("res://scripts/tank_config.gd")
+	var schema_src: String = FileAccess.get_file_as_string("res://scripts/tank_config_schema.gd")
 	TestSupport.check(failed, cfg_src.contains("water_extinction"),
 		"the strength is a persisted setting, not a hardcoded constant")
-	TestSupport.check(failed, cfg_src.contains('cfg.set_value("render", "water_extinction"'),
+	TestSupport.check(failed,
+		cfg_src.contains('cfg.set_value("render", "water_extinction"')
+			or schema_src.contains('["render", "water_extinction"'),
 		"the setting is saved")
 	# Blackwater near-path remains more legible than a crushed full-strength tea
 	# column: extinction_scale < 1 soft depth_legibility > default.
@@ -142,14 +147,7 @@ func _initialize() -> void:
 
 	_Vox.disable_water_column()
 
-	if failed.is_empty():
-		print("[smoke] water_column OK")
-		quit(0)
-	else:
-		for f in failed:
-			push_error("[smoke] FAIL: %s" % f)
-		print("[smoke] water_column FAILED (%d)" % failed.size())
-		quit(1)
+	quit(TestSupport.report("smoke_water_column", failed))
 
 
 func _transmit(k: float, depth: float, view: float, strength: float) -> float:

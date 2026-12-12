@@ -333,7 +333,7 @@ static func candidates(sim: Variant) -> Array:
 static func _substrate_label() -> String:
 	var ml: MainLoop = Engine.get_main_loop()
 	if ml is SceneTree and (ml as SceneTree).root != null:
-		var cfg: Node = (ml as SceneTree).root.get_node_or_null("/root/TankConfig")
+		var cfg: Node = AppServices.tank_config()
 		if cfg != null and cfg.get("substrate_type") != null:
 			var st: String = String(cfg.substrate_type)
 			if st.contains("sand"):
@@ -357,10 +357,10 @@ static func _bounds(sim: Variant) -> AABB:
 
 static func _clamp_in(sim: Variant, p: Vector3) -> Vector3:
 	var w: Node = _world_of(sim)
-	if w != null and w.has_method("clamp_xyz_in_tank"):
-		var c: Variant = w.clamp_xyz_in_tank(p, 0.45)
-		if c is Vector3 and (c as Vector3).is_finite():
-			return c as Vector3
+	if w != null:
+		var c: Vector3 = SimGate.clamp_xyz_in_tank(w, p, 0.45)
+		if c.is_finite():
+			return c
 	var b: AABB = _bounds(sim)
 	return Vector3(
 		clampf(p.x, b.position.x + 0.5, b.end.x - 0.5),
@@ -572,8 +572,8 @@ static func steer(f: Object, dt: float, eff_max: float) -> Vector3:
 			v += Vector3(cos(clock2 * 1.7), sin(clock2 * 2.3) * 0.3, sin(clock2 * 1.7)) * eff_max * 0.45
 		INTENT_NIBBLE:
 			var rng2: RandomNumberGenerator = st["rng"]
-			if rng2.randf() < dt * 0.6 and f.has_method("_trigger_mouth_gape"):
-				f.call("_trigger_mouth_gape")
+			if rng2.randf() < dt * 0.6 and f.has_method("trigger_mouth_gape"):
+				f.trigger_mouth_gape()
 	return v
 
 
@@ -742,8 +742,8 @@ static func _like_intent(kind: String) -> String:
 
 static func _is_night(f: Object) -> bool:
 	var sim: Variant = f.get("sim")
-	if sim != null and is_instance_valid(sim) and (sim as Object).has_method("daylight"):
-		return float(sim.daylight()) < 0.2
+	if is_instance_valid(sim) and sim is Object:
+		return SimGate.daylight(sim as Object, 1.0) < 0.2
 	return false
 
 

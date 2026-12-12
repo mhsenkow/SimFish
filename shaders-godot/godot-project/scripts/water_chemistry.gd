@@ -157,9 +157,7 @@ func tick(dt: float, sim: SimDriver, world: Node, plant_biomass: int,
 	# Temperature + O2 gating (#3, #4). Nitrifiers are warm-loving aerobes:
 	# cold water slows them, and when dissolved O2 crashes they nearly stall,
 	# so a hypoxia event causes a believable ammonia rebound.
-	var warmth: float = 0.55
-	if world != null and world.has_method("effective_warmth_at"):
-		warmth = float(world.effective_warmth_at(Vector3.ZERO))
+	var warmth: float = SimGate.effective_warmth_at(world, Vector3.ZERO, 0.55)
 	var temp_act: float = clampf(0.45 + warmth * 0.95, 0.45, 1.4)
 	var o2_now: float = sim.dissolved_o2 if sim != null else 0.7
 	var o2_act: float = clampf(o2_now / 0.45, 0.22, 1.0)
@@ -319,11 +317,10 @@ func _tick_reef(dt: float, sim: SimDriver, world: Node, plant_biomass: int,
 		0.08, 1.0)
 	var warmth: float = 0.55
 	if sim != null:
-		var cfg := sim.get_node_or_null("/root/TankConfig")
+		var cfg := AppServices.tank_config()
 		if cfg != null and cfg.get("light_warmth") != null:
 			warmth = float(cfg.light_warmth)
-		if world != null and world.has_method("effective_warmth_at"):
-			warmth = float(world.effective_warmth_at(Vector3.ZERO))
+		warmth = SimGate.effective_warmth_at(world, Vector3.ZERO, warmth)
 	var alk_target: float = 8.0 - clampf((warmth - 0.72) * 2.5, 0.0, 1.2)
 	alkalinity_proxy = lerpf(alkalinity_proxy, alk_target, clampf(dt * 0.04, 0.0, 1.0))
 	alkalinity_proxy = clampf(alkalinity_proxy, 6.5, 9.5)

@@ -90,11 +90,4 @@ func _initialize() -> void:
 	scared.free()
 	idle.free()
 
-	if failed.is_empty():
-		print("SMOKE_FISH_ALIVE_OK")
-		quit(0)
-	else:
-		for f in failed:
-			push_error(f)
-		print("SMOKE_FISH_ALIVE_FAIL count=%d" % failed.size())
-		quit(1)
+	quit(TestSupport.report("smoke_fish_alive", failed))

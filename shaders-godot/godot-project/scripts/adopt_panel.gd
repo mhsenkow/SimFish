@@ -60,8 +60,8 @@ func close() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var main: Node = get_tree().current_scene if is_inside_tree() else null
-	if main != null and main.has_method("_on_modal_closed"):
-		main.call("_on_modal_closed", "adopt")
+	if main != null and main.has_method("on_modal_closed"):
+		main.on_modal_closed( "adopt")
 
 
 func toggle() -> void:
@@ -98,7 +98,7 @@ func _build_ui() -> void:
 	# Generous 10-px row gap so the bordered cards have visual room and
 	# don't look like they're stacked on top of each other.
 	_cards_container = VBoxContainer.new()
-	_cards_container.add_theme_constant_override("separation", PanelTheme.SPACE_3)
+	_cards_container.add_theme_constant_override("separation", 10)
 	var cards_scroll := ScrollContainer.new()
 	cards_scroll.name = "Arrivals"
 	cards_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -138,7 +138,7 @@ func _swatch(color: Color, width: float) -> Panel:
 	var chip := Panel.new()
 	chip.custom_minimum_size = Vector2(width, 64)
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var fill := StyleBoxFlat.new()
+	var fill := PanelTheme.flat_box()
 	fill.bg_color = color
 	fill.set_corner_radius_all(PanelTheme.CORNER_CHIP)
 	chip.add_theme_stylebox_override("panel", fill)
@@ -176,6 +176,11 @@ func _make_card(idx: int) -> Control:
 	PanelTheme.as_serif(name_label, PanelTheme.SIZE_ITEM)
 	name_label.add_theme_color_override("font_color", PanelTheme.ACCENT_CARE)
 	vbox.add_child(name_label)
+	var badge_row := HBoxContainer.new()
+	badge_row.add_theme_constant_override("separation", PanelTheme.SPACE_1)
+	vbox.add_child(badge_row)
+	var badge_info: Dictionary = _habitat_badge_info(g)
+	badge_row.add_child(_make_badge_pill(String(badge_info["text"]), badge_info["color"] as Color))
 	var desc := Label.new()
 	desc.text = _describe(g)
 	desc.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
@@ -191,15 +196,71 @@ func _make_card(idx: int) -> Control:
 	return frame
 
 
+const _DepthBandsScript = preload("res://scripts/fish_depth_bands.gd")
+
+# Returns a compact stratum & temperament badge for scape-compatibility at a glance.
+func _habitat_badge_info(g: Dictionary) -> Dictionary:
+	var py: float = float(g.get("preferred_y", 3.5))
+	var pattern: String = String(g.get("swim_pattern", "school"))
+	var aggr: float = float(g.get("aggression", 0.15))
+	var stratum: String = "Midwater"
+	var band: Vector2 = _DepthBandsScript.band_for(g)
+	if band.x >= 0.0:
+		stratum = _DepthBandsScript.stratum_label(band.x)
+	elif py >= 4.6:
+		stratum = "Surface"
+	elif py <= 2.5 or pattern in ["bottom", "perch", "sift", "graze"]:
+		stratum = "Benthic"
+	var role: String = "Peaceful"
+	var tint: Color = Color(0.24, 0.50, 0.44, 0.34)
+	if aggr >= 0.55:
+		role = "Territorial"
+		tint = Color(0.66, 0.34, 0.22, 0.38)
+	elif aggr >= 0.35:
+		role = "Feisty"
+		tint = Color(0.62, 0.44, 0.20, 0.36)
+	elif pattern in ["school", "shoal"]:
+		role = "Shoaling"
+		tint = Color(0.22, 0.46, 0.62, 0.36)
+	elif stratum == "Benthic":
+		role = "Bottom-dweller"
+		tint = Color(0.38, 0.46, 0.28, 0.36)
+	return {"text": "%s · %s" % [stratum, role], "color": tint}
+
+
+func _make_badge_pill(text: String, bg: Color) -> PanelContainer:
+	var pill := PanelContainer.new()
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var sb := PanelTheme.flat_box()
+	sb.bg_color = bg
+	sb.border_color = Color(bg.r + 0.25, bg.g + 0.25, bg.b + 0.25, 0.55)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	pill.add_theme_stylebox_override("panel", sb)
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
+	lbl.add_theme_color_override("font_color", PanelTheme.LABEL_FG)
+	pill.add_child(lbl)
+	return pill
+
+
 # Returns a short trait line for the card body.
 func _describe(g: Dictionary) -> String:
-	var pattern: String = String(g.get("swim_pattern", "school"))
+	var pattern: String = String(g.get("swim_pattern", "school")).replace("_", " ")
 	var py: float = float(g.get("preferred_y", 3.5))
-	var layer: String = "mid"
-	if py >= 4.6:
-		layer = "top"
+	var band: Vector2 = _DepthBandsScript.band_for(g)
+	var layer: String = "midwater"
+	if band.x >= 0.0:
+		layer = _DepthBandsScript.stratum_label(band.x).to_lower()
+	elif py >= 4.6:
+		layer = "surface"
 	elif py <= 2.5:
-		layer = "bottom"
+		layer = "benthic"
 	var size_class: String
 	var sz: float = float(g.get("adult_voxel_scale", 0.18))
 	if sz < 0.14:
@@ -222,107 +283,12 @@ func _describe(g: Dictionary) -> String:
 	return " · ".join(tags)
 
 
-# Random genome builder. Pulls from continuous + discrete pools so each
-# slot in the store is a unique combination of skeleton + colors. Each
-# fish gets a synthetic species name + a heritable trait set.
+const FishGenomeGenerator = preload("res://scripts/fish_genome_generator.gd")
+
+# Random genome builder — delegates to the shared FishGenomeGenerator so Adopt
+# fish and Creature Creator pull from the same ReferenceForm-backed engine.
 func _random_genome(slot_idx: int) -> Dictionary:
-	var swim: String = SWIM_POOL[randi() % SWIM_POOL.size()]
-	# Pick body params that match the swim pattern's archetype so the
-	# generator doesn't produce a "cory that schools at the surface".
-	var pref_y: float
-	var depth: float
-	var elong: float
-	match swim:
-		"school", "shoal":
-			pref_y = randf_range(3.6, 5.0)
-			depth = randf_range(0.7, 1.0)
-			elong = randf_range(1.0, 1.3)
-		"dart":
-			pref_y = randf_range(4.5, 5.4)
-			depth = randf_range(0.7, 1.0)
-			elong = randf_range(1.0, 1.3)
-		"hover":
-			pref_y = randf_range(3.2, 4.4)
-			depth = randf_range(1.2, 1.8)
-			elong = randf_range(0.8, 1.0)
-		"cruise":
-			pref_y = randf_range(3.0, 4.4)
-			depth = randf_range(0.9, 1.3)
-			elong = randf_range(1.0, 1.3)
-		"meander":
-			pref_y = randf_range(2.6, 3.6)
-			depth = randf_range(1.3, 1.7)
-			elong = randf_range(0.6, 0.9)
-		"shuffle":
-			pref_y = randf_range(1.8, 2.6)
-			depth = randf_range(0.9, 1.2)
-			elong = randf_range(1.05, 1.5)
-		_:
-			pref_y = 3.5; depth = 1.0; elong = 1.0
-
-	# Colors: pull a vivid base + complementary accent + a contrasting tail.
-	# tail_color is what gives male guppies their dramatic body/tail split.
-	var hue: float = randf()
-	var base_c: Color = Color.from_hsv(hue,
-		randf_range(0.65, 1.0), randf_range(0.7, 1.0))
-	var accent_c: Color = Color.from_hsv(fposmod(hue + 0.5, 1.0),
-		randf_range(0.7, 1.0), randf_range(0.8, 1.0))
-	# Tail tends to be the BRIGHT show piece - high saturation, possibly
-	# the complementary hue (50% chance) or a triadic hue.
-	var tail_hue: float = fposmod(hue + (0.5 if randf() < 0.5 else 0.333), 1.0)
-	var tail_c: Color = Color.from_hsv(tail_hue,
-		randf_range(0.85, 1.0), randf_range(0.85, 1.0))
-
-	# Discrete skeleton picks.
-	var tail_shape: int = randi() % 4
-	var has_barbels: bool = swim == "shuffle" or randf() < 0.15
-	var armor: bool = (swim == "shuffle" and randf() < 0.5) or randf() < 0.08
-	var mouth: int = 0
-	if swim == "shuffle":
-		mouth = 1
-	elif swim == "dart":
-		mouth = -1
-
-	var display_name: String = "%s %s" % [
-		NAME_ADJ[randi() % NAME_ADJ.size()],
-		NAME_NOUN[randi() % NAME_NOUN.size()],
-	]
-	return {
-		"species": "stranger_%d" % slot_idx,
-		"_display_name": display_name,
-		"base_color": base_c,
-		"accent_color": accent_c,
-		"tail_color": tail_c,
-		"adult_voxel_scale": randf_range(0.13, 0.27),
-		"max_age_s": randf_range(180, 320),
-		"max_speed": randf_range(0.8, 2.2),
-		"schooling_strength": randf_range(0.0, 1.5),
-		"separation_radius": randf_range(0.4, 1.0),
-		"herbivory": randf_range(0.0, 1.0),
-		"fecundity": randf_range(0.4, 1.2),
-		"clutch_size": randi_range(1, 3),
-		"preferred_y": pref_y,
-		"swim_pattern": swim,
-		"body_elongation": elong,
-		"body_depth_factor": depth,
-		"head_proportion": randf_range(0.85, 1.25),
-		"eye_size_factor": randf_range(0.7, 1.5),
-		"ventral_profile": randf_range(0.7, 1.4),
-		"back_arch": randf_range(0.85, 1.35),
-		"tail_shape": tail_shape,
-		"fin_length_factor": randf_range(0.8, 1.7),
-		"dorsal_height_factor": randf_range(0.75, 1.5),
-		"tail_fork_depth": randf_range(0.5, 1.3),
-		"size_potential": randf_range(0.75, 2.2),
-		"jaw_claw_size": randf_range(0.0, 1.0),
-		# Weighted toward the four classic motifs, with a real chance at the
-		# scatter morphs so the shelf does not show four near-identical fish.
-		"pattern_type": (randi() % 4) if randf() < 0.7 else [11, 12, 13, 14][randi() % 4],
-		"color_dot_count": randi_range(0, 3),
-		"has_barbels": has_barbels,
-		"armor_plates": armor,
-		"mouth_orientation": mouth,
-	}
+	return FishGenomeGenerator.random_genome("stranger_%d" % slot_idx)
 
 
 func _on_adopt(idx: int) -> void:

@@ -184,7 +184,7 @@ func _build_ui() -> void:
 
 func begin() -> void:
 	_step = 0
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg != null and int(cfg.walkthrough_step) > 0 and not cfg.walkthrough_completed:
 		_step = clampi(int(cfg.walkthrough_step), 0, _steps.size() - 1)
 	visible = true

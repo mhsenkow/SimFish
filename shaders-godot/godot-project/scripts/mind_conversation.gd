@@ -42,9 +42,8 @@ static func ensure_ring(f: Fish) -> Array:
 static func _maybe_mishear_token(f: Fish, tokens: PackedStringArray) -> String:
 	if tokens.is_empty():
 		return ""
-	var voice_seed: int = MindNarrator.voice_style_seed(str(f.id), f.personality)
-	var roll: int = (voice_seed + Time.get_ticks_msec()) & 0x7fffffff
-	if float(roll % 1000) / 1000.0 > MISHEAR_CHANCE:
+	var rng: RandomNumberGenerator = MindRng.for_fish(f, "cognition")
+	if rng.randf() > MISHEAR_CHANCE:
 		return ""
 	var lex: Dictionary = MindLexicon.ensure_dict(f)
 	if lex.is_empty():
@@ -494,4 +493,4 @@ static func _tank_config() -> Node:
 	var st: SceneTree = ml as SceneTree
 	if st == null or st.root == null or not st.root.is_inside_tree():
 		return null
-	return st.root.get_node_or_null("/root/TankConfig")
+	return AppServices.tank_config()

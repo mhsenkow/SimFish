@@ -40,6 +40,7 @@ SUMMARY="$OUT/SUMMARY.md"
 
 echo "[audio_baseline] out=$OUT cases=${#CASES[@]}"
 
+failed_cases=0
 for spec in "${CASES[@]}"; do
 	name="${spec%%|*}"
 	args="${spec#*|}"
@@ -67,9 +68,25 @@ for spec in "${CASES[@]}"; do
 		wav="$(ls "$cell"/*.wav | head -1 | xargs basename)"
 	fi
 	note="ok"
-	(( ec != 0 )) && note="exit $ec"
+	if (( ec != 0 )) || [[ "$wav" == "missing" ]]; then
+		note="FAIL (exit=$ec wav=$wav)"
+		failed_cases=$((failed_cases + 1))
+	fi
 	echo "| $name | $peak | $rms | $sil | \`$wav\` ($note) |" >>"$SUMMARY"
 done
 
-echo "[audio_baseline] wrote $SUMMARY"
+python3 - "$OUT/verdict.json" "$STAMP" "${#CASES[@]}" "$failed_cases" <<'PY'
+import json, sys
+from pathlib import Path
+Path(sys.argv[1]).write_text(json.dumps({
+    "tool": "audio_baseline",
+    "stamp": sys.argv[2],
+    "cases": int(sys.argv[3]),
+    "failed_cases": int(sys.argv[4]),
+    "passed": int(sys.argv[4]) == 0,
+}, indent=2) + "\n")
+PY
+
+echo "[audio_baseline] wrote $SUMMARY (failed_cases=$failed_cases)"
 ls -la "$OUT" | head -40
+exit $(( failed_cases > 0 ? 1 : 0 ))

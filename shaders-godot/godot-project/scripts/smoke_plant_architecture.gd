@@ -293,14 +293,7 @@ func _initialize() -> void:
 		if is_instance_valid(n3):
 			(n3 as Node).free()
 
-	if failed.is_empty():
-		print("[smoke] plant_architecture OK")
-		quit(0)
-	else:
-		for f in failed:
-			push_error("[smoke] FAIL: %s" % f)
-		print("[smoke] plant_architecture FAILED (%d)" % failed.size())
-		quit(1)
+	quit(TestSupport.report("smoke_plant_architecture", failed))
 
 
 func _make(host: Node3D, params: Dictionary) -> Plant:

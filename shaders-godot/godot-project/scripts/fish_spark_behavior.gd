@@ -147,9 +147,7 @@ static func bias_patrol_anchors_from_schemas(f: Fish) -> void:
 			var push: Vector3 = schema_patrol_avoidance(f)
 			if push.length_squared() > 1e-4:
 				var w: Node = f._world_node()
-				var nudged: Vector3 = pos + push * 2.2
-				if w != null and w.has_method("clamp_xyz_in_tank"):
-					nudged = w.clamp_xyz_in_tank(nudged, 0.5, f._body_tank_margin())
+				var nudged: Vector3 = SimGate.clamp_xyz_in_tank(w, pos + push * 2.2, 0.5, f._body_tank_margin())
 				f.patrol_anchors[i] = nudged
 
 

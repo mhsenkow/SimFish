@@ -205,9 +205,39 @@ func _ready() -> void:
 		_intent_cells.resize(INTENT_GRID * INTENT_GRID * INTENT_GRID)
 	# Voice cooldown must keep decaying with AI off (SENTIENCE_THE_LOOM #1):
 	# mark_voice_spoke() still runs on template keeper replies. Physics work
-	# stays gated; _process early-returns after the cooldown tick when disabled.
+	# stays gated until chronicle events are actually queued.
 	set_process(true)
-	set_physics_process(enabled)
+	set_physics_process(false)
+	call_deferred("_connect_guardian_llm_signals")
+
+
+func _connect_guardian_llm_signals() -> void:
+	var glm: Node = AppServices.guardian_llm()
+	if glm == null:
+		return
+	if glm.has_signal("tier_sync_requested") and not glm.is_connected("tier_sync_requested", _update_active_llm_tier):
+		glm.connect("tier_sync_requested", _update_active_llm_tier)
+	if glm.has_signal("generation_partial") and not glm.is_connected("generation_partial", _on_guardian_generation_partial):
+		glm.connect("generation_partial", _on_guardian_generation_partial)
+	if glm.has_signal("generation_completed") and not glm.is_connected("generation_completed", _on_guardian_generation_completed):
+		glm.connect("generation_completed", _on_guardian_generation_completed)
+
+
+func _on_guardian_generation_partial(key: String, text: String) -> void:
+	if key.begins_with("thought|") and has_method("notify_thought_streaming"):
+		call("notify_thought_streaming", key, text)
+	elif not key.begins_with("thought|") and not key.begins_with("cog|") \
+			and has_method("notify_guardian_line_streaming"):
+		call("notify_guardian_line_streaming", key, text)
+
+
+func _on_guardian_generation_completed(key: String, line: String, _fb: String, ctx: Dictionary, is_mock: bool) -> void:
+	if key.begins_with("thought|"):
+		var fid: String = String(ctx.get("fish_id", ""))
+		_cache_thought(key, line, fid)
+	else:
+		_cache_guardian_line(key, line)
+		emit_signal("guardian_line_ready", key, line, "mock" if is_mock else "inprocess")
 
 
 func _ensure_http() -> void:
@@ -374,7 +404,7 @@ func _disable_all_voice_immediately() -> void:
 	_guardian_in_flight = false
 	_thought_in_flight = false
 	active_llm_tier = "template"
-	var glm: Node = get_node_or_null("/root/GuardianLlm")
+	var glm: Node = AppServices.guardian_llm()
 	if glm != null and glm.has_method("suspend_voice"):
 		glm.call("suspend_voice", true)
 
@@ -715,7 +745,7 @@ func _pump_fish_thought() -> void:
 	var fb: String = String(job.get("fallback", ""))
 	var cache_key: String = String(job.get("cache_key", ""))
 	var full_key: String = "thought|" + cache_key
-	var glm: Node = get_node_or_null("/root/GuardianLlm")
+	var glm: Node = AppServices.guardian_llm()
 	if _effective_guardian_voice() and glm != null and glm.has_method("queue_generate") \
 			and glm.has_method("is_ready") and bool(glm.call("is_ready")):
 		var sit: String = str(ctx.get("situation", ""))
@@ -1019,14 +1049,19 @@ func note_event(event_type: String, summary: String) -> void:
 	_chronicle_queue.append({"type": event_type, "summary": summary})
 	if _chronicle_queue.size() >= CHRONICLE_FLUSH_AT_SIZE:
 		_flush_chronicle()
+	elif not _chronicle_queue.is_empty():
+		set_physics_process(true)
 
 
 func _physics_process(dt: float) -> void:
-	if not enabled or not chronicle_enabled:
+	if not enabled or not chronicle_enabled or _chronicle_queue.is_empty():
+		set_physics_process(false)
 		return
 	_chronicle_flush_timer += dt
-	if _chronicle_flush_timer >= CHRONICLE_FLUSH_INTERVAL and _chronicle_queue.size() > 0:
+	if _chronicle_flush_timer >= CHRONICLE_FLUSH_INTERVAL:
 		_flush_chronicle()
+		if _chronicle_queue.is_empty():
+			set_physics_process(false)
 
 
 func _flush_chronicle() -> void:
@@ -1048,10 +1083,15 @@ func _flush_chronicle() -> void:
 		"options": {"temperature": 0.9}
 	}
 	var url: String = endpoint + "/api/generate"
-	_http_chronicle.request(url,
+	var req_err: Error = _http_chronicle.request(url,
 			PackedStringArray(["Content-Type: application/json"]),
 			HTTPClient.METHOD_POST,
 			JSON.stringify(payload))
+	if req_err != OK:
+		# Retain queued events up to cap when request dispatch fails (e.g. busy/offline).
+		for ev in batch:
+			if _chronicle_queue.size() < 16:
+				_chronicle_queue.append(ev)
 
 
 func _on_chronicle_response(result: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void:
@@ -1197,7 +1237,7 @@ func status_summary() -> String:
 			ConnState.CHECKING: bits.append("HTTP embedded: checking…")
 			ConnState.OFFLINE:  bits.append("HTTP embedded offline")
 			ConnState.ERROR:    bits.append("HTTP embedded error")
-	var glm: Node = get_node_or_null("/root/GuardianLlm")
+	var glm: Node = AppServices.guardian_llm()
 	if glm != null and glm.has_method("status_summary"):
 		var built_in: String = String(glm.call("status_summary")).strip_edges()
 		if built_in != "":
@@ -1242,7 +1282,7 @@ func _on_embedded_test_response(result: int, code: int, _headers: PackedStringAr
 
 
 func _update_active_llm_tier() -> void:
-	var glm: Node = get_node_or_null("/root/GuardianLlm")
+	var glm: Node = AppServices.guardian_llm()
 	if _effective_guardian_voice() and glm != null and glm.has_method("is_ready") \
 			and bool(glm.call("is_ready")):
 		active_llm_tier = "inprocess"
@@ -1287,7 +1327,7 @@ func queue_guardian_line(context: Dictionary, fallback: String, cache_key: Strin
 		return fb
 	if not MindNarrator.should_attempt_generation(context):
 		return fb
-	var glm: Node = get_node_or_null("/root/GuardianLlm")
+	var glm: Node = AppServices.guardian_llm()
 	if _effective_guardian_voice() and glm != null and glm.has_method("queue_generate") \
 			and glm.has_method("is_ready") and bool(glm.call("is_ready")):
 		var prompt: String = ""

@@ -15,29 +15,30 @@ func _initialize() -> void:
 	f._life_stance = "wary"
 	f._keeper_pending = {"keeper_text": "hello"}
 	var ms: MindState = MindChannel.for_cycle(f, true)
-	if ms.workspace.is_empty():
-		failed.append("workspace should sync from fish")
-	if ms.prediction_error < 0.4:
-		failed.append("prediction_error should sync")
-	if MindChannel.workspace_label(ms) != "hunger":
-		failed.append("workspace_label should read primary bid")
+	TestSupport.check(failed, not ms.workspace.is_empty(), "workspace should sync from fish")
+	TestSupport.check(failed, ms.prediction_error >= 0.4, "prediction_error should sync")
+	TestSupport.check(
+		failed, MindChannel.workspace_label(ms) == "hunger", "workspace_label reads primary bid"
+	)
 	ms.prediction_error = 0.1
 	ms.life_stance = "calm"
 	MindChannel.commit(f, ms)
-	if float(f._prediction_error) > 0.15:
-		failed.append("commit should write back prediction_error")
-	if str(f._life_stance) != "calm":
-		failed.append("commit should write back life_stance")
+	TestSupport.check(
+		failed, float(f._prediction_error) <= 0.15, "commit should write back prediction_error"
+	)
+	TestSupport.check(failed, str(f._life_stance) == "calm", "commit should write back life_stance")
 	var ctx: Dictionary = MindContext.build_for_fish(f, null, "inspect", ms)
-	if not bool(ctx.get("workspace_ignited", false)):
-		failed.append("build_for_fish should use MindState workspace_ignited")
-	if str(ctx.get("life_stance", "")) != "calm":
-		failed.append("build_for_fish should use MindState life_stance")
+	TestSupport.check(
+		failed,
+		bool(ctx.get("workspace_ignited", false)),
+		"build_for_fish uses MindState workspace_ignited",
+	)
+	TestSupport.check(
+		failed, str(ctx.get("life_stance", "")) == "calm", "build_for_fish uses MindState life_stance"
+	)
 	var d: Dictionary = ms.to_dict()
 	var ms2: MindState = MindState.new()
 	ms2.from_dict(d)
-	if ms2.schema_version < 3:
-		failed.append("schema_version should be 3+")
-	if ms2.prediction_error > 0.15:
-		failed.append("round-trip prediction_error")
+	TestSupport.check(failed, ms2.schema_version >= 3, "schema_version should be 3+")
+	TestSupport.check(failed, ms2.prediction_error <= 0.15, "round-trip prediction_error")
 	quit(TestSupport.report("smoke_mind_channel", failed))

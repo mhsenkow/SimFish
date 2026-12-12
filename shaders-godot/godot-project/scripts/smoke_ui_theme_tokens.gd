@@ -1,18 +1,10 @@
 extends SceneTree
 
-# VISUAL_TRUTH_500 #005 / #424 — UI token smoke (failing gate on violations).
+# VISUAL_TRUTH_500 #005 / #424 / QA-007 — UI token smoke (failing gate on violations).
+# Auto-discovers every *_panel.gd script plus tank_menu.gd so newly added panels
+# cannot bypass the token gate.
 
-const _PANEL_SCRIPTS: Array[String] = [
-	"res://scripts/notifications_panel.gd",
-	"res://scripts/adopt_panel.gd",
-	"res://scripts/library_panel.gd",
-	"res://scripts/residents_panel.gd",
-	"res://scripts/mind_panel.gd",
-	"res://scripts/chronicle_panel.gd",
-	"res://scripts/camera_views_panel.gd",
-	"res://scripts/settings_panel.gd",
-	"res://scripts/render_panel.gd",
-	"res://scripts/sound_panel.gd",
+const _EXTRA_SCRIPTS: Array[String] = [
 	"res://scripts/tank_menu.gd",
 ]
 
@@ -23,10 +15,12 @@ func _init() -> void:
 	re_radius.compile("set_corner_radius_all\\s*\\(\\s*\\d+\\s*\\)")
 	var re_color := RegEx.new()
 	re_color.compile("Color\\s*\\(\\s*0\\.\\d+")
+
+	var targets: Array[String] = _discover_panel_scripts()
 	var scanned := 0
 	var radius_hits := 0
 	var color_hits := 0
-	for path in _PANEL_SCRIPTS:
+	for path in targets:
 		if not FileAccess.file_exists(path):
 			continue
 		scanned += 1
@@ -42,13 +36,31 @@ func _init() -> void:
 	print("[smoke_ui_theme_tokens] scanned=%d literal_radii=%d literal_colors=%d" % [
 		scanned, radius_hits, color_hits
 	])
-	t.check(scanned >= 8, "scanned at least 8 panel scripts (got %d)" % scanned)
+	t.check(scanned >= 11, "scanned at least 11 panel scripts (got %d)" % scanned)
 	t.check(radius_hits == 0,
 		"no hardcoded set_corner_radius_all literals (%d hits)" % radius_hits)
 	t.check(color_hits == 0,
 		"no raw Color(0.* literals in panel scripts (%d hits)" % color_hits)
 	_audit_panel_theme_meta(t)
 	quit(t.finish())
+
+
+func _discover_panel_scripts() -> Array[String]:
+	var out: Array[String] = []
+	var dir := DirAccess.open("res://scripts")
+	if dir != null:
+		dir.list_dir_begin()
+		var fn: String = dir.get_next()
+		while fn != "":
+			if not dir.current_is_dir() and fn.ends_with("_panel.gd") and not fn.begins_with("smoke_"):
+				out.append("res://scripts/" + fn)
+			fn = dir.get_next()
+		dir.list_dir_end()
+	for extra in _EXTRA_SCRIPTS:
+		if not out.has(extra):
+			out.append(extra)
+	out.sort()
+	return out
 
 
 func _audit_panel_theme_meta(t: TestSupport.Suite) -> void:
@@ -58,3 +70,6 @@ func _audit_panel_theme_meta(t: TestSupport.Suite) -> void:
 	t.check(sub.has_meta(&"fg_role"), "make_subtitle() sets fg_role meta (#423)")
 	var sec := PanelTheme.make_section("Section")
 	t.check(sec.has_meta(&"fg_role"), "make_section() sets fg_role meta (#423)")
+	card.free()
+	sub.free()
+	sec.free()

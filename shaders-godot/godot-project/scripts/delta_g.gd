@@ -170,7 +170,7 @@ static func overlay_enabled() -> bool:
 	var st: SceneTree = ml as SceneTree
 	if st == null or st.root == null:
 		return false
-	var cfg: Node = st.root.get_node_or_null("/root/TankConfig")
+	var cfg: Node = AppServices.tank_config()
 	if cfg == null or cfg.get("delta_g_overlay_enabled") == null:
 		return false
 	return bool(cfg.delta_g_overlay_enabled)

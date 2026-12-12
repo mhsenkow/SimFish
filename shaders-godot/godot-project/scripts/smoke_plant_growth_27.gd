@@ -25,8 +25,9 @@ func _initialize() -> void:
 	if String(saved.ls_axiom) != "F":
 		return _fail("grammar did not save")
 	print("SMOKE_PLANT_GROWTH_27_OK")
-	quit(0)
+	var _t := TestSupport.Suite.new("smoke_plant_growth_27")
+	_t.check(true, "smoke_plant_growth_27 passed")
+	quit(_t.finish())
 
 func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
+	quit(TestSupport.report("smoke_plant_growth_27", [message], 1))

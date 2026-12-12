@@ -97,11 +97,4 @@ func _initialize() -> void:
 	Engine.max_fps = restore_cap
 	PerfGovernor.reset_for_test()
 
-	if failed.is_empty():
-		print("[smoke] frame_budget OK")
-		quit(0)
-	else:
-		for f in failed:
-			push_error("[smoke] FAIL: %s" % f)
-		print("[smoke] frame_budget FAILED (%d)" % failed.size())
-		quit(1)
+	quit(TestSupport.report("smoke_frame_budget", failed))

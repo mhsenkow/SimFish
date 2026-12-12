@@ -7,12 +7,47 @@ const SHADER_PATH := "res://shaders/mind_boids.glsl"
 const WORKGROUP: int = 64
 const CELL_SIZE: float = 3.0
 const _CELL_OFFS: Array[int] = [-1, 0, 1]
+const _VIEW_DOT_SQ: float = MindBoidsBuffer.VIEW_DOT * MindBoidsBuffer.VIEW_DOT
+const _MAX_DENSE_CELLS: int = 4096
+const _HASH_MASK: int = 1023
+const _HASH_BUCKETS: int = 1024
+const _MIN_PARALLEL_FISH: int = 80
+const _PARALLEL_CHUNKS: int = 4
 
 static var _rd: RenderingDevice = null
 static var _shader: RID = RID()
 static var _pipeline: RID = RID()
 static var _gpu_ready: bool = false
 static var _gpu_failed: bool = false
+
+# Reusable flat spatial hash buffers (zero Dictionary / Array allocs per tick).
+static var _cell_head: PackedInt32Array = PackedInt32Array()
+static var _cell_next: PackedInt32Array = PackedInt32Array()
+static var _cell_cx: PackedInt32Array = PackedInt32Array()
+static var _cell_cz: PackedInt32Array = PackedInt32Array()
+static var _grid_dense: bool = true
+static var _grid_min_x: int = 0
+static var _grid_min_z: int = 0
+static var _grid_w: int = 1
+static var _grid_h: int = 1
+
+# Per-chunk isolated output buffers for race-free WorkerThreadPool dispatch.
+static var _chunk_sep: Array = []
+static var _chunk_ali: Array = []
+static var _chunk_coh: Array = []
+static var _chunk_nc: Array = []
+static var _chunk_spd: Array = []
+static var _chunk_topo: Array = []
+static var _chunk_ranges: PackedInt32Array = PackedInt32Array()
+static var _snap_pos: PackedVector3Array = PackedVector3Array()
+static var _snap_vel: PackedVector3Array = PackedVector3Array()
+static var _snap_head: PackedVector3Array = PackedVector3Array()
+static var _snap_sp: PackedInt32Array = PackedInt32Array()
+static var _snap_home_y: PackedFloat32Array = PackedFloat32Array()
+static var _snap_sep_r: PackedFloat32Array = PackedFloat32Array()
+static var _snap_topo_flag: PackedByteArray = PackedByteArray()
+static var _snap_partner: PackedInt32Array = PackedInt32Array()
+static var _snap_n: int = 0
 
 
 static func reset_for_test() -> void:
@@ -23,9 +58,14 @@ static func reset_for_test() -> void:
 			_rd.free_rid(_pipeline)
 		if _shader.is_valid():
 			_rd.free_rid(_shader)
+		_rd.free()
 	_rd = null
 	_shader = RID()
 	_pipeline = RID()
+
+
+static func shutdown() -> void:
+	reset_for_test()
 
 
 static func run() -> void:
@@ -169,159 +209,431 @@ static func _ensure_gpu() -> bool:
 	return true
 
 
+static func _build_flat_grid(n: int, positions: PackedVector3Array) -> void:
+	if _cell_next.size() < n:
+		_cell_next.resize(n)
+		_cell_cx.resize(n)
+		_cell_cz.resize(n)
+	var inv_cell: float = 1.0 / CELL_SIZE
+	var min_x: int = 2147483647
+	var max_x: int = -2147483647
+	var min_z: int = 2147483647
+	var max_z: int = -2147483647
+	for i in n:
+		var p: Vector3 = positions[i]
+		var cx: int = floori(p.x * inv_cell)
+		var cz: int = floori(p.z * inv_cell)
+		_cell_cx[i] = cx
+		_cell_cz[i] = cz
+		if cx < min_x: min_x = cx
+		if cx > max_x: max_x = cx
+		if cz < min_z: min_z = cz
+		if cz > max_z: max_z = cz
+	var w: int = max_x - min_x + 1
+	var h: int = max_z - min_z + 1
+	if w > 0 and h > 0 and w * h <= _MAX_DENSE_CELLS:
+		_grid_dense = true
+		_grid_min_x = min_x
+		_grid_min_z = min_z
+		_grid_w = w
+		_grid_h = h
+		var total: int = w * h
+		if _cell_head.size() < total:
+			_cell_head.resize(total)
+		for c in total:
+			_cell_head[c] = -1
+		for i in n:
+			var bucket: int = (_cell_cx[i] - min_x) + (_cell_cz[i] - min_z) * w
+			_cell_next[i] = _cell_head[bucket]
+			_cell_head[bucket] = i
+	else:
+		_grid_dense = false
+		if _cell_head.size() < _HASH_BUCKETS:
+			_cell_head.resize(_HASH_BUCKETS)
+		for c in _HASH_BUCKETS:
+			_cell_head[c] = -1
+		for i in n:
+			var b: int = ((_cell_cx[i] * 73856093) ^ (_cell_cz[i] * 19349663)) & _HASH_MASK
+			_cell_next[i] = _cell_head[b]
+			_cell_head[b] = i
+
+
+static func _ensure_chunk_buffers(chunks: int, chunk_cap: int) -> void:
+	var n_topo: int = MindBoidsBuffer.N_TOPO
+	if _chunk_sep.size() < chunks:
+		_chunk_sep.resize(chunks)
+		_chunk_ali.resize(chunks)
+		_chunk_coh.resize(chunks)
+		_chunk_nc.resize(chunks)
+		_chunk_spd.resize(chunks)
+		_chunk_topo.resize(chunks)
+	for c in chunks:
+		if not (_chunk_sep[c] is PackedVector3Array) or (_chunk_sep[c] as PackedVector3Array).size() < chunk_cap:
+			var s := PackedVector3Array(); s.resize(chunk_cap); _chunk_sep[c] = s
+			var a := PackedVector3Array(); a.resize(chunk_cap); _chunk_ali[c] = a
+			var co := PackedVector3Array(); co.resize(chunk_cap); _chunk_coh[c] = co
+			var nc := PackedInt32Array(); nc.resize(chunk_cap); _chunk_nc[c] = nc
+			var sp := PackedInt32Array(); sp.resize(chunk_cap); _chunk_spd[c] = sp
+			var tp := PackedInt32Array(); tp.resize(chunk_cap * n_topo); _chunk_topo[c] = tp
+
+
 static func _cpu_dispatch(n: int) -> void:
-	# Read the immutable tick snapshot locally in the candidate loops.
 	var positions: PackedVector3Array = MindBoidsBuffer.positions
 	var velocities: PackedVector3Array = MindBoidsBuffer.velocities
 	var headings: PackedVector3Array = MindBoidsBuffer.headings
 	var species_hash: PackedInt32Array = MindBoidsBuffer.species_hash
 	var home_y_radii: PackedFloat32Array = MindBoidsBuffer.home_y_radii
 	var separation_radii: PackedFloat32Array = MindBoidsBuffer.separation_radii
-	var fish_refs: Array = MindBoidsBuffer.fish_refs
-	var grid: Dictionary = _build_index_grid(n)
-	var inv_cell: float = 1.0 / CELL_SIZE
+	var swim_topo: PackedByteArray = MindBoidsBuffer.swim_topo
+	var partner_idx: PackedInt32Array = MindBoidsBuffer.partner_idx
+	_build_flat_grid(n, positions)
+
+	var use_threads: bool = n >= _MIN_PARALLEL_FISH and not OS.has_feature("web")
+	if use_threads:
+		var chunks: int = _PARALLEL_CHUNKS
+		var chunk_size: int = int(ceil(float(n) / float(chunks)))
+		_ensure_chunk_buffers(chunks, chunk_size)
+		_chunk_ranges.resize(chunks * 2)
+		for c in chunks:
+			var s0: int = c * chunk_size
+			var s1: int = mini(s0 + chunk_size, n)
+			_chunk_ranges[c * 2] = s0
+			_chunk_ranges[c * 2 + 1] = s1
+		# Snapshot references for read-only worker access.
+		_snap_pos = positions
+		_snap_vel = velocities
+		_snap_head = headings
+		_snap_sp = species_hash
+		_snap_home_y = home_y_radii
+		_snap_sep_r = separation_radii
+		_snap_topo_flag = swim_topo
+		_snap_partner = partner_idx
+		_snap_n = n
+		var task_id: int = WorkerThreadPool.add_group_task(_cpu_chunk_worker, chunks, -1, true, "MindBoidsCompute")
+		WorkerThreadPool.wait_for_group_task_completion(task_id)
+		var sep_out: PackedVector3Array = MindBoidsBuffer.sep_accum
+		var ali_out: PackedVector3Array = MindBoidsBuffer.ali_accum
+		var coh_out: PackedVector3Array = MindBoidsBuffer.coh_center
+		var nc_out: PackedInt32Array = MindBoidsBuffer.neighbor_counts
+		var spd_out: PackedInt32Array = MindBoidsBuffer.school_speed_milli
+		var topo_out: PackedInt32Array = MindBoidsBuffer.topo_neighbors
+		var n_topo: int = MindBoidsBuffer.N_TOPO
+		for c in chunks:
+			var s0: int = _chunk_ranges[c * 2]
+			var s1: int = _chunk_ranges[c * 2 + 1]
+			if s0 >= s1:
+				continue
+			var cs: PackedVector3Array = _chunk_sep[c]
+			var ca: PackedVector3Array = _chunk_ali[c]
+			var cc: PackedVector3Array = _chunk_coh[c]
+			var cnc: PackedInt32Array = _chunk_nc[c]
+			var cspd: PackedInt32Array = _chunk_spd[c]
+			var ctp: PackedInt32Array = _chunk_topo[c]
+			for i in range(s0, s1):
+				var li: int = i - s0
+				sep_out[i] = cs[li]
+				ali_out[i] = ca[li]
+				coh_out[i] = cc[li]
+				nc_out[i] = cnc[li]
+				spd_out[i] = cspd[li]
+				var dst_b: int = i * n_topo
+				var src_b: int = li * n_topo
+				for t in n_topo:
+					topo_out[dst_b + t] = ctp[src_b + t]
+		return
+
+	_compute_range(
+		0, n, 0, n,
+		positions, velocities, headings, species_hash, home_y_radii, separation_radii,
+		swim_topo, partner_idx,
+		MindBoidsBuffer.sep_accum, MindBoidsBuffer.ali_accum, MindBoidsBuffer.coh_center,
+		MindBoidsBuffer.neighbor_counts, MindBoidsBuffer.school_speed_milli,
+		MindBoidsBuffer.topo_neighbors)
+
+
+static func _cpu_chunk_worker(chunk_idx: int) -> void:
+	var s0: int = _chunk_ranges[chunk_idx * 2]
+	var s1: int = _chunk_ranges[chunk_idx * 2 + 1]
+	if s0 >= s1:
+		return
+	_compute_range(
+		s0, s1, s0, _snap_n,
+		_snap_pos, _snap_vel, _snap_head, _snap_sp, _snap_home_y, _snap_sep_r,
+		_snap_topo_flag, _snap_partner,
+		_chunk_sep[chunk_idx], _chunk_ali[chunk_idx], _chunk_coh[chunk_idx],
+		_chunk_nc[chunk_idx], _chunk_spd[chunk_idx], _chunk_topo[chunk_idx])
+
+
+static func _compute_range(
+		start_i: int, end_i: int, out_offset: int, n: int,
+		positions: PackedVector3Array, velocities: PackedVector3Array,
+		headings: PackedVector3Array, species_hash: PackedInt32Array,
+		home_y_radii: PackedFloat32Array, separation_radii: PackedFloat32Array,
+		swim_topo: PackedByteArray, partner_idx: PackedInt32Array,
+		sep_out: PackedVector3Array, ali_out: PackedVector3Array,
+		coh_out: PackedVector3Array, nc_out: PackedInt32Array,
+		spd_out: PackedInt32Array, topo_out: PackedInt32Array) -> void:
+	var n_topo: int = MindBoidsBuffer.N_TOPO
+	var max_r2: float = MindBoidsBuffer.MAX_CANDIDATE_R2
+	var lookahead: float = MindBoidsBuffer.LOOKAHEAD
+	var flank_bias: float = MindBoidsBuffer.flank_bias
+	var dense: bool = _grid_dense
+	var min_x: int = _grid_min_x
+	var min_z: int = _grid_min_z
+	var gw: int = _grid_w
+	var gh: int = _grid_h
+	var cell_head: PackedInt32Array = _cell_head
+	var cell_next: PackedInt32Array = _cell_next
+	var cell_cx: PackedInt32Array = _cell_cx
+	var cell_cz: PackedInt32Array = _cell_cz
+
 	var topo_d2: PackedFloat32Array = PackedFloat32Array()
-	topo_d2.resize(MindBoidsBuffer.N_TOPO)
+	topo_d2.resize(n_topo)
 	var topo_idx: PackedInt32Array = PackedInt32Array()
-	topo_idx.resize(MindBoidsBuffer.N_TOPO)
-	for i in n:
+	topo_idx.resize(n_topo)
+
+	for i in range(start_i, end_i):
+		var out_i: int = i - out_offset
 		var pos_i: Vector3 = positions[i]
 		var head_i: Vector3 = headings[i]
+		var hl2: float = head_i.length_squared()
+		if hl2 > 1e-6 and absf(hl2 - 1.0) > 1e-3:
+			head_i = head_i / sqrt(hl2)
 		var sp_i: int = species_hash[i]
 		var home_y: float = home_y_radii[i]
+		var home_y_max: float = home_y * 2.4
+		var home_y_sep: float = home_y * 0.85
 		var sep_r: float = separation_radii[i]
 		var sep_r2: float = sep_r * sep_r
-		var use_topo: bool = MindBoidsBuffer.uses_topo_at(i)
-		var partner: Node = fish_refs[i].get("partner") if use_topo else null
+		var use_topo: bool = swim_topo[i] != 0
+		var partner_i: int = partner_idx[i] if partner_idx.size() > i else -1
 		var sep := Vector3.ZERO
 		var ali := Vector3.ZERO
 		var coh := Vector3.ZERO
 		var speed_sum: float = 0.0
 		var nc: int = 0
-		for t in MindBoidsBuffer.N_TOPO:
-			topo_neighbors_store(i, t, -1)
+		var topo_base: int = out_i * n_topo
+		for t in n_topo:
+			topo_out[topo_base + t] = -1
+		var cxi: int = cell_cx[i]
+		var czi: int = cell_cz[i]
+
 		if use_topo:
-			for t in MindBoidsBuffer.N_TOPO:
+			for t in n_topo:
 				topo_d2[t] = 1e9
 				topo_idx[t] = -1
-			var selection := Vector2i(0, 0) # selected count, worst-distance slot
-			var cell_i := Vector2i(
-				int(floor(pos_i.x * inv_cell)), int(floor(pos_i.z * inv_cell)))
-			for ox in range(-2, 3):
-				for oz in range(-2, 3):
-					var cell: Vector2i = cell_i + Vector2i(ox, oz)
-					if not grid.has(cell):
-						continue
-					var bucket: Array = grid[cell]
-					for j_v in bucket:
-						var j: int = int(j_v)
-						if j == i:
-							continue
-						var diff: Vector3 = pos_i - positions[j]
-						var d2: float = diff.length_squared()
-						if d2 < 1e-4 or d2 > MindBoidsBuffer.MAX_CANDIDATE_R2:
-							continue
-						if species_hash[j] != sp_i:
-							if d2 < sep_r2:
-								var push: Vector3 = diff
-								push.y *= 0.45
-								sep += push.normalized() / maxf(sqrt(d2), 0.1)
-							continue
-						var ranked_d2: float = d2 * (0.72 if partner != null and fish_refs[j] == partner else 1.0)
-						# A rejected same-species candidate contributes nothing to
-						# this topological school; avoid its view-cone normalization.
-						if selection.x == MindBoidsBuffer.N_TOPO and ranked_d2 >= topo_d2[selection.y]:
-							continue
-						if absf(diff.y) > home_y * 2.4:
-							continue
-						var to_n: Vector3 = -diff
-						if head_i.dot(to_n.normalized()) < MindBoidsBuffer.VIEW_DOT:
-							continue
-						selection = _insert_topo_cached(topo_d2, topo_idx, selection,
-							ranked_d2, j)
-			if selection.x < MindBoidsBuffer.N_TOPO and n <= 64:
+			var sel_count: int = 0
+			var sel_worst: int = 0
+			var worst_d2: float = 1e9
+			if dense:
+				var x0: int = maxi(0, cxi - min_x - 2)
+				var x1: int = mini(gw - 1, cxi - min_x + 2)
+				var z0: int = maxi(0, czi - min_z - 2)
+				var z1: int = mini(gh - 1, czi - min_z + 2)
+				for gz in range(z0, z1 + 1):
+					var row_b: int = gz * gw
+					for gx in range(x0, x1 + 1):
+						var j: int = cell_head[row_b + gx]
+						while j >= 0:
+							if j != i:
+								var diff: Vector3 = pos_i - positions[j]
+								var d2: float = diff.length_squared()
+								if d2 >= 1e-4 and d2 <= max_r2:
+									if species_hash[j] != sp_i:
+										if d2 < sep_r2:
+											var push: Vector3 = diff
+											push.y *= 0.45
+											sep += push.normalized() / maxf(sqrt(d2), 0.1)
+									else:
+										var ranked_d2: float = d2 * (0.72 if j == partner_i else 1.0)
+										if sel_count < n_topo or ranked_d2 < worst_d2:
+											if absf(diff.y) <= home_y_max:
+												var dot_v: float = -(head_i.x * diff.x + head_i.y * diff.y + head_i.z * diff.z)
+												if dot_v >= 0.0 or dot_v * dot_v <= _VIEW_DOT_SQ * d2:
+													if sel_count < n_topo:
+														topo_d2[sel_count] = ranked_d2
+														topo_idx[sel_count] = j
+														if sel_count == 0 or ranked_d2 > worst_d2:
+															sel_worst = sel_count
+															worst_d2 = ranked_d2
+														sel_count += 1
+													else:
+														topo_d2[sel_worst] = ranked_d2
+														topo_idx[sel_worst] = j
+														sel_worst = 0
+														worst_d2 = topo_d2[0]
+														for k in range(1, n_topo):
+															if topo_d2[k] > worst_d2:
+																worst_d2 = topo_d2[k]
+																sel_worst = k
+							j = cell_next[j]
+			else:
+				for ox in range(-2, 3):
+					var qx: int = cxi + ox
+					for oz in range(-2, 3):
+						var qz: int = czi + oz
+						var b: int = ((qx * 73856093) ^ (qz * 19349663)) & _HASH_MASK
+						var j: int = cell_head[b]
+						while j >= 0:
+							if j != i and cell_cx[j] == qx and cell_cz[j] == qz:
+								var diff: Vector3 = pos_i - positions[j]
+								var d2: float = diff.length_squared()
+								if d2 >= 1e-4 and d2 <= max_r2:
+									if species_hash[j] != sp_i:
+										if d2 < sep_r2:
+											var push: Vector3 = diff
+											push.y *= 0.45
+											sep += push.normalized() / maxf(sqrt(d2), 0.1)
+									else:
+										var ranked_d2: float = d2 * (0.72 if j == partner_i else 1.0)
+										if sel_count < n_topo or ranked_d2 < worst_d2:
+											if absf(diff.y) <= home_y_max:
+												var dot_v: float = -(head_i.x * diff.x + head_i.y * diff.y + head_i.z * diff.z)
+												if dot_v >= 0.0 or dot_v * dot_v <= _VIEW_DOT_SQ * d2:
+													if sel_count < n_topo:
+														topo_d2[sel_count] = ranked_d2
+														topo_idx[sel_count] = j
+														if sel_count == 0 or ranked_d2 > worst_d2:
+															sel_worst = sel_count
+															worst_d2 = ranked_d2
+														sel_count += 1
+													else:
+														topo_d2[sel_worst] = ranked_d2
+														topo_idx[sel_worst] = j
+														sel_worst = 0
+														worst_d2 = topo_d2[0]
+														for k in range(1, n_topo):
+															if topo_d2[k] > worst_d2:
+																worst_d2 = topo_d2[k]
+																sel_worst = k
+							j = cell_next[j]
+
+			if sel_count < n_topo and n <= 64:
 				for j in n:
-					if j == i:
+					if j == i or species_hash[j] != sp_i:
 						continue
 					var diff2: Vector3 = pos_i - positions[j]
 					var d2b: float = diff2.length_squared()
-					if d2b < 1e-4 or d2b > MindBoidsBuffer.MAX_CANDIDATE_R2:
+					if d2b < 1e-4 or d2b > max_r2:
 						continue
-					if species_hash[j] != sp_i:
+					var ranked_d2b: float = d2b * (0.72 if j == partner_i else 1.0)
+					if sel_count == n_topo and ranked_d2b >= worst_d2:
 						continue
-					var ranked_d2: float = d2b * (0.72 if partner != null and fish_refs[j] == partner else 1.0)
-					if selection.x == MindBoidsBuffer.N_TOPO and ranked_d2 >= topo_d2[selection.y]:
+					if absf(diff2.y) > home_y_max:
 						continue
-					if absf(diff2.y) > home_y * 2.4:
+					var dot_vb: float = -(head_i.x * diff2.x + head_i.y * diff2.y + head_i.z * diff2.z)
+					if dot_vb < 0.0 and dot_vb * dot_vb > _VIEW_DOT_SQ * d2b:
 						continue
-					var to_nb: Vector3 = -diff2
-					if head_i.dot(to_nb.normalized()) < MindBoidsBuffer.VIEW_DOT:
+					# Avoid duplicating indices already inserted from the grid.
+					var dup: bool = false
+					for t in sel_count:
+						if topo_idx[t] == j:
+							dup = true
+							break
+					if dup:
 						continue
-					selection = _insert_topo_cached(topo_d2, topo_idx, selection,
-						ranked_d2, j)
-			nc = selection.x
-			for t in range(selection.x):
+					if sel_count < n_topo:
+						topo_d2[sel_count] = ranked_d2b
+						topo_idx[sel_count] = j
+						if sel_count == 0 or ranked_d2b > worst_d2:
+							sel_worst = sel_count
+							worst_d2 = ranked_d2b
+						sel_count += 1
+					else:
+						topo_d2[sel_worst] = ranked_d2b
+						topo_idx[sel_worst] = j
+						sel_worst = 0
+						worst_d2 = topo_d2[0]
+						for k in range(1, n_topo):
+							if topo_d2[k] > worst_d2:
+								worst_d2 = topo_d2[k]
+								sel_worst = k
+
+			nc = sel_count
+			for t in sel_count:
 				var j: int = topo_idx[t]
 				if j < 0:
 					continue
-				topo_neighbors_store(i, t, j)
+				topo_out[topo_base + t] = j
 				var diff: Vector3 = pos_i - positions[j]
 				var d2: float = diff.length_squared()
-				var to_n: Vector3 = -diff
-				var flank_w: float = _flank_weight(head_i, to_n)
+				var inv_d: float = 1.0 / sqrt(d2) if d2 > 1e-6 else 0.0
+				var align: float = absf((head_i.x * diff.x + head_i.y * diff.y + head_i.z * diff.z) * inv_d)
+				var flank_w: float = 1.0 + flank_bias * (1.0 - align)
 				if d2 < sep_r2:
 					var push: Vector3 = diff
 					push.y *= 0.45
-					var ang_sep: float = 1.0 / maxf(sqrt(d2), 0.12)
+					var ang_sep: float = minf(inv_d, 1.0 / 0.12)
 					sep += push.normalized() * ang_sep * flank_w
-				var predicted: Vector3 = positions[j] \
-						+ velocities[j] * MindBoidsBuffer.LOOKAHEAD
+				var vj: Vector3 = velocities[j]
+				var predicted: Vector3 = positions[j] + vj * lookahead
 				ali += headings[j] * flank_w
 				coh += predicted * flank_w
-				speed_sum += velocities[j].length() * flank_w
-				if absf(diff.y) < home_y * 0.85:
+				speed_sum += vj.length() * flank_w
+				if absf(diff.y) < home_y_sep:
 					sep.y += signf(-diff.y) * 0.28 * flank_w
 		else:
-			var cell_i := Vector2i(
-				int(floor(pos_i.x * inv_cell)), int(floor(pos_i.z * inv_cell)))
-			for ox in _CELL_OFFS:
-				for oz in _CELL_OFFS:
-					var cell: Vector2i = cell_i + Vector2i(ox, oz)
-					if not grid.has(cell):
-						continue
-					var bucket: Array = grid[cell]
-					for j_v in bucket:
-						var j: int = int(j_v)
-						if j == i:
-							continue
-						var diff: Vector3 = pos_i - positions[j]
-						var d2: float = diff.length_squared()
-						if d2 < 1e-4:
-							continue
-						if d2 < sep_r2:
-							var push: Vector3 = diff
-							push.y *= 0.45
-							sep += push.normalized() / maxf(sqrt(d2), 0.1)
-						if species_hash[j] != sp_i:
-							continue
-						if absf(diff.y) > home_y * 2.4:
-							continue
-						var to_n: Vector3 = -diff
-						if head_i.dot(to_n.normalized()) < MindBoidsBuffer.VIEW_DOT:
-							continue
-						var predicted: Vector3 = positions[j] \
-								+ velocities[j] * MindBoidsBuffer.LOOKAHEAD
-						ali += headings[j]
-						coh += predicted
-						speed_sum += velocities[j].length()
-						nc += 1
-						if absf(diff.y) < home_y * 0.85:
-							sep.y += signf(-diff.y) * 0.28
-		MindBoidsBuffer.sep_accum[i] = sep
-		MindBoidsBuffer.ali_accum[i] = ali
-		MindBoidsBuffer.coh_center[i] = coh
-		MindBoidsBuffer.neighbor_counts[i] = nc
-		MindBoidsBuffer.school_speed_milli[i] = int(speed_sum * 1000.0)
+			if dense:
+				var x0: int = maxi(0, cxi - min_x - 1)
+				var x1: int = mini(gw - 1, cxi - min_x + 1)
+				var z0: int = maxi(0, czi - min_z - 1)
+				var z1: int = mini(gh - 1, czi - min_z + 1)
+				for gz in range(z0, z1 + 1):
+					var row_b: int = gz * gw
+					for gx in range(x0, x1 + 1):
+						var j: int = cell_head[row_b + gx]
+						while j >= 0:
+							if j != i:
+								var diff: Vector3 = pos_i - positions[j]
+								var d2: float = diff.length_squared()
+								if d2 >= 1e-4:
+									if d2 < sep_r2:
+										var push: Vector3 = diff
+										push.y *= 0.45
+										sep += push.normalized() / maxf(sqrt(d2), 0.1)
+									if species_hash[j] == sp_i and absf(diff.y) <= home_y_max:
+										var dot_v: float = -(head_i.x * diff.x + head_i.y * diff.y + head_i.z * diff.z)
+										if dot_v >= 0.0 or dot_v * dot_v <= _VIEW_DOT_SQ * d2:
+											var vj: Vector3 = velocities[j]
+											ali += headings[j]
+											coh += positions[j] + vj * lookahead
+											speed_sum += vj.length()
+											nc += 1
+											if absf(diff.y) < home_y_sep:
+												sep.y += signf(-diff.y) * 0.28
+							j = cell_next[j]
+			else:
+				for ox in _CELL_OFFS:
+					var qx: int = cxi + ox
+					for oz in _CELL_OFFS:
+						var qz: int = czi + oz
+						var b: int = ((qx * 73856093) ^ (qz * 19349663)) & _HASH_MASK
+						var j: int = cell_head[b]
+						while j >= 0:
+							if j != i and cell_cx[j] == qx and cell_cz[j] == qz:
+								var diff: Vector3 = pos_i - positions[j]
+								var d2: float = diff.length_squared()
+								if d2 >= 1e-4:
+									if d2 < sep_r2:
+										var push: Vector3 = diff
+										push.y *= 0.45
+										sep += push.normalized() / maxf(sqrt(d2), 0.1)
+									if species_hash[j] == sp_i and absf(diff.y) <= home_y_max:
+										var dot_v: float = -(head_i.x * diff.x + head_i.y * diff.y + head_i.z * diff.z)
+										if dot_v >= 0.0 or dot_v * dot_v <= _VIEW_DOT_SQ * d2:
+											var vj: Vector3 = velocities[j]
+											ali += headings[j]
+											coh += positions[j] + vj * lookahead
+											speed_sum += vj.length()
+											nc += 1
+											if absf(diff.y) < home_y_sep:
+												sep.y += signf(-diff.y) * 0.28
+							j = cell_next[j]
+		sep_out[out_i] = sep
+		ali_out[out_i] = ali
+		coh_out[out_i] = coh
+		nc_out[out_i] = nc
+		spd_out[out_i] = int(speed_sum * 1000.0)
 
 
 static func topo_neighbors_store(fish_idx: int, slot: int, neighbor_idx: int) -> void:

@@ -155,10 +155,22 @@ func try_mark_workspace_encode(label: String) -> bool:
 	return true
 
 
+static func _dc_dict(d: Dictionary) -> Dictionary:
+	return d.duplicate(true) if not d.is_empty() else {}
+
+
+static func _dc_arr(a: Array) -> Array:
+	return a.duplicate(true) if not a.is_empty() else []
+
+
 static func capture(f: Fish) -> Dictionary:
+	return capture_proxy(f).to_dict(false)
+
+
+static func capture_proxy(f: Fish) -> MindFishProxy:
 	var p := MindFishProxy.new()
 	if f == null:
-		return p.to_dict()
+		return p
 	p.id = str(f.id)
 	p.species = str(f.species)
 	p.fish_name = str(f.fish_name)
@@ -191,117 +203,95 @@ static func capture(f: Fish) -> Dictionary:
 	p.energy = f.energy
 	p.current_mode = int(f.current_mode)
 	p.brooding_remaining = f.brooding_remaining
-	if f.semantic_memory is Array:
-		p.semantic_memory = (f.semantic_memory as Array).duplicate(true)
-	p.salient_memories = _fish_array(f, "salient_memories")
-	p._salient_ring_head = int(_fish_float(f, "_salient_ring_head"))
-	var stc: Variant = f.get("_salient_top_cache")
-	if stc is PackedStringArray:
-		p._salient_top_cache = (stc as PackedStringArray).duplicate()
-	elif stc is Array:
-		p._salient_top_cache = PackedStringArray(stc as Array)
-	if f.personality is Dictionary:
-		p.personality = (f.personality as Dictionary).duplicate(true)
-	if f.bonds is Dictionary:
-		p.bonds = (f.bonds as Dictionary).duplicate(true)
-	if f.grudges is Dictionary:
-		p.grudges = (f.grudges as Dictionary).duplicate(true)
-	if f.bio is Dictionary:
-		p.bio = (f.bio as Dictionary).duplicate(true)
-	if f.memory is Array:
-		p.memory = (f.memory as Array).duplicate(true)
-	if f.quirks is Array:
-		p.quirks = (f.quirks as Array).duplicate(true)
-	if f.inferred_states is Dictionary:
-		p.inferred_states = (f.inferred_states as Dictionary).duplicate(true)
-	var hyp: Variant = f.get("_hypotheses")
-	if hyp is Dictionary:
-		p._hypotheses = (hyp as Dictionary).duplicate(true)
+	p.semantic_memory = _dc_arr(f.semantic_memory)
+	p.salient_memories = _dc_arr(f.salient_memories)
+	p._salient_ring_head = f._salient_ring_head
+	if not f._salient_top_cache.is_empty():
+		p._salient_top_cache = f._salient_top_cache.duplicate()
+	p.personality = _dc_dict(f.personality)
+	p.bonds = _dc_dict(f.bonds)
+	p.grudges = _dc_dict(f.grudges)
+	p.bio = _dc_dict(f.bio)
+	p.memory = _dc_arr(f.memory)
+	p.quirks = _dc_arr(f.quirks)
+	p.inferred_states = _dc_dict(f.inferred_states)
+	p._hypotheses = _dc_dict(f._hypotheses)
 	p.has_mate = f.partner != null and is_instance_valid(f.partner)
-	p._asleep = _fish_bool(f, "_asleep")
-	p._dreaming = _fish_bool(f, "_dreaming")
-	p._sleep_depth = _fish_float(f, "_sleep_depth")
-	p._dream_wisp = _fish_str(f, "_dream_wisp")
-	p._startle_remaining = _fish_float(f, "_startle_remaining")
-	p._cached_glance_strength = _fish_float(f, "_cached_glance_strength")
-	var glance_pt: Variant = f.get("_cached_glance_point")
-	if glance_pt is Vector3:
-		p._cached_glance_point = glance_pt as Vector3
-	var ws_bias: Variant = f.get("_behavior_ws_bias")
-	if ws_bias is Vector3:
-		p._behavior_ws_bias = ws_bias as Vector3
-	p._last_winning_affordance = _fish_str(f, "_last_winning_affordance")
-	p._prediction_error = _fish_float(f, "_prediction_error")
-	p._world_model = _fish_dict(f, "_world_model")
+	p._asleep = f._asleep
+	p._dreaming = f._dreaming
+	p._sleep_depth = f._sleep_depth
+	p._dream_wisp = f._dream_wisp
+	p._startle_remaining = f._startle_remaining
+	p._cached_glance_strength = f._cached_glance_strength
+	p._cached_glance_point = f._cached_glance_point
+	p._behavior_ws_bias = f._behavior_ws_bias
+	p._last_winning_affordance = f._last_winning_affordance
+	p._prediction_error = f._prediction_error
+	p._world_model = _dc_dict(f._world_model)
 	p._wb_world_updates = int(p._world_model.get("updates", 0))
-	p._episodic_retrieval_hint = _fish_dict(f, "_episodic_retrieval_hint")
-	p._episodic_retrieval_hint_ttl = _fish_float(f, "_episodic_retrieval_hint_ttl")
-	p._episodic_hint_focus = _fish_str(f, "_episodic_hint_focus")
-	p._cycle_use_efe = _fish_bool(f, "_cycle_use_efe")
-	p._bid_decayed_this_cycle = _fish_bool(f, "_bid_decayed_this_cycle")
-	p._bid_salience_mods = _fish_dict(f, "_bid_salience_mods")
-	p._bid_slow_cache = _fish_array(f, "_bid_slow_cache")
-	p._bid_slow_accum = _fish_float(f, "_bid_slow_accum")
-	p._bid_dirty = int(_fish_float(f, "_bid_dirty"))
-	p._bid_slow_due = _fish_bool(f, "_bid_slow_due", true)
-	p._bid_last_daylight = _fish_float(f, "_bid_last_daylight", 1.0)
-	# _bid_pool is allocation scratch (MindBidPool slots), not mind state:
-	# the worker builds its own on first take(); copying 32 dicts each way per
-	# mind tick was ~20 us/fish on the main thread.
-	p._meta_ring = _fish_array(f, "_meta_ring")
-	p._meta_ring_head = int(_fish_float(f, "_meta_ring_head"))
-	p._keeper_pending = _fish_dict(f, "_keeper_pending")
-	p._mind_workspace = _fish_array(f, "_mind_workspace")
-	p._mind_self_model = _fish_dict(f, "_mind_self_model")
-	p._workspace_ignited = _fish_bool(f, "_workspace_ignited")
-	p._ws_bids_digest = int(_fish_float(f, "_ws_bids_digest", -1.0))
-	p._ws_broadcast_digest = int(_fish_float(f, "_ws_broadcast_digest", -2.0))
-	p._ws_competition_cache = _fish_dict(f, "_ws_competition_cache")
-	p._cycle_bias_cache = _fish_dict(f, "_cycle_bias_cache")
-	p._self_model_cache = _fish_dict(f, "_self_model_cache")
-	p._self_model_key = _fish_str(f, "_self_model_key")
-	p._current_thought = _fish_str(f, "_current_thought")
-	p._thought_stream = _fish_str(f, "_thought_stream")
-	p._thought_stream_age = _fish_float(f, "_thought_stream_age")
-	p._episodic_store = _fish_array(f, "_episodic_store")
-	p._episodic_recall_cache = f._episodic_recall_cache.duplicate(true)
+	p._episodic_retrieval_hint = _dc_dict(f._episodic_retrieval_hint)
+	p._episodic_retrieval_hint_ttl = f._episodic_retrieval_hint_ttl
+	p._episodic_hint_focus = f._episodic_hint_focus
+	p._cycle_use_efe = f._cycle_use_efe
+	p._bid_decayed_this_cycle = f._bid_decayed_this_cycle
+	p._bid_salience_mods = _dc_dict(f._bid_salience_mods)
+	p._bid_slow_cache = _dc_arr(f._bid_slow_cache)
+	p._bid_slow_accum = f._bid_slow_accum
+	p._bid_dirty = f._bid_dirty
+	p._bid_slow_due = f._bid_slow_due
+	p._bid_last_daylight = f._bid_last_daylight
+	p._meta_ring = _dc_arr(f._meta_ring)
+	p._meta_ring_head = f._meta_ring_head
+	p._keeper_pending = _dc_dict(f._keeper_pending)
+	p._mind_workspace = _dc_arr(f._mind_workspace)
+	p._mind_self_model = _dc_dict(f._mind_self_model)
+	p._workspace_ignited = f._workspace_ignited
+	p._ws_bids_digest = f._ws_bids_digest
+	p._ws_broadcast_digest = f._ws_broadcast_digest
+	p._ws_competition_cache = _dc_dict(f._ws_competition_cache)
+	p._cycle_bias_cache = _dc_dict(f._cycle_bias_cache)
+	p._self_model_cache = _dc_dict(f._self_model_cache)
+	p._self_model_key = f._self_model_key
+	p._current_thought = f._current_thought
+	p._thought_stream = f._thought_stream
+	p._thought_stream_age = f._thought_stream_age
+	p._episodic_store = _dc_arr(f._episodic_store)
+	p._episodic_recall_cache = _dc_dict(f._episodic_recall_cache)
 	p._episodic_revision = f._episodic_revision
 	p._wb_episodic_revision = f._episodic_revision
-	p._wb_episodic_keys = episode_keys(p._episodic_store)
-	p._felt_self = _fish_dict(f, "_felt_self")
+	if not p._episodic_store.is_empty():
+		p._wb_episodic_keys = episode_keys(p._episodic_store)
+	p._felt_self = _dc_dict(f._felt_self)
 	for key in p._felt_self:
 		p._wb_felt_hashes[key] = hash(p._felt_self[key])
-	p._life_stance = _fish_str(f, "_life_stance")
-	p._self_summary = _fish_str(f, "_self_summary")
-	p._active_plan = _fish_dict(f, "_active_plan")
-	p._writeback_cd = _fish_float(f, "_writeback_cd")
-	p._mind_writeback_log = _fish_array(f, "_mind_writeback_log")
-	p._td_eligibility_peak = _fish_float(f, "_td_eligibility_peak")
-	p._semantic_schemas = _fish_array(f, "_semantic_schemas")
+	p._life_stance = f._life_stance
+	p._self_summary = f._self_summary
+	p._active_plan = _dc_dict(f._active_plan)
+	p._writeback_cd = f._writeback_cd
+	p._mind_writeback_log = _dc_arr(f._mind_writeback_log)
+	p._td_eligibility_peak = f._td_eligibility_peak
+	p._semantic_schemas = _dc_arr(f._semantic_schemas)
 	p._heard_signals = _capture_heard_signals(f)
-	p._signal_state = _fish_dict(f, "_signal_state")
-	p._prospective = _fish_dict(f, "_prospective")
-	p._belief_cue = _fish_dict(f, "_belief_cue")
-	p._keeper_model = _fish_dict(f, "_keeper_model")
-	p._wb_keeper_hash = p._keeper_model.hash()
-	p._learned_words = _fish_dict(f, "_learned_words")
-	p._homeostasis = _fish_dict(f, "_homeostasis")
-	var feed_pt: Variant = f.get("_homeostatic_feed_point")
-	if feed_pt is Vector3:
-		p._homeostatic_feed_point = feed_pt as Vector3
-	p._contentment = _fish_float(f, "_contentment")
-	p._rest_debt = _fish_float(f, "_rest_debt")
-	p._last_ws_encode_label = _fish_str(f, "_last_ws_encode_label")
-	p._delib_approach_s = _fish_float(f, "_delib_approach_s")
-	p._delib_avoid_s = _fish_float(f, "_delib_avoid_s")
-	p._longing_residue = _fish_float(f, "_longing_residue")
-	p._soul_mind = _fish_dict(f, "_soul_mind")
+	p._signal_state = _dc_dict(f._signal_state)
+	p._prospective = _dc_dict(f._prospective)
+	p._belief_cue = _dc_dict(f._belief_cue)
+	p._keeper_model = _dc_dict(f._keeper_model)
+	p._wb_keeper_hash = p._keeper_model.hash() if not p._keeper_model.is_empty() else 0
+	p._learned_words = _dc_dict(f._learned_words)
+	p._homeostasis = _dc_dict(f._homeostasis)
+	p._homeostatic_feed_point = f._homeostatic_feed_point
+	p._contentment = f._contentment
+	p._rest_debt = f._rest_debt
+	p._last_ws_encode_label = f._last_ws_encode_label
+	p._delib_approach_s = f._delib_approach_s
+	p._delib_avoid_s = f._delib_avoid_s
+	p._longing_residue = f._longing_residue
+	p._soul_mind = _dc_dict(f._soul_mind)
 	for key in p._soul_mind:
 		p._wb_soul_hashes[key] = hash(p._soul_mind[key])
-	p._cycle_lod_tier = int(_fish_float(f, "_mind_lod_tier", 2.0))
-	p._mind_lod_tier = p._cycle_lod_tier
-	# Every container above is already a private deep copy; don't copy twice.
-	return p.to_dict(false)
+	p._cycle_lod_tier = f._mind_lod_tier
+	p._mind_lod_tier = f._mind_lod_tier
+	return p
 
 
 static func _fish_dict(f: Fish, key: String) -> Dictionary:

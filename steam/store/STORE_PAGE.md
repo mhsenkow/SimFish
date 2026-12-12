@@ -2,25 +2,28 @@
 
 ## Short description (≤ 300 chars)
 
-A living pixel-art aquarium with gentle generative lo-fi. Start a beautiful populated tank, watch fish school and breed, and follow individual lives as plants, shrimp and snails shape a Walstad ecosystem.
+A living pixel-art aquarium and quiet desktop companion with gentle generative lo-fi. Start a thriving tank in one click, watch fish school, breed, and form habits, and follow individual lives as plants, shrimp, and snails balance a Walstad ecosystem.
 
 ## About the game
 
-walstad loom is a living tank you watch more than you play. A 3D voxel aquascape becomes palette-quantized pixel art, with a Walstad-style food web underneath.
+[b]walstad loom[/b] is a living aquarium you watch more than you play — a 3D voxel aquascape rendered as palette-quantized pixel art, backed by a real Walstad-style food web and gentle generative lo-fi.
 
-Start a populated Living tank in one click, with automatic feeding and gentle lo-fi already set up. Or choose from 18 templates, from planted jungles and shrimp sanctuaries to a saltwater reef, and shape your own aquarium.
+[h2]A Quiet Desktop Companion[/h2]
+[list]
+[*][b]Ready in one click:[/b] Start a populated Living tank with automatic feeding and ambient lo-fi already set up, or customize from 18 templates — from planted jungles and shrimp sanctuaries to a saltwater reef.
+[*][b]Built to live alongside your work:[/b] Leave it running quietly on your screen, follow a favorite creature, snap photos, or drop in food whenever you take a break.
+[/list]
 
-Fish school, breed, shelter, sleep and develop individual behavioral histories. Their response to music reflects stress, rest and bounded learned associations with comfort, food and alarm. Plants grow from substrate nutrients; shrimp and snails graze, fry shelter in stems, and waste feeds the next cycle.
-
-Follow a creature, take photos, feed the tank or simply leave it as a quiet desktop companion. Softer percussion, smoother swimming and clearer panels make the everyday experience more comfortable. Simulated learning gives fish continuity without claiming consciousness.
-
-## v0.2.38 update
-
-Softer lo-fi hats and event sounds; ready-to-watch defaults; smoother swimming; saved musical associations; repaired seedling inheritance; stable seed and chemistry restores; and reduced repeated simulation work.
+[h2]Every Creature Has a Routine[/h2]
+[list]
+[*][b]34 fauna & 59 plant species:[/b] Fish, shrimp, snails, and aquatic plants across freshwater planted tanks, shrimp sanctuaries, blackwater biotopes, and saltwater reefs.
+[*][b]Individual histories:[/b] Fish school, breed, shelter, sleep, and build their own routines — learning feeding rhythms, relaxing into familiar music, and darting for cover when startled.
+[*][b]A real Walstad cycle:[/b] Track dissolved oxygen, ammonia, nitrite, nitrate, and pH as plants draw nutrients from the substrate, shrimp and snails graze, fry shelter in dense stems, and waste feeds the next generation.
+[/list]
 
 ## Suggested tags
 
-Simulation, Casual, Pixel Graphics, Relaxing, Nature, Singleplayer, Indie
+Simulation, Casual, Cozy, Pixel Graphics, Relaxing, Idler, Life Sim, Hobby Sim, Nature, Underwater, Atmospheric, Wholesome, Sandbox, Creature Collector, Cute, Singleplayer, Indie
 
 ## Launch executables
 
@@ -29,6 +32,12 @@ Simulation, Casual, Pixel Graphics, Relaxing, Nature, Singleplayer, Indie
 | Windows | `WalstadLoom.exe` |
 | Linux | `WalstadLoom-linux.x86_64` |
 | macOS | `WalstadLoom.app` |
+
+## v0.2.56 engineering build
+
+Desktop depots track **v0.2.56** (engineering pass on top of Visual Truth).
+Store capsules/screenshots remain the v0.2.55 Visual Truth refresh unless
+regenerated.
 
 ## v0.2.55 visual refresh
 

@@ -87,11 +87,4 @@ func _initialize() -> void:
 	var bl: Dictionary = TankConfig.LIGHTING_PRESETS["backlit_jungle"]
 	TestSupport.check(failed, bool(bl.get("backlight_enabled", false)), "backlit enables rear fill")
 
-	if failed.is_empty():
-		print("[smoke] tank_fidelity OK")
-		quit(0)
-	else:
-		for f in failed:
-			push_error("[smoke] FAIL: %s" % f)
-		print("[smoke] tank_fidelity FAILED (%d)" % failed.size())
-		quit(1)
+	quit(TestSupport.report("smoke_tank_fidelity", failed))

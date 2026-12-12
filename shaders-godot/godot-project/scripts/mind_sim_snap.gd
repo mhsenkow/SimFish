@@ -15,8 +15,7 @@ static func capture(sim: Node) -> Dictionary:
 	var snap := MindSimSnap.new()
 	if sim == null:
 		return snap.to_dict()
-	if sim.has_method("daylight"):
-		snap.daylight = float(sim.daylight())
+	snap.daylight = SimGate.daylight(sim, snap.daylight)
 	if sim.get("dissolved_o2") != null:
 		snap.dissolved_o2 = float(sim.dissolved_o2)
 	if sim.get("day_phase") != null:
@@ -66,6 +65,6 @@ static func daylight_of(sim: Variant) -> float:
 		return (sim as MindSimSnap).daylight
 	if sim is Dictionary:
 		return float(sim.get("daylight", 1.0))
-	if sim is Node and sim.has_method("daylight"):
-		return float(sim.daylight())
+	if sim is Node:
+		return SimGate.daylight(sim, 1.0)
 	return 1.0

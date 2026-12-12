@@ -162,6 +162,12 @@ static func build_for_fish(f: Fish, sim: Node = null, situation: String = "", ms
 	var lex: Dictionary = _lexicon_for(f) if for_narrator else {}
 	if not lex.is_empty():
 		ctx["learned_words"] = lex
+		var top_kw: PackedStringArray = PackedStringArray()
+		for k in lex.keys():
+			top_kw.append(str(k))
+			if top_kw.size() >= 4:
+				break
+		ctx["known_words"] = top_kw
 	if not state.keeper_pending.is_empty():
 		ctx.merge(state.keeper_pending)
 	ctx["life_stance"] = state.life_stance
@@ -267,6 +273,27 @@ static func add_voice_grounding(ctx: Dictionary, f: Fish, sim: Node = null) -> v
 			bool(ctx.get("feed_anticipated", false)) or learned.has("anticipating"))
 	if expect_s != "":
 		ctx["expects"] = expect_s
+	# Placed-object & biotope habitat awareness (hides, bubbles, hammocks, tannins).
+	var world_ref: Object = null
+	if sim != null:
+		var p_node: Node = sim.get_parent()
+		if p_node != null and p_node.get("_object_shelter_points") != null:
+			world_ref = p_node
+	if world_ref != null:
+		var sh: Variant = world_ref.get("_object_shelter_points")
+		var bb: Variant = world_ref.get("_object_bubble_points")
+		var hm: Variant = world_ref.get("_object_hammock_points")
+		var tn: int = int(world_ref.get("_object_tannin_count"))
+		var sh_n: int = (sh as Array).size() if sh is Array else 0
+		var bb_n: int = (bb as Array).size() if bb is Array else 0
+		var hm_n: int = (hm as Array).size() if hm is Array else 0
+		if sh_n > 0 or bb_n > 0 or hm_n > 0 or tn > 0:
+			ctx["habitat_features"] = {
+				"shelters": sh_n,
+				"bubbles": bb_n,
+				"hammocks": hm_n,
+				"tannins": tn,
+			}
 	var km: Dictionary = MindKeeperModel.ensure(f)
 	ctx["care_trust"] = snappedf(float(km.get("care_trust", 0.3)), 0.01)
 	ctx["conversation_count"] = int(km.get("conversation_count", 0))

@@ -19,20 +19,18 @@ func _initialize() -> void:
 		root.add_child(w)
 		await process_frame
 		await process_frame
-		if w.get("terrain_grid") == null:
-			failed.append("%s: terrain_grid null" % shape)
-		elif w.get_child_count() < 2:
-			failed.append("%s: too few children (%d)" % [shape, w.get_child_count()])
+		if TestSupport.check(failed, w.get("terrain_grid") != null, "%s: terrain_grid null" % shape):
+			TestSupport.check(failed, w.get_child_count() >= 2,
+				"%s: too few children (%d)" % [shape, w.get_child_count()])
 		if w.has_method("_surface_floater_capacity"):
 			var cap: int = int(w.call("_surface_floater_capacity"))
-			if cap < 4:
-				failed.append("%s: floater cap too low (%d)" % [shape, cap])
-			elif shape in ["box", "cube", "hex", "triangle"]:
+			if TestSupport.check(failed, cap >= 4, "%s: floater cap too low (%d)" % [shape, cap]) \
+					and shape in ["box", "cube", "hex", "triangle"]:
 				# Triangle/hex footprints are smaller — scale the floor with shape multiplier.
 				var min_cap: int = maxi(
 					8, int(round(40.0 * WorldFloaterManager.shape_capacity_multiplier(shape))))
-				if cap < min_cap:
-					failed.append("%s: floater cap suspiciously low (%d < %d)" % [shape, cap, min_cap])
+				TestSupport.check(failed, cap >= min_cap,
+					"%s: floater cap suspiciously low (%d < %d)" % [shape, cap, min_cap])
 			else:
 				print_verbose("[smoke] %s floater cap=%d mult=%.2f" % [
 					shape, cap, WorldFloaterManager.shape_capacity_multiplier(shape),

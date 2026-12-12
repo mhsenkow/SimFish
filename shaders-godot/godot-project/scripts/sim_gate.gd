@@ -76,9 +76,10 @@ static func irradiance(sim: Object, fallback: float = 1.0) -> float:
 	return float(sim.call("irradiance"))
 
 
-static func query_plants_in_radius(sim: Object, pos: Vector3, max_dist: float) -> Array:
+static func query_plants_in_radius(sim: Object, pos: Vector3, max_dist: float,
+		fallback: Array = []) -> Array:
 	if not _has(sim, "query_plants_in_radius"):
-		return []
+		return fallback
 	return sim.call("query_plants_in_radius", pos, max_dist)
 
 
@@ -166,7 +167,7 @@ static func _report_once(provider: Object, method: String) -> void:
 	) % [provider.get_class(), method]
 	var ml: MainLoop = Engine.get_main_loop()
 	if ml is SceneTree:
-		var lg: Node = (ml as SceneTree).root.get_node_or_null("AppLog")
+		var lg: Node = AppServices.app_log()
 		if lg != null and lg.has_method("error"):
 			lg.error("contract", msg)
 			return

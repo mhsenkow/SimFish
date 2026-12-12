@@ -130,15 +130,7 @@ vec3 fauna_backlight(vec3 col, vec3 wpos, vec3 n, vec3 v, float fin) {
 	return col + rim + trans;
 }
 
-vec3 apply_vibrancy(vec3 col, float vib) {
-	if (vib <= 1.001) {
-		return col;
-	}
-	float luma = dot(col, vec3(0.299, 0.587, 0.114));
-	float sat = 1.0 + (vib - 1.0) * 0.75;
-	col = mix(vec3(luma), col, sat);
-	return col * (1.0 + (vib - 1.0) * 0.10);
-}
+#include "res://shaders/color_vibrancy.gdshaderinc"
 
 varying vec3 v_inst_color;
 varying float v_tissue_density;
@@ -396,7 +388,6 @@ void fragment() {
 	float gain = min(dot(lit, LUMA) / l_in, FAUNA_CHROMA_GAIN_MAX);
 	col = mix(lit, base_lit * gain, FAUNA_CHROMA_KEEP);
 	// VISUAL_TRUTH #215 / #243 — wet-eye gloss + body mucous sheen (view fresnel).
-	// #213 — pupils respond to beam intensity (albedo contract/brighten, no geometry).
 	{
 		float eye_mask = step(15.5, floor(v_inst_custom.b));
 		float ndv_wet = clamp(dot(n_ws, v_ws), 0.0, 1.0);
@@ -405,13 +396,6 @@ void fragment() {
 		float spec_cell = smoothstep(0.38, 0.74, eye_luma);
 		float eye_gloss = eye_mask * wet_fres * (0.42 + spec_cell * 0.55);
 		col += vec3(0.84, 0.92, 0.98) * eye_gloss * 0.28 * FAUNA_CATCH_OPACITY;
-		vec3 to_eye_lp;
-		float beam_at_eye = fauna_beam_direct(v_world_pos, to_eye_lp);
-		float light_resp = smoothstep(0.20, 0.90, clamp(beam_at_eye * iaq_beam_cone.w, 0.0, 1.2));
-		float pupil_dark = eye_mask * smoothstep(0.50, 0.16, eye_luma);
-		float pupil_ring = eye_mask * smoothstep(0.14, 0.30, eye_luma) * (1.0 - smoothstep(0.30, 0.48, eye_luma));
-		col = mix(col, col + vec3(0.05, 0.06, 0.07), pupil_ring * light_resp * 0.58);
-		col *= 1.0 - pupil_dark * (1.0 - light_resp) * 0.065;
 		float mucous = wet_fres * (1.0 - eye_mask) * (1.0 - fin_w * 0.72);
 		mucous *= smoothstep(0.08, 0.62, abs(n_ws.y));
 		float muc_health = mix(0.55, 1.0, clamp(health_grade, 0.0, 1.0));
@@ -442,6 +426,13 @@ void fragment() {
 				* clamp(irid_f * 1.6, 0.0, 1.0) * FAUNA_CATCH_OPACITY);
 		}
 	}
+	col = fauna_backlight(col, v_world_pos, n_ws, v_ws, fin_w);
+	if (floor(v_inst_custom.a) >= 13.5) {
+		float sleep_l = dot(col, vec3(0.299, 0.587, 0.114));
+		col = mix(col, vec3(sleep_l), 0.15);
+	}
+	// Reflected light is not an emitter. Several independent rim/cone/wash
+	// terms previously pushed scales into the post pass's white HDR bloom.
 	// VISUAL_TRUTH #242 — scale-lattice shimmer inside macro viewing radius.
 	{
 		float macro_k = 1.0 - smoothstep(4.8, 11.5, view_d);
@@ -470,13 +461,6 @@ void fragment() {
 			col *= 1.0 - scute * flank_armor * mid_k * 0.11;
 		}
 	}
-	col = fauna_backlight(col, v_world_pos, n_ws, v_ws, fin_w);
-	if (floor(v_inst_custom.a) >= 13.5) {
-		float sleep_l = dot(col, vec3(0.299, 0.587, 0.114));
-		col = mix(col, vec3(sleep_l), 0.15);
-	}
-	// Reflected light is not an emitter. Several independent rim/cone/wash
-	// terms previously pushed scales into the post pass's white HDR bloom.
 	// A continuous hue-preserving shoulder keeps pigment and highlight detail
 	// as the fish turns. True bioluminescence is added after the shoulder.
 	float peak = max(max(col.r, col.g), col.b);

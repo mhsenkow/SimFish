@@ -214,7 +214,7 @@ func set_intensity(v: float) -> void:
 
 
 func fauna_behavior_mods(instance_id: int) -> Dictionary:
-	var mc := get_node_or_null("/root/MusicContext")
+	var mc := AppServices.music_context()
 	if mc != null and mc.has_method("fauna_behavior_mods"):
 		return mc.fauna_behavior_mods(instance_id)
 	return _legacy_fauna_behavior_mods(instance_id)
@@ -273,7 +273,7 @@ func should_beat_dart(instance_id: int) -> bool:
 
 
 func plant_sway_mult() -> float:
-	var mc := get_node_or_null("/root/MusicContext")
+	var mc := AppServices.music_context()
 	if mc != null and mc.is_active() and mc.has_method("plant_sway_mult"):
 		return float(mc.plant_sway_mult())
 	if not is_active() or not TankConfig.music_sync_plants:
@@ -282,7 +282,7 @@ func plant_sway_mult() -> float:
 
 
 func light_fixture_mul() -> float:
-	var mc := get_node_or_null("/root/MusicContext")
+	var mc := AppServices.music_context()
 	if mc != null and mc.is_active() and mc.has_method("light_fixture_mul"):
 		return float(mc.light_fixture_mul())
 	if not is_active() or not TankConfig.music_sync_lights:
@@ -297,7 +297,7 @@ func light_beam_warmth_mix() -> float:
 
 
 func caustic_mul() -> float:
-	var mc := get_node_or_null("/root/MusicContext")
+	var mc := AppServices.music_context()
 	if mc != null and mc.is_active() and mc.has_method("caustic_mul"):
 		return float(mc.caustic_mul())
 	if not is_active() or not TankConfig.music_sync_lights:
@@ -482,11 +482,11 @@ func _decay_drive(dt: float) -> void:
 
 
 func _apply_visual_uniforms(reset: bool = false) -> void:
-	var mc := get_node_or_null("/root/MusicContext")
+	var mc := AppServices.music_context()
 	if mc != null and mc.is_active():
 		return
 	if reset or not is_active():
-		var cfg: Node = get_node_or_null("/root/TankConfig")
+		var cfg: Node = AppServices.tank_config()
 		if cfg != null:
 			VoxelMat.apply_global_palette(cfg)
 		else:
@@ -679,17 +679,24 @@ func _dispatch_api() -> void:
 	var kind: String = String(_pending_api.get("kind", ""))
 	var ctx: Dictionary = _pending_api.get("ctx", {})
 	var headers := PackedStringArray(["Authorization: Bearer " + _token])
+	var err: int = OK
 	match kind:
 		"search":
 			var q: String = String(ctx.get("query", "")).uri_encode()
 			var url: String = "%s/search?q=%s&type=track&limit=8" % [API_BASE, q]
-			_http_api.request(url, headers, HTTPClient.METHOD_GET)
+			err = _http_api.request(url, headers, HTTPClient.METHOD_GET)
 		"track":
-			var tid: String = String(ctx.get("id", ""))
-			_http_api.request("%s/tracks/%s" % [API_BASE, tid], headers, HTTPClient.METHOD_GET)
+			var tid: String = String(ctx.get("id", "")).strip_edges().uri_encode()
+			if tid == "":
+				return
+			err = _http_api.request("%s/tracks/%s" % [API_BASE, tid], headers, HTTPClient.METHOD_GET)
 		"features":
-			var fid: String = String(ctx.get("id", ""))
-			_http_api.request("%s/audio-features/%s" % [API_BASE, fid], headers, HTTPClient.METHOD_GET)
+			var fid: String = String(ctx.get("id", "")).strip_edges().uri_encode()
+			if fid == "":
+				return
+			err = _http_api.request("%s/audio-features/%s" % [API_BASE, fid], headers, HTTPClient.METHOD_GET)
+	if err != OK:
+		emit_signal("status_message", "Spotify API request failed (%d)." % err, true)
 
 
 func _on_token_response(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
@@ -862,7 +869,7 @@ func _update_music_clock(dt: float) -> void:
 func _detect_drop(combined: float, _dt: float) -> void:
 	if combined > _prev_energy_peak * 1.26 + 0.14 and _energy_smooth > 0.38:
 		_drop_detect_until = 0.45
-		var mc := get_node_or_null("/root/MusicContext")
+		var mc := AppServices.music_context()
 		if mc != null and mc.has_method("notify_drop_pulse"):
 			mc.notify_drop_pulse()
 	_prev_energy_peak = lerpf(_prev_energy_peak, combined, 0.12)

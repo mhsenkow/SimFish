@@ -35,7 +35,7 @@ static func _tank_config() -> Node:
 	var st: SceneTree = ml as SceneTree
 	if st == null or st.root == null or not st.root.is_inside_tree():
 		return null
-	_tank_config_cache = st.root.get_node_or_null("/root/TankConfig")
+	_tank_config_cache = AppServices.tank_config()
 	return _tank_config_cache
 
 

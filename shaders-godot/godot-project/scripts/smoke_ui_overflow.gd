@@ -4,8 +4,6 @@ extends SceneTree
 # Complements dev/ui_capture.tscn pseudolocale pass (#409); this script is the
 # fast headless gate on string metrics + ellipsis policy.
 
-const _SettingsPanel := preload("res://scripts/settings_panel.gd")
-
 # Side-panel tab row (~348 px content); per-tab budget is generous vs scroll arrows.
 const TAB_TEXT_BUDGET_PX: float = 92.0
 const TAB_PAD_PX: float = 14.0
@@ -18,8 +16,10 @@ func _initialize() -> void:
 	var tab_font: int = PanelTheme.SIZE_SMALL
 	var hud_font: int = PanelTheme.SIZE_SMALL
 	var btn_font: int = PanelTheme.SIZE_BODY
+	var settings_panel_script: GDScript = load("res://scripts/settings_panel.gd")
+	var settings_tabs: Array = settings_panel_script.get_script_constant_map().get("SETTINGS_TABS", [])
 
-	for spec in _SettingsPanel.SETTINGS_TABS:
+	for spec in settings_tabs:
 		var title: String = String(spec.get("title", ""))
 		_assert_fits_or_ellipsizes(t, title, TAB_TEXT_BUDGET_PX + TAB_PAD_PX, tab_font,
 			"settings tab '%s'" % title)

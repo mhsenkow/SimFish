@@ -340,6 +340,204 @@ static func entries() -> Dictionary:
 			"is_territorial": true, "adult_voxel_scale": 0.28,
 			"locomotion_type": "labriform",
 		})
+	_center(out, "bubble_eye_goldfish", "Bubble-eye goldfish",
+		"Egg-shaped goldfish with paired eye sacs, a smooth finless back, and a divided double tail.",
+		Color8(232, 126, 30), Color8(248, 184, 76), {
+			"body_shape": "globiform", "body_depth_factor": 1.48,
+			"body_width_factor": 1.32, "body_elongation": 0.76,
+			"eye_sac_size": 1.15, "dorsal_absent": true, "double_tail": true,
+			"tail_shape": 0, "fin_length_factor": 1.4, "finnage": 1.2,
+			"adult_voxel_scale": 0.25, "max_speed": 0.75,
+			"swim_pattern": "cruise", "dimorphism": 0.0,
+			"water_type": "freshwater", "latin_name": "Carassius auratus",
+		})
+	_center(out, "fantail_goldfish", "Fantail goldfish",
+		"Deep orange egg-shaped body, upright dorsal fin, and two spreading caudal fans.",
+		Color8(238, 130, 28), Color8(255, 202, 96), {
+			"body_shape": "globiform", "body_depth_factor": 1.52,
+			"body_width_factor": 1.3, "body_elongation": 0.82,
+			"double_tail": true, "tail_shape": 0, "fin_length_factor": 1.55,
+			"finnage": 1.35, "dorsal_height_factor": 1.15,
+			"adult_voxel_scale": 0.26, "max_speed": 0.9,
+			"water_type": "freshwater", "latin_name": "Carassius auratus",
+		})
+	_center(out, "clownfish", "Ocellaris clownfish",
+		"Orange reef fish with white, dark-edged vertical bars and rounded fins.",
+		Color8(240, 112, 24), Color8(244, 240, 226), {
+			"body_shape": "compressed", "body_depth_factor": 1.22,
+			"body_elongation": 0.94, "tail_shape": 1, "pattern_type": 3,
+			"bar_edged": true, "pattern_density": 0.45,
+			"pattern_variation": 0.0, "pattern_scale": 0.8, "pattern_intensity": 0.9,
+			"dorsal_length_factor": 1.6, "fin_length_factor": 0.8,
+			"adult_voxel_scale": 0.19, "swim_pattern": "hover",
+			"water_type": "saltwater", "latin_name": "Amphiprion ocellaris",
+		})
+	_center(out, "yellow_tang", "Yellow tang",
+		"Lemon-yellow compressed disc, extended snout, tall dorsal and anal fins.",
+		Color8(244, 216, 28), Color8(248, 228, 72), {
+			"body_shape": "compressed", "body_depth_factor": 1.72,
+			"body_elongation": 0.86, "body_width_factor": 0.65,
+			"snout_length_factor": 1.65, "snout_pointed": true,
+			"dorsal_height_factor": 1.65, "anal_fin_length_factor": 1.4,
+			"tail_shape": 3, "adult_voxel_scale": 0.24,
+			"swim_pattern": "cruise", "herbivory": 0.9,
+			"water_type": "saltwater", "latin_name": "Zebrasoma flavescens",
+		})
+	# --- Hobby best-sellers (Aquatic Arts / LiveAquaria / Aquarium Co-Op) ---
+	_schooler(out, "cardinal_tetra", "Cardinal tetra",
+		"Electric-blue lateral bar over a full-length crimson belly; luminous Amazon shoaler.",
+		Color8(224, 36, 48), Color8(24, 178, 248), 0.145, 0.92, 1.10, 1, "school")
+	out["cardinal_tetra"]["genome"]["latin_name"] = "Paracheirodon axelrodi"
+	_schooler(out, "cherry_barb", "Cherry barb",
+		"Ruby-crimson peaceful barb with a dark lateral stripe; glows against green stems.",
+		Color8(204, 42, 46), Color8(48, 22, 24), 0.16, 1.02, 1.08, 1, "shoal")
+	out["cherry_barb"]["genome"]["latin_name"] = "Puntius titteya"
+	_schooler(out, "tiger_barb", "Tiger barb",
+		"Golden-amber diamond body banded with four crisp black vertical bars and red-tipped fins.",
+		Color8(232, 178, 74), Color8(24, 26, 30), 0.19, 1.48, 0.92, 3, "school")
+	out["tiger_barb"]["genome"]["latin_name"] = "Puntigrus tetrazona"
+	_schooler(out, "white_cloud", "White cloud minnow",
+		"Cool-water silver-bronze minnow with a golden lateral glint and crimson-rimmed tail.",
+		Color8(178, 184, 166), Color8(216, 62, 54), 0.145, 0.88, 1.18, 1, "school")
+	out["white_cloud"]["genome"]["latin_name"] = "Tanichthys albonubes"
+	_schooler(out, "boesemani_rainbow", "Boesemani rainbowfish",
+		"Iridescent slate-blue forebody transitioning sharply into a blazing sunset-orange tail half.",
+		Color8(68, 134, 196), Color8(242, 128, 34), 0.21, 1.32, 1.06, 2, "school")
+	out["boesemani_rainbow"]["genome"]["latin_name"] = "Melanotaenia boesemani"
+	_bottom(out, "sterbai_cory", "Sterba's cory",
+		"Dark chocolate armored corydoras speckled in white pearls with bright orange pectoral spines.",
+		Color8(72, 62, 56), Color8(236, 132, 42), 0.18, 1.14, 4)
+	out["sterbai_cory"]["genome"]["latin_name"] = "Corydoras sterbai"
+	_center(out, "kuhli_loach", "Kuhli loach",
+		"Noodle-bodied nocturnal loach ringed in warm cinnamon-orange and dark espresso bands.",
+		Color8(226, 138, 68), Color8(36, 28, 26), {
+			"body_shape": "anguilliform", "locomotion_type": "anguilliform",
+			"body_depth_factor": 0.56, "body_elongation": 1.62,
+			"pattern_type": 3, "tail_shape": 1, "has_barbels": true,
+			"preferred_y": 1.0, "adult_voxel_scale": 0.17,
+			"swim_pattern": "shuffle", "latin_name": "Pangio kuhlii",
+		})
+	_schooler(out, "silver_dollar", "Silver dollar",
+		"Mirror-silver disc-bodied herbivore that glides in tight, glinting midwater shoals.",
+		Color8(206, 214, 222), Color8(232, 182, 154), 0.24, 1.68, 0.88, 0, "school")
+	out["silver_dollar"]["genome"]["herbivory"] = 0.95
+	out["silver_dollar"]["genome"]["latin_name"] = "Metynnis argenteus"
+	_center(out, "marble_hatchetfish", "Marble hatchetfish",
+		"Deep-keeled surface swimmer marbled in dark sepia and silver; hugs floating roots.",
+		Color8(204, 198, 182), Color8(56, 44, 34), {
+			"body_shape": "compressed", "body_depth_factor": 1.56,
+			"body_elongation": 0.92, "preferred_y": 5.3,
+			"mouth_orientation": -1, "schooling_strength": 1.35,
+			"adult_voxel_scale": 0.15, "swim_pattern": "school",
+			"pattern_type": 2, "latin_name": "Carnegiella strigata",
+		})
+	_center(out, "black_ghost_knifefish", "Black ghost knifefish",
+		"Velvet-black nocturnal oddball propelled by a rippling ventral ribbon fin, ringed in white at the tail.",
+		Color8(20, 22, 26), Color8(236, 236, 240), {
+			"body_shape": "compressed", "locomotion_type": "gymnotiform",
+			"body_depth_factor": 1.02, "body_elongation": 1.52,
+			"anal_fin_length_factor": 2.2, "tail_shape": 1,
+			"adult_voxel_scale": 0.24, "swim_pattern": "hover",
+			"schooling_strength": 0.1, "latin_name": "Apteronotus albifrons",
+		})
+	# --- Saltwater Reef Best-Sellers (LiveAquaria) ---
+	_center(out, "blue_hippo_tang", "Blue hippo tang",
+		"Electric royal-blue reef surgeonfish stamped with a black painter's palette and canary-yellow tail.",
+		Color8(28, 96, 224), Color8(246, 214, 34), {
+			"body_shape": "compressed", "body_depth_factor": 1.56,
+			"body_elongation": 0.94, "body_width_factor": 0.68,
+			"dorsal_height_factor": 1.35, "tail_shape": 3,
+			"adult_voxel_scale": 0.25, "swim_pattern": "cruise",
+			"herbivory": 0.85, "water_type": "saltwater",
+			"latin_name": "Paracanthurus hepatus",
+		})
+	_center(out, "royal_gramma", "Royal gramma",
+		"Bicolor reef basslet dipped half in vivid magenta-violet and half in luminous golden yellow.",
+		Color8(178, 36, 168), Color8(246, 206, 36), {
+			"body_shape": "fusiform", "body_depth_factor": 1.02,
+			"body_elongation": 1.10, "pattern_type": 2,
+			"adult_voxel_scale": 0.17, "swim_pattern": "hover",
+			"water_type": "saltwater", "latin_name": "Gramma loreto",
+		})
+	_center(out, "firefish_goby", "Red firefish",
+		"Ivory-white reef dartfish flushing into fiery crimson toward the tail, crowned with a tall pennant dorsal spine.",
+		Color8(244, 240, 232), Color8(232, 66, 34), {
+			"body_shape": "fusiform", "body_depth_factor": 0.82,
+			"body_elongation": 1.24, "dorsal_height_factor": 2.1,
+			"adult_voxel_scale": 0.165, "swim_pattern": "dart",
+			"preferred_y": 3.6, "water_type": "saltwater",
+			"latin_name": "Nemateleotris magnifica",
+		})
+	_center(out, "pajama_cardinal", "Pajama cardinalfish",
+		"Peaceful reef hoverer with a chartreuse face, bold black waist band, and orange polka-dotted rear.",
+		Color8(196, 212, 118), Color8(224, 92, 36), {
+			"body_shape": "compressed", "body_depth_factor": 1.38,
+			"body_elongation": 0.94, "pattern_type": 3,
+			"dorsal_height_factor": 1.55, "adult_voxel_scale": 0.18,
+			"swim_pattern": "hover", "schooling_strength": 0.9,
+			"water_type": "saltwater", "latin_name": "Sphaeramia nematoptera",
+		})
+	_schooler(out, "green_chromis", "Green reef chromis",
+		"Iridescent seafoam-mint damselfish that shimmers in open, peaceful reef shoals.",
+		Color8(92, 206, 188), Color8(168, 240, 226), 0.16, 1.22, 0.96, 0, "school")
+	out["green_chromis"]["genome"]["water_type"] = "saltwater"
+	out["green_chromis"]["genome"]["latin_name"] = "Chromis viridis"
+	_center(out, "mandarin_dragonet", "Green mandarin",
+		"Psychedelic reef dragonet swirled in emerald, electric sapphire, and tangerine ribbons.",
+		Color8(46, 168, 128), Color8(244, 118, 28), {
+			"body_shape": "depressed", "body_depth_factor": 0.86,
+			"body_elongation": 1.12, "dorsal_height_factor": 1.65,
+			"pattern_type": 4, "preferred_y": 1.5,
+			"adult_voxel_scale": 0.175, "swim_pattern": "hover",
+			"water_type": "saltwater", "latin_name": "Synchiropus splendidus",
+		})
+	_center(out, "coral_beauty", "Coral beauty angelfish",
+		"Dwarf reef angelfish dressed in deep indigo-violet flanks lit from within by a glowing tangerine core.",
+		Color8(48, 42, 146), Color8(242, 116, 36), {
+			"body_shape": "compressed", "body_depth_factor": 1.58,
+			"body_elongation": 0.92, "dorsal_height_factor": 1.45,
+			"pattern_type": 3, "tail_shape": 1,
+			"adult_voxel_scale": 0.21, "swim_pattern": "cruise",
+			"water_type": "saltwater", "latin_name": "Centropyge bispinosa",
+		})
+	_center(out, "watchman_goby", "Yellow watchman goby",
+		"Sunny lemon-yellow sand-bed sentinel dusted with pale blue pearls; perches outside coral burrows.",
+		Color8(244, 208, 56), Color8(136, 204, 240), {
+			"body_shape": "fusiform", "body_depth_factor": 0.88,
+			"body_elongation": 1.22, "preferred_y": 1.1,
+			"pattern_type": 4, "adult_voxel_scale": 0.175,
+			"swim_pattern": "shuffle", "water_type": "saltwater",
+			"latin_name": "Cryptocentrus cinctus",
+		})
+	_center(out, "red_tail_shark", "Red-tail shark",
+		"Sleek velvet-black bottom cruiser with a blazing crimson-red forked tail; patrols driftwood caves.",
+		Color8(20, 22, 26), Color8(232, 42, 34), {
+			"body_shape": "fusiform", "body_depth_factor": 0.96,
+			"body_elongation": 1.28, "dorsal_height_factor": 1.35,
+			"tail_shape": 0, "preferred_y": 1.6, "has_barbels": true,
+			"adult_voxel_scale": 0.22, "swim_pattern": "cruise",
+			"is_territorial": true, "latin_name": "Epalzeorhynchos bicolor",
+		})
+	_center(out, "peacock_gudgeon", "Peacock gudgeon",
+		"Iridescent blue-silver dwarf gudgeon painted in cherry-red bars and golden-edged peacock fins.",
+		Color8(116, 178, 224), Color8(226, 62, 58), {
+			"body_shape": "fusiform", "body_depth_factor": 0.96,
+			"body_elongation": 1.14, "pattern_type": 3,
+			"preferred_y": 2.4, "adult_voxel_scale": 0.16,
+			"swim_pattern": "hover", "latin_name": "Tateurndina ocellicauda",
+		})
+	# Photo-reference coats remain genome colors, so inheritance still works.
+	out["oscar"]["genome"]["base_color"] = Color8(29, 33, 28)
+	out["oscar"]["genome"]["accent_color"] = Color8(216, 79, 24)
+	out["neon_tetra"]["genome"]["base_color"] = Color8(122, 144, 132)
+	out["neon_tetra"]["genome"]["marking_color"] = Color8(22, 170, 244)
+	out["black_balloon_molly"]["genome"]["base_color"] = Color8(12, 17, 20)
+	out["yellow_tang"]["genome"]["base_color"] = Color8(233, 240, 16)
+	# Preserve named varieties: never roll the mixed reef/molly palette here.
+	out["black_balloon_molly"]["genome"]["dimorphism"] = 0.15
+	out["black_balloon_molly"]["genome"]["female_color"] = Color8(12, 17, 20)
+	out["oscar"]["genome"]["dorsal_length_factor"] = 1.8
+	out["oscar"]["genome"]["head_proportion"] = 1.2
 	return out
 
 
@@ -349,7 +547,7 @@ static func signature_colors(species_id: String) -> Array:
 	var genome: Dictionary = {}
 	var ml: MainLoop = Engine.get_main_loop()
 	if ml is SceneTree:
-		var cfg: Node = (ml as SceneTree).root.get_node_or_null("TankConfig")
+		var cfg: Node = AppServices.tank_config()
 		if cfg != null:
 			var lib: Dictionary = cfg.get("SPECIES_LIBRARY")
 			if lib.has(species_id):
@@ -363,6 +561,7 @@ static func signature_colors(species_id: String) -> Array:
 
 static func _add(out: Dictionary, id: String, label: String, desc: String, genome: Dictionary) -> void:
 	genome["species"] = id
+	genome["hue_variation"] = 0.01
 	out[id] = {"label": label, "description": desc, "genome": genome}
 
 

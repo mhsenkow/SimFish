@@ -103,15 +103,42 @@ static func record_quiet_moment(arc: Dictionary, line: String) -> void:
 	mind["quiet_moments"] = qm
 
 
-static func compose_quiet_inner_line(sim: Node, _arc: Dictionary, gap_s: int) -> String:
+static func compose_quiet_inner_line(sim: Node, arc: Dictionary, gap_s: int) -> String:
 	var dl: float = SimGate.daylight(sim, 0.5)
+	var pool: Array[String] = []
 	if gap_s >= 3600 and dl < 0.25:
-		return "while you slept I watched the light move on the glass"
-	if gap_s >= 7200:
-		return "the tank kept its own time while you were away"
-	if dl < 0.18:
-		return "night here is quiet — just the filter and the slow drift of light"
-	return "I had a little while alone with the water"
+		pool = [
+			"while you slept I watched the light move on the glass",
+			"in the dark hours the plants exhaled slow silver threads",
+			"the filter kept time for us while the room went still",
+		]
+	elif gap_s >= 7200:
+		pool = [
+			"the tank kept its own time while you were away",
+			"we drifted through a long quiet stretch and nobody hurried",
+			"the light crossed the gravel twice while the room was empty",
+		]
+	elif dl < 0.18:
+		pool = [
+			"night here is quiet — just the filter and the slow drift of light",
+			"the leaves fold into shadow and the water feels deeper",
+			"dark glass turns our world into a lantern from the inside",
+		]
+	else:
+		pool = [
+			"I had a little while alone with the water",
+			"the moss caught a stray beam of light and held it for an hour",
+			"nothing urgent happened — only the slow work of staying balanced",
+			"it is strange how loud a quiet room sounds through glass",
+		]
+	var mind: Dictionary = ensure_mind(arc) if not arc.is_empty() else {}
+	var prev: PackedStringArray = mind.get("quiet_moments", PackedStringArray()) as PackedStringArray
+	var fresh: Array[String] = []
+	for line in pool:
+		if not prev.has(line):
+			fresh.append(line)
+	var choices: Array[String] = fresh if not fresh.is_empty() else pool
+	return choices[randi() % choices.size()]
 
 
 static func note_legend(arc: Dictionary, name: String, tank_age_s: float, generations: int) -> String:
@@ -188,8 +215,8 @@ static func update_world_read(sim: Node, arc: Dictionary) -> void:
 		return
 	var mind: Dictionary = ensure_mind(arc)
 	var parts: Array[String] = []
-	if sim.has_method("daylight"):
-		var dl: float = float(sim.daylight())
+	if sim != null:
+		var dl: float = SimGate.daylight(sim, 1.0)
 		if dl < 0.2:
 			parts.append("night in the tank")
 		elif dl < 0.45:

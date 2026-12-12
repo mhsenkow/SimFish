@@ -23,8 +23,48 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
+  preflight-qa:
+    name: Release preflight QA (QA-047)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Shell, Python & QA ledger checks
+        run: |
+          ./scripts/check_shell_py.sh
+          ./scripts/validate_qa_ledger.sh
+
+      - name: Install Godot
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libfontconfig1 libx11-6 libxcursor1 libxinerama1 libxrandr2 \
+            libxi6 libglu1-mesa libasound2t64
+          mkdir -p "$HOME/godot"
+          cd "$HOME/godot"
+          curl -fsSL -o godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          echo "GODOT_BIN=$HOME/godot/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Install GodotSteam
+        run: bash steam/install_godotsteam.sh
+
+      - name: Import & run release preflight gates
+        run: |
+          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --import
+          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --editor --quit
+          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://dev/compile_check.gd
+          "$GODOT_BIN" --headless --path "${{ env.PROJECT_PATH }}" --script res://dev/scene_check.gd
+          ./scripts/check_shaders.sh
+          ./scripts/check_warnings.sh
+          ./scripts/check_motion_lint.sh
+          bash scripts/run_smokes.sh --include smoke_qa_hygiene --strict --strict-protocol
+          bash scripts/run_smokes.sh --include smoke_save_corpus --strict --strict-protocol
+
   export:
     name: Export ${{ matrix.name }}
+    needs: preflight-qa
     runs-on: ${{ matrix.runner }}
     # Android is secondary to desktop Steam/GitHub; don't block the Release
     # publish if the APK job flakes (missing build template, SDK drift, etc.).
@@ -76,7 +116,18 @@ jobs:
       - name: Bundle Guardian model (Steam — no runtime download)
         if: matrix.name != 'Android'
         shell: bash
-        run: bash scripts/fetch_guardian_model.sh
+        run: |
+          bash scripts/fetch_guardian_model.sh
+          source scripts/supply_chain/manifest.env
+          GGUF="$PROJECT_PATH/assets/guardian/SmolLM2-360M-Instruct-Q4_K_M.gguf"
+          if [[ -n "${GUARDIAN_MODEL_SHA256:-}" && -f "$GGUF" ]]; then
+            ACTUAL="$(shasum -a 256 "$GGUF" 2>/dev/null | awk '{print $1}' || sha256sum "$GGUF" | awk '{print $1}')"
+            if [[ "$ACTUAL" != "$GUARDIAN_MODEL_SHA256" ]]; then
+              echo "[release] GGUF SHA256 mismatch: expected=$GUARDIAN_MODEL_SHA256 actual=$ACTUAL" >&2
+              exit 1
+            fi
+            echo "[release] GGUF SHA256 verified ($ACTUAL)"
+          fi
 
       - name: Install Godot + export templates (Linux)
         if: runner.os == 'Linux'
@@ -244,6 +295,33 @@ jobs:
         run: |
           mkdir -p artifacts
           cp build/WalstadLoom.apk artifacts/walstad-loom.apk
+
+      - name: Verify exported binary boot smoke & artifact size budget (QA-047)
+        shell: bash
+        run: |
+          ART="artifacts/${{ matrix.artifact }}"
+          if [[ ! -f "$ART" ]]; then
+            echo "[release] missing artifact: $ART" >&2
+            exit 1
+          fi
+          BYTES="$(wc -c < "$ART" | tr -d ' ')"
+          MB=$(( BYTES / 1048576 ))
+          MAX_MB=500
+          if [[ "${{ matrix.name }}" == "Android" ]]; then
+            MAX_MB=200
+          fi
+          echo "[release] artifact $ART size=${MB}MB (budget <= ${MAX_MB}MB)"
+          if (( MB > MAX_MB )); then
+            echo "[release] artifact exceeded size budget (${MB}MB > ${MAX_MB}MB)" >&2
+            exit 1
+          fi
+          if [[ "${{ matrix.name }}" == "Linux" ]]; then
+            timeout 20 ./build/WalstadLoom-linux.x86_64 --headless --quit-after 3
+          elif [[ "${{ matrix.name }}" == "macOS" ]]; then
+            perl -e 'alarm 20; exec @ARGV' -- ./build/WalstadLoom.app/Contents/MacOS/WalstadLoom --headless --quit-after 3
+          elif [[ "${{ matrix.name }}" == "Windows" ]]; then
+            timeout 20 ./build/WalstadLoom.exe --headless --quit-after 3
+          fi
 
       - uses: actions/upload-artifact@v5
         with:

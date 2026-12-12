@@ -56,7 +56,7 @@ LOOK="${VISUAL_CAPTURE_LOOK:-pixel}"
 
 mkdir -p "$OUT_DIR"
 
-_run_id=0
+_row_id=0
 run_dev() {
 	local label="${1:-run}"
 	shift || true

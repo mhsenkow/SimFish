@@ -26,8 +26,9 @@ func _initialize() -> void:
 	if int(mutated.heteroblasty_node) <= 0:
 		return _fail("heteroblasty mutation lost transition")
 	print("SMOKE_PLANT_GROWTH_32_OK")
-	quit(0)
+	var _t := TestSupport.Suite.new("smoke_plant_growth_32")
+	_t.check(true, "smoke_plant_growth_32 passed")
+	quit(_t.finish())
 
 func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
+	quit(TestSupport.report("smoke_plant_growth_32", [message], 1))

@@ -37,7 +37,7 @@ static func stats_from_sim(sim: Node) -> Dictionary:
 			s["reef_bleach_level"] = float(sim._max_reef_bleach())
 		if sim.get("water_chemistry") != null:
 			s["alkalinity_proxy"] = float(sim.water_chemistry.alkalinity_proxy)
-		if sim.has_method("_tank_warmth_sample"):
+		if sim.has_method("tank_warmth_sample"):
 			s["effective_warmth"] = float(sim._tank_warmth_sample())
 	var biomass: int = 0
 	if sim.get("plants") is Array:

@@ -665,6 +665,9 @@ func _ease_camera_target(goal: Vector3) -> void:
 
 
 func _abandon_panel_framing() -> void:
+	if _panel_frame_tween != null and _panel_frame_tween.is_valid():
+		_panel_frame_tween.kill()
+		_panel_frame_tween = null
 	if _panel_framing_active:
 		_panel_framing_suppressed = true
 	_panel_framing_stash.clear()
@@ -1131,7 +1134,7 @@ func _finish_pond_conduct() -> void:
 		_pond_conduct_pts.clear()
 		return
 	var cfg: TopdownMotion.ConductResult = TopdownMotion.conduct_from_stroke(_pond_conduct_pts)
-	var mc := get_node_or_null("/root/MusicContext")
+	var mc := AppServices.music_context()
 	if mc != null and mc.has_method("conduct"):
 		mc.conduct(cfg.move, cfg.formation)
 	if _sim != null and _sim.has_method("set_conduct_anchor"):
@@ -1174,8 +1177,8 @@ func _apply_pond_visuals(on: bool) -> void:
 			if light != null:
 				light.rotation_degrees = Vector3(-88.0, 0.0, 0.0)
 				light.light_energy = maxf(light.light_energy, 1.15)
-			if world.has_method("_tick_topdown_surface"):
-				world.call("_tick_topdown_surface", 0.0)
+			if world.has_method("tick_topdown_surface"):
+				world.tick_topdown_surface( 0.0)
 
 
 # Switch the camera projection. Each mode optionally snaps yaw/pitch to a
@@ -1820,11 +1823,11 @@ func _cfg() -> Node:
 	if _cfg_cache != null and is_instance_valid(_cfg_cache):
 		return _cfg_cache
 	if is_inside_tree():
-		_cfg_cache = get_node_or_null("/root/TankConfig")
+		_cfg_cache = AppServices.tank_config()
 	else:
 		var ml: MainLoop = Engine.get_main_loop()
 		if ml is SceneTree and (ml as SceneTree).root != null:
-			_cfg_cache = (ml as SceneTree).root.get_node_or_null("TankConfig")
+			_cfg_cache = AppServices.tank_config()
 	return _cfg_cache
 
 
@@ -1881,7 +1884,7 @@ func _ready() -> void:
 			_sim.connect("creature_added", _on_creature_added)
 	# Achievements follow the same 1 Hz stats signal (BROAD_DIRECTIONS #2),
 	# and surface as in-game milestones on every platform (#3).
-	var steam_svc: Node = get_node_or_null("/root/SteamService")
+	var steam_svc: Node = AppServices.steam_service()
 	if steam_svc != null and steam_svc.has_method("attach_sim"):
 		steam_svc.attach_sim(_sim)
 		var ach: Variant = steam_svc.get("achievements")
@@ -1897,13 +1900,13 @@ func _ready() -> void:
 		_sim.connect("guardian_recap_streaming", _on_guardian_recap_streaming)
 	if _sim != null and _sim.has_signal("fish_thought_spoke"):
 		_sim.connect("fish_thought_spoke", _on_fish_thought_spoke)
-	var ai_dir := get_node_or_null("/root/AIDirector")
+	var ai_dir := AppServices.ai_director()
 	if ai_dir != null and ai_dir.has_signal("fish_thought_streaming"):
 		if not ai_dir.fish_thought_streaming.is_connected(_on_fish_thought_streaming):
 			ai_dir.fish_thought_streaming.connect(_on_fish_thought_streaming)
 	if _sim != null and _sim.has_signal("fish_voiced_wake"):
 		_sim.connect("fish_voiced_wake", _on_fish_voiced_wake)
-	var glm := get_node_or_null("/root/GuardianLlm")
+	var glm := AppServices.guardian_llm()
 	if glm != null and glm.has_signal("status_changed"):
 		glm.status_changed.connect(_on_guardian_llm_status)
 	if glm != null and glm.has_signal("consent_required"):
@@ -1942,7 +1945,7 @@ func _ready() -> void:
 	_onboarding.setup(self)
 	add_child(_onboarding)
 	_onboarding.ensure_ui(self)
-	var species_lib := get_node_or_null("/root/SpeciesLibrary")
+	var species_lib := AppServices.species_library()
 	if species_lib != null and species_lib.has_signal("species_discovered"):
 		species_lib.species_discovered.connect(_on_species_discovered)
 	if aquascape_toggle != null:
@@ -2249,9 +2252,29 @@ func _mat_has_uniform(mat: ShaderMaterial, param: String) -> bool:
 	return bool(names.get(param, false))
 
 
+var _post_uniform_cache: Dictionary = {}
+var _gather_creatures_scratch: Array = []
+var _gather_seen_scratch: Dictionary = {}
+var _hover_pick_t: float = 0.0
+var _hover_pick_mouse: Vector2 = Vector2(-9999.0, -9999.0)
+var _hover_creature_cached: Node = null
+
+
 func _set_post_uniform(mat: ShaderMaterial, param: StringName, value: Variant) -> void:
 	if not _mat_has_uniform(mat, String(param)):
 		return
+	var mid: int = mat.get_instance_id()
+	var bucket: Dictionary = _post_uniform_cache.get(mid, {}) as Dictionary
+	if bucket.has(param):
+		var prev: Variant = bucket[param]
+		if typeof(prev) == typeof(value):
+			if value is float:
+				if absf(float(prev) - float(value)) < 1e-5:
+					return
+			elif prev == value:
+				return
+	bucket[param] = value
+	_post_uniform_cache[mid] = bucket
 	mat.set_shader_parameter(param, value)
 
 
@@ -2336,7 +2359,7 @@ func _photo_glyph_index(ch: String) -> float:
 
 
 func _active_tank_label() -> String:
-	var slot_saves := get_node_or_null("/root/TankSaves")
+	var slot_saves := AppServices.tank_saves()
 	if slot_saves == null or not slot_saves.has_method("get_tank_meta"):
 		return "Tank"
 	var meta: Dictionary = slot_saves.get_tank_meta(int(slot_saves.active_slot))
@@ -2658,7 +2681,7 @@ func _push_flow_camera() -> void:
 
 
 func _refresh_flow_cpu() -> void:
-	if world == null or not world.has_method("sample_flow"):
+	if world == null:
 		return
 	_flow_cpu_frame += 1
 	if _flow_cpu_frame % 4 != 0 and _flow_cpu_tex != null:
@@ -2757,7 +2780,7 @@ func _tick_pigment() -> void:
 	_set_post_uniform(sm, &"pigment_debug", pigment_debug)
 	if flow_tex != null:
 		_set_post_uniform(sm, &"flow_tex", flow_tex)
-	var saves := get_node_or_null("/root/TankSaves")
+	var saves := AppServices.tank_saves()
 	if saves != null:
 		_set_post_uniform(sm, &"spatter_seed", float(int(saves.get("active_slot"))) * 19.0 + 3.0)
 
@@ -2864,6 +2887,17 @@ func _sync_viewport_update_mode(active: bool) -> void:
 func _exit_tree() -> void:
 	if _aquascape.mode_changed.is_connected(_sync_viewport_update_mode):
 		_aquascape.mode_changed.disconnect(_sync_viewport_update_mode)
+	if world != null and world.get("_flow_field") != null:
+		world._flow_field.flush()
+	if world != null and world.get("_surface_field") != null:
+		world._surface_field.flush()
+	MindBrainPool.shutdown_join()
+	MindBoidsBuffer.reset_for_test()
+	MindBoidsCompute.shutdown()
+	VoxelMat.shutdown()
+	Plant.shutdown_static_caches()
+	FloatingPlant.shutdown_static_caches()
+	BakedCaustics.reset_for_test()
 
 
 func _apply_render_config() -> void:
@@ -3682,7 +3716,8 @@ func _process(dt: float) -> void:
 
 	# WASD pan + arrow orbit (desktop only — no keyboard on mobile).
 	# Gamepad left stick pans when not in aquascape (aquascape uses LS for reticle).
-	if not _is_touch_active() and not _typing_focus_in_ui() and not _intro_dialog_active():
+	if not _is_touch_active() and not _typing_focus_in_ui() and not _intro_dialog_active() \
+			and not _has_blocking_modal_overlay():
 		var fwd: Vector3 = (target - camera.global_position)
 		fwd.y = 0.0
 		if fwd.length_squared() > 0.001:
@@ -3740,7 +3775,7 @@ func _process_mouse_input(dt: float) -> void:
 		_orbiting = false
 		_suppress_drag_until_release = true
 		return
-	var mouse_now: Vector2 = get_window().get_mouse_position()
+	var mouse_now: Vector2 = get_viewport().get_mouse_position()
 	var lmb: bool = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	var mmb: bool = Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE)
 	var rmb: bool = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
@@ -3751,6 +3786,9 @@ func _process_mouse_input(dt: float) -> void:
 		_suppress_drag_until_release = false
 
 	if any_btn and not _orbiting and not _suppress_drag_until_release:
+		if _click_hits_interactive_hud(mouse_now):
+			_suppress_drag_until_release = true
+			return
 		_orbiting = true
 		_cam_spin_yaw = 0.0
 		_cam_spin_pitch = 0.0
@@ -3902,7 +3940,8 @@ func _process_mouse_input(dt: float) -> void:
 
 	# G toggles auto-orbit. (Space used to do this; it's now reserved as the
 	# hold-to-pan modifier, matching Photoshop / Figma muscle memory.)
-	if not _is_touch_active() and not _typing_focus_in_ui() and not _intro_dialog_active():
+	if not _is_touch_active() and not _typing_focus_in_ui() and not _intro_dialog_active() \
+			and not _has_blocking_modal_overlay():
 		var g_now: bool = Input.is_key_pressed(KEY_G)
 		if g_now and not _auto_orbit_was_pressed:
 			_auto_orbit = AccessibilityRuntime.allow_auto_orbit(not _auto_orbit)
@@ -3917,7 +3956,8 @@ func _process_mouse_input(dt: float) -> void:
 		_apply_camera()
 
 	# Edge-triggered shortcuts (keyboard only — mobile gets on-screen buttons).
-	if not _is_touch_active() and not _typing_focus_in_ui() and not _intro_dialog_active():
+	if not _is_touch_active() and not _typing_focus_in_ui() and not _intro_dialog_active() \
+			and not _has_blocking_modal_overlay():
 		_handle_shortcut(KEY_P, _toggle_pause)
 		var hold_now: bool = Input.is_key_pressed(KEY_BACKSLASH)
 		if hold_now and not _light_hold_down:
@@ -3945,17 +3985,31 @@ func _process_mouse_input(dt: float) -> void:
 		_handle_shortcut(KEY_7, func(): _on_seven())
 		_handle_shortcut(KEY_8, func(): _on_eight())
 		if _aquascape.is_active:
-			_handle_shortcut(KEY_BRACKETLEFT, func(): _aquascape.adjust_brush(-1))
-			_handle_shortcut(KEY_BRACKETRIGHT, func(): _aquascape.adjust_brush(1))
+			_handle_shortcut(KEY_BRACKETLEFT, func():
+				if _aquascape.tool == "object":
+					_aquascape.adjust_object_scale(-0.1)
+				else:
+					_aquascape.adjust_brush(-1))
+			_handle_shortcut(KEY_BRACKETRIGHT, func():
+				if _aquascape.tool == "object":
+					_aquascape.adjust_object_scale(0.1)
+				else:
+					_aquascape.adjust_brush(1))
 			var q_down: bool = Input.is_key_pressed(KEY_Q)
 			var q_was: bool = _key_was_pressed.get(KEY_Q, false)
 			if q_down and not q_was:
-				_aquascape.rotate_selected_hardscape(15.0)
+				if _aquascape.tool == "object" and not _aquascape.has_selection():
+					_aquascape.rotate_object_preview(-15.0 if Input.is_key_pressed(KEY_SHIFT) else -45.0)
+				else:
+					_aquascape.rotate_selected_hardscape(15.0)
 			_key_was_pressed[KEY_Q] = q_down
 			var e_down: bool = Input.is_key_pressed(KEY_E)
 			var e_was: bool = _key_was_pressed.get(KEY_E, false)
 			if e_down and not e_was:
-				_aquascape.rotate_selected_hardscape(-15.0)
+				if _aquascape.tool == "object" and not _aquascape.has_selection():
+					_aquascape.rotate_object_preview(15.0 if Input.is_key_pressed(KEY_SHIFT) else 45.0)
+				else:
+					_aquascape.rotate_selected_hardscape(-15.0)
 			_key_was_pressed[KEY_E] = e_down
 			if Input.is_key_pressed(KEY_META) or Input.is_key_pressed(KEY_CTRL):
 				var c_down: bool = Input.is_key_pressed(KEY_C)
@@ -3968,6 +4022,11 @@ func _process_mouse_input(dt: float) -> void:
 				if v_down and not v_was and _aquascape.tool != "paste":
 					_aquascape.set_tool("paste")
 				_key_was_pressed[KEY_V] = v_down
+				var d_down: bool = Input.is_key_pressed(KEY_D)
+				var d_was: bool = _key_was_pressed.get(KEY_D, false)
+				if d_down and not d_was and _aquascape.has_selection():
+					_aquascape.duplicate_selected()
+				_key_was_pressed[KEY_D] = d_down
 		var m_down: bool = Input.is_key_pressed(KEY_M)
 		var m_was: bool = _key_was_pressed.get(KEY_M, false)
 		if m_down and not m_was:
@@ -3977,7 +4036,11 @@ func _process_mouse_input(dt: float) -> void:
 				_ui_toggle_side(UiPanelManager.SIDE_SOUND)
 		_key_was_pressed[KEY_M] = m_down
 		_handle_shortcut(KEY_O, func(): _ui_toggle_side(UiPanelManager.SIDE_SETTINGS))
-		_handle_shortcut(KEY_R, func(): _ui_toggle_side(UiPanelManager.SIDE_RENDER))
+		_handle_shortcut(KEY_R, func():
+			if _aquascape.is_active and _aquascape.tool == "object" and Input.is_key_pressed(KEY_SHIFT):
+				_aquascape.reset_object_transform()
+			else:
+				_ui_toggle_side(UiPanelManager.SIDE_RENDER))
 		if _aquascape.is_active:
 			_handle_shortcut(KEY_9, func(): _aquascape.set_tool("block"))
 			_handle_shortcut(KEY_0, func(): _aquascape.set_tool("eraser"))
@@ -3994,7 +4057,7 @@ func _process_mouse_input(dt: float) -> void:
 		if _chip_popup_key != "":
 			_handle_shortcut(KEY_ESCAPE, _close_chip_popups)
 		else:
-			_handle_shortcut(KEY_ESCAPE, _clear_follow)
+			_handle_shortcut(KEY_ESCAPE, _handle_escape_key)
 		if _aquascape.is_active and _aquascape.has_selection() \
 				and not Input.is_key_pressed(KEY_ALT):
 			var step: float = TerrainVoxelGrid.CELL_SIZE
@@ -4014,13 +4077,25 @@ func _process_mouse_input(dt: float) -> void:
 		_handle_shortcut(KEY_H, _toggle_immersive_mode)
 		_handle_shortcut(KEY_HOME, _ease_camera_home)
 		_handle_shortcut(KEY_F, _reset_camera_to_default)
-		_handle_shortcut(KEY_BACKSPACE, _aquascape_undo)
-		_handle_shortcut(KEY_DELETE, _aquascape_undo)
+		_handle_shortcut(KEY_BACKSPACE, func():
+			if _aquascape.is_active and _aquascape.has_selection():
+				_aquascape.delete_selected()
+			else:
+				_aquascape_undo())
+		_handle_shortcut(KEY_DELETE, func():
+			if _aquascape.is_active and _aquascape.has_selection():
+				_aquascape.delete_selected()
+			else:
+				_aquascape_undo())
 		if _aquascape.is_active:
 			var z_down: bool = Input.is_key_pressed(KEY_Z)
 			var z_was: bool = _key_was_pressed.get(KEY_Z, false)
-			if z_down and not z_was and Input.is_key_pressed(KEY_SHIFT):
-				_aquascape.redo()
+			if z_down and not z_was:
+				var mod_z: bool = Input.is_key_pressed(KEY_META) or Input.is_key_pressed(KEY_CTRL)
+				if Input.is_key_pressed(KEY_SHIFT):
+					_aquascape.redo()
+				elif mod_z:
+					_aquascape.undo()
 			_key_was_pressed[KEY_Z] = z_down
 
 	# Aquascape preview voxel: shown at the substrate projection of the
@@ -4049,9 +4124,8 @@ func _project_to_surface(mouse_pos: Vector2) -> Vector3:
 	if t < 0.0:
 		return INVALID_HIT
 	var hit: Vector3 = origin + dir * t
-	if world.has_method("is_inside_tank"):
-		if not world.is_inside_tank(hit.x, hit.z, 0.3):
-			return INVALID_HIT
+	if not SimGate.is_inside_tank(world, hit.x, hit.z, 0.3):
+		return INVALID_HIT
 	return hit
 
 
@@ -4756,6 +4830,8 @@ func _fade_in_from_black() -> void:
 	var pull_s: float = _maybe_play_opening_camera()
 	await _CaptureReadiness.await_world(
 		get_tree(), self, BUILD_SETTLE_CURTAIN_TIMEOUT_S)
+	if not is_instance_valid(overlay):
+		return
 	var reduced: bool = AccessibilityRuntime.reduced_motion_enabled()
 	# _finish_opening ends the pull-back, so the fade must outlast it.
 	var fade_s: float = 0.4 if reduced else maxf(4.0, pull_s)
@@ -4767,7 +4843,7 @@ func _fade_in_from_black() -> void:
 
 
 func _opening_thumbnail() -> Texture2D:
-	var saves: Node = get_node_or_null("/root/TankSaves")
+	var saves: Node = AppServices.tank_saves()
 	if saves == null or not saves.has_method("get_tank_meta"):
 		return null
 	var meta: Dictionary = saves.get_tank_meta(int(saves.active_slot))
@@ -4874,13 +4950,13 @@ func _opening_plant_target(fallback: Vector3) -> Vector3:
 	if plants.is_empty():
 		return fallback
 	var plant: Node = plants[0]
-	if plant is Node3D and is_instance_valid(plant):
+	if is_instance_valid(plant) and plant is Node3D:
 		return (plant as Node3D).global_position
 	return fallback
 
 
 func _opening_long_absence() -> bool:
-	var saves: Node = get_node_or_null("/root/TankSaves")
+	var saves: Node = AppServices.tank_saves()
 	if saves == null or not saves.has_method("get_tank_meta"):
 		return false
 	var meta: Dictionary = saves.get_tank_meta(int(saves.active_slot))
@@ -4929,7 +5005,9 @@ func _cycle_look() -> void:
 
 
 func _handle_shortcut(key: int, action: Callable) -> void:
-	var pressed: bool = Input.is_key_pressed(key)
+	var pressed: bool = Input.is_key_pressed(key) \
+			and not Input.is_key_pressed(KEY_META) \
+			and not Input.is_key_pressed(KEY_CTRL)
 	var was: bool = _key_was_pressed.get(key, false)
 	if pressed and not was:
 		action.call()
@@ -4954,6 +5032,10 @@ func _process_keyboard_orbit(dt: float) -> void:
 	if camera == null:
 		return
 	if Input.is_key_pressed(KEY_ALT):
+		return
+	var fo: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+	if fo != null and (fo is Range or fo is OptionButton or fo is ItemList \
+			or fo is TabBar or fo is TabContainer or fo is Tree or fo is ScrollContainer):
 		return
 	if _aquascape.is_active and _aquascape.has_selection():
 		return
@@ -4985,7 +5067,7 @@ func _typing_focus_in_ui() -> bool:
 
 
 func _setup_gamepad() -> void:
-	var gp := get_node_or_null("/root/GamepadInput")
+	var gp := AppServices.gamepad_input()
 	if gp == null:
 		return
 	if not gp.active_changed.is_connected(_on_gamepad_active_changed):
@@ -5035,7 +5117,7 @@ func _ensure_gamepad_reticle() -> void:
 
 
 func _gamepad() -> Node:
-	return get_node_or_null("/root/GamepadInput")
+	return AppServices.gamepad_input()
 
 
 func _aim_screen_pos() -> Vector2:
@@ -5478,7 +5560,49 @@ func _open_gamepad_menu() -> void:
 		first_btn.call_deferred("grab_focus")
 
 
+func _is_window_fullscreen() -> bool:
+	var mode: DisplayServer.WindowMode = DisplayServer.window_get_mode()
+	return mode == DisplayServer.WINDOW_MODE_FULLSCREEN \
+			or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+
+
+func _toggle_window_fullscreen() -> void:
+	if _is_window_fullscreen():
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		var screen_size: Vector2i = DisplayServer.screen_get_usable_rect().size
+		var win_size := Vector2i(mini(1280, maxi(960, screen_size.x - 80)),
+				mini(760, maxi(600, screen_size.y - 80)))
+		DisplayServer.window_set_size(win_size)
+		var usable: Rect2i = DisplayServer.screen_get_usable_rect()
+		DisplayServer.window_set_position(usable.position + Vector2i((Vector2(usable.size - win_size) * 0.5).floor()))
+		if has_method("push_notification"):
+			_push_notification("window_mode", "info", "Windowed mode", "F11 or Alt+Enter for fullscreen", false)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+func _handle_escape_key() -> void:
+	var existing_quit := get_node_or_null("QuitConfirm")
+	if existing_quit != null:
+		existing_quit.queue_free()
+		return
+	if _follow_target != null:
+		_clear_follow()
+		return
+	if _immersive_mode:
+		_toggle_immersive_mode()
+		return
+	if _is_window_fullscreen():
+		_toggle_window_fullscreen()
+		return
+	_confirm_quit_game()
+
+
 func _confirm_quit_game() -> void:
+	var existing := get_node_or_null("QuitConfirm")
+	if existing != null:
+		existing.queue_free()
+		return
 	# Pad-reachable quit — required for Full Controller Support (Valve #24083947).
 	var root := PanelTheme.make_modal_root(self, PanelTheme.Z_HELP,
 			Callable(), PackedStringArray(["Cancel"]))
@@ -5487,7 +5611,7 @@ func _confirm_quit_game() -> void:
 	var center: CenterContainer = root["center"]
 	var panel := PanelContainer.new()
 	PanelTheme.apply_modal_chrome(panel)
-	PanelTheme.layout_modal_panel(panel, get_viewport().get_visible_rect().size, 380.0, 320.0, 0.72, 0.62)
+	PanelTheme.layout_modal_panel(panel, get_viewport().get_visible_rect().size, 420.0, 330.0, 0.72, 0.62)
 	center.add_child(panel)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 12)
@@ -5498,11 +5622,17 @@ func _confirm_quit_game() -> void:
 	else:
 		vb.add_child(PanelTheme.make_living_preview(Color8(140, 200, 170), 2.4, 128.0))
 	vb.add_child(PanelTheme.make_title("Quit walstad loom?"))
-	vb.add_child(PanelTheme.make_subtitle("This tank autosaves. Reopen it from the shelf anytime."))
+	vb.add_child(PanelTheme.make_subtitle("This tank autosaves. F11 or Alt+Enter toggles fullscreen."))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END
 	row.add_theme_constant_override("separation", 8)
 	vb.add_child(row)
+	var fs_btn := PanelTheme.make_secondary_button("Windowed" if _is_window_fullscreen() else "Fullscreen")
+	fs_btn.focus_mode = Control.FOCUS_ALL
+	fs_btn.pressed.connect(func():
+		_toggle_window_fullscreen()
+		fs_btn.text = "Windowed" if _is_window_fullscreen() else "Fullscreen")
+	row.add_child(fs_btn)
 	var cancel := PanelTheme.make_secondary_button("Cancel")
 	cancel.focus_mode = Control.FOCUS_ALL
 	cancel.pressed.connect(func(): overlay.queue_free())
@@ -5513,13 +5643,15 @@ func _confirm_quit_game() -> void:
 		overlay.queue_free()
 		_quit_to_desktop())
 	row.add_child(quit_btn)
+	fs_btn.focus_neighbor_right = cancel.get_path()
+	cancel.focus_neighbor_left = fs_btn.get_path()
 	cancel.focus_neighbor_right = quit_btn.get_path()
 	quit_btn.focus_neighbor_left = cancel.get_path()
 	cancel.call_deferred("grab_focus")
 
 
 func _active_tank_shot() -> Texture2D:
-	var saves := get_node_or_null("/root/TankSaves")
+	var saves := AppServices.tank_saves()
 	if saves == null or not saves.has_method("thumbnail_path"):
 		return null
 	var path: String = String(saves.thumbnail_path(int(saves.active_slot)))
@@ -5603,7 +5735,7 @@ func close_vessel_picker() -> void:
 
 func _on_vessel_chosen(key: String) -> void:
 	# The footprint changed, so the world has to be rebuilt around it.
-	var lg: Node = get_node_or_null("/root/AppLog")
+	var lg: Node = AppServices.app_log()
 	if lg != null and lg.has_method("info"):
 		lg.info("vessel", "rebuilding tank for %s" % key)
 	_push_notification("system", NOTIF_SEVERITY_INFO,
@@ -5626,14 +5758,38 @@ func close_chronicle_panel() -> void:
 	_sync_rail_toggles()
 
 
-func _click_hits_interactive_hud(mouse_pos: Vector2) -> bool:
+func _has_blocking_modal_overlay() -> bool:
 	if _ui_panels != null and _ui_panels.is_modal_open():
+		return true
+	for popup_name in ["InfoPopup", "QuitConfirm"]:
+		var popup: Node = get_node_or_null(popup_name)
+		if is_instance_valid(popup) and popup is CanvasItem and (popup as CanvasItem).visible:
+			return true
+	for node in [_gamepad_menu, _tutorial_overlay, walkthrough_overlay, _coachmark_overlay]:
+		if is_instance_valid(node) and node is CanvasItem and (node as CanvasItem).visible:
+			return true
+	return false
+
+
+func _click_hits_interactive_hud(mouse_pos: Vector2) -> bool:
+	if _has_blocking_modal_overlay():
+		return true
+	var vp: Viewport = get_viewport()
+	if vp != null:
+		for sub in vp.get_embedded_subwindows():
+			if is_instance_valid(sub) and sub.visible:
+				var sr := Rect2(Vector2(sub.position), Vector2(sub.size))
+				if sr.has_point(mouse_pos):
+					return true
+	if DisplayServer.window_get_active_popup() != DisplayServer.INVALID_WINDOW_ID:
 		return true
 	for panel in [settings_panel, render_panel, sound_panel, library_panel,
 			creature_creator_panel, adopt_panel, _notifications_panel,
 			_light_panel, _residents_panel, _camera_views_panel,
-			_mind_panel, _chronicle_panel]:
-		if panel != null and panel.visible \
+			_mind_panel, _chronicle_panel, _vessel_picker,
+			aquascape_palette, _aquascape_view_bar,
+			_history_popup, _story_popup, _water_popup, _alert_popup]:
+		if panel != null and is_instance_valid(panel) and panel.visible \
 				and panel.get_global_rect().has_point(mouse_pos):
 			return true
 	if _rail_flyout != null and _rail_flyout.visible \
@@ -5660,9 +5816,12 @@ func _click_hits_interactive_hud(mouse_pos: Vector2) -> bool:
 	if left_cluster != null and left_cluster.visible \
 			and left_cluster.get_global_rect().has_point(mouse_pos):
 		return true
-	var hovered: Control = get_viewport().gui_get_hovered_control()
-	if hovered != null and hovered.mouse_filter != Control.MOUSE_FILTER_IGNORE:
-		if hovered is BaseButton:
+	var hovered: Control = vp.gui_get_hovered_control() if vp != null else null
+	if hovered != null and hovered != display and hovered.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+		if hovered is BaseButton or hovered is Range or hovered is LineEdit \
+				or hovered is TextEdit or hovered is ItemList or hovered is TabBar \
+				or hovered is TabContainer or hovered is PanelContainer \
+				or hovered is ScrollContainer:
 			return true
 	return false
 
@@ -6074,7 +6233,7 @@ func _finish_photo(img: Image) -> void:
 		if f != null:
 			f.store_string("%s\n%s\n" % [caption, code])
 			f.close()
-	var lg: Node = get_node_or_null("/root/AppLog")
+	var lg: Node = AppServices.app_log()
 	if lg != null and lg.has_method("info"):
 		lg.info("photo", "postcard saved: %s" % path)
 	_haptic(25)
@@ -6238,7 +6397,7 @@ func _photo_export_upscale(img: Image) -> Image:
 # Facts for the postcard caption + share code.
 func _share_info() -> Dictionary:
 	var info: Dictionary = {"seed": _tank_seed()}
-	var saves: Node = get_node_or_null("/root/TankSaves")
+	var saves: Node = AppServices.tank_saves()
 	if saves != null:
 		var meta: Dictionary = saves.get_tank_meta(int(saves.active_slot))
 		var nm: String = String(meta.get("name", "")).strip_edges()
@@ -6293,7 +6452,7 @@ func copy_share_code() -> void:
 	DisplayServer.clipboard_set(code)
 	_show_photo_toast("Tank code copied — seed %s"
 			% TankShare.seed_label(_tank_seed()))
-	var lg: Node = get_node_or_null("/root/AppLog")
+	var lg: Node = AppServices.app_log()
 	if lg != null and lg.has_method("info"):
 		lg.info("share", "tank code copied (seed %d)" % _tank_seed())
 
@@ -6469,7 +6628,7 @@ func _follow_subject_height(creature: Node) -> float:
 func _follow_subject_is_hiding() -> bool:
 	if _follow_target == null:
 		return false
-	if bool(_follow_target.get("_asleep")):
+	if _follow_target.get("_asleep") == true:
 		return true
 	var mode_v: Variant = _follow_target.get("current_mode")
 	if mode_v == null:
@@ -6501,16 +6660,14 @@ func _tick_follow_occlusion(subject_pos: Vector3, dt: float) -> void:
 		_follow_los_blocked_s = 0.0
 		_follow_los_nudge = _follow_los_nudge.lerp(Vector3.ZERO, 1.0 - exp(-3.0 * dt))
 		return
-	var intentional_hide: bool = bool(_follow_target.get("_asleep"))
+	var intentional_hide: bool = _follow_target.get("_asleep") == true
 	var mode_v: Variant = _follow_target.get("current_mode")
 	if mode_v != null:
 		var mode_i: int = int(mode_v)
 		# Fish.Mode: FLEE=4, REST=5 — intentional hide stays visually hidden.
 		if mode_i == 4 or mode_i == 5:
 			intentional_hide = true
-	var plants: Array = []
-	if _sim != null and _sim.has_method("query_plants_in_radius"):
-		plants = _sim.query_plants_in_radius(subject_pos, 5.5)
+	var plants: Array = SimGate.query_plants_in_radius(_sim, subject_pos, 5.5)
 	var blocked: bool = not intentional_hide \
 			and not MotionStaging.clear_to_camera(subject_pos, camera, plants)
 	if blocked:
@@ -6550,7 +6707,7 @@ func follow_creature(creature: Node, mode: int = FollowMode.PIP) -> void:
 	_follow_mode = mode
 	_auto_orbit = false
 	if creature is Fish and _sim != null:
-		var ai: Node = get_node_or_null("/root/AIDirector")
+		var ai: Node = AppServices.ai_director()
 		if ai != null and ai.has_method("set_followed_fish"):
 			ai.set_followed_fish(String(creature.id))
 		MindScheduler.precache_for_fish(creature as Fish, _sim)
@@ -6714,7 +6871,7 @@ func _on_creature_removed(c: Node) -> void:
 	else:
 		clear_follow()
 	# Follow-handoff "swam on" is ambient — skip toast when death summary pending.
-	if name_str != "" and has_method("_push_notification") \
+	if name_str != "" and has_method("push_notification") \
 			and not bool(_comms_state.get("death_pending", false)):
 		_push_notification("residents", "info", "Residents", "%s swam on" % name_str, true)
 
@@ -6912,7 +7069,7 @@ func _on_guardian_recap_streaming(text: String) -> void:
 
 func _present_guardian_toast(title: String, body: String, severity: String,
 		important: bool, track_recap: bool) -> void:
-	if not has_method("_push_notification"):
+	if not has_method("push_notification"):
 		return
 	_guardian_recap_toast_body = null
 	_guardian_recap_toast = null
@@ -6964,7 +7121,7 @@ func _on_fish_thought_spoke(speaker: Fish, text: String) -> void:
 		if follow_this and sp != null:
 			var is_reply: bool = MindConversation.session_active(sp)
 			_show_follow_thought_typewriter(sp, nm, line, is_reply)
-		elif has_method("_push_notification"):
+		elif has_method("push_notification"):
 			_push_notification("fish_thought", "info", nm, line, false)
 		var audio := get_node_or_null("AmbientAudio")
 		if audio != null and audio.has_method("on_fish_thought") and sp != null:
@@ -7035,7 +7192,7 @@ func _maybe_show_mind_upgrade_toast() -> void:
 			MindNarrator.MIND_SYSTEM_VERSION)
 	var msg: String = MindNarrator.mind_upgrade_message(seen_ver,
 			MindNarrator.MIND_SYSTEM_VERSION)
-	if msg != "" and has_method("_push_notification"):
+	if msg != "" and has_method("push_notification"):
 		_push_notification("mind_upgrade", "info", "The tank", msg, false)
 
 
@@ -7067,7 +7224,7 @@ func _on_fish_voiced_wake(f: Fish) -> void:
 	var nm: String = _creature_display_name(f)
 	if _onboarding != null and _onboarding.has_method("show_voiced_wake"):
 		_onboarding.show_voiced_wake(nm)
-	elif has_method("_push_notification"):
+	elif has_method("push_notification"):
 		_push_notification("voiced_wake", "info", nm,
 				"This fish thinks aloud now — follow or tap to overhear.", false)
 
@@ -7286,7 +7443,7 @@ func _present_colony_line(part: Dictionary) -> void:
 		_follow_thought_strip.visible = true
 		_refresh_keeper_history()
 		_follow_thought_typewriter_step(gen)
-	elif has_method("_push_notification"):
+	elif has_method("push_notification"):
 		_push_notification("fish_thought", "info", who, line, false)
 	var audio := get_node_or_null("AmbientAudio")
 	if audio != null and audio.has_method("play_bloop"):
@@ -7322,7 +7479,7 @@ func _present_tank_intent_answer(f: Fish, answer: String) -> void:
 	_pulse_creature_affect(f)
 	MindConversation.note_reply(f, answer, _sim)
 	_keeper_history_push(nm, answer)
-	if _follow_target != null and has_method("_push_notification"):
+	if _follow_target != null and has_method("push_notification"):
 		_push_notification("fish_thought", "info", nm, answer, false)
 	var audio := get_node_or_null("AmbientAudio")
 	if audio != null and audio.has_method("on_fish_thought"):
@@ -7363,7 +7520,7 @@ func _present_tank_followup(fu: Dictionary) -> void:
 	_keeper_history_push("%s → %s" % [str(fu.get("name", _creature_display_name(f))),
 			str(fu.get("to", "…"))], line)
 	# The strip log shows it in tank mode; while following a fish, toast it.
-	if _follow_target != null and has_method("_push_notification"):
+	if _follow_target != null and has_method("push_notification"):
 		_push_notification("fish_thought", "info", _creature_display_name(f), line, false)
 	# The reaction can itself draw one more (bounded by TankDialogue).
 	_maybe_tank_followup(fid, line)
@@ -7394,7 +7551,7 @@ func _tick_tank_initiative(dt: float) -> void:
 		var audio := get_node_or_null("AmbientAudio")
 		if audio != null and audio.has_method("play_tank_voice"):
 			audio.play_tank_voice(line)
-		if has_method("_push_notification"):
+		if has_method("push_notification"):
 			_push_notification("fish_thought", "info", "the tank", line, false)
 
 
@@ -7459,7 +7616,7 @@ func _present_keeper_question_line(who: String, line: String, f: Fish, is_questi
 		_follow_thought_strip.visible = true
 		_refresh_keeper_history()
 		_follow_thought_typewriter_step(gen)
-	elif has_method("_push_notification"):
+	elif has_method("push_notification"):
 		_push_notification("fish_thought", "info", who.trim_prefix("? "), line, false)
 	var audio := get_node_or_null("AmbientAudio")
 	if f != null:
@@ -8206,7 +8363,7 @@ func _show_guardian_consent_modal(needs_download: bool) -> void:
 func _show_guardian_consent_now(needs_download: bool) -> void:
 	if _guardian_consent_layer != null and is_instance_valid(_guardian_consent_layer):
 		return
-	var glm := get_node_or_null("/root/GuardianLlm")
+	var glm := AppServices.guardian_llm()
 	if glm == null:
 		return
 	var modal_root := PanelTheme.make_modal_root(self, PanelTheme.Z_GUARDIAN)
@@ -8495,7 +8652,7 @@ func _open_followed_in_library(tree: bool) -> void:
 	if _follow_target == null or not is_instance_valid(_follow_target) \
 			or not _follow_target.has_method("get_saved_genome"):
 		return
-	var lib := get_node_or_null("/root/SpeciesLibrary")
+	var lib := AppServices.species_library()
 	if lib == null or library_panel == null:
 		return
 	var key: String = ""
@@ -8536,14 +8693,14 @@ func share_followed_strain() -> void:
 	if _follow_target == null or not is_instance_valid(_follow_target) \
 			or not _follow_target.has_method("get_saved_genome"):
 		return
-	var lib := get_node_or_null("/root/SpeciesLibrary")
+	var lib := AppServices.species_library()
 	if lib == null or not lib.has_method("encode_strain"):
 		return
 	var code: String = lib.encode_strain(_follow_target.get_saved_genome())
 	if code == "":
 		return
 	DisplayServer.clipboard_set(code)
-	if has_method("_push_notification"):
+	if has_method("push_notification"):
 		_push_notification("residents", "info", "Strain copied",
 			"%s's strain code is on your clipboard" % _creature_display_name(_follow_target), true)
 
@@ -8701,38 +8858,48 @@ func _subviewport_to_root_ui(sv_pos: Vector2) -> Vector2:
 
 
 func _gather_creatures() -> Array:
-	var creatures: Array = []
-	var seen: Dictionary = {}
+	var creatures: Array = _gather_creatures_scratch
+	var seen: Dictionary = _gather_seen_scratch
+	creatures.clear()
+	seen.clear()
 	if _sim != null:
 		for f in _sim.fish:
-			if is_instance_valid(f) and not seen.has(f.get_instance_id()):
-				seen[f.get_instance_id()] = true
-				creatures.append(f)
+			if is_instance_valid(f):
+				var fid: int = f.get_instance_id()
+				if not seen.has(fid):
+					seen[fid] = true
+					creatures.append(f)
 		for s in _sim.shrimp:
-			if is_instance_valid(s) and not seen.has(s.get_instance_id()):
-				seen[s.get_instance_id()] = true
-				creatures.append(s)
+			if is_instance_valid(s):
+				var sid: int = s.get_instance_id()
+				if not seen.has(sid):
+					seen[sid] = true
+					creatures.append(s)
 		if _sim.snails_root != null:
 			for sn in _sim.snails_root.get_children():
-				if is_instance_valid(sn) and not seen.has(sn.get_instance_id()):
-					seen[sn.get_instance_id()] = true
-					creatures.append(sn)
+				if is_instance_valid(sn):
+					var snid: int = sn.get_instance_id()
+					if not seen.has(snid):
+						seen[snid] = true
+						creatures.append(sn)
 	# Fallback: scan the scene tree if SimDriver arrays are empty/stale.
 	if creatures.is_empty() and world != null:
 		var fauna: Node = world.get_node_or_null("Fauna")
 		if fauna != null:
 			for c in fauna.get_children():
-				if is_instance_valid(c) and c is Node3D \
-						and not seen.has(c.get_instance_id()):
-					seen[c.get_instance_id()] = true
-					creatures.append(c)
+				if is_instance_valid(c) and c is Node3D:
+					var cid: int = c.get_instance_id()
+					if not seen.has(cid):
+						seen[cid] = true
+						creatures.append(c)
 		var snails: Node = world.get_node_or_null("Snails")
 		if snails != null:
 			for c in snails.get_children():
-				if is_instance_valid(c) and c is Node3D \
-						and not seen.has(c.get_instance_id()):
-					seen[c.get_instance_id()] = true
-					creatures.append(c)
+				if is_instance_valid(c) and c is Node3D:
+					var cid2: int = c.get_instance_id()
+					if not seen.has(cid2):
+						seen[cid2] = true
+						creatures.append(c)
 	return creatures
 
 
@@ -9513,6 +9680,22 @@ func _input(event: InputEvent) -> void:
 			or event is InputEventPanGesture:
 		_notify_hud_input()
 
+	# Global window controls: F11 / Alt+Enter / Cmd+Ctrl+F toggles fullscreen;
+	# Cmd+Q / Ctrl+Q opens the quit confirmation dialog.
+	if event is InputEventKey and event.pressed and not event.echo:
+		var wkey: InputEventKey = event as InputEventKey
+		var is_fs_shortcut: bool = wkey.keycode == KEY_F11 \
+				or ((wkey.keycode == KEY_ENTER or wkey.keycode == KEY_KP_ENTER) and wkey.alt_pressed) \
+				or (wkey.keycode == KEY_F and wkey.ctrl_pressed and wkey.meta_pressed)
+		if is_fs_shortcut:
+			_toggle_window_fullscreen()
+			get_viewport().set_input_as_handled()
+			return
+		if wkey.keycode == KEY_Q and (wkey.meta_pressed or wkey.ctrl_pressed):
+			_confirm_quit_game()
+			get_viewport().set_input_as_handled()
+			return
+
 	if _intro_dialog_active():
 		if event.is_action_pressed("ui_cancel") and not event.is_echo():
 			if is_instance_valid(_guardian_consent_layer):
@@ -9550,11 +9733,16 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed("ui_cancel"):
+		# The polled Esc shortcut (_handle_escape_key, via _process) runs later in
+		# the same frame. Mark this press consumed so closing a panel doesn't also
+		# pop the quit confirmation; an unconsumed Esc still reaches it.
 		if _light_drag_kind != LightHandle.NONE:
 			_cancel_light_drag()
+			_key_was_pressed[KEY_ESCAPE] = true
 			get_viewport().set_input_as_handled()
 			return
 		if _dismiss_blocking_overlays():
+			_key_was_pressed[KEY_ESCAPE] = true
 			get_viewport().set_input_as_handled()
 			return
 
@@ -9593,7 +9781,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if _photo_framing and event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT \
+				and not _click_hits_interactive_hud(mb.position):
 			_photo_pick_focus(mb.position)
 
 	if event is InputEventKey and event.pressed and not event.echo \
@@ -9739,26 +9928,33 @@ func _input(event: InputEvent) -> void:
 						and (_rail_appearance_btn == null \
 							or not _rail_appearance_btn.get_global_rect().has_point(mb.position)):
 					_close_light_panel()
+				if _click_hits_interactive_hud(mb.position):
+					_press_skip_feed = true
+					_suppress_drag_until_release = true
+					return
 				# LMB on a creature → follow. Short click on water → feed. Shift+LMB → startle.
+				# Never intercept clicks while Tank Designer is active so fish swimming
+				# under the cursor cannot steal placement, selection, or sculpt drags.
 				_press_skip_feed = false
-				var picked: Node3D = _pick_creature_at_click(mb.position)
-				if picked != null:
-					_assign_creature_target(picked)
-					_suppress_drag_until_release = true
-					_press_skip_feed = true
-				elif Input.is_key_pressed(KEY_SHIFT):
-					# Deliberately NOT startling here. Shift is also the pan
-					# modifier, and firing on press used to set
-					# _suppress_drag_until_release, which killed the drag before
-					# _process_mouse_input could start it — so Shift+drag pan
-					# could never engage. The startle now fires on release only
-					# if the pointer never left the deadzone, exactly like the
-					# short-click feed above.
-					_shift_startle_armed = true
-					_press_skip_feed = true
-				elif is_pond_mode() and _pond_surface_tap(mb.position):
-					_suppress_drag_until_release = true
-					_press_skip_feed = true
+				if not _aquascape.is_active:
+					var picked: Node3D = _pick_creature_at_click(mb.position)
+					if picked != null:
+						_assign_creature_target(picked)
+						_suppress_drag_until_release = true
+						_press_skip_feed = true
+					elif Input.is_key_pressed(KEY_SHIFT):
+						# Deliberately NOT startling here. Shift is also the pan
+						# modifier, and firing on press used to set
+						# _suppress_drag_until_release, which killed the drag before
+						# _process_mouse_input could start it — so Shift+drag pan
+						# could never engage. The startle now fires on release only
+						# if the pointer never left the deadzone, exactly like the
+						# short-click feed above.
+						_shift_startle_armed = true
+						_press_skip_feed = true
+					elif is_pond_mode() and _pond_surface_tap(mb.position):
+						_suppress_drag_until_release = true
+						_press_skip_feed = true
 
 
 # ---- Touch gesture handlers ----
@@ -9771,6 +9967,8 @@ func _handle_screen_touch(ev: InputEventScreenTouch) -> void:
 		if _click_hits_interactive_hud(ev.position):
 			_touches.erase(ev.index)
 			_touch_prev.erase(ev.index)
+			_orbiting = false
+			_suppress_drag_until_release = true
 			if _touches.is_empty():
 				_touch_active = false
 			return
@@ -9820,15 +10018,31 @@ func _handle_screen_touch(ev: InputEventScreenTouch) -> void:
 			# Cancel any in-flight edge swipe — multi-touch overrides it.
 			_edge_swipe_active = false
 	else:
-		# Finger up.
-		if ev.index == 0 and _touches.size() == 1:
+		# Finger up. Ignore lifts for fingers that never started on the tank
+		# (e.g. a finger that tapped a HUD button) so they cannot fire water
+		# taps or double-tap camera resets.
+		if not _touches.has(ev.index):
+			return
+		if _touches.size() == 1:
 			if is_pond_mode() and _pond_conduct_pts.size() >= 4:
 				_finish_pond_conduct()
+
+			# Check for completed edge-swipe gesture BEFORE tap detection so a
+			# fast right-edge swipe cannot also feed or reset the camera.
+			var edge_swiped: bool = false
+			if _edge_swipe_active:
+				var dx: float = _edge_swipe_start_x - ev.position.x
+				_edge_swipe_active = false
+				if dx >= EDGE_SWIPE_MIN_PX:
+					_ui_toggle_side(UiPanelManager.SIDE_SETTINGS)
+					_haptic(15)
+					_long_press_fired = true
+					edge_swiped = true
+
 			# Last finger lifted: check for tap / double-tap.
 			var elapsed: float = Time.get_ticks_msec() / 1000.0 - _tap_start_time
-			var is_tap: bool = elapsed < TAP_MAX_TIME and _tap_moved < TAP_MAX_MOVE \
-				and not _long_press_fired
-			
+			var is_tap: bool = not edge_swiped and elapsed < TAP_MAX_TIME \
+				and _tap_moved < TAP_MAX_MOVE and not _long_press_fired
 			if is_tap:
 				var now: float = Time.get_ticks_msec() / 1000.0
 				# Double-tap check.
@@ -9849,23 +10063,8 @@ func _handle_screen_touch(ev: InputEventScreenTouch) -> void:
 					elif not _aquascape.is_active and not is_pond_mode():
 						_drop_food_at_cursor(ev.position)
 						_haptic(10)
-			
-			# Check for completed edge-swipe gesture: started near right edge,
-			# moved at least EDGE_SWIPE_MIN_PX to the left. Fire BEFORE we
-			# clear state so the trigger is unambiguous.
-			if _edge_swipe_active:
-				var dx: float = _edge_swipe_start_x - ev.position.x
-				if dx >= EDGE_SWIPE_MIN_PX:
-					_edge_swipe_active = false
-					_ui_toggle_side(UiPanelManager.SIDE_SETTINGS)
-					_haptic(15)
-					# Treat the swipe as consumed — don't also reset camera
-					# via the tap/double-tap path.
-					_long_press_fired = true
-				else:
-					_edge_swipe_active = false
 
-			# End aquascape drag.
+			# End aquascape drag regardless of which finger lifted last.
 			_aquascape.end_stroke()
 			_aquascape.end_drag()
 			_drag_mode = ""
@@ -9881,7 +10080,7 @@ func _handle_screen_touch(ev: InputEventScreenTouch) -> void:
 
 func _handle_screen_drag(ev: InputEventScreenDrag) -> void:
 	_last_touch_event_msec = Time.get_ticks_msec()
-	if not _touches.has(ev.index) and _click_hits_interactive_hud(ev.position):
+	if not _touches.has(ev.index):
 		return
 	_touches[ev.index] = ev.position
 	if _mobile_hud != null and _mobile_hud.has_method("notify_input"):
@@ -10131,7 +10330,7 @@ func _apply_camera(cinematic_follow: bool = false) -> void:
 	var hero_yaw: float = yaw + CameraController.breathing_yaw(
 		Time.get_ticks_msec() * 0.001, AccessibilityRuntime.reduced_motion_enabled())
 	var hero_pitch: float = pitch
-	var mc := get_node_or_null("/root/MusicContext")
+	var mc := AppServices.music_context()
 	if mc != null and mc.has_method("hero_camera_bias"):
 		var hb: Dictionary = mc.hero_camera_bias()
 		var hb_blend: float = float(hb.get("blend", 0.0))
@@ -10204,7 +10403,7 @@ func _pan_target(delta: Vector2) -> void:
 # exported report says which tank, preset and population were live. Rides the
 # existing 1 Hz stats signal rather than adding a timer.
 func _refresh_applog_context(stats: Dictionary) -> void:
-	var lg: Node = get_node_or_null("/root/AppLog")
+	var lg: Node = AppServices.app_log()
 	if lg == null or not lg.has_method("set_context"):
 		return
 	var ctx: Dictionary = {
@@ -10216,7 +10415,7 @@ func _refresh_applog_context(stats: Dictionary) -> void:
 		"dissolved_o2": "%.2f" % float(stats.get("dissolved_o2", 0.0)),
 		"ammonia": "%.3f" % float(stats.get("ammonia", 0.0)),
 	}
-	var saves: Node = get_node_or_null("/root/TankSaves")
+	var saves: Node = AppServices.tank_saves()
 	if saves != null:
 		ctx["tank_slot"] = int(saves.active_slot)
 	var cfg: Node = _cfg()
@@ -10656,7 +10855,7 @@ func _pulse_stat_chips_once() -> void:
 # so _update_chip can find them without walking the subtree on every tick.
 func _make_chip(icon: String, accent: Color, key: String = "", tier: String = "secondary") -> Control:
 	var pc := PanelContainer.new()
-	var style := StyleBoxFlat.new()
+	var style := PanelTheme.flat_box()
 	# Chips sit inside the StatsBar's tinted panel — no fill, just a 2-px
 	# accent strip on the left so the eye can find each category.
 	style.bg_color = Color(0, 0, 0, 0)
@@ -11434,8 +11633,8 @@ func _tank_health_grade(transmittance: float) -> float:
 		# lightly-stocked nano is not permanently "sick".
 		var live: int = _sim.fish.size() + _sim.shrimp.size()
 		var want: float = 6.0
-		if world != null and world.has_method("_pop_cap"):
-			want = maxf(float(world.call("_pop_cap", "fish", 6)), 1.0)
+		if world != null and world.has_method("pop_cap"):
+			want = maxf(float(world.pop_cap( "fish", 6)), 1.0)
 		fauna = clampf(float(live) / maxf(want * 0.45, 1.0), 0.0, 1.0)
 		if _sim.has_method("fauna_completely_extinct") and _sim.fauna_completely_extinct():
 			fauna = 0.0
@@ -12119,7 +12318,7 @@ func _register_ui_panels(vp: Vector2) -> void:
 	# Modals: centred, clamped to the viewport minus margins, scrim behind.
 	if library_panel != null:
 		_ui_panels.register(UiPanelManager.MODAL_LIBRARY, library_panel, modal,
-			Vector2(clampf(vp.x * 0.62, 520.0, 960.0), clampf(vp.y * 0.86, 420.0, 900.0)))
+			Vector2(clampf(vp.x * 0.86, 600.0, 1340.0), clampf(vp.y * 0.88, 440.0, 920.0)))
 	if creature_creator_panel != null:
 		_ui_panels.register(UiPanelManager.MODAL_CREATOR, creature_creator_panel, modal,
 			Vector2(clampf(vp.x * 0.55, 560.0, 860.0), clampf(vp.y * 0.66, 420.0, 640.0)))
@@ -12453,7 +12652,7 @@ func _ensure_cycle_banner() -> void:
 func _on_cycle_banner_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
 		_cycle_banner_dismissed = true
-		var saves := get_node_or_null("/root/TankSaves")
+		var saves := AppServices.tank_saves()
 		if saves != null:
 			_set_global_pref("cycle_banner_dismissed_%d" % int(saves.active_slot), true)
 		_refresh_cycle_banner()
@@ -12461,7 +12660,7 @@ func _on_cycle_banner_input(ev: InputEvent) -> void:
 
 func _refresh_cycle_banner() -> void:
 	_ensure_cycle_banner()
-	var saves := get_node_or_null("/root/TankSaves")
+	var saves := AppServices.tank_saves()
 	if saves != null:
 		_cycle_banner_dismissed = bool(_global_pref(
 			"cycle_banner_dismissed_%d" % int(saves.active_slot), false))
@@ -13278,7 +13477,7 @@ func _export_guardian_journal() -> void:
 	if _sim == null or not _sim.has_method("export_guardian_journal_plain"):
 		return
 	DisplayServer.clipboard_set(_sim.export_guardian_journal_plain())
-	if has_method("_push_notification"):
+	if has_method("push_notification"):
 		_push_notification("guardian", "info", "Diary copied", "Guardian journal copied to clipboard.", false)
 
 
@@ -13392,11 +13591,11 @@ func _ensure_plant_hover_meter() -> void:
 	_plant_hover_bar.show_percentage = false
 	_plant_hover_bar.custom_minimum_size = Vector2(64, 8)
 	_plant_hover_bar.max_value = 100.0
-	var bg := StyleBoxFlat.new()
+	var bg := PanelTheme.flat_box()
 	bg.bg_color = Color(0.08, 0.12, 0.10, 0.55)
 	bg.set_corner_radius_all(3)
 	_plant_hover_bar.add_theme_stylebox_override("background", bg)
-	var fill := StyleBoxFlat.new()
+	var fill := PanelTheme.flat_box()
 	fill.bg_color = Color(0.45, 0.92, 0.62, 0.92)
 	fill.set_corner_radius_all(3)
 	_plant_hover_bar.add_theme_stylebox_override("fill", fill)
@@ -13410,7 +13609,10 @@ func _update_plant_hover_meter() -> void:
 			_plant_hover_meter.visible = false
 		_plant_hover = null
 		return
-	var picked: Plant = _ray_pick_plant(_last_mouse)
+	var mouse_moved: bool = _last_mouse.distance_squared_to(_hover_pick_mouse) > 2.25
+	var picked: Plant = _plant_hover if (_plant_hover != null and is_instance_valid(_plant_hover)) else null
+	if mouse_moved or _hover_pick_t <= 0.0:
+		picked = _ray_pick_plant(_last_mouse)
 	if picked == null:
 		if _plant_hover_meter != null:
 			_plant_hover_meter.visible = false
@@ -13436,8 +13638,16 @@ func _update_plant_hover_meter() -> void:
 func _tick_hover_name(dt: float) -> void:
 	if _photo_framing or _aquascape.is_active or _is_touch_active():
 		_clear_hover_name()
+		_hover_creature_cached = null
 		return
-	var subject: Node = _pick_creature_at_click(get_viewport().get_mouse_position())
+	var mpos: Vector2 = get_viewport().get_mouse_position()
+	var mouse_moved: bool = mpos.distance_squared_to(_hover_pick_mouse) > 2.25
+	_hover_pick_t -= dt
+	if mouse_moved or _hover_pick_t <= 0.0:
+		_hover_pick_mouse = mpos
+		_hover_pick_t = 0.066  # ~15 Hz hover pick refresh
+		_hover_creature_cached = _pick_creature_at_click(mpos)
+	var subject: Node = _hover_creature_cached if is_instance_valid(_hover_creature_cached) else null
 	if subject == null and _plant_hover != null and is_instance_valid(_plant_hover):
 		subject = _plant_hover
 	var sid: int = 0 if subject == null else subject.get_instance_id()
@@ -13527,13 +13737,31 @@ func _sync_tool_cursor() -> void:
 			Input.set_default_cursor_shape(Input.CURSOR_DRAG)
 		"point":
 			Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND)
+		"cross":
+			Input.set_default_cursor_shape(Input.CURSOR_CROSS)
 		_:
 			Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
 
 func _tool_cursor_kind() -> String:
-	if _drag_mode != "" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if _drag_mode == "sprinkle":
+		return "point"
+	if _drag_mode != "" and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
+			or Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE) \
+			or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)):
 		return "drag"
+	if Input.is_key_pressed(KEY_SPACE) and not _typing_focus_in_ui():
+		return "drag"
+	if _aquascape.is_active:
+		if _aquascape.tool == "select":
+			var mp: Vector2 = get_viewport().get_mouse_position()
+			if not _click_hits_interactive_hud(mp) and _aquascape.hovering_pickable(mp):
+				return "point"
+		elif _aquascape.tool in ["object", "block", "line", "box", "fill", "grad", "eyedropper", "paste"]:
+			var mp2: Vector2 = get_viewport().get_mouse_position()
+			if not _click_hits_interactive_hud(mp2):
+				return "cross"
+		return "arrow"
 	if _hover_name_id != 0:
 		return "point"
 	return "arrow"
@@ -13961,11 +14189,34 @@ func _ensure_light_panel() -> void:
 	scroll.add_child(vbox)
 	# Stash so _position_light_panel can resize it to fit the viewport.
 
+	_build_light_global_section(vbox)
+	_build_light_fixture_section(vbox)
+	_build_light_accent_section(vbox)
+	_build_light_postprocess_section(vbox)
+	_build_light_tod_section(vbox)
+
+	var hint := PanelTheme.make_description()
+	hint.text = tr("The aquarium lamp and daylight are separate. Drag the lamp or its pool in the tank to aim it; fixture shape is in Settings.")
+	vbox.add_child(hint)
+	PanelTheme.arm_explore_sections(outer)
+	PanelTheme.fit_panel_content(_light_panel)
+	_pull_light_panel_values()
+
+
+# 2D pad widget for the sun direction. The X axis maps to cfg.light_yaw
+# (0..1, full circle) and Y axis to cfg.light_pitch (0 top-down → 1 horizontal).
+# Drawing draws a faint axis cross + a marker at the current value.
+# Default values for every Light-panel control. Keyed by TankConfig var name
+# so _attach_reset can look up "what does ↻ on this slider mean?" Defaults
+# here MUST stay in sync with TankConfig.reset_to_defaults().
+
+func _build_light_global_section(vbox: VBoxContainer) -> void:
 	# ---- Global section ----
 	_add_light_section(vbox, tr("Global"))
 
 	_light_master_check = CheckBox.new()
 	_light_master_check.text = tr("Lights enabled (master)")
+	_light_master_check.set_meta("explore_skip", true)
 	_light_master_check.toggled.connect(_on_light_master_toggled)
 	vbox.add_child(_light_master_check)
 	_attach_reset(_light_master_check, "light_master_enabled")
@@ -13987,6 +14238,7 @@ func _ensure_light_panel() -> void:
 	var cfg_now := _cfg()
 	clock_day.button_pressed = cfg_now != null and bool(cfg_now.get("day_follows_clock"))
 	vbox.add_child(clock_day)
+	_attach_reset(clock_day, "day_follows_clock")
 
 	_light_day_phase_value = Label.new()
 	_light_day_phase_slider = PanelTheme.add_slider_row(
@@ -14102,6 +14354,11 @@ func _ensure_light_panel() -> void:
 	chip_lbl.text = tr("Jump")
 	chip_lbl.custom_minimum_size = Vector2(42, 0)
 	chip_row.add_child(chip_lbl)
+	var chip_flow := HFlowContainer.new()
+	chip_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chip_flow.add_theme_constant_override("h_separation", 6)
+	chip_flow.add_theme_constant_override("v_separation", 4)
+	chip_row.add_child(chip_flow)
 	for chip in [
 		{"label": tr("Dawn"), "phase": 0.0},
 		{"label": tr("Noon"), "phase": 0.25},
@@ -14111,10 +14368,13 @@ func _ensure_light_panel() -> void:
 		var b := Button.new()
 		b.text = String(chip["label"])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 0)
 		var p: float = float(chip["phase"])
 		b.pressed.connect(func(): _jump_to_phase(p))
-		chip_row.add_child(b)
+		chip_flow.add_child(b)
 
+
+func _build_light_fixture_section(vbox: VBoxContainer) -> void:
 	# ---- Tank fixture section ----
 	_add_light_section(vbox, tr("Tank fixture"))
 
@@ -14134,6 +14394,7 @@ func _ensure_light_panel() -> void:
 	_light_fixture_status = PanelTheme.make_description()
 	vbox.add_child(_light_fixture_status)
 	_light_plant_hint = Label.new()
+	_light_plant_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_light_plant_hint.add_theme_color_override("font_color", Color(0.62, 0.78, 0.55))
 	vbox.add_child(_light_plant_hint)
 
@@ -14192,6 +14453,8 @@ func _ensure_light_panel() -> void:
 	_light_caustic_strength_slider.value_changed.connect(_on_caustic_strength_changed)
 	_attach_reset(_light_caustic_strength_slider, "caustic_intensity_user")
 
+
+func _build_light_accent_section(vbox: VBoxContainer) -> void:
 	# ---- Accent & moonlight section ----
 	_add_light_section(vbox, tr("Accent & moonlight"))
 
@@ -14247,6 +14510,8 @@ func _ensure_light_panel() -> void:
 	_light_accent2_color_picker = _make_color_row(vbox, tr("Accent 2 color"), _on_accent2_color_changed)
 	_attach_reset(_light_accent2_color_picker, "accent2_color")
 
+
+func _build_light_postprocess_section(vbox: VBoxContainer) -> void:
 	# ---- Post-process section ----
 	_add_light_section(vbox, tr("Post-process"))
 
@@ -14310,6 +14575,8 @@ func _ensure_light_panel() -> void:
 	vbox.add_child(_light_pp_bank_lock_check)
 	_attach_reset(_light_pp_bank_lock_check, "palette_bank_lock")
 
+
+func _build_light_tod_section(vbox: VBoxContainer) -> void:
 	# ---- Per-phase color override section (#14) ----
 	_add_light_section(vbox, tr("Per-phase colors"))
 
@@ -14328,22 +14595,12 @@ func _ensure_light_panel() -> void:
 	_light_tod_night_picker = _make_color_row(vbox, tr("Night"), _on_tod_night_changed)
 	_attach_reset(_light_tod_night_picker, "tod_night_color")
 
-	var hint := PanelTheme.make_description()
-	hint.text = tr("The aquarium lamp and daylight are separate. Drag the lamp or its pool in the tank to aim it; fixture shape is in Settings.")
-	vbox.add_child(hint)
-	PanelTheme.arm_explore_sections(outer)
-	_pull_light_panel_values()
 
 
-# 2D pad widget for the sun direction. The X axis maps to cfg.light_yaw
-# (0..1, full circle) and Y axis to cfg.light_pitch (0 top-down → 1 horizontal).
-# Drawing draws a faint axis cross + a marker at the current value.
-# Default values for every Light-panel control. Keyed by TankConfig var name
-# so _attach_reset can look up "what does ↻ on this slider mean?" Defaults
-# here MUST stay in sync with TankConfig.reset_to_defaults().
 const _LIGHT_DEFAULTS: Dictionary = {
 	"light_master_enabled": true,
 	"day_cycle_enabled": true,
+	"day_follows_clock": false,
 	"day_length_s": 360.0,
 	"sunset_drama": 0.75,
 	"global_intensity": 0.5,
@@ -14777,7 +15034,8 @@ func _refresh_fixture_status() -> void:
 	elif float(cfg.tank_fixture_intensity) <= 0.001:
 		status = tr("Aquarium lamp dimmed to zero.")
 	elif bool(cfg.fixture_follow_day_cycle):
-		var output: float = LightingRig.fixture_output(cfg, SimGate.daylight(_sim, 1.0))
+		var dl_now: float = SimGate.daylight(_sim, 1.0) if is_instance_valid(_sim) else 1.0
+		var output: float = LightingRig.fixture_output(cfg, dl_now)
 		if output <= 0.001:
 			status = tr("Lamp resting for the night. Automatic light returns at dawn.")
 		elif output < float(cfg.tank_fixture_intensity) * 0.95:
@@ -14794,7 +15052,7 @@ func _refresh_fixture_status() -> void:
 func _refresh_plant_light_hint(cfg: Node) -> void:
 	if not is_instance_valid(_light_plant_hint):
 		return
-	var dl: float = SimGate.daylight(_sim, 1.0)
+	var dl: float = SimGate.daylight(_sim, 1.0) if is_instance_valid(_sim) else 1.0
 	var output: float = LightingRig.fixture_output(cfg, dl)
 	var hint: String
 	if output < 0.12 and dl < 0.3:
@@ -15580,7 +15838,7 @@ func _apply_immersive_mode() -> void:
 	_ensure_immersive_exit_button()
 	var chrome_on: bool = not _immersive_mode
 	for node in [top_hud, right_rail, footer_hint_spacer, _mobile_hud]:
-		if node is Control and is_instance_valid(node):
+		if is_instance_valid(node) and node is Control:
 			_fade_chrome_control(node as Control, chrome_on, 1.0)
 	if aquascape_palette != null and is_instance_valid(aquascape_palette):
 		var pal_on: bool = chrome_on and _aquascape.is_active
@@ -16230,7 +16488,7 @@ var _save_pending_time_scale: float = 1.0
 
 func _try_load_saved_state() -> void:
 	SaveManager.try_load(self, _sim, world, _aquascape, &"_save_restored")
-	var saves := get_node_or_null("/root/TankSaves")
+	var saves := AppServices.tank_saves()
 	if saves != null and FileAccess.file_exists(saves.state_path(int(saves.active_slot))) and not saves.is_active_save_compatible():
 		_save_restore_blocked = true
 	if _sim != null and _sim.has_method("reset_make_it_there_session"):
@@ -16265,7 +16523,7 @@ func _save_active_tank_with_thumbnail() -> void:
 	if _cfg() != null and bool(_cfg().get("capture_mode")):
 		return
 	save_active_tank(true)
-	var saves := get_node_or_null("/root/TankSaves")
+	var saves := AppServices.tank_saves()
 	if saves == null:
 		return
 	await _capture_thumbnail_to_path(saves.thumbnail_path(int(saves.active_slot)))
@@ -16295,7 +16553,7 @@ func _tick_shelf_thumbnail(dt: float) -> void:
 	if not _thumbnail_first_saved:
 		_thumbnail_settle_s += dt
 		if _thumbnail_settle_s >= 2.0:
-			var saves := get_node_or_null("/root/TankSaves")
+			var saves := AppServices.tank_saves()
 			if saves != null:
 				_save_thumbnail(saves.thumbnail_path(int(saves.active_slot)))
 			_thumbnail_first_saved = true
@@ -16390,7 +16648,7 @@ func _show_corrupt_save_prompt(state_path: String) -> void:
 
 
 func _handle_corrupt_save_action(action: StringName, dialog: AcceptDialog, bak_path: String) -> void:
-	var saves := get_node_or_null("/root/TankSaves")
+	var saves := AppServices.tank_saves()
 	if String(action) == "restore_bak":
 		var d: Dictionary = saves.read_json(bak_path) if saves != null else {}
 		var mig: Dictionary = SaveMigrations.migrate(d) if not d.is_empty() else {"ok": false}
@@ -16402,8 +16660,8 @@ func _handle_corrupt_save_action(action: StringName, dialog: AcceptDialog, bak_p
 		preload("res://scripts/tank_chronicle.gd").load_for(_sim, d)
 		if d.has("terrain") and world != null and world.has_method("terrain_apply_save_dict"):
 			world.terrain_apply_save_dict(d["terrain"])
-			if _sim.has_method("_clamp_loaded_entities"):
-				_sim.call("_clamp_loaded_entities")
+			if _sim.has_method("clamp_loaded_entities"):
+				_sim.clamp_loaded_entities()
 		if d.has("aquascape"):
 			_restore_aquascape(d["aquascape"])
 		restore_follow_from_save(d)
@@ -16452,7 +16710,39 @@ func _notification(what: int) -> void:
 		_on_back_to_menu()
 
 
+func _reset_transient_input_state() -> void:
+	_orbiting = false
+	_suppress_drag_until_release = true
+	_shift_startle_armed = false
+	_press_skip_feed = false
+	_sprinkling = false
+	_sprinkle_held = 0.0
+	_drag_mode = ""
+	_drag_button = 0
+	_drag_committed = false
+	_drag_total = 0.0
+	_touches.clear()
+	_touch_prev.clear()
+	_touch_active = false
+	_pinch_distance = 0.0
+	_pinch_angle = 0.0
+	_edge_swipe_active = false
+	_zoom_budget = 0.0
+	_cam_spin_yaw = 0.0
+	_cam_spin_pitch = 0.0
+	_cam_zoom_vel = 0.0
+	_key_was_pressed.clear()
+	if _light_drag_kind != LightHandle.NONE:
+		_cancel_light_drag()
+	if _aquascape != null:
+		_aquascape.end_stroke()
+		_aquascape.end_drag()
+
+
 func _on_focus_out() -> void:
+	# Release any in-flight drag, touch, or zoom coast so alt-tabbing / OS
+	# gestures never leave the camera orbiting or touch-locked on resume.
+	_reset_transient_input_state()
 	# Remember when the user left so we can show a welcome-back toast on
 	# resume. Done on focus-out (rather than only on exit) because Android
 	# rarely sends a clean exit notification.
@@ -16716,7 +17006,7 @@ func _maybe_show_voice_tier_chip() -> void:
 	var quiet: bool = _comms_quiet_active()
 	if quiet:
 		return
-	var director := get_node_or_null("/root/AIDirector")
+	var director := AppServices.ai_director()
 	var tier: String = "template"
 	if director != null:
 		if director.has_method("_update_active_llm_tier"):
@@ -17036,6 +17326,10 @@ func _show_coachmark_step(step: int) -> void:
 # dismiss instantly or admire the tank behind it.
 func _dismiss_blocking_overlays() -> bool:
 	# One layer per press — innermost / most transient UI first.
+	var info_popup: Node = get_node_or_null("InfoPopup")
+	if info_popup != null and is_instance_valid(info_popup):
+		info_popup.queue_free()
+		return true
 	var quit_confirm: Node = get_node_or_null("QuitConfirm")
 	if quit_confirm != null and is_instance_valid(quit_confirm):
 		quit_confirm.queue_free()
@@ -17481,7 +17775,7 @@ var _light_drag_aim0: Vector3 = Vector3.INF
 
 
 func _light_cfg() -> Node:
-	return get_node_or_null("/root/TankConfig")
+	return AppServices.tank_config()
 
 
 func _ensure_light_gizmo() -> LightGizmo:
@@ -17736,8 +18030,75 @@ func _persist_light_placement() -> void:
 		return
 	if cfg.has_method("request_save_to_disk"):
 		cfg.request_save_to_disk()
-	var lg: Node = get_node_or_null("/root/AppLog")
+	var lg: Node = AppServices.app_log()
 	if lg != null and lg.has_method("info"):
 		lg.info("light", LightHandle.describe(
 			float(cfg.spot_offset_x), float(cfg.spot_offset_z),
 			float(cfg.spot_aim_x), float(cfg.spot_aim_z)))
+
+
+# ---- Narrow public host APIs for panels and controllers (Item 35) ----
+
+func apply_render_config() -> void:
+	_apply_render_config()
+
+
+func push_notification(kind: String, severity: String, title: String, body: String,
+		show_toast: bool = false, meta: Dictionary = {}) -> void:
+	_push_notification(kind, severity, title, body, show_toast, meta)
+
+
+func aquascape_camera_snap(mode: String) -> void:
+	_aquascape_camera_snap(mode)
+
+
+func ui_toggle_side(id: String) -> void:
+	_ui_toggle_side(id)
+
+
+func ui_open_side(id: String) -> void:
+	_ui_open_side(id)
+
+
+func on_modal_closed(id: String) -> void:
+	_on_modal_closed(id)
+
+
+func window_mouse_to_viewport(mouse: Vector2) -> Vector2:
+	return _window_mouse_to_viewport(mouse)
+
+
+func is_mobile() -> bool:
+	return _is_mobile()
+
+
+func set_auto_orbit(on: bool) -> void:
+	_auto_orbit = on
+
+
+func push_time_pause(reason: String) -> void:
+	_push_time_pause(reason)
+
+
+func pop_time_pause(reason: String) -> void:
+	_pop_time_pause(reason)
+
+
+func sync_aquascape_chrome(active: bool) -> void:
+	_sync_aquascape_chrome(active)
+
+
+func render_header() -> void:
+	_render_header()
+
+
+func set_aquascape_fauna_hidden(hidden: bool) -> void:
+	_set_aquascape_fauna_hidden(hidden)
+
+
+func take_photo() -> void:
+	_take_photo()
+
+
+func haptic(duration_ms: int = 15, pattern: String = "tick") -> void:
+	_haptic(duration_ms, pattern)

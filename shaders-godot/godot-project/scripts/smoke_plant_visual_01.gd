@@ -30,10 +30,4 @@ func _initialize() -> void:
 	TestSupport.check(failed, is_equal_approx(float(
 		mat.get_shader_parameter("aquatic_caustic_intensity")), 0.65),
 		"higher tiers receive throttled aquatic uniforms")
-	if failed.is_empty():
-		print("SMOKE_PLANT_VISUAL_01_OK")
-		quit(0)
-		return
-	for message in failed:
-		push_error(message)
-	quit(1)
+	quit(TestSupport.report("smoke_plant_visual_01", failed))

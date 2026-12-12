@@ -70,17 +70,27 @@ func _initialize() -> void:
 	TestSupport.check(failed, not body.contains("position"),
 		"transition never tweens Control.position (it rewrites layout offsets)")
 
-	# ---- Reduced motion is instant ------------------------------------------
+	# ---- Reduced motion uses a quick opacity-only fade (no scale/slide) -----
 	if cfg != null:
 		cfg.set("reduced_motion", true)
 		AccessibilityRuntime.reset_cache_for_test()
 		TestSupport.check(failed, AccessibilityRuntime.reduced_motion_enabled(),
 			"reduced motion reads back from config")
 		PanelTheme.transition_panel(panel, false)
-		TestSupport.check(failed, not panel.visible, "reduced motion closes instantly")
+		TestSupport.check(failed, not PanelTheme.is_panel_open(panel),
+			"reduced motion close marks panel closed immediately")
+		TestSupport.check(failed, panel.scale.is_equal_approx(Vector2.ONE),
+			"reduced motion close does not scale")
+		await _settle(0.08)
+		TestSupport.check(failed, not panel.visible, "reduced motion closes after short fade")
 		PanelTheme.transition_panel(panel, true)
+		TestSupport.check(failed, panel.visible and PanelTheme.is_panel_open(panel),
+			"reduced motion open marks panel open immediately")
+		TestSupport.check(failed, panel.scale.is_equal_approx(Vector2.ONE),
+			"reduced motion open does not scale")
+		await _settle(0.08)
 		TestSupport.check(failed, panel.visible and is_equal_approx(panel.modulate.a, 1.0),
-			"reduced motion opens instantly at full alpha")
+			"reduced motion opens to full alpha after short fade")
 		TestSupport.check(failed, not AccessibilityRuntime.allow_auto_orbit(true),
 			"reduced motion refuses auto-orbit at the toggle")
 		cfg.set("reduced_motion", restore_reduced)
@@ -109,14 +119,7 @@ func _initialize() -> void:
 
 	panel.queue_free()
 
-	if failed.is_empty():
-		print("[smoke] panel_motion OK")
-		quit(0)
-	else:
-		for f in failed:
-			push_error("[smoke] FAIL: %s" % f)
-		print("[smoke] panel_motion FAILED (%d)" % failed.size())
-		quit(1)
+	quit(TestSupport.report("smoke_panel_motion", failed))
 
 
 # Tweens use process time, which can be clamped below elapsed wall time

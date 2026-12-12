@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Manual local macOS release helper (CI uses .github/workflows/release.yml directly).
 # Full macOS release pipeline: export → bundle llama dylibs → sign → (optional) notarize → zip.
 set -euo pipefail
 

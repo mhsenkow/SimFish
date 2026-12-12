@@ -8,11 +8,11 @@ const FishScript = preload("res://scripts/fish.gd")
 
 
 func _initialize() -> void:
-	if not _run_all():
-		quit(1)
-		return
+	var _t := TestSupport.Suite.new("smoke_cognition_kernel")
+	var _ok: bool = _run_all()
+	_t.check(_ok, "smoke_cognition_kernel checks passed")
 	print("[smoke_cognition_kernel] OK")
-	quit(0)
+	quit(_t.finish())
 
 
 func _fail(msg: String) -> bool:

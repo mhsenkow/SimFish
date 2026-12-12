@@ -140,8 +140,7 @@ static func annotate_world(ctx: Dictionary, sim: Node) -> Dictionary:
 	var o2_v: Variant = sim.get("dissolved_o2")
 	if o2_v != null:
 		ctx["dissolved_o2"] = snappedf(float(o2_v), 0.01)
-	if sim.has_method("daylight"):
-		ctx["daylight"] = snappedf(float(sim.call("daylight")), 0.01)
+	ctx["daylight"] = snappedf(SimGate.daylight(sim, 1.0), 0.01)
 	ctx["water_state"] = water_state(ctx)
 	return ctx
 

@@ -187,4 +187,6 @@ func _build_constructor_leaf(ctor: String, genome: Dictionary) -> Array:
 			return LeafShapes.build_downy(RAMP, 0.35, mods)
 		"round_pad":
 			return LeafShapes.build_round_pad(maxi(2, int(length * 0.5)), RAMP, 0.35, mods)
+		"christmas_moss", "weeping_moss", "flame_moss", "feathery":
+			return LeafShapes.get_leaf_template(ctor, {"length": length})
 	return []

@@ -44,4 +44,6 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("[smoke_plant_v2] OK biomass=%d" % total_biomass)
-	quit(0)
+	var _ts := TestSupport.Suite.new("smoke_plant_v2")
+	_ts.check(true, "smoke_plant_v2 passed")
+	quit(_ts.finish())

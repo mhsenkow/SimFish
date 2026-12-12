@@ -97,10 +97,11 @@ func _initialize() -> void:
 	# The presets are generated from TankSpec; if someone hand-edits one, this
 	# is what catches it.
 	var cfg_src: String = FileAccess.get_file_as_string("res://scripts/tank_config.gd")
+	var vessel_src: String = FileAccess.get_file_as_string("res://scripts/tank_vessel_catalog.gd")
 	t.check(not cfg_src.is_empty(), "tank_config.gd readable")
 	for spec in TankSpec.CATALOGUE:
 		var key: String = String(spec["key"])
-		t.check(cfg_src.contains('"%s": {' % key),
+		t.check(cfg_src.contains('"%s": {' % key) or vessel_src.contains('"%s": {' % key),
 			"VESSEL_PRESETS is missing catalogue vessel '%s'" % key)
 
 	# --- The scale curve behaves ---

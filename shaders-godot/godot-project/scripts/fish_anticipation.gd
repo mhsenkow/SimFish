@@ -72,7 +72,7 @@ static func tick(f: Fish, dt: float) -> void:
 			if startle_staged:
 				MotionStaging.light_actor(f, 0.85)
 				# #370: one adult smear ghost on the C-start.
-				f.call("_spawn_adult_action_smear")
+				f.spawn_adult_action_smear()
 	_decay(f, "_ant_pre_hold", sdt * 5.0)
 	f.set_meta("_ant_prev_burst", f.burst_remaining)
 	# #153: visible freeze while motion_freeze / fear freeze is live.
@@ -138,7 +138,7 @@ static func note_bite_intent(f: Fish) -> void:
 	MotionEvents.emit(&"strike", f, f.global_position, 0.55)
 	# #370: one smear frame on the strike.
 	if MotionStaging.begin_big_event(f.global_position, &"strike_smear", 0.35):
-		f.call("_spawn_adult_action_smear")
+		f.spawn_adult_action_smear()
 
 
 static func note_court_notice(f: Fish, partner: Node3D) -> void:

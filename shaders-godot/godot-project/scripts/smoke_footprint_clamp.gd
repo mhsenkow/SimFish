@@ -26,4 +26,6 @@ func _init() -> void:
 			quit(1)
 			return
 	print("[smoke] footprint clamp OK: ", ", ".join(SHAPES))
-	quit()
+	var _ts := TestSupport.Suite.new("smoke_footprint_clamp")
+	_ts.check(true, "smoke_footprint_clamp passed")
+	quit(_ts.finish())

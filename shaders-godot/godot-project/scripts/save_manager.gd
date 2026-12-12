@@ -25,14 +25,14 @@ static func reset_for_test() -> void:
 static func _capture_mode(host: Node) -> bool:
 	if host == null:
 		return false
-	var cfg := host.get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	return cfg != null and bool(cfg.get("capture_mode"))
 
 
 static func _log() -> Node:
 	var ml: MainLoop = Engine.get_main_loop()
 	if ml is SceneTree:
-		return (ml as SceneTree).root.get_node_or_null("AppLog")
+		return AppServices.app_log()
 	return null
 
 
@@ -50,7 +50,8 @@ static func try_load(host: Node, sim: Node, world: Node, aquascape: AquascapeCon
 		host.set(save_restored_flag, true)
 		return
 	host.set(save_restored_flag, true)
-	var saves := host.get_node_or_null("/root/TankSaves")
+	flush_pending_writes()
+	var saves := AppServices.tank_saves()
 	if saves == null:
 		return
 	if not saves.is_active_save_compatible():
@@ -102,8 +103,8 @@ static func try_load(host: Node, sim: Node, world: Node, aquascape: AquascapeCon
 			and not TankConfig.rebuild_terrain_on_load:
 		world.terrain_apply_save_dict(d["terrain"])
 		# Terrain sculpt changes surface Y; re-anchor ground plants after overlay.
-		if sim != null and sim.has_method("_clamp_loaded_entities"):
-			sim.call("_clamp_loaded_entities")
+		if sim != null and sim.has_method("clamp_loaded_entities"):
+			sim.clamp_loaded_entities()
 	if TankConfig.rebuild_terrain_on_load:
 		TankConfig.rebuild_terrain_on_load = false
 		TankConfig.save_to_disk()
@@ -124,7 +125,7 @@ static func save_active(host: Node, sim: Node, world: Node, aquascape: Aquascape
 	# Never let a capture run write its synthetic tank over the player's slot.
 	if _capture_mode(host):
 		return pending_time_scale
-	var saves := host.get_node_or_null("/root/TankSaves")
+	var saves := AppServices.tank_saves()
 	if saves == null:
 		return pending_time_scale
 	var live_ts: float = float(sim.time_scale)
@@ -217,6 +218,13 @@ static func _enqueue_async_write(path: String, payload: Variant) -> void:
 	# The queue belongs to the main thread. Coalesce each tank independently.
 	_pending_writes[path] = payload
 	poll_writes()
+	var saves: Node = AppServices.tank_saves()
+	if saves != null and saves.has_method("arm_write_poll"):
+		saves.arm_write_poll()
+
+
+static func has_pending_writes() -> bool:
+	return _write_task_id >= 0 or not _pending_writes.is_empty()
 
 
 static func poll_writes() -> void:
@@ -266,10 +274,8 @@ static func _async_write_save(path: String, json_text: String) -> void:
 	f.store_string(json_text)
 	f.close()
 	if FileAccess.file_exists(path):
-		var bak: String = path + ".bak"
-		if FileAccess.file_exists(bak):
-			DirAccess.remove_absolute(bak)
-		DirAccess.copy_absolute(path, bak)
+		var ts_script := preload("res://scripts/tank_saves.gd")
+		ts_script.rotate_backups_static(path)
 	var err: Error = DirAccess.rename_absolute(tmp, path)
 	if err != OK:
 		push_warning("[walstad_loom] async save rename failed at %s: err %d" % [path, err])

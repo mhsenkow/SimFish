@@ -628,7 +628,7 @@ void fragment() {
 	float fresnel_rim = pow(fresnel, 1.65);
 	// VISUAL_TRUTH_500 #388 — fade face-on haze when the camera hugs a pane.
 	float cam_dist = length(CAMERA_POSITION_WORLD - world_pos);
-	float face_veil_near = 1.0 - smoothstep(0.35, 1.2, cam_dist);
+	float face_veil_near = smoothstep(0.35, 1.2, cam_dist);
 	float face_veil_live = face_veil * face_veil_near;
 	// What a grazing pane mirrors is the room, and a room lit by the tank is
 	// dim: a white wash here turned both side panes into bright sheets either

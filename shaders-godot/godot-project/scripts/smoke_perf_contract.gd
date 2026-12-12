@@ -10,14 +10,13 @@ func _initialize() -> void:
 	var failed: Array[String] = []
 	var ms50: float = _measure_sim_tick_ms(root, 50)
 	var ms150: float = _measure_sim_tick_ms(root, 150)
-	if ms150 > ms50 * 4.5:
-		failed.append("150-fish tick within 4.5× 50-fish baseline (%.1f vs %.1f ms)" % [ms150, ms50])
-	if ms150 > 490.0:
-		failed.append("150-fish tick under CI ceiling (%.1f ms)" % ms150)
+	TestSupport.check(failed, ms150 <= ms50 * 4.5,
+		"150-fish tick within 4.5× 50-fish baseline (%.1f vs %.1f ms)" % [ms150, ms50])
+	TestSupport.check(failed, ms150 <= 490.0,
+		"150-fish tick under CI ceiling (%.1f ms)" % ms150)
 	PerfGovernor.record_ledger(100, int(ms150 * 1000.0), int(ms50 * 1000.0))
 	var hz: float = _MindTickScript.achieved_hz_per_fish()
-	if hz < 0.0:
-		failed.append("mind Hz stats available")
+	TestSupport.check(failed, hz >= 0.0, "mind Hz stats available")
 	# NB: quit() does NOT return in Godot — the tree is asked to quit and
 	# execution continues. This used to be `quit(0)` on success followed by a
 	# bare `quit(1)`, so the success path fell straight through and the smoke

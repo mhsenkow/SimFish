@@ -93,11 +93,4 @@ func _initialize() -> void:
 	TestSupport.check(failed, SafeArea.insets(root) == SafeArea.ZERO or PanelTheme.is_touch_device(),
 		"override cleanly cleared")
 
-	if failed.is_empty():
-		print("[smoke] mobile_chrome OK")
-		quit(0)
-	else:
-		for f in failed:
-			push_error("[smoke] FAIL: %s" % f)
-		print("[smoke] mobile_chrome FAILED (%d)" % failed.size())
-		quit(1)
+	quit(TestSupport.report("smoke_mobile_chrome", failed))

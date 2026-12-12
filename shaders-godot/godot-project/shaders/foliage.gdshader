@@ -49,7 +49,6 @@ uniform float dawn_top : hint_range(0.0, 1.0) = 0.0;
 uniform float wet_sheen_strength : hint_range(0.0, 1.0) = 0.32;
 uniform float golden_hour : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 foliage_light_dir = vec3(0.25, 0.8, 0.35);
-uniform float edge_bias : hint_range(-1.0, 1.0) = 0.0;
 uniform vec3 underside_tint : source_color = vec3(0.55, 0.62, 0.32);
 uniform float underside_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float palette_hue_shift : hint_range(-0.5, 0.5) = 0.0;
@@ -59,7 +58,7 @@ uniform float palette_value : hint_range(0.7, 1.3) = 1.0;
 // 1 = skip vertex displacement. Tip blooms must stay locked to the stem.
 uniform float motion_lock : hint_range(0.0, 1.0) = 0.0;
 uniform float leaf_axis_veins : hint_range(0.0, 1.0) = 0.0;
-uniform float leaf_radial_veins : hint_range(0.0, 1.0) = 0.0;
+uniform float edge_bias : hint_range(-1.0, 1.0) = 0.0;
 
 #include "res://shaders/palette_tint.gdshaderinc"
 #include "res://shaders/beam_cone.gdshaderinc"
@@ -115,15 +114,7 @@ void vertex() {
     }
 }
 
-vec3 apply_vibrancy(vec3 col, float vib) {
-    if (vib <= 1.001) {
-        return col;
-    }
-    float luma = dot(col, vec3(0.299, 0.587, 0.114));
-    float sat = 1.0 + (vib - 1.0) * 0.75;
-    col = mix(vec3(luma), col, sat);
-    return col * (1.0 + (vib - 1.0) * 0.10);
-}
+#include "res://shaders/color_vibrancy.gdshaderinc"
 
 void fragment() {
     // Face-based voxel shading
@@ -132,7 +123,10 @@ void fragment() {
     float f = iaq_leaf_face_value(n_ws);
     vec3 col = apply_vibrancy(albedo.rgb * f, color_vibrancy);
     col *= iaq_leaf_axis_veins(v_local, leaf_axis_veins);
-    col *= iaq_leaf_radial_veins(v_local, leaf_radial_veins);
+    // Subtle organic spatial leaf variation matching foliage_mm.gdshader.
+    float leaf_var = sin(v_world_pos.x * 5.3 + v_world_pos.z * 4.7);
+    float leaf_warm = cos(v_world_pos.y * 6.1 - v_world_pos.x * 3.9);
+    col *= vec3(1.0 + leaf_warm * 0.04, 1.0 + leaf_var * 0.05, 1.0 - leaf_warm * 0.035);
     float shadow_k = clamp(1.0 - f, 0.0, 1.0);
     if (dot(iaq_water_body.rgb, vec3(1.0)) > 0.04) {
         col = mix(col, iaq_water_body.rgb * albedo.rgb, shadow_k * 0.4);

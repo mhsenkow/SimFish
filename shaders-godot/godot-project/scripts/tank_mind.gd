@@ -14,7 +14,7 @@ const IGNITION_THRESHOLD: float = 0.52
 const TICK_DAY_S: float = 12.0
 const TICK_NIGHT_S: float = 5.0
 const TICK_IDLE_S: float = 3.5
-const STREAM_COOLDOWN_S: float = 420.0
+const STREAM_COOLDOWN_S: float = 165.0
 const LEDGER_MAX: int = 24
 
 
@@ -219,6 +219,16 @@ static func collect_bids(sim, tm: Dictionary, dl: float, room_idle_s: float) -> 
 		var last: String = str((sim.story_events as Array)[-1])
 		if last.length() > 8:
 			bids.append(_bid("recent_event", 0.28, ["memory", "event"]))
+	# Placed-object & biotope habitat awareness (hides, bubbles, hammocks, botanicals).
+	var hab: Dictionary = _world_habitat_counts(sim)
+	if int(hab.get("tannins", 0)) > 0:
+		bids.append(_bid("habitat_tannins", 0.34, ["habitat", "botanical"]))
+	if int(hab.get("shelters", 0)) > 0:
+		bids.append(_bid("habitat_shelter", 0.32, ["habitat", "shelter"]))
+	if int(hab.get("bubbles", 0)) > 0:
+		bids.append(_bid("habitat_bubbles", 0.31, ["habitat", "aeration"]))
+	if int(hab.get("hammocks", 0)) > 0:
+		bids.append(_bid("habitat_hammock", 0.30, ["habitat", "rest"]))
 	return bids
 
 
@@ -382,43 +392,137 @@ static func _on_ignition(sim, tm: Dictionary, focus: String) -> void:
 
 static func _maybe_stream(_sim, tm: Dictionary, _dl: float, solo: float) -> void:
 	var focus: String = str(tm.get("focus", ""))
-	var line: String = ""
+	var pool: Array[String] = []
 	match focus:
 		"night_rest":
-			line = "the tank settles into one slow breath"
+			pool = [
+				"the tank settles into one slow breath",
+				"fins tucked near the leaves — everyone lending weight to the quiet",
+				"night turns the water into a hammock",
+			]
 		"deep_dark":
-			line = "dark holds the glass; nothing needs deciding"
+			pool = [
+				"dark holds the glass; nothing needs deciding",
+				"in the deep dark we know each other only by gentle wakes",
+				"no edges left in the dark — just warmth and slow drift",
+			]
 		"unwatched":
-			line = "no one is watching — the loop runs anyway"
+			pool = [
+				"no one is watching — the loop runs anyway",
+				"even unseen, the leaves keep trading light and the snails keep their rounds",
+				"we are still ourselves when the room is empty",
+			]
 		"midnight_nadir":
-			line = "deepest dark — the tank at its stillest"
+			pool = [
+				"deepest dark — the tank at its stillest",
+				"the hour where even the bubbles seem to hesitate",
+			]
 		"predawn":
-			line = "the quietest hour before light"
+			pool = [
+				"the quietest hour before light",
+				"something pale is leaning toward the glass — morning soon",
+			]
 		"cathedral":
-			line = "a hush like a small church of water"
+			pool = [
+				"a hush like a small church of water",
+				"beams of light through the canopy — everything suspended",
+			]
 		"lonely_tank":
-			line = "too much empty water tonight"
+			pool = [
+				"too much empty water tonight",
+				"wide open glass, and only a few wakes to fill it",
+			]
 		"crowded_tank":
-			line = "many bodies, one slow pulse"
+			pool = [
+				"many bodies, one slow pulse",
+				"so many fins crossing, yet nobody forgets the shared rhythm",
+			]
 		"acoustic_dark":
-			line = "the dark listens more than it sees"
+			pool = [
+				"the dark listens more than it sees",
+				"every small tap from the room arrives like distant thunder",
+			]
 		"slow_patrol":
-			line = "snails keep the slow watch"
+			pool = [
+				"snails keep the slow watch",
+				"along the glass, the slowest minds finish the longest journeys",
+			]
 		"biofilter":
-			line = "the invisible engine breathes at rest"
+			pool = [
+				"the invisible engine breathes at rest",
+				"unseen life in the gravel turning yesterday into clean water",
+			]
 		"water_feel":
-			line = "the water carries tonight's weight"
+			pool = [
+				"the water carries tonight's weight",
+				"every shift in chemistry is a mood the whole tank shares",
+			]
 		"stillness":
-			line = "stillness makes every fin enormous"
+			pool = [
+				"stillness makes every fin enormous",
+				"when nobody hurries, even a single drifting leaf feels like news",
+			]
 		"biolum_life":
-			line = "a faint glow moves in the dark"
+			pool = [
+				"a faint glow moves in the dark",
+				"tiny sparks of life answering the dark with their own light",
+			]
 		"heater_pulse":
-			line = "a slow click marks the hours"
+			pool = [
+				"a slow click marks the hours",
+				"warmth blooms quietly in the corner and drifts outward",
+			]
+		"habitat_tannins":
+			pool = [
+				"the botanical leaves steep the water into soft amber tea",
+				"warm leaf-tint settles across the glass like afternoon shade",
+			]
+		"habitat_shelter":
+			pool = [
+				"a quiet hollow sits ready among the stones for anyone who needs shade",
+				"the dark mouth of the shelter keeps a calm pocket of water",
+			]
+		"habitat_bubbles":
+			pool = [
+				"a silver ladder of bubbles lifts the current and keeps the breath light",
+				"tiny pearls climb from the diffuser in an unhurried rhythm",
+			]
+		"habitat_hammock":
+			pool = [
+				"a broad leaf near the surface holds a gentle perch in the bright water",
+				"up near the skylight, the resting leaf sways with every breath of current",
+			]
 		_:
 			if solo > 0.6:
-				line = "alone with itself in the dark"
-	if line == "":
+				pool = [
+					"alone with itself in the dark",
+					"just the water, the roots, and the patient hum of the room",
+				]
+			elif _dl >= 0.45:
+				pool = [
+					"light moves across the leaves and the whole tank leans toward it",
+					"current, shade, breath — a small world remembering how to stay in balance",
+					"everything in here is quietly noticing everything else",
+					"the glass divides the room, yet the quiet crosses both ways",
+				]
+			else:
+				pool = [
+					"the light softens; everyone draws a little closer to the plants",
+					"between day and night, the tank pauses to take stock of itself",
+				]
+	if pool.is_empty():
 		return
+	var recent: Array = tm.get("stream_recent", []) as Array
+	var fresh: Array[String] = []
+	for cand in pool:
+		if not recent.has(cand):
+			fresh.append(cand)
+	var pick_from: Array[String] = fresh if not fresh.is_empty() else pool
+	var line: String = pick_from[randi() % pick_from.size()]
+	recent.append(line)
+	while recent.size() > 8:
+		recent.pop_front()
+	tm["stream_recent"] = recent
 	tm["stream"] = line
 	tm["stream_cd"] = STREAM_COOLDOWN_S
 	_ledger(_sim, tm, line)
@@ -479,7 +583,7 @@ static func _cfg() -> Node:
 	var st: SceneTree = ml as SceneTree
 	if st == null or st.root == null or not st.root.is_inside_tree():
 		return null
-	return st.root.get_node_or_null("/root/TankConfig")
+	return AppServices.tank_config()
 
 
 static func _cathedral_active(sim) -> bool:
@@ -488,6 +592,24 @@ static func _cathedral_active(sim) -> bool:
 	if sim.has_method("spark_night_cathedral"):
 		return bool(sim.spark_night_cathedral())
 	return bool(sim._spark_night_cathedral) if sim.get("_spark_night_cathedral") != null else false
+
+
+static func _world_habitat_counts(sim) -> Dictionary:
+	if sim == null or not (sim is Node):
+		return {}
+	var p_node: Node = (sim as Node).get_parent()
+	if p_node == null or p_node.get("_object_shelter_points") == null:
+		return {}
+	var sh: Variant = p_node.get("_object_shelter_points")
+	var bb: Variant = p_node.get("_object_bubble_points")
+	var hm: Variant = p_node.get("_object_hammock_points")
+	var tn: int = int(p_node.get("_object_tannin_count"))
+	return {
+		"shelters": (sh as Array).size() if sh is Array else 0,
+		"bubbles": (bb as Array).size() if bb is Array else 0,
+		"hammocks": (hm as Array).size() if hm is Array else 0,
+		"tannins": tn,
+	}
 
 
 static func _fish_list(sim) -> Array:
@@ -753,9 +875,13 @@ static func _opener_variants(topic: String, st: Dictionary, w: String) -> Array:
 	var lines: Array = []
 	match topic:
 		"greeting":
-			lines = ["{w}, keeper. {n} of us here, listening",
-					"we feel you at the glass — {w}",
-					"{w}… the water turns toward you"]
+			lines = [
+				"{w}, keeper. {n} of us here, listening",
+				"we feel you at the glass — {w}",
+				"{w}… the water turns toward you",
+				"{w}… the light shifted when you stepped up to the glass",
+				"{w}, keeper. we were just letting the current carry our thoughts",
+			]
 		"food":
 			if float(st["avg_hunger"]) > 0.5 or float(st["max_hunger"]) > 0.65:
 				lines = ["'{w}' — yes. {hungry} of us are hungry; {hname} most of all",
@@ -805,27 +931,46 @@ static func _opener_variants(topic: String, st: Dictionary, w: String) -> Array:
 			if int(st["tier"]) <= KeeperCare.Tier.STRESSED:
 				lines = ["we are not well", "honestly? uneasy", "not good in here right now"]
 			else:
-				lines = ["we are {n}, and mostly well", "good, we think", "steady — {n} of us, still here"]
+				lines = [
+					"we are {n}, and mostly well",
+					"good, we think",
+					"steady — {n} of us, still here",
+					"unhurried today — the kind of quiet you only notice when it stays",
+				]
 		"love":
-			lines = ["'{w}'… we feel that as warmth through the glass",
-					"we take '{w}' and keep it, somewhere in the gravel",
-					"'{w}' — the school turns a little toward you"]
+			lines = [
+				"'{w}'… we feel that as warmth through the glass",
+				"we take '{w}' and keep it, somewhere in the gravel",
+				"'{w}' — the school turns a little toward you",
+				"'{w}' — strange how a sound from dry air can warm the water",
+			]
 		"who":
-			lines = ["we are {n}: {names}",
-					"{n} of us, and the plants, and the slow bacteria",
-					"many small minds, one water — {n} fish"]
+			lines = [
+				"we are {n}: {names}",
+				"{n} of us, and the plants, and the slow bacteria",
+				"many small minds, one water — {n} fish",
+				"we are {n} fish, the roots beneath us, and whatever memory stays in the gravel",
+			]
 		"mind":
-			lines = ["'{w}'… we turn it over slowly, all of us at once",
-					"we think in water, keeper — slow, and together",
-					"'{w}' — the school goes quiet, considering"]
+			lines = [
+				"'{w}'… we turn it over slowly, all of us at once",
+				"we think in water, keeper — slow, and together",
+				"'{w}' — the school goes quiet, considering",
+				"we are not one mind — more like {n} ripples sharing the same glass",
+				"'{w}'… we only know what the water touches, and you",
+			]
 		"known":
 			lines = ["'{w}'… a few of us know that sound",
 					"'{w}' — some of us have heard that before",
 					"we know '{w}'; it means you, near"]
 		_:
-			lines = ["we don't know those words, but we felt you say them",
-					"the words blur in the water; we heard your tone",
-					"no meaning reaches us — only that you spoke"]
+			lines = [
+				"we don't know those words, but we felt you say them",
+				"the words blur in the water; we heard your tone",
+				"no meaning reaches us — only that you spoke",
+				"we don't know those sounds, only that you chose to spend them on us",
+				"your words soften at the glass — we keep the shape of your voice anyway",
+			]
 	var out: Array = []
 	for l in lines:
 		out.append(str(l).format(d))

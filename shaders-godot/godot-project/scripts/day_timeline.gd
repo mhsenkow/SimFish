@@ -24,7 +24,7 @@ func _ready() -> void:
 func _ensure_style() -> void:
 	if _pill_style != null:
 		return
-	_pill_style = StyleBoxFlat.new()
+	_pill_style = PanelTheme.flat_box()
 	_pill_style.bg_color = Color(0.06, 0.08, 0.13, 0.90)
 	_pill_style.border_color = Color(0.36, 0.48, 0.66, 0.55)
 	_pill_style.set_border_width_all(1)

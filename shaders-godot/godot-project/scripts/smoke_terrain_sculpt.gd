@@ -96,4 +96,6 @@ func _initialize() -> void:
 		return
 
 	print("[smoke] terrain sculpt row renders OK")
-	quit(0)
+	var _ts := TestSupport.Suite.new("smoke_terrain_sculpt")
+	_ts.check(true, "smoke_terrain_sculpt passed")
+	quit(_ts.finish())

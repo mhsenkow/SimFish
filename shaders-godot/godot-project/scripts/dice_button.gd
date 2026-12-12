@@ -8,7 +8,7 @@ const SIDE_MAX: float = 16.0
 
 var face: int = 5
 var _hot: bool = false
-var _box := StyleBoxFlat.new()
+var _box := PanelTheme.flat_box()
 
 
 func _ready() -> void:
@@ -17,7 +17,8 @@ func _ready() -> void:
 	flat = true
 	custom_minimum_size = Vector2(24, 24)
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tooltip_text = "Roll a new combination for this section"
+	if tooltip_text.is_empty():
+		tooltip_text = "Roll a new combination for this section"
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var empty := StyleBoxEmpty.new()
 	add_theme_stylebox_override("normal", empty)

@@ -1,0 +1,27 @@
+{
+  "save_version": 1,
+  "sim": {
+    "day_phase": 9.5,
+    "dissolved_o2": -2.0,
+    "stability": 42.0,
+    "tank_age_s": -999.0,
+    "elapsed_runtime_s": -12.0,
+    "time_scale": 9999.0,
+    "tank_mind": "corrupt_string_not_dict",
+    "guardian_arc": [1, 2, 3]
+  },
+  "fish": [
+    "not_a_dict",
+    null,
+    {
+      "id": "corrupt-fish-1",
+      "species": "guppy",
+      "fish_name": "Patch",
+      "mind": "broken_mind_blob",
+      "familiarity": -5.0
+    }
+  ],
+  "plants": "not_an_array",
+  "discovered_species": {"bad": true},
+  "terrain": [1, 2]
+}

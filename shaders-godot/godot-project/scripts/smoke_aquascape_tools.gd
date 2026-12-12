@@ -105,4 +105,6 @@ func _initialize() -> void:
 		return
 
 	print("[smoke] aquascape tool ergonomics OK")
-	quit(0)
+	var _ts := TestSupport.Suite.new("smoke_aquascape_tools")
+	_ts.check(true, "smoke_aquascape_tools passed")
+	quit(_ts.finish())

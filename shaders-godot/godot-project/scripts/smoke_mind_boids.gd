@@ -34,5 +34,4 @@ func _initialize() -> void:
 
 
 static func _assert(failed: Array[String], cond: bool, msg: String) -> void:
-	if not cond:
-		failed.append(msg)
+	TestSupport.check(failed, cond, msg)

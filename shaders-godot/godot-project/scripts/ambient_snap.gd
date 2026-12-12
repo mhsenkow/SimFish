@@ -17,27 +17,18 @@ static func capture(sim: Node) -> Dictionary:
 	var snap: RefCounted = load("res://scripts/ambient_snap.gd").new()
 	if sim == null:
 		return snap.to_dict()
-	if sim.has_method("daylight"):
-		snap.daylight = float(sim.daylight())
+	snap.daylight = SimGate.daylight(sim, snap.daylight)
 	if sim.get("day_phase") != null:
 		snap.day_phase = float(sim.day_phase)
 	if sim.get("dissolved_o2") != null:
 		snap.dissolved_o2 = float(sim.dissolved_o2)
 	if sim.get("tank_age_s") != null:
 		snap.tank_age_s = float(sim.tank_age_s)
-	var mc: Node = null
-	if sim is Node and (sim as Node).is_inside_tree():
-		mc = (sim as Node).get_node_or_null("/root/MusicContext")
+	var mc: Node = AppServices.music_context()
 	if mc != null and mc.has_method("tank_ambient_scalar"):
 		snap.music_sweep = float(mc.call("tank_ambient_scalar", "sweep"))
 		snap.music_beat_phase = float(mc.call("tank_ambient_scalar", "beat_phase"))
-	var cfg: Node = null
-	if sim is Node and (sim as Node).is_inside_tree():
-		cfg = (sim as Node).get_node_or_null("/root/TankConfig")
-	else:
-		var ml: MainLoop = Engine.get_main_loop()
-		if ml is SceneTree and (ml as SceneTree).root != null:
-			cfg = (ml as SceneTree).root.get_node_or_null("/root/TankConfig")
+	var cfg: Node = AppServices.tank_config()
 	if cfg != null and cfg.get("mind_cadence_hz") != null:
 		snap.mind_cadence_hz = maxf(0.0, float(cfg.mind_cadence_hz))
 	if sim != null and sim.get("_room_idle_s") != null:

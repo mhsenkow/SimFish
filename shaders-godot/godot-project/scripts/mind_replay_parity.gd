@@ -89,7 +89,7 @@ static func run_smoke(f, sim) -> bool:
 	var prev_hz: float = 15.0
 	var ml: MainLoop = Engine.get_main_loop()
 	if ml is SceneTree and (ml as SceneTree).root != null:
-		cfg = (ml as SceneTree).root.get_node_or_null("/root/TankConfig")
+		cfg = AppServices.tank_config()
 		if cfg != null and cfg.get("mind_cadence_hz") != null:
 			prev_hz = float(cfg.mind_cadence_hz)
 			cfg.mind_cadence_hz = 0.0

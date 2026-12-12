@@ -105,9 +105,7 @@ func has_cell(g: Vector3i) -> bool:
 
 # Build-column height for surface snapping (includes player voxels).
 func column_top_y_at(x: float, z: float) -> float:
-	var top: float = _y_origin
-	if _world != null and _world.has_method("column_surface_y"):
-		top = _world.column_surface_y(x, z)
+	var top: float = SimGate.column_surface_y(_world, x, z, _y_origin)
 	var half: float = CELL * 0.5 * clampf(build_scale, 0.5, 2.0)
 	for key in _cells.keys():
 		var parts: PackedStringArray = key.split(",")

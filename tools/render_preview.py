@@ -11,12 +11,13 @@ L-system plants) so you can SEE the look of the game right now.
 
 from __future__ import annotations
 
+import importlib.util
 import math
 import random
 from pathlib import Path
 from PIL import Image
 
-W, H = 384, 216
+W, H = 512, 288
 UPSCALE = 4  # final image is W*UPSCALE x H*UPSCALE for visibility
 SURFACE_Y = int(H * 0.20)  # meniscus row
 SUBSTRATE_TOP_Y = int(H * 0.78)
@@ -25,21 +26,19 @@ OUT_DIR = HERE.parent / "output"  # repo-root output/ (tools/ lives one level do
 OUT_DIR.mkdir(exist_ok=True)
 
 
-# -- Palette (planted biotope, 48 entries; same as shaders-godot/make_palette.py) --
-PALETTE_HEX = [
-    "#0b1a22", "#163040", "#23475a", "#356379",
-    "#4b8095", "#69a1b3", "#92c3d0", "#c5e2e7",
-    "#102614", "#1d3b22", "#2c5a30", "#3e7f40",
-    "#57a253", "#79c069", "#a5d97e", "#d0eb9a",
-    "#1a120c", "#2c1f15", "#432f1f", "#5d4128",
-    "#785538", "#95714e", "#b18f6a", "#cdb088",
-    "#1a1a1f", "#2a2a30", "#3d3d44", "#555560",
-    "#707081", "#8c8ca0", "#a8a8bd", "#c4c4d6",
-    "#ffffff", "#e0eef2", "#b9d6df",
-    "#c33b3b", "#d97e2c", "#e6c92a", "#2a7a4b",
-    "#4a52c4", "#872cb0", "#c44a8e", "#000000",
-    "#2c1810", "#1a0f08", "#0d0805", "#503820",
-]
+def _load_shipping_palette(name: str = "planted_48") -> list[str]:
+    """Single source of truth: load palette hex entries from shaders-godot/make_palette.py."""
+    mp_path = HERE.parent / "shaders-godot" / "make_palette.py"
+    spec = importlib.util.spec_from_file_location("walstad_make_palette", mp_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Could not load {mp_path}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return list(mod.PALETTES[name])
+
+
+# -- Palette (planted biotope, loaded directly from shaders-godot/make_palette.py) --
+PALETTE_HEX = _load_shipping_palette("planted_48")
 
 
 def hex_to_rgb(s: str) -> tuple[int, int, int]:

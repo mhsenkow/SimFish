@@ -78,3 +78,83 @@ doc in the same PR as the row fix).
 
 *Last drafted for VISUAL_TRUTH_500 #020. Code pointers refreshed against
 `fish.gd` body-skeleton block and `_build_body` peduncle/eye pivots.*
+
+## Named aquarium varieties (December 2026)
+
+The Library of Life **Species** tab now reads fish directly from
+`TankConfig.SPECIES_LIBRARY`, alongside the existing plant catalog. Its quantity
+control stocks 1–30 independent genomes, including pairs and schools. Freshwater
+and saltwater labels describe the presets; they do not implement salinity or
+compatibility enforcement. The older `real_species_fauna.gd` remains a coarse
+phenotype-matching guide, not the source of playable stocking genomes.
+
+`species_shelf.gd` adds bubble-eye and fantail goldfish, ocellaris clownfish and
+yellow tang. Named marine species keep fixed presets; `reef_fish` remains the
+optional mixed procedural reef population. Black balloon mollies retain a black
+female coat; Oscars receive a longer dorsal base and larger head.
+
+Three reusable anatomy fields are loaded, rendered, saved, inherited and included
+in Library strain identity when expressed (legacy strain keys remain unchanged):
+
+| Genome field | Default | Visible effect |
+| --- | --- | --- |
+| `eye_sac_size` | `0.0` (clamped 0–1.5) | Paired stepped translucent sacs below raised eyes |
+| `dorsal_absent` | `false` | Suppresses dorsal rays, extensions and ornaments |
+| `double_tail` | `false` | Two laterally separated caudal fans with upper/lower lobes |
+
+Bubble-eye uses all three fields, consistent with the
+[Goldfish Society breed guidelines](https://www.caoac.ca/post/the-goldfish-society-of-america-s-basic-breeds-guidelines).
+Fantail keeps the dorsal fin and omits sacs. These are stylized procedural
+interpretations, not scanned models. The raised eye line is an intentional fancy
+variety exception to the default family eye-height bands.
+
+Named shelf presets also set `hue_variation=0.01` (legacy default 0.07),
+keeping individual differences within the species' color family. Clownfish use
+`pattern_variation=0.0` (legacy default 1.0) to keep the bar layout stable.
+Both parameters persist in offspring. Compressed body contour bands overlap the
+flank and track segment width instead of floating above/below it.
+
+Verification: `scripts/run_smokes.sh --include fish_varieties` checks selectable
+genomes, built anatomy, inheritance, restoration and batch stocking. For clear
+adult portraits, pass `FISH_PORTRAIT_CLEAR=1 FISH_PORTRAIT_TANK_ROW=0` to
+`dev/fish_portrait.tscn` through `scripts/dev_run.sh`; the existing species list,
+look and camera environment overrides still apply.
+
+### Photo-referenced silhouettes and coats
+
+`fish_reference_form.gd` supplies sampled cross-sections and continuous stepped
+fin membranes for six named species. They use the existing voxel batcher,
+animation pivots, pigment state, genome colors and save system. Other species
+continue through the general procedural builder. Profile depth and length are
+normalized against their preset so inherited proportion changes still apply.
+Identity-colored cells retain markings at distance. Their pigments are converted
+to linear instance color for rendering, with pigment composition in sRGB space.
+The pixel look still quantizes these colors to the game's palette.
+
+The following real photographs were visually inspected for anatomical cues;
+photographs are references only and are not bundled or used as textures:
+
+| Species | Reference | Implemented cues |
+| --- | --- | --- |
+| Bubble-eye goldfish | [Wikimedia photograph](https://commons.wikimedia.org/wiki/File:Goldfish_Bubble_Eye.jpg) | Egg-shaped back, no dorsal, paired pale rounded sacs below raised eyes, divided flowing tail |
+| Black balloon molly | [Universal Images Group photograph](https://www.mediastorehouse.co.uk/uig/animals/black/black-balloon-molly-poecilia-sphenops-view-9485379.html) | Small pointed head, low rounded belly, dark coat, fanned dorsal; rounded-tail variety rather than the reference's lyretail |
+| Oscar | [Aquarists Across Canada photograph](https://aquaristsacrosscanada.com/products/tiger-oscar-astronotus-ocellatus-2-5) | Robust oval, long rounded dorsal/anal outline, orange vermiculations on charcoal, tail ocellus |
+| Neon tetra | [Aquarium Co-Op photographs](https://www.aquariumcoop.com/blogs/aquarium/neon-tetras-and-cardinal-tetras) | Slender silver body, blue lateral stripe, red restricted to the posterior lower flank, subdued forked fins |
+| Ocellaris clownfish | [Absolutely Fish photograph](https://absolutelyfishnaturals.com/products/1-orange-ocellaris-clownfish) | Compact orange body, three dark-edged white bars with an irregular middle bar, rounded fins |
+| Yellow tang | [Luc Viatour photograph](https://en.wikipedia.org/wiki/Yellow_tang) | Laterally thin disk, pointed snout, continuous tall dorsal/anal sails and pale caudal-peduncle scalpel |
+| Fantail goldfish | Species shelf & breed guidelines | Egg-shaped orange body, upright dorsal sail, flowing divided double tail, paired pelvics |
+| Gold balloon molly | Balloon molly silhouette family | Small pointed head, deep rounded golden belly, fanned dorsal, rounded tail |
+| Angelfish | Classic scalare silhouette | Tall diamond compressed body, sweeping vertical dorsal/anal sails, trailing pelvic threads, zebra bars, lyre tail |
+| Discus | Symphysodon silhouette | Near-circular laterally thin disc, continuous halo dorsal/anal fins, turquoise undulating striations, red iris |
+| Betta / Halfmoon / Crowntail | Anabantoid show silhouettes | Upturned mouth, sweeping curtain anal fin, arched dorsal plume, trailing pelvics, veil / 180° halfmoon / notched crowntail fan |
+| Pea puffer / Pufferfish | Globiform prey silhouette | Chubby pear-shaped body, high raised eyes, blunt beak, stubby squared paddle tail, leopard blotches on pale belly |
+| Corydoras / Panda cory | Depressed armoured catfish | Arched dorsal hump, flat ventral belly, 3 pairs of sensory barbels, tall triangular dorsal, panda eye mask & peduncle saddle |
+| Clown loach | Arched benthic loach | Arched orange-gold torpedo, flat belly, 3 pairs of barbels, three velvety black saddle wedges, bright red-orange forked tail |
+| Flowerhorn | Hybrid cichlid silhouette | Prominent bulbous forehead nuchal hump (`kok`), crimson forebody, pearlescent spangles & dark flower line, pointed fin trailers |
+| Swordtail | Livebearer silhouette | Slender upturned-mouth body, upright trapezoidal dorsal, elongated black-edged lower caudal sword |
+| Pearl gourami | Lace anabantoid silhouette | Oval compressed body, pearl mosaic spangles, dark lateral line, warm orange breast, long filamentous ventral feelers |
+| Rummy-nose tetra | Characin schooler silhouette | Slender silver torpedo, crimson-red nose/head, bold black-and-white horizontal checkered forked tail |
+
+Development captures live under `output/fish_reference/` (ignored scratch
+output). The final portrait includes male/female pairs and a smaller tank-distance
+row; use `FISH_PORTRAIT_YAW` to inspect the three-dimensional form obliquely.

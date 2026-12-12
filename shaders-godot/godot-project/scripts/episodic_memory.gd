@@ -44,7 +44,7 @@ static func _quantize_enabled() -> bool:
 		return _MindWorkerCfgScript.read_bool("episodic_quant_8bit", true)
 	var ml: MainLoop = Engine.get_main_loop()
 	if ml is SceneTree and (ml as SceneTree).root != null:
-		var cfg: Node = (ml as SceneTree).root.get_node_or_null("TankConfig")
+		var cfg: Node = AppServices.tank_config()
 		if cfg != null and cfg.get("episodic_quant_8bit") != null:
 			return bool(cfg.episodic_quant_8bit)
 		return _TankConfigWarnScript.bool_or_warn(cfg, "episodic_quant_8bit", true)

@@ -1,15 +1,20 @@
 extends SceneTree
 
-# ENGINEERING_EXCELLENCE #42 — single entry runs all smoke_*.gd scripts headless.
-
+# ENGINEERING_EXCELLENCE #42 / QA-017 — legacy serial runner.
+# Prefer ./scripts/run_smokes.sh (parallelism, per-script timeout, isolation,
+# strict log inspection, and summary.json).
 
 const SKIP: Array[String] = [
 	"smoke_runner.gd",
 	"smoke_llama_macos.gd",
+	"smoke_gamepad_live.gd",
+	"smoke_joypad_probe.gd",
+	"smoke_tank_balance.gd",
 ]
 
 
 func _initialize() -> void:
+	print("[smoke_runner] NOTE: prefer ./scripts/run_smokes.sh for isolated, timed, parallel runs.")
 	await process_frame
 	var godot_bin: String = OS.get_executable_path()
 	var project_path: String = ProjectSettings.globalize_path("res://")

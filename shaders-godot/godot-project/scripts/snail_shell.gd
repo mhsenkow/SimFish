@@ -84,6 +84,32 @@ static func build(parent: Node3D, g: Dictionary, add_box: Callable,
 				add_box.call(parent, Vector3(0, y, 0),
 					Vector3(maxf(s, 0.02), maxf(s, 0.66 * spire * ss / float(n - 1) + 0.01),
 						maxf(s, 0.02)), band.call(i))
+		"assassin":
+			# Bumblebee-striped predatory spindle (Clea helena) with pointed spire.
+			var n: int = maxi(whorls, 5) * 2
+			for i in n:
+				var t: float = float(i) / float(maxi(1, n - 1))
+				var y: float = (0.02 + t * 0.52 * spire) * ss
+				var s: float = (0.16 * (1.0 - t * 0.78)) * ss
+				var stripe: Color = Color8(232, 186, 54) if (i % 2) == 0 else Color8(42, 28, 22)
+				add_box.call(parent, Vector3(0, y, 0),
+					Vector3(maxf(s, 0.02), maxf(s * 0.8, 0.52 * spire * ss / float(n - 1) + 0.01),
+						maxf(s, 0.02)), stripe)
+		"horned":
+			# Horned Nerite (Clithon corona): striped golden-olive dome + calcite crown horns.
+			var n: int = maxi(whorls, 4) * 3
+			for i in n:
+				var t: float = float(i) / float(maxi(1, n - 1))
+				var ang: float = t * TAU * 1.4
+				var r: float = (0.03 + t * 0.13) * ss
+				var s: float = (0.06 + t * 0.09) * ss
+				add_box.call(parent, Vector3(cos(ang) * r, 0.04 * ss + sin(ang) * r * 0.45, 0.0),
+					Vector3(s, s, s), band.call(i))
+			for h_i in 5:
+				var hang: float = lerpf(-1.3, 1.3, float(h_i) / 4.0)
+				add_box.call(parent,
+					Vector3(cos(hang) * 0.15 * ss, 0.14 * ss + absf(sin(hang)) * 0.05 * ss, sin(hang) * 0.06 * ss),
+					Vector3(0.024 * ss, 0.09 * ss, 0.024 * ss), shell_dark)
 		"ramshorn":
 			# Flat planispiral coil: whorls wound in one vertical plane, thin in
 			# Z, fattening toward the outer whorl.
@@ -249,6 +275,33 @@ static func build(parent: Node3D, g: Dictionary, add_box: Callable,
 		add_box.call(foot_parent if foot_parent != null else parent,
 			Vector3(sx, foot_y + 0.02 * ss, 0.02 * ss),
 			Vector3(0.012, 0.012, 0.012) * ss, foot_col.darkened(0.35))
+	# Expressive sensory tentacles + glossy eye-beads at the front of the foot.
+	var head_host: Node3D = foot_parent if foot_parent != null else parent
+	var tent_col: Color = foot_col.lightened(0.14)
+	var tent_y: float = foot_size.y * 0.75 if foot_parent != null else foot_y + 0.03 * ss
+	for side: float in [-1.0, 1.0]:
+		add_box.call(head_host,
+			Vector3(0.14 * ss, tent_y + 0.035 * ss, side * 0.048 * ss),
+			Vector3(0.09 * ss, 0.016 * ss, 0.016 * ss), tent_col)
+		add_box.call(head_host,
+			Vector3(0.19 * ss, tent_y + 0.050 * ss, side * 0.054 * ss),
+			Vector3(0.024 * ss, 0.024 * ss, 0.024 * ss), Color8(12, 14, 18))
+		add_box.call(head_host,
+			Vector3(0.20 * ss, tent_y + 0.056 * ss, side * 0.050 * ss),
+			Vector3(0.010 * ss, 0.010 * ss, 0.010 * ss), Color8(248, 250, 252))
+	# Pale suction sole rim beneath the gliding foot + mystery/assassin siphon snorkel.
+	add_box.call(head_host,
+		Vector3(0.0, (0.006 * ss) if foot_parent != null else (foot_y - foot_size.y * 0.45), 0.0),
+		Vector3(foot_size.x * 1.06, 0.014 * ss, foot_size.z * 1.06), foot_col.lightened(0.22))
+	if shape in ["apple", "assassin"]:
+		add_box.call(head_host,
+			Vector3(0.16 * ss, tent_y + 0.06 * ss, -0.06 * ss),
+			Vector3(0.11 * ss, 0.022 * ss, 0.022 * ss), foot_col.lightened(0.24))
+	# Glossy nacreous highlight bead on rounded/banded shells.
+	if shape in ["turbo", "apple", "ramshorn", "horned", "assassin"]:
+		add_box.call(parent,
+			Vector3(0.04 * ss, 0.17 * ss, 0.05 * ss),
+			Vector3(0.045 * ss, 0.032 * ss, 0.045 * ss), shell_color.lightened(0.45))
 	if operculum:
 		var op_pivot := Node3D.new()
 		op_pivot.name = "Operculum"

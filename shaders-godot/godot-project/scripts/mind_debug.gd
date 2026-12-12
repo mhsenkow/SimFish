@@ -6,6 +6,7 @@ const MindScheduler = preload("res://scripts/mind_scheduler.gd")
 const GlobalWorkspace = preload("res://scripts/global_workspace.gd")
 const MindNarrator = preload("res://scripts/mind_narrator.gd")
 const MindDaring = preload("res://scripts/mind_daring.gd")
+const GuardianJournal = preload("res://scripts/guardian_journal.gd")
 const MindConversation = preload("res://scripts/mind_conversation.gd")
 const MindKeeperModel = preload("res://scripts/mind_keeper_model.gd")
 const FishMind = preload("res://scripts/fish_mind.gd")
@@ -38,7 +39,7 @@ static func _tank_config() -> Node:
 	var st: SceneTree = ml as SceneTree
 	if st == null or st.root == null or not st.root.is_inside_tree():
 		return null
-	return st.root.get_node_or_null("/root/TankConfig")
+	return AppServices.tank_config()
 
 
 static func set_inspector_fish(f: Fish) -> void:
@@ -115,7 +116,14 @@ static func inspector_text(f: Fish) -> String:
 		])
 	var ring: Variant = f.get("_dialogue_ring")
 	if ring is Array and (ring as Array).size() > 0:
-		lines.append("dialogue:")
+		var llm_node: Node = AppServices.guardian_llm()
+		var vsrc: String = "proto"
+		if llm_node != null and llm_node.get("last_result") is Dictionary:
+			var lr: Dictionary = llm_node.get("last_result")
+			var raw_src: String = str(lr.get("source", ""))
+			if raw_src != "":
+				vsrc = raw_src
+		lines.append("dialogue [%s]:" % vsrc)
 		for e in ring:
 			if e is Dictionary:
 				lines.append("  %s: %s" % [e.get("role", ""), e.get("text", "")])
@@ -134,6 +142,18 @@ static func inspector_text(f: Fish) -> String:
 	var arc: String = MindConversation.bond_arc_label(f)
 	if arc != "":
 		lines.append("bond_arc: %s" % arc)
+	if f.sim != null:
+		var t_stats: Dictionary = {
+			"ammonia": float(f.sim.get("ammonia")) if f.sim.get("ammonia") != null else 0.0,
+			"nitrite": float(f.sim.get("nitrite")) if f.sim.get("nitrite") != null else 0.0,
+			"o2": float(f.sim.get("o2")) if f.sim.get("o2") != null else 1.0,
+			"algae": float(f.sim.get("algae")) if f.sim.get("algae") != null else 0.0,
+			"hunger_avg": float(f.hunger),
+			"max_generation": int(f.generation),
+			"days_elapsed": maxi(1, int(float(f.sim.get("sim_time")) / 360.0) + 1) if f.sim.get("sim_time") != null else 1,
+		}
+		var th: Dictionary = GuardianJournal.tank_thesis(t_stats)
+		lines.append("thesis [%s]: %s" % [str(th.get("school", "")), str(th.get("thesis", ""))])
 	var lex: Dictionary = MindLexicon.ensure_dict(f)
 	if not lex.is_empty():
 		lines.append("lexicon: %d words" % lex.size())

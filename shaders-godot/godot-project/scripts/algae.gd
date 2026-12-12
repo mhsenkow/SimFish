@@ -256,8 +256,8 @@ func tick(dt: float, conditions_favor: bool) -> bool:
 			if _voxels.size() < 5 and life_frac > 0.85:
 				_add_voxel(Vector3(0, VOXEL_SIZE * 1.4, 0), 0.6)
 	var clamp_w: Node = _clamp_world_node()
-	if clamp_w != null and clamp_w.has_method("clamp_xyz_in_tank"):
-		global_position = clamp_w.clamp_xyz_in_tank(global_position, 0.22, VOXEL_SIZE * 2.0)
+	if clamp_w != null:
+		global_position = SimGate.clamp_xyz_in_tank(clamp_w, global_position, 0.22, VOXEL_SIZE * 2.0)
 	# Senescence fade: in the last 15 % of life, scale shrinks slightly so
 	# the cluster visibly retreats before disappearing.
 	if life_frac > 0.85:
@@ -271,7 +271,7 @@ func _clamp_world_node() -> Node:
 		return _clamp_world
 	var p: Node = get_parent()
 	while p != null:
-		if p.has_method("clamp_xyz_in_tank"):
+		if p.is_in_group("world") or p.name == "World" or p.has_method("is_inside_tank_volume"):
 			_clamp_world = p
 			return p
 		p = p.get_parent()

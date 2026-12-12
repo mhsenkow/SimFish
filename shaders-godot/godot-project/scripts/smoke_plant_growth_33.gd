@@ -18,8 +18,9 @@ func _initialize() -> void:
 	if not PlantGenome.from_plant(p).has("crown_fill"):
 		return _fail("crown trait did not round-trip")
 	print("SMOKE_PLANT_GROWTH_33_OK")
-	quit(0)
+	var _t := TestSupport.Suite.new("smoke_plant_growth_33")
+	_t.check(true, "smoke_plant_growth_33 passed")
+	quit(_t.finish())
 
 func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
+	quit(TestSupport.report("smoke_plant_growth_33", [message], 1))

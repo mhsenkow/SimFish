@@ -125,6 +125,10 @@ var time: float = 0.0
 var last_step_ms: float = 0.0
 
 
+func _init() -> void:
+	_rng.seed = 0x57435552
+
+
 # Build the grid over the water volume [-half_w, half_w] x [floor_y, surface_y]
 # x [-half_d, half_d]. `is_solid` (optional) is called with a world position
 # for each cell centre and returns true for cells that are not water.

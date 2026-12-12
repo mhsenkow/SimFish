@@ -14,7 +14,7 @@
 extends PanelContainer
 
 # Preview world tuning -------------------------------------------------------
-const PREVIEW_SIZE := Vector2i(360, 360)
+const PREVIEW_SIZE := Vector2i(480, 480)
 const PREVIEW_CAM_DISTANCE: float = 4.0
 const PREVIEW_CAM_HEIGHT: float = 0.6
 const AUTO_ORBIT_SPEED: float = 0.45
@@ -24,6 +24,8 @@ const SPHERE_RADIUS: float = 1.55
 const SHRIMP_PREVIEW_SCALE: float = 2.8
 const SNAIL_PREVIEW_SCALE: float = 1.6
 const SnailShell = preload("res://scripts/snail_shell.gd")
+const FishGenomeGenerator = preload("res://scripts/fish_genome_generator.gd")
+const RealSpeciesLibrary = preload("res://scripts/real_species_library.gd")
 
 enum Kind { FISH, SHRIMP, SNAIL, PLANT, CORAL, FLOATING, CLAM }
 
@@ -87,6 +89,13 @@ var _kind: int = Kind.FISH
 # The live genome the controls edit. Colors stay as Color objects; they're
 # consumed directly by each organism's init_genome().
 var _genome: Dictionary = {}
+var _selected_preset: String = ""
+var _selected_shrimp_preset: String = ""
+var _selected_snail_preset: String = ""
+var _selected_plant_preset: String = ""
+var _selected_coral_preset: String = ""
+var _selected_floating_preset: String = ""
+var _selected_clam_preset: String = ""
 
 # UI refs ---------------------------------------------------------------------
 var _controls_root: VBoxContainer = null
@@ -168,8 +177,8 @@ func close() -> void:
 	set_process(false)
 	_pause_preview_rendering()
 	var main: Node = get_tree().current_scene
-	if main != null and main.has_method("_on_modal_closed"):
-		main.call("_on_modal_closed", "creator")
+	if main != null and main.has_method("on_modal_closed"):
+		main.on_modal_closed( "creator")
 
 
 # ---- UI construction --------------------------------------------------------
@@ -212,13 +221,13 @@ func _build_ui() -> void:
 	outer.add_child(body)
 
 	var preview_frame := PanelContainer.new()
-	var pstyle := StyleBoxFlat.new()
+	var pstyle := PanelTheme.flat_box()
 	pstyle.bg_color = Color(0.04, 0.05, 0.09, 0.95)
 	pstyle.border_color = Color8(80, 200, 190)
 	pstyle.set_border_width_all(2)
 	pstyle.set_corner_radius_all(8)
 	preview_frame.add_theme_stylebox_override("panel", pstyle)
-	preview_frame.custom_minimum_size = Vector2(200, 200)
+	preview_frame.custom_minimum_size = Vector2(340, 340)
 	preview_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	preview_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	preview_frame.size_flags_stretch_ratio = 1.0
@@ -419,6 +428,7 @@ func _default_genome_for(kind: int) -> Dictionary:
 				"finnage": 1.0,
 				"swim_pattern": "school",
 				"body_shape": "fusiform",
+				"form_template": "",
 				"tail_shape": 0,
 				"pattern_type": 1,
 				"bar_edged": false,
@@ -434,6 +444,9 @@ func _default_genome_for(kind: int) -> Dictionary:
 				"second_dorsal": false,
 				"ventral_sucker": false,
 				"barbel_count": 4,
+				"eye_sac_size": 0.0,
+				"dorsal_absent": false,
+				"double_tail": false,
 			}
 
 
@@ -454,6 +467,8 @@ func _rebuild_controls() -> void:
 
 
 func _build_fish_controls() -> void:
+	_controls_root.add_child(PanelTheme.make_section("Start from species"))
+	_build_species_preset_dropdown()
 	_controls_root.add_child(PanelTheme.make_section("Colors"))
 	_add_color("Body", "base_color")
 	_add_color("Accent", "accent_color")
@@ -473,6 +488,7 @@ func _build_fish_controls() -> void:
 	_add_slider("Preferred depth", "preferred_y", 1.8, 5.4, 0.1)
 	_controls_root.add_child(PanelTheme.make_section("Form & pattern"))
 	_add_dropdown("Swim pattern", "swim_pattern", SWIM_PATTERNS)
+	_add_dropdown("Base silhouette", "form_template", FishGenomeGenerator.template_options())
 	_add_dropdown("Body shape", "body_shape", BODY_SHAPES)
 	_add_dropdown("Tail shape", "tail_shape", TAIL_SHAPES)
 	_add_dropdown("Pattern", "pattern_type", PATTERNS)
@@ -486,9 +502,307 @@ func _build_fish_controls() -> void:
 	_add_slider("Barbel count", "barbel_count", 0.0, 8.0, 1.0, "%.0f")
 	_add_check("Armor plates", "armor_plates")
 	_add_check("Adipose fin", "adipose_fin")
+	_add_check("Double tail", "double_tail")
+	_add_check("No dorsal fin", "dorsal_absent")
+	_add_slider("Eye sacs", "eye_sac_size", 0.0, 1.5, 0.05)
+
+
+const FEATURED_SPECIES_PRESETS: Array[String] = [
+	"betta", "angelfish", "clownfish", "kuhli_loach", "pea_puffer",
+	"discus", "neon_tetra", "flowerhorn", "corydoras", "yellow_tang",
+	"red_tail_shark", "fantail_goldfish", "black_ghost_knifefish",
+	"mandarin_dragonet",
+]
+
+
+func _build_species_preset_dropdown() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var lbl := Label.new()
+	lbl.text = tr("Species preset")
+	lbl.custom_minimum_size = Vector2(128, 0)
+	lbl.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL))
+	lbl.add_theme_color_override("font_color", PanelTheme.DIM_FG)
+	row.add_child(lbl)
+
+	var opt := OptionButton.new()
+	opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var keys_by_idx: Array[String] = [""]
+	opt.add_item(tr("(Custom — start from scratch)"))
+	var cfg: Node = AppServices.tank_config()
+	var lib: Dictionary = cfg.get("SPECIES_LIBRARY") if cfg != null else {}
+	var seen: Dictionary = {}
+	for sk: String in FEATURED_SPECIES_PRESETS:
+		if lib.has(sk):
+			var entry: Dictionary = lib[sk]
+			var label: String = String(entry.get("label", sk.replace("_", " ").capitalize()))
+			opt.add_item("★ " + label)
+			keys_by_idx.append(sk)
+			seen[sk] = true
+	var rest: Array = []
+	for k in lib.keys():
+		var ks: String = String(k)
+		if not seen.has(ks):
+			rest.append(ks)
+	rest.sort()
+	for ks_v in rest:
+		var ks: String = String(ks_v)
+		var entry: Dictionary = lib[ks]
+		if not (entry.get("genome") is Dictionary):
+			continue
+		var label: String = String(entry.get("label", ks.replace("_", " ").capitalize()))
+		opt.add_item(label)
+		keys_by_idx.append(ks)
+	var sel_idx: int = keys_by_idx.find(_selected_preset)
+	if sel_idx >= 0:
+		opt.select(sel_idx)
+	opt.item_selected.connect(func(idx: int) -> void:
+		if idx >= 0 and idx < keys_by_idx.size():
+			_apply_species_preset(keys_by_idx[idx])
+	)
+	row.add_child(opt)
+	_controls_root.add_child(row)
+
+
+func _apply_species_preset(species_key: String) -> void:
+	_selected_preset = species_key
+	if species_key == "":
+		return
+	var cfg: Node = AppServices.tank_config()
+	var lib: Dictionary = cfg.get("SPECIES_LIBRARY") if cfg != null else {}
+	if not lib.has(species_key):
+		return
+	var entry: Dictionary = lib[species_key]
+	var src: Dictionary = entry.get("genome", {})
+	if src.is_empty():
+		return
+	var base: Dictionary = _default_genome_for(Kind.FISH)
+	for k in src:
+		base[k] = src[k]
+	base["species"] = "custom_fish"
+	base["form_template"] = species_key
+	base["_display_name"] = String(entry.get("label", species_key.replace("_", " ").capitalize()))
+	_genome = base
+	_rebuild_controls()
+	_reload_preview()
+	if _status != null:
+		_status.text = tr("Loaded %s — morph any slider or color.") % String(base["_display_name"])
+
+
+const SHRIMP_SPECIES_PRESETS: Array = [
+	{"id": "cherry_shrimp", "label": "Red Cherry Shrimp", "genome": {"body_shape": "caridean", "base_color": Color8(215, 36, 36), "accent_color": Color8(245, 95, 78), "adult_voxel_scale": 0.12, "body_length_factor": 1.0, "rostrum_length": 0.45, "eye_stalk_length": 0.15, "abdomen_curl": 0.35, "antenna_length_factor": 1.7, "leg_length_factor": 1.0, "claw_size": 0.12, "claw_asymmetry": 0.0, "pattern_type": 0, "defense_spines": 0.0, "is_cleaner": false, "filter_fans": false, "ghost_crystal": false, "max_speed": 0.85}},
+	{"id": "crystal_red", "label": "Crystal Red Bee Shrimp", "genome": {"body_shape": "caridean", "base_color": Color8(242, 240, 236), "accent_color": Color8(210, 28, 34), "adult_voxel_scale": 0.12, "body_length_factor": 0.96, "rostrum_length": 0.40, "eye_stalk_length": 0.15, "abdomen_curl": 0.38, "antenna_length_factor": 1.8, "leg_length_factor": 0.95, "claw_size": 0.10, "claw_asymmetry": 0.0, "pattern_type": 1, "defense_spines": 0.0, "is_cleaner": false, "filter_fans": false, "ghost_crystal": false, "max_speed": 0.80}},
+	{"id": "blue_dream", "label": "Blue Dream Shrimp", "genome": {"body_shape": "caridean", "base_color": Color8(24, 72, 208), "accent_color": Color8(68, 138, 245), "adult_voxel_scale": 0.12, "body_length_factor": 1.0, "rostrum_length": 0.45, "eye_stalk_length": 0.15, "abdomen_curl": 0.35, "antenna_length_factor": 1.6, "leg_length_factor": 1.0, "claw_size": 0.12, "claw_asymmetry": 0.0, "pattern_type": 0, "defense_spines": 0.0, "is_cleaner": false, "filter_fans": false, "ghost_crystal": false, "max_speed": 0.85}},
+	{"id": "amano_shrimp", "label": "Amano Shrimp", "genome": {"body_shape": "caridean", "base_color": Color8(168, 178, 162), "accent_color": Color8(92, 74, 52), "adult_voxel_scale": 0.16, "body_length_factor": 1.18, "rostrum_length": 0.65, "eye_stalk_length": 0.20, "abdomen_curl": 0.28, "antenna_length_factor": 2.0, "leg_length_factor": 1.05, "claw_size": 0.15, "claw_asymmetry": 0.0, "pattern_type": 2, "defense_spines": 0.0, "is_cleaner": false, "filter_fans": false, "ghost_crystal": true, "max_speed": 1.05}},
+	{"id": "bamboo_shrimp", "label": "Bamboo / Wood Shrimp", "genome": {"body_shape": "caridean", "base_color": Color8(168, 108, 62), "accent_color": Color8(232, 204, 152), "adult_voxel_scale": 0.22, "body_length_factor": 1.22, "rostrum_length": 0.50, "eye_stalk_length": 0.18, "abdomen_curl": 0.25, "antenna_length_factor": 1.5, "leg_length_factor": 1.15, "claw_size": 0.20, "claw_asymmetry": 0.0, "pattern_type": 3, "defense_spines": 0.15, "is_cleaner": false, "filter_fans": true, "ghost_crystal": false, "max_speed": 0.65}},
+	{"id": "vampire_shrimp", "label": "Vampire Shrimp", "genome": {"body_shape": "caridean", "base_color": Color8(102, 126, 168), "accent_color": Color8(164, 184, 214), "adult_voxel_scale": 0.25, "body_length_factor": 1.15, "rostrum_length": 0.35, "eye_stalk_length": 0.15, "abdomen_curl": 0.22, "antenna_length_factor": 1.4, "leg_length_factor": 1.25, "claw_size": 0.25, "claw_asymmetry": 0.0, "pattern_type": 0, "defense_spines": 0.35, "is_cleaner": false, "filter_fans": true, "ghost_crystal": false, "max_speed": 0.55}},
+	{"id": "skunk_cleaner", "label": "Skunk Cleaner Shrimp (Reef)", "genome": {"body_shape": "caridean", "base_color": Color8(228, 62, 34), "accent_color": Color8(248, 248, 246), "adult_voxel_scale": 0.17, "body_length_factor": 1.15, "rostrum_length": 0.70, "eye_stalk_length": 0.22, "abdomen_curl": 0.30, "antenna_length_factor": 2.4, "leg_length_factor": 1.20, "claw_size": 0.15, "claw_asymmetry": 0.0, "pattern_type": 3, "defense_spines": 0.0, "is_cleaner": true, "filter_fans": false, "ghost_crystal": false, "max_speed": 0.95}},
+	{"id": "ghost_shrimp", "label": "Ghost / Glass Shrimp", "genome": {"body_shape": "caridean", "base_color": Color8(192, 206, 200), "accent_color": Color8(226, 132, 72), "adult_voxel_scale": 0.14, "body_length_factor": 1.25, "rostrum_length": 1.15, "eye_stalk_length": 0.28, "abdomen_curl": 0.30, "antenna_length_factor": 2.1, "leg_length_factor": 1.15, "claw_size": 0.18, "claw_asymmetry": 0.0, "pattern_type": 0, "defense_spines": 0.0, "is_cleaner": false, "filter_fans": false, "ghost_crystal": true, "max_speed": 0.95}},
+	{"id": "red_claw_crab", "label": "Red Claw Crab", "genome": {"body_shape": "crab", "base_color": Color8(78, 68, 52), "accent_color": Color8(218, 44, 34), "adult_voxel_scale": 0.20, "body_length_factor": 0.85, "rostrum_length": 0.0, "eye_stalk_length": 0.68, "abdomen_curl": 0.85, "antenna_length_factor": 0.55, "leg_length_factor": 1.35, "claw_size": 0.78, "claw_asymmetry": 0.15, "pattern_type": 0, "defense_spines": 0.25, "is_cleaner": false, "filter_fans": false, "ghost_crystal": false, "max_speed": 0.70}},
+	{"id": "fiddler_crab", "label": "Fiddler Crab", "genome": {"body_shape": "crab", "base_color": Color8(168, 136, 92), "accent_color": Color8(236, 168, 72), "adult_voxel_scale": 0.18, "body_length_factor": 0.85, "rostrum_length": 0.0, "eye_stalk_length": 0.90, "abdomen_curl": 0.85, "antenna_length_factor": 0.50, "leg_length_factor": 1.30, "claw_size": 1.05, "claw_asymmetry": 0.95, "pattern_type": 2, "defense_spines": 0.10, "is_cleaner": false, "filter_fans": false, "ghost_crystal": false, "max_speed": 0.75}},
+	{"id": "blue_crayfish", "label": "Electric Blue Crayfish", "genome": {"body_shape": "lobster", "base_color": Color8(28, 108, 228), "accent_color": Color8(92, 178, 250), "adult_voxel_scale": 0.27, "body_length_factor": 1.35, "rostrum_length": 0.75, "eye_stalk_length": 0.35, "abdomen_curl": 0.15, "antenna_length_factor": 2.2, "leg_length_factor": 1.25, "claw_size": 0.96, "claw_asymmetry": 0.10, "pattern_type": 0, "defense_spines": 0.48, "is_cleaner": false, "filter_fans": false, "ghost_crystal": false, "max_speed": 0.65}},
+	{"id": "peacock_mantis", "label": "Peacock Mantis Shrimp (Reef)", "genome": {"body_shape": "mantis", "base_color": Color8(36, 158, 92), "accent_color": Color8(236, 84, 42), "adult_voxel_scale": 0.25, "body_length_factor": 1.45, "rostrum_length": 0.55, "eye_stalk_length": 0.88, "abdomen_curl": 0.12, "antenna_length_factor": 1.3, "leg_length_factor": 1.15, "claw_size": 0.72, "claw_asymmetry": 0.0, "pattern_type": 2, "defense_spines": 0.60, "is_cleaner": false, "filter_fans": false, "ghost_crystal": false, "max_speed": 1.25}},
+]
+
+const SNAIL_SPECIES_PRESETS: Array = [
+	{"id": "red_ramshorn", "label": "Red Ramshorn Snail", "genome": {"shell_shape": "ramshorn", "shell_color": Color8(186, 46, 38), "shell_accent_color": Color8(128, 26, 22), "body_color": Color8(212, 58, 48), "shell_size": 0.88, "spire_height": 0.45, "whorl_count": 4, "aperture_flare": 0.15, "shell_pattern": 0, "shell_spines": 0.0, "operculum": false, "crawl_speed": 1.05}},
+	{"id": "zebra_nerite", "label": "Zebra Nerite Snail", "genome": {"shell_shape": "turbo", "shell_color": Color8(186, 152, 68), "shell_accent_color": Color8(22, 20, 18), "body_color": Color8(92, 86, 76), "shell_size": 0.85, "spire_height": 0.65, "whorl_count": 3, "aperture_flare": 0.20, "shell_pattern": 1, "shell_spines": 0.0, "operculum": true, "crawl_speed": 0.90}},
+	{"id": "horned_nerite", "label": "Horned Nerite Snail", "genome": {"shell_shape": "turbo", "shell_color": Color8(192, 162, 58), "shell_accent_color": Color8(26, 24, 20), "body_color": Color8(84, 78, 68), "shell_size": 0.68, "spire_height": 0.60, "whorl_count": 3, "aperture_flare": 0.18, "shell_pattern": 1, "shell_spines": 0.78, "operculum": true, "crawl_speed": 0.95}},
+	{"id": "gold_mystery", "label": "Gold Mystery Snail", "genome": {"shell_shape": "apple", "shell_color": Color8(232, 194, 58), "shell_accent_color": Color8(196, 152, 34), "body_color": Color8(238, 226, 198), "shell_size": 1.35, "spire_height": 0.95, "whorl_count": 4, "aperture_flare": 0.30, "shell_pattern": 0, "shell_spines": 0.0, "operculum": true, "crawl_speed": 1.15}},
+	{"id": "blue_mystery", "label": "Blue Mystery Snail", "genome": {"shell_shape": "apple", "shell_color": Color8(112, 134, 162), "shell_accent_color": Color8(74, 92, 118), "body_color": Color8(68, 76, 88), "shell_size": 1.30, "spire_height": 0.95, "whorl_count": 4, "aperture_flare": 0.30, "shell_pattern": 0, "shell_spines": 0.0, "operculum": true, "crawl_speed": 1.10}},
+	{"id": "trumpet_snail", "label": "Malaysian Trumpet Snail", "genome": {"shell_shape": "tower", "shell_color": Color8(152, 124, 86), "shell_accent_color": Color8(96, 62, 42), "body_color": Color8(116, 108, 96), "shell_size": 0.74, "spire_height": 1.85, "whorl_count": 7, "aperture_flare": 0.10, "shell_pattern": 2, "shell_spines": 0.0, "operculum": true, "crawl_speed": 0.85}},
+	{"id": "assassin_snail", "label": "Assassin Snail", "genome": {"shell_shape": "conch", "shell_color": Color8(204, 166, 64), "shell_accent_color": Color8(48, 30, 18), "body_color": Color8(162, 152, 126), "shell_size": 0.92, "spire_height": 1.38, "whorl_count": 5, "aperture_flare": 0.35, "shell_pattern": 1, "shell_spines": 0.0, "operculum": true, "crawl_speed": 1.25}},
+	{"id": "rabbit_snail", "label": "Yellow Rabbit Snail", "genome": {"shell_shape": "tower", "shell_color": Color8(64, 46, 32), "shell_accent_color": Color8(96, 72, 50), "body_color": Color8(232, 154, 38), "shell_size": 1.40, "spire_height": 1.95, "whorl_count": 8, "aperture_flare": 0.12, "shell_pattern": 0, "shell_spines": 0.15, "operculum": true, "crawl_speed": 0.65}},
+	{"id": "freshwater_limpet", "label": "Freshwater Limpet", "genome": {"shell_shape": "limpet", "shell_color": Color8(186, 178, 152), "shell_accent_color": Color8(146, 138, 116), "body_color": Color8(212, 206, 188), "shell_size": 0.56, "spire_height": 0.40, "whorl_count": 3, "aperture_flare": 0.65, "shell_pattern": 0, "shell_spines": 0.0, "operculum": false, "crawl_speed": 0.70}},
+	{"id": "banded_trochus", "label": "Banded Trochus Snail (Reef)", "genome": {"shell_shape": "trochus", "shell_color": Color8(224, 214, 192), "shell_accent_color": Color8(152, 42, 46), "body_color": Color8(188, 176, 154), "shell_size": 1.05, "spire_height": 1.18, "whorl_count": 5, "aperture_flare": 0.22, "shell_pattern": 3, "shell_spines": 0.0, "operculum": true, "crawl_speed": 1.00}},
+]
+
+
+func _build_shrimp_preset_dropdown() -> void:
+	_build_static_preset_dropdown(SHRIMP_SPECIES_PRESETS, _selected_shrimp_preset, _apply_shrimp_preset)
+
+
+func _build_snail_preset_dropdown() -> void:
+	_build_static_preset_dropdown(SNAIL_SPECIES_PRESETS, _selected_snail_preset, _apply_snail_preset)
+
+
+func _build_static_preset_dropdown(presets: Array, current_id: String, on_select: Callable) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var lbl := Label.new()
+	lbl.text = tr("Species preset")
+	lbl.custom_minimum_size = Vector2(128, 0)
+	lbl.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL))
+	lbl.add_theme_color_override("font_color", PanelTheme.DIM_FG)
+	row.add_child(lbl)
+
+	var opt := OptionButton.new()
+	opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ids: Array[String] = [""]
+	opt.add_item(tr("(Custom — start from scratch)"))
+	for item_v in presets:
+		var item: Dictionary = item_v
+		opt.add_item("★ " + String(item.get("label", "")))
+		ids.append(String(item.get("id", "")))
+	var sel_idx: int = ids.find(current_id)
+	if sel_idx >= 0:
+		opt.select(sel_idx)
+	opt.item_selected.connect(func(idx: int) -> void:
+		if idx >= 0 and idx < ids.size():
+			on_select.call(ids[idx])
+	)
+	row.add_child(opt)
+	_controls_root.add_child(row)
+
+
+func _apply_shrimp_preset(preset_id: String) -> void:
+	_selected_shrimp_preset = preset_id
+	_apply_static_preset(Kind.SHRIMP, SHRIMP_SPECIES_PRESETS, preset_id, "custom_shrimp")
+
+
+func _apply_snail_preset(preset_id: String) -> void:
+	_selected_snail_preset = preset_id
+	_apply_static_preset(Kind.SNAIL, SNAIL_SPECIES_PRESETS, preset_id, "custom_snail")
+
+
+func _apply_static_preset(kind: int, presets: Array, preset_id: String, species_key: String) -> void:
+	if preset_id == "":
+		return
+	for item_v in presets:
+		var item: Dictionary = item_v
+		if String(item.get("id", "")) == preset_id:
+			var base: Dictionary = _default_genome_for(kind)
+			var src: Dictionary = item.get("genome", {})
+			for k in src:
+				base[k] = src[k]
+			base["species"] = species_key
+			base["_display_name"] = String(item.get("label", species_key))
+			_genome = base
+			_rebuild_controls()
+			_reload_preview()
+			if _status != null:
+				_status.text = tr("Loaded %s — morph any slider or color.") % String(base["_display_name"])
+			return
+
+
+const CORAL_SPECIES_PRESETS: Array = [
+	{"id": "staghorn_acropora", "label": "Green Staghorn Acropora (Reef)", "genome": {"coral_form": "branching", "_ramp_base": Color8(48, 128, 72), "_ramp_tip": Color8(118, 224, 134), "_tip_color": Color8(210, 248, 215), "max_height": 18.0, "growth_rate": 0.22, "sway_amplitude": 0.04}},
+	{"id": "brain_coral", "label": "Maze Brain Coral (Reef)", "genome": {"coral_form": "brain", "_ramp_base": Color8(62, 136, 98), "_ramp_tip": Color8(172, 228, 128), "_tip_color": Color8(224, 244, 178), "max_height": 10.0, "growth_rate": 0.12, "sway_amplitude": 0.02}},
+	{"id": "rose_anemone", "label": "Rose Bubble-Tip Anemone (Reef)", "genome": {"coral_form": "anemone", "_ramp_base": Color8(168, 42, 72), "_ramp_tip": Color8(244, 112, 146), "_tip_color": Color8(255, 198, 214), "max_height": 12.0, "growth_rate": 0.16, "sway_amplitude": 0.34}},
+	{"id": "table_acropora", "label": "Purple Table Acropora (Reef)", "genome": {"coral_form": "plate", "_ramp_base": Color8(102, 54, 146), "_ramp_tip": Color8(186, 128, 232), "_tip_color": Color8(236, 214, 255), "max_height": 12.0, "growth_rate": 0.18, "sway_amplitude": 0.02}},
+	{"id": "gorgonian_fan", "label": "Sea Fan Gorgonian (Reef)", "genome": {"coral_form": "feathery", "_ramp_base": Color8(192, 74, 48), "_ramp_tip": Color8(246, 152, 92), "_tip_color": Color8(255, 222, 168), "max_height": 20.0, "growth_rate": 0.20, "sway_amplitude": 0.26}},
+	{"id": "blue_sponge", "label": "Blue Reef Sponge (Reef)", "genome": {"coral_form": "sponge", "_ramp_base": Color8(36, 92, 186), "_ramp_tip": Color8(88, 168, 242), "_tip_color": Color8(168, 222, 255), "max_height": 14.0, "growth_rate": 0.14, "sway_amplitude": 0.04}},
+	{"id": "marimo_moss", "label": "Marimo Moss Ball (Freshwater)", "genome": {"coral_form": "marimo", "_ramp_base": Color8(32, 86, 44), "_ramp_tip": Color8(68, 148, 72), "_tip_color": Color8(96, 184, 92), "max_height": 8.0, "growth_rate": 0.08, "sway_amplitude": 0.04}},
+	{"id": "riccia_carpet", "label": "Riccia Fluitans Carpet (Freshwater)", "genome": {"coral_form": "riccia", "_ramp_base": Color8(64, 142, 48), "_ramp_tip": Color8(146, 222, 82), "_tip_color": Color8(196, 248, 128), "max_height": 6.0, "growth_rate": 0.28, "sway_amplitude": 0.10}},
+	{"id": "fresh_hydra", "label": "Green Freshwater Hydra (Freshwater)", "genome": {"coral_form": "hydra_fresh", "_ramp_base": Color8(72, 146, 78), "_ramp_tip": Color8(142, 212, 132), "_tip_color": Color8(196, 238, 182), "max_height": 7.0, "growth_rate": 0.18, "sway_amplitude": 0.36}},
+]
+
+const FLOATING_SPECIES_PRESETS: Array = [
+	{"id": "duckweed", "label": "Common Duckweed (Lemna minor)", "genome": {"morph": "duckweed", "base_color": Color8(78, 162, 54), "tip_color": Color8(146, 214, 88), "leaf_size": 0.16, "leaf_count": 3.0, "root_length": 0.12, "spread_rate": 2.2}},
+	{"id": "amazon_frogbit", "label": "Amazon Frogbit (Limnobium)", "genome": {"morph": "frogbit", "base_color": Color8(58, 134, 58), "tip_color": Color8(122, 196, 98), "leaf_size": 0.42, "leaf_count": 6.0, "root_length": 1.15, "spread_rate": 1.25}},
+	{"id": "salvinia_minima", "label": "Water Spangles (Salvinia minima)", "genome": {"morph": "salvinia", "base_color": Color8(74, 142, 62), "tip_color": Color8(152, 196, 114), "leaf_size": 0.28, "leaf_count": 7.0, "root_length": 0.40, "spread_rate": 1.65}},
+	{"id": "water_lettuce", "label": "Dwarf Water Lettuce (Pistia)", "genome": {"morph": "water_lettuce", "base_color": Color8(92, 158, 86), "tip_color": Color8(168, 214, 148), "leaf_size": 0.58, "leaf_count": 8.0, "root_length": 1.30, "spread_rate": 1.10}},
+	{"id": "red_root_floater", "label": "Red Root Floater (Phyllanthus)", "genome": {"morph": "frogbit", "base_color": Color8(146, 78, 62), "tip_color": Color8(212, 92, 74), "leaf_size": 0.32, "leaf_count": 6.0, "root_length": 0.55, "spread_rate": 1.05}},
+]
+
+const CLAM_SPECIES_PRESETS: Array = [
+	{"id": "asian_gold_clam", "label": "Asian Gold Clam (Corbicula)", "genome": {"shell_color": Color8(194, 162, 92), "body_color": Color8(232, 204, 178), "siphon_color": Color8(214, 154, 132), "shell_size": 0.95, "max_age_s": 320.0, "filter_radius": 1.75}},
+	{"id": "freshwater_mussel", "label": "Freshwater River Mussel (Unio)", "genome": {"shell_color": Color8(72, 62, 52), "body_color": Color8(196, 168, 152), "siphon_color": Color8(162, 128, 114), "shell_size": 1.35, "max_age_s": 440.0, "filter_radius": 2.15}},
+	{"id": "pea_clam", "label": "Fingernail / Pea Clam (Pisidium)", "genome": {"shell_color": Color8(186, 178, 156), "body_color": Color8(224, 216, 198), "siphon_color": Color8(212, 192, 176), "shell_size": 0.64, "max_age_s": 220.0, "filter_radius": 1.10}},
+	{"id": "tridacna_clam", "label": "Giant Tridacna Clam (Reef)", "genome": {"shell_color": Color8(216, 208, 188), "body_color": Color8(38, 112, 224), "siphon_color": Color8(72, 218, 204), "shell_size": 1.55, "max_age_s": 480.0, "filter_radius": 2.35}},
+]
+
+
+func _build_plant_preset_dropdown() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var lbl := Label.new()
+	lbl.text = tr("Species preset")
+	lbl.custom_minimum_size = Vector2(128, 0)
+	lbl.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL))
+	lbl.add_theme_color_override("font_color", PanelTheme.DIM_FG)
+	row.add_child(lbl)
+
+	var opt := OptionButton.new()
+	opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ids: Array[String] = [""]
+	opt.add_item(tr("(Custom — start from scratch)"))
+	for entry_v in RealSpeciesLibrary.entries():
+		var entry: Dictionary = entry_v
+		if String(entry.get("category", "")) == "floating":
+			continue
+		var pid: String = String(entry.get("id", ""))
+		var cname: String = String(entry.get("common_name", pid))
+		opt.add_item("★ " + cname)
+		ids.append(pid)
+	var sel_idx: int = ids.find(_selected_plant_preset)
+	if sel_idx >= 0:
+		opt.select(sel_idx)
+	opt.item_selected.connect(func(idx: int) -> void:
+		if idx >= 0 and idx < ids.size():
+			_apply_plant_preset(ids[idx])
+	)
+	row.add_child(opt)
+	_controls_root.add_child(row)
+
+
+func _apply_plant_preset(preset_id: String) -> void:
+	_selected_plant_preset = preset_id
+	if preset_id == "":
+		return
+	for entry_v in RealSpeciesLibrary.entries():
+		var entry: Dictionary = entry_v
+		if String(entry.get("id", "")) == preset_id:
+			var base: Dictionary = _default_genome_for(Kind.PLANT)
+			var src: Dictionary = entry.get("genome", {})
+			for k in src:
+				if k != "ramp_override":
+					base[k] = src[k]
+			var ramp: Variant = src.get("ramp_override", null)
+			if ramp is Array and (ramp as Array).size() >= 2:
+				var ra: Array = ramp
+				base["_ramp_base"] = ra[0]
+				base["_ramp_tip"] = ra[ra.size() - 1]
+			base["species"] = "custom_plant"
+			base["_display_name"] = String(entry.get("common_name", preset_id))
+			_genome = base
+			_rebuild_controls()
+			_reload_preview()
+			if _status != null:
+				_status.text = tr("Loaded %s — morph any slider or color.") % String(base["_display_name"])
+			return
+
+
+func _build_coral_preset_dropdown() -> void:
+	_build_static_preset_dropdown(CORAL_SPECIES_PRESETS, _selected_coral_preset, _apply_coral_preset)
+
+
+func _apply_coral_preset(preset_id: String) -> void:
+	_selected_coral_preset = preset_id
+	_apply_static_preset(Kind.CORAL, CORAL_SPECIES_PRESETS, preset_id, "custom_coral")
+
+
+func _build_floating_preset_dropdown() -> void:
+	_build_static_preset_dropdown(FLOATING_SPECIES_PRESETS, _selected_floating_preset, _apply_floating_preset)
+
+
+func _apply_floating_preset(preset_id: String) -> void:
+	_selected_floating_preset = preset_id
+	_apply_static_preset(Kind.FLOATING, FLOATING_SPECIES_PRESETS, preset_id, "custom_floating")
+
+
+func _build_clam_preset_dropdown() -> void:
+	_build_static_preset_dropdown(CLAM_SPECIES_PRESETS, _selected_clam_preset, _apply_clam_preset)
+
+
+func _apply_clam_preset(preset_id: String) -> void:
+	_selected_clam_preset = preset_id
+	_apply_static_preset(Kind.CLAM, CLAM_SPECIES_PRESETS, preset_id, "custom_clam")
 
 
 func _build_shrimp_controls() -> void:
+	_controls_root.add_child(PanelTheme.make_section("Start from species"))
+	_build_shrimp_preset_dropdown()
 	_controls_root.add_child(PanelTheme.make_section("Colors"))
 	_add_color("Body", "base_color")
 	_add_color("Accent", "accent_color")
@@ -514,6 +828,8 @@ func _build_shrimp_controls() -> void:
 
 
 func _build_snail_controls() -> void:
+	_controls_root.add_child(PanelTheme.make_section("Start from species"))
+	_build_snail_preset_dropdown()
 	_controls_root.add_child(PanelTheme.make_section("Shell"))
 	_add_color("Shell color", "shell_color")
 	_add_color("Shell banding", "shell_accent_color")
@@ -534,6 +850,8 @@ func _build_snail_controls() -> void:
 
 
 func _build_plant_controls() -> void:
+	_controls_root.add_child(PanelTheme.make_section("Start from species"))
+	_build_plant_preset_dropdown()
 	_controls_root.add_child(PanelTheme.make_section("Foliage color"))
 	_add_color("Base", "_ramp_base")
 	_add_color("Tip", "_ramp_tip")
@@ -548,6 +866,8 @@ func _build_plant_controls() -> void:
 
 
 func _build_coral_controls() -> void:
+	_controls_root.add_child(PanelTheme.make_section("Start from species"))
+	_build_coral_preset_dropdown()
 	_controls_root.add_child(PanelTheme.make_section("Polyp color"))
 	_add_color("Base", "_ramp_base")
 	_add_color("Tip ramp", "_ramp_tip")
@@ -561,6 +881,8 @@ func _build_coral_controls() -> void:
 
 
 func _build_floating_controls() -> void:
+	_controls_root.add_child(PanelTheme.make_section("Start from species"))
+	_build_floating_preset_dropdown()
 	_controls_root.add_child(PanelTheme.make_section("Floating plant"))
 	_add_dropdown("Type", "morph", FLOAT_MORPHS)
 	_add_color("Leaf color", "base_color")
@@ -572,6 +894,8 @@ func _build_floating_controls() -> void:
 
 
 func _build_clam_controls() -> void:
+	_controls_root.add_child(PanelTheme.make_section("Start from species"))
+	_build_clam_preset_dropdown()
 	_controls_root.add_child(PanelTheme.make_section("Shell"))
 	_add_color("Shell color", "shell_color")
 	_add_slider("Shell size", "shell_size", 0.6, 1.6, 0.02)
@@ -753,57 +1077,9 @@ func _plant_ramp() -> Array:
 func _randomize() -> void:
 	match _kind:
 		Kind.FISH:
-			var h: float = randf()
-			_genome["base_color"] = Color.from_hsv(h, randf_range(0.6, 1.0), randf_range(0.7, 1.0))
-			_genome["accent_color"] = Color.from_hsv(fposmod(h + 0.5, 1.0), randf_range(0.6, 1.0), randf_range(0.8, 1.0))
-			_genome["tail_color"] = Color.from_hsv(fposmod(h + 0.33, 1.0), randf_range(0.7, 1.0), randf_range(0.8, 1.0))
-			_genome["marking_color"] = Color.from_hsv(fposmod(h + 0.15, 1.0), randf_range(0.3, 0.9), randf_range(0.85, 1.0))
-			_genome["adult_voxel_scale"] = randf_range(0.12, 0.30)
-			# Pick a body shape, then derive proportions that suit it so the
-			# roll reads as a plausible fish rather than random noise.
-			var shape: String = BODY_SHAPES[randi() % BODY_SHAPES.size()][1]
-			_genome["body_shape"] = shape
-			var elong: float = randf_range(0.9, 1.2)
-			var depth: float = randf_range(0.85, 1.15)
-			var width: float = randf_range(0.85, 1.15)
-			var snout: float = 1.0
-			var nuchal: float = 0.0
-			var sucker: bool = false
-			match shape:
-				"depressed":
-					depth = randf_range(0.55, 0.8); width = randf_range(1.3, 1.7)
-					sucker = randf() < 0.7
-				"sagittiform":
-					elong = randf_range(1.35, 1.6); snout = randf_range(1.6, 2.4)
-				"ribbon":
-					elong = randf_range(1.4, 1.6); depth = randf_range(0.6, 0.8); width = randf_range(0.7, 0.9)
-				"compressed":
-					depth = randf_range(1.4, 1.7); nuchal = randf_range(0.0, 0.8)
-				"globiform":
-					depth = randf_range(1.2, 1.5); width = randf_range(1.1, 1.4)
-			_genome["body_elongation"] = elong
-			_genome["body_depth_factor"] = depth
-			_genome["body_width_factor"] = width
-			_genome["snout_length_factor"] = snout
-			_genome["snout_pointed"] = snout > 1.3 or randf() < 0.2
-			_genome["nuchal_hump"] = nuchal
-			_genome["ventral_sucker"] = sucker
-			_genome["dorsal_length_factor"] = randf_range(0.8, 1.0) if randf() < 0.6 else randf_range(1.3, 2.1)
-			_genome["second_dorsal"] = randf() < 0.4
-			_genome["fin_length_factor"] = randf_range(0.7, 1.8)
-			_genome["finnage"] = 1.0 if randf() < 0.6 else randf_range(1.2, 1.9)
-			_genome["max_speed"] = randf_range(0.8, 2.4)
-			_genome["preferred_y"] = randf_range(2.2, 5.2)
-			_genome["swim_pattern"] = SWIM_PATTERNS[randi() % SWIM_PATTERNS.size()][1]
-			_genome["tail_shape"] = TAIL_SHAPES[randi() % TAIL_SHAPES.size()][1]
-			_genome["pattern_type"] = PATTERNS[randi() % PATTERNS.size()][1]
-			_genome["bar_edged"] = randf() < 0.35
-			_genome["eye_spot"] = randf() < 0.3
-			_genome["ventral_feelers"] = randf() < 0.2
-			_genome["has_barbels"] = randf() < 0.3
-			_genome["barbel_count"] = [4, 4, 6, 8][randi() % 4]
-			_genome["armor_plates"] = randf() < 0.18
-			_genome["adipose_fin"] = randf() < 0.35
+			var generated: Dictionary = FishGenomeGenerator.random_genome("custom_fish")
+			for k in generated:
+				_genome[k] = generated[k]
 		Kind.SHRIMP:
 			_genome["base_color"] = Color.from_hsv(randf(), randf_range(0.5, 1.0), randf_range(0.7, 1.0))
 			_genome["accent_color"] = Color.from_hsv(randf(), randf_range(0.2, 0.8), randf_range(0.85, 1.0))

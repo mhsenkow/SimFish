@@ -9,7 +9,6 @@ render_mode unshaded, cull_back;
 
 uniform vec4 albedo : source_color = vec4(1.0, 0.94, 0.82, 1.0);
 uniform float palette_value : hint_range(0.7, 1.3) = 1.18;
-uniform float light_exempt : hint_range(0.0, 1.0) = 1.0;
 uniform vec2 led_grid = vec2(20.0, 6.0);
 uniform float macro_led_near = 2.4;
 uniform float macro_led_far = 6.0;

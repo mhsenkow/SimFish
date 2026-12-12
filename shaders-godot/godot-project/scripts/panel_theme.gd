@@ -23,7 +23,7 @@ static func apply_modal_scrim(scrim: ColorRect) -> void:
 	var cfg: Node = null
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree != null:
-		cfg = tree.root.get_node_or_null("TankConfig")
+		cfg = AppServices.tank_config()
 	var solid := cfg == null or int(cfg.get("shader_perf_tier")) >= 2
 	if solid:
 		scrim.material = null
@@ -40,6 +40,20 @@ static func apply_modal_scrim(scrim: ColorRect) -> void:
 static func attach_list_fades(host: Control) -> void:
 	host.add_child(_list_edge_fade(true))
 	host.add_child(_list_edge_fade(false))
+
+
+# Shared flat stylebox factory so panels/widgets never roll raw StyleBoxFlat.new()
+# outside PanelTheme (Item 36).
+static func flat_box(bg: Color = Color(0, 0, 0, 0), corner: int = 0,
+		border_w: int = 0, border_col: Color = Color(0, 0, 0, 0)) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	if corner > 0:
+		sb.set_corner_radius_all(corner)
+	if border_w > 0:
+		sb.set_border_width_all(border_w)
+		sb.border_color = border_col
+	return sb
 
 
 static func _list_edge_fade(top: bool) -> ColorRect:
@@ -102,6 +116,33 @@ const HUD_TEXT_OUTLINE_COLOR: Color = Color(0, 0, 0, 0.65)
 const RAIL_ACTIVE_BG: Color = Color(0.42, 0.62, 0.86, 0.96)
 const RAIL_ACTIVE_BORDER: Color = Color(0.72, 0.88, 1.0, 0.85)
 const SHELF_BG: Color = Color(0.05, 0.04, 0.07, 1.0)
+# Semantic tokens for panel headers, graphs, thumbnails, and audio meters (QA-007).
+const SECTION_HEADER_HOVER_BG: Color = Color(0.14, 0.18, 0.26, 0.55)
+const SWATCH_FALLBACK: Color = Color(0.10, 0.10, 0.12, 1.0)
+const THUMB_BG: Color = Color(0.07, 0.10, 0.12, 1.0)
+const THUMB_WATER: Color = Color(0.18, 0.42, 0.48, 1.0)
+const THUMB_MARKER: Color = Color(0.95, 0.88, 0.62, 1.0)
+const GRAPH_BG: Color = Color(0.06, 0.07, 0.12, 0.60)
+const GRAPH_BUDGET: Color = Color(0.55, 0.85, 0.55, 0.45)
+const GRAPH_SAMPLE: Color = Color(0.85, 0.92, 0.55, 0.95)
+const METER_BAR_IDLE: Color = Color(0.20, 0.25, 0.35, 0.85)
+const METER_BAR_OFF: Color = Color(0.15, 0.18, 0.25, 1.0)
+const METER_CHANNELS: Array[Color] = [
+	Color(0.95, 0.35, 0.45, 1.0),
+	Color(0.45, 0.85, 0.95, 1.0),
+	Color(0.75, 0.55, 1.0, 1.0),
+	Color(1.0, 0.82, 0.35, 1.0),
+]
+
+
+static func music_section_color(sec: String) -> Color:
+	match sec:
+		"build":     return Color(1.0, 0.78, 0.32, 1.0)
+		"drop":      return Color(1.0, 0.42, 0.32, 1.0)
+		"breakdown": return Color(0.55, 0.55, 0.82, 1.0)
+		"chorus":    return Color(0.42, 1.0, 0.78, 1.0)
+		"verse":     return Color(0.85, 0.85, 0.92, 1.0)
+		_:           return Color(0.60, 0.60, 0.70, 1.0)
 
 
 static func shelf_light(hour: int) -> Color:
@@ -646,7 +687,7 @@ static func font_scale() -> float:
 	var st: SceneTree = ml as SceneTree
 	if st == null or st.root == null or not st.root.is_inside_tree():
 		return 1.0
-	var cfg := st.root.get_node_or_null("TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg == null:
 		return 1.0
 	return clampf(float(cfg.ui_font_scale), 0.8, 1.5)
@@ -681,7 +722,7 @@ static func ui_pixel_scale() -> float:
 	var st: SceneTree = ml as SceneTree
 	if st == null or st.root == null or not st.root.is_inside_tree():
 		return 1.0
-	var cfg: Node = st.root.get_node_or_null("TankConfig")
+	var cfg: Node = AppServices.tank_config()
 	var rw: int = 1024
 	var rh: int = 576
 	var aspect: float = 1.0
@@ -1029,7 +1070,7 @@ static func grab_couch_focus(root: Node,
 	var tree := root.get_tree()
 	if tree == null:
 		return
-	var gp: Node = tree.root.get_node_or_null("GamepadInput")
+	var gp: Node = AppServices.gamepad_input()
 	if gp == null or not gp.couch_focus_wanted():
 		return
 	apply_couch_focus_tree(root, true)
@@ -1597,6 +1638,11 @@ static func fit_panel_content(root: Node) -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, 120.0)
+	elif root is Label:
+		var lbl: Label = root as Label
+		if lbl.autowrap_mode != TextServer.AUTOWRAP_OFF and lbl.custom_minimum_size.x > PANEL_MIN_W - 48.0:
+			lbl.custom_minimum_size.x = 0.0
+			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	elif root is OptionButton:
 		var o: OptionButton = root as OptionButton
 		o.fit_to_longest_item = false
@@ -1786,6 +1832,8 @@ static func _explore_has_dice(node: Node) -> bool:
 
 
 static func _install_explore_dice(header: Node) -> void:
+	if bool(header.get_meta("explore_skip", false)):
+		return
 	if _targets_after(header).size() < 4:
 		return
 	var parent := header.get_parent()
@@ -1807,7 +1855,29 @@ static func _install_explore_dice(header: Node) -> void:
 	row.add_child(dice)
 	dice.pressed.connect(func() -> void:
 		dice.call("roll_face")
+		if fold:
+			_expand_fold_for_dice(row, header)
 		_roll_controls(_targets_after(row)))
+
+
+static func _expand_fold_for_dice(row: Node, header: Node) -> void:
+	var parent := row.get_parent()
+	if parent == null:
+		return
+	var next_idx := row.get_index() + 1
+	if next_idx >= parent.get_child_count():
+		return
+	var body := parent.get_child(next_idx) as CanvasItem
+	if body == null or body.visible:
+		return
+	if header is Button:
+		var btn := header as Button
+		if btn.toggle_mode:
+			btn.button_pressed = true
+		else:
+			btn.pressed.emit()
+	else:
+		body.visible = true
 
 
 static func _targets_after(header: Node) -> Array[Node]:
@@ -1831,6 +1901,8 @@ static func _targets_after(header: Node) -> Array[Node]:
 
 
 static func _collect_rollable(node: Node, found: Array[Node]) -> void:
+	if bool(node.get_meta("explore_skip", false)):
+		return
 	if _is_rollable(node):
 		found.append(node)
 		return
@@ -1850,6 +1922,8 @@ static func _roll_controls(controls: Array[Node]) -> void:
 	for node in controls:
 		if not node is Control:
 			continue
+		if bool(node.get_meta("explore_skip", false)):
+			continue
 		if node is HSlider:
 			var slider := node as HSlider
 			if not slider.editable:
@@ -1859,10 +1933,7 @@ static func _roll_controls(controls: Array[Node]) -> void:
 			var box := node as CheckBox
 			if box.disabled:
 				continue
-			var nxt := randf() < 0.5
-			if nxt == box.button_pressed:
-				nxt = not nxt
-			box.button_pressed = nxt
+			box.button_pressed = randf() < 0.5
 		elif node is OptionButton:
 			var opt := node as OptionButton
 			if opt.disabled or opt.item_count < 2:

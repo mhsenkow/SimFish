@@ -79,14 +79,41 @@ func _build_stem() -> void:
 	var stem_top_y: float = global_position.y - VOXEL_SIZE * 0.5
 	var stem_h: float = stem_top_y - stem_y
 	if stem_h > 0.0:
-		var stem := MeshInstance3D.new()
-		var stem_mesh := BoxMesh.new()
-		stem_mesh.size = Vector3(VOXEL_SIZE * 0.45, stem_h, VOXEL_SIZE * 0.45)
-		stem.mesh = stem_mesh
-		stem.material_override = _make_mat(Color8(70, 90, 50), 0.04)
-		stem.position = Vector3(0, -stem_h * 0.5, 0)
-		add_child(stem)
-		_stem_node = stem
+		# Organic curved petiole instead of a rigid vertical pole.
+		var segs: int = clampi(int(ceilf(stem_h / 0.45)), 5, 10)
+		var bow_dir: Vector2 = Vector2(cos(_phase), sin(_phase))
+		var bow_amp: float = clampf(stem_h * 0.075, 0.08, 0.32)
+		var root_col: Color = Color8(56, 68, 42)
+		var top_col: Color = Color8(78, 106, 54)
+		var prev_p: Vector3 = Vector3.ZERO
+		for s in segs:
+			var f0: float = float(s) / float(segs)
+			var f1: float = float(s + 1) / float(segs)
+			var fm: float = (f0 + f1) * 0.5
+			var s_curve0: float = sin(f0 * PI) * bow_amp + sin(f0 * TAU) * bow_amp * 0.22
+			var s_curve1: float = sin(f1 * PI) * bow_amp + sin(f1 * TAU) * bow_amp * 0.22
+			var p0: Vector3 = Vector3(bow_dir.x * s_curve0, -f0 * stem_h, bow_dir.y * s_curve0)
+			var p1: Vector3 = Vector3(bow_dir.x * s_curve1, -f1 * stem_h, bow_dir.y * s_curve1)
+			if s > 0:
+				p0 = prev_p
+			prev_p = p1
+			var seg_vec: Vector3 = p1 - p0
+			var seg_len: float = seg_vec.length()
+			var thick: float = VOXEL_SIZE * lerpf(0.24, 0.30, fm)
+			var seg := MeshInstance3D.new()
+			var seg_mesh := BoxMesh.new()
+			seg_mesh.size = Vector3(thick, seg_len * 1.06, thick)
+			seg.mesh = seg_mesh
+			seg.material_override = _make_mat(top_col.lerp(root_col, fm), 0.04)
+			seg.position = (p0 + p1) * 0.5
+			var up_dir: Vector3 = -seg_vec.normalized()
+			if absf(up_dir.y) < 0.999:
+				var axis: Vector3 = Vector3.UP.cross(up_dir).normalized()
+				var ang: float = acos(clampf(Vector3.UP.dot(up_dir), -1.0, 1.0))
+				seg.basis = Basis(axis, ang)
+			add_child(seg)
+			if s == 0:
+				_stem_node = seg
 
 
 func _add_pad_voxel() -> void:
@@ -96,6 +123,11 @@ func _add_pad_voxel() -> void:
 	var t: float = float(i + 1) / float(pad_voxels)
 	var r: float = sqrt(t) * pad_radius
 	var theta: float = float(i) * GOLDEN_ANGLE
+	# Classic lily-pad V-notch (sinus) on outer ring so pads read as botanical leaves.
+	var ang_diff: float = absf(wrapf(theta, -PI, PI))
+	if t > 0.28 and ang_diff < 0.28:
+		_current_pad_voxels += 1
+		return
 	var x: float = cos(theta) * r
 	var z: float = sin(theta) * r
 	var is_new: bool = (_current_pad_voxels > pad_voxels * 0.7)
@@ -348,46 +380,62 @@ func _tick_flower(dt: float) -> void:
 func _build_flower_meshes() -> void:
 	_clear_flower()
 	var palette: Array[Color] = [
-		Color8(245, 220, 220),
-		Color8(255, 245, 220),
-		Color8(245, 195, 100),
+		Color8(248, 214, 222),  # blush outer water-lily petal
+		Color8(255, 246, 232),  # ivory inner cupped petal
+		Color8(245, 194, 76),   # golden stamen crown
 	]
-	var n_petals: int = 6
-	for i in n_petals:
+	# Outer ring (6 pointed radial petals) + inner cupped ring (6 upright petals).
+	for i in 6:
 		var f := MeshInstance3D.new()
-		var petal_size: float = VOXEL_SIZE * (0.7 - float(i % 2) * 0.15)
-		f.mesh = VoxelMat.get_box(Vector3(petal_size, VOXEL_SIZE * 0.2, petal_size * 0.8))
-		var petal_color: Color = palette[0] if i % 2 == 0 else palette[1]
-		f.material_override = _make_flower_mat(petal_color)
+		var petal_len: float = VOXEL_SIZE * (1.12 - float(i % 2) * 0.12)
+		f.mesh = VoxelMat.get_box(Vector3(petal_len, VOXEL_SIZE * 0.14, VOXEL_SIZE * 0.42))
+		f.material_override = _make_flower_mat(palette[0])
 		_flower_holder.add_child(f)
 		_flower_nodes.append(f)
+	for i in 6:
+		var inner := MeshInstance3D.new()
+		inner.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.78, VOXEL_SIZE * 0.13, VOXEL_SIZE * 0.34))
+		inner.material_override = _make_flower_mat(palette[1])
+		_flower_holder.add_child(inner)
+		_flower_nodes.append(inner)
 	var center := MeshInstance3D.new()
-	center.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.4, VOXEL_SIZE * 0.25, VOXEL_SIZE * 0.4))
+	center.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 0.38, VOXEL_SIZE * 0.28, VOXEL_SIZE * 0.38))
 	center.material_override = _make_flower_mat(palette[2])
-	center.position = Vector3(0, VOXEL_SIZE * 0.4, 0)
+	center.position = Vector3(0, VOXEL_SIZE * 0.42, 0)
 	_flower_holder.add_child(center)
 	_flower_nodes.append(center)
 	_update_flower(0.0)
 
 
 func _update_flower(open_frac: float) -> void:
-	var n_petals: int = 6
-	if _flower_nodes.size() < n_petals:
+	if _flower_nodes.size() < 12:
 		return
-	for i in n_petals:
-		var angle: float = float(i) / float(n_petals) * TAU
-		var petal_spread: float = open_frac * VOXEL_SIZE * 0.9
+	for i in 6:
+		var angle: float = float(i) / 6.0 * TAU
+		var petal_spread: float = lerpf(0.25, 0.88, open_frac) * VOXEL_SIZE
 		var f: Node3D = _flower_nodes[i]
 		if is_instance_valid(f):
 			f.position = Vector3(
 				cos(angle) * petal_spread,
-				VOXEL_SIZE * 0.35,
+				VOXEL_SIZE * (0.34 + (1.0 - open_frac) * 0.18),
 				sin(angle) * petal_spread,
 			)
-			f.rotation.z = cos(angle) * open_frac * 0.3
-			f.rotation.x = sin(angle) * open_frac * 0.3
+			f.rotation = Vector3(0.0, -angle, lerpf(1.05, 0.22, open_frac))
 			f.set_meta("base_rot_z", f.rotation.z)
 			f.set_meta("base_rot_x", f.rotation.x)
+	for i in 6:
+		var angle: float = (float(i) + 0.5) / 6.0 * TAU
+		var petal_spread: float = lerpf(0.18, 0.52, open_frac) * VOXEL_SIZE
+		var inner: Node3D = _flower_nodes[6 + i]
+		if is_instance_valid(inner):
+			inner.position = Vector3(
+				cos(angle) * petal_spread,
+				VOXEL_SIZE * (0.44 + (1.0 - open_frac) * 0.14),
+				sin(angle) * petal_spread,
+			)
+			inner.rotation = Vector3(0.0, -angle, lerpf(1.22, 0.58, open_frac))
+			inner.set_meta("base_rot_z", inner.rotation.z)
+			inner.set_meta("base_rot_x", inner.rotation.x)
 
 
 func _clear_flower() -> void:

@@ -18,9 +18,14 @@
 
 use std::collections::HashMap;
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+const MAX_TELEMETRY_BODY_BYTES: u64 = 64 * 1024;
+const MAX_CLIENTS: usize = 1024;
+const MAX_METRIC_NAME_LEN: usize = 128;
 
 use clap::Parser;
 use serde_json::Value;
@@ -150,13 +155,26 @@ fn handle(
 
     match (&method, path.as_str()) {
         (Method::Post, "/telemetry") => {
-            let mut body = String::new();
-            req.as_reader().read_to_string(&mut body)?;
+            let mut body_bytes = Vec::new();
+            req.as_reader()
+                .take(MAX_TELEMETRY_BODY_BYTES + 1)
+                .read_to_end(&mut body_bytes)?;
+            if (body_bytes.len() as u64) > MAX_TELEMETRY_BODY_BYTES {
+                let resp = Response::from_string("payload too large").with_status_code(413);
+                return req.respond(with_common_headers(resp));
+            }
+            let body = match String::from_utf8(body_bytes) {
+                Ok(s) => s,
+                Err(_) => {
+                    let resp = Response::from_string("invalid utf-8").with_status_code(400);
+                    return req.respond(with_common_headers(resp));
+                }
+            };
             let remote = req
                 .remote_addr()
                 .map(|a| a.to_string())
                 .unwrap_or_else(|| "?".to_string());
-            let resp = match handle_telemetry(&body, &remote, clients, log_stdout) {
+            let resp = match handle_telemetry(&body, &remote, clients, log_stdout, client_timeout) {
                 Ok(()) => Response::from_string("ok").with_status_code(204),
                 Err(e) => {
                     eprintln!("telemetry rejected: {e}");
@@ -186,23 +204,80 @@ fn handle(
 
 // ---- static file serving -----------------------------------------------------------
 
-fn serve_static(req: Request, web_root: &Path, path: &str) -> std::io::Result<()> {
-    let rel = if path == "/" { "/index.html" } else { path };
-    // Strip leading '/', reject any traversal. Components::ParentDir would
-    // escape the web_root.
+fn percent_decode(input: &str) -> Option<String> {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            if i + 2 >= bytes.len() {
+                return None;
+            }
+            let hi = (bytes[i + 1] as char).to_digit(16)?;
+            let lo = (bytes[i + 2] as char).to_digit(16)?;
+            let decoded = ((hi << 4) | lo) as u8;
+            if decoded == 0 {
+                return None;
+            }
+            out.push(decoded);
+            i += 3;
+        } else {
+            if bytes[i] == 0 {
+                return None;
+            }
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
+fn resolve_safe_static_path(web_root: &Path, path: &str) -> Result<PathBuf, u16> {
+    let decoded = percent_decode(path).ok_or(400u16)?;
+    let rel = if decoded == "/" {
+        "/index.html"
+    } else {
+        decoded.as_str()
+    };
     let trimmed = rel.trim_start_matches('/');
-    let candidate = web_root.join(trimmed);
-    let safe = candidate
-        .components()
-        .all(|c| !matches!(c, std::path::Component::ParentDir));
-    if !safe {
-        let resp = Response::from_string("forbidden").with_status_code(403);
-        return req.respond(with_common_headers(resp));
+    let rel_path = Path::new(trimmed);
+    let safe_components = rel_path.components().all(|c| {
+        matches!(
+            c,
+            std::path::Component::Normal(_) | std::path::Component::CurDir
+        )
+    });
+    if !safe_components {
+        return Err(403);
     }
-    if !candidate.is_file() {
-        let resp = Response::from_string("not found").with_status_code(404);
-        return req.respond(with_common_headers(resp));
+    let canon_root = web_root.canonicalize().map_err(|_| 404u16)?;
+    let candidate = canon_root.join(rel_path);
+    let canon_candidate = candidate.canonicalize().map_err(|_| 404u16)?;
+    if !canon_candidate.starts_with(&canon_root) {
+        return Err(403);
     }
+    if !canon_candidate.is_file() {
+        return Err(404);
+    }
+    Ok(canon_candidate)
+}
+
+fn serve_static(req: Request, web_root: &Path, path: &str) -> std::io::Result<()> {
+    let candidate = match resolve_safe_static_path(web_root, path) {
+        Ok(p) => p,
+        Err(400) => {
+            let resp = Response::from_string("bad request").with_status_code(400);
+            return req.respond(with_common_headers(resp));
+        }
+        Err(403) => {
+            let resp = Response::from_string("forbidden").with_status_code(403);
+            return req.respond(with_common_headers(resp));
+        }
+        Err(_) => {
+            let resp = Response::from_string("not found").with_status_code(404);
+            return req.respond(with_common_headers(resp));
+        }
+    };
 
     let mime = mime_for(&candidate);
     let bytes = fs::read(&candidate)?;
@@ -368,11 +443,27 @@ fn inject_telemetry_shim(html: &str) -> String {
 
 // ---- telemetry ingestion -----------------------------------------------------------
 
+fn is_valid_prometheus_metric_name(name: &str) -> bool {
+    if name.is_empty() || name.len() > MAX_METRIC_NAME_LEN {
+        return false;
+    }
+    let mut chars = name.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    let valid_first = first.is_ascii_alphabetic() || first == '_' || first == ':';
+    if !valid_first {
+        return false;
+    }
+    chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == ':')
+}
+
 fn handle_telemetry(
     body: &str,
     remote: &str,
     clients: &ClientStore,
     log_stdout: bool,
+    client_timeout: Duration,
 ) -> Result<(), String> {
     let v: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
     let uuid = v
@@ -397,14 +488,26 @@ fn handle_telemetry(
         println!("[telemetry {remote} {uuid}] {pretty}");
     }
 
+    let now = Instant::now();
     let mut guard = clients.lock().unwrap();
+    // Evict stale clients independent of /metrics scrapes and enforce a hard cap.
+    guard.retain(|_, c| now.duration_since(c.last_seen) <= client_timeout);
+    if !guard.contains_key(&uuid) && guard.len() >= MAX_CLIENTS {
+        if let Some(oldest_key) = guard
+            .iter()
+            .min_by_key(|(_, c)| c.last_seen)
+            .map(|(k, _)| k.clone())
+        {
+            guard.remove(&oldest_key);
+        }
+    }
     guard.insert(
         uuid.clone(),
         ClientSnapshot {
             uuid,
             user_agent: ua,
             remote_addr: remote.to_string(),
-            last_seen: Instant::now(),
+            last_seen: now,
             metrics,
             sim_fps,
             render_fps,
@@ -428,13 +531,14 @@ fn extract_stats(stats: &Value) -> (HashMap<String, f64>, Option<f64>, Option<f6
                         match k.as_str() {
                             "sim_fps" => sim_fps = Some(f),
                             "render_fps" => render_fps = Some(f),
-                            _ => {
+                            _ if is_valid_prometheus_metric_name(k) => {
                                 metrics.insert(k.clone(), f);
                             }
+                            _ => {}
                         }
                     }
                 }
-                Value::Bool(b) => {
+                Value::Bool(b) if is_valid_prometheus_metric_name(k) => {
                     metrics.insert(k.clone(), if *b { 1.0 } else { 0.0 });
                 }
                 _ => {}
@@ -474,6 +578,9 @@ fn render_prometheus(clients: &ClientStore, timeout: Duration) -> String {
     // user-agent fragment so the operator can tell sessions apart.
     // Prometheus wants label values escaped.
     for name in &metric_names {
+        if !is_valid_prometheus_metric_name(name) {
+            continue;
+        }
         out.push_str(&format!(
             "# HELP vivarium_{} {} reported by clients.\n",
             name, name
@@ -552,12 +659,14 @@ fn escape_label(s: &str) -> String {
 }
 
 // User-agent strings are verbose; cap length so Prometheus label cardinality
-// doesn't balloon and legends stay readable.
+// doesn't balloon and legends stay readable. Slice on Unicode scalar values
+// so multi-byte UTF-8 sequences never panic.
 fn truncate_ua(ua: &str) -> String {
-    if ua.len() <= 64 {
+    if ua.chars().count() <= 64 {
         ua.to_string()
     } else {
-        format!("{}…", &ua[..63])
+        let prefix: String = ua.chars().take(63).collect();
+        format!("{prefix}…")
     }
 }
 
@@ -598,4 +707,97 @@ fn resolve_web_root(explicit: Option<PathBuf>) -> Option<PathBuf> {
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn truncate_ua_handles_multibyte_utf8_without_panicking() {
+        let ua = format!("{}🐟{}", "a".repeat(62), "b".repeat(20));
+        let truncated = truncate_ua(&ua);
+        assert!(truncated.ends_with('…'));
+        assert_eq!(truncated.chars().count(), 64);
+
+        let emoji_heavy = "🐠".repeat(80);
+        let t2 = truncate_ua(&emoji_heavy);
+        assert_eq!(t2.chars().count(), 64);
+        assert!(t2.ends_with('…'));
+    }
+
+    #[test]
+    fn prometheus_metric_name_validation_blocks_injection() {
+        assert!(is_valid_prometheus_metric_name("fish_count"));
+        assert!(is_valid_prometheus_metric_name("_custom:metric_2"));
+        assert!(!is_valid_prometheus_metric_name(""));
+        assert!(!is_valid_prometheus_metric_name("9bad_start"));
+        assert!(!is_valid_prometheus_metric_name(
+            "bad\nfake_metric{a=\"1\"} 99"
+        ));
+        assert!(!is_valid_prometheus_metric_name("has space"));
+        assert!(!is_valid_prometheus_metric_name("has-dash"));
+
+        let stats = serde_json::json!({
+            "good_metric": 12.0,
+            "bad\ninjected": 99.0,
+            "123invalid": true,
+            "valid_bool": true
+        });
+        let (metrics, _, _) = extract_stats(&stats);
+        assert!(metrics.contains_key("good_metric"));
+        assert!(metrics.contains_key("valid_bool"));
+        assert!(!metrics.contains_key("bad\ninjected"));
+        assert!(!metrics.contains_key("123invalid"));
+    }
+
+    #[test]
+    fn handle_telemetry_evicts_stale_clients_without_metrics_scrape() {
+        let store: ClientStore = Arc::new(Mutex::new(HashMap::new()));
+        {
+            let mut g = store.lock().unwrap();
+            g.insert(
+                "stale".to_string(),
+                ClientSnapshot {
+                    uuid: "stale".to_string(),
+                    user_agent: "ua".to_string(),
+                    remote_addr: "127.0.0.1".to_string(),
+                    last_seen: Instant::now() - Duration::from_secs(120),
+                    metrics: HashMap::new(),
+                    sim_fps: None,
+                    render_fps: None,
+                },
+            );
+        }
+        let body = r#"{"uuid":"fresh","user_agent":"test","stats":{"fish_count":5}}"#;
+        handle_telemetry(body, "127.0.0.1", &store, false, Duration::from_secs(60)).unwrap();
+        let g = store.lock().unwrap();
+        assert!(!g.contains_key("stale"));
+        assert!(g.contains_key("fresh"));
+    }
+
+    #[test]
+    fn resolve_safe_static_path_blocks_percent_encoded_traversal() {
+        let root = std::env::temp_dir().join(format!(
+            "vivarium_serve_test_{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&root).unwrap();
+        let idx = root.join("index.html");
+        fs::write(&idx, "<html></html>").unwrap();
+
+        assert!(resolve_safe_static_path(&root, "/").is_ok());
+        assert!(resolve_safe_static_path(&root, "/index.html").is_ok());
+        assert_eq!(
+            resolve_safe_static_path(&root, "/%2e%2e/etc/passwd"),
+            Err(403)
+        );
+        assert_eq!(resolve_safe_static_path(&root, "/../etc/passwd"), Err(403));
+        assert_eq!(resolve_safe_static_path(&root, "/bad%00path"), Err(400));
+
+        let _ = fs::remove_dir_all(&root);
+    }
 }

@@ -29,8 +29,9 @@ func _initialize() -> void:
 		return _fail("production designer caller did not adapt sampled ramp")
 	creator.free()
 	print("SMOKE_PLANT_GROWTH_38_OK")
-	quit(0)
+	var _t := TestSupport.Suite.new("smoke_plant_growth_38")
+	_t.check(true, "smoke_plant_growth_38 passed")
+	quit(_t.finish())
 
 func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
+	quit(TestSupport.report("smoke_plant_growth_38", [message], 1))

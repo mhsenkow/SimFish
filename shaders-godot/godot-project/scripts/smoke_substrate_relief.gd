@@ -5,7 +5,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	var t := TestSupport.Suite.new("smoke_substrate_relief")
-	t.check(ScenarioPicker.SCENARIOS.size() == 18, "18 scenario templates")
+	t.check(ScenarioPicker.SCENARIOS.size() == 44, "44 scenario templates")
 	for sc: Dictionary in ScenarioPicker.SCENARIOS:
 		var scenario_id: String = String(sc.get("id", ""))
 		var relief_v: Variant = sc.get("terrain_relief", null)

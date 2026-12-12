@@ -10,24 +10,24 @@ Shell: Godot 4.6 iOS export (`build/ios/`)
 walstad loom
 
 ## Subtitle (≤30 chars)
-A living pixel aquarium
+Cozy Pixel Aquarium & Lo-Fi
 
 ## Promotional text (≤170)
-Start a planted Walstad tank, watch fish school and breed, and keep the water in balance.
+One-time purchase. No ads, no subscriptions, works offline. Start a planted Walstad tank with gentle generative lo-fi and a living ecosystem.
 
 ## Description
-walstad loom is a generative pixel-art aquarium. Plants grow, fish school and breed, shrimp climb, snails clean the glass — a closed nutrient loop that settles into a Walstad-style balance as you watch.
+walstad loom is a living pixel-art aquarium and quiet desktop companion. A 3D voxel aquascape becomes warm, palette-quantized pixel art backed by a real Walstad-style food web and gentle generative lo-fi.
 
-• One-tap Living tank with gentle lo-fi and automatic feeding  
-• Eighteen habitat templates and free-form aquascaping  
-• Individual fish with genomes, schooling, and simulated learning  
-• Day/night photoperiod, water chemistry, and reef mode  
-• Touch-friendly HUD for iPhone and iPad  
+• One-tap Living tank — ready to watch with automatic feeding and ambient lo-fi
+• 18 habitat templates — planted jungles, shrimp sanctuaries, nano cubes, and saltwater reefs
+• 30+ aquatic fauna species & 50+ aquatic plants — fish school, breed, shelter, and form individual routines
+• Real Walstad ecosystem — plants draw substrate nutrients, shrimp and snails graze, and water chemistry balances naturally
+• Photo mode & creature follow — zoom in on a favorite fish or leave it running quietly beside your work
 
-No account required. Saves stay on device. The optional Guardian companion runs on-device when available; iOS builds use template voice by default.
+One-time purchase. No ads, no subscriptions, no account required. Works completely offline with saves stored privately on your device.
 
 ## Keywords
-aquarium,fish,walstad,pixel,simulation,plants,relaxing,tank,idle,godot
+fish,tank,idle,relaxing,chill,nature,plants,shrimp,reef,pet,companion,ambient,desktop,sim
 
 ## Support URL
 https://github.com/mhsenkow/SimFish/issues
@@ -50,10 +50,10 @@ https://mhsenkow.github.io/SimFish/docs/privacy.html
 2. Wait for the aquascape to build; pinch/drag camera; open Care / Feed.  
 3. Optional: Settings → confirm touch controls.  
 
-No login. Next store build **0.2.55 (68)**. ASC marketing version stays **1.0**.
+No login. Next store build **0.2.56 (69)**. ASC marketing version stays **1.0**.
 
 ## Build / encryption
-- Marketing version **0.2.55**, build **68** (ASC version string **1.0**)  
+- Marketing version **0.2.56**, build **69** (ASC version string **1.0**)  
 - `ITSAppUsesNonExemptEncryption` = false (HTTPS only; no custom crypto)
 
 ## API upload
@@ -74,7 +74,7 @@ cd build/ios
 xcodebuild -project WalstadLoom.xcodeproj -scheme WalstadLoom \
   -destination 'generic/platform=iOS' -archivePath Archive.xcarchive \
   DEVELOPMENT_TEAM=WC44W2QVE4 CODE_SIGN_STYLE=Automatic \
-  CURRENT_PROJECT_VERSION=67 -allowProvisioningUpdates archive
+  CURRENT_PROJECT_VERSION=69 -allowProvisioningUpdates archive
 xcodebuild -exportArchive -archivePath Archive.xcarchive \
   -exportPath export -exportOptionsPlist ExportOptions.plist \
   -allowProvisioningUpdates
@@ -89,9 +89,9 @@ xcodebuild -exportArchive -archivePath Archive.xcarchive \
 6. Upload IPA → assign to 1.0 → screenshots (iPhone 6.7" + iPad 13")  
 7. App Privacy → Data Not Collected  
 
-## Status (2026-12-09)
-- Desktop and the site ship **v0.2.55**. ASC marketing string stays **1.0.x**; binary **0.2.55 / 68** uploaded to App Store Connect.
-- ASC app `6823230910` — iOS **0.2.55 (68)** uploaded; refreshed 6-shot screenshot sets (`marketing/appstore/`) cover iPhone 6.7", iPhone 6.1", iPad 13", iPad Pro 12.9", and macOS 2560×1600, plus refreshed iPhone App Preview video.
+## Status (2026-12-11)
+- Desktop and the site ship **v0.2.56**. ASC marketing string stays **1.0.x**; binary **0.2.56 / 69** uploaded to App Store Connect.
+- ASC app `6823230910` — iOS **0.2.56 (69)** uploaded; screenshot sets under `marketing/appstore/` cover iPhone 6.7", iPhone 6.1", iPad 13", iPad Pro 12.9", and macOS 2560×1600.
 - Price **$2.99** USA base; categories Games → Simulation + Casual; secondary Entertainment  
 - Privacy: Data Not Collected + privacy URL live  
 - Still optional / Account Holder: real App Review phone (placeholder `+1 412 555 0100`), EU **DSA** trader status, Availability “Set Up” if prompted

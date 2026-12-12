@@ -88,7 +88,27 @@ func _ready() -> void:
 		else:
 			print("[probe] shaft material is not a ShaderMaterial: ", m)
 	_composition_report(world)
-	get_tree().quit(0)
+	var out_path: String = OS.get_environment("FOOTPRINT_PROBE_OUT").strip_edges()
+	if not out_path.is_empty():
+		var payload := {
+			"shape": shape,
+			"half_w": hw,
+			"half_d": hd,
+			"height": th,
+			"offender_count": offenders.size(),
+			"top_offenders": offenders.slice(0, mini(25, offenders.size())),
+		}
+		var abs_out: String = ProjectSettings.globalize_path(out_path)
+		DirAccess.make_dir_recursive_absolute(abs_out.get_base_dir())
+		var f := FileAccess.open(abs_out, FileAccess.WRITE)
+		if f != null:
+			f.store_string(JSON.stringify(payload, "  ") + "\n")
+			f.close()
+	var gate_on: bool = OS.get_environment("FOOTPRINT_PROBE_GATE").strip_edges() == "1"
+	var max_offenders: int = int(OS.get_environment("FOOTPRINT_PROBE_MAX_OFFENDERS")) \
+		if OS.get_environment("FOOTPRINT_PROBE_MAX_OFFENDERS").strip_edges() != "" else 0
+	var exit_code: int = 1 if (gate_on and offenders.size() > max_offenders) else 0
+	get_tree().quit(exit_code)
 
 
 # VISUAL_TRUTH_500 #202 — report-only composition readout (nothing auto-moves).
@@ -148,7 +168,27 @@ func _largest_stone_thirds_offset(world: Node, half_w: float) -> float:
 	return absf(focal_frac - Composition.POWER_POINT_FRAC)
 
 
+# Room / exterior / fixture prefixes intentionally placed outside the tank
+# footprint polygon (VISUAL_TRUTH #477 / QA-030).
+const EXTERIOR_NODE_PREFIXES: PackedStringArray = [
+	"Room", "Window", "Parallax", "TankStand", "DeskKeeper", "Backdrop",
+	"Lamp", "Fixture", "HobFilter", "ExternalFilter", "Canister", "LilyPipe",
+	"HeaterCord", "Airline", "PowerStrip", "Wall", "Curtain", "Stand",
+	"Hood", "Rim", "Lid", "Trim", "Clip", "Bracket", "Shelf", "Table",
+	"SunPatch", "Floor", "Sky", "City", "Stool", "Frame", "Pot", "Book",
+]
+
+
+static func _is_exterior_node(node_name: String) -> bool:
+	for pref in EXTERIOR_NODE_PREFIXES:
+		if node_name.begins_with(pref):
+			return true
+	return false
+
+
 func _walk(n: Node, corners: Array, out: Array, path: String) -> void:
+	if _is_exterior_node(String(n.name)):
+		return
 	var here: String = path + "/" + n.name
 	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null and n.visible:
 		var mi := n as MeshInstance3D

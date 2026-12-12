@@ -668,7 +668,7 @@ func _make_stream(bus_name: String, vol_db: float) -> AudioStreamPlayer:
 
 func _cfg() -> Node:
 	# Main thread only — WorkerThreadPool synth reads _cached_* instead.
-	return get_node_or_null("/root/TankConfig")
+	return AppServices.tank_config()
 
 
 func _master_enabled() -> bool:
@@ -859,8 +859,7 @@ func _seed_mix(salt: int) -> float:
 func _refresh_environment() -> void:
 	if _sim_ref == null or not is_instance_valid(_sim_ref):
 		return
-	if _sim_ref.has_method("daylight"):
-		_env["daylight"] = float(_sim_ref.daylight())
+	_env["daylight"] = SimGate.daylight(_sim_ref, float(_env.get("daylight", 1.0)))
 	if "day_phase" in _sim_ref:
 		_env["day_phase"] = float(_sim_ref.day_phase)
 	if "bloom_intensity" in _sim_ref:
@@ -1622,7 +1621,7 @@ func _apply_picture_bias() -> void:
 	if night > 0.55 or _cached_look == "lantern":
 		_arp_octave = 0
 	var host := get_parent()
-	if host != null and bool(host.get("_photo_framing")):
+	if host != null and host.get("_photo_framing") == true:
 		_cached_pad_mix = maxf(_cached_pad_mix, 0.95)
 		_cached_hat_mix *= 0.15
 		_cached_lead_mix *= 0.12
@@ -1679,13 +1678,13 @@ func _refresh_thread_cfg_snapshot() -> void:
 	_cached_delay_amount = _cfg_float("music_delay_amount", 0.35)
 	_cached_trance_bed_active = _compute_trance_bed_active()
 	_cached_plink_bed_active = _compute_plink_bed_active()
-	var cfg: Node = get_node_or_null("/root/TankConfig")
+	var cfg: Node = AppServices.tank_config()
 	# Deliberately NOT shader_perf_tier. That is a GPU fidelity setting, and
 	# letting it swap the soundtrack for a drum-less loop meant choosing
 	# "potato" graphics silently turned the music off - the complaint that
 	# started this. The synth runs on a CPU worker; it gets its own switch.
 	_cached_potato_bed = cfg != null and (
-		bool(cfg.get("music_simple_bed"))
+		cfg.get("music_simple_bed") == true
 		or String(cfg.get("device_tier")) == "low")
 	_cached_energy = _energy()
 	_cached_lofi = _persona_key() == "lofi"
@@ -3475,6 +3474,11 @@ func _process(_dt: float) -> void:
 
 	if _environment_enabled() and _sim_ref != null:
 		var aeration: float = float(_smooth.get("aeration", 0.0))
+		var w_bub: Node = _sim_ref.get_parent()
+		if w_bub != null:
+			var obj_bub: Variant = w_bub.get("_object_bubble_points")
+			if obj_bub is Array and not (obj_bub as Array).is_empty():
+				aeration = minf(1.0, aeration + minf(float((obj_bub as Array).size()) * 0.16, 0.38))
 		var flow: float = float(_smooth.get("flow", 0.0))
 		var o2: float = clampf(float(_smooth.get("o2", 0.85)), 0.0, 1.2)
 		var pearling: float = clampf((o2 - 0.86) * 3.5, 0.0, 1.0)
@@ -3519,8 +3523,8 @@ func _process(_dt: float) -> void:
 		target_db += linear_to_db(maxf(_boot_fade * _boot_fade, 0.0001))
 		target_db = maxf(target_db, -80.0)
 	var host := get_parent()
-	var cinema_on: bool = music_on and host != null and bool(host.get("_cinema_active"))
-	var photo_on: bool = music_on and host != null and bool(host.get("_photo_framing"))
+	var cinema_on: bool = music_on and host != null and host.get("_cinema_active") == true
+	var photo_on: bool = music_on and host != null and host.get("_photo_framing") == true
 	if cinema_on:
 		target_db += 2.0
 	if photo_on:
@@ -3530,7 +3534,7 @@ func _process(_dt: float) -> void:
 		air_db = target_db - 3.0
 	if not music_on:
 		target_db = -80.0
-		air_db = -16.0
+		air_db = lerpf(-42.0, -16.0, user_volume) if user_volume > 0.01 else -80.0
 	if _player_drums != null:
 		_player_drums.volume_db = target_db
 	if _player_synth != null:

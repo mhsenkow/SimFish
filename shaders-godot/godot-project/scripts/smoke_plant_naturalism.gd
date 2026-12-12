@@ -85,11 +85,4 @@ func _initialize() -> void:
 	TestSupport.check(failed, int(wrapped.generation) == 3, "duplicate_mutate sets generation")
 
 	host.queue_free()
-	if failed.is_empty():
-		print("SMOKE_PLANT_NATURALISM_OK")
-		quit(0)
-	else:
-		for f in failed:
-			push_error(f)
-		print("SMOKE_PLANT_NATURALISM_FAIL count=%d" % failed.size())
-		quit(1)
+	quit(TestSupport.report("smoke_plant_naturalism", failed))

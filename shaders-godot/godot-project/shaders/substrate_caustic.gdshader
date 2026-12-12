@@ -112,30 +112,7 @@ float hash21(vec2 p) {
 }
 
 // Organic caustics via a drifting Worley web (see caustics.gdshader). Replaces
-// the old sine-interference grid so light filaments branch and morph naturally.
-vec2 caustic_hash(vec2 p) {
-	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
-	return fract(sin(p) * 43758.5453);
-}
-
-float worley_caustic(vec2 uv, float t) {
-	vec2 g = floor(uv);
-	vec2 fr = fract(uv);
-	float d1 = 8.0;
-	float d2 = 8.0;
-	for (int y = -1; y <= 1; y++) {
-		for (int x = -1; x <= 1; x++) {
-			vec2 cell = vec2(float(x), float(y));
-			vec2 fp = caustic_hash(g + cell);
-			vec2 pt = cell + 0.5 + 0.42 * sin(t + 6.2831 * fp);
-			float d = length(pt - fr);
-			if (d < d1) { d2 = d1; d1 = d; }
-			else if (d < d2) { d2 = d; }
-		}
-	}
-	float web = clamp(d2 - d1, 0.0, 1.0);
-	return pow(web, 1.6);
-}
+#include "res://shaders/caustic_common.gdshaderinc"
 
 // Soft blob shadow from fish above. Projects each fish straight down (the
 // fixture is roughly overhead) onto the floor and darkens a soft disc. Shadows
@@ -149,7 +126,7 @@ float compute_blob_shadow(vec3 world_pos) {
 	int max_i = blob_shadow_tex_count > 0 ? min(blob_shadow_tex_count, 16) : blob_shadow_max;
 	for (int i = 0; i < 32; i++) {
 		if (i >= max_i) {
-			continue;
+			break;
 		}
 		vec4 p;
 		if (blob_shadow_tex_count > 0) {
@@ -204,12 +181,11 @@ float compute_contact_ao(vec3 world_pos) {
 
 vec3 apply_material_grain(vec3 col, int mat_id, vec3 world_pos, float variation) {
 	vec2 xz = world_pos.xz * 3.5;
-	// Density variation: a low-frequency noise hash decides whether
-	// THIS region of the substrate has dense speckle, sparse speckle,
-	// or none. Mixed with `variation` so a host can dial down to the
-	// original uniform tile when desired.
-	float region_hash = hash21(floor(world_pos.xz * 0.4));
-	float density_mod = mix(1.0, region_hash * 1.4 + 0.3, variation);
+	// Smooth low-frequency density modulation (no hard 2.5m square grid seams).
+	float region_hash = 0.5
+		+ 0.30 * sin(world_pos.x * 0.55 + world_pos.z * 0.38)
+		+ 0.20 * cos(world_pos.x * 0.31 - world_pos.z * 0.62);
+	float density_mod = mix(1.0, region_hash * 1.3 + 0.35, variation);
 	if (mat_id == 3) {
 		float speck = step(0.78, hash21(floor(xz * 6.0)));
 		col = mix(col, col * 1.18, speck * 0.35 * density_mod);
@@ -312,17 +288,7 @@ vec3 apply_patina(vec3 col, vec3 wp, vec3 wn) {
 }
 
 float floater_cut(vec2 xz) {
-    float keep = 1.0;
-    for (int i = 0; i < 8; i++) {
-        if (i >= floater_hole_count) {
-            break;
-        }
-        vec4 h = floater_holes[i];
-        float d = length(xz - h.xy);
-        float hole = 1.0 - smoothstep(h.z * 0.28, max(h.z, 0.05), d);
-        keep *= 1.0 - hole * 0.88;
-    }
-    return keep;
+    return iaq_floater_cut(xz, floater_holes, floater_hole_count);
 }
 
 void fragment() {
@@ -356,6 +322,7 @@ void fragment() {
     }
     // Hardscape contact AO darkens the substrate within registered
     // footprints on the top face only — matches substrate_opaque.
+    float blob_cached = -1.0;
     if (n.y > 0.7) {
         base_color = sg_sand_path(base_color, world_pos, path_strength);
         if (material_id == 3 || material_id == 7) {
@@ -374,6 +341,7 @@ void fragment() {
         }
         base_color *= compute_contact_ao(world_pos);
         float blob = compute_blob_shadow(world_pos);
+        blob_cached = blob;
         base_color *= blob;
         base_color = mix(base_color, base_color * vec3(1.15, 0.86, 0.62), (1.0 - blob) * shadow_dusk);
         if (moon_pool > 0.001) {
@@ -459,16 +427,19 @@ void fragment() {
     // Same surface-gradient UV distortion as caustics.gdshader so the
     // pattern slides + warps with the overhead surface motion rather
     // than only modulating in brightness.
-    vec2 surf_uv = world_pos.xz * wave_scale;
-    float ts = TIME * wave_speed + caustic_phase;
-    vec2 surf_grad_proc = vec2(
-        cos(surf_uv.x + ts) * cos(surf_uv.y * 0.91 - ts * 0.74)
-        + cos(surf_uv.x * 1.55 - ts * 1.05) * sin(surf_uv.y * 1.35 + ts * 0.88) * 1.55,
-        -sin(surf_uv.x + ts) * sin(surf_uv.y * 0.91 - ts * 0.74) * 0.91
-        + sin(surf_uv.x * 1.55 - ts * 1.05) * cos(surf_uv.y * 1.35 + ts * 0.88) * 1.35);
-    vec4 surf_field = iaq_surface_caustic_field(world_pos.xz);
-    vec2 surf_grad = mix(surf_grad_proc * wave_amplitude,
-        surf_field.rg, surf_field.a);
+    float surf_h = 0.0;
+    vec4 surf_field = iaq_surface_caustic_field_h(world_pos.xz, surf_h);
+    vec2 surf_grad = surf_field.rg;
+    if (surf_field.a < 0.999) {
+        vec2 surf_uv = world_pos.xz * wave_scale;
+        float ts = TIME * wave_speed + caustic_phase;
+        vec2 surf_grad_proc = vec2(
+            cos(surf_uv.x + ts) * cos(surf_uv.y * 0.91 - ts * 0.74)
+            + cos(surf_uv.x * 1.55 - ts * 1.05) * sin(surf_uv.y * 1.35 + ts * 0.88) * 1.55,
+            -sin(surf_uv.x + ts) * sin(surf_uv.y * 0.91 - ts * 0.74) * 0.91
+            + sin(surf_uv.x * 1.55 - ts * 1.05) * cos(surf_uv.y * 1.35 + ts * 0.88) * 1.35);
+        surf_grad = mix(surf_grad_proc * wave_amplitude, surf_field.rg, surf_field.a);
+    }
     float grad_scale = wave_coupling * 6.0;
     uv += surf_grad * grad_scale;
     if (caustic_baked > 0.5) {
@@ -496,13 +467,15 @@ void fragment() {
 	vec3 world_normal = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	float up_fade = clamp(world_normal.y, 0.0, 1.0);
 
-	float sw1 = sin(world_pos.x * wave_scale + TIME * wave_speed)
-		* cos(world_pos.z * wave_scale * 0.91 - TIME * wave_speed * 0.74);
-	float sw2 = sin(world_pos.x * wave_scale * 1.55 - TIME * wave_speed * 1.05)
-		* sin(world_pos.z * wave_scale * 1.35 + TIME * wave_speed * 0.88);
-	float surface_lift_proc = wave_amplitude * (sw1 * 0.52 + sw2 * 0.33);
-	float surf_h = texture(iaq_surface_tex, iaq_surface_uv(world_pos.xz)).b;
-	float surface_lift = mix(surface_lift_proc, surf_h, surf_field.a);
+	float surface_lift = surf_h;
+	if (surf_field.a < 0.999) {
+		float sw1 = sin(world_pos.x * wave_scale + TIME * wave_speed)
+			* cos(world_pos.z * wave_scale * 0.91 - TIME * wave_speed * 0.74);
+		float sw2 = sin(world_pos.x * wave_scale * 1.55 - TIME * wave_speed * 1.05)
+			* sin(world_pos.z * wave_scale * 1.35 + TIME * wave_speed * 0.88);
+		float surface_lift_proc = wave_amplitude * (sw1 * 0.52 + sw2 * 0.33);
+		surface_lift = mix(surface_lift_proc, surf_h, surf_field.a);
+	}
 	float lift_n = clamp(0.5 + surface_lift / max(wave_amplitude * 0.85, 0.001), 0.0, 1.0);
 	float wave_mod = mix(1.0 - wave_coupling * 0.65,
 		1.0 + wave_coupling * 0.65, lift_n);
@@ -539,7 +512,7 @@ void fragment() {
         // overhead cut them harder than they cut the diffuse floor.
         caust_shaded *= shade * shade;
     }
-    float blob_shade = compute_blob_shadow(world_pos);
+    float blob_shade = blob_cached >= 0.0 ? blob_cached : compute_blob_shadow(world_pos);
     caust_shaded *= mix(1.0, blob_shade, smoothstep(0.0, 1.0, shadow_calm));
     caust_shaded *= blob_shade;
     caust_shaded *= floater_cut(world_pos.xz);

@@ -139,11 +139,11 @@ static func _progress_bar(fraction: float) -> ProgressBar:
 	bar.show_percentage = false
 	bar.custom_minimum_size = Vector2(0, PanelTheme.SPACE_2)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var track := StyleBoxFlat.new()
+	var track := PanelTheme.flat_box()
 	track.bg_color = PanelTheme.HUD_BG
 	track.set_corner_radius_all(PanelTheme.CORNER_CHIP)
 	bar.add_theme_stylebox_override("background", track)
-	var fill := StyleBoxFlat.new()
+	var fill := PanelTheme.flat_box()
 	fill.bg_color = PanelTheme.PRIMARY_BG
 	fill.set_corner_radius_all(PanelTheme.CORNER_CHIP)
 	bar.add_theme_stylebox_override("fill", fill)
@@ -226,7 +226,7 @@ func _request_close() -> void:
 
 
 func _achievements() -> SteamAchievements:
-	var svc: Node = Engine.get_main_loop().root.get_node_or_null("SteamService") \
+	var svc: Node = AppServices.steam_service() \
 			if Engine.get_main_loop() is SceneTree else null
 	if svc == null or svc.get("achievements") == null:
 		return null

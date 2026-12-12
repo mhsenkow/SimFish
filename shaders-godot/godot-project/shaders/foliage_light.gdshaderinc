@@ -51,8 +51,8 @@ vec3 iaq_leaf_filter(vec3 col) {
 // `n_ws` is the WORLD normal of the visible face, `thin` 0..1 (1 = paper
 // thin), `key_rgb` the key light's colour times its strength (callers pass
 // the fixture/daylight fallback; the beam overrides it when one is set).
-vec3 iaq_leaf_light(vec3 col, vec3 wpos, vec3 n_ws, vec3 cam_pos, float thin,
-		vec3 key_rgb) {
+vec3 iaq_leaf_light_sampled(vec3 col, vec3 wpos, vec3 n_ws, vec3 cam_pos, float thin,
+		vec3 key_rgb, float beam_cone_w) {
 	vec3 v_ws = normalize(cam_pos - wpos);
 	vec3 filt = iaq_leaf_filter(col);
 	vec3 add = vec3(0.0);
@@ -65,9 +65,8 @@ vec3 iaq_leaf_light(vec3 col, vec3 wpos, vec3 n_ws, vec3 cam_pos, float thin,
 	float key_cone = 1.0;
 	vec3 key_col = key_rgb;
 	if (iaq_beam_cone.w > 0.001) {
-		vec4 ks = iaq_leaf_key_source(wpos);
-		key_pos = ks.xyz;
-		key_cone = ks.w;
+		key_pos = iaq_beam_source(wpos);
+		key_cone = beam_cone_w;
 		key_col = iaq_beam_tint.rgb * clamp(iaq_beam_cone.w * 0.5, 0.0, 1.2)
 			+ key_rgb * 0.35;
 	}
@@ -102,17 +101,27 @@ vec3 iaq_leaf_light(vec3 col, vec3 wpos, vec3 n_ws, vec3 cam_pos, float thin,
 	return col + add * k;
 }
 
+vec3 iaq_leaf_light(vec3 col, vec3 wpos, vec3 n_ws, vec3 cam_pos, float thin,
+		vec3 key_rgb) {
+	float cone_w = iaq_beam_cone.w > 0.001 ? iaq_beam_at(wpos).w : 1.0;
+	return iaq_leaf_light_sampled(col, wpos, n_ws, cam_pos, thin, key_rgb, cone_w);
+}
 
-// VISUAL_TRUTH #293 — midrib + chevron primary veins in unit-box space.
+
+// VISUAL_TRUTH #293 — pale central midrib + repeating pinnate chevron veins in unit-box space.
 float iaq_leaf_axis_veins(vec3 local_box, float amount) {
     if (amount <= 0.001) {
         return 1.0;
     }
     float across = abs(local_box.x);
     float along = local_box.y * 0.5 + 0.5;
-    float midrib = exp(-across * across * 42.0);
-    float chevron = smoothstep(0.16, 0.0, across - along * 0.4) * smoothstep(0.06, 0.32, along);
-    return 1.0 - amount * (midrib * 0.15 + chevron * 0.11);
+    float midrib = exp(-across * across * 58.0) * (1.0 - smoothstep(0.75, 1.0, along) * 0.55);
+    float rib_wave = 0.5 + 0.5 * sin((along * 3.0 - across * 2.4) * 6.28318);
+    float lateral = pow(rib_wave, 3.0)
+        * smoothstep(0.04, 0.16, across)
+        * (1.0 - smoothstep(0.40, 0.50, across));
+    float margin_shadow = smoothstep(0.36, 0.50, across) * 0.08;
+    return 1.0 + amount * (midrib * 0.11 - lateral * 0.13 - margin_shadow);
 }
 
 

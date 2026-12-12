@@ -484,9 +484,7 @@ static func _pick_peck_point(f: Fish, plants: Array) -> bool:
 	var best_d2: float = 2.4 * 2.4
 	var n: int = 0
 	# The sim's plant grid when there is one: `plants` is every plant in the tank.
-	var near: Array = plants
-	if f.sim != null and f.sim.has_method("query_plants_in_radius"):
-		near = f.sim.query_plants_in_radius(f.position, 2.4)
+	var near: Array = SimGate.query_plants_in_radius(f.sim, f.position, 2.4, plants)
 	for p in near:
 		n += 1
 		if n > 48:

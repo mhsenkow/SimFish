@@ -851,13 +851,26 @@ func material_color(mat: int, cy: int, cx: int, cz: int) -> Color:
 	if is_fallable(mat) and top.x >= 0 and cy >= maxi(0, top.y - 2):
 		depth_in_col = minf(depth_in_col, 0.08)
 	var cell_hash: int = absi(cx * 73856093 ^ cz * 19349663 ^ cy * 83492791)
-	var grain: int = cell_hash % ramp.size()
+	# Smooth spatial drift across the ramp instead of uncorrelated per-cell jumps,
+	# so the substrate floor reads as a continuous bed rather than checkerboard tiles.
+	var drift: float = 0.5 + 0.32 * sin(float(cx) * 0.42 + float(cz) * 0.27) \
+		+ 0.18 * cos(float(cx) * 0.23 - float(cz) * 0.49 + float(cy) * 0.7)
+	var max_idx: int = maxi(0, ramp.size() - 1)
 	if mat == CellMaterial.DARK_SOIL and cell_hash % 17 != 0:
-		grain = mini(grain, 2)
-	var color: Color = ramp[grain]
+		max_idx = mini(max_idx, 2)
+	var ramp_pos: float = clampf(drift * float(max_idx), 0.0, float(max_idx))
+	var lo: int = int(floor(ramp_pos))
+	var hi: int = mini(lo + 1, max_idx)
+	var color: Color = (ramp[lo] as Color).lerp(ramp[hi] as Color, ramp_pos - float(lo))
+	# Quantize gently into ~6 tonal steps so MultiMesh buckets stay compact.
+	color = Color(
+		snappedf(color.r, 0.025),
+		snappedf(color.g, 0.025),
+		snappedf(color.b, 0.025),
+		1.0)
 	color = color.darkened(depth_in_col * (0.04 if mat == CellMaterial.CLAY else 0.14))
-	var jitter_span: float = 0.012 if mat == CellMaterial.CLAY else 0.04
-	var jitter: float = float(cell_hash % 13) / 13.0 * jitter_span - jitter_span * 0.5
+	var jitter_span: float = 0.010 if mat == CellMaterial.CLAY else 0.026
+	var jitter: float = float(cell_hash % 7) / 7.0 * jitter_span - jitter_span * 0.5
 	color = color.lightened(jitter)
 	if top.x >= 0 and cy == top.y:
 		var col_key: String = _column_key(cx, cz)

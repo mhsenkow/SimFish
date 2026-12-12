@@ -6,7 +6,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parent.parent
@@ -94,24 +94,35 @@ def compose_titled_capsule(
     """Composite transparent RGBA wordmark over crisp gameplay art with soft gradient scrim."""
     w, h = size
     cropped = crop_to_ratio(bg, w / h, center_x, center_y, scale)
+    # Boost warmth & saturation so foreground fish and planted greens pop at thumbnail size
+    cropped = ImageEnhance.Color(cropped).enhance(1.24)
+    cropped = ImageEnhance.Contrast(cropped).enhance(1.12)
+    cropped = ImageEnhance.Brightness(cropped).enhance(1.04)
     # NEAREST keeps pixel-art blocks crisp; LANCZOS only if downscaling heavily
     resample = Image.Resampling.LANCZOS if cropped.width > w * 1.4 else Image.Resampling.NEAREST
     base = cropped.resize(size, resample).convert("RGBA")
 
     overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
+    # Subtle warm sunlit water-surface sheen across top third
+    sun_h = max(1, int(h * 0.38))
+    for y in range(sun_h):
+        t = 1.0 - (y / sun_h)
+        alpha = int(34 * (t ** 1.6))
+        if alpha > 0:
+            draw.line([(0, y), (w, y)], fill=(255, 232, 170, alpha))
     if scrim_bottom > 0.0:
         for y in range(h):
             t = y / max(1, h - 1)
-            alpha = int(210 * scrim_bottom * (t ** 1.85))
+            alpha = int(215 * scrim_bottom * (t ** 1.85))
             if alpha > 0:
-                draw.line([(0, y), (w, y)], fill=(8, 18, 26, alpha))
+                draw.line([(0, y), (w, y)], fill=(6, 16, 22, alpha))
     if scrim_top > 0.0:
         for y in range(h):
             t = 1.0 - (y / max(1, h - 1))
             alpha = int(195 * scrim_top * (t ** 2.0))
             if alpha > 0:
-                draw.line([(0, y), (w, y)], fill=(8, 18, 26, alpha))
+                draw.line([(0, y), (w, y)], fill=(6, 16, 22, alpha))
 
     composed = Image.alpha_composite(base, overlay)
 
@@ -129,6 +140,14 @@ def compose_titled_capsule(
     wx = (w - target_w) // 2
     wy = int(h * wordmark_y_frac - target_h / 2)
     wy = max(int(h * 0.06), min(h - target_h - int(h * 0.06), wy))
+
+    # Soft dark halo behind wordmark so it pops cleanly at small Discovery Queue sizes
+    shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    wm_alpha = wm_scaled.split()[3]
+    dark_fill = Image.new("RGBA", wm_scaled.size, (4, 12, 18, 215))
+    shadow.paste(dark_fill, (wx, wy + max(2, h // 120)), wm_alpha)
+    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=max(3, w // 110)))
+    composed = Image.alpha_composite(composed, shadow)
     composed.alpha_composite(wm_scaled, (wx, wy))
     return composed.convert("RGB")
 
@@ -209,7 +228,7 @@ def copy_marketing_capsules() -> dict[str, Image.Image]:
                 "header_capsule.png",
                 compose_titled_capsule(
                     photo_bg, wm, (920, 430),
-                    center_x=0.50, center_y=0.54, scale=1.02,
+                    center_x=0.52, center_y=0.60, scale=1.16,
                     wordmark_width_frac=0.56, wordmark_y_frac=0.73, scrim_bottom=0.88,
                 ),
             ),
@@ -217,8 +236,8 @@ def copy_marketing_capsules() -> dict[str, Image.Image]:
                 "small_capsule.png",
                 compose_titled_capsule(
                     photo_bg, wm, (462, 174),
-                    center_x=0.50, center_y=0.56, scale=1.05,
-                    wordmark_width_frac=0.68, wordmark_y_frac=0.56, scrim_bottom=0.95, scrim_top=0.45,
+                    center_x=0.52, center_y=0.60, scale=1.18,
+                    wordmark_width_frac=0.68, wordmark_y_frac=0.56, scrim_bottom=0.92, scrim_top=0.40,
                 ),
             ),
             "hero_capsule_748x896.png": (

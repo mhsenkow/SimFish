@@ -11,11 +11,11 @@ const FeedMockSim = preload("res://scripts/feed_mock_sim.gd")
 
 func _initialize() -> void:
 	await process_frame
-	if not _run_all():
-		quit(1)
-		return
+	var _t := TestSupport.Suite.new("smoke_rising_curve")
+	var _ok: bool = _run_all()
+	_t.check(_ok, "smoke_rising_curve checks passed")
 	print("[smoke_rising_curve] OK")
-	quit(0)
+	quit(_t.finish())
 
 
 func _fail(msg: String) -> bool:

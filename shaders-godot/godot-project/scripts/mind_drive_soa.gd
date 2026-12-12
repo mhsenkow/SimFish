@@ -6,9 +6,7 @@ extends RefCounted
 static func integrate_fish(fish_arr: Array, dt: float, sim: Node) -> void:
 	if fish_arr.is_empty() or dt <= 0.0:
 		return
-	var dl: float = 0.75
-	if sim != null and sim.has_method("daylight"):
-		dl = clampf(float(sim.daylight()), 0.0, 1.0)
+	var dl: float = clampf(SimGate.daylight(sim, 0.75), 0.0, 1.0)
 	var hunger_rate: float = dt * lerpf(0.006, 0.009, 1.0 - dl)
 	var energy_drain: float = dt * (0.004 + lerpf(0.0, 0.002, 1.0 - dl))
 	var support: float = forage_support(sim)

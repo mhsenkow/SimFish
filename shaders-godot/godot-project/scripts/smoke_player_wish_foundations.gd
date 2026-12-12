@@ -55,11 +55,4 @@ func _initialize() -> void:
 	TestSupport.check(failed, render_src.contains("H hides chrome") or render_src.contains("hides chrome"),
 		"photo blurb mentions H hide-HUD")
 
-	if failed.is_empty():
-		print("SMOKE_PLAYER_WISH_FOUNDATIONS_OK")
-		quit(0)
-	else:
-		for f in failed:
-			push_error(f)
-		print("SMOKE_PLAYER_WISH_FOUNDATIONS_FAIL count=%d" % failed.size())
-		quit(1)
+	quit(TestSupport.report("smoke_player_wish_foundations", failed))

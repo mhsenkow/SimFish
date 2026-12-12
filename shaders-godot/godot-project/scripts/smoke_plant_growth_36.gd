@@ -21,8 +21,9 @@ func _initialize() -> void:
 	if not PlantGenome.from_plant(p).has("root_foraging"):
 		return _fail("root trait did not round-trip")
 	print("SMOKE_PLANT_GROWTH_36_OK")
-	quit(0)
+	var _t := TestSupport.Suite.new("smoke_plant_growth_36")
+	_t.check(true, "smoke_plant_growth_36 passed")
+	quit(_t.finish())
 
 func _fail(message: String) -> void:
-	push_error(message)
-	quit(1)
+	quit(TestSupport.report("smoke_plant_growth_36", [message], 1))

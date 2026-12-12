@@ -56,7 +56,7 @@
       "required": ["palette_indices"],
       "additionalProperties": false,
       "properties": {
-        "palette_indices": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 47 }, "description": "Ramp from darkest to lightest. Compaction picks darker indices; surface picks lighter." },
+        "palette_indices": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 63 }, "description": "Ramp from darkest to lightest. Compaction picks darker indices; surface picks lighter." },
         "grain_size_px": { "type": "integer", "minimum": 1, "maximum": 3, "default": 1 },
         "hardscape_silhouette": { "type": "string", "description": "Path to a sprite for hardscape kinds. Ignored for substrates." }
       }

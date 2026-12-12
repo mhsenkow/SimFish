@@ -266,9 +266,7 @@ func tick(dt: float, substrate: SubstrateGrid) -> bool:
 		var skip_batch_physics: bool = false
 		if sim_n != null and bool(sim_n.get("_waste_physics_batched")) and kind != KIND_FOOD:
 			skip_batch_physics = true
-		var floor_y: float = substrate_top_y
-		if w != null and w.has_method("column_surface_y"):
-			floor_y = w.column_surface_y(position.x, position.z)
+		var floor_y: float = SimGate.column_surface_y(w, position.x, position.z, substrate_top_y)
 		if not skip_batch_physics:
 			var can_fall: bool = true
 			var fall_rate: float = FALL_SPEED
@@ -282,8 +280,7 @@ func tick(dt: float, substrate: SubstrateGrid) -> bool:
 				else:
 					_interp_to = position
 					_push_visual()
-					if w != null and w.has_method("clamp_xyz_in_tank"):
-						global_position = w.clamp_xyz_in_tank(global_position, 0.18, voxel_size * 0.5)
+					global_position = SimGate.clamp_xyz_in_tank(w, global_position, 0.18, voxel_size * 0.5)
 					return false
 			if kind == KIND_FOOD:
 				var surf_y: float = _food_surface_y(w)
@@ -339,9 +336,7 @@ func tick(dt: float, substrate: SubstrateGrid) -> bool:
 				# settling at its own rate. A flake caught in the filter's
 				# stream travels the tank before it lands - and the fish chase
 				# it there. The intake's pull is the field's own sink.
-				var water_v := Vector3.ZERO
-				if w != null and w.has_method("sample_flow"):
-					water_v = w.sample_flow(global_position)
+				var water_v: Vector3 = SimGate.sample_flow(w, global_position)
 				var wander: Vector2 = Vector2(
 					sin(_life * 2.3 + position.x * 0.4) * 0.03,
 					sin(_life * 1.9 + position.z * 0.4 + 1.3) * 0.03)
@@ -358,8 +353,7 @@ func tick(dt: float, substrate: SubstrateGrid) -> bool:
 				_pellet_bounce_vy = 0.28
 				_interp_to = position
 				_push_visual()
-				if w != null and w.has_method("clamp_xyz_in_tank"):
-					global_position = w.clamp_xyz_in_tank(global_position, 0.18, voxel_size * 0.5)
+				global_position = SimGate.clamp_xyz_in_tank(w, global_position, 0.18, voxel_size * 0.5)
 				return false
 			position.y = floor_y + voxel_size * 0.5
 			settled = true
@@ -387,12 +381,9 @@ func tick(dt: float, substrate: SubstrateGrid) -> bool:
 				w.spawn_substrate_dust(global_position)
 	else:
 		_settle_timer += dt
-		var floor_flow := Vector3.ZERO
-		if w != null and w.has_method("sample_flow"):
-			floor_flow = w.sample_flow(global_position)
+		var floor_flow: Vector3 = SimGate.sample_flow(w, global_position)
 		floor_drift_step(dt, Vector2(floor_flow.x, floor_flow.z))
-		if w != null and w.has_method("clamp_xyz_in_tank"):
-			global_position = w.clamp_xyz_in_tank(global_position, 0.18, voxel_size * 0.5)
+		global_position = SimGate.clamp_xyz_in_tank(w, global_position, 0.18, voxel_size * 0.5)
 		if kind == KIND_FOOD and food_subtype == FOOD_SUB_WAFER:
 			var graze_bite: float = _wafer_graze_bite(sim_n, w, dt)
 			if graze_bite > 0.0 and rasp_wafer(graze_bite):
@@ -403,8 +394,7 @@ func tick(dt: float, substrate: SubstrateGrid) -> bool:
 			return true
 		_try_fish_stir_lift(w, dt)
 		return false
-	if w != null and w.has_method("clamp_xyz_in_tank"):
-		global_position = w.clamp_xyz_in_tank(global_position, 0.18, voxel_size * 0.5)
+	global_position = SimGate.clamp_xyz_in_tank(w, global_position, 0.18, voxel_size * 0.5)
 	_interp_to = position
 	_push_visual()
 	return false

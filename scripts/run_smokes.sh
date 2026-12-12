@@ -1,21 +1,20 @@
 #!/usr/bin/env bash
-# Headless smoke runner (BROAD_DIRECTIONS #10).
+# Headless smoke runner (BROAD_DIRECTIONS #10 / QA-011, QA-014..QA-016, QA-041).
 #
-# Replaces the serial version, which booted Godot once per smoke, in
-# sequence, with no per-script timeout. At 155 smokes that was >10 minutes
-# and, as AGENTS.md warned, a single slow soak (smoke_tank_balance) could
-# stall an unattended run forever.
-#
-# This runner:
-#   - runs N smokes in parallel (default: CPU count, capped at 8), except
-#     the timing-sensitive perf smokes, which run serially afterwards
+# Features:
+#   - runs N smokes in parallel (default: CPU count, capped at 8) using dynamic
+#     slot reclamation (macOS Bash 3.2 safe), except timing-sensitive perf
+#     smokes which run serially afterwards
 #   - enforces a per-script timeout so one hang cannot wedge the suite
-#   - supports CI sharding: --shard 2/4 runs the second quarter
-#   - keeps each smoke's output in its own log, printed only on failure
-#   - reports TIMEOUT separately from FAIL, because they need different fixes
-#   - honours scripts/smoke_baseline.txt: a KNOWN failure does not fail the
-#     run, but a NEW failure does — and so does a baselined smoke that
-#     starts passing, so stale entries get deleted instead of accumulating
+#   - supports CI sharding (--shard 2/4), filtering (--include), slow soaks
+#     (--slow), strict baseline (--strict), strict TestSupport protocol
+#     (--strict-protocol), and flake-detection repeats (--repeat N)
+#   - fails on Parse Error / Compile Error / SCRIPT ERROR / Failed to load
+#     script anywhere in a smoke's log, even when Godot exits 0
+#   - emits machine-readable $LOGDIR/summary.json with per-script durations,
+#     check counts, and status
+#   - auto-cleans isolated scratch projects and app_userdata dirs on exit
+#     (set KEEP_SCRATCH=1 to retain them for debugging)
 #
 # Usage:
 #   scripts/run_smokes.sh                      # everything, auto parallelism
@@ -23,7 +22,9 @@
 #   scripts/run_smokes.sh --shard 1/4          # CI shard
 #   scripts/run_smokes.sh --include save       # only smokes matching "save"
 #   scripts/run_smokes.sh --slow               # ALSO run the slow soaks
-#   scripts/run_smokes.sh --strict             # ignore the baseline; fail on any
+#   scripts/run_smokes.sh --strict             # ignore smoke_baseline.txt
+#   scripts/run_smokes.sh --strict-protocol    # require SMOKE ... PASS checks>0
+#   scripts/run_smokes.sh --repeat 3           # run each selected smoke 3x
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -34,6 +35,12 @@ BASELINE="$ROOT/scripts/smoke_baseline.txt"
 SMOKE_RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)_$$"
 SMOKE_PROJECT_ROOT="$ROOT/.scratch/smoke_projects/$SMOKE_RUN_ID"
 
+if [[ "$(uname -s)" == "Darwin" ]]; then
+	APP_USERDATA_BASE="$HOME/Library/Application Support/Godot/app_userdata"
+else
+	APP_USERDATA_BASE="${XDG_DATA_HOME:-$HOME/.local/share}/godot/app_userdata"
+fi
+
 # Needs native extensions or physical hardware — never runnable in CI.
 SKIP_ALWAYS=(
 	smoke_runner.gd          # runs the others; would recurse
@@ -43,15 +50,11 @@ SKIP_ALWAYS=(
 )
 
 # Correct but slow (ecology soaks). Excluded by default, run with --slow.
-# These are the scripts the old runner could hang on.
 SKIP_SLOW=(
 	smoke_tank_balance.gd
 )
 
-# Timing-sensitive: these MEASURE wall-clock, so a parallel run starves them
-# and they fail their own budget. smoke_perf_contract sits at ~460 ms against
-# a 490 ms ceiling with the machine idle — sharing 8 ways guarantees a false
-# failure. Run after the parallel batch, one at a time.
+# Timing-sensitive: measure wall-clock, run serially after parallel batch.
 SERIAL_ONLY=(
 	smoke_perf_contract.gd
 	smoke_perf_realtime.gd
@@ -68,20 +71,38 @@ SHARD_I=1
 SHARD_N=1
 INCLUDE=""
 RUN_SLOW=0
+STRICT_PROTOCOL=0
+REPEAT=1
 
 while (( $# )); do
 	case "$1" in
-		-j*)            JOBS="${1#-j}"; shift ;;
-		--jobs)         JOBS="$2"; shift 2 ;;
-		--timeout)      TIMEOUT="$2"; shift 2 ;;
-		--include)      INCLUDE="$2"; shift 2 ;;
-		--slow)         RUN_SLOW=1; shift ;;
-		--shard)        SHARD_I="${2%%/*}"; SHARD_N="${2##*/}"; shift 2 ;;
-		--strict)       BASELINE=""; shift ;;
-		-h|--help)      sed -n '2,30p' "$0"; exit 0 ;;
+		-j*)               JOBS="${1#-j}"; shift ;;
+		--jobs)            JOBS="$2"; shift 2 ;;
+		--timeout)         TIMEOUT="$2"; shift 2 ;;
+		--include)         INCLUDE="$2"; shift 2 ;;
+		--slow)            RUN_SLOW=1; shift ;;
+		--shard)           SHARD_I="${2%%/*}"; SHARD_N="${2##*/}"; shift 2 ;;
+		--strict)          BASELINE=""; shift ;;
+		--strict-protocol) STRICT_PROTOCOL=1; shift ;;
+		--repeat)          REPEAT="$2"; shift 2 ;;
+		-h|--help)         sed -n '2,28p' "$0"; exit 0 ;;
 		*) echo "unknown option: $1" >&2; exit 2 ;;
 	esac
 done
+
+results_file="$(mktemp)"
+
+cleanup() {
+	rm -f "$results_file"
+	if [[ "${KEEP_SCRATCH:-0}" != "1" ]]; then
+		rm -rf "$SMOKE_PROJECT_ROOT" 2>/dev/null || true
+		if [[ -d "$APP_USERDATA_BASE" ]]; then
+			find "$APP_USERDATA_BASE" -maxdepth 1 -type d -name "walstad_smoke_${SMOKE_RUN_ID}_*" \
+				-exec rm -rf {} + 2>/dev/null || true
+		fi
+	fi
+}
+trap cleanup EXIT
 
 should_skip() {
 	local name="$1" s
@@ -92,34 +113,74 @@ should_skip() {
 	return 1
 }
 
+now_ms() {
+	perl -MTime::HiRes=time -e 'printf "%.0f\n", time*1000'
+}
+
 # macOS ships no coreutils `timeout`. perl's alarm is present everywhere and
 # exits 142 on SIGALRM, which is how a hang is told apart from a failure.
 run_one() {
 	local script="$1"
-	local log="$LOGDIR/${script%.gd}.log"
-	local test_project="$SMOKE_PROJECT_ROOT/${script%.gd}"
+	local iter="$2"
+	local suffix=""
+	(( REPEAT > 1 )) && suffix="_r${iter}"
+	local stem="${script%.gd}${suffix}"
+	local log="$LOGDIR/${stem}.log"
+	local scratch_name="walstad_smoke_${SMOKE_RUN_ID}_${stem}"
+	local test_project="$SMOKE_PROJECT_ROOT/${stem}"
+	local t0 t1 dur_ms checks status reason
+	t0="$(now_ms)"
+
 	mkdir -p "$test_project"
-	python3 "$ROOT/scripts/prepare_dev_project.py" "$PROJECT" "$test_project" \
-		"walstad_smoke_${SMOKE_RUN_ID}_${script%.gd}" || { echo "FAIL $script isolation"; return; }
-	# Backgrounded + explicit wait so the shell does not print its own
-	# "Alarm clock: 14" job-control notice when the alarm fires.
+	if ! python3 "$ROOT/scripts/prepare_dev_project.py" "$PROJECT" "$test_project" "$scratch_name"; then
+		t1="$(now_ms)"
+		echo "FAIL|$script|$iter|$((t1 - t0))|-1|isolation"
+		return
+	fi
+
 	GODOT_DEV_PROJECT="$test_project" GODOT_VIA_DEV_RUN=1 perl -e 'alarm shift; exec @ARGV or exit 127' \
 		"$TIMEOUT" "$GODOT" --headless --path "$PROJECT" \
 		--script "res://scripts/$script" >"$log" 2>&1 &
 	local pid=$!
 	wait "$pid" 2>/dev/null
 	local rc=$?
-	# Godot exits 0 when the --script itself fails to parse, so a smoke with
-	# a syntax error used to read as a pass without running a single check.
-	if (( rc == 0 )) && grep -q "Failed to load script \"res://scripts/$script\"" "$log"; then
-		echo "FAIL $script parse error"
-	elif (( rc == 0 )); then
-		echo "PASS $script"
-	elif (( rc == 142 )); then
-		echo "TIMEOUT $script"
-	else
-		echo "FAIL $script rc=$rc"
+	t1="$(now_ms)"
+	dur_ms=$((t1 - t0))
+
+	# Clean per-script scratch immediately so large runs stay small on disk.
+	if [[ "${KEEP_SCRATCH:-0}" != "1" ]]; then
+		rm -rf "$test_project" "$APP_USERDATA_BASE/$scratch_name" 2>/dev/null || true
 	fi
+
+	checks="-1"
+	local pass_line
+	pass_line="$(grep -E '^SMOKE .* PASS' "$log" | tail -1 || true)"
+	if [[ "$pass_line" =~ checks=([0-9]+) ]]; then
+		checks="${BASH_REMATCH[1]}"
+	fi
+
+	status="PASS"
+	reason="ok"
+	if (( rc == 142 )); then
+		status="TIMEOUT"
+		reason="timeout_${TIMEOUT}s"
+	elif (( rc != 0 )); then
+		status="FAIL"
+		reason="rc=${rc}"
+	elif grep -qE '(Failed to load script|Parse Error:|Compile Error:|SCRIPT ERROR:)' "$log"; then
+		status="FAIL"
+		reason="script_error_in_log"
+	elif (( STRICT_PROTOCOL )); then
+		if [[ -z "$pass_line" ]]; then
+			status="FAIL"
+			reason="missing_testsupport_banner"
+		elif [[ "$checks" == "-1" || "$checks" == "0" ]]; then
+			status="FAIL"
+			reason="zero_or_uncounted_checks"
+		fi
+	fi
+
+	echo "${status}|${script}|${iter}|${dur_ms}|${checks}|${reason}"
 }
 
 is_serial_only() {
@@ -134,7 +195,7 @@ is_baselined() {
 }
 
 mkdir -p "$LOGDIR"
-rm -f "$LOGDIR"/*.log 2>/dev/null
+rm -f "$LOGDIR"/*.log "$LOGDIR/summary.json" 2>/dev/null || true
 
 # Collect, filter, shard.
 all=()
@@ -172,87 +233,146 @@ if (( total == 0 )); then
 	exit 0
 fi
 
-echo "[smoke] $total scripts ($par_count parallel, $ser_count serial) · ${JOBS} jobs · ${TIMEOUT}s timeout · shard ${SHARD_I}/${SHARD_N}"
+echo "[smoke] $total scripts ($par_count parallel, $ser_count serial) · ${JOBS} jobs · ${TIMEOUT}s timeout · repeat=${REPEAT} · shard ${SHARD_I}/${SHARD_N}"
 started=$(date +%s)
 
-# Fan out, bounded by $JOBS.
-results_file="$(mktemp)"
-# FIFO wait works on macOS Bash 3 as well as newer shells. Always retain
-# the other live pids: `wait -n || wait` drained the entire pool but only
-# decremented its count once, serializing every launch after the first eight.
+# Dynamic slot reclamation pool (Bash 3.2 safe): never blocks behind one slow job.
 running_pids=()
-for script in ${par_group[@]+"${par_group[@]}"}; do
-	run_one "$script" >>"$results_file" &
-	running_pids+=("$!")
-	if (( ${#running_pids[@]} >= JOBS )); then
-		wait "${running_pids[0]}" || true
-		running_pids=("${running_pids[@]:1}")
-	fi
-done
-wait
+reap_finished() {
+	local still=() p
+	for p in ${running_pids[@]+"${running_pids[@]}"}; do
+		if kill -0 "$p" 2>/dev/null; then
+			still+=("$p")
+		else
+			wait "$p" 2>/dev/null || true
+		fi
+	done
+	running_pids=(${still[@]+"${still[@]}"})
+}
 
-# Then the timing-sensitive ones, alone, on a quiet machine.
-for script in ${ser_group[@]+"${ser_group[@]}"}; do
-	run_one "$script" >>"$results_file"
+for iter in $(seq 1 "$REPEAT"); do
+	for script in ${par_group[@]+"${par_group[@]}"}; do
+		while (( ${#running_pids[@]} >= JOBS )); do
+			reap_finished
+			(( ${#running_pids[@]} >= JOBS )) && sleep 0.05
+		done
+		run_one "$script" "$iter" >>"$results_file" &
+		running_pids+=("$!")
+	done
+done
+for p in ${running_pids[@]+"${running_pids[@]}"}; do
+	wait "$p" 2>/dev/null || true
+done
+
+# Timing-sensitive ones, alone, on a quiet machine.
+for iter in $(seq 1 "$REPEAT"); do
+	for script in ${ser_group[@]+"${ser_group[@]}"}; do
+		run_one "$script" "$iter" >>"$results_file"
+	done
 done
 
 elapsed=$(( $(date +%s) - started ))
 
-passed=$(grep -c '^PASS ' "$results_file" || true)
-timedout=$(grep -c '^TIMEOUT ' "$results_file" || true)
+# Emit structured JSON summary (QA-015).
+python3 - "$results_file" "$LOGDIR/summary.json" "$SHARD_I" "$SHARD_N" "$REPEAT" "$elapsed" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+res_path, out_path = Path(sys.argv[1]), Path(sys.argv[2])
+shard_i, shard_n, repeat, elapsed = map(int, sys.argv[3:7])
+rows = []
+for raw in res_path.read_text().splitlines():
+    if not raw.strip():
+        continue
+    parts = raw.split("|", 5)
+    if len(parts) != 6:
+        continue
+    status, script, it, dur, checks, reason = parts
+    rows.append({
+        "script": script,
+        "iter": int(it),
+        "status": status,
+        "duration_ms": int(dur),
+        "checks": int(checks),
+        "reason": reason,
+    })
+summary = {
+    "shard": f"{shard_i}/{shard_n}",
+    "repeat": repeat,
+    "elapsed_s": elapsed,
+    "total_runs": len(rows),
+    "passed": sum(1 for r in rows if r["status"] == "PASS"),
+    "failed": sum(1 for r in rows if r["status"] == "FAIL"),
+    "timed_out": sum(1 for r in rows if r["status"] == "TIMEOUT"),
+    "slowest_10": sorted(rows, key=lambda r: r["duration_ms"], reverse=True)[:10],
+    "results": rows,
+}
+out_path.write_text(json.dumps(summary, indent=2) + "\n")
+PY
+
+passed=$(grep -c '^PASS|' "$results_file" || true)
+timedout=$(grep -c '^TIMEOUT|' "$results_file" || true)
+total_runs=$(( total * REPEAT ))
 
 # Split failures into NEW (gate-breaking) and KNOWN (baselined).
 new_failures=()
 known_failures=()
-while read -r line; do
-	[[ -z "$line" ]] && continue
-	set -- $line
-	script="$2"
+seen_new="|"
+seen_known="|"
+while IFS='|' read -r st script iter dur checks reason; do
+	[[ -z "$script" ]] && continue
 	if is_baselined "$script"; then
-		known_failures+=("$script")
+		if [[ "$seen_known" != *"|$script|"* ]]; then
+			known_failures+=("$script")
+			seen_known="${seen_known}${script}|"
+		fi
 	else
-		new_failures+=("$script")
+		if [[ "$seen_new" != *"|$script|"* ]]; then
+			new_failures+=("$script ($reason)")
+			seen_new="${seen_new}${script}|"
+		fi
 	fi
-done < <(grep -E '^(FAIL|TIMEOUT) ' "$results_file" || true)
+done < <(grep -E '^(FAIL|TIMEOUT)\|' "$results_file" || true)
 
-# A baselined smoke that now PASSES means the entry is stale. Fail the run,
-# so the holding pen drains instead of growing.
+# A baselined smoke that now PASSES on every repeat means the entry is stale.
 fixed=()
-while read -r line; do
-	[[ -z "$line" ]] && continue
-	set -- $line
-	script="$2"
-	if is_baselined "$script"; then
+seen_fixed="|"
+while IFS='|' read -r st script iter dur checks reason; do
+	[[ -z "$script" ]] && continue
+	if is_baselined "$script" && [[ "$seen_known" != *"|$script|"* ]] && [[ "$seen_fixed" != *"|$script|"* ]]; then
 		fixed+=("$script")
+		seen_fixed="${seen_fixed}${script}|"
 	fi
-done < <(grep -E '^PASS ' "$results_file" || true)
+done < <(grep -E '^PASS\|' "$results_file" || true)
 
 new_count=$(array_count ${new_failures[@]+"${new_failures[@]}"})
 known_count=$(array_count ${known_failures[@]+"${known_failures[@]}"})
 fixed_count=$(array_count ${fixed[@]+"${fixed[@]}"})
 
-# Print NEW failures with output. Known ones are listed by name only —
-# their logs are on disk if wanted, but they are not today's news.
-if (( $new_count > 0 )); then
+if (( new_count > 0 )); then
 	echo
-	for script in ${new_failures[@]+"${new_failures[@]}"}; do
-		echo "──── NEW FAILURE $script ────"
-		tail -25 "$LOGDIR/${script%.gd}.log" | sed 's/^/  /'
+	for entry in ${new_failures[@]+"${new_failures[@]}"}; do
+		script="${entry%% *}"
+		echo "──── NEW FAILURE $entry ────"
+		log_match="$(ls -t "$LOGDIR/${script%.gd}"*.log 2>/dev/null | head -1 || true)"
+		if [[ -n "$log_match" ]]; then
+			tail -25 "$log_match" | sed 's/^/  /'
+		fi
 		echo
 	done
 fi
-if (( $known_count > 0 )); then
+if (( known_count > 0 )); then
 	echo "[smoke] known failures (scripts/smoke_baseline.txt): ${known_failures[*]-}"
 fi
-if (( $fixed_count > 0 )); then
+if (( fixed_count > 0 )); then
 	echo "[smoke] these are BASELINED BUT NOW PASSING — delete them from" >&2
 	echo "[smoke] scripts/smoke_baseline.txt: ${fixed[*]-}" >&2
 fi
 
-echo "[smoke] ${elapsed}s: $passed passed, $new_count new failures, $known_count known, $timedout timed out (of $total)"
-echo "[smoke] logs: $LOGDIR"
-rm -f "$results_file"
-if (( $new_count > 0 || $fixed_count > 0 )); then
+echo "[smoke] ${elapsed}s: $passed passed, $new_count new failures, $known_count known, $timedout timed out (of $total_runs runs)"
+echo "[smoke] logs: $LOGDIR (summary: $LOGDIR/summary.json)"
+if (( new_count > 0 || fixed_count > 0 )); then
 	exit 1
 fi
 exit 0

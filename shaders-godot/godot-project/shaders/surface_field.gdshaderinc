@@ -40,11 +40,13 @@ float iaq_surface_slope_divergence(vec2 xz) {
 	return div * c.a;
 }
 
-// Returns rg = slope, b = height, a = blend weight toward the live field (0
-// when the texture is still flat / unpublished).
-vec4 iaq_surface_caustic_field(vec2 xz) {
+// Returns rg = slope, b = focus, a = blend weight toward the live field (0
+// when the texture is still flat / unpublished), and writes raw surface height
+// into out_height from the same center texel fetch (avoids a redundant 6th tap).
+vec4 iaq_surface_caustic_field_h(vec2 xz, out float out_height) {
 	vec2 suv = iaq_surface_uv(xz);
 	vec4 c = texture(iaq_surface_tex, suv);
+	out_height = c.b;
 	float live = step(0.00003, abs(c.r) + abs(c.g) + abs(c.b));
 	if (live < 0.5) {
 		return vec4(0.0, 0.0, 0.55, 0.0);
@@ -61,7 +63,11 @@ vec4 iaq_surface_caustic_field(vec2 xz) {
 	float div = ((r_p - r_m) / (2.0 * dx_world) + (g_p - g_m) / (2.0 * dz_world)) * c.a;
 	// Slope convergence (−div of the height gradient) concentrates refracted light.
 	float focus = clamp(0.55 + (-div) * 9.0, 0.25, 1.65);
-	c.a = c.a;
 	c.rgb = vec3(c.r, c.g, focus);
 	return c;
+}
+
+vec4 iaq_surface_caustic_field(vec2 xz) {
+	float _h;
+	return iaq_surface_caustic_field_h(xz, _h);
 }

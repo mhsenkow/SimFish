@@ -16,10 +16,7 @@ uniform float tint_water_keep : hint_range(0.0, 1.0) = 0.6;
 uniform vec3 paper_tint = vec3(0.965, 0.945, 0.905);
 uniform float pigment_load : hint_range(0.6, 1.4) = 1.0;
 uniform float wash_radius : hint_range(1.0, 4.0) = 2.0;
-uniform float wet_edge : hint_range(0.0, 1.5) = 0.0;
-uniform float granulation : hint_range(0.0, 0.6) = 0.0;
 uniform float reserve_white : hint_range(0.7, 0.98) = 0.86;
-uniform float paper_strength : hint_range(0.0, 0.2) = 0.06;
 
 void fragment() {
 	vec2 px = 1.0 / max(internal_resolution, vec2(1.0)) * max(wash_radius, 1.0);

@@ -7,6 +7,7 @@ extends SceneTree
 
 class LightClock extends Node:
 	var day_phase: float = 0.25
+	var day_phase_preview: float = -1.0
 	var solar: float = 1.0
 
 	func daylight() -> float:
@@ -75,6 +76,7 @@ func _initialize() -> void:
 
 	var fixture: CheckBox = host.get("_light_tank_check")
 	cfg.set("tank_lights_on", true)
+	cfg.set("tank_fixture_intensity", 0.5)
 	cfg.set("lighting_preset", "planted")
 	host.call("_pull_light_panel_values")
 	fixture.button_pressed = false
@@ -204,7 +206,16 @@ func _initialize() -> void:
 	panel.size = Vector2(360, 720)
 	for frame in 4:
 		await process_frame
-	t.check(panel.size.x <= 360.5, "Light controls fit a 360 px panel: %s" % panel.size)
+	var widest_info := ""
+	if panel.size.x > 360.5:
+		var best_w: float = 0.0
+		for n in panel.find_children("*", "Control", true, false):
+			var c: Control = n
+			var mw: float = c.get_combined_minimum_size().x
+			if mw > best_w and not (c is Container):
+				best_w = mw
+				widest_info = " widest=%s(%s, min=%.1f, text=%s)" % [c.get_class(), c.name, mw, str(c.get("text")).left(40)]
+	t.check(panel.size.x <= 360.5, "Light controls fit a 360 px panel: %s%s" % [panel.size, widest_info])
 	var scroll: ScrollContainer = panel.find_child("LightControlsScroll", true, false)
 	t.check(scroll.get_v_scroll_bar().max_value > scroll.size.y,
 		"overflowing sections remain scrollable: range=%s height=%s child=%s minimum=%s" % [scroll.get_v_scroll_bar().max_value, scroll.size.y,

@@ -77,4 +77,6 @@ func _init() -> void:
 		quit(1)
 		return
 	print("smoke_palette_green: OK")
-	quit()
+	var _ts := TestSupport.Suite.new("smoke_palette_green")
+	_ts.check(true, "smoke_palette_green passed")
+	quit(_ts.finish())

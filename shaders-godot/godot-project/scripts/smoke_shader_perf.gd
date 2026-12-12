@@ -12,11 +12,11 @@ const _WaterShader = preload("res://shaders/water.gdshader")
 
 
 func _initialize() -> void:
-	if not _run_all():
-		quit(1)
-		return
+	var _t := TestSupport.Suite.new("smoke_shader_perf")
+	var _ok: bool = _run_all()
+	_t.check(_ok, "smoke_shader_perf checks passed")
 	print("[smoke_shader_perf] OK")
-	quit(0)
+	quit(_t.finish())
 
 
 func _fail(msg: String) -> bool:

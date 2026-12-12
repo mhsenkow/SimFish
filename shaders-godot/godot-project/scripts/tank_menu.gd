@@ -43,14 +43,14 @@ func _ready() -> void:
 	PanelTheme.install_check_icons()
 	_setup_chrome()
 	_setup_top_bar()
-	VoxelMat.warm_shader_variants(get_node_or_null("/root/TankConfig"))
+	VoxelMat.warm_shader_variants(AppServices.tank_config())
 	get_viewport().size_changed.connect(_apply_responsive_layout)
 	_apply_responsive_layout()
 	_refresh()
 	call_deferred("_maybe_first_launch_flow")
 	call_deferred("_present_opening")
 	call_deferred("_maybe_review_demo_autostart")
-	var glm := get_node_or_null("/root/GuardianLlm")
+	var glm := AppServices.guardian_llm()
 	if glm != null and glm.has_signal("consent_required"):
 		glm.consent_required.connect(_on_guardian_consent_required)
 	_setup_gamepad_menu()
@@ -73,7 +73,7 @@ func _maybe_review_demo_autostart() -> void:
 	await get_tree().create_timer(1.2).timeout
 	if not is_inside_tree():
 		return
-	var saves := get_node_or_null("/root/TankSaves")
+	var saves := AppServices.tank_saves()
 	if saves != null:
 		var listed: Array = saves.list_tanks()
 		if not listed.is_empty():
@@ -155,17 +155,56 @@ func _setup_top_bar() -> void:
 	_action_row.add_child(bar_spacer)
 	_action_row.add_child(_manage_cluster)
 	$TopBarShell/TitleRow.add_child(_info_btn)
+	var fs_btn := PanelTheme.make_ghost_button(_fullscreen_button_label())
+	fs_btn.name = "FullscreenToggleBtn"
+	fs_btn.tooltip_text = tr("Toggle fullscreen / windowed (F11 or Esc)")
+	fs_btn.focus_mode = Control.FOCUS_ALL
+	fs_btn.pressed.connect(func():
+		_toggle_window_fullscreen()
+		fs_btn.text = _fullscreen_button_label())
+	$TopBarShell/TitleRow.add_child(fs_btn)
 	var quit_btn := PanelTheme.make_ghost_button("Quit")
-	quit_btn.tooltip_text = tr("Quit to desktop (controller-friendly)")
+	quit_btn.tooltip_text = tr("Quit to desktop (Cmd/Ctrl+Q)")
 	quit_btn.focus_mode = Control.FOCUS_ALL
 	quit_btn.pressed.connect(_confirm_quit_from_menu)
 	$TopBarShell/TitleRow.add_child(quit_btn)
 
 
+func _is_window_fullscreen() -> bool:
+	var mode: DisplayServer.WindowMode = DisplayServer.window_get_mode()
+	return mode == DisplayServer.WINDOW_MODE_FULLSCREEN \
+			or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+
+
+func _fullscreen_button_label() -> String:
+	return tr("Windowed") if _is_window_fullscreen() else tr("Fullscreen")
+
+
+func _toggle_window_fullscreen() -> void:
+	if _is_window_fullscreen():
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		var screen_size: Vector2i = DisplayServer.screen_get_usable_rect().size
+		var target := Vector2i(mini(1280, maxi(960, screen_size.x - 80)),
+				mini(760, maxi(600, screen_size.y - 80)))
+		DisplayServer.window_set_size(target)
+		var usable: Rect2i = DisplayServer.screen_get_usable_rect()
+		DisplayServer.window_set_position(usable.position + Vector2i((Vector2(usable.size - target) * 0.5).floor()))
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	var fs_btn := $TopBarShell/TitleRow.get_node_or_null("FullscreenToggleBtn") as Button
+	if fs_btn != null:
+		fs_btn.text = _fullscreen_button_label()
+
+
 func _confirm_quit_from_menu() -> void:
+	var existing := get_node_or_null("MenuQuitConfirm")
+	if existing != null:
+		existing.queue_free()
+		return
 	var root := PanelTheme.make_modal_root(self, PanelTheme.Z_MENU_MODAL,
 			Callable(), PackedStringArray(["Cancel"]))
 	var overlay: Control = root["overlay"]
+	overlay.name = "MenuQuitConfirm"
 	var center: CenterContainer = root["center"]
 	var panel := PanelContainer.new()
 	PanelTheme.apply_modal_chrome(panel)
@@ -307,7 +346,7 @@ func _refresh() -> void:
 		c.queue_free()
 	_slot_checkboxes.clear()
 	_listed_slots.clear()
-	var saves := get_node_or_null("/root/TankSaves")
+	var saves := AppServices.tank_saves()
 	if saves == null:
 		return
 	var tanks: Array = saves.list_tanks()
@@ -358,7 +397,7 @@ func _build_empty_hero() -> void:
 
 
 func _slot_water_colors(slot: int) -> Dictionary:
-	var saves: Node = get_node_or_null("/root/TankSaves")
+	var saves: Node = AppServices.tank_saves()
 	var path: String = ""
 	if saves != null and saves.has_method("config_path"):
 		path = String(saves.call("config_path", slot))
@@ -370,7 +409,7 @@ func _slot_thumbnail_path(slot: int, entry: Dictionary) -> String:
 	var from_meta: String = String(entry.get("thumbnail_path", "")).strip_edges()
 	if from_meta != "" and FileAccess.file_exists(from_meta):
 		return from_meta
-	var saves: Node = get_node_or_null("/root/TankSaves")
+	var saves: Node = AppServices.tank_saves()
 	if saves == null:
 		return ""
 	if saves.has_method("thumbnail_path"):
@@ -401,7 +440,7 @@ func _make_card(entry: Dictionary) -> Control:
 	var thumb_wrap := PanelContainer.new()
 	thumb_wrap.name = "Thumbnail"
 	thumb_wrap.custom_minimum_size = Vector2(0, thumb_h)
-	var thumb_style := StyleBoxFlat.new()
+	var thumb_style := PanelTheme.flat_box()
 	thumb_style.bg_color = Color(
 		PanelTheme.HUD_BG.r, PanelTheme.HUD_BG.g, PanelTheme.HUD_BG.b, 1.0)
 	thumb_style.set_corner_radius_all(PanelTheme.CORNER_CHIP)
@@ -615,7 +654,7 @@ func _make_card(entry: Dictionary) -> Control:
 
 
 func _setup_gamepad_menu() -> void:
-	var gp := get_node_or_null("/root/GamepadInput")
+	var gp := AppServices.gamepad_input()
 	if gp == null:
 		return
 	if not gp.active_changed.is_connected(_on_menu_gamepad_active):
@@ -644,7 +683,7 @@ func _on_menu_gamepad_active(active: bool) -> void:
 
 
 func _focus_first_menu_control() -> void:
-	var gp := get_node_or_null("/root/GamepadInput")
+	var gp := AppServices.gamepad_input()
 	if gp == null or not gp.couch_focus_wanted():
 		return
 	var open_btns: Array[Button] = []
@@ -697,6 +736,37 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not event.is_pressed() or event.is_echo():
 		return
+	if event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		var is_fs_shortcut: bool = kev.keycode == KEY_F11 \
+				or ((kev.keycode == KEY_ENTER or kev.keycode == KEY_KP_ENTER) and kev.alt_pressed) \
+				or (kev.keycode == KEY_F and kev.ctrl_pressed and kev.meta_pressed)
+		if is_fs_shortcut:
+			_toggle_window_fullscreen()
+			get_viewport().set_input_as_handled()
+			return
+		if kev.keycode == KEY_Q and (kev.meta_pressed or kev.ctrl_pressed):
+			_confirm_quit_from_menu()
+			get_viewport().set_input_as_handled()
+			return
+		if kev.keycode == KEY_ESCAPE:
+			var info_popup := get_node_or_null("InfoPopup")
+			if info_popup != null:
+				info_popup.queue_free()
+				get_viewport().set_input_as_handled()
+				return
+			var existing_quit := get_node_or_null("MenuQuitConfirm")
+			if existing_quit != null:
+				existing_quit.queue_free()
+				get_viewport().set_input_as_handled()
+				return
+			if _is_window_fullscreen():
+				_toggle_window_fullscreen()
+				get_viewport().set_input_as_handled()
+				return
+			_confirm_quit_from_menu()
+			get_viewport().set_input_as_handled()
+			return
 	var accept: bool = event.is_action_pressed("ui_accept") \
 			or event.is_action_pressed("feed")
 	if not accept and event is InputEventJoypadButton:
@@ -738,7 +808,7 @@ func _format_status_glance(entry: Dictionary) -> String:
 
 
 func _commit_tank_rename(slot: int, new_name: String, field: LineEdit, label: Label) -> void:
-	var saves := get_node_or_null("/root/TankSaves")
+	var saves := AppServices.tank_saves()
 	if saves == null:
 		return
 	var meta: Dictionary = saves.get_tank_meta(slot)
@@ -946,7 +1016,7 @@ func _card_facts(entry: Dictionary) -> HBoxContainer:
 		dot.custom_minimum_size = Vector2(8, 8)
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		dot.mouse_filter = Control.MOUSE_FILTER_PASS
-		var disc := StyleBoxFlat.new()
+		var disc := PanelTheme.flat_box()
 		disc.set_corner_radius_all(PanelTheme.CORNER_CHIP)
 		disc.anti_aliasing = true
 		var state_label: String
@@ -983,7 +1053,7 @@ func _make_new_tank_card() -> Control:
 	card.custom_minimum_size = Vector2(float(_grid_metrics()["card_w"]), 180)
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	card.tooltip_text = tr("New tank")
-	var glass := StyleBoxFlat.new()
+	var glass := PanelTheme.flat_box()
 	glass.bg_color = Color(
 		PanelTheme.HUD_BG.r, PanelTheme.HUD_BG.g, PanelTheme.HUD_BG.b, 0.18)
 	glass.border_color = Color(
@@ -1045,8 +1115,8 @@ func _fmt_duration(seconds: int) -> String:
 
 
 func _on_design_scape_pressed() -> void:
-	var saves := get_node_or_null("/root/TankSaves")
-	var cfg := get_node_or_null("/root/TankConfig")
+	var saves := AppServices.tank_saves()
+	var cfg := AppServices.tank_config()
 	if saves == null or cfg == null:
 		return
 	var slot: int = saves.new_tank("Design scape")
@@ -1058,8 +1128,8 @@ func _on_design_scape_pressed() -> void:
 
 
 func _on_guided_pressed() -> void:
-	var saves := get_node_or_null("/root/TankSaves")
-	var cfg := get_node_or_null("/root/TankConfig")
+	var saves := AppServices.tank_saves()
+	var cfg := AppServices.tank_config()
 	if saves == null or cfg == null:
 		return
 	var slot: int = saves.new_tank("Guided tank")
@@ -1117,7 +1187,7 @@ func _show_orientation_picker() -> void:
 	var make_choice := func(label: String, fit: String, desc: String) -> Button:
 		var b := PanelTheme.make_secondary_button("%s — %s" % [label, desc])
 		b.pressed.connect(func():
-			var cfg := get_node_or_null("/root/TankConfig")
+			var cfg := AppServices.tank_config()
 			if cfg != null:
 				cfg.new_tank_fit = fit
 				cfg.save_to_disk()
@@ -1135,8 +1205,8 @@ func _show_orientation_picker() -> void:
 
 
 func _on_scenario_chosen(scenario: Dictionary) -> void:
-	var saves := get_node_or_null("/root/TankSaves")
-	var cfg := get_node_or_null("/root/TankConfig")
+	var saves := AppServices.tank_saves()
+	var cfg := AppServices.tank_config()
 	if saves == null or cfg == null:
 		return
 	if not _walkthrough_offer_seen():
@@ -1207,8 +1277,8 @@ func _show_walkthrough_offer() -> void:
 
 
 func _finish_new_tank(scenario: Dictionary, guided: bool = false) -> void:
-	var saves := get_node_or_null("/root/TankSaves")
-	var cfg := get_node_or_null("/root/TankConfig")
+	var saves := AppServices.tank_saves()
+	var cfg := AppServices.tank_config()
 	if saves == null or cfg == null:
 		return
 	var tank_name: String = String(scenario.get("name", "New tank"))
@@ -1439,7 +1509,7 @@ func _maybe_first_launch_flow() -> void:
 	file.load("user://global_prefs.cfg")
 	if SaveHelpers._flag(file.get_value("app", "first_launch_done", false), false):
 		return
-	var saves := get_node_or_null("/root/TankSaves")
+	var saves := AppServices.tank_saves()
 	if saves == null or not saves.list_tanks().is_empty():
 		return
 	_new_btn.grab_focus()
@@ -1467,7 +1537,7 @@ func _on_open(slot: int) -> void:
 
 
 func _open_slot(slot: int) -> void:
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	if cfg == null:
 		return
 	cfg.switch_to_slot(slot)
@@ -1475,7 +1545,7 @@ func _open_slot(slot: int) -> void:
 
 
 func _on_duplicate(slot: int) -> void:
-	var saves := get_node_or_null("/root/TankSaves")
+	var saves := AppServices.tank_saves()
 	if saves == null:
 		return
 	saves.duplicate_tank(slot)
@@ -1488,7 +1558,7 @@ func _on_delete_selected_confirm() -> void:
 		return
 	var slots: Array[int] = []
 	var names: Array[String] = []
-	var saves := get_node_or_null("/root/TankSaves")
+	var saves := AppServices.tank_saves()
 	if saves == null:
 		return
 	for entry in saves.list_tanks():
@@ -1514,7 +1584,7 @@ func _on_delete_confirm(slots: Array, names: Array) -> void:
 	dialog.ok_button_text = "Delete"
 	add_child(dialog)
 	dialog.confirmed.connect(func():
-		var saves := get_node_or_null("/root/TankSaves")
+		var saves := AppServices.tank_saves()
 		if saves != null:
 			for slot in slots:
 				saves.delete_tank(int(slot))
@@ -1528,7 +1598,7 @@ func _on_delete_confirm(slots: Array, names: Array) -> void:
 func _on_guardian_consent_required(needs_download: bool) -> void:
 	if _guardian_consent_layer != null and is_instance_valid(_guardian_consent_layer):
 		return
-	var glm := get_node_or_null("/root/GuardianLlm")
+	var glm := AppServices.guardian_llm()
 	if glm == null:
 		return
 	var root := PanelTheme.make_modal_root(self, PanelTheme.Z_GUARDIAN)

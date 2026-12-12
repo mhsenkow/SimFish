@@ -84,7 +84,7 @@ func _ready() -> void:
 	_load_catalogues()
 	# Restore the player's choice. TankConfig may not be up yet on the very
 	# first frame, so this is defensive rather than assumed.
-	var cfg: Node = get_node_or_null("/root/TankConfig")
+	var cfg: Node = AppServices.tank_config()
 	if cfg != null and cfg.get("locale") != null:
 		set_locale(String(cfg.locale))
 
@@ -117,7 +117,7 @@ func set_locale(code: String) -> void:
 		return
 	TranslationServer.set_locale(want)
 	locale_changed.emit(want)
-	var lg: Node = get_node_or_null("/root/AppLog")
+	var lg: Node = AppServices.app_log()
 	if lg != null and lg.has_method("info"):
 		lg.info("i18n", "locale set to %s" % want)
 

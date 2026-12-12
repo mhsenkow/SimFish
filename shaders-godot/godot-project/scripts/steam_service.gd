@@ -16,8 +16,11 @@ func _ready() -> void:
 	achievements.name = "Achievements"
 	add_child(achievements)
 
-	# Steam API is for shipped desktop builds; skip editor to avoid init noise.
+	# Steam API is for shipped desktop builds; skip editor and headless test runs
+	# to avoid IPC latency and breakpad noise (set STEAM_HEADLESS=1 to opt in).
 	if Engine.is_editor_hint():
+		return
+	if DisplayServer.get_name() == "headless" and OS.get_environment("STEAM_HEADLESS") != "1":
 		return
 	if OS.has_feature("web") or OS.has_feature("android"):
 		return

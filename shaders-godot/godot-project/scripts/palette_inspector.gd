@@ -30,7 +30,7 @@ func _ready() -> void:
 func refresh_from_main(main: Node) -> void:
 	if main == null or not main.has_method("_biotope_palette_textures"):
 		return
-	var cfg := get_node_or_null("/root/TankConfig")
+	var cfg := AppServices.tank_config()
 	var key: String = AestheticsRuntime.biotope_palette_key(cfg)
 	_key_label.text = "Biotope: %s" % key
 	var texs: Array = main.call("_biotope_palette_textures", key)

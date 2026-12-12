@@ -12,9 +12,9 @@ func _init() -> void:
 	_test_language_clause()
 	_test_milestone()
 	print("[smoke_sentience] OK — narrator + context")
-	quit()
-
-
+	var _ts := TestSupport.Suite.new("smoke_sentience")
+	_ts.check(true, "smoke_sentience passed")
+	quit(_ts.finish())
 func _test_narrator_fact_check() -> void:
 	var ctx: Dictionary = {
 		"feel": "anxious",

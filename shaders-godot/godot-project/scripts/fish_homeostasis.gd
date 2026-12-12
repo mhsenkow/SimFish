@@ -42,8 +42,8 @@ static func _seed_setpoints(f) -> Dictionary:
 
 
 static func _trait(f, key: String) -> float:
-	if f.has_method("_trait"):
-		return SaveHelpers._num(f.call("_trait", key), 0.5)
+	if f.has_method("trait_value"):
+		return SaveHelpers._num(f.trait_value( key), 0.5)
 	return 0.5
 
 

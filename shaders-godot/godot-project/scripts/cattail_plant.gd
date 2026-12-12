@@ -87,43 +87,44 @@ func _build_seed_head() -> void:
 		var t_frac: float = float(head_base_i + j) / float(maxi(1, height_voxels - 1))
 		var lean_x: float = sin(t_frac * PI * 0.7) * lean_amplitude * t_frac
 		var mi := MeshInstance3D.new()
-		mi.mesh = VoxelMat.get_box(Vector3(VOXEL_SIZE * 1.1, VOXEL_SIZE * 0.9, VOXEL_SIZE * 1.1))
+		var end_cap: bool = (j == 0 or j == head_voxels - 1)
+		var rad: float = VOXEL_SIZE * (0.82 if end_cap else 1.12)
+		mi.mesh = VoxelMat.get_box(Vector3(rad, VOXEL_SIZE * 0.96, rad))
 		mi.position = Vector3(lean_x, y, 0)
-		# Top + bottom voxels of the head are slightly darker (tapered).
-		var col: Color = head_color
-		if j == 0 or j == head_voxels - 1:
-			col = head_color.darkened(0.2)
+		# Top + bottom voxels of the head are slightly darker and tapered.
+		var col: Color = head_color.darkened(0.18) if end_cap else head_color
 		mi.material_override = _make_mat(col)
 		add_child(mi)
 		_head_voxels_arr.append(mi)
 
 
 func _add_leaf_blade(leaf_index: int) -> void:
-	# Anchor the leaf base at the current stalk height. The stalk voxels are
-	# placed with multiplier 0.95 (see `_add_stalk_voxel`), so the leaf must
-	# use the same multiplier or it floats in mid-air detached from the
-	# stalk — previously this was 0.5, which put every leaf attaching at
-	# ~53% of the rendered stalk height.
+	# Anchor the leaf base at the actual stalk position (including lean_x).
 	var base_y: float = float(_current_height) * VOXEL_SIZE * 0.95
-	var leaf_angle: float = (float(leaf_index) / 3.0) * TAU
+	var base_t: float = float(_current_height) / float(maxi(1, height_voxels - 1))
+	var base_x: float = sin(base_t * PI * 0.7) * lean_amplitude * base_t
+	var leaf_angle: float = (float(leaf_index) / 3.0) * TAU + 0.35
 	var leaf_pivot := Node3D.new()
-	leaf_pivot.position = Vector3(0, base_y, 0)
+	leaf_pivot.position = Vector3(base_x, base_y, 0.0)
 	leaf_pivot.rotation.y = leaf_angle
-	leaf_pivot.rotation.z = -0.4   # 0.4 radians from vertical, splayed out
+	leaf_pivot.rotation.z = -0.36
 	add_child(leaf_pivot)
 	_leaf_pivots.append(leaf_pivot)
-	var blade_len: int = 5
+	var blade_len: int = 6
 	for j in blade_len:
-		var ly: float = float(j) * VOXEL_SIZE * 0.85
+		var bt: float = float(j) / float(maxi(1, blade_len - 1))
+		var ly: float = float(j) * VOXEL_SIZE * 0.80
+		var arch_x: float = bt * bt * VOXEL_SIZE * 0.65
 		var mi := MeshInstance3D.new()
-		var taper: float = 1.0 - float(j) / float(blade_len) * 0.5
+		var taper: float = 1.0 - bt * 0.68
 		mi.mesh = VoxelMat.get_box(Vector3(
-			VOXEL_SIZE * 0.85 * taper,
-			VOXEL_SIZE * 0.7,
-			VOXEL_SIZE * 0.18,
+			VOXEL_SIZE * 0.82 * taper,
+			VOXEL_SIZE * 0.94,
+			VOXEL_SIZE * 0.16,
 		))
-		mi.position = Vector3(0, ly, 0)
-		mi.material_override = _make_mat(leaf_color)
+		mi.position = Vector3(arch_x, ly, 0.0)
+		mi.rotation.z = -bt * 0.32
+		mi.material_override = _make_mat(leaf_color.lightened(bt * 0.08))
 		leaf_pivot.add_child(mi)
 
 

@@ -65,11 +65,4 @@ func _initialize() -> void:
 			TestSupport.check(failed, covered, "emoji font has %s" % nav_id)
 		sample.free()
 
-	if failed.is_empty():
-		print("[smoke] visual_polish OK")
-		quit(0)
-	else:
-		for f in failed:
-			push_error("[smoke] FAIL: %s" % f)
-		print("[smoke] visual_polish FAILED (%d)" % failed.size())
-		quit(1)
+	quit(TestSupport.report("smoke_visual_polish", failed))
