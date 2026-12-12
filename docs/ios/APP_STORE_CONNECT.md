@@ -93,6 +93,11 @@ xcodebuild -exportArchive -archivePath Archive.xcarchive \
 6. Upload IPA → assign to 1.0 → screenshots (iPhone 6.7" + iPad 13")  
 7. App Privacy → Data Not Collected  
 
+## Status (2026-12-12)
+
+- iOS **1.0.4** created; binary **0.2.57 (70)** attached; review submission **WAITING_FOR_REVIEW**.
+- Delivery UUID `e96fa98c-91d5-4688-a0b5-36f05538f174`.
+
 ## Status (2026-12-11)
 - Desktop and the site ship **v0.2.57**. ASC marketing string stays **1.0.x**; binary **0.2.57 / 70** uploaded to App Store Connect.
 - ASC app `6823230910` — iOS **0.2.57 (70)** uploaded; screenshot sets under `marketing/appstore/` cover iPhone 6.7", iPhone 6.1", iPad 13", iPad Pro 12.9", and macOS 2560×1600.
