@@ -20,5 +20,13 @@ trap 'rm -rf "$tmpdir"' EXIT
 echo "Downloading GodotSteam ${VERSION}..."
 curl -fsSL -o "$tmpdir/$ZIP" "$URL"
 mkdir -p "$PROJECT/addons"
-unzip -q "$tmpdir/$ZIP" -d "$PROJECT"
+# Windows CI images often lack unzip; Python's zipfile is always available.
+if command -v unzip >/dev/null 2>&1; then
+	unzip -q "$tmpdir/$ZIP" -d "$PROJECT"
+else
+	python3 - "$tmpdir/$ZIP" "$PROJECT" <<'PY'
+import sys, zipfile
+zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])
+PY
+fi
 echo "Installed GodotSteam to $ADDON"
