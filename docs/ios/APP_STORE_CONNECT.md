@@ -7,7 +7,7 @@ Price: **$2.99** USD base (GitHub releases stay free; Steam is separate)
 Shell: Godot 4.6 iOS export (`build/ios/`)
 
 - **Play / download:** [README](../../README.md)
-- **Doc map:** [docs/INDEX.md](../INDEX.md) (platform / store · operational facts through **v0.2.56**)
+- **Doc map:** [docs/INDEX.md](../INDEX.md) (platform / store · operational facts through **v0.2.57**)
 - **iOS path checklist:** [IOS_APP_STORE.md](../IOS_APP_STORE.md) · **Play:** [ANDROID_PLAY.md](../ANDROID_PLAY.md)
 
 ## Name
@@ -54,10 +54,10 @@ https://mhsenkow.github.io/SimFish/docs/privacy.html
 2. Wait for the aquascape to build; pinch/drag camera; open Care / Feed.  
 3. Optional: Settings → confirm touch controls.  
 
-No login. Next store build **0.2.56 (69)**. ASC marketing version stays **1.0**.
+No login. Next store build **0.2.57 (70)**. ASC marketing version stays **1.0**.
 
 ## Build / encryption
-- Marketing version **0.2.56**, build **69** (ASC version string **1.0**)  
+- Marketing version **0.2.57**, build **70** (ASC version string **1.0**)  
 - `ITSAppUsesNonExemptEncryption` = false (HTTPS only; no custom crypto)
 
 ## API upload
@@ -78,7 +78,7 @@ cd build/ios
 xcodebuild -project WalstadLoom.xcodeproj -scheme WalstadLoom \
   -destination 'generic/platform=iOS' -archivePath Archive.xcarchive \
   DEVELOPMENT_TEAM=WC44W2QVE4 CODE_SIGN_STYLE=Automatic \
-  CURRENT_PROJECT_VERSION=69 -allowProvisioningUpdates archive
+  CURRENT_PROJECT_VERSION=70 -allowProvisioningUpdates archive
 xcodebuild -exportArchive -archivePath Archive.xcarchive \
   -exportPath export -exportOptionsPlist ExportOptions.plist \
   -allowProvisioningUpdates
@@ -94,8 +94,8 @@ xcodebuild -exportArchive -archivePath Archive.xcarchive \
 7. App Privacy → Data Not Collected  
 
 ## Status (2026-12-11)
-- Desktop and the site ship **v0.2.56**. ASC marketing string stays **1.0.x**; binary **0.2.56 / 69** uploaded to App Store Connect.
-- ASC app `6823230910` — iOS **0.2.56 (69)** uploaded; screenshot sets under `marketing/appstore/` cover iPhone 6.7", iPhone 6.1", iPad 13", iPad Pro 12.9", and macOS 2560×1600.
+- Desktop and the site ship **v0.2.57**. ASC marketing string stays **1.0.x**; binary **0.2.57 / 70** uploaded to App Store Connect.
+- ASC app `6823230910` — iOS **0.2.57 (70)** uploaded; screenshot sets under `marketing/appstore/` cover iPhone 6.7", iPhone 6.1", iPad 13", iPad Pro 12.9", and macOS 2560×1600.
 - Price **$2.99** USA base; categories Games → Simulation + Casual; secondary Entertainment  
 - Privacy: Data Not Collected + privacy URL live  
 - Still optional / Account Holder: real App Review phone (placeholder `+1 412 555 0100`), EU **DSA** trader status, Availability “Set Up” if prompted

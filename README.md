@@ -4,7 +4,7 @@ A generative pixel-art aquarium running as a 3D voxel scene through a palette-qu
 
 The aesthetic is **pixel art with sim depth underneath**. Internal sim runs continuous; render pass quantizes to chunky pixels + a 48-color palette with region-aware dither, hue-bank palette lock, optional outline + CRT overlay, and time-of-day tinting. Animation emerges from physics, not keyframes.
 
-**Latest release: [v0.2.56](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.56)** · [GitHub Pages](https://mhsenkow.github.io/SimFish/docs/) · [Steam Early Access](https://store.steampowered.com/app/4796460/)
+**Latest release: [v0.2.57](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.57)** · [GitHub Pages](https://mhsenkow.github.io/SimFish/docs/) · [Steam Early Access](https://store.steampowered.com/app/4796460/)
 
 Docs map: [docs/INDEX.md](docs/INDEX.md) · release history: [CHANGELOG.md](CHANGELOG.md)
 
@@ -12,18 +12,18 @@ Docs map: [docs/INDEX.md](docs/INDEX.md) · release history: [CHANGELOG.md](CHAN
 
 | Area | Status |
 |---|---|
-| **Playable builds** | macOS (notarized), Windows, Linux, Android — free on [GitHub Releases](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.56); iOS App Store path scaffolded ([docs/IOS_APP_STORE.md](docs/IOS_APP_STORE.md)) |
+| **Playable builds** | macOS (notarized), Windows, Linux, Android — free on [GitHub Releases](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.57); iOS App Store path scaffolded ([docs/IOS_APP_STORE.md](docs/IOS_APP_STORE.md)) |
 | **Steam** | Available in Early Access; desktop builds share the same game source as GitHub. |
 | **Ecosystem sim** | Walstad nutrient loop, **44** scenario presets (`scenario_picker.gd`), **100** fish + **73** plant templates, saltwater reef mode, aquascaping craft |
 | **Fish minds** | Active inference, world model, inter-fish signals, emotional contagion, and saved music associations |
 | **Keeper loop** | Care tiers gate conversation — steady the tank first, then fish open up; comfort words soothe spooked fish |
-| **Performance** | GPU bone-palette skinning for crowded fauna batches (~14× sync cut), instance-upload guards, school merges, adaptive fidelity; v0.2.56 hot-path + architecture hardening |
+| **Performance** | GPU bone-palette skinning for crowded fauna batches (~14× sync cut), instance-upload guards, school merges, adaptive fidelity; v0.2.56 hot-path + architecture hardening; v0.2.57 visual confirmation |
 | **Motion** | Travelling-wave body bend, anticipation/follow-through, pose library, timing and exaggeration layers |
 | **In progress** | Remaining Visual Truth open items (484/500), sentience eval harness hardening, mind-kernel GDExtension, Steam EA polish |
 
 ### Screenshots
 
-Current captures from the game (**v0.2.56** / Visual Truth era habitats from v0.2.55; shelf and template picker chrome still from v0.2.38). Same quantize pipeline — water, light, and biotopes after the Visual Truth pass.
+Current captures from the game (**v0.2.57** / Visual Truth era habitats from v0.2.55; shelf and template picker chrome still from v0.2.38). Same quantize pipeline — water, light, and biotopes after the Visual Truth pass.
 
 ![Living planted aquarium with schooling fish, LED fixture and soft room lighting](docs/img/living-tank-v055.webp)
 
@@ -193,16 +193,16 @@ Substrate nutrients ← waste deposits + reservoir trickle
 
 ## Recent additions
 
-Canon through **v0.2.56**: [CHANGELOG.md](CHANGELOG.md). Per-tag stubs:
+Canon through **v0.2.57**: [CHANGELOG.md](CHANGELOG.md). Per-tag stubs:
 `docs/RELEASE_v0.2.*.md`. Historical pass measurements:
 [docs/archive/passes/](docs/archive/passes/). Full doc map:
 [docs/INDEX.md](docs/INDEX.md).
 
-### v0.2.56 — Engineering pass
+### v0.2.57 — Holistic visual confirmation
 
 40-item world-class engineering pass: silent data-loss and shader fixes, leak/concurrency hardening, save/async races, hot-path allocation cuts, SimGate/AppServices/TankConfig/SpeciesCatalog architecture, CI boot/gdlint/`.glsl` gates, `vivarium_serve` security, schema/preview reconciliation.
 
-[Release notes](docs/RELEASE_v0.2.56.md) · [CHANGELOG](CHANGELOG.md#v0256-engineering-pass)
+[Release notes](docs/RELEASE_v0.2.57.md) · [CHANGELOG](CHANGELOG.md#v0257-holistic-visual-confirmation)
 
 ### v0.2.55 — Visual Truth pass
 

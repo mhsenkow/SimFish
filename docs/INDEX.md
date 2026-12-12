@@ -12,14 +12,14 @@ Default agent work starts from the six pillar idea docs + GOALS (see
 [HOLISTIC_FINISHING_PLAN_400.md](HOLISTIC_FINISHING_PLAN_400.md) + ledger.
 Full backlog map = this file.
 
-## Operational facts (v0.2.56)
+## Operational facts (v0.2.57)
 
 Reconcile these when they drift (Holistic #014). Idea-doc intros dated
 2026-06-28 are historical snapshots — **do not treat those counts as current.**
 
 | Fact | Value | Source |
 |---|---|---|
-| Game version | `0.2.56` | `project.godot` `config/version` |
+| Game version | `0.2.57` | `project.godot` `config/version` |
 | Godot (CI / CONTRIBUTING) | 4.6.3 | `scripts/supply_chain/manifest.env`, `.github/workflows/` |
 | Autoloads | **11** (AppLog … GamepadInput) | `project.godot` `[autoload]`, `smoke_autoload_contract.gd` |
 | Scenario templates | **44** | `scenario_picker.gd` `SCENARIOS` |
@@ -64,12 +64,12 @@ Two files, two audiences — both current:
 Canonical narrative: [../CHANGELOG.md](../CHANGELOG.md).
 
 Per-version stubs (short summary + link into CHANGELOG) remain at
-`RELEASE_v0.2.38.md` … `RELEASE_v0.2.56.md` so GitHub Pages and older README
+`RELEASE_v0.2.38.md` … `RELEASE_v0.2.57.md` so GitHub Pages and older README
 links keep working.
 
 | Stub | Version |
 |---|---|
-| [RELEASE_v0.2.56.md](RELEASE_v0.2.56.md) | Latest — Engineering pass (40 items) |
+| [RELEASE_v0.2.57.md](RELEASE_v0.2.57.md) | Latest — Holistic visual confirmation |
 | [RELEASE_v0.2.55.md](RELEASE_v0.2.55.md) | Visual Truth pass (484/500) |
 | [RELEASE_v0.2.54.md](RELEASE_v0.2.54.md) | Species shelf + HUD + dance |
 | [RELEASE_v0.2.53.md](RELEASE_v0.2.53.md) | Smoke + mind wiring |

@@ -5,7 +5,7 @@ Console app: [Walstad Loom](https://play.google.com/console) · free game
 Privacy: https://mhsenkow.github.io/SimFish/docs/privacy.html
 
 - **Play / download:** [README](../README.md)
-- **Doc map:** [docs/INDEX.md](INDEX.md) (platform / store · operational facts through **v0.2.56**)
+- **Doc map:** [docs/INDEX.md](INDEX.md) (platform / store · operational facts through **v0.2.57**)
 - **iOS sibling:** [IOS_APP_STORE.md](IOS_APP_STORE.md) · [ios/APP_STORE_CONNECT.md](ios/APP_STORE_CONNECT.md)
 
 ## Store copy
@@ -68,7 +68,7 @@ Local Play uploads flip the Android preset to Gradle AAB
 `export_path=../../build/WalstadLoom.aab`) with the upload keystore.
 **Do not commit that flip** — CI ships the sideload APK
 (`use_gradle_build=false`, `export_format=0`) for GitHub Releases.
-Current store track: `version/name=0.2.56`, `version/code=69`.
+Current store track: `version/name=0.2.57`, `version/code=70`.
 
 ## Play Console status (2026-10-28)
 

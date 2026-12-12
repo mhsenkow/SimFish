@@ -6,6 +6,11 @@ Format: version → highlights. For full diffs, see git tags and GitHub release 
 Per-version stubs (GitHub Pages): e.g. [docs/RELEASE_v0.2.56.md](docs/RELEASE_v0.2.56.md); each entry below links its stub.
 Historical pass measurements: [docs/archive/passes/](docs/archive/passes/).
 
+## v0.2.57 — Holistic visual confirmation
+
+- **Shipped:** All 44 scenario templates captured and regraded; Wave B day/habitat matrices; vessel-preset framing apply; footprint exterior filter; Visual Truth confirmation cluster advanced.
+- Binaries: [GitHub Releases](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.57) (macOS / Windows / Linux / Android). Stub: [docs/RELEASE_v0.2.57.md](docs/RELEASE_v0.2.57.md). Steam App 4796460 + App Store Connect build **70**.
+
 ## v0.2.56 — Engineering pass
 
 - **Shipped:** World-class 40-item engineering pass: save/leak/concurrency hardening, hot-path cuts, SimGate/AppServices architecture, CI and schema gates. Visual Truth (484/500) from [v0.2.55](docs/RELEASE_v0.2.55.md) remains.

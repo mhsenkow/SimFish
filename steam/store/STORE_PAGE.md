@@ -33,9 +33,9 @@ Simulation, Casual, Cozy, Pixel Graphics, Relaxing, Idler, Life Sim, Hobby Sim, 
 | Linux | `WalstadLoom-linux.x86_64` |
 | macOS | `WalstadLoom.app` |
 
-## v0.2.56 engineering build
+## v0.2.57 holistic visual confirmation
 
-Desktop depots track **v0.2.56** (engineering pass on top of Visual Truth).
+Desktop depots track **v0.2.57** (holistic visual confirmation on top of Visual Truth).
 Store capsules/screenshots remain the v0.2.55 Visual Truth refresh unless
 regenerated.
 
