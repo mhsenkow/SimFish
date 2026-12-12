@@ -19,9 +19,13 @@ require_cmd() {
 		fi
 	done
 }
-require_cmd curl unzip git
+require_cmd curl git
 if [[ "$(uname -s)" == "Darwin" ]]; then
 	require_cmd cmake
+fi
+if ! command -v unzip >/dev/null 2>&1 && ! command -v python3 >/dev/null 2>&1; then
+	echo "ERROR: need unzip or python3 to extract the godot_llama zip" >&2
+	exit 1
 fi
 if command -v shasum >/dev/null 2>&1; then
 	: # macOS
@@ -138,7 +142,15 @@ echo "Downloading godot_llama ${VERSION}..."
 curl -fsSL -o "$tmpdir/$ZIP" "$URL"
 verify_sha256 "$tmpdir/$ZIP" "$GODOT_LLAMA_ZIP_SHA256" "godot_llama plugin zip" 1
 mkdir -p "$PROJECT/addons"
-unzip -q -o "$tmpdir/$ZIP" -d "$PROJECT"
+# Windows CI images often lack unzip; Python's zipfile is always available.
+if command -v unzip >/dev/null 2>&1; then
+	unzip -q -o "$tmpdir/$ZIP" -d "$PROJECT"
+else
+	python3 - "$tmpdir/$ZIP" "$PROJECT" <<'PY'
+import sys, zipfile
+zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])
+PY
+fi
 
 rm -rf "$ADDON/demo"
 cp -f "$WRAPPER" "$ADDON/godot_llama.gd"
