@@ -54,6 +54,10 @@ var node_pos: PackedVector3Array = PackedVector3Array()
 var node_dir: PackedVector3Array = PackedVector3Array()
 var node_birth: PackedFloat32Array = PackedFloat32Array()
 var node_flags: PackedByteArray = PackedByteArray()
+# Per-node segment length frozen at placement (PA-C02 / A23 / #197).
+# Upright nodes store vertical ΔY (etiolation memory); trail nodes store the
+# horizontal step. Optional seg_len override lets C01 write internode_len×light.
+var node_len: PackedFloat32Array = PackedFloat32Array()
 var apex_present: bool = true
 var trail_heading: Vector2 = Vector2.ZERO
 var rest_bend: Vector2 = Vector2.ZERO
@@ -62,6 +66,7 @@ var side_shoot_nodes: PackedInt32Array = PackedInt32Array()
 # plant, so a reloaded stem keeps the exact curve it grew with.
 var _replay_pos: PackedVector3Array = PackedVector3Array()
 var _replay_trail: PackedVector3Array = PackedVector3Array()
+var _replay_len: PackedFloat32Array = PackedFloat32Array()
 
 
 func reset() -> void:
@@ -69,6 +74,7 @@ func reset() -> void:
 	node_dir.clear()
 	node_birth.clear()
 	node_flags.clear()
+	node_len.clear()
 	side_shoot_nodes.clear()
 	apex_present = true
 	trail_heading = Vector2.ZERO
@@ -131,12 +137,22 @@ func peek_replay() -> Variant:
 	return null
 
 
+# Next replayed segment length, or -1 when the save omitted lengths.
+func peek_replay_len() -> float:
+	var i: int = node_len.size()
+	if i < _replay_len.size():
+		return float(_replay_len[i])
+	return -1.0
+
+
 # Place the next vertical internode. `y` is the builder's node height (the
 # voxel builders own vertical spacing); the skeleton owns the lateral path.
 # Returns the node's plant-local lateral offset (x, z).
+# `seg_len` >= 0 freezes an explicit internode length (C01); otherwise the
+# vertical ΔY from the previous node is archived as etiolation memory (#197).
 func grow_internode(desire: Vector3, length: float, compliance: float,
 		max_tilt: float, reach: float, y: float, birth_t: float,
-		initial_lean: Vector2 = Vector2.ZERO) -> Vector2:
+		initial_lean: Vector2 = Vector2.ZERO, seg_len: float = -1.0) -> Vector2:
 	var replay: Variant = peek_replay()
 	var prev_pos: Vector3 = apex_pos()
 	var prev_dir: Vector3 = apex_dir()
@@ -144,9 +160,11 @@ func grow_internode(desire: Vector3, length: float, compliance: float,
 		prev_dir = Vector3(initial_lean.x, 1.0, initial_lean.y).normalized()
 	var d: Vector3
 	var lateral: Vector2
+	var placed_y: float = y
 	if replay is Vector3:
 		var rp: Vector3 = replay
 		lateral = Vector2(rp.x, rp.z)
+		placed_y = rp.y
 		var step := Vector3(rp.x - prev_pos.x, maxf(rp.y - prev_pos.y, 0.05), rp.z - prev_pos.z)
 		d = step.normalized()
 	else:
@@ -171,23 +189,30 @@ func grow_internode(desire: Vector3, length: float, compliance: float,
 			h = h.normalized() * tan(tilt_cap) * d.y
 		d = Vector3(h.x, d.y, h.y).normalized()
 		lateral = prev_lat + Vector2(d.x, d.z) * length
-	node_pos.append(Vector3(lateral.x, y, lateral.y))
+	var archived: float = seg_len
+	if archived < 0.0:
+		archived = peek_replay_len()
+	if archived < 0.0:
+		archived = placed_y if node_pos.is_empty() else maxf(placed_y - prev_pos.y, 0.0)
+	node_pos.append(Vector3(lateral.x, placed_y, lateral.y))
 	node_dir.append(d)
 	node_birth.append(birth_t)
 	node_flags.append(0)
+	node_len.append(archived)
 	return lateral
 
 
 # Continue the stem horizontally just under the waterline.
 func grow_trail_node(surface_local_y: float, length: float, birth_t: float,
-		fallback_heading: Vector2) -> Vector3:
+		fallback_heading: Vector2, seg_len: float = -1.0) -> Vector3:
 	var i: int = trail_count()
 	var pos: Vector3
+	var prev: Vector3 = apex_pos()
 	if i < _replay_trail.size():
 		pos = _replay_trail[i]
 	else:
 		if trail_heading.length_squared() < 1e-6:
-			var lat := Vector2(apex_pos().x, apex_pos().z)
+			var lat := Vector2(prev.x, prev.z)
 			trail_heading = lat.normalized() if lat.length() > 0.05 else fallback_heading
 			if trail_heading.length_squared() < 1e-6:
 				trail_heading = Vector2.RIGHT
@@ -195,13 +220,18 @@ func grow_trail_node(surface_local_y: float, length: float, birth_t: float,
 		# A slight meander so a trailing run is not ruler-straight.
 		var wobble: float = sin(float(i) * 1.7 + float(node_count()) * 0.37) * 0.22
 		var heading: Vector2 = trail_heading.rotated(wobble)
-		var base: Vector3 = apex_pos()
-		pos = Vector3(base.x + heading.x * length, surface_local_y, base.z + heading.y * length)
-	var d: Vector3 = (pos - apex_pos())
+		pos = Vector3(prev.x + heading.x * length, surface_local_y, prev.z + heading.y * length)
+	var d: Vector3 = (pos - prev)
+	var archived: float = seg_len
+	if archived < 0.0:
+		archived = peek_replay_len()
+	if archived < 0.0:
+		archived = maxf(Vector2(pos.x - prev.x, pos.z - prev.z).length(), length)
 	node_pos.append(pos)
 	node_dir.append(d.normalized() if d.length_squared() > 1e-8 else Vector3.RIGHT)
 	node_birth.append(birth_t)
 	node_flags.append(FLAG_TRAIL)
+	node_len.append(archived)
 	return pos
 
 
@@ -215,6 +245,7 @@ func truncate(max_y: float, alive_trail: int) -> int:
 	var keep_dir := PackedVector3Array()
 	var keep_birth := PackedFloat32Array()
 	var keep_flags := PackedByteArray()
+	var keep_len := PackedFloat32Array()
 	for i in node_pos.size():
 		var f: int = node_flags[i]
 		var drop: bool = false
@@ -230,11 +261,14 @@ func truncate(max_y: float, alive_trail: int) -> int:
 		keep_dir.append(node_dir[i])
 		keep_birth.append(node_birth[i])
 		keep_flags.append(f)
+		if i < node_len.size():
+			keep_len.append(node_len[i])
 	if removed > 0:
 		node_pos = keep_pos
 		node_dir = keep_dir
 		node_birth = keep_birth
 		node_flags = keep_flags
+		node_len = keep_len
 		apex_present = false
 		var kept_shoots := PackedInt32Array()
 		for s in side_shoot_nodes:
@@ -268,7 +302,12 @@ func release_buds_below_cut(max_n: int) -> PackedInt32Array:
 # Apical dominance. `auxin` 0..1 is the species' dominance strength,
 # `nutrient` and `shade` are 0..1, `roll` is a uniform random number supplied
 # by the caller (kept out of here so tests are deterministic).
-func pick_released_bud(auxin: float, nutrient: float, shade: float, roll: float) -> int:
+# Optional `node_auxin` + `auxin_gate` (PA-B01 / #4): skip candidates whose
+# polar-auxin sample is still at or above the gate — near-tip buds stay
+# dormant until distance / a cut drops local auxin.
+func pick_released_bud(auxin: float, nutrient: float, shade: float, roll: float,
+		node_auxin: PackedFloat32Array = PackedFloat32Array(),
+		auxin_gate: float = 0.0) -> int:
 	if side_shoot_nodes.size() >= SIDE_SHOOT_CAP:
 		return -1
 	var top: int = last_vertical_index()
@@ -292,11 +331,17 @@ func pick_released_bud(auxin: float, nutrient: float, shade: float, roll: float)
 		return -1
 	var candidate: int = top - distance
 	while candidate >= 1:
-		if _bud_available(candidate):
+		if _bud_available(candidate) and not _auxin_blocks_bud(candidate, node_auxin, auxin_gate):
 			_mark_released(candidate)
 			return candidate
 		candidate -= 1
 	return -1
+
+
+func _auxin_blocks_bud(i: int, node_auxin: PackedFloat32Array, gate: float) -> bool:
+	if gate <= 0.0 or i < 0 or i >= node_auxin.size():
+		return false
+	return node_auxin[i] >= gate
 
 
 func _bud_available(i: int) -> bool:
@@ -360,6 +405,7 @@ static func chain_sway(stem_height: float, stiffness: float, flow: Vector3,
 func to_dict() -> Dictionary:
 	var pos_out: Array = []
 	var trail_out: Array = []
+	var len_out: Array = []
 	for i in node_pos.size():
 		var p: Vector3 = node_pos[i]
 		var packed: Array = [snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001)]
@@ -367,6 +413,8 @@ func to_dict() -> Dictionary:
 			trail_out.append(packed)
 		else:
 			pos_out.append(packed)
+		if i < node_len.size():
+			len_out.append(snappedf(node_len[i], 0.0001))
 	var shoots: Array = []
 	for s in side_shoot_nodes:
 		shoots.append(s)
@@ -374,6 +422,7 @@ func to_dict() -> Dictionary:
 		"v": VERSION,
 		"pos": pos_out,
 		"trail": trail_out,
+		"len": len_out,
 		"shoots": shoots,
 		"apex": apex_present,
 		"bend": [snappedf(rest_bend.x, 0.001), snappedf(rest_bend.y, 0.001)],
@@ -388,11 +437,13 @@ func load_dict(d: Variant) -> bool:
 	reset()
 	_replay_pos.clear()
 	_replay_trail.clear()
+	_replay_len.clear()
 	if not d is Dictionary:
 		return false
 	var dd: Dictionary = d
 	_replay_pos = _read_points(dd.get("pos", []))
 	_replay_trail = _read_points(dd.get("trail", []))
+	_replay_len = _read_floats(dd.get("len", []))
 	apex_present = bool(dd.get("apex", true))
 	rest_bend = _read_vec2(dd.get("bend", [])).limit_length(REST_BEND_MAX)
 	trail_heading = _read_vec2(dd.get("heading", []))
@@ -413,6 +464,16 @@ static func saved_shoots(d: Variant) -> PackedInt32Array:
 func end_replay() -> void:
 	_replay_pos.clear()
 	_replay_trail.clear()
+	_replay_len.clear()
+
+
+static func _read_floats(raw: Variant) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	if not raw is Array:
+		return out
+	for v in raw:
+		out.append(float(v))
+	return out
 
 
 static func _read_points(raw: Variant) -> PackedVector3Array:

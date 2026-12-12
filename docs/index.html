@@ -5,16 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#f2f1ed" />
   <title>walstad loom — generative Walstad aquarium simulation</title>
-  <meta name="description" content="A living pixel-art aquarium with gentle generative lo-fi. Start a populated tank, follow individual fish, and watch a Walstad ecosystem grow." />
+  <meta name="description" content="A living pixel-art aquarium with gentle generative lo-fi. Browse 44 tank templates, follow individual fish, and watch a Walstad ecosystem grow." />
   <meta property="og:title" content="walstad loom" />
-  <meta property="og:description" content="Self-balancing voxel ecosystem rendered as 48-color pixel art. Plants grow, fish breed, snails crawl — every creature is an agent with a genome and a behavior tree." />
+  <meta property="og:description" content="Self-balancing voxel ecosystem rendered as 48-color pixel art. Browse 44 tank templates — plants grow, fish breed, snails crawl; every creature is an agent with a genome and a behavior tree." />
   <meta property="og:image" content="https://mhsenkow.github.io/SimFish/docs/img/living-tank-v055.webp" />
+  <meta property="og:image:type" content="image/webp" />
+  <meta property="og:image:width" content="1600" />
+  <meta property="og:image:height" content="900" />
+  <meta property="og:image:alt" content="Living planted aquarium with schooling fish, LED fixture and soft room lighting" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://mhsenkow.github.io/SimFish/docs/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="walstad loom" />
+  <meta name="twitter:description" content="A living pixel-art aquarium with gentle generative lo-fi. Browse 44 tank templates, follow individual fish, and watch a Walstad ecosystem grow." />
+  <meta name="twitter:image" content="https://mhsenkow.github.io/SimFish/docs/img/living-tank-v055.webp" />
+  <meta name="twitter:image:alt" content="Living planted aquarium with schooling fish, LED fixture and soft room lighting" />
   <link rel="canonical" href="https://mhsenkow.github.io/SimFish/docs/" />
   <link rel="preload" href="fonts/IBMPlexSerif-Medium.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="style.css" />
+  <script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -35,12 +45,14 @@
           <a href="#gallery">Gallery</a>
           <a href="https://github.com/mhsenkow/SimFish">GitHub</a>
         </nav>
-        <div class="photoperiod" id="photoperiod" title="Live readout of the in-game 6-minute photoperiod" aria-live="polite">—</div>
+        <div class="photoperiod" id="photoperiod" title="Live readout of the in-game 6-minute photoperiod">—</div>
       </div>
     </div>
   </header>
+  <!-- Outside nav panel so inert closed-menu does not mute phase announcements -->
+  <span id="photoperiod-live" aria-live="polite" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></span>
 
-  <header class="hero reveal" id="top">
+  <header class="hero" id="top">
     <div class="hero-inner">
       <h1>walstad loom</h1>
       <p class="hero-deck">Generative Walstad aquarium. Continuous 3D voxel simulation → palette-quantize + dither → 48-color pixel output. Closed nutrient loop; population dynamics settle over minutes of observation.</p>
@@ -61,19 +73,19 @@
       </dl>
 
       <div class="downloads" id="download">
-        <a class="dl-btn" href="https://github.com/mhsenkow/SimFish/releases/latest">
+        <a class="dl-btn" href="https://github.com/mhsenkow/SimFish/releases/latest/download/walstad-loom-mac.zip">
           <span class="dl-icon dl-icon-mac" aria-hidden="true"></span>
           <span class="dl-text"><span class="platform">macOS</span><span class="hint">universal · arm64 + x86_64</span></span>
         </a>
-        <a class="dl-btn" href="https://github.com/mhsenkow/SimFish/releases/latest">
+        <a class="dl-btn" href="https://github.com/mhsenkow/SimFish/releases/latest/download/walstad-loom-windows.zip">
           <span class="dl-icon" aria-hidden="true">⊞</span>
           <span class="dl-text"><span class="platform">Windows</span><span class="hint">x86_64</span></span>
         </a>
-        <a class="dl-btn" href="https://github.com/mhsenkow/SimFish/releases/latest">
+        <a class="dl-btn" href="https://github.com/mhsenkow/SimFish/releases/latest/download/walstad-loom-linux.tar.gz">
           <span class="dl-icon" aria-hidden="true">⌁</span>
           <span class="dl-text"><span class="platform">Linux</span><span class="hint">x86_64</span></span>
         </a>
-        <a class="dl-btn" href="https://github.com/mhsenkow/SimFish/releases/latest">
+        <a class="dl-btn" href="https://github.com/mhsenkow/SimFish/releases/latest/download/walstad-loom.apk">
           <span class="dl-icon" aria-hidden="true">◇</span>
           <span class="dl-text"><span class="platform">Android</span><span class="hint">arm64 · apk</span></span>
         </a>
@@ -144,11 +156,11 @@
     <section id="scenarios" class="reveal">
       <div class="section-head">
         <h2><span class="sec-num">04</span> Scenarios</h2>
-        <p class="section-lead">Start with a Living tank, or browse 18 templates for freshwater, shrimp colonies and saltwater reefs. Each sets geometry, substrate, lighting and stocking.</p>
+        <p class="section-lead">Start with a Living tank, or browse 44 templates for freshwater, shrimp colonies and saltwater reefs. Each sets geometry, substrate, lighting and stocking. The eight cards below are featured highlights of the full set.</p>
       </div>
       <figure class="scenario-shot">
-        <img src="img/tank-templates-v038.webp" width="1152" height="648" alt="Scenario picker — Walstad Jungle, Iwagumi, Blackwater, Coral Reef" loading="lazy" decoding="async" />
-        <figcaption>Fig. 2 — template picker · 18 themes</figcaption>
+        <img src="img/iwagumi-v055.webp" width="1600" height="900" alt="Wide Iwagumi stone garden with schooling fish — one of 44 scenario templates" loading="lazy" decoding="async" />
+        <figcaption>Fig. 2 — Iwagumi template · stone garden habitat</figcaption>
       </figure>
       <div class="scenario-grid">
         <article class="scenario-card" data-scenario="jungle"><h3>Walstad Jungle</h3><p class="scenario-meta">planted community</p><p>Planted community: tetras, harlequins, cory, gourami pair, shrimp.</p></article>
@@ -189,8 +201,8 @@
           <figcaption>Photoperiod · golden-hour dusk atmosphere</figcaption>
         </figure>
         <figure>
-          <img src="img/tank-shelf-v038.webp" width="1152" height="648" alt="Tank shelf with Living tank, Templates and guided setup" loading="lazy" decoding="async" />
-          <figcaption>Tank shelf · one-click Living tank</figcaption>
+          <img src="img/living-tank-v055.webp" width="1600" height="900" alt="Living planted aquarium with schooling fish, LED fixture and soft room lighting" loading="lazy" decoding="async" />
+          <figcaption>Desk environment · living planted aquarium</figcaption>
         </figure>
       </div>
     </section>
@@ -231,7 +243,7 @@
       <a href="https://store.steampowered.com/app/4796460/">Steam</a>
       <a href="https://github.com/mhsenkow/SimFish/issues">Issues</a>
       <a href="INDEX.md">Doc map</a>
-      <a href="https://github.com/mhsenkow/SimFish/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/mhsenkow/SimFish/blob/master/CHANGELOG.md">Changelog</a>
       <a href="privacy.html">Privacy</a>
     </nav>
   </footer>

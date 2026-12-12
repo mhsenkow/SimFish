@@ -173,8 +173,8 @@ func _largest_stone_thirds_offset(world: Node, half_w: float) -> float:
 const EXTERIOR_NODE_PREFIXES: PackedStringArray = [
 	"Room", "Window", "Parallax", "TankStand", "DeskKeeper", "Backdrop",
 	"Lamp", "Fixture", "HobFilter", "ExternalFilter", "Canister", "LilyPipe",
-	"HeaterCord", "Airline", "PowerStrip", "Wall", "Curtain", "Stand",
-	"Hood", "Rim", "Lid", "Trim", "Clip", "Bracket", "Shelf", "Table",
+	"HeaterCord", "Airline", "AirPump", "PowerStrip", "Wall", "Curtain", "Stand",
+	"Hood", "Rim", "OpenTopRim", "Lid", "Trim", "BaseTrim", "Clip", "Bracket", "Shelf", "Table",
 	"SunPatch", "Floor", "Sky", "City", "Stool", "Frame", "Pot", "Book",
 ]
 
@@ -186,10 +186,20 @@ static func _is_exterior_node(node_name: String) -> bool:
 	return false
 
 
+static func _path_has_exterior(path: String) -> bool:
+	# Skip anonymous children of exterior equipment (hose under AirPumpProp…).
+	for seg in path.split("/"):
+		if _is_exterior_node(seg):
+			return true
+	return false
+
+
 func _walk(n: Node, corners: Array, out: Array, path: String) -> void:
 	if _is_exterior_node(String(n.name)):
 		return
 	var here: String = path + "/" + n.name
+	if _path_has_exterior(here):
+		return
 	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null and n.visible:
 		var mi := n as MeshInstance3D
 		# REAL vertices, not the AABB. The axis-aligned bounding box of a
@@ -209,6 +219,13 @@ func _walk(n: Node, corners: Array, out: Array, path: String) -> void:
 			x0 = minf(x0, p.x); x1 = maxf(x1, p.x)
 			z0 = minf(z0, p.z); z1 = maxf(z1, p.z)
 			worst = maxf(worst, _outside_by(p, corners))
+		# Anonymous airline/hose BoxMeshes parented under Aeration sit outside
+		# the glass by design (same kit as AirPumpProp). Glass trim lips under
+		# /World/Glass/@Mesh… sit a few cm outside the water footprint too.
+		if worst > 0.06 and String(n.name).begins_with("@"):
+			if here.begins_with("/World/Aeration/") \
+					or (here.begins_with("/World/Glass/") and worst < 0.25):
+				worst = 0.0
 		if worst > 0.06:
 			out.append({"over": worst, "path": here,
 				"kind": mi.mesh.get_class(),

@@ -35,6 +35,8 @@ flowchart TB
   subgraph autoloads [Autoloads]
     TankConfig[TankConfig]
     MusicContext[MusicContext]
+  end
+  subgraph libs [Static helpers]
     GlobalWorkspace[GlobalWorkspace]
   end
   Main --> World
@@ -44,6 +46,7 @@ flowchart TB
   Fish --> MindCycle
   MindCycle --> MindModules
   MindModules --> MindState
+  MindModules --> GlobalWorkspace
   MusicContext --> Fish
   TankConfig --> World
   TankConfig --> SimDriver
@@ -55,10 +58,10 @@ flowchart TB
 
 | File | ~LOC | Role | Extraction status |
 |------|------|------|-------------------|
-| `main.gd` | 9.3k | Input, camera, HUD, keeper chat | **Next:** `CameraController`, `PondMode`, `HudController` |
-| `world.gd` | 8.7k | Environment build, visuals, spawn | **Next:** typed builders per concern |
-| `fish.gd` | 8.4k | Locomotion, behavior tiers, anatomy, mind glue | **Next:** `fish_locomotion.gd`, behavior table |
-| `sim_driver.gd` | 6.4k | Chemistry, population, events, guardian | **Started:** `sim_topdown.gd` (flock/sync-turn) |
+| `main.gd` | 18.3k | Input, camera, HUD, keeper chat | **Started:** `CameraController`, `PondMode`, `HudController` (helpers; orchestration still in `main`) |
+| `world.gd` | 17.8k | Environment build, visuals, spawn | **Next:** typed builders per concern |
+| `fish.gd` | 13.0k | Locomotion, behavior tiers, anatomy, mind glue | **Started:** `fish_locomotion.gd` (wall/clearance); **Next:** finish locomotion + behavior table |
+| `sim_driver.gd` | 8.1k | Chemistry, population, events, guardian | **Started:** `sim_topdown.gd` (flock/sync-turn) |
 
 **Rule:** strangler-fig only — extract behind existing call sites, pin with smokes
 via `scripts/run_smokes.sh` (preferred; timeouts + baseline). Do **not** use
@@ -73,7 +76,7 @@ via `scripts/run_smokes.sh` (preferred; timeouts + baseline). Do **not** use
 | `topdown_motion.gd` | ~560 | Yes — static API, typed I/O | `smoke_topdown_motion.gd` |
 | `sim_topdown.gd` | ~320 | State + tick; reads `SimDriver` | `smoke_topdown_pond.gd` |
 | `mind_*` + `fish_*` (felt self) | ~30 files | Mostly pure texture/tick funcs | `smoke_felt_self.gd`, `smoke_sentience.gd` |
-| `mind_state.gd` + `mind_channel.gd` | ~250 | Sync channel fish ↔ mind | `smoke_mind_channel.gd` |
+| `mind_state.gd` + `mind_channel.gd` | ~495 | Sync channel fish ↔ mind | `smoke_mind_channel.gd` |
 | `safe_area.gd` | ~110 | Yes — static, memoised | `smoke_mobile_chrome.gd` |
 
 ---
@@ -83,7 +86,8 @@ via `scripts/run_smokes.sh` (preferred; timeouts + baseline). Do **not** use
 Every HUD edge is a function of two inputs: the viewport rect and the display
 safe area. `SafeArea.insets(vp)` returns `(left, top, right, bottom)` in
 **viewport** pixels — the conversion from screen pixels matters because
-`stretch/mode = viewport` means the two spaces differ on any handheld.
+`stretch/mode = canvas_items` (project default) means the two spaces differ on
+any handheld when content scale ≠ 1.
 
 | Edge | Owner | Feeds through |
 |------|-------|---------------|
@@ -142,8 +146,8 @@ Measured from `project.godot` `[autoload]` (gated by `smoke_autoload_contract.gd
 | GamepadInput | `gamepad_input.gd` | Controller routing |
 
 Prefer typed autoload access over `get_node_or_null("/root/…")` (#11).
-Static helpers such as `GlobalWorkspace`, `SimRng`/`MindRng`, and mind modules are
-`class_name` libraries — **not** autoloads.
+Static helpers such as `GlobalWorkspace` (preload), `SimRng`/`MindRng`
+(`class_name`), and mind modules are libraries — **not** autoloads.
 
 ---
 
@@ -415,15 +419,15 @@ for unattended / CI-style runs.
 - Payload shape: `SimDriver.SAVE_STATE_VERSION` (`version` key, currently **6**)
 - Repair: `SaveRepair.sanitize` before `load_state`
 - Fixtures: `dev/fixtures/saves/` + `smoke_save_fixtures.gd` (Holistic #011)
-- `MindState.SCHEMA_VERSION` = 3 (extended channel fields)
+- `MindState.SCHEMA_VERSION` = 4 (extended channel fields)
 - Fish still owns scalar fields for save compat; mind dicts sync via `MindState`
 
 ---
 
 ## Next carve order (recommended)
 
-1. `fish_locomotion.gd` — `_motion_substep` + hydrodynamics integration (~700 LOC)
-2. `main_pond.gd` — pond mode + conduct (~150 LOC from `main.gd`)
+1. Finish `fish_locomotion.gd` — `_motion_substep` + hydrodynamics still live in `fish.gd` (helpers already extracted)
+2. Continue pond/conduct strangler — `PondMode` exists; further thin `main` pond orchestration if needed
 3. `world_surface.gd` — topdown surface tick + ripples
 4. Route remaining `f.get("_mind_*")` in `global_workspace.gd`, `fish_mind.gd` through `MindState`
 5. Behavior tier table replacing `fish.tick()` if-ladder (#7)

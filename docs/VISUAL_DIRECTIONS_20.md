@@ -1,10 +1,20 @@
 # Visual Directions — 20 Tracks With Frame-Level Impact
 
-*Drafted 2026-09-13 from a full-repo pass plus a **live frame captured from
-`main.tscn` this session** and measured pixel-by-pixel. Companion to
-[BROAD_DIRECTIONS_20.md](BROAD_DIRECTIONS_20.md), which maps the engineering
-directions; this one maps the twenty directions that change **what the player
-actually sees**.*
+**What this is.** Twenty directions that change **what the player actually sees**,
+grounded in measured captures (drafted 2026-09-13 from a full-repo pass plus a
+live `main.tscn` frame measured pixel-by-pixel). Companion to
+[BROAD_DIRECTIONS_20.md](BROAD_DIRECTIONS_20.md) (engineering seams / platform).
+Doc map: [INDEX.md](INDEX.md).
+
+**How to use it.** Method + measured baseline explain how the numbers were taken;
+clusters are the work map. Prefer extending the shipped capture/harness paths
+rather than inventing parallel graders. Status legend + roll-up sit above the
+clusters.
+
+**Dated measurements are historical.** Frame metrics from the 2026-09-13 pass
+(and the crashed-reef author's-save frame) stay as written. They are not a live
+visual contract — see [INDEX.md](INDEX.md) and later Visual Truth / Holistic
+capture work for current gates. Do not “update” these tables in place.
 
 Format matches the other idea docs: **Effort** S (≤2h) / M (half-day) / L (full
 day+) / **XL** (multi-day), **Impact** S / M / L.
@@ -13,6 +23,8 @@ day+) / **XL** (multi-day), **Impact** S / M / L.
 
 ## Method — how the measurements below were taken
 
+*Historical method note from the 2026-09-13 capture pass — kept for provenance.*
+
 The numbers in this document are not impressions. A throwaway harness
 instantiated `res://main.tscn` inside a host scene, let it settle 1,100 frames
 (≈18 s of real boot + sim), and saved `get_viewport().get_texture()` to PNG.
@@ -20,15 +32,16 @@ The user's saved tank had `duotone_mode` on, so the harness cleared it and
 called `main._apply_biotope_palette()` before the second shot. The frame is
 1536×864 (window) over a 512×288 internal render.
 
-Reproduce with:
+Reproduce with (prefer the repo wrappers; isolation via `scripts/dev_run.sh`):
 
 ```bash
-/Applications/Godot.app/Contents/MacOS/Godot --path shaders-godot/godot-project res://dev/visual_capture.tscn
+./scripts/godot.sh --path shaders-godot/godot-project res://dev/visual_capture.tscn
+# or: scripts/dev_run.sh --path shaders-godot/godot-project res://dev/visual_capture.tscn
 ```
 
-That harness is direction #20 and was built in this session. Note it is **not**
-`--headless`: the dummy renderer produces no image, so it opens a window for a
-few seconds and quits itself. Frames and a diffable `metrics.txt` land in
+That harness is direction #20 and was built in the 2026-09-13 session. Note it is
+**not** `--headless`: the dummy renderer produces no image, so it opens a window
+for a few seconds and quits itself. Frames and a diffable `metrics.txt` land in
 `user://visual_capture/`.
 
 The two harnesses that were already in the tree — `dev/capture.tscn` and
@@ -40,6 +53,8 @@ graded against.
 ---
 
 ## The measured baseline
+
+*Historical snapshot (2026-09-13) — kept as written; not a live visual contract.*
 
 ### A correction to the first draft
 
@@ -65,7 +80,7 @@ deterministic capture.
 
 ### Deterministic capture — `beginner_sandbox`, midday, hero angle
 
-Run: `Godot --path shaders-godot/godot-project res://dev/visual_capture.tscn`
+Run (same harness as Method): `./scripts/godot.sh --path shaders-godot/godot-project res://dev/visual_capture.tscn`
 
 | Metric | Before this session | After | Contract |
 |---|---|---|---|

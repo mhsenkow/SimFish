@@ -16,6 +16,7 @@ harder. The kind of architecture that makes a platform team jealous, not a demo.
 
 Tags: Effort **S** (≤½ day) · **M** (1–3 days) · **L** (week+) · **XL** (epic).
 Impact: **S** polish · **M** noticeable · **L** transforms · **XL** redefines.
+Historical snapshot counts may drift — see [INDEX.md](INDEX.md).
 
 Anchors cite real files in `shaders-godot/godot-project/scripts/` unless noted.
 

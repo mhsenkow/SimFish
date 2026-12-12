@@ -24,9 +24,10 @@ const SETTINGS_TABS: Array[Dictionary] = [
 	{"id": "tank", "title": "Tank", "icon": "world"},
 	{"id": "stock", "title": "Stock", "icon": "residents"},
 	{"id": "environment", "title": "Env", "icon": "object"},
-	{"id": "fauna", "title": "Fauna", "icon": "residents"},
+	# Distinct from Stock (residents) — eco_fauna is the schooling/motion tab mark.
+	{"id": "fauna", "title": "Fauna", "icon": "eco_fauna"},
 	{"id": "ai", "title": "AI", "icon": "create"},
-	{"id": "accessibility", "title": "Access", "icon": ""},
+	{"id": "accessibility", "title": "Access", "icon": "appearance"},
 	{"id": "advanced", "title": "Adv", "icon": "system"},
 ]
 
@@ -63,9 +64,12 @@ var _aeration_x: HSlider
 var _aeration_x_label: Label
 var _auto_respawn_check: CheckBox
 var _auto_feed_check: CheckBox
+var _guardian_autofeed_check: CheckBox
 # Performance / mobile battery controls (Advanced tab).
 var _battery_saver_check: CheckBox
 var _reduced_motion_check: CheckBox
+var _calm_check: CheckBox
+var _moments_camera_check: CheckBox
 var _high_contrast_check: CheckBox
 var _colorblind_option: OptionButton
 var _minimal_hud_check: CheckBox
@@ -73,6 +77,7 @@ var _settings_tabs: TabContainer
 var _accessibility_tab_idx: int = -1
 var _quiet_magic_check: CheckBox
 var _particle_slider: HSlider
+var _particle_label: Label
 var _crystal_glass_check: CheckBox
 var _acrylic_check: CheckBox
 var _lily_pipes_check: CheckBox
@@ -82,6 +87,13 @@ var _glass_reflection_label: Label
 var _ui_font_scale_slider: HSlider
 var _ui_font_scale_label: Label
 var _fps_cap_option: OptionButton
+# Restored when Battery saver turns off (ON forces fps_cap=30).
+var _fps_cap_before_battery: int = 0
+# Restored when Calm turns off (ON forces reduced motion + no moment camera).
+var _pre_calm_reduced_motion: bool = false
+var _pre_calm_moments_camera: bool = true
+# Controls tagged with a TankConfig property for Detail-level filtering.
+var _curated_rows: Array[Control] = []
 var _fauna_schooling_slider: HSlider
 var _fauna_schooling_label: Label
 var _fauna_separation_slider: HSlider
@@ -311,6 +323,7 @@ func _build_tank_tab(vbox_tank: VBoxContainer) -> void:
 		TankConfig.tank_shape = _shape_option.get_item_metadata(idx)
 		TankConfig.vessel_preset = "custom"
 		_sync_vessel_dropdown())
+	_curate_control(_shape_option, "tank_shape")
 
 	_wood_form_option = PanelTheme.add_dropdown_row(_row_host(vbox_tank), tr("Driftwood"))
 	for entry in [
@@ -343,7 +356,8 @@ func _build_tank_tab(vbox_tank: VBoxContainer) -> void:
 		_new_tank_fit_option.add_item(String(entry["label"]))
 		_new_tank_fit_option.set_item_metadata(_new_tank_fit_option.item_count - 1, entry["key"])
 	_new_tank_fit_option.item_selected.connect(func(idx):
-		TankConfig.new_tank_fit = _new_tank_fit_option.get_item_metadata(idx))
+		TankConfig.new_tank_fit = _new_tank_fit_option.get_item_metadata(idx)
+		TankConfig.request_save_to_disk())
 	var fit_hint := PanelTheme.make_description()
 	fit_hint.text = tr("Used when you create a new tank. Auto picks a tall cylinder in portrait and a wide box in landscape; desktop defaults are larger.")
 	_row_host(vbox_tank).add_child(fit_hint)
@@ -361,7 +375,8 @@ func _build_tank_tab(vbox_tank: VBoxContainer) -> void:
 	_h_slider.value_changed.connect(func(v): _on_h(v); _update_vessel_desc())
 
 	var reload_badge := PanelTheme.make_description()
-	reload_badge.text = tr("Width / depth / height need Apply (reload) to rebuild the tank.")
+	reload_badge.text = tr(
+		"Shape, vessel, size, fixture, and light beams need Apply (reload) to rebuild the tank.")
 	_row_host(vbox_tank).add_child(reload_badge)
 
 	# -- Light fixture (tank setup) --
@@ -627,6 +642,7 @@ func _build_fauna_tab(vbox_fauna: VBoxContainer) -> void:
 		func(v: float) -> void:
 			TankConfig.fauna_schooling_mult = v
 			_fauna_schooling_label.text = _fauna_schooling_caption(v))
+	_curate_control(_fauna_schooling_slider, "fauna_schooling_mult")
 	_fauna_separation_label = Label.new()
 	_fauna_separation_slider = PanelTheme.add_slider_row(
 		vbox_fauna, "Personal space", 0.5, 2.0, FAUNA_MOTION_STEP,
@@ -635,16 +651,22 @@ func _build_fauna_tab(vbox_fauna: VBoxContainer) -> void:
 		func(v: float) -> void:
 			TankConfig.fauna_separation_mult = v
 			_fauna_separation_label.text = _fauna_separation_caption(v))
+	_curate_control(_fauna_separation_slider, "fauna_separation_mult")
 	_fauna_pulse_check = CheckBox.new()
 	_fauna_pulse_check.text = tr("School breathing pulse (synchronized tighten/loosen)")
-	_fauna_pulse_check.toggled.connect(func(v): TankConfig.fauna_school_pulse_enabled = v)
+	_fauna_pulse_check.toggled.connect(func(v):
+		TankConfig.fauna_school_pulse_enabled = v
+		TankConfig.request_save_to_disk())
 	_row_host(vbox_fauna).add_child(_fauna_pulse_check)
+	_curate_control(_fauna_pulse_check, "fauna_school_pulse_enabled")
 	_fauna_pulse_amp_label = Label.new()
 	_fauna_pulse_amp_slider = PanelTheme.add_slider_row(
 		vbox_fauna, "Pulse amplitude", 0.0, 0.3, 0.01, _fauna_pulse_amp_label)
 	_fauna_pulse_amp_slider.value_changed.connect(func(v):
 		TankConfig.fauna_school_pulse_amplitude = v
-		_fauna_pulse_amp_label.text = "%.2f" % v)
+		_fauna_pulse_amp_label.text = "%.2f" % v
+		TankConfig.request_save_to_disk())
+	_curate_control(_fauna_pulse_amp_slider, "fauna_school_pulse_amplitude")
 
 	_add_section(vbox_fauna, "Movement")
 	var fauna_move_hint := PanelTheme.make_description()
@@ -658,6 +680,7 @@ func _build_fauna_tab(vbox_fauna: VBoxContainer) -> void:
 		func(v: float) -> void:
 			TankConfig.fauna_wander_mult = v
 			_fauna_wander_label.text = _fauna_wander_caption(v))
+	_curate_control(_fauna_wander_slider, "fauna_wander_mult")
 	_fauna_speed_label = Label.new()
 	_fauna_speed_slider = PanelTheme.add_slider_row(
 		vbox_fauna, "Swim speed", 0.5, 2.0, FAUNA_MOTION_STEP,
@@ -666,6 +689,7 @@ func _build_fauna_tab(vbox_fauna: VBoxContainer) -> void:
 		func(v: float) -> void:
 			TankConfig.fauna_speed_mult = v
 			_fauna_speed_label.text = _fauna_speed_caption(v))
+	_curate_control(_fauna_speed_slider, "fauna_speed_mult")
 
 	_add_section(vbox_fauna, "Murmuration tuning")
 	var motion_hint := PanelTheme.make_description()
@@ -676,29 +700,41 @@ func _build_fauna_tab(vbox_fauna: VBoxContainer) -> void:
 		vbox_fauna, "Manoeuvre wave speed", 2.0, 12.0, 0.25, _motion_wave_label)
 	_motion_wave_slider.value_changed.connect(func(v):
 		TankConfig.motion_wave_speed = v
-		_motion_wave_label.text = "%.1f" % v)
+		_motion_wave_label.text = "%.1f" % v
+		TankConfig.request_save_to_disk())
+	_curate_control(_motion_wave_slider, "motion_wave_speed")
 	_motion_flank_label = Label.new()
 	_motion_flank_slider = PanelTheme.add_slider_row(
 		vbox_fauna, "Flank coupling", 0.0, 1.2, 0.05, _motion_flank_label)
 	_motion_flank_slider.value_changed.connect(func(v):
 		TankConfig.motion_flank_bias = v
-		_motion_flank_label.text = "%.2f" % v)
+		_motion_flank_label.text = "%.2f" % v
+		TankConfig.request_save_to_disk())
+	_curate_control(_motion_flank_slider, "motion_flank_bias")
 	_motion_decay_label = Label.new()
 	_motion_decay_slider = PanelTheme.add_slider_row(
 		vbox_fauna, "Agitation decay", 0.8, 6.0, 0.1, _motion_decay_label)
 	_motion_decay_slider.value_changed.connect(func(v):
 		TankConfig.motion_agitation_decay = v
-		_motion_decay_label.text = "%.1f" % v)
+		_motion_decay_label.text = "%.1f" % v
+		TankConfig.request_save_to_disk())
+	_curate_control(_motion_decay_slider, "motion_agitation_decay")
 
 	_add_section(vbox_fauna, "Social reactions")
 	_fauna_mourning_check = CheckBox.new()
 	_fauna_mourning_check.text = tr("Mourning behavior after deaths (school tightens + slows)")
-	_fauna_mourning_check.toggled.connect(func(v): TankConfig.fauna_mourning_enabled = v)
+	_fauna_mourning_check.toggled.connect(func(v):
+		TankConfig.fauna_mourning_enabled = v
+		TankConfig.request_save_to_disk())
 	_row_host(vbox_fauna).add_child(_fauna_mourning_check)
+	_curate_control(_fauna_mourning_check, "fauna_mourning_enabled")
 	_fauna_glance_check = CheckBox.new()
 	_fauna_glance_check.text = tr("Player attention (bold fish drift toward camera stare)")
-	_fauna_glance_check.toggled.connect(func(v): TankConfig.fauna_player_glance_enabled = v)
+	_fauna_glance_check.toggled.connect(func(v):
+		TankConfig.fauna_player_glance_enabled = v
+		TankConfig.request_save_to_disk())
 	_row_host(vbox_fauna).add_child(_fauna_glance_check)
+	_curate_control(_fauna_glance_check, "fauna_player_glance_enabled")
 
 
 func _build_accessibility_tab(vbox_access: VBoxContainer, vbox_adv: VBoxContainer) -> void:
@@ -709,18 +745,18 @@ func _build_accessibility_tab(vbox_access: VBoxContainer, vbox_adv: VBoxContaine
 	_reduced_motion_check.tooltip_text = tr("Turns off school pulse, plant sway, and cinematic auto-orbit.")
 	_reduced_motion_check.toggled.connect(func(v):
 		TankConfig.reduced_motion = v
+		if not v and bool(TankConfig.calm_mode):
+			TankConfig.calm_mode = false
+			if _calm_check != null:
+				_calm_check.set_pressed_no_signal(false)
 		TankConfig.request_save_to_disk())
-	var calm := CheckBox.new()
-	calm.text = tr("Calm")
-	calm.tooltip_text = tr("Reduced motion, no moment camera, and fewer toasts. One switch.")
-	calm.button_pressed = bool(TankConfig.calm_mode)
-	calm.toggled.connect(func(v: bool) -> void:
-		TankConfig.calm_mode = v
-		if v:
-			TankConfig.reduced_motion = true
-			TankConfig.moments_camera = false
-		TankConfig.request_save_to_disk())
-	_row_host(vbox_access).add_child(calm)
+	_calm_check = CheckBox.new()
+	_calm_check.text = tr("Calm")
+	_calm_check.tooltip_text = tr("Reduced motion, no moment camera, and fewer toasts. One switch.")
+	_calm_check.button_pressed = bool(TankConfig.calm_mode)
+	_calm_check.toggled.connect(_on_calm_toggled)
+	_row_host(vbox_access).add_child(_calm_check)
+	_curate_control(_calm_check, "calm_mode")
 	var stir_easy := CheckBox.new()
 	stir_easy.text = tr("Stir without Ctrl")
 	stir_easy.tooltip_text = tr("Drag in open water stirs even without holding Ctrl.")
@@ -730,6 +766,7 @@ func _build_accessibility_tab(vbox_access: VBoxContainer, vbox_adv: VBoxContaine
 		TankConfig.request_save_to_disk())
 	_row_host(vbox_adv).add_child(stir_easy)
 	_row_host(vbox_access).add_child(_reduced_motion_check)
+	_curate_control(_reduced_motion_check, "reduced_motion")
 	_high_contrast_check = CheckBox.new()
 	_high_contrast_check.text = tr("High contrast")
 	_high_contrast_check.tooltip_text = tr("Black panels and white type.")
@@ -781,14 +818,19 @@ func _build_accessibility_tab(vbox_access: VBoxContainer, vbox_adv: VBoxContaine
 		TankConfig.request_save_to_disk())
 	stir_drag.button_pressed = bool(TankConfig.stir_with_drag)
 	_row_host(vbox_adv).add_child(stir_drag)
-	var moments_cam := CheckBox.new()
-	moments_cam.text = tr("Moment camera")
-	moments_cam.tooltip_text = tr("The first dawn, the first fry, and the first flower may ease the camera. The tour still has its own switch.")
-	moments_cam.toggled.connect(func(v: bool):
+	_moments_camera_check = CheckBox.new()
+	_moments_camera_check.text = tr("Moment camera")
+	_moments_camera_check.tooltip_text = tr("The first dawn, the first fry, and the first flower may ease the camera. The tour still has its own switch.")
+	_moments_camera_check.toggled.connect(func(v: bool):
 		TankConfig.moments_camera = v
+		if v and bool(TankConfig.calm_mode):
+			TankConfig.calm_mode = false
+			if _calm_check != null:
+				_calm_check.set_pressed_no_signal(false)
 		TankConfig.request_save_to_disk())
-	moments_cam.button_pressed = bool(TankConfig.moments_camera)
-	_row_host(vbox_adv).add_child(moments_cam)
+	_moments_camera_check.button_pressed = bool(TankConfig.moments_camera)
+	_row_host(vbox_adv).add_child(_moments_camera_check)
+	_curate_control(_moments_camera_check, "moments_camera")
 	var season_pin := OptionButton.new()
 	for season_name in ["auto", "winter", "spring", "summer", "autumn"]:
 		season_pin.add_item(season_name)
@@ -830,33 +872,38 @@ func _build_accessibility_tab(vbox_access: VBoxContainer, vbox_adv: VBoxContaine
 		TankConfig.quiet_magic = v
 		TankConfig.request_save_to_disk())
 	_row_host(vbox_adv).add_child(_quiet_magic_check)
-	var particle_label := Label.new()
+	_particle_label = Label.new()
 	_particle_slider = PanelTheme.add_slider_row(
-		vbox_adv, "Particles", 0.0, 1.5, 0.05, particle_label)
+		vbox_adv, "Particles", 0.0, 1.5, 0.05, _particle_label)
 	_particle_slider.tooltip_text = tr("How many specks, motes and ribbons. 1 is the usual tank. 0 hides them.")
 	_particle_slider.value = float(TankConfig.particle_scale)
-	particle_label.text = "%.2f" % float(TankConfig.particle_scale)
+	_particle_label.text = "%.2f" % float(TankConfig.particle_scale)
 	_particle_slider.value_changed.connect(func(v: float) -> void:
 		TankConfig.particle_scale = v
-		particle_label.text = "%.2f" % v
+		_particle_label.text = "%.2f" % v
 		TankConfig.request_save_to_disk()
 		var live: Node = get_tree().current_scene if get_tree() != null else null
 		if live != null and live.has_method("_apply_battery_saver_visuals"):
 			live.call("_apply_battery_saver_visuals"))
+	_curate_control(_particle_slider, "particle_scale")
 	_crystal_glass_check = CheckBox.new()
 	_crystal_glass_check.text = tr("Crystal glass (no green edge)")
-	_crystal_glass_check.tooltip_text = tr("Low-iron glass. The pane edges lose the green tint of ordinary tank glass.")
+	_crystal_glass_check.tooltip_text = tr(
+		"Low-iron glass. The pane edges lose the green tint of ordinary tank glass. Applies live.")
 	_crystal_glass_check.toggled.connect(func(v):
 		TankConfig.crystal_glass = v
 		TankConfig.request_save_to_disk())
 	_row_host(vbox_adv).add_child(_crystal_glass_check)
+	_curate_control(_crystal_glass_check, "crystal_glass")
 	_acrylic_check = CheckBox.new()
 	_acrylic_check.text = tr("Acrylic tank")
-	_acrylic_check.tooltip_text = tr("The panes bow a little and the edges go warm instead of green.")
+	_acrylic_check.tooltip_text = tr(
+		"The panes bow a little and the edges go warm instead of green. Applies live.")
 	_acrylic_check.toggled.connect(func(v: bool) -> void:
 		TankConfig.acrylic_tank = v
 		TankConfig.request_save_to_disk())
 	_row_host(vbox_adv).add_child(_acrylic_check)
+	_curate_control(_acrylic_check, "acrylic_tank")
 	_lily_pipes_check = CheckBox.new()
 	_lily_pipes_check.text = tr("Lily pipes (clear glass filter)")
 	_lily_pipes_check.tooltip_text = tr("Replaces the dark filter pipes with pale glass. Shows on the next tank build.")
@@ -864,6 +911,7 @@ func _build_accessibility_tab(vbox_access: VBoxContainer, vbox_adv: VBoxContaine
 		TankConfig.lily_pipes = v
 		TankConfig.request_save_to_disk())
 	_row_host(vbox_adv).add_child(_lily_pipes_check)
+	_curate_control(_lily_pipes_check, "lily_pipes")
 	_keeper_reflection_check = CheckBox.new()
 	_keeper_reflection_check.text = tr("Keeper on the glass")
 	_keeper_reflection_check.tooltip_text = tr("A faint dark shape on the front pane when the room is lit. Off by default.")
@@ -894,18 +942,27 @@ func _build_advanced_tab(vbox_adv: VBoxContainer) -> void:
 	_add_section(vbox_adv, "Automation")
 	_auto_respawn_check = CheckBox.new()
 	_auto_respawn_check.text = tr("Auto-respawn when tank is empty (~6 fish + cleanup crew)")
-	_auto_respawn_check.toggled.connect(func(v): TankConfig.auto_respawn_fauna = v)
+	_auto_respawn_check.toggled.connect(func(v):
+		TankConfig.auto_respawn_fauna = v
+		TankConfig.request_save_to_disk())
 	_row_host(vbox_adv).add_child(_auto_respawn_check)
+	_curate_control(_auto_respawn_check, "auto_respawn_fauna")
 
 	_auto_feed_check = CheckBox.new()
 	_auto_feed_check.text = tr("Auto-feed (screensaver mode — simulates ⌘+click feeding)")
-	_auto_feed_check.toggled.connect(func(v): TankConfig.auto_feed_fauna = v)
+	_auto_feed_check.toggled.connect(func(v):
+		TankConfig.auto_feed_fauna = v
+		TankConfig.request_save_to_disk())
 	_row_host(vbox_adv).add_child(_auto_feed_check)
-	var _guardian_autofeed_check := CheckBox.new()
+	_curate_control(_auto_feed_check, "auto_feed_fauna")
+	_guardian_autofeed_check = CheckBox.new()
 	_guardian_autofeed_check.text = tr("Guardian may turn on auto-feed when starving")
 	_guardian_autofeed_check.button_pressed = TankConfig.guardian_may_enable_autofeed
-	_guardian_autofeed_check.toggled.connect(func(v): TankConfig.guardian_may_enable_autofeed = v)
+	_guardian_autofeed_check.toggled.connect(func(v):
+		TankConfig.guardian_may_enable_autofeed = v
+		TankConfig.request_save_to_disk())
 	_row_host(vbox_adv).add_child(_guardian_autofeed_check)
+	_curate_control(_guardian_autofeed_check, "guardian_may_enable_autofeed")
 
 	_add_section(vbox_adv, "Sound")
 	var sound_hint := PanelTheme.make_description()
@@ -926,8 +983,14 @@ func _build_advanced_tab(vbox_adv: VBoxContainer) -> void:
 	_battery_saver_check.toggled.connect(func(v):
 		TankConfig.battery_saver = v
 		if v:
+			var cur_cap: int = int(TankConfig.fps_cap)
+			if cur_cap != 30:
+				_fps_cap_before_battery = cur_cap
 			TankConfig.fps_cap = 30
 			_select_fps_option(30)
+		else:
+			TankConfig.fps_cap = _fps_cap_before_battery
+			_select_fps_option(int(TankConfig.fps_cap))
 		TankConfig.request_save_to_disk()
 		_apply_fps_cap_live()
 		# Live-apply the visual side too — the main scene owns the display
@@ -937,6 +1000,7 @@ func _build_advanced_tab(vbox_adv: VBoxContainer) -> void:
 		if main != null and main.has_method("_apply_battery_saver_visuals"):
 			main._apply_battery_saver_visuals())
 	_row_host(vbox_adv).add_child(_battery_saver_check)
+	_curate_control(_battery_saver_check, "battery_saver")
 	_fps_cap_option = PanelTheme.add_dropdown_row(_row_host(vbox_adv), "Frame rate cap")
 	for entry in [
 			{"label": "Uncapped", "value": 0},
@@ -949,12 +1013,15 @@ func _build_advanced_tab(vbox_adv: VBoxContainer) -> void:
 	_fps_cap_option.item_selected.connect(func(idx):
 		var v: int = int(_fps_cap_option.get_item_metadata(idx))
 		TankConfig.fps_cap = v
+		if v != 30:
+			_fps_cap_before_battery = v
 		# Choosing anything other than 30 implicitly turns battery saver off.
 		if v != 30 and bool(TankConfig.battery_saver):
 			TankConfig.battery_saver = false
 			_battery_saver_check.set_pressed_no_signal(false)
 		TankConfig.request_save_to_disk()
 		_apply_fps_cap_live())
+	_curate_control(_fps_cap_option, "fps_cap")
 
 	# --- Settings verbosity (BROAD_DIRECTIONS #18) ---
 	# TankConfig carries 284 properties, of which only 19 are first-session
@@ -984,7 +1051,9 @@ func _build_advanced_tab(vbox_adv: VBoxContainer) -> void:
 	_sync_settings_mode()
 	_settings_mode_option.item_selected.connect(func(idx):
 		TankConfig.settings_mode = String(_settings_mode_option.get_item_metadata(idx))
-		TankConfig.request_save_to_disk())
+		TankConfig.request_save_to_disk()
+		_apply_detail_mode())
+	_curate_control(_settings_mode_option, "settings_mode")
 
 	# --- Language (BROAD_DIRECTIONS #14) ---
 	_add_section(vbox_adv, tr("Language"))
@@ -1152,6 +1221,7 @@ func _build_ai_tab(vbox_ai: VBoxContainer) -> void:
 	_ai_enabled_check.text = tr("Enable AI (local Ollama)")
 	_ai_enabled_check.toggled.connect(_on_ai_enabled_toggled)
 	_row_host(vbox_ai).add_child(_ai_enabled_check)
+	_curate_control(_ai_enabled_check, "ai_enabled")
 	var ai_desc := PanelTheme.make_description()
 	ai_desc.text = (
 		"Optional generative AI (local only): fish names, moods, and tank "
@@ -1177,6 +1247,7 @@ func _build_ai_tab(vbox_ai: VBoxContainer) -> void:
 	_ai_endpoint_edit.placeholder_text = "http://localhost:11434"
 	_ai_endpoint_edit.text_changed.connect(_on_ai_endpoint_changed)
 	ai_row1.add_child(_ai_endpoint_edit)
+	_curate_control(ai_row1, "ai_endpoint")
 	var ai_row2 := HBoxContainer.new()
 	ai_row2.add_theme_constant_override("separation", 6)
 	_row_host(vbox_ai).add_child(ai_row2)
@@ -1189,6 +1260,7 @@ func _build_ai_tab(vbox_ai: VBoxContainer) -> void:
 	_ai_model_edit.placeholder_text = "qwen2.5:3b"
 	_ai_model_edit.text_changed.connect(_on_ai_model_changed)
 	ai_row2.add_child(_ai_model_edit)
+	_curate_control(ai_row2, "ai_model")
 	# Naming theme
 	var ai_row3 := HBoxContainer.new()
 	ai_row3.add_theme_constant_override("separation", 6)
@@ -1202,11 +1274,13 @@ func _build_ai_tab(vbox_ai: VBoxContainer) -> void:
 	_ai_theme_edit.placeholder_text = "(optional) e.g. Greek gods, trees, planets"
 	_ai_theme_edit.text_changed.connect(_on_ai_theme_changed)
 	ai_row3.add_child(_ai_theme_edit)
+	_curate_control(ai_row3, "ai_naming_theme")
 	# Chronicle toggle
 	_ai_chronicle_check = CheckBox.new()
 	_ai_chronicle_check.text = tr("Write tank chronicle (ambient sentences)")
 	_ai_chronicle_check.toggled.connect(_on_ai_chronicle_toggled)
 	_row_host(vbox_ai).add_child(_ai_chronicle_check)
+	_curate_control(_ai_chronicle_check, "ai_chronicle")
 	_add_section(vbox_ai, "Advanced: HTTP fallback (optional)")
 	var embedded_desc := PanelTheme.make_description()
 	embedded_desc.text = tr("Only if you run a separate /api/generate server. Normal play uses the built-in model above.")
@@ -1215,6 +1289,7 @@ func _build_ai_tab(vbox_ai: VBoxContainer) -> void:
 	_ai_embedded_check.text = tr("Enable HTTP embedded fallback")
 	_ai_embedded_check.toggled.connect(_on_ai_embedded_toggled)
 	_row_host(vbox_ai).add_child(_ai_embedded_check)
+	_curate_control(_ai_embedded_check, "ai_embedded_enabled")
 	var embedded_row := HBoxContainer.new()
 	embedded_row.add_theme_constant_override("separation", 6)
 	_row_host(vbox_ai).add_child(embedded_row)
@@ -1227,6 +1302,7 @@ func _build_ai_tab(vbox_ai: VBoxContainer) -> void:
 	_ai_embedded_endpoint_edit.placeholder_text = "http://127.0.0.1:8080"
 	_ai_embedded_endpoint_edit.text_changed.connect(_on_ai_embedded_endpoint_changed)
 	embedded_row.add_child(_ai_embedded_endpoint_edit)
+	_curate_control(embedded_row, "ai_embedded_endpoint")
 	var embedded_row2 := HBoxContainer.new()
 	embedded_row2.add_theme_constant_override("separation", 6)
 	_row_host(vbox_ai).add_child(embedded_row2)
@@ -1239,6 +1315,7 @@ func _build_ai_tab(vbox_ai: VBoxContainer) -> void:
 	_ai_embedded_model_edit.placeholder_text = "Qwen2.5-0.5B-Instruct-Q4_K_M"
 	_ai_embedded_model_edit.text_changed.connect(_on_ai_embedded_model_changed)
 	embedded_row2.add_child(_ai_embedded_model_edit)
+	_curate_control(embedded_row2, "ai_embedded_model")
 	var ai_btn_row := HBoxContainer.new()
 	ai_btn_row.add_theme_constant_override("separation", 6)
 	_row_host(vbox_ai).add_child(ai_btn_row)
@@ -1260,6 +1337,9 @@ func _build_ai_tab(vbox_ai: VBoxContainer) -> void:
 # Header × / Escape-equivalent: drop staged stocking edits and hide.
 func _close_panel() -> void:
 	_revert_staged_stocking()
+	# Live Fauna / automation / AI edits queue a coalesced save; flush so
+	# Esc after a live edit cannot lose the change on quit.
+	TankConfig.flush_pending_settings()
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -1301,7 +1381,49 @@ func _bind_fauna_slider(slider: HSlider, lo: float, hi: float, setter: Callable)
 		if not is_equal_approx(snapped_v, v):
 			slider.set_value_no_signal(snapped_v)
 		setter.call(snapped_v)
+		TankConfig.request_save_to_disk()
 	)
+
+
+# Tag a control (or its HBox row) for ConfigCuration Detail-level filtering.
+func _curate_control(control: Control, prop: String) -> void:
+	if control == null or prop == "":
+		return
+	var row: Control = control
+	var parent_n: Node = control.get_parent()
+	if parent_n is HBoxContainer:
+		row = parent_n as Control
+	row.set_meta("config_prop", prop)
+	if not _curated_rows.has(row):
+		_curated_rows.append(row)
+
+
+func _apply_detail_mode() -> void:
+	var mode: String = String(TankConfig.settings_mode)
+	for row in _curated_rows:
+		if row == null or not is_instance_valid(row):
+			continue
+		var prop: String = String(row.get_meta("config_prop", ""))
+		if prop == "":
+			continue
+		row.visible = ConfigCuration.mode_allows(prop, mode)
+
+
+func _on_calm_toggled(on: bool) -> void:
+	TankConfig.calm_mode = on
+	if on:
+		_pre_calm_reduced_motion = bool(TankConfig.reduced_motion)
+		_pre_calm_moments_camera = bool(TankConfig.moments_camera)
+		TankConfig.reduced_motion = true
+		TankConfig.moments_camera = false
+	else:
+		TankConfig.reduced_motion = _pre_calm_reduced_motion
+		TankConfig.moments_camera = _pre_calm_moments_camera
+	if _reduced_motion_check != null:
+		_reduced_motion_check.set_pressed_no_signal(bool(TankConfig.reduced_motion))
+	if _moments_camera_check != null:
+		_moments_camera_check.set_pressed_no_signal(bool(TankConfig.moments_camera))
+	TankConfig.request_save_to_disk()
 
 
 func _fauna_schooling_caption(v: float) -> String:
@@ -1447,8 +1569,8 @@ func _apply_settings_search(query: String) -> void:
 
 
 func _open_matching_folds(node: Node, q: String) -> void:
-	if node is Button and bool(node.get_meta("explore_fold", false)):
-		var body: CanvasItem = node.get_meta("fold_body", null) as CanvasItem
+	if node is Button and bool(node.get_meta("explore_fold", false)) and node.has_meta("fold_body"):
+		var body: CanvasItem = node.get_meta("fold_body") as CanvasItem
 		if body != null and _search_hit(body, q):
 			body.visible = true
 	for child in node.get_children():
@@ -1456,8 +1578,10 @@ func _open_matching_folds(node: Node, q: String) -> void:
 
 
 func _restore_fold_bodies(node: Node) -> void:
-	if node is Button and bool(node.get_meta("explore_fold", false)):
-		var body: CanvasItem = node.get_meta("fold_body", null) as CanvasItem
+	# ExploreDice also carries explore_fold but has no fold_body — has_meta first
+	# (get_meta(..., null) still errors when the key is absent).
+	if node is Button and bool(node.get_meta("explore_fold", false)) and node.has_meta("fold_body"):
+		var body: CanvasItem = node.get_meta("fold_body") as CanvasItem
 		if body != null:
 			body.visible = String((node as Button).text).begins_with("▼")
 	for child in node.get_children():
@@ -1731,10 +1855,23 @@ func _pull_from_config() -> void:
 		_update_environment_desc()
 	_auto_respawn_check.button_pressed = TankConfig.auto_respawn_fauna
 	_auto_feed_check.button_pressed = TankConfig.auto_feed_fauna
+	if _guardian_autofeed_check != null:
+		_guardian_autofeed_check.set_pressed_no_signal(
+			bool(TankConfig.guardian_may_enable_autofeed))
 	if _battery_saver_check != null:
 		_battery_saver_check.button_pressed = bool(TankConfig.battery_saver)
+	var pull_cap: int = int(TankConfig.fps_cap)
+	if pull_cap != 30:
+		_fps_cap_before_battery = pull_cap
 	if _reduced_motion_check != null:
-		_reduced_motion_check.button_pressed = bool(TankConfig.reduced_motion)
+		_reduced_motion_check.set_pressed_no_signal(bool(TankConfig.reduced_motion))
+	if _calm_check != null:
+		_calm_check.set_pressed_no_signal(bool(TankConfig.calm_mode))
+	if _moments_camera_check != null:
+		_moments_camera_check.set_pressed_no_signal(bool(TankConfig.moments_camera))
+	if bool(TankConfig.calm_mode):
+		_pre_calm_reduced_motion = true
+		_pre_calm_moments_camera = false
 	if _high_contrast_check != null:
 		_high_contrast_check.set_pressed_no_signal(bool(TankConfig.high_contrast))
 	_sync_colorblind_option()
@@ -1744,6 +1881,8 @@ func _pull_from_config() -> void:
 		_quiet_magic_check.button_pressed = bool(TankConfig.quiet_magic)
 	if _particle_slider != null:
 		_particle_slider.set_value_no_signal(float(TankConfig.particle_scale))
+	if _particle_label != null:
+		_particle_label.text = "%.2f" % float(TankConfig.particle_scale)
 	if _crystal_glass_check != null:
 		_crystal_glass_check.button_pressed = bool(TankConfig.crystal_glass)
 	if _acrylic_check != null:
@@ -2023,6 +2162,7 @@ func _on_light_spectrum_changed(v: float) -> void:
 
 func _on_ai_enabled_toggled(on: bool) -> void:
 	TankConfig.ai_enabled = on
+	TankConfig.request_save_to_disk()
 	_push_ai_to_director()
 	# If the user just turned it on and has never seen the onboarding
 	# modal, pop it automatically — saves them hunting for the button.
@@ -2032,11 +2172,13 @@ func _on_ai_enabled_toggled(on: bool) -> void:
 
 func _on_ai_chronicle_toggled(on: bool) -> void:
 	TankConfig.ai_chronicle = on
+	TankConfig.request_save_to_disk()
 	_push_ai_to_director()
 
 
 func _on_ai_embedded_toggled(on: bool) -> void:
 	TankConfig.ai_embedded_enabled = on
+	TankConfig.request_save_to_disk()
 	_push_ai_to_director()
 
 
@@ -2139,26 +2281,31 @@ func _on_voice_language_selected(idx: int) -> void:
 
 func _on_ai_embedded_endpoint_changed(text: String) -> void:
 	TankConfig.ai_embedded_endpoint = text.strip_edges()
+	TankConfig.request_save_to_disk()
 	_push_ai_to_director()
 
 
 func _on_ai_embedded_model_changed(text: String) -> void:
 	TankConfig.ai_embedded_model = text.strip_edges()
+	TankConfig.request_save_to_disk()
 	_push_ai_to_director()
 
 
 func _on_ai_endpoint_changed(text: String) -> void:
 	TankConfig.ai_endpoint = text.strip_edges()
+	TankConfig.request_save_to_disk()
 	_push_ai_to_director()
 
 
 func _on_ai_model_changed(text: String) -> void:
 	TankConfig.ai_model = text.strip_edges()
+	TankConfig.request_save_to_disk()
 	_push_ai_to_director()
 
 
 func _on_ai_theme_changed(text: String) -> void:
 	TankConfig.ai_naming_theme = text.strip_edges()
+	TankConfig.request_save_to_disk()
 	_push_ai_to_director()
 
 
@@ -2169,6 +2316,7 @@ func _on_ai_test_pressed() -> void:
 		if not TankConfig.ai_enabled:
 			TankConfig.ai_enabled = true
 			_ai_enabled_check.button_pressed = true
+			TankConfig.request_save_to_disk()
 			_push_ai_to_director()
 		ai.test_connection()
 		_refresh_ai_status()
@@ -2185,6 +2333,7 @@ func _on_ai_pick_installed() -> void:
 	if not TankConfig.ai_enabled:
 		TankConfig.ai_enabled = true
 		_ai_enabled_check.button_pressed = true
+		TankConfig.request_save_to_disk()
 		_push_ai_to_director()
 	if (ai.available_models as PackedStringArray).is_empty():
 		# No model list yet — fire a test. The test response will populate
@@ -2214,30 +2363,34 @@ func _apply_picked_model(ai: Node) -> void:
 		return
 	TankConfig.ai_model = pick
 	_ai_model_edit.text = pick
+	TankConfig.request_save_to_disk()
 	_push_ai_to_director()
 	ai.test_connection()
 	_ai_status_label.add_theme_color_override("font_color", Color8(150, 230, 150))
-	_ai_status_label.text = "Switched to `%s` and re-testing…" % pick
+	_ai_status_label.text = tr("Switched to `%s` and re-testing…") % pick
 
 
 func _on_ai_onboard_pressed() -> void:
 	TankConfig.ai_onboarding_seen = true
-	# Attach the modal to the scene root. current_scene returns a generic
-	# Node (main.gd extends Node, not Control) so we don't typecast it —
-	# add_child works on any Node and the modal positions itself.
+	TankConfig.request_save_to_disk()
+	# Full-rect modal root so clicks outside cannot orbit the tank.
 	var root: Node = get_tree().current_scene
 	if root == null:
 		return
+	if root.get_node_or_null("OllamaOnboardingModal") != null:
+		return
+	var modal_root := PanelTheme.make_modal_root(root, PanelTheme.Z_GUARDIAN,
+			Callable(), PackedStringArray(["Skip"]))
+	var overlay: Control = modal_root["overlay"]
+	overlay.name = "OllamaOnboardingModal"
+	var center: CenterContainer = modal_root["center"]
 	var modal: PanelContainer = OllamaOnboarding.new()
-	root.add_child(modal)
-	modal.z_index = 200
-	modal.anchors_preset = Control.PRESET_CENTER
-	# Re-centre after the layout pass so size is known. Use the window
-	# size as the reference rect since the parent Node may not have a size.
-	var win_size: Vector2 = Vector2(get_window().size)
-	modal.call_deferred("set_position", (win_size - modal.size) * 0.5)
+	center.add_child(modal)
 	if modal.has_signal("closed"):
-		modal.closed.connect(_refresh_ai_status)
+		modal.closed.connect(func() -> void:
+			if is_instance_valid(overlay):
+				overlay.queue_free()
+			_refresh_ai_status())
 
 
 func _update_value_labels() -> void:
@@ -2269,10 +2422,15 @@ func _on_volumetric(v: bool) -> void:
 func _on_equipment_in_frame(v: bool) -> void:
 	# REAL_TANK_FIDELITY #162 — live toggle; World hides meshes next fidelity tick.
 	TankConfig.set("equipment_in_frame", v)
+	TankConfig.request_save_to_disk()
 
 
 func _on_music_enabled(v: bool) -> void:
 	TankConfig.music_enabled = v
+	# Only flash-mute when turning the score off. Calling silence on enable
+	# left the bed at −80 dB until the next ambient tick restored it.
+	if v:
+		return
 	var ml: MainLoop = Engine.get_main_loop()
 	if not (ml is SceneTree):
 		return
@@ -2492,7 +2650,7 @@ func _sync_substrate_dropdown() -> void:
 		if forced != "":
 			var preset_label: String = String(preset.get("label", _pending_preset))
 			var profile: Dictionary = TankConfig.SUBSTRATE_PROFILES.get(forced, {})
-			_substrate_desc.text = "%s\n(locked by preset: %s)" % [
+			_substrate_desc.text = tr("%s\n(locked by preset: %s)") % [
 				String(profile.get("description", "")),
 				preset_label,
 			]
@@ -2799,8 +2957,10 @@ func _sync_settings_mode() -> void:
 	for i in _settings_mode_option.item_count:
 		if String(_settings_mode_option.get_item_metadata(i)) == want:
 			_settings_mode_option.select(i)
+			_apply_detail_mode()
 			return
 	_settings_mode_option.select(0)
+	_apply_detail_mode()
 
 
 # The main scene node, for the few actions that live there (share code).

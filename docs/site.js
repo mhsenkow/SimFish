@@ -1,12 +1,22 @@
 (function () {
   "use strict";
 
+  /* html.js class is set by a blocking head script so .js .reveal can hide before paint. */
+
   var DAY_S = 360;
+  var REDUCE_MQ = "(prefers-reduced-motion: reduce)";
+  var NAV_MQ = "(max-width: 900px)";
+
+  function prefersReducedMotion() {
+    return window.matchMedia(REDUCE_MQ).matches;
+  }
 
   /* —— photoperiod readout (6-min sim day) —— */
+  /* Visual tick every 1s; AT announces only on phase change (not every %). */
   function tickPhotoperiod() {
     var el = document.getElementById("photoperiod");
     if (!el) return;
+    var live = document.getElementById("photoperiod-live");
     var t = (Date.now() / 1000) % DAY_S;
     var daylight = 0.5 + 0.5 * Math.sin((t / DAY_S) * Math.PI * 2 - Math.PI / 2);
     var pct = Math.round(daylight * 100);
@@ -14,8 +24,13 @@
     if (daylight < 0.18) phase = "night";
     else if (daylight < 0.38) phase = t < DAY_S / 2 ? "dawn" : "dusk";
     else phase = "day";
-    el.textContent = phase + " · " + pct + "% daylight";
+    var label = phase + " · " + pct + "% daylight";
+    el.textContent = label;
     el.dataset.phase = phase;
+    if (live && live.dataset.phase !== phase) {
+      live.dataset.phase = phase;
+      live.textContent = "Photoperiod: " + phase;
+    }
   }
 
   /* —— mobile nav —— */
@@ -24,17 +39,62 @@
     var panel = document.getElementById("site-nav-panel");
     if (!toggle || !panel) return;
 
-    toggle.addEventListener("click", function () {
-      var open = panel.classList.toggle("is-open");
+    var mq = window.matchMedia(NAV_MQ);
+
+    function isOpen() {
+      return panel.classList.contains("is-open");
+    }
+
+    function setOpen(open) {
+      panel.classList.toggle("is-open", open);
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      /* Keep closed mobile panel out of the tab order (CSS max-height alone does not). */
+      if (mq.matches && !open) {
+        panel.setAttribute("inert", "");
+      } else {
+        panel.removeAttribute("inert");
+      }
+    }
+
+    function syncForViewport() {
+      if (!mq.matches) {
+        panel.classList.remove("is-open");
+        toggle.setAttribute("aria-expanded", "false");
+        panel.removeAttribute("inert");
+      } else if (!isOpen()) {
+        panel.setAttribute("inert", "");
+      }
+    }
+
+    toggle.addEventListener("click", function () {
+      setOpen(!isOpen());
     });
 
     panel.querySelectorAll("a").forEach(function (link) {
       link.addEventListener("click", function () {
-        panel.classList.remove("is-open");
-        toggle.setAttribute("aria-expanded", "false");
+        setOpen(false);
       });
     });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && isOpen()) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+
+    document.addEventListener("click", function (e) {
+      if (!mq.matches || !isOpen()) return;
+      if (panel.contains(e.target) || toggle.contains(e.target)) return;
+      setOpen(false);
+    });
+
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", syncForViewport);
+    } else if (typeof mq.addListener === "function") {
+      mq.addListener(syncForViewport);
+    }
+    syncForViewport();
   }
 
   /* —— scroll spy —— */
@@ -65,9 +125,17 @@
 
   /* —— reveal on scroll —— */
   function initReveal() {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     var nodes = document.querySelectorAll(".reveal");
-    if (!nodes.length || !("IntersectionObserver" in window)) return;
+    if (!nodes.length) return;
+    /* Without is-visible, .reveal stays opacity:0 — must unhide for reduced-motion. */
+    if (prefersReducedMotion()) {
+      nodes.forEach(function (n) { n.classList.add("is-visible"); });
+      return;
+    }
+    if (!("IntersectionObserver" in window)) {
+      nodes.forEach(function (n) { n.classList.add("is-visible"); });
+      return;
+    }
     var io = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (e) {
@@ -94,7 +162,10 @@
       { passive: true }
     );
     btn.addEventListener("click", function () {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({
+        top: 0,
+        behavior: prefersReducedMotion() ? "auto" : "smooth"
+      });
     });
   }
 

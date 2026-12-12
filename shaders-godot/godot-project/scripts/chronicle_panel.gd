@@ -11,7 +11,6 @@
 extends PanelContainer
 
 const TankChronicleScript = preload("res://scripts/tank_chronicle.gd")
-const _SPAN_FMT: String = "[color=#9aa8c8]%s[/color]\n\n%s"
 
 var main_ref: Node = null
 
@@ -21,10 +20,12 @@ var _body: RichTextLabel = null
 var _prev_btn: Button = null
 var _next_btn: Button = null
 var _pos: int = -1
-# main.gd sets this before refresh() when the panel opens: jump to the newest
-# page (the in-progress chapter, or the away recap just written).
+# Jump to the newest page on the next refresh (first open, or toast "Read it
+# in the Chronicle"). Reopening via L / rail keeps the chapter the player was
+# reading — otherwise the panel always snaps to latest and feels sticky.
 var _jump_latest: bool = true
 var _page_scroll: ScrollContainer = null
+var _live_hooked: Node = null
 
 
 func _ready() -> void:
@@ -87,6 +88,14 @@ func _build_ui() -> void:
 	page.add_child(_body)
 
 
+func _dim_hex() -> String:
+	return "#" + PanelTheme.DIM_FG.to_html(false)
+
+
+func _dim_bb(text: String) -> String:
+	return "[color=%s]%s[/color]" % [_dim_hex(), text]
+
+
 func _chronicle() -> Node:
 	if main_ref == null:
 		return null
@@ -96,40 +105,87 @@ func _chronicle() -> Node:
 	return TankChronicleScript.attach(sim as Node)
 
 
+func _hook_live_refresh(c: Node) -> void:
+	if c == null or not c.has_signal("chapter_closed"):
+		return
+	if _live_hooked == c:
+		return
+	if _live_hooked != null and is_instance_valid(_live_hooked) \
+			and _live_hooked.chapter_closed.is_connected(_on_chapter_closed):
+		_live_hooked.chapter_closed.disconnect(_on_chapter_closed)
+	_live_hooked = c
+	if not c.chapter_closed.is_connected(_on_chapter_closed):
+		c.chapter_closed.connect(_on_chapter_closed)
+
+
+func _on_chapter_closed(_index: int, _title: String) -> void:
+	if visible:
+		# Stay on the chapter the player is reading; only refresh labels/body.
+		refresh()
+
+
+## Toast / deep-link: next refresh shows the newest chapter.
+func jump_to_latest() -> void:
+	_jump_latest = true
+
+
 func _turn(delta: int) -> void:
 	var c: Node = _chronicle()
 	if c == null:
 		return
 	var n: int = int(c.call("view_count"))
 	_pos = clampi(_pos + delta, 0, maxi(0, n - 1))
+	_jump_latest = false
 	refresh()
 
 
-func refresh() -> void:
-	var c: Node = _chronicle()
-	var n: int = int(c.call("view_count")) if c != null else 0
-	if c == null or n == 0:
-		_title_lbl.text = tr("Nothing written yet")
-		_page_lbl.text = "—"
-		_body.text = "[color=#9aa8c8]%s[/color]" % tr("The tank has not lived long enough to have a story. Give it a few days.")
+func _show_empty(no_sim: bool) -> void:
+	if _title_lbl == null or _page_lbl == null or _body == null:
+		return
+	_title_lbl.text = tr("Nothing written yet")
+	_page_lbl.text = "—"
+	var msg: String = tr("Open a tank to begin its chronicle.") if no_sim \
+			else tr("The tank has not lived long enough to have a story. Give it a few days.")
+	_body.text = _dim_bb(msg)
+	if _prev_btn != null:
 		_prev_btn.disabled = true
+	if _next_btn != null:
 		_next_btn.disabled = true
+
+
+func refresh() -> void:
+	if _title_lbl == null or _body == null or _page_lbl == null:
+		return
+	var c: Node = _chronicle()
+	if c == null:
+		_show_empty(true)
+		return
+	_hook_live_refresh(c)
+	var n: int = int(c.call("view_count"))
+	if n <= 0:
+		_show_empty(false)
 		return
 	if _jump_latest or _pos < 0:
 		_jump_latest = false
 		_pos = n - 1
 	_pos = clampi(_pos, 0, n - 1)
-	var prose: Dictionary = c.call("view_at", _pos)
+	var prose_v: Variant = c.call("view_at", _pos)
+	var prose: Dictionary = prose_v if prose_v is Dictionary else {}
 	var title: String = String(prose.get("title", ""))
+	if title.strip_edges() == "":
+		title = tr("Untitled chapter")
 	if bool(prose.get("open", false)):
-		title += "  (still being written)"
+		title += "  " + tr("(still being written)")
 	_title_lbl.text = title
 	var first_num: int = int(c.call("dropped_count")) + 1
 	_page_lbl.text = tr("Chapter %d of %d") % [first_num + _pos, first_num + n - 1]
 	var d0: int = int(prose.get("d0", 1))
 	var d1: int = int(prose.get("d1", d0))
-	var span: String = "Day %d" % d0 if d1 <= d0 else "Days %d–%d" % [d0, d1]
-	_body.text = _SPAN_FMT % [span, TankChronicleScript.prose_bbcode(prose)]
+	var span: String = tr("Day %d") % d0 if d1 <= d0 else tr("Days %d–%d") % [d0, d1]
+	var body_bb: String = TankChronicleScript.prose_bbcode(prose)
+	if body_bb.strip_edges() == "":
+		body_bb = _dim_bb(tr("This chapter has no readable story yet."))
+	_body.text = "%s\n\n%s" % [_dim_bb(span), body_bb]
 	if _page_scroll != null:
 		_page_scroll.scroll_vertical = 0
 	_prev_btn.disabled = _pos <= 0
@@ -138,9 +194,16 @@ func refresh() -> void:
 
 func _copy_chapter() -> void:
 	var c: Node = _chronicle()
-	if c == null or int(c.call("view_count")) == 0:
+	if c == null:
 		return
-	DisplayServer.clipboard_set(TankChronicleScript.plain_text(c.call("view_at", _pos)))
+	var n: int = int(c.call("view_count"))
+	if n <= 0:
+		return
+	var pos: int = clampi(_pos if _pos >= 0 else n - 1, 0, n - 1)
+	var prose_v: Variant = c.call("view_at", pos)
+	if not (prose_v is Dictionary):
+		return
+	DisplayServer.clipboard_set(TankChronicleScript.plain_text(prose_v))
 
 
 func close_panel() -> void:

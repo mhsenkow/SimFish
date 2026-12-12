@@ -89,8 +89,9 @@ const DIM_FG: Color = Color(0.82, 0.86, 0.92, 0.88)
 const RULE_FG: Color = Color(0.35, 0.45, 0.6, 0.45)
 const RULE_THICKNESS: int = 1
 const TOOLTIP_DELAY_S: float = 0.3
-const PRIMARY_BG: Color = Color(0.22, 0.58, 0.88, 0.9)
-const PRIMARY_BG_HOVER: Color = Color(0.32, 0.68, 0.96, 0.95)
+# Primary fill darkened so PRIMARY_FG clears WCAG AA (≥4.5) on buttons.
+const PRIMARY_BG: Color = Color(0.14, 0.42, 0.72, 0.9)
+const PRIMARY_BG_HOVER: Color = Color(0.16, 0.45, 0.75, 0.95)
 const PRIMARY_FG: Color = Color(0.98, 0.99, 1.0)
 const ACCENT_INFO: Color = Color(0.42, 0.60, 0.82, 0.85)
 const ACCENT_GOOD: Color = Color(0.42, 0.78, 0.55, 0.85)
@@ -162,7 +163,8 @@ const ELEVATION_MODAL: int = 2
 const PAPER_BG: Color = Color(0.94, 0.91, 0.84, 0.94)
 const PAPER_INK: Color = Color(0.16, 0.12, 0.09, 1.0)
 const PAPER_SECTION: Color = Color(0.38, 0.28, 0.16, 0.92)
-const PAPER_DIM: Color = Color(0.42, 0.34, 0.24, 0.88)
+# Slightly darker so alpha-composited captions still clear 4.5 on PAPER_BG.
+const PAPER_DIM: Color = Color(0.40, 0.32, 0.22, 0.88)
 const PAPER_BORDER: Color = Color(0.45, 0.36, 0.24, 0.55)
 const HC_BG: Color = Color(0.0, 0.0, 0.0, 0.94)
 const HC_FG: Color = Color(1.0, 1.0, 1.0, 1.0)
@@ -600,8 +602,10 @@ static func _chrome_focus_mode() -> Control.FocusMode:
 	return Control.FOCUS_ALL if _couch_focus else Control.FOCUS_NONE
 
 
-# Walk a UI subtree and apply couch focus mode to Buttons that opted out via
-# style_rail_button / make_icon_button / etc. Safe to call on mode toggles.
+# Walk a UI subtree and apply couch focus mode to focusable controls that
+# opted out via style_rail_button / make_icon_button / etc. Covers Button
+# (incl. CheckBox / OptionButton), LineEdit, TextEdit, and SpinBox so the
+# warm care ring isn't Button-only. Safe to call on mode toggles.
 # force_none: mute focus on this subtree only (doesn't flip the global couch flag).
 static func apply_couch_focus_tree(root: Node, enabled: bool, force_none: bool = false) -> void:
 	if not force_none:
@@ -617,15 +621,60 @@ static func _apply_couch_focus_recursive(n: Node, enabled: bool, force_none: boo
 		if force_none:
 			b.focus_mode = Control.FOCUS_NONE
 		elif b.focus_mode == Control.FOCUS_NONE or b.focus_mode == Control.FOCUS_ALL:
-			# Don't steal focus from LineEdit siblings — buttons only.
 			if enabled:
 				b.focus_mode = Control.FOCUS_ALL
 				if not b.has_theme_stylebox_override("focus"):
 					b.add_theme_stylebox_override("focus", _couch_focus_ring())
 			elif b.get_meta("couch_was_none", false):
 				b.focus_mode = Control.FOCUS_NONE
+	elif n is LineEdit:
+		_apply_couch_focus_line_edit(n as LineEdit, enabled, force_none)
+	elif n is TextEdit:
+		_apply_couch_focus_text_edit(n as TextEdit, enabled, force_none)
+	elif n is SpinBox:
+		_apply_couch_focus_spin_box(n as SpinBox, enabled, force_none)
 	for c in n.get_children():
 		_apply_couch_focus_recursive(c, enabled, force_none)
+
+
+static func _apply_couch_focus_line_edit(e: LineEdit, enabled: bool, force_none: bool) -> void:
+	if force_none:
+		e.focus_mode = Control.FOCUS_NONE
+		return
+	if not e.editable:
+		return
+	if enabled:
+		e.focus_mode = Control.FOCUS_ALL
+		if not e.has_theme_stylebox_override("focus"):
+			e.add_theme_stylebox_override("focus", _couch_focus_ring())
+	elif e.get_meta("couch_was_none", false):
+		e.focus_mode = Control.FOCUS_NONE
+
+
+static func _apply_couch_focus_text_edit(e: TextEdit, enabled: bool, force_none: bool) -> void:
+	if force_none:
+		e.focus_mode = Control.FOCUS_NONE
+		return
+	if not e.editable:
+		return
+	if enabled:
+		e.focus_mode = Control.FOCUS_ALL
+		if not e.has_theme_stylebox_override("focus"):
+			e.add_theme_stylebox_override("focus", _couch_focus_ring())
+	elif e.get_meta("couch_was_none", false):
+		e.focus_mode = Control.FOCUS_NONE
+
+
+static func _apply_couch_focus_spin_box(s: SpinBox, enabled: bool, force_none: bool) -> void:
+	if force_none:
+		s.focus_mode = Control.FOCUS_NONE
+		return
+	if enabled:
+		s.focus_mode = Control.FOCUS_ALL
+		if not s.has_theme_stylebox_override("focus"):
+			s.add_theme_stylebox_override("focus", _couch_focus_ring())
+	elif s.get_meta("couch_was_none", false):
+		s.focus_mode = Control.FOCUS_NONE
 
 
 static func _couch_focus_ring() -> StyleBoxFlat:
@@ -1074,9 +1123,54 @@ static func grab_couch_focus(root: Node,
 	if gp == null or not gp.couch_focus_wanted():
 		return
 	apply_couch_focus_tree(root, true)
+	# Keep Tab / D-pad inside this panel so focus cannot leak to HUD rail.
+	seal_focus_scope(root)
 	var target: Control = _preferred_focusable(root, prefer_focus_text)
 	if target != null:
 		target.call_deferred("grab_focus")
+
+
+# Ring Tab and empty D-pad neighbors among focusables under `root` so couch
+# navigation cannot jump to chrome outside the panel (QA 15 focus leak).
+# Authored neighbor paths are left alone.
+static func seal_focus_scope(root: Node) -> void:
+	if root == null or not is_instance_valid(root):
+		return
+	var nodes: Array[Control] = []
+	_collect_scope_focusables(root, nodes)
+	if nodes.size() < 2:
+		return
+	for i in nodes.size():
+		var c: Control = nodes[i]
+		var prev: Control = nodes[(i - 1 + nodes.size()) % nodes.size()]
+		var next: Control = nodes[(i + 1) % nodes.size()]
+		c.focus_previous = prev.get_path()
+		c.focus_next = next.get_path()
+		if c.focus_neighbor_left.is_empty():
+			c.focus_neighbor_left = prev.get_path()
+		if c.focus_neighbor_right.is_empty():
+			c.focus_neighbor_right = next.get_path()
+		if c.focus_neighbor_top.is_empty():
+			c.focus_neighbor_top = prev.get_path()
+		if c.focus_neighbor_bottom.is_empty():
+			c.focus_neighbor_bottom = next.get_path()
+
+
+static func _collect_scope_focusables(n: Node, out: Array[Control]) -> void:
+	if n is Control:
+		var c: Control = n as Control
+		if c.focus_mode != Control.FOCUS_NONE and c.visible:
+			var ok := true
+			if c is BaseButton:
+				ok = not (c as BaseButton).disabled
+			elif c is LineEdit:
+				ok = (c as LineEdit).editable
+			elif c is TextEdit:
+				ok = (c as TextEdit).editable
+			if ok:
+				out.append(c)
+	for child in n.get_children():
+		_collect_scope_focusables(child, out)
 
 
 static func schedule_couch_focus(root: Node,
@@ -1119,8 +1213,14 @@ static func _find_button_matching(n: Node, prefer: PackedStringArray) -> BaseBut
 		var b: BaseButton = n as BaseButton
 		if _focusable_button_ok(b):
 			var t: String = b.text
+			var is_header_close: bool = b.has_meta(HEADER_CLOSE_META) or b.name == "HeaderClose"
 			for p in prefer:
-				if t.findn(p) >= 0:
+				var needle: String = String(p)
+				# Header × glyph is "×"; callers prefer "Close" or "×".
+				# Text-only "Close" would otherwise miss × / hit "Clear all".
+				if is_header_close and (needle.to_lower() == "close" or needle == "×"):
+					return b
+				if t.findn(needle) >= 0:
 					return b
 	for c in n.get_children():
 		var found: BaseButton = _find_button_matching(c, prefer)
@@ -1169,13 +1269,28 @@ static func layout_modal_panel(panel: PanelContainer, vp: Vector2,
 	panel.custom_minimum_size = Vector2(maxf(0.0, w), maxf(0.0, h))
 
 
+# Narrow phones leave < PANEL_MIN_W of safe work (notch + rail + margins).
+# Shared by HudLayout.column_width and clamp_panel_width so neither asks for
+# 360 px on a ~300 px band (UI QA 14 portrait panels).
+static func panel_floor_w(vp_width: float) -> float:
+	if vp_width < MOBILE_NARROW_W:
+		return minf(PANEL_MIN_W, maxf(260.0, vp_width * 0.88))
+	return PANEL_MIN_W
+
+
 # Side / modal column width token (VISUAL_TRUTH #466).
+# Floor tracks panel_floor_w and never exceeds the usable viewport width —
+# the old clamp forced ≥ PANEL_MIN_W even when that overflowed the phone.
 static func clamp_panel_width(panel: Control, vp_width: float) -> void:
 	if panel == null:
 		return
 	var margin: float = HudLayout.MODAL_MARGIN * 2.0
-	var ceiling: float = maxf(PANEL_MIN_W, vp_width - margin)
-	var w: float = clampf(minf(PANEL_MAX_W, ceiling), PANEL_MIN_W, ceiling)
+	var usable: float = maxf(0.0, vp_width - margin)
+	var floor_w: float = panel_floor_w(vp_width)
+	if usable > 0.0:
+		floor_w = minf(floor_w, usable)
+	var ceiling: float = maxf(floor_w, usable)
+	var w: float = clampf(minf(PANEL_MAX_W, ceiling), floor_w, ceiling)
 	panel.custom_minimum_size.x = w
 
 
@@ -1852,15 +1967,33 @@ static func _install_explore_dice(header: Node) -> void:
 	row.add_child(header)
 	var dice: Button = _DiceButton.new()
 	dice.name = "ExploreDice"
+	dice.set_meta("explore_fold", fold)
 	row.add_child(dice)
-	dice.pressed.connect(func() -> void:
-		dice.call("roll_face")
-		if fold:
-			_expand_fold_for_dice(row, header)
-		_roll_controls(_targets_after(row)))
+	# Resolve row/header from the die on press — do not close over Nodes that
+	# creator rebuild (queue_free + re-arm) may free before the signal fires.
+	dice.pressed.connect(_on_explore_dice_pressed.bind(dice))
+
+
+static func _on_explore_dice_pressed(dice: Button) -> void:
+	if dice == null or not is_instance_valid(dice) or not dice.is_inside_tree():
+		return
+	dice.call("roll_face")
+	var host: Node = dice.get_parent()
+	if host == null or not is_instance_valid(host):
+		return
+	var hdr: Node = null
+	for child in host.get_children():
+		if child != dice:
+			hdr = child
+			break
+	if bool(dice.get_meta("explore_fold", false)) and hdr != null and is_instance_valid(hdr):
+		_expand_fold_for_dice(host, hdr)
+	_roll_controls(_targets_after(host))
 
 
 static func _expand_fold_for_dice(row: Node, header: Node) -> void:
+	if row == null or not is_instance_valid(row):
+		return
 	var parent := row.get_parent()
 	if parent == null:
 		return
@@ -1870,7 +2003,7 @@ static func _expand_fold_for_dice(row: Node, header: Node) -> void:
 	var body := parent.get_child(next_idx) as CanvasItem
 	if body == null or body.visible:
 		return
-	if header is Button:
+	if header is Button and is_instance_valid(header):
 		var btn := header as Button
 		if btn.toggle_mode:
 			btn.button_pressed = true
@@ -2270,8 +2403,10 @@ static func make_primary_button(text: String) -> Button:
 	b.add_theme_stylebox_override("pressed",
 		_pressed_filled_stylebox(PRIMARY_BG.darkened(0.15)))
 	b.add_theme_stylebox_override("focus", make_focus_stylebox())
+	# Always keyboard-focusable. Do NOT set couch_was_none — that meta is for
+	# chrome that starts FOCUS_NONE (rail / tool chips) and must not strip
+	# panel actions after a pad session ends (QA 15 sticky FOCUS_NONE).
 	b.focus_mode = Control.FOCUS_ALL
-	b.set_meta("couch_was_none", true)
 	_seal_button(b)
 	return b
 
@@ -2289,7 +2424,6 @@ static func make_secondary_button(text: String) -> Button:
 		_pressed_filled_stylebox(Color(0.32, 0.38, 0.48, 0.8)))
 	b.add_theme_stylebox_override("focus", make_focus_stylebox())
 	b.focus_mode = Control.FOCUS_ALL
-	b.set_meta("couch_was_none", true)
 	_seal_button(b)
 	return b
 
@@ -2308,7 +2442,6 @@ static func make_danger_button(text: String) -> Button:
 	b.add_theme_stylebox_override("pressed", _pressed_danger_stylebox())
 	b.add_theme_stylebox_override("focus", make_focus_stylebox())
 	b.focus_mode = Control.FOCUS_ALL
-	b.set_meta("couch_was_none", true)
 	_seal_button(b)
 	return b
 
@@ -2370,7 +2503,8 @@ static func make_chip_button(text: String) -> Button:
 static func make_icon_button(glyph: String) -> Button:
 	var b := Button.new()
 	b.text = glyph
-	b.set_meta("couch_was_none", true)
+	# Always focusable (card rename / delete). couch_was_none is only for
+	# chrome that starts FOCUS_NONE — see make_primary_button.
 	b.focus_mode = Control.FOCUS_ALL
 	var side: int = 40 if _button_min_height() >= 48 else 32
 	b.custom_minimum_size = Vector2(side, side)

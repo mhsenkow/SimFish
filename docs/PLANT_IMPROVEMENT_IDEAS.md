@@ -9,6 +9,7 @@ This doc is the idea backlog. Each item is grounded in the current code with
 file/line pointers so it can be picked up directly. Format follows
 [GOALS.md](GOALS.md): **Effort** S (≤2h) / M (half-day) / L (full day+),
 **Impact** S (polish) / M (noticeable) / L (transforms the feel).
+Historical snapshot counts may drift — see [INDEX.md](INDEX.md).
 
 > **Note for the implementer:** the plant system is already *very* deep — see
 > GOALS.md sections D, F (Plants v2, 50 items), G (Floaters v2, 50 items), and
@@ -82,23 +83,12 @@ The diagnosis above (Cause B) is a strong inference from reading the code, **not
 a measured number**. Prove it with real data before touching any tuning in
 Section 2, and capture before/after so the retune is measurable, not vibes.
 
-- **0. Instrument `effective_rate` to confirm the crawl.** Add a debug toggle (a
-  `DEBUG_GROWTH` const in `plant.gd`, or a `TankConfig` flag) that, in `tick()`
-  right after `effective_rate` is finalized
-  ([plant.gd:2090](../shaders-godot/godot-project/scripts/plant.gd:2090)),
-  records per-plant `effective_rate`,
-  `seconds_per_voxel = 1.0 / max(effective_rate, 1e-6)`, and the individual
-  factor breakdown (`nutrient_mult`, `lim_light`, `lim_co2`, the etiolation
-  factor, the starch factor, the succession factor). Surface it either way:
-  - **Quick:** `sim_driver` logs tank-wide min / median / max seconds-per-voxel
-    across all living plants every ~10 s.
-  - **Better:** fold the breakdown into the tap-a-plant inspector (#21) so it
-    stays useful *after* the retune as a live diagnostic.
-
-  **Acceptance check:** in a default scenario, if median seconds-per-voxel is
-  >15 s the crawl is confirmed and Section 2 is justified. Re-run the same
-  readout after #11/#12 to confirm the fix. *Effort: S · Impact: M — gates all
-  of Section 2.*
+- [x] **0. Instrument `effective_rate` to confirm the crawl.** `TankConfig.debug_growth_logging`
+  (Settings toggle) + `_compute_growth_rate` factor diag (`softmin_core`,
+  `lim_light`/`lim_co2`, `f_etiolation`, `f_starch`, `succession_mult`, …).
+  `sim_driver._log_growth_debug` prints tank-wide min/median/max seconds-per-voxel
+  plus median factor breakdown every ~10 s; tap-a-plant inspector shows the same
+  vector. Smoke: `smoke_growth_instrumentation.gd` (PA-E01). *Effort: S · Impact: M.*
 
 ---
 
@@ -172,11 +162,10 @@ death-by-a-thousand-cuts.
   ([line 2068](../shaders-godot/godot-project/scripts/plant.gd:2068)) is brutal
   and binary. Make it a smooth ramp (e.g. `lerp(0.5, 1.0, starch/0.2)`) so a dip
   slows growth instead of nearly halting it. *S · M*
-- **14. Raise the etiolation floor a touch.** `lerpf(0.55, 1.0, …)`
-  ([line 2066](../shaders-godot/godot-project/scripts/plant.gd:2066)) compounds
-  with the Liebig `lim_light` ([line 2075](../shaders-godot/godot-project/scripts/plant.gd:2075))
-  — you're paying the light penalty twice. Pick one (prefer the Liebig min from
-  #11) and drop the other, or floor etiolation at ~0.7. *S · M*
+- [x] **14. Raise the etiolation floor a touch.** Rate-side etiolation tax dropped —
+  soft-min `f_light` is the single light authority (PA-A07 Cause B). Form
+  etiolation (`_current_etiolation`) stays placement-only. Smoke:
+  `smoke_plant_liebig_cause_b.gd` (PA-A07). *S · M*
 - **15. Faster health recovery than decay.** `health` lerps at `dt * 0.03`
   ([line 1947](../shaders-godot/godot-project/scripts/plant.gd:1947)) — ~33 s
   timescale both ways, so a transient bad reading can tip a plant under the 0.2
@@ -195,15 +184,13 @@ death-by-a-thousand-cuts.
   positive value whenever the plant is at least mildly healthy (health > 0.4),
   so a viable plant *always* visibly creeps upward instead of appearing frozen.
   *S · M*
-- **19. Re-examine shade penalty radius/strength.** `_recompute_shade`
-  ([line 1840](../shaders-godot/godot-project/scripts/plant.gd:1840)) can stack
-  with floater-shade melt (down to 0.62, [line 1855](../shaders-godot/godot-project/scripts/plant.gd:1855))
-  AND light penetration — triple light-debt. Cap total shade-related attenuation
-  so a midground plant under tall neighbors slows but doesn't flatline. *S · M*
-- **20. CO₂ low-end penalty review.** `co2_n < 0.25 → ×0.82`
-  ([line 1880](../shaders-godot/godot-project/scripts/plant.gd:1880)) applies to
-  `nutrient_mult` *and then* `lim_co2` caps `effective_rate` again — double CO₂
-  tax for demanding species. Consolidate under #11. *S · M*
+- [x] **19. Re-examine shade penalty radius/strength.** Pre-softmin shade /
+  floater-melt / `light_pen` stack stripped from growth (PA-A07). Soft-min
+  `_shade_light_stack` caps shade attenuation (0.22..1.0); health keeps shade
+  for vitals only. Smoke: `smoke_plant_liebig_cause_b.gd` (PA-A07). *S · M*
+- [x] **20. CO₂ low-end penalty review.** Pre-softmin CO₂ reward/penalty removed
+  from `nutrient_mult`; soft-min `f_co2` is the sole CO₂ rate gate (PA-A07 /
+  #11). Smoke: `smoke_plant_liebig_cause_b.gd` (PA-A07). *S · M*
 
 ---
 
@@ -315,11 +302,13 @@ genuinely new angles.
 
 A few genuinely new ideas to push the plant layer forward once the fixes land.
 
-- **44. Player planting/pruning is the core ritual.** If not already exposed:
+- [x] **44. Player planting/pruning is the core ritual.** If not already exposed:
   let the player place a plant and trim a stem (trim-branching exists —
   `_pending_trim_nodes`, GOALS F #7). Trimming a stem should drop a fragment
   that can re-root (`plant_fragment.gd` exists, F #13). Close the loop the
-  player can actually *do*. *L · L*
+  player can actually *do*. *L · L* **(PA-D02)** — aquascape scissors →
+  `cut_stem_cutting` / `_spawn_stem_fragment` → `plant_fragment` root →
+  monopodial Plant+skeleton; `smoke_plant_cutting.gd`.
 - **45. Lily pad as a stage.** Let a snail graze across a pad, a frog-style
   surface dweller rest on one, or fry shelter under the disc's shade — make the
   pad an *interactive surface*, not just décor. (Pads already cast no shade —

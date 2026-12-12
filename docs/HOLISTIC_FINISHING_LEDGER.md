@@ -1,8 +1,21 @@
 # Holistic finishing plan — execution ledger
 
-Companion to [HOLISTIC_FINISHING_PLAN_400.md](HOLISTIC_FINISHING_PLAN_400.md)
-(task **016**). Checkbox count in the plan is never a completion claim; this
-ledger is. Status vocabulary:
+**What this is.** The execution evidence log for
+[HOLISTIC_FINISHING_PLAN_400.md](HOLISTIC_FINISHING_PLAN_400.md) (plan task **016**).
+The plan lists proposed work; **this ledger is the completion claim**. Checkbox
+count in the plan is never status.
+
+**How to use it with the plan.** After (or instead of) implementing a Holistic ID,
+append a batch row here: ID, status, concrete change, files, checks, limits. Use
+the plan’s Done condition as the bar. Prefer extending existing paths; when behaviour
+already holds, mark `verified-existing` with a citation — do not rebuild. Newest
+batch first. Doc map: [INDEX.md](INDEX.md).
+
+**Do not treat archive passes as new work.** [archive/passes/](archive/passes/) holds
+dated historical audits. They are not open Holistic tasks and must not be re-opened
+as a finishing backlog.
+
+Status vocabulary:
 
 | Status | Meaning |
 |---|---|
@@ -14,6 +27,26 @@ ledger is. Status vocabulary:
 Newest batch first.
 
 ---
+
+## Batch 2026-12-12 — Wave B deferred human matrices (exit follow-up)
+
+Closed the 2026-11-12 “optional follow-up” gap with fresh isolated captures.
+
+| ID | Status | Change | Files | Checks | Artifacts / limits |
+|---|---|---|---|---|---|
+| 002/060 | verified-existing | 5 scenarios × dawn/noon/dusk/night fit+close | `visual_baseline_matrix.sh` | failed_cells=0 | `output/visual_baselines/waveb_matrix_20261212T151324Z/` — systemic metric FAILs at night only |
+| 080 | verified-existing | Mature habitat five-state series on valli_jungle | `habitat_mature_series.sh` | exit 0 | `output/visual_baselines/habitat_080_20261212_103455/` (fresh/matured/biofilm/grazed_wipe/disturbed) |
+| 009 | verified-existing | Audio reference set (healthy/stressed/day/night/full/simple) | `audio_baseline.sh` | verdict passed | `output/audio_baselines/20261212T154037Z/` |
+| 099 | verified-existing | Fish behaviour FPS matrix (30/60/uncapped/60@4×) | `fish_probe_fps_matrix.sh` | verdict passed | `output/fish_probe_matrix/20261212_104200/` — path_len stable across FPS |
+
+## Batch 2026-12-12 — Template contact-sheet regrade (#040 / VT #483)
+
+Full-roster day contact sheet for all **44** `SCENARIOS` (was 18 at the Oct #040
+ship). `VISUAL_BASELINE_SCENARIOS=all` added to `scripts/visual_baseline_matrix.sh`.
+
+| ID | Status | Change | Files | Checks | Artifacts / limits |
+|---|---|---|---|---|---|
+| 040 refresh | implemented | Day fit/close/front for 44 templates; three weakest hero_cam retunes | `scenario_picker.gd`, `visual_baseline_matrix.sh` | `smoke_scenario_templates`, `smoke_template_qa`, compile/warnings 0 | `output/visual_baselines/template_qa_20261212T141323Z/` (+ postfix2 for blackwater/night_lamp/marimo_sphere_desk); `HERO_VERDICTS.md`. Systemic stipple/shadow FAILs remain; 4 cells exited 1 on renderer teardown leaks but still wrote PNGs/metrics. |
 
 ## Batch 2026-11-12 — Wave B authored exit gate
 

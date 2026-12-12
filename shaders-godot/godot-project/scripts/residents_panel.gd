@@ -124,7 +124,7 @@ func _build_ui() -> void:
 	# Tools — view/camera row, then per-creature actions row.
 	var tools1 := _flow_row(PanelTheme.SPACE_2)
 	outer.add_child(tools1)
-	_lock_btn = PanelTheme.make_secondary_button("⤢ Lead")
+	_lock_btn = PanelTheme.make_secondary_button(tr("⤢ Lead"))
 	_lock_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lock_btn.tooltip_text = tr("Cinematic framing: Lead (camera leads + lets it roam) vs Lock (centered)")
 	_lock_btn.pressed.connect(func():
@@ -150,7 +150,7 @@ func _build_ui() -> void:
 
 	# --- Search ---
 	_search = LineEdit.new()
-	_search.placeholder_text = "Search name or species…"
+	_search.placeholder_text = tr("Search name or species…")
 	_search.clear_button_enabled = true
 	_search.text_changed.connect(func(t):
 		_query = String(t).strip_edges().to_lower()
@@ -266,7 +266,7 @@ func _sync_tool_buttons() -> void:
 	if main_ref == null:
 		return
 	if _lock_btn != null and main_ref.has_method("is_follow_lock"):
-		_lock_btn.text = tr("🔒 Lock") if bool(main_ref.is_follow_lock()) else "⤢ Lead"
+		_lock_btn.text = tr("🔒 Lock") if bool(main_ref.is_follow_lock()) else tr("⤢ Lead")
 	if _cinema_btn != null and main_ref.has_method("is_cinema_active"):
 		_cinema_btn.modulate = PanelTheme.ACCENT_GOOD if bool(main_ref.is_cinema_active()) else Color.WHITE
 
@@ -320,13 +320,24 @@ func _on_ui_ticker(delta: float) -> void:
 
 
 func _refresh_card_stats() -> void:
+	var stale_ids: Array = []
 	for id in _card_by_id:
 		var card: Control = _card_by_id[id]
 		if not is_instance_valid(card):
+			stale_ids.append(id)
 			continue
 		var c: Variant = card.get_meta("creature")
-		if c == null or not is_instance_valid(c):
+		if c == null or not _is_followable(c):
+			stale_ids.append(id)
 			continue
+		var name_lbl: Label = card.get_meta("name_lbl") if card.has_meta("name_lbl") else null
+		if name_lbl != null:
+			var titled: String = _card_name(c)
+			if name_lbl.text != titled:
+				PanelTheme.ellipsize(name_lbl, titled)
+				name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				if not (c is Fish):
+					card.tooltip_text = titled
 		var sub: Label = card.get_meta("sub_lbl")
 		if sub != null:
 			sub.text = _sub_text(c)
@@ -341,6 +352,10 @@ func _refresh_card_stats() -> void:
 			_paint_dot(card.get_meta("pip") as Panel, _condition_color(c))
 		if card.has_meta("mood_dot"):
 			_paint_dot(card.get_meta("mood_dot") as Panel, _mood_color(c))
+	if not stale_ids.is_empty():
+		for id in stale_ids:
+			_drop_card_id(int(id))
+		_queue_rebuild()
 
 
 func _connect_sim() -> void:
@@ -365,7 +380,11 @@ func _disconnect_sim() -> void:
 		_sim.disconnect("favorites_changed", _on_favorites_changed)
 
 
-func _on_roster_changed(_c: Node = null) -> void:
+func _on_roster_changed(c: Node = null) -> void:
+	# Drop the departing card immediately so a deferred rebuild cannot
+	# re-read a still-valid-but-exiting node and recreate a ghost row.
+	if c != null:
+		_drop_card_for(c)
 	_queue_rebuild()
 
 
@@ -376,6 +395,8 @@ func _on_favorites_changed() -> void:
 
 func _on_follow_changed(node: Node) -> void:
 	_update_now_following(node)
+	# Rename confirms emit follow_target_changed — refresh the row title.
+	_refresh_card_identity(node)
 
 
 # Coalesce bursts (e.g. loading a tank spawns many creatures) into one rebuild.
@@ -386,11 +407,55 @@ func _queue_rebuild() -> void:
 	call_deferred("_rebuild_list")
 
 
+func _drop_card_for(c: Node) -> void:
+	if c == null:
+		return
+	_drop_card_id(c.get_instance_id())
+
+
+func _drop_card_id(id: int) -> void:
+	if not _card_by_id.has(id):
+		return
+	var card: Control = _card_by_id[id]
+	_card_by_id.erase(id)
+	if _highlight_card == card:
+		_highlight_card = null
+	if card != null and is_instance_valid(card):
+		var parent: Node = card.get_parent()
+		if parent != null:
+			parent.remove_child(card)
+		card.queue_free()
+
+
+func _refresh_card_identity(node: Node) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	var card: Variant = _card_by_id.get(node.get_instance_id())
+	if card == null or not is_instance_valid(card):
+		return
+	if not card.has_meta("name_lbl"):
+		return
+	var name_lbl: Label = card.get_meta("name_lbl")
+	if name_lbl == null:
+		return
+	var titled: String = _card_name(node)
+	PanelTheme.ellipsize(name_lbl, titled)
+	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if node is Fish:
+		card.tooltip_text = _fish_tooltip(node as Fish)
+	else:
+		card.tooltip_text = titled
+
+
 func _rebuild_list() -> void:
 	_rebuild_queued = false
 	if _list_vbox == null:
 		return
+	# remove_child first: queue_free alone leaves old cards in the tree until
+	# end of frame, which briefly doubles the roster (and can race a second
+	# rebuild in the same frame).
 	for child in _list_vbox.get_children():
+		_list_vbox.remove_child(child)
 		child.queue_free()
 	_card_by_id.clear()
 	_highlight_card = null
@@ -432,7 +497,7 @@ func _rebuild_list() -> void:
 		cc.focus_neighbor_bottom = (cards[i + 1] as Control).get_path() if i < cards.size() - 1 else cc.get_path()
 	if _count_lbl != null:
 		var total: int = roster.size()
-		_count_lbl.text = "%d resident%s · %d ★" % [total, "" if total == 1 else "s", fav_n]
+		_count_lbl.text = tr("%d resident%s · %d ★") % [total, "" if total == 1 else "s", fav_n]
 	# Re-apply the follow highlight to whichever card matches.
 	if main_ref != null:
 		_update_now_following(main_ref.get("_follow_target"))
@@ -451,8 +516,19 @@ func _sorted_filtered() -> Array:
 	return out
 
 
+func _is_followable(c: Variant) -> bool:
+	if c == null or not (c is Node):
+		return false
+	var n: Node = c as Node
+	if not is_instance_valid(n) or n.is_queued_for_deletion():
+		return false
+	if n.get("_dying") == true:
+		return false
+	return true
+
+
 func _passes_filter(c: Node) -> bool:
-	if c == null or not is_instance_valid(c):
+	if not _is_followable(c):
 		return false
 	match _filter:
 		Filter.FISH:
@@ -591,6 +667,18 @@ func _make_card(c: Node) -> Control:
 		journal_btn.pressed.connect(func(): _show_fish_journal(cref))
 		row.add_child(journal_btn)
 
+	# Release — always behind a confirm dialog (never one-click destructive).
+	var release := Button.new()
+	release.flat = true
+	release.focus_mode = Control.FOCUS_NONE
+	release.custom_minimum_size = Vector2(34, 34)
+	release.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	release.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_ITEM))
+	release.text = "↗"
+	release.tooltip_text = tr("Release this creature from the tank")
+	release.pressed.connect(func(): _confirm_release(cref))
+	row.add_child(release)
+
 	# Favorite star (its own STOP filter so it captures clicks over the row).
 	var star := Button.new()
 	star.flat = true
@@ -604,6 +692,7 @@ func _make_card(c: Node) -> Control:
 	row.add_child(star)
 
 	card.set_meta("creature", cref)
+	card.set_meta("name_lbl", name_lbl)
 	card.set_meta("sub_lbl", sub_lbl)
 	card.set_meta("star", star)
 	card.set_meta("pip", pip)
@@ -611,15 +700,41 @@ func _make_card(c: Node) -> Control:
 
 
 func _on_row_clicked(c: Node) -> void:
-	if c == null or not is_instance_valid(c):
+	if not _is_followable(c):
 		_queue_rebuild()
 		return
 	_call_main("follow_creature", [c])
 
 
 func _on_star_pressed(c: Node) -> void:
-	if _sim != null and is_instance_valid(c) and _sim.has_method("toggle_favorite"):
+	if _sim != null and _is_followable(c) and _sim.has_method("toggle_favorite"):
 		_sim.toggle_favorite(c)
+
+
+func _confirm_release(c: Node) -> void:
+	if not _is_followable(c):
+		_queue_rebuild()
+		return
+	var nm: String = _creature_name(c)
+	PanelTheme.confirm_destructive(
+		self,
+		tr("Release %s from this tank? They will leave permanently.") % nm,
+		tr("Release"),
+		func(): _do_release(c))
+
+
+func _do_release(c: Node) -> void:
+	if not _is_followable(c):
+		_queue_rebuild()
+		return
+	_dismiss_fish_journal()
+	_drop_card_for(c)
+	if _sim != null and _sim.has_method("release_creature"):
+		_sim.release_creature(c)
+	else:
+		# Fallback if an older sim build lacks the helper.
+		c.queue_free()
+	_queue_rebuild()
 
 
 func _update_now_following(node: Variant) -> void:
@@ -628,12 +743,12 @@ func _update_now_following(node: Variant) -> void:
 		_highlight_card.remove_theme_stylebox_override("normal")
 	_highlight_card = null
 	var n: Node = node as Node
-	if n == null or not is_instance_valid(n):
+	if n == null or not _is_followable(n):
 		if _now_lbl != null:
 			_now_lbl.text = tr("Tap a creature to follow")
 		return
 	if _now_lbl != null:
-		_now_lbl.text = "Following  %s" % _creature_name(n)
+		_now_lbl.text = tr("Following  %s") % _creature_name(n)
 	var card: Variant = _card_by_id.get(n.get_instance_id())
 	if card != null and is_instance_valid(card):
 		var hl := PanelTheme.flat_box()
@@ -674,6 +789,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _hide_panel() -> void:
+	_dismiss_fish_journal()
 	visible = false
 	_bind_ui_ticker(false)
 	set_process(false)
@@ -886,7 +1002,7 @@ func _make_section_divider(text: String) -> Control:
 
 
 func _show_fish_journal(f: Fish) -> void:
-	if f == null or not is_instance_valid(f):
+	if f == null or not _is_followable(f):
 		return
 	_dismiss_fish_journal()
 	var layer := ColorRect.new()
@@ -907,7 +1023,7 @@ func _show_fish_journal(f: Fish) -> void:
 	vb.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 	panel.add_child(vb)
 	var nm: String = _creature_name(f)
-	vb.add_child(PanelTheme.make_panel_header("Journal — %s" % nm, _dismiss_fish_journal))
+	vb.add_child(PanelTheme.make_panel_header(tr("Journal — %s") % nm, _dismiss_fish_journal))
 	vb.add_child(PanelTheme.make_rule())
 	var body := RichTextLabel.new()
 	body.bbcode_enabled = true
@@ -920,8 +1036,11 @@ func _show_fish_journal(f: Fish) -> void:
 		story_bb = "[b]Story[/b]\n%s\n\n" % "\n".join(PackedStringArray(story_lines))
 	body.text = story_bb + FishJournal.format_bbcode(f.fish_journal, nm)
 	vb.add_child(body)
-	var export_btn := PanelTheme.make_secondary_button("Export")
+	var export_btn := PanelTheme.make_secondary_button(tr("Export"))
 	export_btn.pressed.connect(func():
+		if not is_instance_valid(f):
+			_dismiss_fish_journal()
+			return
 		var raw_id: String = String(f.id)
 		var safe_id: String = ""
 		for ci in raw_id.length():
@@ -952,13 +1071,36 @@ func _make_empty_state() -> Control:
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", PanelTheme.SPACE_3)
 	var has_any: bool = _sim != null and _sim.has_method("living_creatures") \
 		and not _sim.living_creatures().is_empty()
+	if not has_any:
+		box.add_child(EmptyStateSketch.new())
 	var msg := Label.new()
 	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	PanelTheme.as_sans(msg, PanelTheme.SIZE_BODY)
 	msg.add_theme_color_override("font_color", PanelTheme.DIM_FG)
 	msg.text = tr("No creatures match your filter or search.") if has_any \
-		else "No residents yet — open Adopt fish to add a few."
+		else tr("No residents yet — open Adopt fish to add a few.")
 	box.add_child(msg)
+	if not has_any:
+		var adopt := PanelTheme.make_primary_button(tr("Adopt fish"))
+		adopt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		adopt.pressed.connect(func():
+			_hide_panel()
+			_call_main("_ui_toggle_modal", [UiPanelManager.MODAL_ADOPT]))
+		box.add_child(adopt)
+	elif _filter != Filter.ALL or _query != "":
+		var clear := PanelTheme.make_secondary_button(tr("Clear filters"))
+		clear.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		clear.pressed.connect(func():
+			_filter = Filter.ALL
+			_query = ""
+			if _search != null:
+				_search.text = ""
+			_sync_chip_state()
+			_queue_rebuild())
+		box.add_child(clear)
 	return box

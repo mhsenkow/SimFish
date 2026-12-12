@@ -17,14 +17,20 @@ extends Node
 # Rich presence is rewritten at most this often (seconds) — it is a network
 # call on Steam's side, so it must not ride the 1 Hz stats signal directly.
 const PRESENCE_INTERVAL_S: float = 30.0
+# Persist climbing hold progress this often (sim seconds) so a quit mid-hold
+# does not wipe hundreds of seconds of Walstad Balance progress.
+const HOLD_PERSIST_STEP_S: float = 10.0
 
 # Emitted whenever a milestone is newly earned, on every platform — this is
 # what makes progression visible without Steam (BROAD_DIRECTIONS #3).
 signal milestone_earned(api_name: String, definition: Dictionary)
 
 var _unlocked: Dictionary = {}          # api_name -> true
+var _unlock_dates: Dictionary = {}      # api_name -> unix seconds
 var _balanced_hold_s: float = 0.0
 var _has_flowered: bool = false
+var _has_seen_fry: bool = false
+var _last_persisted_hold_s: float = 0.0
 var _presence_timer: float = 0.0
 var _last_presence: String = ""
 var _steam_ready: bool = false
@@ -42,9 +48,22 @@ func _ready() -> void:
 	var state: Dictionary = SteamStats.load_local()
 	for api_name in state.get("unlocked", []):
 		_unlocked[String(api_name)] = true
+	var dates: Variant = state.get("unlock_dates", {})
+	if dates is Dictionary:
+		for k in (dates as Dictionary).keys():
+			_unlock_dates[String(k)] = int((dates as Dictionary)[k])
+	_balanced_hold_s = maxf(0.0, float(state.get("balanced_hold_s", 0.0)))
+	_last_persisted_hold_s = _balanced_hold_s
+	_has_flowered = bool(state.get("has_flowered", false))
+	_has_seen_fry = bool(state.get("has_seen_fry", false))
 	# Anything already earned locally but not yet pushed goes out as soon as
 	# Steam reports ready.
 	_pending_flush = not _unlocked.is_empty()
+
+
+func _exit_tree() -> void:
+	# Quit mid-hold / mid-latch must not lose progress.
+	_persist()
 
 
 # Called by steam_service_desktop once steamInitEx() succeeds.
@@ -72,7 +91,9 @@ func _on_eco_event(kind: String, text: String, _severity: int) -> void:
 	# ACH_FLOWERING has no stat to read — plant.gd announces it as an eco
 	# event and the flower can be gone by the next 1 Hz sample, so latch it.
 	if kind == "flora" and text.to_lower().contains("flower"):
-		_has_flowered = true
+		if not _has_flowered:
+			_has_flowered = true
+			_persist()
 
 
 func _on_stats(stats: Dictionary) -> void:
@@ -83,16 +104,30 @@ func _on_stats(stats: Dictionary) -> void:
 		dt = maxf(0.0, float(sim.time_scale))
 	var extra: Dictionary = _gather_extra(sim, stats)
 
+	# One-shot fry latch — fry leave MATURITY_FRY before the next tick.
+	if float(stats.get("fish_fry", 0.0)) >= 1.0 and not _has_seen_fry:
+		_has_seen_fry = true
+		_persist()
+
 	# Hold timer for the sustained-balance achievement. Falling out of the
 	# window resets it — the achievement is for keeping a tank balanced, not
 	# for touching the window repeatedly.
+	var prev_hold: float = _balanced_hold_s
 	if SteamStats.is_balanced(stats, extra):
 		_balanced_hold_s += dt
 	else:
 		_balanced_hold_s = 0.0
 	extra["balanced_hold_s"] = _balanced_hold_s
+	extra["has_seen_fry"] = _has_seen_fry
 	_last_stats = stats
 	_last_extra = extra
+
+	# Persist hold climbs (and resets after progress) so the panel progress
+	# bar and unlock path survive a quit.
+	if _balanced_hold_s == 0.0 and prev_hold > 0.0:
+		_persist()
+	elif _balanced_hold_s - _last_persisted_hold_s >= HOLD_PERSIST_STEP_S:
+		_persist()
 
 	for api_name in SteamStats.evaluate(stats, extra):
 		unlock(api_name)
@@ -107,6 +142,7 @@ func _on_stats(stats: Dictionary) -> void:
 func _gather_extra(sim: Node, _stats: Dictionary) -> Dictionary:
 	var extra: Dictionary = {
 		"has_flowered": _has_flowered,
+		"has_seen_fry": _has_seen_fry,
 		"cycle_established": false,
 		"library_count": 0,
 		"tank_age_days": 0.0,
@@ -143,6 +179,8 @@ func unlock(api_name: String) -> bool:
 		push_warning("[walstad_loom] unknown achievement: %s" % api_name)
 		return false
 	_unlocked[api_name] = true
+	if not _unlock_dates.has(api_name):
+		_unlock_dates[api_name] = int(Time.get_unix_time_from_system())
 	_persist()
 	if _steam_ready:
 		_push_one(api_name)
@@ -166,7 +204,18 @@ func _persist() -> void:
 	var names: Array = []
 	for k in _unlocked.keys():
 		names.append(String(k))
-	SteamStats.save_local({"version": SteamStats.LOCAL_VERSION, "unlocked": names})
+	var dates: Dictionary = {}
+	for k in _unlock_dates.keys():
+		dates[String(k)] = int(_unlock_dates[k])
+	SteamStats.save_local({
+		"version": SteamStats.LOCAL_VERSION,
+		"unlocked": names,
+		"unlock_dates": dates,
+		"balanced_hold_s": _balanced_hold_s,
+		"has_flowered": _has_flowered,
+		"has_seen_fry": _has_seen_fry,
+	})
+	_last_persisted_hold_s = _balanced_hold_s
 
 
 func _push_one(api_name: String) -> void:
@@ -187,7 +236,7 @@ func _flush_to_steam() -> void:
 		var on_steam: bool = bool(Steam.getAchievement(api_name).get("achieved", false))
 		if on_steam:
 			# Adopt Steam's state locally — this is how progress earned on
-			# another machine shows up here.
+			# another machine shows up here. Do not invent an unlock date.
 			_unlocked[api_name] = true
 		elif _unlocked.has(api_name):
 			Steam.setAchievement(api_name)
@@ -231,6 +280,11 @@ func _steam_available() -> bool:
 # api_name -> true. Copied, so a caller cannot mutate our state.
 func unlocked_set() -> Dictionary:
 	return _unlocked.duplicate()
+
+
+# api_name -> unix seconds for when the unlock was first recorded locally.
+func unlock_dates_map() -> Dictionary:
+	return _unlock_dates.duplicate()
 
 
 # Milestone rows against the latest stats sample, for a UI list.

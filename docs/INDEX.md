@@ -23,11 +23,12 @@ Reconcile these when they drift (Holistic #014). Idea-doc intros dated
 | Godot (CI / CONTRIBUTING) | 4.6.3 | `scripts/supply_chain/manifest.env`, `.github/workflows/` |
 | Autoloads | **11** (AppLog … GamepadInput) | `project.godot` `[autoload]`, `smoke_autoload_contract.gd` |
 | Scenario templates | **44** | `scenario_picker.gd` `SCENARIOS` |
-| Playable fish templates | **76** | `tank_config.gd` `SPECIES_LIBRARY` + `species_shelf.gd` |
+| Playable fish templates | **100** | `TankConfig.SPECIES_LIBRARY` (`smoke_species_catalog_parity.gd`) |
+| Plant species | **73** | `real_species_library.gd` |
 | Internal render default | **1024×576** (beauty / first-launch mid: 512×288) | `TankConfig.render_width/height`, [STYLE_GUIDE](../style-guide/STYLE_GUIDE.md) |
 | Window | 1536×864, stretch `canvas_items` | `project.godot` |
-| `scripts/*.gd` | **767** (**391** `smoke_*`) | counted 2026-12-09 (post QA-027 consolidation + QA-038..044) |
-| Shaders | **53** `.gdshader` (+ **21** `.gdshaderinc`) | `shaders-godot/godot-project/shaders/` |
+| `scripts/*.gd` | **799** (**410** `smoke_*`) | counted 2026-12-12 (lane 11) |
+| Shaders | **53** `.gdshader` (+ **23** `.gdshaderinc`) | `shaders-godot/godot-project/shaders/` |
 
 ## Start here
 
@@ -63,7 +64,7 @@ Two files, two audiences — both current:
 Canonical narrative: [../CHANGELOG.md](../CHANGELOG.md).
 
 Per-version stubs (short summary + link into CHANGELOG) remain at
-`RELEASE_v0.2.38.md` … `RELEASE_v0.2.54.md` so GitHub Pages and older README
+`RELEASE_v0.2.38.md` … `RELEASE_v0.2.56.md` so GitHub Pages and older README
 links keep working.
 
 | Stub | Version |
@@ -138,6 +139,8 @@ first; one idea at a time.
 |---|---|
 | [PLANT_IMPROVEMENT_IDEAS.md](PLANT_IMPROVEMENT_IDEAS.md) | Flora growth, food web (pillar 50) |
 | [PLANT_SYSTEMS_50_IDEAS.md](PLANT_SYSTEMS_50_IDEAS.md) | Plant systems bridge between pillar 50 and naturalism 1000 |
+| [PLANT_ACCURACY_ARCHITECTURE_PLAN.md](PLANT_ACCURACY_ARCHITECTURE_PLAN.md) | Nature-accurate habit/meristem plan + implement swarm tickets |
+| [plant_accuracy_swarm/](plant_accuracy_swarm/) | Habit/meristem plan packets + shipped `PA-*` tickets / status |
 | [HYDRODYNAMIC_LIFE_IDEAS.md](HYDRODYNAMIC_LIFE_IDEAS.md) | Water flow, hydrodynamics |
 | [TOPDOWN_MOTION_IDEAS.md](TOPDOWN_MOTION_IDEAS.md) | Top-down pond motion |
 | [LIVING_MOTION_IDEAS.md](LIVING_MOTION_IDEAS.md) | **The murmuration pass** — topological schooling, shared flow, micro-motion |
@@ -154,7 +157,8 @@ first; one idea at a time.
 | Doc | Focus |
 |---|---|
 | [AESTHETICS_IDEAS.md](AESTHETICS_IDEAS.md) | Render pipeline, visual polish |
-| [VISUAL_TRUTH_500.md](VISUAL_TRUTH_500.md) | **The real-and-perfect pass** — 500 form/light/vessel/UI-token items for Composer (2026-12-09 audit) |
+| [VISUAL_TRUTH_500.md](VISUAL_TRUTH_500.md) | **The real-and-perfect pass** — 500 form/light/vessel/UI-token items (**484/500**; 2026-12-09 audit) |
+| [VISUAL_TRUTH_LEDGER.md](VISUAL_TRUTH_LEDGER.md) | Execution evidence for Visual Truth (status ≠ checkbox count alone) |
 | [VISUAL_POLISH_200_IDEAS.md](VISUAL_POLISH_200_IDEAS.md) | **200 things that would make it look better** |
 | [REAL_TANK_FIDELITY_200.md](REAL_TANK_FIDELITY_200.md) | **200 steps to a tank that looks like the real one** |
 | [REFINEMENT_100_IDEAS.md](REFINEMENT_100_IDEAS.md) | **The refinement pass** — 100 items, zero additions (replaces Spark) |
@@ -197,6 +201,7 @@ implementation work from these.**
 | Location | Contents |
 |---|---|
 | [archive/passes/](archive/passes/) | Dated `*_20261007`–`20261102` audits + save-isolation incident |
+| [plant_accuracy_swarm/](plant_accuracy_swarm/) | Historical planning packets + implement status (spine shipped; see freeze checklist for leftovers) |
 
 Thin stubs remain at the old `docs/<name>.md` paths (same filenames as the
 archive table) and redirect here so GitHub Pages and older README links keep

@@ -453,8 +453,12 @@ func _default_genome_for(kind: int) -> Dictionary:
 # ---- Controls (rebuilt per type) -------------------------------------------
 
 func _rebuild_controls() -> void:
-	for c in _controls_root.get_children():
-		c.queue_free()
+	# Free immediately so deferred ExploreDice arm never walks queued-for-free
+	# headers (lambda captures / find_children ghosts after kind switches).
+	while _controls_root.get_child_count() > 0:
+		var c: Node = _controls_root.get_child(0)
+		_controls_root.remove_child(c)
+		c.free()
 	match _kind:
 		Kind.FISH:    _build_fish_controls()
 		Kind.SHRIMP:  _build_shrimp_controls()
@@ -1227,7 +1231,7 @@ func _add_to_tank(count: int) -> void:
 		if _world.spawn_library_entry(genome, otype):
 			added += 1
 	if added > 0:
-		_status.text = "Added %d %s to the tank." % [added, _kind_plural(added)]
+		_status.text = tr("Added %d %s to the tank.") % [added, _kind_plural(added)]
 	else:
 		var reason: Variant = _world.get("last_spawn_failure")
 		_status.text = String(reason) if reason is String and not String(reason).is_empty() \

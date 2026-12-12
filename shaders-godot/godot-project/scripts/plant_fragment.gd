@@ -76,9 +76,24 @@ func tick(dt: float, sim: SimDriver, world: Node) -> void:
 			_try_root(sim, world)
 
 
+func _is_moss_hardscape_fragment() -> bool:
+	# PA-D05 / I33.f — moss tufts re-grip wood/rock without a soil nutrient
+	# gate (#358/#487/#675).
+	if PlantGenome.is_moss_architecture(genome):
+		return true
+	var sid: String = String(genome.get("species_id", ""))
+	var cat: String = String(genome.get("category", ""))
+	if PlantGenome.is_moss_guild(sid, cat):
+		return true
+	return String(genome.get("architecture_class", "")) == PlantGenome.ARCH_MOSS
+
+
 func _try_root(sim: SimDriver, world: Node) -> void:
 	if sim == null or world == null:
 		_finish()
+		return
+	if _is_moss_hardscape_fragment():
+		_try_root_hardscape(world)
 		return
 	if sim.substrate == null:
 		_finish()
@@ -88,15 +103,57 @@ func _try_root(sim: SimDriver, world: Node) -> void:
 		_finish()
 		return
 	if world.has_method("spawn_seedling"):
-		# Naturalism #361 — clonal rooting uses fragment-strength mutation.
-		var cfg: Dictionary = PlantGenome.mutate(genome, PlantGenome.REPRO_FRAGMENT)
+		# PA-D02 / #361 — one clonal mutate happens in spawn_seedling (same as
+		# get_clonal_daughter_config). Do not pre-mutate here or σ doubles.
+		var cfg: Dictionary = genome.duplicate(true)
+		cfg["repro_mode"] = PlantGenome.REPRO_FRAGMENT
+		cfg["origin"] = "fragment"
+		cfg["from_cutting"] = true
+		# Rooted tip resumes as a monopodial stem apex (Imp #44 / A38).
+		cfg["sympodial"] = false
 		cfg["generation"] = int(genome.get("generation", 0)) + 1
-		cfg["parent_lineage"] = String(genome.get("plant_name",
-			genome.get("parent_lineage", "Fragment")))
-		# Clonal spread obeys the plant ceiling like runners do.
+		cfg["parent_lineage"] = String(genome.get("parent_lineage",
+			genome.get("plant_name", "Fragment")))
 		cfg["autonomous_spread"] = true
+		cfg.erase("no_mutate")
 		world.spawn_seedling(global_position, ramp_override, int(cfg.generation), cfg)
 	_finish()
+
+
+func _try_root_hardscape(world: Node) -> void:
+	if world == null or not world.has_method("spawn_seedling"):
+		_finish()
+		return
+	var lodge: Vector3 = global_position
+	if world.has_method("_find_nearest_hardscape_anchor"):
+		var anchor: Vector3 = world.call(
+			"_find_nearest_hardscape_anchor", global_position, 3.0)
+		if anchor is Vector3 and (anchor as Vector3) != Vector3.ZERO:
+			lodge = anchor as Vector3
+		else:
+			# No host nearby — moss fragment fails rather than soil-root (#662).
+			_finish()
+			return
+	var cfg: Dictionary = genome.duplicate(true)
+	cfg["repro_mode"] = PlantGenome.REPRO_FRAGMENT
+	cfg["origin"] = "fragment"
+	cfg["from_cutting"] = true
+	cfg["generation"] = int(genome.get("generation", 0)) + 1
+	cfg["parent_lineage"] = String(genome.get("parent_lineage",
+		genome.get("plant_name", "Moss fragment")))
+	cfg["autonomous_spread"] = true
+	cfg["is_epiphyte"] = true
+	cfg["architecture_class"] = PlantGenome.ARCH_MOSS
+	cfg.erase("no_mutate")
+	world.spawn_seedling(lodge, ramp_override, int(cfg.generation), cfg)
+	_finish()
+
+
+# Headless / smoke helper — skip drift and attempt root immediately.
+func force_try_root(sim: SimDriver, world: Node) -> void:
+	_rooting = true
+	_root_timer = ROOT_TIME_S
+	_try_root(sim, world)
 
 
 func _finish() -> void:

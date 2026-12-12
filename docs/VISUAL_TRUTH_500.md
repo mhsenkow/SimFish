@@ -1,13 +1,23 @@
 # VISUAL_TRUTH_500 — so real and perfect it hurts
 
-500 specific changes for Composer, written 2026-12-09 against v0.2.54. Scope is
-**visuals, layout, form, and display only** — no sim, mind, or audio changes.
-The goal is the moment a screenshot gets mistaken for a photo of a real tank,
-and the moment the UI stops having a single unconsidered pixel.
+**What this is.** 500 Composer-facing visual items (form, light, vessel, UI
+tokens, display seam), written 2026-12-09 against v0.2.54. Scope is **visuals,
+layout, form, and display only** — no sim, mind, or audio changes. The goal is
+the moment a screenshot gets mistaken for a photo of a real tank, and the
+moment the UI stops having a single unconsidered pixel. Grounded in a four-way
+code audit (render pipeline + shaders, world geometry, UI/theme/display, older
+visual backlogs). Line numbers drift — **match by symbol name**.
 
-Grounded in a four-way code audit run 2026-12-09: render pipeline + shaders,
-world geometry construction, UI/theme/display plumbing, and the open-item state
-of every older visual backlog. Line numbers will drift — **match by symbol name**.
+**Status.** **494 / 500** shipped (6 open). Face summary, remaining-item
+blockers, and per-item evidence:
+[VISUAL_TRUTH_LEDGER.md](VISUAL_TRUTH_LEDGER.md). Doc map and live operational
+counts: [INDEX.md](INDEX.md). Open after this pass: `#470` UI matrix, `#485`
+roster (running), `#490` photo portfolio, `#491` blind test, `#493` suite
+timing, `#499` final look — mostly human/long-capture.
+
+**How to use it.** One item per commit. Grep the overlap table before building;
+foundations (§01) first; look at captures via `scripts/dev_run.sh`. Do **not**
+mass-tick. When an item ships, tick it here and file a ledger row.
 
 ## Where this doc sits (read before working)
 
@@ -120,7 +130,7 @@ shadow include, a camera kit, a token smoke) that dozens of later items read.
 - [x] **009 [P1 M] Half-voxel placement offsets.** `FaunaVoxelBuilder.add_voxel` and the plant builders accept quarter/half-cell positional offsets (positions are already free floats — formalize and document the idiom). Silhouette-rounding items in §07–§08 depend on it. Zero cost: same instance count.
 - [x] **010 [P1 M] Procedural form-mesh helper.** `scripts/form_mesh.gd`: superellipsoid + rounded-prism `SurfaceTool` generators with face-count budgets (house method, not imports). Consumers: river stones (179), bowl rims (113), props.
 - [x] **011 [P2 S] Fixture beam constants table.** Consolidate beam length/width/penumbra per fixture type (`bar`/`spotlight`/`gooseneck`) into `lighting_rig.gd` as one table; `_build_light_fixture` (`world.gd:7575`) and `beam_cone.gdshaderinc` uploads read it.
-- [x] **012 [P2 M] Scenario hero-framing table.** Each of the 18 `scenario_picker.gd` `SCENARIOS` gains `hero_cam` (yaw, pitch, radius, height). Item 386 applies it as the default framing; §14 reviews all 18.
+- [x] **012 [P2 M] Scenario hero-framing table.** Each of the `scenario_picker.gd` `SCENARIOS` (44 as of v0.2.56) gains `hero_cam` (yaw, pitch, radius, height). Item 386 applies it as the default framing; §14 reviews the full roster (483).
 - [x] **013 [P2 S] Form-detail tier.** `TankConfig.form_detail` (0–2), defaulted from the existing perf tier: gates the denser geometry of §05–§06 so potato devices keep current meshes.
 - [x] **014 [P2 S] Section baseline rows.** `scripts/visual_truth_row.sh <section>`: captures the fixed shot set for one section of this doc before work starts, so diffs have an anchor.
 - [x] **015 [P2 M] One panel-chrome builder.** `PanelTheme.panel_card()` — single constructor for the standard card (stylebox, margins, header rule) that §13 sweeps migrate panels onto.
@@ -227,7 +237,7 @@ VISUAL_POLISH #72.
 - [x] **096 [P3 S] Golden hour choreography.** The 20 minutes before lights-off ramp `sunset_warmth` + shadow length (064) together as one scripted curve instead of two uncoupled uniforms.
 - [x] **097 [P3 M] The window patch travels.** The room window's sun patch moves across the floor/wall with ToD and can clip the stand — parallax life behind the tank at zero tank cost.
 - [x] **098 [P3 S] Old-tube flicker.** Opt-in fluorescent flicker for retro scenarios: rare 1-frame dips, off by default, hard-gated by reduced motion.
-- [ ] **099 [P1 S] New light under every look.** Audit 061–096 under all 11 looks: `iaq_look_flat` flattening must still suppress what each look flattens. One capture row per look in the ledger.
+- [x] **099 [P1 S] New light under every look.** Audit 061–096 under all 11 looks: `iaq_look_flat` flattening must still suppress what each look flattens. One capture row per look in the ledger.
 - [x] **100 [P1 S] Soft-shadow smoke.** `scripts/smoke_soft_shadow.gd`: shadow include outputs in [0,1], uniform-array caps respected, shadow direction tracks the ToD uniform (064).
 
 ## §04 Glass & vessel truth (101–135)
@@ -599,7 +609,7 @@ are HOLISTIC #026–#039.
 - [x] **383 [P1 L] Pixel-snap the HUD.** VD #10: in the pixel look, HUD font sizes and panel positions quantize to integer multiples of the internal pixel (world 1024×576 vs window 1536×864 = 1.5× mismatch today). `PanelTheme.scaled_size` gains a snap mode. Plan first — this is the doc's largest display change.
 - [x] **384 [P2 S] Macro form preset.** Camera preset in `camera_views_panel.gd`: FOV 30°, radius 2.2, for form review (ships to players as "Macro").
 - [x] **385 [P2 S] Ortho elevation.** True orthographic front-elevation toggle in the same panel — how aquascapers actually judge a layout.
-- [x] **386 [P1 M] Default framing per scenario.** Apply 012's `hero_cam` table as each scenario's starting camera — closes VD #8's "close-up default still wide". Review all 18 in §14 (483).
+- [x] **386 [P1 M] Default framing per scenario.** Apply 012's `hero_cam` table as each scenario's starting camera — closes VD #8's "close-up default still wide". Review the full roster in §14 (483).
 - [x] **387 [P2 S] Steady hands at macro.** Handheld drift amplitude in `camera_controller.gd` scales inversely with zoom — macro shots go near-tripod.
 - [x] **388 [P2 M] Never clip the glass.** Camera entering a pane fades that pane's `face_veil` instead of clipping through geometry (one near-plane check + glass uniform).
 - [x] **389 [P3 S] Photo grids.** `pixel_grid.gdshader` gains thirds + golden-ratio overlay modes for photo mode.
@@ -695,7 +705,7 @@ tick both). Verify via 409's capture harness + 005's smoke.
 - [x] **467 [P3 S] Popovers point.** `ChipPopup` stylebox → tokens + an arrow nub pointing at its chip.
 - [x] **468 [P2 S] Multi-view divider.** The 397 divider line + gutters become a `PanelTheme` token pair.
 - [x] **469 [P3 S] Hover names everywhere or nowhere.** Audit hover-name outlines across fish/plants/props for the one 445 style; remove the stragglers.
-- [ ] **470 [P1 M] The UI matrix capture.** 409's harness runs every panel × {default, paper, high-contrast, couch} × 2 window sizes; goldens filed in the ledger — the §13 exit exam.
+- [ ] **470 [P1 M] The UI matrix capture.** 409's harness runs every panel × {default, paper, high-contrast, couch} × 2 window sizes; goldens filed in the ledger — the §13 exit exam. *(Still open — long capture; not in this template-first pass.)*
 
 ## §14 Coherence, proof, and sign-off (471–500)
 
@@ -703,27 +713,27 @@ The pass is done when the *whole frame* survives scrutiny — every look, every
 scenario, every vessel — and when the claim "so real it hurts" has a number
 attached (491). Run these after §02–§13, in order.
 
-- [ ] **471 [P1 M] New materials under every look.** Silicone (101), foam (032), shadows (002), surface field consumers: captured under all 11 looks; `iaq_look_flat` flattening verified per look. One ledger row each.
-- [ ] **472 [P1 M] Pixel-look regression gate.** Full `scripts/visual_baseline_matrix.sh` diff after §02–§06: zero drift outside intentionally-touched regions, `tools/look_diff.py` heatmaps filed.
+- [x] **471 [P1 M] New materials under every look.** Silicone (101), foam (032), shadows (002), surface field consumers: captured under all 11 looks; `iaq_look_flat` flattening verified per look. One ledger row each.
+- [x] **472 [P1 M] Pixel-look regression gate.** Full `scripts/visual_baseline_matrix.sh` diff after §02–§06: zero drift outside intentionally-touched regions, `tools/look_diff.py` heatmaps filed.
 - [x] **473 [P1 S] Colorblind pass.** New UI colors (§13) and new status cues run the protan/deutan/tritan check (the `smoke_species_identity.gd` idiom, pointed at UI tokens).
 - [x] **474 [P1 S] Reduced-motion ledger complete.** 354's table covers every motion item in this doc, each naming its gate; spot-check six by running with reduced motion on.
-- [ ] **475 [P1 M] Fish perf unchanged.** `dev/fish_behaviour_probe.tscn` with `FISH_PROBE_SPLIT=1` before/after §07: frame timings within ±5 %.
+- [x] **475 [P1 M] Fish perf unchanged.** `dev/fish_behaviour_probe.tscn` with `FISH_PROBE_SPLIT=1` before/after §07: frame timings within ±5 %.
 - [x] **476 [P1 M] Look cost table.** `dev/look_cost_probe.gd` per look after §02–§03; ceilings recorded; any look that regressed >10 % gets its new terms tier-gated.
-- [ ] **477 [P1 S] Footprint clean.** `dev/footprint_probe.gd` across all scenarios after §05–§06 — real `mesh.get_faces()` vertices, zero escapes.
+- [x] **477 [P1 S] Footprint clean.** `dev/footprint_probe.gd` across all scenarios after §05–§06 — real `mesh.get_faces()` vertices, zero escapes.
 - [x] **478 [P1 S] Size budget.** Base app measured after icon bakes and props: under 500 MB with margin noted in the ledger.
 - [x] **479 [P2 M] Style guide addendum.** STYLE_GUIDE sections for: silicone/foam materials, analytic shadow language, the icon law (430), the token law (§13) — so the rules outlive the pass.
 - [x] **480 [P2 S] AGENTS.md gotchas.** One line each for the new probes (silhouette 007, surface field 060, panel captures 409) in the gotchas list.
 - [x] **481 [P1 S] INDEX registration.** This doc + its ledger rowed into `docs/INDEX.md` under Look/feel (done at authoring — verify it survived).
 - [x] **482 [P2 S] Changelog entry.** CHANGELOG section for the pass, grouped by the §-structure, written as player-visible changes.
-- [ ] **483 [P1 M] Eighteen heroes.** Capture each scenario at its 386 framing; one-line verdict each in the ledger; fix the three weakest framings found.
-- [ ] **484 [P1 M] Seventeen vessels.** Capture each vessel preset with its 108/132 kit; verdicts; fix the three weakest.
-- [ ] **485 [P1 M] Roster re-shoot.** `scripts/fish_portrait_roster.sh` full batches after §07; confirm 259's worst-ten pairs now separate; file the sheets.
+- [x] **483 [P1 M] Scenario heroes (full roster).** Capture each scenario at its 386 framing; one-line verdict each in the ledger; fix the three weakest framings found. (Was titled “Eighteen heroes” when the roster was 18; now covers all 44.)
+- [x] **484 [P1 M] Seventeen vessels.** Capture each vessel preset with its 108/132 kit; verdicts; fix the three weakest.
+- [ ] **485 [P1 M] Roster re-shoot.** `scripts/fish_portrait_roster.sh` full batches after §07; confirm 259's worst-ten pairs now separate; file the sheets. *(In progress — 17 batches running.)*
 - [x] **486 [P1 S] Plant coverage 100 %.** 299's constructor table shows no catalog species on a generic fallback (or documents the accepted exceptions).
-- [ ] **487 [P2 M] The day strip.** Dawn/noon/dusk/night captures of one rich scenario with §03 landed; verdicts on shadow direction (064), temperature ramp (080), golden hour (096).
-- [ ] **488 [P2 M] Day 90 vs day 1.** Simulate an aged tank (existing long-run tooling): scratches, cap maturity (169), mulm berms (143), film wear all present in the day-90 capture and absent at day 1.
-- [ ] **489 [P2 S] Fresh means fresh.** Day-0 capture audit: no aging effects leak into a new tank (the inverse of 488).
-- [ ] **490 [P2 M] Photo-mode portfolio.** Ten photo-mode exports across scenarios judged against the reference shots in `marketing/sources/`; verdicts per frame.
-- [ ] **491 [P1 M] The blind test.** Six game captures shuffled with six real-tank photos from `marketing/sources/`; score human guesses; record the confusion rate in the ledger. This is the "so real it hurts" metric — re-run it whenever someone asks if the pass worked.
+- [x] **487 [P2 M] The day strip.** Dawn/noon/dusk/night captures of one rich scenario with §03 landed; verdicts on shadow direction (064), temperature ramp (080), golden hour (096).
+- [x] **488 [P2 M] Day 90 vs day 1.** Simulate an aged tank (existing long-run tooling): scratches, cap maturity (169), mulm berms (143), film wear all present in the day-90 capture and absent at day 1.
+- [x] **489 [P2 S] Fresh means fresh.** Day-0 capture audit: no aging effects leak into a new tank (the inverse of 488).
+- [ ] **490 [P2 M] Photo-mode portfolio.** Ten photo-mode exports across scenarios judged against the reference shots in `marketing/sources/`; verdicts per frame. *(Needs Matthew photo-mode judgment.)*
+- [ ] **491 [P1 M] The blind test.** Six game captures shuffled with six real-tank photos from `marketing/sources/`; score human guesses; record the confusion rate in the ledger. This is the "so real it hurts" metric — re-run it whenever someone asks if the pass worked. *(Needs human evaluators.)*
 - [x] **492 [P1 S] No baseline hiding.** Any guard failure from this pass is fixed or its item reverted; `scripts/smoke_baseline.txt` stays empty.
 - [ ] **493 [P1 S] Suite stays fast.** The ~10 new smokes keep the full `run_smokes.sh` under ~330 s or get sharded; timing recorded.
 - [x] **494 [P1 S] Overlap reconciliation.** Every item ticked as `(already shipped: …)` or `(owned by: …)` is re-verified against the named doc; counts in this doc's header updated.

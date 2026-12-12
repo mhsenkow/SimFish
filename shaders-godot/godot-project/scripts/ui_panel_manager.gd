@@ -22,10 +22,16 @@ extends RefCounted
 
 const PANEL_MIND := "mind"
 const PANEL_CHRONICLE := "chronicle"
+const PANEL_MILESTONES := "milestones"
 const PANEL_RESIDENTS := "residents"
 const PANEL_CAMERA_VIEWS := "camera_views"
 const MODAL_VESSEL := "vessel_picker"
-const _SIDE_IDS: Array[String] = ["settings", "render", "sound", "light", "notifications"]
+# Legacy right-rail settings family. Left-column peers (mind/chronicle/
+# residents/milestones) and camera_views register separately — do NOT put
+# them here or close() routes through _close_side and skips their close_fn.
+const _SIDE_IDS: Array[String] = [
+	"settings", "render", "sound", "light", "notifications",
+]
 const _MODAL_IDS: Array[String] = ["library", "creator", "adopt"]
 
 const SIDE_SETTINGS := "settings"
@@ -283,23 +289,39 @@ func _on_backdrop_input(event: InputEvent) -> void:
 
 
 func is_modal_open() -> bool:
-	return _open_modal != ""
+	if _open_modal != "":
+		return true
+	for id in _entries.keys():
+		var mid: String = String(id)
+		if region_of(mid) == HudLayout.CENTRE_MODAL and is_open(mid):
+			return true
+	return false
 
 
 func is_side_open() -> bool:
-	return _open_side != ""
+	if _open_side != "":
+		return true
+	# Right-column peers (Camera views, etc.) are not always in `_open_side`.
+	for id in _entries.keys():
+		var sid: String = String(id)
+		if region_of(sid) == HudLayout.RIGHT_COLUMN and is_open(sid):
+			return true
+	return false
 
 
 func is_any_panel_open() -> bool:
-	return is_modal_open() or is_side_open()
+	# Count every registered panel (Mind/Chronicle/Residents/Camera views
+	# plus vessel), not only legacy _open_side / _open_modal slots — idle
+	# reveal, intro blocking, and gamepad tank-action gating all trust this.
+	for id in _entries.keys():
+		if is_open(String(id)):
+			return true
+	return false
 
 
 func close_side_panels() -> void:
-	_close_side(SIDE_SETTINGS)
-	_close_side(SIDE_RENDER)
-	_close_side(SIDE_SOUND)
-	_close_side(SIDE_LIGHT)
-	_close_side(SIDE_NOTIFICATIONS)
+	for sid in _SIDE_IDS:
+		_close_side(sid)
 	_open_side = ""
 	# The rest of the right column (Camera views) is a side panel too.
 	for id in _entries.keys():
@@ -354,7 +376,7 @@ func toggle_side(id: String) -> void:
 func open_side(id: String) -> void:
 	_prepare_open()
 	close_modal()
-	for sid in [SIDE_SETTINGS, SIDE_RENDER, SIDE_SOUND, SIDE_LIGHT, SIDE_NOTIFICATIONS]:
+	for sid in _SIDE_IDS:
 		if sid != id:
 			_close_side(sid)
 	_open_side = id
@@ -544,33 +566,47 @@ func _grab_couch_focus_in_open_panel() -> void:
 	var panel: Control = _visible_panel_control()
 	if panel == null:
 		return
+	# Prefer house header × (and "Close" for legacy pills / HEADER_CLOSE_META).
 	var prefer := PackedStringArray()
 	if panel == _main.get("adopt_panel"):
-		prefer = PackedStringArray(["ADOPT", "Reroll", "Close"])
+		prefer = PackedStringArray(["ADOPT", "Reroll", "×", "Close"])
 	elif panel == _main.get("library_panel"):
-		prefer = PackedStringArray(["Close"])
+		prefer = PackedStringArray(["×", "Close"])
 	elif panel == _main.get("_light_panel"):
-		prefer = PackedStringArray(["Close", "Reset", "Apply"])
+		prefer = PackedStringArray(["×", "Close", "Reset", "Apply"])
 	elif panel == _main.get("_notifications_panel"):
-		prefer = PackedStringArray(["Close", "Clear", "Dismiss"])
+		# Prefer header × / Close meta. Avoid a Clear* prefer needle — it
+		# substring-matches the destructive Clear-all footer.
+		prefer = PackedStringArray(["×", "Close", "Dismiss"])
+	elif panel == _main.get("_milestones_panel"):
+		prefer = PackedStringArray(["×", "Close"])
 	elif panel == _main.get("settings_panel"):
-		prefer = PackedStringArray(["Close", "Apply", "Save"])
+		prefer = PackedStringArray(["×", "Close", "Apply", "Save"])
 	elif panel == _main.get("render_panel"):
-		prefer = PackedStringArray(["Close", "Mac Safe", "Apply"])
+		prefer = PackedStringArray(["×", "Close", "Mac Safe", "Apply"])
 	elif panel == _main.get("sound_panel"):
-		prefer = PackedStringArray(["Close", "Mute"])
+		prefer = PackedStringArray(["×", "Close", "Mute"])
+	elif panel == _main.get("creature_creator_panel"):
+		prefer = PackedStringArray(["×", "Close", "Save"])
 	PanelTheme.schedule_couch_focus(panel, prefer)
 
 
 func _visible_panel_control() -> Control:
 	if _main == null:
 		return null
+	# Newest registered open panel first so left-column / trophy room opens
+	# get couch focus too (not only the hardcoded legacy list).
+	for i in range(_order.size() - 1, -1, -1):
+		var newest: Control = control_of(_order[i])
+		if newest != null and newest.visible:
+			return newest
 	var candidates: Array = [
 		_main.get("settings_panel"),
 		_main.get("render_panel"),
 		_main.get("sound_panel"),
 		_main.get("_light_panel"),
 		_main.get("_notifications_panel"),
+		_main.get("_milestones_panel"),
 		_main.get("library_panel"),
 		_main.get("creature_creator_panel"),
 		_main.get("adopt_panel"),

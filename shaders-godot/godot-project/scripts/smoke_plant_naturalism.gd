@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Naturalism foundations smoke — tropism (#1), leaf lifecycle (#41),
-# mutate pipeline (#361), lineage drift (#441), micro-variation (#761).
+# mutate pipeline (#361/#362), lineage drift (#441), micro-variation (#761).
 
 const PlantScript := preload("res://scripts/plant.gd")
 
@@ -36,6 +36,43 @@ func _initialize() -> void:
 		"clone drift (%.3f) < seed drift (%.3f)" % [clone_drift, seed_drift])
 	TestSupport.check(failed, PlantGenome.drift_distance(base, base) < 0.02,
 		"identical genomes have ~zero drift")
+
+	# ---- #362 / PA-D07 clonal daughter rail (no blanket no_mutate) -------------
+	# Runner/plantlet configs must carry clonal repro_mode and omit no_mutate so
+	# spawn_seedling applies 0.15σ instead of freezing or using sexual σ.
+	var host_cfg := Node3D.new()
+	root.add_child(host_cfg)
+	var parent_p: Plant = PlantScript.new() as Plant
+	host_cfg.add_child(parent_p)
+	parent_p.init(2, {
+		"leaf_form": "spade",
+		"max_height": 16,
+		"growth_rate": 0.18,
+		"is_carpet": true,
+		"species_id": "monte_carlo",
+		"asymmetry_seed": 99,
+	})
+	var daughter_cfg: Dictionary = parent_p.get_clonal_daughter_config()
+	TestSupport.check(failed, not SaveHelpers._flag(daughter_cfg.get("no_mutate", false), false),
+		"clonal daughter omits no_mutate")
+	TestSupport.check(failed, String(daughter_cfg.get("repro_mode", "")) == PlantGenome.REPRO_FRAGMENT
+			or String(daughter_cfg.get("repro_mode", "")) == PlantGenome.REPRO_PLANTLET,
+		"clonal daughter repro_mode is fragment/plantlet")
+	TestSupport.check(failed, SaveHelpers._flag(daughter_cfg.get("autonomous_spread", false), false),
+		"clonal daughter marks autonomous_spread")
+	var sid0: String = String(daughter_cfg.get("species_id", ""))
+	var runner_drift: float = 0.0
+	var sid_ok: bool = true
+	for _j in 24:
+		var kid: Dictionary = PlantGenome.mutate(daughter_cfg, PlantGenome.REPRO_FRAGMENT)
+		runner_drift += PlantGenome.drift_distance(kid, daughter_cfg)
+		if String(kid.get("species_id", "")) != sid0:
+			sid_ok = false
+	runner_drift /= 24.0
+	TestSupport.check(failed, sid_ok, "clonal mutate keeps species_id")
+	TestSupport.check(failed, runner_drift < seed_drift,
+		"runner clonal drift (%.3f) < seed drift (%.3f)" % [runner_drift, seed_drift])
+	host_cfg.queue_free()
 
 	# ---- #441 lineage registry ------------------------------------------------
 	var reg := PlantLineageRegistry.new()

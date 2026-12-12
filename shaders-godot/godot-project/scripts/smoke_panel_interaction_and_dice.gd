@@ -48,6 +48,8 @@ func _initialize() -> void:
 		fold_body.add_child(s)
 	fold_host.add_child(fold_btn)
 	fold_host.add_child(fold_body)
+	# Dice press handler requires an in-tree control (guards against freed captures).
+	root.add_child(fold_host)
 	PanelTheme.arm_explore_sections(fold_host)
 	var fold_dice: Button = fold_host.find_child("ExploreDice", true, false) as Button
 	t.check(fold_dice != null, "collapsed fold with 4 rollable controls earns a die")
@@ -55,7 +57,8 @@ func _initialize() -> void:
 		fold_dice.pressed.emit()
 		t.check(fold_body.visible, "pressing a collapsed fold's die expands the section")
 		t.check(skipped_cb.button_pressed, "explore_skip control is not flipped by the die")
-	fold_host.free()
+	fold_host.queue_free()
+	await process_frame
 
 	# 3. SoundPanel: sibling MusicReactive connection + explore_skip on power controls.
 	var host := Node.new()

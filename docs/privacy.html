@@ -3,30 +3,42 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f2f1ed" />
   <title>Privacy — walstad loom</title>
-  <meta name="description" content="Privacy policy for walstad loom on desktop, Steam, Android, and iOS." />
+  <meta name="description" content="Privacy for walstad loom: local saves, optional Steam, on-device Guardian voice. No game account required." />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <main id="main" style="max-width:42rem;margin:3rem auto;padding:0 1.25rem">
     <p><a href="./">← walstad loom</a></p>
     <h1>Privacy</h1>
-    <p>Effective 15 October 2026.</p>
+    <p>Effective 12 December 2026.</p>
+    <p>walstad loom is an offline-first aquarium. GitHub releases are free and need no account. Steam is optional — purchases fund development time.</p>
 
-    <h2>What the game stores</h2>
-    <p>Tank saves, settings, achievements, and optional species notes live on your device (or Steam Cloud on desktop when enabled). We do not operate an account system for the game.</p>
+    <h2>What stays on your device</h2>
+    <p>Tank saves, settings, achievements, and optional species notes live in the game’s local user data on your machine or phone. Core play works without a network.</p>
+    <p>On Steam desktop builds, Steam Cloud (Auto-Cloud) may sync those local save files when Steam Cloud is enabled for the app — still your files, mirrored by Steam, not a separate walstad loom account.</p>
+
+    <h2>Accounts</h2>
+    <p>We do not operate a game account, login, or cloud profile for walstad loom. GitHub builds need none. Playing through Steam uses your Steam account under Valve’s terms; that is optional and separate from the free GitHub path.</p>
 
     <h2>What we do not collect</h2>
-    <p>No advertising SDK, no analytics SDK, no third-party tracking, and no sale of personal data. The App Store / Steam / GitHub may collect install and crash data according to their own policies.</p>
+    <p>No advertising SDK, no analytics SDK, no third-party tracking, and no sale of personal data. Storefronts and hosts (Steam, GitHub, App Store, Google Play) may collect install or crash data under their own policies.</p>
+
+    <h2>Guardian voice (on-device)</h2>
+    <p>Companion lines can come from a small local language model (SmolLM2) or from pre-written template text. Inference stays on your device — no cloud AI service, no remote prompts.</p>
+    <ul>
+      <li><strong>Steam desktop</strong> — model bundled in the depot; runs in-process. Template voice if the model is skipped (battery saver / low-tier devices).</li>
+      <li><strong>Slim / GitHub builds</strong> — optional one-time download to local storage after consent; otherwise templates.</li>
+      <li><strong>Android, web, and iOS defaults</strong> — template voice only; no on-device LLM bundle required.</li>
+    </ul>
+    <p>An optional AI companion path can use Ollama models you install yourself on the same machine. Off by default; nothing is sent to our servers.</p>
 
     <h2>Network use</h2>
-    <p>Optional features may contact the network (for example checking for an optional on-device language model download on some builds, or Steam features when you use Steam). Core aquarium play works offline.</p>
-
-    <h2>On-device companion</h2>
-    <p>Where a local language model is available, generated lines stay on device. iOS builds use template voice by default and do not require a cloud AI service.</p>
+    <p>Optional only: Steam features when you launch through Steam, or fetching the opt-in Guardian model on slim builds. Aquarium simulation itself does not need the network.</p>
 
     <h2>Contact</h2>
-    <p>Questions: <a href="https://github.com/mhsenkow/SimFish/issues">GitHub Issues</a>.</p>
+    <p>Questions: <a href="https://github.com/mhsenkow/SimFish/issues">GitHub Issues</a>. Site: <a href="./">mhsenkow.github.io/SimFish/docs</a>.</p>
   </main>
 </body>
 </html>

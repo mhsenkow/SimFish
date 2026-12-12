@@ -120,7 +120,7 @@ func _show_step(idx: int) -> void:
 			_status_label.text = ""
 		1:
 			var m: String = (String(_ai.model) if _ai != null else "qwen2.5:3b")
-			_step_label.text = "Step 2 of 3 — Open a terminal and run:\n\n    ollama pull %s\n\n(This downloads ~2GB once. The model stays on your computer.)" % m
+			_step_label.text = tr("Step 2 of 3 — Open a terminal and run:\n\n    ollama pull %s\n\n(This downloads ~2GB once. The model stays on your computer.)") % m
 			_action_button.text = tr("Copy command")
 			_status_label.text = ""
 		2:

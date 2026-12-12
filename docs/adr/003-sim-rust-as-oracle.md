@@ -2,10 +2,15 @@
 
 **Status:** Accepted · **Date:** 2026-09-11 · **Supersedes:** [ADR 001](001-sim-rust-reference.md)
 
+> **Current policy for `sim-rust/`.** This ADR replaces [ADR 001](001-sim-rust-reference.md).
+> Shared invariants with the GDScript sim: [CHEMISTRY_ORACLE.md](../CHEMISTRY_ORACLE.md).
+> Crate README: [sim-rust/README.md](../../sim-rust/README.md).
+
 ## Context
 
-ADR 001 kept `sim-rust/` as "reference only, no CI `cargo test` until someone
-commits to reviving it". Reviewing that decision as part of BROAD_DIRECTIONS #9
+[ADR 001](001-sim-rust-reference.md) kept `sim-rust/` as "reference only, no CI
+`cargo test` until someone commits to reviving it". Reviewing that decision as
+part of [BROAD_DIRECTIONS #9](../BROAD_DIRECTIONS_20.md)
 ("decide the content-as-data fate"), the honest state was worse than parked:
 
 - The crate had **zero `#[test]` functions**.
@@ -57,8 +62,8 @@ is **10 tracked files / ~56 KB** (`target/` is gitignored — the 219 MB on disk
 is local build output, not repo weight), and it is an *independent
 implementation* of the nitrogen cycle the GDScript imitates. Two
 implementations that must agree on emergent behaviour is a stronger position
-than one, and it directly serves BROAD_DIRECTIONS #13 (determinism) and #20
-(validation).
+than one, and it directly serves [BROAD_DIRECTIONS #13](../BROAD_DIRECTIONS_20.md)
+(determinism) and [#20](../BROAD_DIRECTIONS_20.md) (validation).
 
 ### What can and cannot be cross-validated
 
@@ -79,11 +84,12 @@ their side.
 ## Consequences
 
 - The crate can no longer rot silently — a behavioural regression fails CI.
-- A future gdext port (META_ENGINEERING #96) now starts from a tested model
-  rather than an unverified one.
+- A future gdext port ([META_ENGINEERING #96](../META_ENGINEERING_IDEAS.md))
+  now starts from a tested model rather than an unverified one.
 - Someone must keep the Rust toolchain in CI. That cost is accepted.
-- ADR 001's "no CI `cargo test`" clause is **superseded**; the rest of ADR 001
-  (not wired in, not authoritative) still holds.
+- [ADR 001](001-sim-rust-reference.md)'s "no CI `cargo test`" clause is
+  **superseded**; the rest of ADR 001 (not wired in, not authoritative) still
+  holds.
 
 ## Alternatives considered
 
@@ -91,5 +97,6 @@ their side.
    independent check on the chemistry model the game imitates.
 2. **Leave it parked** — rejected. "Parked" meant untested, and untested meant
    it had silently stopped reproducing its own documented behaviour.
-3. **Wire it into the game now** — deferred. That is META #96 and needs its own
-   ADR and binding plan.
+3. **Wire it into the game now** — deferred. That is
+   [META #96](../META_ENGINEERING_IDEAS.md) and needs its own ADR and binding
+   plan.

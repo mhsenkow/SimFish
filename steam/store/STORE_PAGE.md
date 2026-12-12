@@ -10,13 +10,13 @@ A living pixel-art aquarium and quiet desktop companion with gentle generative l
 
 [h2]A Quiet Desktop Companion[/h2]
 [list]
-[*][b]Ready in one click:[/b] Start a populated Living tank with automatic feeding and ambient lo-fi already set up, or customize from 18 templates — from planted jungles and shrimp sanctuaries to a saltwater reef.
+[*][b]Ready in one click:[/b] Start a populated Living tank with automatic feeding and ambient lo-fi already set up, or customize from 44 templates — from planted jungles and shrimp sanctuaries to a saltwater reef.
 [*][b]Built to live alongside your work:[/b] Leave it running quietly on your screen, follow a favorite creature, snap photos, or drop in food whenever you take a break.
 [/list]
 
 [h2]Every Creature Has a Routine[/h2]
 [list]
-[*][b]34 fauna & 59 plant species:[/b] Fish, shrimp, snails, and aquatic plants across freshwater planted tanks, shrimp sanctuaries, blackwater biotopes, and saltwater reefs.
+[*][b]100 fish templates & 73 plants:[/b] Stockable fish across freshwater planted tanks, shrimp sanctuaries, blackwater biotopes, and saltwater reefs — with shrimp, snails, and a full plant roster in the same Walstad food web.
 [*][b]Individual histories:[/b] Fish school, breed, shelter, sleep, and build their own routines — learning feeding rhythms, relaxing into familiar music, and darting for cover when startled.
 [*][b]A real Walstad cycle:[/b] Track dissolved oxygen, ammonia, nitrite, nitrate, and pH as plants draw nutrients from the substrate, shrimp and snails graze, fry shelter in dense stems, and waste feeds the next generation.
 [/list]

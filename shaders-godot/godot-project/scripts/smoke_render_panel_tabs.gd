@@ -81,6 +81,76 @@ func _initialize() -> void:
 	t.equals(duotone_tab, "Color theme",
 		"the duotone mode picker lives in the Color theme tab")
 
+	# Autoload is runtime-only for --script SceneTree smokes (same reason the
+	# panel script is load()'d, not preload()'d).
+	var cfg: Node = root.get_node_or_null("TankConfig")
+	if not t.check(cfg != null, "TankConfig autoload present"):
+		panel.queue_free()
+		quit(t.finish())
+		return
+
+	# P1: CRT modes 3–4 survive reopen / _pull_from_config (was clampi 0..2).
+	var crt_ob: OptionButton = panel.get("_crt_mode_option") as OptionButton
+	if t.check(crt_ob != null and crt_ob.item_count >= 5,
+			"CRT mode offers Scanlines…Slot mask (0–4)"):
+		cfg.set("crt_mode", 3.0)
+		panel.call("_pull_from_config")
+		t.equals(crt_ob.selected, 3, "RGB grille (3) survives _pull_from_config")
+		cfg.set("crt_mode", 4.0)
+		panel.call("_pull_from_config")
+		t.equals(crt_ob.selected, 4, "Slot mask (4) survives _pull_from_config")
+
+	# P1: Post-process OptionButtons refresh from TankConfig after presets.
+	cfg.set("palette_limit", 16)
+	cfg.set("display_mode", 2.0)
+	cfg.set("cool_shadows", true)
+	cfg.set("water_palette_cycle", true)
+	panel.call("_pull_from_config")
+	var size_ob: OptionButton = panel.get("_palette_size_option") as OptionButton
+	var glass_ob: OptionButton = panel.get("_glass_mode_option") as OptionButton
+	var cool_cb: CheckBox = panel.get("_cool_shadows_check") as CheckBox
+	var cycle_cb: CheckBox = panel.get("_water_cycle_check") as CheckBox
+	if t.check(size_ob != null, "palette size is a member OptionButton"):
+		t.equals(size_ob.get_item_id(size_ob.selected), 16,
+			"palette size OptionButton tracks TankConfig.palette_limit")
+	if t.check(glass_ob != null, "glass mode is a member OptionButton"):
+		t.equals(glass_ob.selected, 2, "glass mode OptionButton tracks display_mode")
+	if t.check(cool_cb != null, "cool shadows is a member CheckBox"):
+		t.check(cool_cb.button_pressed, "cool shadows CheckBox tracks TankConfig")
+	if t.check(cycle_cb != null, "water cycle is a member CheckBox"):
+		t.check(cycle_cb.button_pressed, "water cycle CheckBox tracks TankConfig")
+
+	# P1: Chunky fidelity highlights after apply (shader_tier aligned to 1).
+	var presets: Array = panel.get("FIDELITY_PRESETS") as Array
+	var chunky: Dictionary = {}
+	var chunky_idx: int = -1
+	for i in presets.size():
+		var p: Dictionary = presets[i] as Dictionary
+		if String(p.get("key", "")) == "chunky":
+			chunky = p
+			chunky_idx = i
+			break
+	if t.check(chunky_idx >= 0, "Chunky fidelity preset exists"):
+		t.equals(int(chunky.get("shader_tier", -1)), 1,
+			"Chunky preset declares shader_tier 1 to match post-apply")
+		panel.call("_apply_fidelity_preset", chunky)
+		t.equals(int(panel.call("_fidelity_preset_index")), chunky_idx,
+			"Chunky fidelity index matches after apply")
+
+	# P2: sharp gated behind integer upscale messaging.
+	cfg.set("render_look", "pixel")
+	cfg.set("integer_upscale", false)
+	panel.call("_sync_pixel_only_controls")
+	var sharp_cb: CheckBox = panel.get("_sharp_upscale_check") as CheckBox
+	if t.check(sharp_cb != null, "sharp upscale checkbox exists"):
+		t.check(sharp_cb.disabled, "sharp disabled when integer upscale is off")
+
+	# P2: glass mode disabled on painterly looks.
+	cfg.set("render_look", "watercolor")
+	panel.call("_sync_pixel_only_controls")
+	if glass_ob != null:
+		t.check(glass_ob.disabled, "glass mode disabled on watercolor (painterly)")
+
 	panel.queue_free()
 	quit(t.finish())
 

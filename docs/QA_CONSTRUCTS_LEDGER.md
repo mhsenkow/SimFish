@@ -1,12 +1,24 @@
 # Holistic QA Constructs — Execution Ledger
 
-Evidence log for [QA_CONSTRUCTS_PLAN.md](QA_CONSTRUCTS_PLAN.md). Every ticked
-item records its verification command, measured outcome, and status.
+**What this is.** The execution evidence log for
+[QA_CONSTRUCTS_PLAN.md](QA_CONSTRUCTS_PLAN.md). Every ticked plan item records
+its verification command, measured outcome, and verdict here — **this ledger is
+the completion claim**.
+
+**Status.** **50 / 50 verified** (QA-001…QA-050). Program closed; keep gates
+green rather than re-opening closed IDs. Doc map and current script/smoke/shader
+counts: [INDEX.md](INDEX.md). Re-check with `./scripts/validate_qa_ledger.sh`.
+
+**How to use it with the plan.** When extending QA, append or cite evidence
+against the existing ID (or add a follow-up elsewhere — GOALS / a new plan). Do
+not invent a second runner beside `scripts/qa.sh` / `run_smokes.sh`. Dev-tool
+tiers for QA-037 sit in the catalog below the entries table.
 
 ## Summary
 
 - **Started:** 2026-12-09
-- **Baseline snapshot (2026-12-09):** `898` `scripts/*.gd` (`522` `smoke_*.gd`), `48` `dev/*.gd`, `53` `.gdshader`, `21` `.gdshaderinc`, `~421,000` leaked `.scratch/` entries, `1` active failing gate (`smoke_ui_theme_tokens.gd`), `15` open `motion_lint` baseline violations.
+- **Closed:** 50/50 (see QA-050 row)
+- **Baseline snapshot (2026-12-09, historical):** `898` `scripts/*.gd` (`522` `smoke_*.gd`), `48` `dev/*.gd`, `53` `.gdshader`, `21` `.gdshaderinc`, `~421,000` leaked `.scratch/` entries, `1` active failing gate (`smoke_ui_theme_tokens.gd`), `15` open `motion_lint` baseline violations. Live counts drift — trust [INDEX.md](INDEX.md).
 
 ## Entries
 

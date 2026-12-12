@@ -16,5 +16,14 @@ func _initialize() -> void:
 	var src: String = FileAccess.get_file_as_string("res://scripts/mobile_hud.gd")
 	t.check(src.contains("touch_size(get_viewport(), 44.0)"), "segments grow with the touch floor")
 	t.check(src.contains("_action_container.offset_top - 8.0"), "tools sit above the thumb cluster")
+	# Care actions + right-rail clearance (UI QA 14 — product never bottom-docks).
+	t.check(src.contains("signal water_pressed"), "mobile HUD exposes water_pressed")
+	t.check(src.contains("signal filter_pressed"), "mobile HUD exposes filter_pressed")
+	t.check(src.contains("rail_chrome_inset(get_viewport())"),
+		"action cluster clears the vertical right rail")
+	t.check(not src.contains("RAIL_BOTTOM_HEIGHT if is_portrait"),
+		"portrait does not reserve a phantom bottom-rail band")
+	t.check(src.contains("VBoxContainer.new()"),
+		"aquascape tools wrap into a vertical strip on phones")
 	hud.free()
 	quit(t.finish())

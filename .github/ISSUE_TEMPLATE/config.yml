@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Docs (GitHub Pages)
+    url: https://mhsenkow.github.io/SimFish/docs/
+    about: Release notes, play guide, privacy, and the project doc index — check here before filing.
+  - name: Steam Early Access
+    url: https://store.steampowered.com/app/4796460/
+    about: Store page, wishlists, and Steam discussion for desktop Early Access builds.

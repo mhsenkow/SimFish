@@ -95,6 +95,8 @@ func _initialize() -> void:
 		["sound", func(): main.call("_ui_open_side", "sound")],
 		["render", func(): main.call("_ui_open_side", "render")],
 		["settings", func(): main.call("_ui_open_side", "settings")],
+		["light", func(): main.call("_ui_open_side", "light")],
+		["notifications", func(): main.call("_ui_open_side", "notifications")],
 		["residents", func(): main.call("_toggle_residents_panel")],
 		["camera_views", func(): main.call("_toggle_camera_views_panel")],
 		["mind", func(): main.call("_toggle_mind_panel")],
@@ -276,11 +278,12 @@ func _clear_quit(main: Node) -> void:
 
 
 func _any_panel_open(main: Node) -> bool:
+	# Manager counts every registered panel (Mind/Chronicle/Residents/Camera/
+	# Milestones + sides/modals). Keep a thin fallback for an unregistered peer.
 	var mgr: Variant = main.get("_ui_panels")
 	if mgr != null and bool(mgr.call("is_any_panel_open")):
 		return true
-	for name in ["_vessel_picker", "_mind_panel", "_chronicle_panel", "_residents_panel",
-			"_camera_views_panel", "library_panel", "creature_creator_panel", "adopt_panel"]:
+	for name in ["_milestones_panel"]:
 		var n: Variant = main.get(name)
 		if n is Control and (n as Control).visible:
 			return true

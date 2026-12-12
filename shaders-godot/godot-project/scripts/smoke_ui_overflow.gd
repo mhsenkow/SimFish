@@ -9,6 +9,7 @@ const TAB_TEXT_BUDGET_PX: float = 92.0
 const TAB_PAD_PX: float = 14.0
 const HUD_BTN_BUDGET_PX: float = 96.0
 const HUD_CHIP_BUDGET_PX: float = 128.0
+const UiNavIcons := preload("res://scripts/ui_nav_icons.gd")
 
 
 func _initialize() -> void:
@@ -18,11 +19,20 @@ func _initialize() -> void:
 	var btn_font: int = PanelTheme.SIZE_BODY
 	var settings_panel_script: GDScript = load("res://scripts/settings_panel.gd")
 	var settings_tabs: Array = settings_panel_script.get_script_constant_map().get("SETTINGS_TABS", [])
+	var seen_icons: Dictionary = {}
 
 	for spec in settings_tabs:
 		var title: String = String(spec.get("title", ""))
 		_assert_fits_or_ellipsizes(t, title, TAB_TEXT_BUDGET_PX + TAB_PAD_PX, tab_font,
 			"settings tab '%s'" % title)
+		var icon_id: String = String(spec.get("icon", ""))
+		if icon_id.is_empty():
+			continue
+		t.check(UiNavIcons.has(icon_id),
+			"settings tab '%s' icon '%s' exists" % [title, icon_id])
+		t.check(not seen_icons.has(icon_id),
+			"settings tab '%s' icon '%s' is unique (no Stock/Fauna collision)" % [title, icon_id])
+		seen_icons[icon_id] = title
 
 	var hud_labels: PackedStringArray = PackedStringArray([
 		"Feed", "Care", "Water", "Filter", "Settings", "Menu",

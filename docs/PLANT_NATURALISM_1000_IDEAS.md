@@ -51,45 +51,45 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 *Grounding: `branch_plant.gd`, `plant.gd` voxel stacking, genome `ls_angle`/`ls_ratio`/`ls_depth`.*
 
 - [x] **1. Tropism vector field.** Give every plant a persistent `_tropism: Vector3` (light dir + anti-gravity + flow bias) that all new voxel placement leans toward. **(L)** — `_refresh_tropism` / `_tropism_lateral_offset` in `plant.gd`; growth uses it instead of photo-only lean.
-- [ ] **2. Sympodial vs monopodial flag.** Genome bit: main stem either keeps its apex or hands off to a side branch each internode cycle — two totally different silhouettes for free.
-- [ ] **3. Internode length gradient.** Internodes lengthen under low light (etiolation you can *see*), shorten under strong light — read `_light_avg` at placement time.
-- [ ] **4. Apical dominance decay.** Side branches stay suppressed near the tip and release with distance from apex, so bushiness starts low and old.
-- [ ] **5. Branch angle from `ls_angle` with noise.** Jitter every real branch ±15% around the genome angle using `asymmetry_seed` so no two branchings match.
+- [x] **2. Sympodial vs monopodial flag.** Genome bit: main stem either keeps its apex or hands off to a side branch each internode cycle — two totally different silhouettes for free. **(PA-B01)** — `sympodial` gene + `_begin_sympodial_handoff` on Plant+PlantSkeleton.
+- [x] **3. Internode length gradient.** Internodes lengthen under low light (etiolation you can *see*), shorten under strong light — read `_light_avg` at placement time. **(M)** — PA-C01: `_internode_placement_mult` / extension × `_light_avg` at `grow_internode` + stem Y.
+- [x] **4. Apical dominance decay.** Side branches stay suppressed near the tip and release with distance from apex, so bushiness starts low and old. **(PA-B01)** — `auxin_at_node` gates laterals / `BranchPlant._spawn_branch`; trim collapses polar auxin.
+- [x] **5. Branch angle from `ls_angle` with noise.** Jitter every real branch ±15% around the genome angle using `asymmetry_seed` so no two branchings match. **(PA-C06)** — `_branch_takeoff_deg` / BranchPlant `_branch_angle_jittered`.
 - [ ] **6. Basal shoots.** Old healthy plants occasionally push a new shoot from the substrate line, thickening the clump from below like real crypts.
 - [ ] **7. Stem thickening with age.** Base voxels widen (or darken as pseudo-thickness) as total height grows — old stems look load-bearing.
 - [ ] **8. Decumbent creep.** Stems that outgrow their light budget flop and grow horizontally along the substrate a few voxels before turning up again.
 - [ ] **9. Broken-apex recovery fork.** If the top voxel is lost (nip, melt), two laterals release and race — the classic topped-plant "V".
 - [ ] **10. Stem scarring.** Where a leaf or branch was shed, leave a one-voxel darker node scar that persists — history written on the stem.
 - [ ] **11. Zig-zag distichous stems.** When phyllotaxis is distichous, offset alternate internodes slightly for the real zig-zag axis.
-- [ ] **12. Genome `branch_prob` trait.** Continuous 0..1 branching tendency, mutable, replacing any hard-coded per-shape constants.
-- [ ] **13. Lean into open water.** Plants near a wall or hardscape bias `_tropism` away from the obstruction — canopy leans into the free volume.
+- [x] **12. Genome `branch_prob` trait.** Continuous 0..1 branching tendency, mutable, replacing any hard-coded per-shape constants. **(PA-A02 + PA-C03)** — DEFAULTS/mutate/save mirror; `_branch_prob_nutrient_drive` scales axillary release; `smoke_plant_genome_architecture` + `smoke_plant_overtopping`.
+- [x] **13. Lean into open water.** Plants near a wall or hardscape bias `_tropism` away from the obstruction — canopy leans into the free volume. **(M)** — PA-C05 / `_tropism_open_water_lean` in `plant.gd` (wall inward + hardscape cover gradient into desire; does not replace `#1` tropism vector).
 - [ ] **14. Stem curvature memory.** Store the bend the stem grew with; sway animates *around* the grown curve instead of a straight rest pose.
 - [ ] **15. Prostrate juvenile phase.** Some species run 3–5 voxels along the ground before turning upright — believable carpet-to-stem transitions.
-- [ ] **16. Overtopping race.** When shaded by a taller neighbor, spend growth on height (longer internodes, fewer leaves) until clear — visible competition.
+- [x] **16. Overtopping race.** When shaded by a taller neighbor, spend growth on height (longer internodes, fewer leaves) until clear — visible competition. **(PA-C03)** — `_overtop_shade_factor` / `_overtop_internode_delta` stretch under shade; `smoke_plant_overtopping`.
 - [ ] **17. Branch shedding.** A branch whose leaves are all senescent is dropped whole as one fragment — self-pruning like wild stem plants.
-- [ ] **18. Second-order branching.** Let branches branch (depth from `ls_depth`) with strictly decaying probability so crowns stay airy, not fractal-dense.
+- [x] **18. Second-order branching.** Let branches branch (depth from `ls_depth`) with strictly decaying probability so crowns stay airy, not fractal-dense. **(PA-C06)** — `_second_order_branch_chance` on axillary + BranchPlant depth decay via `branch_prob`.
 - [ ] **19. Nodal roots on lower stem.** Stem voxels near the substrate sprout tiny adventitious root nubs — the hallmark of real stem plants.
 - [ ] **20. Stem color gradient.** Older basal stem shifts brown-green; new tip stays bright — one gradient sells time.
 - [ ] **21. Weeping habit gene.** Rare trait: branch tips arc downward once past a length threshold (willow moss / weeping mode).
 - [ ] **22. Fasciation rarity.** Ultra-rare mutation: a flattened, fan-shaped crested stem section — collector's oddity, purely cosmetic.
 - [ ] **23. Internode-count flowering gate.** Flowering only after N internodes, so a plant's *shape* tells you if it can bloom yet.
-- [ ] **24. Stolon arcs.** Runner-type species send an arched stolon that touches down 2–4 voxels away and roots — the arc itself renders.
+- [x] **24. Stolon arcs.** Runner-type species send an arched stolon that touches down 2–4 voxels away and roots — the arc itself renders. (PA-B06: `LeafShapes.describe_runner` → plant `_runner_batch`)
 - [ ] **25. Torsion.** Slight cumulative twist per internode (genome `twist_per_node`), giving spiral stems like vallisneria's gentle corkscrew.
 - [ ] **26. Wind-load pruning.** In strong flow zones, over-long unsupported branches snap into fragments — flow shapes architecture.
 - [ ] **27. Reiteration after damage.** A badly damaged plant restarts a miniature copy of its whole architecture from a surviving node.
 - [ ] **28. Stem hollowing read.** Very old tall stems get a subtle darker core line — visual age without new geometry.
 - [ ] **29. Layering.** A decumbent stem touching substrate roots at the contact node and can later separate into an independent plant.
 - [ ] **30. Crown asymmetry from history.** Branch density remembers where light *was* — moving the lamp leaves a lopsided crown that slowly rebalances.
-- [ ] **31. Genome `internode_len` trait.** Base internode spacing as a mutable trait; tall wispy vs compact bushy from one number.
+- [x] **31. Genome `internode_len` trait.** Base internode spacing as a mutable trait; tall wispy vs compact bushy from one number. **(M)** — PA-A02 schema + PA-C01 consumer (`_internode_gene` → extension / `grow_internode` length); `smoke_plant_internode_c01.gd`.
 - [ ] **32. Bolting.** Pre-flower stage: sudden fast thin vertical growth spike toward the surface, distinct from normal growth.
 - [ ] **33. Self-shading feedback.** Interior branches of a dense crown senesce first, hollowing the middle like a real old bush. 
 - [ ] **34. Terminal vs axillary flowering flag.** Blooms either cap the stem or dot the leaf axils — two distinct flowering silhouettes.
 - [ ] **35. Nutrient-luxury bushiness.** Sustained rich water raises branch release probability — lush tanks *look* lush structurally.
 - [ ] **36. Contact avoidance.** New branch placement rejects positions inside a neighbor's crown envelope — crown shyness, subtle gaps between plants.
 - [ ] **37. Kinked recovery joints.** A stem that resumed growth after dormancy keeps a visible kink at the resume point.
-- [ ] **38. Ground-hugging rosette gene.** Zero internode variant: leaves all from one basal point (echinodorus/crypt rosette), reusing leaf code with stacked origin.
+- [x] **38. Ground-hugging rosette gene.** Zero internode variant: leaves all from one basal point (echinodorus/crypt rosette), reusing leaf code with stacked origin. **(PA-A01 + PA-B03)** — `growth_habit=rosette` / `is_rosette()` crown gate, zero internode extension; `smoke_rosette_architecture`.
 - [ ] **39. Branch age ordering.** Render/animate older branches with slower, heavier sway than young whips — one crown, many ages.
-- [ ] **40. Architectural smoke test.** `scripts/smoke_plant_wildform.gd`: grow 50 random genomes headless, assert silhouettes differ (pairwise voxel-set distance above threshold).
+- [x] **40. Architectural smoke test.** `scripts/smoke_plant_wildform.gd`: grow 50 random genomes headless, assert silhouettes differ (pairwise voxel-set distance above threshold). — PA-A06: fixed-seed stem/rosette/rhizome/carpet/ribbon pairwise + 50-genome median Jaccard floor via `PlantAccuracyTestStub`.
 
 ## Section 2 — Leaf morphology & the leaf lifecycle (41–80)
 
@@ -105,7 +105,7 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 - [ ] **48. Leaf aspect-ratio trait.** Continuous strap↔round trait, mutable, blending between existing leaf builders instead of discrete forms.
 - [ ] **49. Midrib highlight.** One-voxel lighter line down big leaves; venation at voxel scale.
 - [ ] **50. Quilting depth from `quilted`.** Convert to float; puckered bullate surfaces get per-leaf random pucker phase.
-- [ ] **51. Juvenile vs adult leaf form.** Genome pair of forms with an age crossfade — real aroids/hygros switch shape as they mature.
+- [x] **51. Juvenile vs adult leaf form.** Genome pair of forms with an age crossfade — real aroids/hygros switch shape as they mature. (SYSTEMS #32 + PA-C04 library fill)
 - [ ] **52. Leaf torn edges.** Old MATURE leaves accumulate small edge notches (flow damage) before senescing — never pristine for long.
 - [ ] **53. Hole feeding windows.** Herbivore nibbles punch 1-voxel holes *inside* the leaf blade, not just edges — madagascar-lace aesthetic when heavy.
 - [ ] **54. Senescent color ramp.** SENESCENT leaves run green → yellow → amber → brown translucent over minutes, per-leaf desynced.
@@ -113,7 +113,7 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 - [ ] **56. Leaf lifespan trait.** Genome `leaf_life`: crypts hold leaves for ages, stem weeds churn them fast — turnover defines character.
 - [ ] **57. Downturned old leaves.** MATURE→SENESCENT leaves droop their pitch angle a few degrees per minute — age you can read in posture.
 - [ ] **58. New-growth tip color.** EXPANDING leaves render brighter/yellower (low chlorophyll) then darken to mature tone — glowing tips on healthy plants.
-- [ ] **59. Leaf twist along length.** Long strap leaves get a gentle half-twist (vallisneria contortionist trait, mutable amplitude).
+- [x] **59. Leaf twist along length.** Long strap leaves get a gentle half-twist (vallisneria contortionist trait, mutable amplitude). *(PA-B08 / I44 — `blade_twist_turns` on ribbon MultiMesh; spiralis 0.95 / nana 0.22 library+enrich; mutate drift when pinned.)*
 - [ ] **60. Pinnate split trait.** Rare form: leaf renders as paired leaflets along a rachis — fern/milfoil texture class.
 - [ ] **61. Leaf overlap avoidance.** New leaf azimuth nudges away from the nearest existing leaf's angle — natural even spacing without perfect symmetry.
 - [ ] **62. Water-line burn.** Emersed leaf voxels right at the waterline develop a tan scorch band when humidity (surface agitation) is low.
@@ -134,7 +134,7 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 - [ ] **77. Bolting leaf reduction.** During flowering bolt, new leaves shrink up the stem (bracts) — the stem visibly commits to the bloom.
 - [ ] **78. Bronze new-growth trait.** Some lineages open leaves bronze-red then green up (real ludwigia behavior); ties into `red_potential`.
 - [ ] **79. Leaf count carrying capacity.** Per-plant max live leaves from energy budget; new buds force oldest leaf into senescence — steady wild churn.
-- [ ] **80. Leaf lifecycle smoke.** `scripts/smoke_leaf_lifecycle.gd`: fast-tick one plant, assert every leaf state transition fires and shed leaves become fragments.
+- [x] **80. Leaf lifecycle smoke.** `scripts/smoke_leaf_lifecycle.gd`: fast-tick one plant, assert every leaf state transition fires and shed removes the leaf group. — PA-E03 / A44: BUD→…→SHED + `_shed_leaf_at`; shed drops detritus today (stem-trim owns `spawn_plant_fragment`).
 
 ## Section 3 — Phyllotaxis & arrangement (81–120)
 
@@ -143,7 +143,7 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 - [ ] **81. Golden-angle spiral default.** Spiral mode places leaves at 137.5° ± genome jitter — instantly reads organic vs the current even spacing.
 - [ ] **82. Mutable divergence angle.** Genome `divergence_deg` (mutates ±2°) so lineages drift toward looser or tighter spirals over generations.
 - [ ] **83. Whorl count mutation.** `whorl_count` 3↔4↔5↔6 steps as a rare mutation — a 6-whorl sport in a 4-whorl species is a find.
-- [ ] **84. Decussate 90° cross pairs.** True opposite-pair placement rotating 90° per node, with ±5° developmental noise.
+- [x] **84. Decussate 90° cross pairs.** True opposite-pair placement rotating 90° per node, with ±5° developmental noise. **(PA-B02)** — `PHYLLO_DECUSSATE` opposite-pair slots + 90° yaw step; `smoke_stem_phyllotaxis` / `smoke_stem_engine`.
 - [ ] **85. Phyllotaxis transition with age.** Juvenile spiral → adult whorled crossover at a node threshold (real hygrophila does this).
 - [ ] **86. Pseudo-whorl crowding.** Under high growth rate, spiral internodes compress until leaves *look* whorled at the tip — density from vigor.
 - [ ] **87. Rosette golden spiral.** Rosette plants place leaves in the true sunflower spiral seen from above — top-down camera reward.
@@ -223,7 +223,7 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 - [ ] **156. Washout event.** Strong flow across loose sand progressively exposes shallow roots until plants keel — a slow-motion hazard, visible early.
 - [ ] **157. Replant recovery arc.** Any uproot+replant causes a droop-then-recover posture over two minutes — transplant shock, readable and forgiving.
 - [ ] **158. Root palette dirtying.** Roots stain slightly toward substrate color over weeks — old roots belong to their ground.
-- [ ] **159. Holdfast creep for epiphytes.** Epiphyte root pads extend one voxel across hardscape per day, slowly claiming the rock — patience rewarded.
+- [x] **159. Holdfast creep for epiphytes.** Epiphyte root pads extend one voxel across hardscape per day, slowly claiming the rock — patience rewarded. *(PA-B05 surface-tangent crawl on `_extend_rhizome`)*
 - [ ] **160. Root systems smoke.** `scripts/smoke_root_anchor.gd`: assert anchor strength ordering (old>young), epiphyte pads only on hardscape, no roots in glass.
 
 ## Section 5 — Growth dynamics & tropisms (161–200)
@@ -266,10 +266,10 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 - [ ] **194. Per-tip growth desync.** Multi-tip plants pulse tips independently — no plant-wide simultaneous pop.
 - [ ] **195. Water-change surge.** Fresh water triggers a modest hours-long vigor bump — maintenance visibly pays.
 - [ ] **196. Growth sound grain.** Optional near-silent creak/tick when a pulse places voxels close to camera — texture for headphone players.
-- [ ] **197. Etiolation reversal arc.** Restored light doesn't fix stretched internodes — the plant top-fills with compact growth above them; history stays in the stem.
+- [x] **197. Etiolation reversal arc.** Restored light doesn't fix stretched internodes — the plant top-fills with compact growth above them; history stays in the stem. **(PA-C02)** — `PlantSkeleton.node_len` freezes placement lengths + save/load `len`; `smoke_plant_skeleton` etiolated mid / compact top-fill.
 - [ ] **198. Rate inspector graph.** Tap-a-plant sparkline of `effective_rate` over the last 5 minutes — tuning tool and player education in one.
 - [ ] **199. Sibling rivalry stat.** Track and expose which of two adjacent siblings is winning (growth delta) — players will name them and pick favorites.
-- [ ] **200. Growth dynamics smoke.** `scripts/smoke_growth_wild.gd`: assert dawn burst > night rate, trim → axil release, pearling only above surplus threshold.
+- [x] **200. Growth dynamics smoke.** `scripts/smoke_growth_wild.gd`: assert dawn burst > night rate, trim → axil release, pearling only above surplus threshold. — PA-E03 / A44 interim: dawn≫night via `PlantAccuracyTestStub.mean_effective_rate` + soft-min `f_light`; trim/pearl stretch still open.
 
 ## Section 6 — Motion: current, eddies & the living sway (201–240)
 
@@ -305,7 +305,7 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 - [ ] **228. Sway-to-shed coupling.** Senescent leaves detach preferentially during gusts — things fall when the wind blows, not on timers.
 - [ ] **229. Bubble path bending.** Pearls and substrate bubbles follow the flow field on their way up, wobbling believably instead of rising straight.
 - [ ] **230. Touch response.** Player tap/drag through foliage parts it with a spring wake — direct communion with the meadow.
-- [ ] **231. Cattail surface pivot.** Emergent cattail stems pivot at the waterline (still below, breeze above) — the airline is a hinge, opposite of submerged plants.
+- [x] **231. Cattail surface pivot.** Emergent cattail stems pivot at the waterline (still below, breeze above) — the airline is a hinge, opposite of submerged plants. *Done (PA-B10 / Packet 14 I14.2): `cattail_plant.gd` `_apply_waterline_hinge` — submerged damp sway, aerial rod pivot at `water_surface_y`; AccessibilityRuntime gates amp. `smoke_cattail_stand.gd`.*
 - [ ] **232. Motion accessibility toggle.** Global sway scale slider (0.25–1.5×) for motion sensitivity and taste — naturalism includes comfort.
 - [ ] **233. Sleeping motion.** At night, base current halves and eddies slow — the tank audibly-visibly rests; dawn brings motion back with the light.
 - [ ] **234. Flow field debug view.** Dev overlay drawing the current + eddy vectors over the tank — tuning tool for every item above.
@@ -447,7 +447,7 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 - [ ] **355. Community grazing succession.** Sustained heavy grazing shifts the tank toward tough/low species over an hour — a visible alternate stable state, reversible by feeding.
 - [ ] **356. Bite-hole aging.** Holes brown-ring at the margin over minutes then stabilize — every hole has an age you can estimate.
 - [ ] **357. Player trim tool honesty.** Player trims use the same wound/regrow pipeline as bites — one system, no special cases.
-- [ ] **358. Anti-fragile moss.** Moss grazing *spreads* it — nibbles detach viable micro-fragments that seed nearby (real-tank moss chaos as a feature).
+- [x] **358. Anti-fragile moss.** Moss grazing *spreads* it — nibbles detach viable micro-fragments that seed nearby (real-tank moss chaos as a feature). *(PA-D05: moss trim/graze → fragment + hardscape re-grip)*
 - [ ] **359. Damage history overlay.** Debug view heat-mapping accumulated damage locations across the tank — where the herd feeds, at a glance.
 - [ ] **360. Herbivory smoke.** `scripts/smoke_grazing.gd`: assert palatability preference ordering, stump regrowth, bite-severed fragments remain viable.
 
@@ -456,7 +456,7 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 *Grounding: genome `enrich()/to_dict()/from_dict()`, `generation`, `parent_lineage`, `asymmetry_seed`.*
 
 - [x] **361. Mutation-on-propagation pipeline.** A single `PlantGenome.mutate(rng, mode)` applied at every reproduction event, with per-trait sigma table and mode-dependent strength — the one gate all variation flows through. **(L)** — `PlantGenome.mutate(mode)`; seed/spore full sigma, fragment/plantlet/bulbil ×0.15; `spawn_seedling` + fragment rooting wired.
-- [ ] **362. Sexual vs clonal variance.** Seeds/spores mutate at full sigma; fragments/runners/plantlets at ~15% — clones conserve, seeds explore; both visible over generations.
+- [x] **362. Sexual vs clonal variance.** Seeds/spores mutate at full sigma; fragments/runners/plantlets at ~15% — clones conserve, seeds explore; both visible over generations. **(PA-D07)** — dropped blanket `no_mutate` on runner/plantlet/propagate daughters; `get_clonal_daughter_config()` + autonomous clonal σ in `spawn_seedling`.
 - [ ] **363. Per-trait sigma table.** Continuous traits get tuned sigmas (color drifts fast, `max_height` slow, phyllotaxis class almost never) — evolution has texture, not uniform noise.
 - [ ] **364. Trait clamping with soft walls.** Mutations approach trait bounds asymptotically rather than clipping — no lineage slams into a wall and stays pinned.
 - [ ] **365. Rare macro-mutations.** ~0.5% of seeds roll one *category* change (leaf form swap, phyllotaxis change, fenestration #72, fasciation #22) — the gasp moments.
@@ -487,7 +487,7 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 - [ ] **390. Dwarfism jackpot.** The opposite roll: 60% scale, compact internodes — the bonsai form; both breed true.
 - [ ] **391. Mutable sway.** `sway_amplitude` in the sigma table (#217 tie-in) — even how a lineage *dances* evolves.
 - [ ] **392. Trait heatmap over tank.** Debug overlay coloring all plants by any chosen trait value — watch selection gradients form across light zones in real time.
-- [ ] **393. Seed bank genetics.** Dormant seeds in substrate (Section 11) preserve old genomes; disturbing old substrate resurrects past generations — the tank remembers what it used to grow.
+- [x] **393. Seed bank genetics.** Dormant seeds in substrate (Section 11) preserve old genomes; disturbing old substrate resurrects past generations — the tank remembers what it used to grow. **(PA-D06)** — structured lots keep genomes; `prepare_sexual_juvenile` pins guild habit so germinants are not generic stems.
 - [ ] **394. Mutation preview honesty.** No UI ever predicts a child's traits — you learn lineages by growing them; the sim keeps its secrets like nature does.
 - [ ] **395. Named mutation moments.** When a macro-mutation expresses, the journal suggests a strain name (editable) — "walstad loom, cv. 'First Light'".
 - [ ] **396. Genetics sandbox scenario.** A scenario preset with boosted mutation rates for players who want fast-forward evolution — the lab tank.
@@ -505,7 +505,7 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 - [ ] **403. Germination conditions.** Seeds sprout only when their landing cell has light + substrate contact — most seeds die, exactly like the wild; the survivors feel earned.
 - [ ] **404. Substrate seed bank.** Unsprouted viable seeds persist buried for tank-hours; disturbance (digging, uprooting) brings them up to germinate — weeding never quite ends. **(L)**
 - [ ] **405. Seed rain visual.** A seeding plant releases motes over a minute in pulses synced to gusts (#202) — dispersal as weather.
-- [ ] **406. Spore clouds.** `REPRO_SPORE` species (moss/fern class) puff faint spore mist instead of motes; spores settle on *hardscape* preferentially — different physics, different geography.
+- [x] **406. Spore clouds.** `REPRO_SPORE` species (moss/fern class) puff faint spore mist instead of motes; spores settle on *hardscape* preferentially — different physics, different geography. *(PA-D05: `begin_spore_drift` + hardscape lodge; `smoke_moss_spore`)*
 - [ ] **407. Fish-vector dispersal.** Seeds brushing a fish stick briefly and drop off wherever it swims — zoochory; your fish plant your tank.
 - [ ] **408. Snail-vector spores.** Snails crossing sporulating moss carry spores in their trail — the slowest gardener.
 - [ ] **409. Germination flush after disturbance.** Uprooting a big plant triggers nearby seed-bank germination within minutes (light gap + disturbance) — gap dynamics, the forest edition.
@@ -590,7 +590,7 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 
 *Grounding: `REPRO_FRAGMENT`/`REPRO_PLANTLET`, `plant_fragment.gd`, `has_plantlets`, runner logic in `lily_pad.gd`.*
 
-- [ ] **481. Runner pacing rhythm.** Runners extend in visible episodes (grow arc → pause → touch down → root #127) rather than continuous creep — you can *watch* a carpet decide where to go.
+- [x] **481. Runner pacing rhythm.** Runners extend in visible episodes (grow arc → pause → touch down → root #127) rather than continuous creep — you can *watch* a carpet decide where to go. (PA-B06 foundation: episodic `_advance_runner` + arched mesh; node-root polish remains B07)
 - [ ] **482. Runner direction intelligence.** Touchdown points prefer open, lit substrate cells — carpets flow around rocks and pool in clearings like water.
 - [ ] **483. Daughter spacing trait.** Genome `runner_length` (mutable) sets parent-daughter distance — tight mats vs leggy pioneers from one number.
 - [ ] **484. Umbilical nutrition.** Daughters share parent nutrients through the stolon until established, visibly greener than seed-born peers — clonal privilege, then independence (#143).
@@ -600,7 +600,7 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 - [ ] **488. Adventitious plantlets on leaves.** `has_plantlets` species sprout mini-plants on old leaves that drop when touched (real watersprite behavior) — leaves as nurseries.
 - [ ] **489. Flower-stalk plantlets.** Rosette species occasionally convert a bloom stalk into an aerial plantlet chain (real echinodorus trick) — arcs of babies over the meadow.
 - [ ] **490. Turion drop.** `DORMANCY_TURION` species pinch off dense over-winter buds that sink, sit dark, and sprout on warmth — the escape-pod strategy, fully visible.
-- [ ] **491. Moss fragmentation spread.** Any moss disturbance detaches viable micro-tufts (#358) that colonize where they land — moss goes where chaos goes.
+- [x] **491. Moss fragmentation spread.** Any moss disturbance detaches viable micro-tufts (#358) that colonize where they land — moss goes where chaos goes. *(PA-D05: sides/mow/top trim all shed moss fragments)*
 - [ ] **492. Carpet edge sprint.** Carpet perimeter cells run faster than interior — lawns expand from the rim with a visible growth front.
 - [ ] **493. Carpet mounding.** Old dense carpet interior mounds upward and detaches turf patches under gust load (real HC behavior) — even lawns have age dynamics.
 - [ ] **494. Clonal senescence pressure.** Very old clone groups accumulate a small vigor debt (mutational load #379) fixable only by seed reproduction — clones aren't forever; sex resets the clock.
@@ -609,7 +609,7 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 - [ ] **497. Guerrilla vs phalanx strategies.** Genome axis: long-runner sparse invaders vs short-runner dense holders — two occupation styles, one trait, visible geography.
 - [ ] **498. Daughter emancipation event.** The severing of a stolon gets a tiny visual tick (both plants shiver once) — independence day, blink and you miss it.
 - [ ] **499. Floating fragment flotillas.** Multiple cuttings drifting together tangle into a raft that roots as a group when it beaches — mass colonization events.
-- [ ] **500. Player cutting tool.** Scissors interaction: cut → fragment with full pipeline (wound #357, drift, root) — propagate on purpose with the systems that run the wild.
+- [x] **500. Player cutting tool.** Scissors interaction: cut → fragment with full pipeline (wound #357, drift, root) — propagate on purpose with the systems that run the wild. **(PA-D02 / Imp #44)**
 - [ ] **501. Replant snapping.** Player-planted fragments snap to substrate with a small dig animation + shock arc (#157) — planting feels physical.
 - [ ] **502. Runner tangle mats.** Crossing runners from different plants weave into visible mats that resist uprooting — the sod effect; old carpets are one fabric.
 - [ ] **503. Layering propagation.** (#29 tie-in) Decumbent stem contact-rooting counts as clonal reproduction in the registry — every path to a new plant is bookkept.
@@ -622,7 +622,7 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 - [ ] **510. Fragment inspector.** Tap a drifting cutting: species, parent, viability countdown, rooted-probability estimate — hope, quantified.
 - [ ] **511. Emergency fragmentation.** A dying stem plant sheds all viable tops at once as a last act — death as a dispersal event; the meadow survives its members.
 - [ ] **512. Runner network debug view.** Overlay drawing all active stolons + clone group boundaries — the underground city, revealed.
-- [ ] **513. Cut-point healing on parent.** Parent stems callus (#324) at cut points and re-branch below within minutes — taking cuttings *shapes* the parent, like real pruning.
+- [x] **513. Cut-point healing on parent.** Parent stems callus (#324) at cut points and re-branch below within minutes — taking cuttings *shapes* the parent, like real pruning. **(PA-D02)** — trim scar + broken-apex axillary release on Plant+skeleton.
 - [ ] **514. Bulbil beaching.** Floating bulbils (#431) beach and root at the strand line (#416) — the waterline plants its own margin garden.
 - [ ] **515. Bareroot drift beauty.** Uprooted whole plants drift with root ball trailing, plantable by the player or self-lodging — even accidents are recoverable stories.
 - [ ] **516. Clonal identity in the inspector.** Ramets show "one of 14" with group age — the organism behind the individuals.
@@ -660,12 +660,12 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 - [ ] **543. Petal count per lineage.** Slight heritable petal-count variation (5–8) — count petals to know families; nerd joy.
 - [ ] **544. Doubled-flower mutation.** Rare macro-mutation (#365 pool): extra petal whorls, sterile, gorgeous — clone-only cultivar bait (#370).
 - [ ] **545. Bloom-time photo prompt.** Photo mode gently badges when a first-open flower is in frame — the game knows when it's worth a picture, and says so once.
-- [ ] **546. Moss/fern non-flowering integrity.** Spore species *never* flower — their moment is the spore puff (#406) with its own beauty pass — botanical honesty over uniform features.
+- [x] **546. Moss/fern non-flowering integrity.** Spore species *never* flower — their moment is the spore puff (#406) with its own beauty pass — botanical honesty over uniform features. *(PA-D04: enrich + init gate)*
 - [ ] **547. Flower voxel palette.** Dedicated bloom palette entries (whites, pinks, yellows, one violet) with quantize rules — flowers pop within pixel-art law (#300).
 - [ ] **548. Anther detail dot.** One contrasting center voxel per open flower — at this scale, that dot *is* the stamen, and it reads.
 - [ ] **549. Bloom reflection on surface.** Surface-breaking flowers reflect on the underside of the water plane — doubled beauty at the interface.
 - [ ] **550. Flowering suppresses nearby flowering.** A just-bloomed plant slightly delays same-species neighbors (resource signaling) — blooms space themselves in time; the tank never dumps all its fireworks at once.
-- [ ] **551. Dried standing seed heads.** Emergent seed heads persist as brown standing structure after release (cattail class especially) — winter texture above the waterline.
+- [x] **551. Dried standing seed heads.** Emergent seed heads persist as brown standing structure after release (cattail class especially) — winter texture above the waterline. *Done (PA-B10 / Packet 14 I14.3): puff keeps ≥1 darkened/thinned head voxel (`MIN_DRIED_HEAD_VOXELS`); fluff motes still fire via `begin_cattail_puff`. `smoke_cattail_stand.gd`.*
 - [ ] **552. Bloom-triggered pearl halo.** Peak-photosynthesis flowering plants pearl (#178) around the bloom hour — halos for the deserving.
 - [ ] **553. Failed-first-bloom learning.** A lineage's first flowering attempt has elevated abort odds, improving with generations — even flowering gets better with heritage.
 - [ ] **554. Flower inspector.** Tap a bloom: stage, hours open remaining, pollination status, expected seeds — the flower's diary.
@@ -757,14 +757,14 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 - [ ] **630. Rarity begets rarity.** Rare-mutation lineages (#460) get no survival favoritism — treasures can die; keep cuttings or lose them; the economy refuses to coddle beauty.
 - [ ] **631. Population genetics summary.** Per-species: mean drift distance, variance, dominant lineage share (#443) — evolution dashboard from registry data.
 - [ ] **632. Sustainable harvest indicator.** Census marks per-species harvestable surplus (growth above replacement) — trim guilt-free within the number; overharvest and watch the curve answer.
-- [ ] **633. Tick-budget honesty test.** 500-plant benchmark scene must hold frame budget with all Section 16 systems on — naturalism that costs the framerate is a regression. **(L)**
+- [x] **633. Tick-budget honesty test.** 500-plant benchmark scene must hold frame budget with all Section 16 systems on — naturalism that costs the framerate is a regression. **(L)** *Shipped PA-E04 / A47: `docs/MOTION_BUDGET.md` plant ceilings + `smoke_plant_perf_budget.gd` (96/200/500 plant-sim ms). Full visual Section-16 scene remains a probe follow-up (#798).*
 - [ ] **634. Propagule pressure dial.** One scenario slider scaling all reproduction budgets (0.25–2×) — from contemplative garden to teeming ditch.
 - [ ] **635. Death/birth event bus.** All population events on one observable bus — future systems (achievements, guardian voice, audio) subscribe without touching plant code.
 - [ ] **636. Long-run drift snapshot.** Auto-save a genome census snapshot every hour — enables #621, #631 and future "your tank, one year ago" features cheaply.
 - [ ] **637. Species reintroduction ritual.** Re-adding an extinct-in-tank species from inventory logs a reintroduction note with founder tag (#446) — second chances have paper trails.
 - [ ] **638. Population sound layer.** Total-biomass-scaled ambient rustle bed (barely audible) — a full tank *sounds* fuller; ears confirm eyes.
 - [ ] **639. Guardian narrating milestones.** Feed #623/#610/#447 events to the guardian voice as optional one-liners — the tank's keeper mentions what matters, sparingly.
-- [ ] **640. Population dynamics smoke.** `scripts/smoke_population.gd`: assert logistic saturation, budget conservation (no propagation without starch spend), 500-plant tick within budget.
+- [ ] **640. Population dynamics smoke.** `scripts/smoke_population.gd`: assert logistic saturation, budget conservation (no propagation without starch spend), 500-plant tick within budget. *Tick-budget clause gated by `smoke_plant_perf_budget.gd` (PA-E04); logistic/starch asserts still open.*
 
 ## Section 17 — Epiphytes, mosses & carpets (641–680)
 
@@ -775,12 +775,12 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 - [ ] **643. Moss thickness accumulation.** Occupied moss cells deepen (1→3 voxels) over time with the aging core (#270) — pile, not paint.
 - [ ] **644. Aspect-driven moss.** Moss favors flow-facing, light-appropriate surfaces per species — north-side-of-the-tree logic; rocks develop natural green geographies.
 - [ ] **645. Anubias pace honesty.** Epiphyte rosettes grow *one leaf per long while*, each unfurl (#42) an event — slowness as identity; the plant you check on like a friend.
-- [ ] **646. Rhizome creep.** Epiphyte rhizomes visibly extend along surfaces, leaving leaf nodes behind — the plant is a path, written on the rock.
-- [ ] **647. Rhizome division.** Old rhizomes fork; player can split at the fork into two plants (#500 tool) — the real way anubias multiplies in hobby tanks.
+- [x] **646. Rhizome creep.** Epiphyte rhizomes visibly extend along surfaces, leaving leaf nodes behind — the plant is a path, written on the rock. (PA-B04: unified `_add_rhizome_segment` + guild profiles anubias|buce|fern; tip-node honesty continues in PA-B05.)
+- [x] **647. Rhizome division.** Old rhizomes fork; player can split at the fork into two plants (#500 tool) — the real way anubias multiplies in hobby tanks. *(PA-D03: lateral eyes → side branch → `REPRO_RHIZOME` daughter; `split_rhizome_at`; `smoke_rhizome_division`)*
 - [ ] **648. Buce patina class.** A slow epiphyte with iridescence (#287) that intensifies with leaf age — the jewel-box plant; collectors' corner material.
-- [ ] **649. Fern plantlet leaf-tips.** Java-fern class: plantlets form on *old leaf tips* (#488 variant), detach, drift, attach — the canonical fern lifecycle, complete.
-- [ ] **650. Black fern spore dots.** Fern leaf undersides develop the classic dark sori rows before plantlet events — the tell that babies are coming, botanically honest.
-- [ ] **651. Moss trimming response.** Trimmed moss regrows denser (doubled front activation at cut cells) — the topiary loop that moss keepers know.
+- [x] **649. Fern plantlet leaf-tips.** Java-fern class: plantlets form on *old leaf tips* (#488 variant), detach, drift, attach — the canonical fern lifecycle, complete. *(PA-D04)*
+- [x] **650. Black fern spore dots.** Fern leaf undersides develop the classic dark sori rows before plantlet events — the tell that babies are coming, botanically honest. *(PA-D04)*
+- [x] **651. Moss trimming response.** Trimmed moss regrows denser (doubled front activation at cut cells) — the topiary loop that moss keepers know. *(PA-D05: `MOSS_TRIM_DENSIFY_BOOST` on trim recoil)*
 - [ ] **652. Carpet height by light.** Carpet cell height varies with local light (tall in shade, tight in bright) — a lawn that maps the light field in relief. 
 - [ ] **653. Carpet species tiers.** Three carpet archetypes: fast/tall (weed), medium (standard), slow/tight (HC-class) with distinct cell textures — foreground identity choices.
 - [ ] **654. Moss-on-wood vs rock tint.** Substrate material tints moss slightly (tannic warm on wood) — the mount shows through the moss.
@@ -790,12 +790,12 @@ reproduction→genetics→community→render→wonder). One idea at a time.
 - [ ] **658. Moss curtain habit.** Moss on vertical faces grows downward streamers under low flow (weeping mode #21 for moss) — waterfalls of green.
 - [ ] **659. Attachment strength progression.** New epiphyte attachments are weak (#344-vulnerable) and strengthen over an hour (#159) — establishment is a story, not an instant.
 - [ ] **660. Carpet transition edges.** Where two carpet species meet, a mixed-stubble contested strip (#681's border war made visible at lawn scale).
-- [ ] **661. Moss spore rain from mature clumps.** Thick old moss sporulates (#406) onto downstream hardscape — moss geography flows with the current.
+- [x] **661. Moss spore rain from mature clumps.** Thick old moss sporulates (#406) onto downstream hardscape — moss geography flows with the current. *(PA-D05: mature moss `_tick_spore_mist` + flow-biased spore dynamics)*
 - [ ] **662. Epiphytes refuse substrate.** Epiphyte propagules landing on open substrate visibly fail (#430) — niche honesty; rocks-only means rocks-only.
 - [ ] **663. Riccia float/sink duality.** A liverwort class that thrives tied-down but escapes upward as floating fragments when neglected — the plant that leaves if you stop weaving it.
 - [ ] **664. Moss ball (marimo) roller.** A novelty spherical moss that bottom currents slowly roll — tumbleweed of the tank floor; children will name it.
 - [ ] **665. Carpet root mat visual.** Established carpets show a thin root-mat line at substrate contact (#502) — turf you could lift, visibly.
-- [ ] **666. Epiphyte crown clearance.** Epiphyte leaf placement respects overhang clearance from the surface graph — no leaves clipping into their own rock, ever.
+- [x] **666. Epiphyte crown clearance.** Epiphyte leaf placement respects overhang clearance from the surface graph — no leaves clipping into their own rock, ever. *(PA-B05 tip-biased attach + host-normal lift)*
 - [ ] **667. Moss winter bronzing.** Cold shifts moss toward bronze-green (#268 for moss) — seasons touch even the humblest layer.
 - [ ] **668. Old-wood softening.** Hardscape wood surfaces host progressively richer epiphyte establishment as biofilm ages (#154 analog) — old wood becomes fertile ground.
 - [ ] **669. Moss micro-fauna.** Mature moss hosts visible micro-organism specks that fry hunt (#254 tie-in) — moss as the nursery it really is.

@@ -1,8 +1,14 @@
 # Observation contract (HOLISTIC #018)
 
 Fixture-driven checklist for behaviours a player should be able to **see** and
-a harness should be able to **measure**. This is a minimum contract — not a
-requirement that every event fire every minute.
+a harness should be able to **measure**. Minimum contract — not a requirement
+that every event fire every minute.
+
+Doc map → [`INDEX.md`](INDEX.md).
+Ledger entry → [HOLISTIC #018](HOLISTIC_FINISHING_LEDGER.md) (implemented).
+Automated fixtures → [`smoke_observation_contract.gd`](../shaders-godot/godot-project/scripts/smoke_observation_contract.gd)
+(QA-043).
+Player-facing claims (related) → [`PLAYER_CLAIM_EVIDENCE.md`](PLAYER_CLAIM_EVIDENCE.md).
 
 Each row: **trigger** (how to provoke), **visible sign** (what the eye gets),
 **measurable transition** (state / signal / probe field). Prefer fixtures and
@@ -22,7 +28,8 @@ new systems.
 ## Fixture notes
 
 - **One behaviour per fixture** when asserting. A crowded “everything happens”
-  tank is for soak evidence (#006), not for isolating a contract row.
+  tank is for soak evidence ([HOLISTIC #006](HOLISTIC_FINISHING_LEDGER.md)),
+  not for isolating a contract row.
 - **Time budgets** may be long (rest, growth, decay). Headless soaks and probes
   are the right tools; interactive playtests confirm the visible sign.
 - **Absence is allowed.** Quiet minutes without schooling or grazing are fine
@@ -30,7 +37,12 @@ new systems.
 
 ## Related paths
 
-- Behaviour numbers: `dev/fish_behaviour_probe.tscn`
-- Ecology trajectories: `dev/balance_soak.tscn` / `scripts/ecological_baseline.sh`
+- Behaviour numbers:
+  [`dev/fish_behaviour_probe.tscn`](../shaders-godot/godot-project/dev/fish_behaviour_probe.tscn)
+- Ecology trajectories:
+  [`dev/balance_soak.tscn`](../shaders-godot/godot-project/dev/balance_soak.tscn)
+  / [`scripts/ecological_baseline.sh`](../scripts/ecological_baseline.sh)
+- Contract smoke (all 7 rows):
+  [`scripts/smoke_observation_contract.gd`](../shaders-godot/godot-project/scripts/smoke_observation_contract.gd)
 - Deaths / births: `creature_added` / `creature_removed` on `SimDriver`
 - Feed: `SimDriver.spawn_player_food`

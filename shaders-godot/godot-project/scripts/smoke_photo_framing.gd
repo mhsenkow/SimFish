@@ -30,6 +30,11 @@ func _initialize() -> void:
 	host.set("footer_bar", footer)
 	host.call("_toggle_photo_mode")
 	t.check(bool(host.get("_photo_framing")), "photo button opens framing")
+	# Enter fades chrome out; wait for the tween callback to set visible=false.
+	for _i in 24:
+		if not hud.visible and not rail.visible and not footer.visible:
+			break
+		await process_frame
 	t.check(not hud.visible and not rail.visible and not footer.visible, "framing hides the menus")
 	var strip: Node = host.get("_photo_strip")
 	t.check(strip != null and (strip as CanvasItem).visible, "photo settings are on screen")
@@ -39,6 +44,10 @@ func _initialize() -> void:
 	t.check(reveal != null and (reveal as CanvasItem).visible, "a control remains to bring settings back")
 	host.call("_toggle_photo_mode")
 	t.check(not bool(host.get("_photo_framing")), "photo button leaves framing")
+	for _i2 in 24:
+		if hud.visible and rail.visible and footer.visible:
+			break
+		await process_frame
 	t.check(hud.visible and rail.visible and footer.visible, "menus return")
 	var cfg: Node = host.call("_cfg")
 	t.check(cfg != null and not bool(cfg.get("photo_handheld")), "framing does not leave the blur on")
@@ -51,7 +60,13 @@ func _initialize() -> void:
 	t.check(build_row != null and not build_row.visible, "build row stays hidden outside aquascape mode")
 	mhud.call("set_aquascape_mode", true)
 	t.check(build_row.visible, "build row shows in aquascape mode")
-	var first_tool: Button = build_row.get_child(0) as Button
+	# Tools live in a nested HBox (_build_tools_row), not as direct children.
+	var tools_row: Node = mhud.get("_build_tools_row")
+	if tools_row == null and build_row.get_child_count() > 0:
+		tools_row = build_row.get_child(0)
+	var first_tool: Button = null
+	if tools_row != null and tools_row.get_child_count() > 0:
+		first_tool = tools_row.get_child(0) as Button
 	t.check(first_tool != null and first_tool.text.contains("Sculpt"), "build tools carry readable labels")
 	mhud.call("set_aquascape_mode", false)
 	mhud.call("set_immersive_mode", false)

@@ -1,9 +1,21 @@
 # Broad Directions — 20 Improvement Tracks
 
-*Drafted 2026-09-10 from a full-repo deep dive. Unlike the numbered campaign docs
-(PLANT_SYSTEMS_50, REFINEMENT_100, …), this is not a feature backlog — it is a
-**map of the 20 broad directions** the project could push in, each grounded in a
-measurement taken from the tree at `d25da42`.*
+**What this is.** A map of **20 broad improvement directions** for walstad loom —
+not a feature backlog like the numbered campaign docs (PLANT_SYSTEMS_50,
+REFINEMENT_100, …). Each track was grounded in a measurement from the tree at
+commit `d25da42` (2026-09-10). Companion to
+[VISUAL_DIRECTIONS_20.md](VISUAL_DIRECTIONS_20.md) (frame-level impact). Doc map:
+[INDEX.md](INDEX.md).
+
+**How to use it.** Read the clusters for intent. The **Application log** is
+append-only evidence of work against those tracks (newest last). Status legend +
+roll-up sit above the clusters. Prefer extending shipped paths; do not reinvent
+systems the log already marks done.
+
+**Dated measurements are historical.** Baseline tables below are a point-in-time
+snapshot (2026-09-10 / `d25da42`). Script, smoke, and LOC counts drift — see
+[INDEX.md](INDEX.md) for live operational facts. Do not treat snapshot numbers as
+current inventory.
 
 Format matches the other idea docs: **Effort** S (≤2h) / M (half-day) / L (full
 day+) / **XL** (multi-day), **Impact** S / M / L.
@@ -11,6 +23,8 @@ day+) / **XL** (multi-day), **Impact** S / M / L.
 ---
 
 ## The honest baseline (measured 2026-09-10, commit `d25da42`)
+
+*Historical snapshot — kept as written; not a live inventory.*
 
 **This is a strong codebase, and the list below is deliberately not "clean up the
 code."** The things that are usually wrong here are right:

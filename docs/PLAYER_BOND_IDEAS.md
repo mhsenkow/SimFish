@@ -11,6 +11,7 @@ Format follows the prior docs: **Effort** S/M/L, **Impact** S/M/L; file:line
 pointers (line numbers are hints — follow the symbol). Each idea is tagged with
 its sensing dependency: **[no model]** pure code, **[webcam]** needs the face
 stack, **[hands]** needs hand/pose, **[mic]** needs audio capture.
+Historical snapshot counts may drift — see [INDEX.md](INDEX.md).
 
 > **What exists today (so we build beyond it):**
 > - **The "glance" is a proxy, not real sensing.**

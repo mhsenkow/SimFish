@@ -13,14 +13,16 @@ hints — **follow the symbol, line numbers drift**), the dependency-ordered car
 plan, the import rules that keep cycles out, and a copy-paste carve checklist.
 
 > **Scope.** Four god-objects still hold a large slice of the tree. Line
-> counts as of 2026-11-10 (v0.2.53): **~45k LOC** —
-> [`main.gd`](../shaders-godot/godot-project/scripts/main.gd) (13,794),
-> [`world.gd`](../shaders-godot/godot-project/scripts/world.gd) (12,246),
-> [`fish.gd`](../shaders-godot/godot-project/scripts/fish.gd) (11,314),
-> [`sim_driver.gd`](../shaders-godot/godot-project/scripts/sim_driver.gd) (7,601).
+> counts as of 2026-12-12 (v0.2.56): **~57k LOC** —
+> [`main.gd`](../shaders-godot/godot-project/scripts/main.gd) (18,322),
+> [`world.gd`](../shaders-godot/godot-project/scripts/world.gd) (17,799),
+> [`fish.gd`](../shaders-godot/godot-project/scripts/fish.gd) (12,998),
+> [`sim_driver.gd`](../shaders-godot/godot-project/scripts/sim_driver.gd) (8,079).
 > Heading anchors such as `{#maingd-9428}` are historical; **follow the
 > symbol, not the number.** The **mind subsystem** (~30 small modules) is
 > already decomposed — it is the *destination pattern*, not a carve target.
+> **0B/0C started:** `CameraController` and `FishLocomotion` already exist as
+> partial extracts (pure-static helpers; hosts keep state + thin delegates).
 
 ---
 
@@ -61,12 +63,13 @@ it. Full dependency-ordered plan in [The carve order](#the-carve-order).
 ```
 SceneTree
 ├── /root/  (11 autoloads — process-wide singletons, see §2)
-│     TankSaves  TankConfig  SpeciesLibrary  SteamService
-│     AIDirector  GuardianLlm  MusicContext
+│     AppLog  Localization  TankSaves  TankConfig  SpeciesLibrary
+│     SteamService  AIDirector  GuardianLlm  MusicContext
+│     UiTicker  GamepadInput
 │
 └── tank scene (main.tscn)
     ├── World (world.gd)            ← owns the simulation + the visuals
-    │   ├── SimDriver (sim_driver.gd)   ← created by World in _ready() [world.gd:217]
+    │   ├── SimDriver (sim_driver.gd)   ← created by World in _ready() [world.gd:348]
     │   │     owns arrays: fish[] shrimp[] eggs[] waste[] plants[]; snails_root
     │   │     owns: water_chemistry, rng (SimRng), topdown (SimTopdown)
     │   ├── fauna_root / plants_root / waste_root / … (Node3D containers)
@@ -171,7 +174,7 @@ The carve has a **destination**, and it already exists. ~30 focused `mind_*` /
 `fish_*` modules orchestrated through one typed channel. Copy its shape.
 
 - **One typed state object.** [`MindState`](../shaders-godot/godot-project/scripts/mind_state.gd)
-  (`class_name`, `SCHEMA_VERSION = 3`) holds the mind as fields, not a loose dict.
+  (`class_name`, `SCHEMA_VERSION = 4`) holds the mind as fields, not a loose dict.
   `sync_from_fish()` / `apply_to_fish()` are the *only* sanctioned bridge to the
   fish's scalar fields (kept on `Fish` for save-compat).
 - **One host-agnostic entry.** [`CognitionKernel.tick(host, state, percept)`](../shaders-godot/godot-project/scripts/cognition_kernel.gd)
@@ -199,16 +202,20 @@ For each: what it **owns today**, what it **should own** after the carve, its
 **public surface** (what others legitimately call), and the **verified carve
 slices** with entry symbols.
 
-### `main.gd` (9,428) {#maingd-9428}
+### `main.gd` (18,322) {#maingd-9428}
 
-**Owns today:** orbit camera; follow-mode + PiP portal; mouse/touch/keyboard input
-dispatch; creature picking; **feeding** (drop + UI + fish alert); keeper chat
-(say-edit + follow-thought typewriter); HUD chips/layout/idle-dim; the light panel;
-aquascape-mode coordination; notifications/toasts; camera & tank-state persistence.
+**Owns today:** orbit camera state + Camera3D apply; follow-mode + PiP portal;
+mouse/touch/keyboard input dispatch; creature picking; **feeding** (drop + UI +
+fish alert); keeper chat (say-edit + follow-thought typewriter); HUD
+chips/layout/idle-dim; the light panel; aquascape-mode coordination;
+notifications/toasts; camera & tank-state persistence. **Partial extract:**
+[`camera_controller.gd`](../shaders-godot/godot-project/scripts/camera_controller.gd)
+owns pure orbit/pan/dolly/zoom/deadzone math + tuning consts (main re-exports /
+delegates).
 
 **Should own (after carve):** the `Main` node as a **thin view coordinator** — it
 holds the `@onready` refs (World, SimDriver, Camera3D, SubViewport, panels), wires
-signals in `_ready()` [main.gd:1108], and routes `_input`/`_process` to extracted
+signals in `_ready()` [main.gd:1931], and routes `_input`/`_process` to extracted
 controllers. Nothing else.
 
 **Public surface (called from elsewhere / signals it consumes):** subscribes to
@@ -224,13 +231,13 @@ is ENGINEERING #13.
 
 | Slice | Entry symbols (file:line) | Moves | Must stay in Main |
 |---|---|---|---|
-| **CameraController** (0B, first) | `_process_mouse_input()` [1826], `_zoom_camera_by_factor()` [327], `apply_camera_projection()` [657], `_reset_camera_to_default()` [316], camera state @ ~263-280/900-1000, save/restore [1271-1376] | orbit/pan/dolly state machine + apply + projection + presets | `@onready` camera/world refs; follow-cam *cinematic lerp* in `_process` [~1737]; wheel-dispatch *routing* in `_input` [4486-4503] |
+| **CameraController** (0B, **started**) | pure math in `camera_controller.gd`; hosts still call `_process_mouse_input()`, `_zoom_camera_by_factor()`, `apply_camera_projection()`, `_reset_camera_to_default()` | **Landed:** static orbit/pan/dolly/zoom/deadzone/eye math + tuning consts. **Still in Main:** camera *state*, Camera3D apply, projection switches, save/restore, follow cinematic | `@onready` camera/world refs; follow-cam *cinematic lerp* in `_process`; wheel-dispatch *routing* in `_input` |
 | **FeedingSystem** | `_drop_food_at_cursor()` [2116], `_alert_fish_to_feed()` [2207], `_setup_feed_dock()` [2156], `_show_feed_toast()` [2230], `_feed_*` state [1093-1097] | food drop, fish alert, feed dock UI | the *trigger* in `_process_mouse_input` [1871-1874]; `_project_to_surface()` ray helper |
 | **FollowController** | `follow_creature()` [2542], `cycle_follow()` [2644], `_cycle_pool()` [2617], `_update_portal_pip()` [3818], `_gather_creatures()` [3716], `_pick_creature_at_viewport()` [3752] | follow target/mode/scope, PiP portal, creature picking | input dispatch for creature pick; cinematic-cam blend; favorite halos |
 | **KeeperChatUI** | `_tick_keeper_input()` [3148], `_on_keeper_say_submitted()` [3086], `_show_follow_thought_typewriter()` [3263], thought-strip layout [3182] | say-edit, follow-thought typewriter, guardian/fish-thought signal handlers | thought-strip *placement* depends on HUD layout; signal wiring stays Main's |
 | **HudController** (last, most deps) | `_build_hud_chips()`/`_apply_hud_layout()` (~6000+), light panel [7506-8560], idle-dim in `_process` [1642-1672] | chips, responsive layout, light panel, idle/screensaver dim | top-level panel `@onready` refs; `stats_changed` handler |
 
-### `world.gd` (8,713) {#worldgd-8713}
+### `world.gd` (17,799) {#worldgd-8713}
 
 **Owns today:** environment building (substrate, hardscape, water, glass, light
 fixture, heater, the lofi room presets); all visuals/day-night/caustics/room
@@ -246,8 +253,9 @@ delegating to typed builders/controllers.
 **Public surface (called by Fish/Sim/Main):** habitat & constraint queries — `is_inside_tank*()`,
 `clamp_*_in_tank()`, `preferred_y_at()`, `sample_flow()`/`deposit_wake()`,
 `light_penetration_at()`, `effective_warmth_at()`, `query_floaters_in_radius()`,
-`query_lily_pads_in_radius()`, `query_build_shelter_near()`, `nearest_driftwood_pos()`,
+`query_lily_pads_in_radius()`, `query_build_shelter_near()`,
 `add_mulm_voxel()`, `spawn_feeding_boil()`, ripple spawners, `floater_coverage()`.
+(`nearest_driftwood_pos()` lives on **`SimDriver`**, not World.)
 Fish reach `World` via `sim.get_parent()` — a coupling to formalize.
 
 **Verified carve slices:**
@@ -259,11 +267,14 @@ Fish reach `World` via `sim.get_parent()` — a coupling to formalize.
 | **VisualsController** (largest) | split `_process()` [495], `_refresh_atmosphere_caches()` [481], light-cycle block [709-949], room presets [6946-7619], ripples [6226-6391] | day/night, caustics, glass, god-rays, room — **read-only on sim** |
 | **SpawnController** (most deps, last) | `_spawn_initial_fish()` [4772], `_spawn_fish_at()` [8363], `_spawn_plant()` [4399], floaters/lily/math [5336-5527], genome mutation + habitat sampling [1592-2218] | every spawn calls `sim.register_*`; depends on EnvironmentBuilder queries |
 
-### `fish.gd` (8,467) {#fishgd-8467}
+### `fish.gd` (12,998) {#fishgd-8467}
 
 **Owns today:** genome/anatomy fields + voxel body build; locomotion/hydrodynamics;
 the ~25-tier behavior state machine; the mind glue (`_update_inner_life`); rendering/
-animation; per-fish seeded RNG.
+animation; per-fish seeded RNG. **Partial extract:**
+[`fish_locomotion.gd`](../shaders-godot/godot-project/scripts/fish_locomotion.gd)
+owns boundary + clearance steering (`wall_avoid`, `local_clearance_push`,
+`hardscape_clearance_push`); fish keeps one-line delegates.
 
 **Should own (after carve):** a thin `Fish` holding genome + node refs and a typed
 sub-component set: `FishLocomotion`, `FishBody` (anatomy/render), a data-driven
@@ -271,41 +282,42 @@ sub-component set: `FishLocomotion`, `FishBody` (anatomy/render), a data-driven
 `fish.tick` just calls `CognitionKernel`/`MindCycle`).
 
 **Public surface:** `tick(dt, neighbors, plants, algae, waste, baby_shrimp, world_bounds)
--> events: Dictionary` [fish.gd:3208] is *the* contract — it returns an events dict
+-> events: Dictionary` [fish.gd:5423] is *the* contract — it returns an events dict
 (`die`, `lay_egg_with`, `eat_waste`, `kill_prey`, `release_*_fry`, …) that
-`SimDriver` resolves. `init_genome()` [1761], `produce_offspring_genome()` [7525].
+`SimDriver` resolves. `init_genome()` [2553], `produce_offspring_genome()` [11841].
 The mind reads/writes via `MindState` (the sanctioned bridge) but **dozens of `_mind_*`
-/ felt-self scalar fields still live on `Fish`** [~196-379] for save-compat — the
-mind-debt ledger (§7).
+/ felt-self scalar fields still live on `Fish`** for save-compat — the
+mind-debt ledger (§8).
 
 **Verified carve slices** (first carve = locomotion, OPUS_HANDOFF 0C):
 
 | Slice | Entry symbols (file:line) | Notes |
 |---|---|---|
-| **FishLocomotion** (0C, first) | `_motion_substep()` [6094], `_boids()` [6779], `_wall_avoid()` [7070], `_local_clearance_push()` [7101], `_constrain_velocity_*()` [8314-8363], Y-band enforcement [4784-4826] | pattern: `static func step(f, dt, neighbors)`; RNG via `f._behavior_rng()` [1681] (`MindRng`/`SimRng` seeded — keep it) |
-| **FishBody** (anatomy/render) | `_build_body()` [2224], `_add_voxel_to()` [2784], `_paint_lateral_pattern()` [7420], `_apply_stress_flush()` [2939], `_apply_render()` (~6000s) | voxel build + per-frame color/wag; touches `VoxelMat` (material churn → ENGINEERING #22) |
-| **BehaviorTiers** (#7, hardest) | the if-ladder inside `tick()` [3208] — Tier 0 wall/clearance [3493] → egg-guard [3540] → territory [3583] → … → courtship [3909] → forage/predation [4082-4475] → school/boids [4646] | becomes a typed `{priority, guard, action}` table; do **after** locomotion+body are out |
-| **(mind)** | already external; `_update_inner_life()` [1188] is the seam | do not re-carve — just stop scattering `_mind_*` fields (§7) |
+| **FishLocomotion** (0C, **started**) | **Landed:** `FishLocomotion.wall_avoid` / `local_clearance_push` / `hardscape_clearance_push` (thin delegates on fish). **Remaining:** `_motion_substep()`, `_boids()`, `_constrain_velocity_*()`, Y-band enforcement | pattern: `static func …(f, …)`; RNG via `f._behavior_rng()` (`MindRng`/`SimRng` seeded — keep it) |
+| **FishBody** (anatomy/render) | `_build_body()`, `_add_voxel_to()`, `_paint_lateral_pattern()`, `_tick_fauna_body_color()` / `_write_fauna_pigment()` (`_pigment_flush`) | voxel build + per-frame color/wag; stress tint is pigment flush (no `_apply_stress_flush`); touches `VoxelMat` (material churn → ENGINEERING #22) |
+| **BehaviorTiers** (#7, hardest) | the if-ladder inside `tick()` — Tier 0 wall/clearance → egg-guard → territory → … → courtship → forage/predation → school/boids | becomes a typed `{priority, guard, action}` table; do **after** locomotion+body are out |
+| **(mind)** | already external; `_update_inner_life()` is the seam | do not re-carve — just stop scattering `_mind_*` fields (§8) |
 
-### `sim_driver.gd` (6,281) {#sim_drivergd-6281}
+### `sim_driver.gd` (8,079) {#sim_drivergd-6281}
 
 **Owns today:** the 10 Hz tick sequencing; `time_scale`; `rng` (SimRng); water
 chemistry + dissolved O₂ + trophic ledger; population (arrays, neighbor grid,
 spawn/die/breed resolution); eco-events + story log; guardian hooks + away-recap;
-`update_player_glance` (a **known fake** camera-position proxy [sim_driver.gd:580]).
+`update_player_glance` (a **known fake** camera-position proxy [sim_driver.gd:830]);
+`nearest_driftwood_pos()`.
 `SimTopdown` is **already extracted** — the reference carve.
 
 **Should own (after carve):** tick sequencing, `time_scale`, `rng`, signal
 emission, and wiring — delegating chemistry/population/events to sub-modules, the
-way it already delegates flocking to `topdown.tick(self, dt, …)` [sim_driver.gd:3112].
+way it already delegates flocking to `topdown.tick(self, dt, …)` [sim_driver.gd:4344].
 
 **Public surface — signals** (the integration backbone; ENGINEERING #16 = type
 these payloads): `stats_changed(stats)`, `eco_event(kind,text,severity)`,
 `creature_added/removed(creature)`, `favorites_changed()`, `guardian_spoke(text,speaker,action)`,
 `guardian_recap_streaming(text)`, `fish_thought_spoke(speaker,text)`, `fish_voiced_wake(f)`.
 **Methods:** `register_fish/shrimp/snail/plant()`, `query_*_in_radius()`,
-`spawn_player_food()`, `school_pulse()`, `sync_turn_*()`, `density_wave_push_at()`,
-`conduct_anchor_pull()` (these last delegate to `topdown`).
+`spawn_player_food()`, `nearest_driftwood_pos()`, `school_pulse()`, `sync_turn_*()`,
+`density_wave_push_at()`, `conduct_anchor_pull()` (flock/sync/conduct delegate to `topdown`).
 
 **Verified carve slices** (continue the `sim_topdown` pattern, one per session):
 
@@ -360,14 +372,14 @@ shipped) and adds a targeted smoke. Never big-bang.
 ```
 0A  ARCHITECTURE.md ........................ this doc (done)
         │
-0B  main.gd  → CameraController ............ most orthogonal; smoke press/drag/release
-        │       (FeedingSystem can follow — depends only on Camera ray + Input trigger)
+0B  main.gd  → CameraController ............ STARTED (pure-static math landed;
+        │       camera state/apply still in main). FeedingSystem can follow next.
         ▼
-0C  fish.gd  → FishLocomotion .............. shrinks the biggest brain-adjacent file;
-        │       no new Fish fields; smoke = 3 fish, 50 ticks, no NaN
+0C  fish.gd  → FishLocomotion .............. STARTED (wall/clearance steering landed;
+        │       _motion_substep / _boids / velocity constraints remain)
         ▼
 0E  fish.gd  → MindState as sole channel ... phase 1: mind_cycle path MindState-clean;
-        │       smoke = sync→mutate→apply round-trip stable; log residual debt (§7)
+        │       smoke = sync→mutate→apply round-trip stable; log residual debt (§8)
         ▼
 3A  sim_driver → finish SimRng sweep ....... unblocks replay; world/plants/spawn randf
         ▼
@@ -503,9 +515,9 @@ in the source idea doc's checkbox line — measurement is the point (ENGINEERING
   line-anchored slices, carve order with dependency rationale, import/no-cycle
   rules, mind-debt ledger, reusable checklist. ✓
 
-*Line numbers verified against HEAD on 2026-06-28; treat as navigational hints and
-follow the symbol. Update this map as slices land — it is the destination, keep it
-true.*
+*Ownership / carve-status / key entry symbols re-checked 2026-12-12 (v0.2.56);
+line numbers elsewhere remain navigational hints — follow the symbol. Update this
+map as slices land — it is the destination, keep it true.*
 
 ---
 

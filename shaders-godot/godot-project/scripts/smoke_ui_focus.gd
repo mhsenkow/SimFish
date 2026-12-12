@@ -50,8 +50,12 @@ func _run_synthetic_harness(t: TestSupport.Suite) -> void:
 	b.name = "B"
 	b.text = "B"
 	b.focus_mode = Control.FOCUS_ALL
+	var field := LineEdit.new()
+	field.name = "Field"
+	field.focus_mode = Control.FOCUS_NONE
 	host.add_child(a)
 	host.add_child(b)
+	host.add_child(field)
 	root.add_child(host)
 	a.focus_next = b.get_path()
 	b.focus_previous = a.get_path()
@@ -66,7 +70,72 @@ func _run_synthetic_harness(t: TestSupport.Suite) -> void:
 		"focus_next self-loop is detected")
 	a.focus_next = NodePath()
 	b.focus_previous = NodePath()
+	# Couch tree must promote LineEdit (not Button-only) and attach the care ring.
+	PanelTheme.apply_couch_focus_tree(host, true)
+	t.check(field.focus_mode == Control.FOCUS_ALL, "couch focus enables LineEdit")
+	t.check(field.has_theme_stylebox_override("focus"), "couch focus rings LineEdit")
+	PanelTheme.apply_couch_focus_tree(host, false)
+	_assert_factory_buttons_survive_pad_idle(t)
+	_assert_seal_keeps_neighbors_inside(t)
 	host.queue_free()
+
+
+func _assert_factory_buttons_survive_pad_idle(t: TestSupport.Suite) -> void:
+	# QA 15: make_*_button must not sticky FOCUS_NONE via couch_was_none.
+	var box := Control.new()
+	root.add_child(box)
+	var primary := PanelTheme.make_primary_button("Apply")
+	var secondary := PanelTheme.make_secondary_button("Mute")
+	var danger := PanelTheme.make_danger_button("Clear")
+	box.add_child(primary)
+	box.add_child(secondary)
+	box.add_child(danger)
+	t.check(not primary.get_meta("couch_was_none", false),
+		"primary factory button must not set couch_was_none")
+	t.check(not secondary.get_meta("couch_was_none", false),
+		"secondary factory button must not set couch_was_none")
+	t.check(not danger.get_meta("couch_was_none", false),
+		"danger factory button must not set couch_was_none")
+	PanelTheme.apply_couch_focus_tree(box, true)
+	PanelTheme.apply_couch_focus_tree(box, false)
+	t.check(primary.focus_mode == Control.FOCUS_ALL,
+		"primary stays FOCUS_ALL after pad idle")
+	t.check(secondary.focus_mode == Control.FOCUS_ALL,
+		"secondary stays FOCUS_ALL after pad idle")
+	t.check(danger.focus_mode == Control.FOCUS_ALL,
+		"danger stays FOCUS_ALL after pad idle")
+	box.queue_free()
+
+
+func _assert_seal_keeps_neighbors_inside(t: TestSupport.Suite) -> void:
+	var scope := Control.new()
+	scope.name = "SealScope"
+	root.add_child(scope)
+	var a := Button.new()
+	a.name = "InA"
+	a.focus_mode = Control.FOCUS_ALL
+	var b := Button.new()
+	b.name = "InB"
+	b.focus_mode = Control.FOCUS_ALL
+	scope.add_child(a)
+	scope.add_child(b)
+	var rail := Button.new()
+	rail.name = "RailOutside"
+	rail.focus_mode = Control.FOCUS_ALL
+	root.add_child(rail)
+	PanelTheme.seal_focus_scope(scope)
+	for prop in _FOCUS_PATH_PROPS:
+		for c in [a, b]:
+			var path: NodePath = c.get(prop)
+			if path.is_empty():
+				continue
+			var target: Node = c.get_node_or_null(path)
+			t.check(target != null and scope.is_ancestor_of(target),
+				"seal %s.%s stays inside Options-like scope" % [c.name, prop])
+	t.check(a.focus_next == b.get_path() and b.focus_next == a.get_path(),
+		"seal rings Tab next between scope buttons")
+	rail.queue_free()
+	scope.queue_free()
 
 
 func _inspect_panel_focus_setup(t: TestSupport.Suite) -> void:

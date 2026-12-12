@@ -4,6 +4,10 @@ Package: `com.mhsenkow.walstadloom`
 Console app: [Walstad Loom](https://play.google.com/console) · free game  
 Privacy: https://mhsenkow.github.io/SimFish/docs/privacy.html
 
+- **Play / download:** [README](../README.md)
+- **Doc map:** [docs/INDEX.md](INDEX.md) (platform / store · operational facts through **v0.2.56**)
+- **iOS sibling:** [IOS_APP_STORE.md](IOS_APP_STORE.md) · [ios/APP_STORE_CONNECT.md](ios/APP_STORE_CONNECT.md)
+
 ## Store copy
 
 **Name:** walstad loom  
@@ -80,7 +84,7 @@ Done in Console:
 - Store settings → Game / Simulation; email + website
 
 Local ready:
-- AAB `build/WalstadLoom.aab` (v0.2.50 / versionCode 63)
+- AAB `build/WalstadLoom.aab` (target **v0.2.56** / versionCode **69** per store track above; reconcile `export_presets.cfg` if local `version/code` lags)
 - Graphics in `marketing/play/` (icon, feature, phone_01–05)
 
 Still needs manual file upload (browser file picker blocked for automation):

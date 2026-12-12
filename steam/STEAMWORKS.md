@@ -1,10 +1,24 @@
 # walstad loom — Steamworks
 
-> **Internal dev doc** — depot upload, GodotSteam, store asset generation. Not linked from the public landing page; players use the [Steam store](https://store.steampowered.com/app/4796460/).
-> Short pointer: [README.md](README.md). Doc map: [docs/INDEX.md](../docs/INDEX.md)
-> (platform / store section).
+> **Internal contributor doc** — SteamPipe depots, GodotSteam, Auto-Cloud,
+> achievements, and store asset upload for **App ID 4796460**.
+> Not linked from the public landing page; players use the
+> [Steam store](https://store.steampowered.com/app/4796460/) (Early Access).
 
-App ID **4796460** · Store name **walstad loom**
+| Fact | Value |
+|---|---|
+| App ID | **4796460** |
+| Store / package name | **walstad loom** |
+| Desktop depots (current) | **v0.2.56** (engineering pass) |
+| Store art / capsules | Visual Truth set from **v0.2.55** unless regenerated |
+| Partner store edit id | **1202304** (uploads target this; shipping AppID stays 4796460) |
+
+Short pointer: [README.md](README.md). Store copy + tags: [store/STORE_PAGE.md](store/STORE_PAGE.md).
+Valve build-review notes: [REVIEW_FEEDBACK.md](REVIEW_FEEDBACK.md).
+Doc map: [docs/INDEX.md](../docs/INDEX.md) (platform / store section).
+
+After any store or Library Assets change, **Publish** on the partner store page
+or the live page keeps showing placeholders.
 
 ## One-time Steamworks setup
 
@@ -52,6 +66,7 @@ App ID **4796460** · Store name **walstad loom**
    # edit steam/depot_ids.env with your depot IDs
    ```
    `steam/depot_ids.env` is git-ignored (local only); only the `.example` is committed.
+   Example already sets `STEAM_APP_ID=4796460`.
 
 
 ## Achievements, Cloud & Rich Presence (BROAD_DIRECTIONS #2)
@@ -131,26 +146,37 @@ Install GodotSteam (once per clone):
 ./steam/install_godotsteam.sh
 ```
 
-Run from the Godot editor or exported binary with Steam client open. `steam_appid.txt` (App ID 4796460) must sit next to the executable for non-Steam launches during development.
+Run from the Godot editor or exported binary with Steam client open.
+`steam_appid.txt` (contents: `4796460`) must sit next to the executable for
+non-Steam launches during development. Staging strips it from depot content
+(`stage_content.sh`) — do not ship it in SteamPipe builds.
+
 
 ## Build & upload
 
-Export desktop builds (macOS, Windows, Linux presets), then:
+Export desktop builds (macOS, Windows, Linux presets). Prefer the repo wrapper
+when `godot` is not on PATH:
 
 ```bash
 cd shaders-godot/godot-project
-godot --headless --path . --export-release "Windows Desktop"
-godot --headless --path . --export-release "Linux"
-godot --headless --path . --export-release "macOS"
+../../scripts/godot.sh --headless --path . --export-release "Windows Desktop"
+../../scripts/godot.sh --headless --path . --export-release "Linux"
+../../scripts/godot.sh --headless --path . --export-release "macOS"
 
 cd ../..
 ./steam/stage_content.sh          # copies build/ → steam/content/
 STEAM_USERNAME=your_partner_account ./steam/upload.sh
 ```
 
-`upload.sh` generates VDFs from templates, runs `steamcmd`, and uploads to a **draft** build. Set the build live in Steamworks → Builds.
+`upload.sh` generates VDFs from templates, runs `steamcmd`, and uploads to a
+**draft** build. Set the build live in Steamworks → Builds. Keep
+`app_build.vdf.template` `desc` aligned with the shipping tag (currently
+**v0.2.56**).
 
 ## Store page checklist
+
+Canonical short description, About text, tags, and system requirements live in
+**`steam/store/STORE_PAGE.md`** — edit there, not by copying stale lines here.
 
 See also **`steam/REVIEW_FEEDBACK.md`** for Valve build-review failures
 (Build `#24083947`) and the fix checklist before resubmit.
@@ -167,15 +193,21 @@ python3 -m venv .venv
 
 On later runs just `.venv/bin/python generate_assets.py`. The generator reads
 hand-made capsule art + gameplay screenshots from `marketing/` (see
-`generate_assets.py` `MARKETING_CAPSULES`).
+`generate_assets.py` `MARKETING_CAPSULES`). Current on-disk set under
+`steam/store/assets/`:
 
-Then upload everything under `steam/store/assets/` via **Edit Store Page → Graphical Assets → Drop images here**.
+| Asset | Typical size |
+|---|---|
+| Main capsule | 1232×706 |
+| Header / library header | 920×430 |
+| Small capsule | 462×174 |
+| Library capsule | 600×900 |
+| Hero capsule | 748×896 |
+| Library hero | 3840×1240 |
+| Library logo | 1280×720 |
+| Gameplay screenshots | 6× 1920×1080 |
 
-See `steam/store/` for draft copy and suggested tags:
-
-- **Short description:** Generative pixel-art Walstad aquarium. Plants grow, fish school, shrimp graze, snails crawl — self-balancing ecosystem in chunky pixels.
-- **Tags:** Simulation, Casual, Pixel Graphics, Relaxing, Nature, Singleplayer
-- **Capsule art:** 616×353 header, 460×215 small capsule, 231×87 library capsule
+Then upload everything under `steam/store/assets/` via **Edit Store Page → Graphical Assets → Drop images here** (partner edit id **1202304**). **Publish** to go live.
 
 Package IDs from app creation (reference):
 
@@ -187,4 +219,6 @@ Package IDs from app creation (reference):
 
 ## GitHub releases vs Steam
 
-GitHub Releases (`walstad-loom-*.zip`) remain for direct downloads. Steam builds use the same export presets; stage with `steam/stage_content.sh` before upload.
+GitHub Releases (`walstad-loom-*.zip`) remain for direct downloads (latest:
+**v0.2.56**). Steam builds use the same export presets; stage with
+`steam/stage_content.sh` before upload.

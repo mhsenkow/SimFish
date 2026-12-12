@@ -47,8 +47,12 @@ var _listening_label: Label
 var _bar_legend: Label
 var _force_show_tank_score: bool = false
 var _ui_sounds_check: CheckBox
+var _ui_vol_slider: HSlider
+var _ui_vol_label: Label
+var _mute_all_check: CheckBox
 var _no_room_check: CheckBox
 var _visual_beat_check: CheckBox
+var _pre_mute_snapshot: Dictionary = {}
 
 # Bundled demo tracks — secondary ghost buttons under the primary upload CTA.
 const DEMO_TRACKS: Array = [
@@ -95,7 +99,7 @@ const DEMO_TRACKS: Array = [
 const SLIDERS: Dictionary = {
 	# Vibe / master character
 	"master": [
-		{"key": "music_volume", "label": "Master volume", "min": 0.0, "max": 1.0, "step": 0.05, "pct": true},
+		{"key": "music_volume", "label": "Score volume", "min": 0.0, "max": 1.0, "step": 0.05, "pct": true},
 		{"key": "music_energy", "label": "Energy (BPM & drive)", "min": 0.0, "max": 1.0, "step": 0.05, "pct": true},
 		{"key": "music_complexity", "label": "Bed density", "min": 0.0, "max": 1.0, "step": 0.05, "pct": true},
 		{"key": "music_reactivity", "label": "Ecosystem reactivity", "min": 0.0, "max": 1.0, "step": 0.05, "pct": true},
@@ -564,28 +568,45 @@ func _build_tank_score_tab(vbox: VBoxContainer) -> void:
 	preset_flow.add_child(clean_btn)
 
 	_add_section(_tank_score_body, "Master & character")
-	_add_check(_tank_score_body, "music_enabled", "Enable procedural sound")
+	_add_check(_tank_score_body, "music_enabled", "Enable tank score")
 	if _check_rows.has("music_enabled"):
-		(_check_rows["music_enabled"] as Control).set_meta("explore_skip", true)
+		var music_cb := _check_rows["music_enabled"] as CheckBox
+		music_cb.set_meta("explore_skip", true)
+		music_cb.tooltip_text = tr(
+			"Generative drums, synth, and lead. Water, bubbles, and room tone have their own toggles below.")
+	var mute_all := CheckBox.new()
+	mute_all.text = tr("Mute all")
+	mute_all.tooltip_text = tr(
+		"Silence everything — tank score, interface clicks, and any synced track — via the Master bus.")
+	mute_all.toggled.connect(_on_mute_all_toggled)
+	mute_all.set_meta("explore_skip", true)
+	_mute_all_check = mute_all
+	_tank_score_body.add_child(mute_all)
 	var ui_sounds := CheckBox.new()
 	ui_sounds.text = tr("Interface sounds")
-	ui_sounds.button_pressed = _UiSfx.enabled
-	ui_sounds.tooltip_text = tr("Soft clicks for buttons, panels, and sliders. Stays off when the master bus is muted.")
+	ui_sounds.button_pressed = bool(TankConfig.get("ui_sfx_enabled"))
+	ui_sounds.tooltip_text = tr("Soft clicks for buttons, panels, and sliders. Stays off when Mute all / Master is muted.")
 	ui_sounds.toggled.connect(func(on: bool) -> void:
-		_UiSfx.enabled = on)
+		_UiSfx.enabled = on
+		TankConfig.set("ui_sfx_enabled", on)
+		if TankConfig.has_method("request_save_to_disk"):
+			TankConfig.request_save_to_disk())
 	ui_sounds.set_meta("explore_skip", true)
 	_ui_sounds_check = ui_sounds
 	_tank_score_body.add_child(ui_sounds)
-	var ui_vol_label := Label.new()
-	var ui_vol: HSlider = PanelTheme.add_slider_row(_tank_score_body, tr("Interface volume"),
-		0.0, 1.0, 0.05, ui_vol_label)
-	ui_vol.set_meta("explore_skip", true)
-	var ui_bus: int = AudioServer.get_bus_index("UI")
-	ui_vol.set_value_no_signal(db_to_linear(AudioServer.get_bus_volume_db(ui_bus)) if ui_bus >= 0 else 1.0)
-	ui_vol_label.text = "%d%%" % roundi(ui_vol.value * 100.0)
-	ui_vol.value_changed.connect(func(v: float) -> void:
-		_UiSfx.set_volume_db(linear_to_db(maxf(v, 0.001)))
-		ui_vol_label.text = "%d%%" % roundi(v * 100.0))
+	_ui_vol_label = Label.new()
+	_ui_vol_slider = PanelTheme.add_slider_row(_tank_score_body, tr("Interface volume"),
+		0.0, 1.0, 0.05, _ui_vol_label)
+	_ui_vol_slider.set_meta("explore_skip", true)
+	var ui_vol0: float = float(TankConfig.get("ui_sfx_volume"))
+	_ui_vol_slider.set_value_no_signal(ui_vol0)
+	_ui_vol_label.text = "%d%%" % roundi(ui_vol0 * 100.0)
+	_ui_vol_slider.value_changed.connect(func(v: float) -> void:
+		_UiSfx.set_volume_linear(v)
+		TankConfig.set("ui_sfx_volume", v)
+		_ui_vol_label.text = "%d%%" % roundi(v * 100.0)
+		if TankConfig.has_method("request_save_to_disk"):
+			TankConfig.request_save_to_disk())
 	var no_room := CheckBox.new()
 	no_room.text = tr("No room tone")
 	no_room.button_pressed = false
@@ -845,7 +866,7 @@ func _build_music_sync_section(vbox: VBoxContainer) -> void:
 		perf_box, "Dance showiness", 0.0, 1.0, 0.05, showiness_label)
 	showiness_slider.value_changed.connect(func(v: float):
 		TankConfig.music_showiness = v
-		showiness_label.text = "%d%%" % int(v * 100.0))
+		showiness_label.text = "%d%%" % roundi(v * 100.0))
 	_slider_rows["music_showiness"] = {"slider": showiness_slider, "label": showiness_label, "pct": true}
 
 	var load_btn := PanelTheme.make_primary_button("Choose audio file…")
@@ -1046,9 +1067,9 @@ func _refresh_calibrate_label() -> void:
 		if mr.has_method("session_latency_offset_ms"):
 			offset = float(mr.session_latency_offset_ms())
 	if absf(offset) < 0.5:
-		_calibrate_latency_label.text = "Beat timing: %.0f ms (saved default)" % base
+		_calibrate_latency_label.text = tr("Beat timing: %.0f ms (saved default)") % base
 	else:
-		_calibrate_latency_label.text = "Beat timing: %.0f ms (%+.0f ms this session)" % [total, offset]
+		_calibrate_latency_label.text = tr("Beat timing: %.0f ms (%+.0f ms this session)") % [total, offset]
 
 
 func _on_calibrate_reset_meters() -> void:
@@ -1286,7 +1307,17 @@ func _pull_from_config() -> void:
 	for key in _check_rows.keys():
 		(_check_rows[key] as CheckBox).set_pressed_no_signal(not not TankConfig.get(key))
 	if _ui_sounds_check != null:
-		_ui_sounds_check.set_pressed_no_signal(_UiSfx.enabled)
+		_ui_sounds_check.set_pressed_no_signal(bool(TankConfig.get("ui_sfx_enabled")))
+	if _ui_vol_slider != null:
+		var ui_vol: float = float(TankConfig.get("ui_sfx_volume"))
+		_ui_vol_slider.set_value_no_signal(ui_vol)
+		if _ui_vol_label != null:
+			_ui_vol_label.text = "%d%%" % roundi(ui_vol * 100.0)
+		_UiSfx.apply_from_config(TankConfig)
+	if _mute_all_check != null:
+		var master_idx: int = AudioServer.get_bus_index("Master")
+		var muted: bool = master_idx >= 0 and AudioServer.is_bus_mute(master_idx)
+		_mute_all_check.set_pressed_no_signal(muted)
 	if _no_room_check != null:
 		_no_room_check.set_pressed_no_signal(TankConfig.get("room_tone_enabled") == false)
 	if _visual_beat_check != null:
@@ -1337,7 +1368,7 @@ func _update_slider_label(key: String) -> void:
 	var v: float = float((row["slider"] as HSlider).value)
 	var lbl: Label = row["label"] as Label
 	if row["pct"]:
-		lbl.text = "%d%%" % int(v * 100.0)
+		lbl.text = "%d%%" % roundi(v * 100.0)
 	else:
 		lbl.text = "%.2f" % v
 
@@ -1361,7 +1392,20 @@ func _refresh_live_readout() -> void:
 	var amb := _ambient()
 	var music: Node = AppServices.music_context()
 	if _listening_label != null:
-		_listening_label.text = music.describe_now_playing().capitalize() if music != null and music.is_active() else tr("Quiet water · no musical score is playing.")
+		if music != null and music.is_active():
+			_listening_label.text = music.describe_now_playing().capitalize()
+		elif not bool(TankConfig.music_enabled):
+			var env_on: bool = bool(TankConfig.get("music_environment_enabled"))
+			var room_on: bool = bool(TankConfig.get("room_tone_enabled"))
+			var vol: float = float(TankConfig.get("music_volume"))
+			if env_on and vol > 0.01:
+				_listening_label.text = tr("Tank score off · water and room sounds still play.")
+			elif room_on:
+				_listening_label.text = tr("Tank score off · room tone still on.")
+			else:
+				_listening_label.text = tr("Quiet water · no musical score is playing.")
+		else:
+			_listening_label.text = tr("Quiet water · no musical score is playing.")
 	var status: Dictionary = amb.get_live_status() if amb != null and amb.has_method("get_live_status") else {}
 	var mc := AppServices.music_context()
 	var ctx: Dictionary = mc.get_context() if mc != null and mc.has_method("get_context") else {}
@@ -1443,6 +1487,65 @@ func _silence_audio() -> void:
 		amb.silence_immediately()
 
 
+func _on_mute_all_toggled(on: bool) -> void:
+	var master_idx: int = AudioServer.get_bus_index("Master")
+	if on:
+		_pre_mute_snapshot = {
+			"music_enabled": bool(TankConfig.music_enabled),
+			"music_volume": float(TankConfig.music_volume),
+			"ui_sfx_enabled": bool(TankConfig.get("ui_sfx_enabled")),
+			"we_paused_sync": false,
+		}
+		var mr := _music_reactive()
+		if mr != null and mr.has_method("is_external_playing") and bool(mr.is_external_playing()) \
+				and mr.has_method("toggle_pause"):
+			# Pause sync under Mute all so Master mute is true silence without
+			# leaving a decode spinning. Resume only if we paused it here.
+			var sync_player: AudioStreamPlayer = mr.get_node_or_null("SyncPlayer") as AudioStreamPlayer
+			if sync_player != null and not sync_player.stream_paused:
+				mr.toggle_pause()
+				_pre_mute_snapshot["we_paused_sync"] = true
+		TankConfig.music_enabled = false
+		TankConfig.music_volume = 0.0
+		TankConfig.set("ui_sfx_enabled", false)
+		_silence_audio()
+		_UiSfx.enabled = false
+		if master_idx >= 0:
+			AudioServer.set_bus_mute(master_idx, true)
+		if _check_rows.has("music_enabled"):
+			(_check_rows["music_enabled"] as CheckBox).set_pressed_no_signal(false)
+		if _slider_rows.has("music_volume"):
+			((_slider_rows["music_volume"] as Dictionary)["slider"] as HSlider).set_value_no_signal(0.0)
+			_update_slider_label("music_volume")
+		if _ui_sounds_check != null:
+			_ui_sounds_check.set_pressed_no_signal(false)
+	else:
+		if master_idx >= 0:
+			AudioServer.set_bus_mute(master_idx, false)
+		if not _pre_mute_snapshot.is_empty():
+			TankConfig.music_enabled = bool(_pre_mute_snapshot.get("music_enabled", true))
+			TankConfig.music_volume = float(_pre_mute_snapshot.get("music_volume", 0.6))
+			var ui_on: bool = bool(_pre_mute_snapshot.get("ui_sfx_enabled", true))
+			TankConfig.set("ui_sfx_enabled", ui_on)
+			_UiSfx.enabled = ui_on
+			if _check_rows.has("music_enabled"):
+				(_check_rows["music_enabled"] as CheckBox).set_pressed_no_signal(
+					TankConfig.music_enabled)
+			if _slider_rows.has("music_volume"):
+				((_slider_rows["music_volume"] as Dictionary)["slider"] as HSlider).set_value_no_signal(
+					TankConfig.music_volume)
+				_update_slider_label("music_volume")
+			if _ui_sounds_check != null:
+				_ui_sounds_check.set_pressed_no_signal(ui_on)
+			if bool(_pre_mute_snapshot.get("we_paused_sync", false)):
+				var mr2 := _music_reactive()
+				if mr2 != null and mr2.has_method("toggle_pause"):
+					mr2.toggle_pause()
+			_pre_mute_snapshot.clear()
+		if TankConfig.has_method("request_save_to_disk"):
+			TankConfig.request_save_to_disk()
+
+
 func _conduct_move(cmd: Dictionary) -> void:
 	var mc := AppServices.music_context()
 	if mc != null and mc.has_method("conduct"):
@@ -1512,7 +1615,7 @@ func _on_toggle_recording() -> void:
 			else:
 				# Show just the filename — user://… is shell-meaningless.
 				var fname: String = path.get_file()
-				_record_label.text = "Saved %s" % fname
+				_record_label.text = tr("Saved %s") % fname
 		_record_button.text = tr("⏺ Record")
 	else:
 		if amb.has_method("start_recording"):
@@ -1529,4 +1632,4 @@ func _refresh_recording_label() -> void:
 		var len_s: float = 0.0
 		if amb.has_method("recording_length"):
 			len_s = float(amb.recording_length())
-		_record_label.text = "Recording  %.1f s" % len_s
+		_record_label.text = tr("Recording  %.1f s") % len_s

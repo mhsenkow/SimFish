@@ -122,12 +122,16 @@ func _initialize() -> void:
 		"null vitals must not read as balanced")
 
 	# --- Unlock path with no Steam client ---
+	# Start from an empty mirror so a polluted user://steam_stats.json on the
+	# host cannot make "first unlock returns true" fail outside suite isolation.
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SteamStats.LOCAL_PATH))
 	var ach := SteamAchievements.new()
 	root.add_child(ach)
 	await process_frame
 	TestSupport.check(failed, not ach._steam_available(),
 		"no Steam client in a headless smoke, so pushes must be disabled")
 	var before: int = ach.unlocked_count()
+	TestSupport.check(failed, before == 0, "fresh mirror starts with zero unlocks")
 	TestSupport.check(failed, ach.unlock("ACH_CYCLED"), "first unlock returns true")
 	TestSupport.check(failed, not ach.unlock("ACH_CYCLED"), "re-unlocking is idempotent")
 	TestSupport.check(failed, ach.is_unlocked("ACH_CYCLED"), "unlock is recorded locally")
@@ -137,6 +141,8 @@ func _initialize() -> void:
 		"an unknown api_name must be refused, not recorded")
 	TestSupport.check(failed, not ach.is_unlocked("ACH_NOT_REAL"),
 		"a refused unlock must not be stored")
+	TestSupport.check(failed, ach.unlock_dates_map().has("ACH_CYCLED"),
+		"unlock records a durable earned-at timestamp")
 
 	# attach(null) must be a no-op rather than an error.
 	ach.attach(null)

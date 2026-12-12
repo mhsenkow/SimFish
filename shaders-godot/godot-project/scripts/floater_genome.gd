@@ -4,11 +4,24 @@ class_name FloaterGenome
 
 const STATE_VERSION: int = 2
 
+# PA-B10 / A13 / I42.c–d — morph honesty flags (not Plant rhizome).
+const ROOT_SINGLE: String = "single"
+const ROOT_CURTAIN: String = "curtain"
+const ROOT_FALSE_LEAF: String = "false_root_leaf"
+const ROOT_NONE: String = "none"
+
+const DIV_POUCH_BUD: String = "pouch_bud"
+const DIV_RHIZOME_FRAGMENT: String = "rhizome_fragment"
+const DIV_THALLUS_FORK: String = "thallus_fork"
+const DIV_RIM_OFFSET: String = "rim_offset"
+
 const DEFAULTS: Dictionary = {
 	"morph": "duckweed",
 	"leaf_size": 0.3,
 	"leaf_count": 4,
 	"root_length": 0.4,
+	"root_habit": ROOT_SINGLE,
+	"division_mode": DIV_POUCH_BUD,
 	"base_color": Color8(70, 130, 60),
 	"tip_color": Color8(120, 180, 90),
 	"spread_rate": 1.0,
@@ -37,6 +50,10 @@ static func enrich(src: Dictionary) -> Dictionary:
 	for k in src.keys():
 		out[k] = src[k]
 	var morph: String = String(out.morph)
+	# Morph owns root/division honesty — always re-derive after merge so a
+	# mutated morph (or stale save) cannot keep a mismatched habit.
+	out.root_habit = root_habit_for(morph)
+	out.division_mode = division_mode_for(morph)
 	match morph:
 		"duckweed":
 			out.palatability = maxf(float(out.palatability), 0.88)
@@ -71,6 +88,32 @@ static func enrich(src: Dictionary) -> Dictionary:
 	return out
 
 
+static func root_habit_for(morph: String) -> String:
+	match morph:
+		"frogbit", "water_lettuce", "water_hyacinth", "red_root":
+			return ROOT_CURTAIN
+		"salvinia", "water_spangle":
+			return ROOT_FALSE_LEAF
+		"riccia":
+			return ROOT_NONE
+		_:
+			# duckweed, azolla, lily_pad (decorative surface disc), unknown
+			return ROOT_SINGLE
+
+
+static func division_mode_for(morph: String) -> String:
+	match morph:
+		"salvinia", "water_spangle":
+			return DIV_RHIZOME_FRAGMENT
+		"riccia":
+			return DIV_THALLUS_FORK
+		"frogbit", "water_lettuce", "water_hyacinth", "red_root", "lily_pad":
+			return DIV_RIM_OFFSET
+		_:
+			# duckweed / azolla — Lemna-style pouch bud / rapid frond split
+			return DIV_POUCH_BUD
+
+
 static func _default_label(morph: String) -> String:
 	match morph:
 		"frogbit": return "Frogbit"
@@ -91,6 +134,8 @@ static func from_floater(fp: FloatingPlant) -> Dictionary:
 		"leaf_size": fp.leaf_size,
 		"leaf_count": fp.leaf_count,
 		"root_length": fp.root_length,
+		"root_habit": fp.root_habit,
+		"division_mode": fp.division_mode,
 		"base_color": fp.base_color,
 		"tip_color": fp.tip_color,
 		"spread_rate": fp.spread_rate,
@@ -119,6 +164,8 @@ static func apply_to_floater(fp: FloatingPlant, g: Dictionary) -> void:
 	fp.leaf_size = float(e.leaf_size)
 	fp.leaf_count = int(e.leaf_count)
 	fp.root_length = float(e.root_length)
+	fp.root_habit = String(e.root_habit)
+	fp.division_mode = String(e.division_mode)
 	fp.base_color = FloatingPlant._to_color(e.base_color)
 	fp.tip_color = FloatingPlant._to_color(e.tip_color)
 	fp.spread_rate = float(e.spread_rate)
@@ -154,6 +201,12 @@ static func duplicate_mutate(src: Dictionary, generation: int) -> Dictionary:
 			"duckweed", "frogbit", "salvinia", "water_lettuce", "red_root",
 			"azolla", "water_hyacinth", "water_spangle", "lily_pad", "riccia",
 		]
-		out.morph = morphs[randi() % morphs.size()]
-		out.plant_name = ""
+		var new_morph: String = morphs[randi() % morphs.size()]
+		out.morph = new_morph
+		# Morph hop must re-pin habit flags — do not leave the parent's
+		# root_habit / division_mode on the new morph (I48). Avoid a second
+		# enrich() here: spread_rate bias is not idempotent.
+		out.root_habit = root_habit_for(new_morph)
+		out.division_mode = division_mode_for(new_morph)
+		out.plant_name = _default_label(new_morph)
 	return out

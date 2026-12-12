@@ -764,21 +764,37 @@ static func build(f: Variant, v: float) -> bool:
 		"clownfish":
 			dorsal = [Vector2(-0.65, 0.48), Vector2(-0.25, 0.96), Vector2(0.6, 0.96), Vector2(1.3, 1.10), Vector2(2.0, 0.86), Vector2(2.65, 0.20)]
 			anal = [Vector2(1.0, -0.42), Vector2(1.3, -0.92), Vector2(2.0, -0.80), Vector2(2.6, -0.18)]
-		"black_balloon_molly", "gold_balloon_molly":
+		"black_balloon_molly", "gold_balloon_molly", "marble_molly":
 			dorsal = [Vector2(-0.2, 0.55), Vector2(0.2, 1.16), Vector2(1.2, 1.00), Vector2(1.5, 0.38)]
 			anal = [Vector2(1.1, -0.7), Vector2(1.6, -1.03), Vector2(1.9, -0.35)]
+		"sailfin_molly":
+			# Tall sail — genome dorsal_height_factor ~1.85; do not fall through to anal-only.
+			dorsal = [Vector2(-0.25, 0.52), Vector2(0.05, 1.55), Vector2(0.85, 2.15), Vector2(1.65, 1.85), Vector2(2.05, 0.42)]
+			anal = [Vector2(1.05, -0.62), Vector2(1.55, -1.05), Vector2(2.05, -0.28)]
 		"neon_tetra", "rummy_nose":
 			dorsal = [Vector2(-0.05, 0.32), Vector2(0.3, 0.95), Vector2(1.1, 0.77), Vector2(0.8, 0.28)]
 			anal = [Vector2(0.8, -0.29), Vector2(1.2, -0.82), Vector2(2.25, -0.18)]
-		"pea_puffer", "pufferfish":
+		"pea_puffer", "pufferfish", "figure_eight_puffer":
 			dorsal = [Vector2(1.15, 0.50), Vector2(1.55, 0.94), Vector2(2.05, 0.62), Vector2(1.95, 0.26)]
 			anal = [Vector2(1.25, -0.44), Vector2(1.65, -0.84), Vector2(2.10, -0.52), Vector2(2.00, -0.20)]
-		"corydoras", "panda_cory":
+		"corydoras", "panda_cory", "julii_cory", "sterbai_cory", "pygmy_cory":
 			dorsal = [Vector2(-0.45, 0.68), Vector2(-0.10, 1.48), Vector2(0.75, 1.24), Vector2(0.95, 0.55)]
 			anal = [Vector2(1.45, -0.20), Vector2(1.85, -0.64), Vector2(2.30, -0.16)]
-		"clown_loach":
+		"clown_loach", "mudsifter", "yoyo_loach", "kuhli_loach":
 			dorsal = [Vector2(0.05, 0.66), Vector2(0.45, 1.38), Vector2(1.20, 1.14), Vector2(1.35, 0.52)]
 			anal = [Vector2(1.35, -0.22), Vector2(1.75, -0.74), Vector2(2.35, -0.16)]
+		"bristlenose_pleco", "otocinclus":
+			dorsal = [Vector2(-0.35, 0.55), Vector2(0.05, 1.35), Vector2(1.45, 1.42), Vector2(2.35, 0.95), Vector2(2.55, 0.28)]
+			anal = [Vector2(1.25, -0.28), Vector2(1.85, -0.72), Vector2(2.45, -0.18)]
+		"hillstream_loach", "panda_garra":
+			dorsal = [Vector2(-0.35, 0.38), Vector2(0.05, 0.72), Vector2(1.05, 0.68), Vector2(1.55, 0.32)]
+			anal = [Vector2(1.15, -0.22), Vector2(1.65, -0.48), Vector2(2.25, -0.14)]
+		"dwarf_gourami", "honey_gourami", "sparkling_gourami":
+			dorsal = [Vector2(0.05, 0.62), Vector2(0.60, 1.32), Vector2(1.70, 1.18), Vector2(2.10, 0.42)]
+			anal = [Vector2(-0.35, -0.62), Vector2(0.35, -1.16), Vector2(1.90, -1.18), Vector2(2.65, -0.22)]
+		"ram", "apisto", "peacock", "firemouth", "jewel", "krib", "convict", "yellow_lab", "demasoni", "acei", "severum", "frontosa":
+			dorsal = [Vector2(-0.35, 0.72), Vector2(0.15, 1.28), Vector2(1.55, 1.42), Vector2(2.45, 1.05), Vector2(2.65, 0.28)]
+			anal = [Vector2(0.55, -0.62), Vector2(1.35, -1.12), Vector2(2.35, -0.88), Vector2(2.60, -0.22)]
 		"flowerhorn":
 			dorsal = [Vector2(-0.5, 0.84), Vector2(0.3, 1.24), Vector2(1.9, 1.48), Vector2(2.95, 1.15), Vector2(2.75, 0.28), Vector2(1.5, 0.68)]
 			anal = [Vector2(0.6, -0.68), Vector2(1.7, -1.28), Vector2(2.85, -1.06), Vector2(2.75, -0.22)]
@@ -822,31 +838,33 @@ static func build(f: Variant, v: float) -> bool:
 			dorsal = [Vector2(-0.55, 0.42), Vector2(-0.05, 1.58), Vector2(0.75, 1.24), Vector2(1.65, 1.12), Vector2(2.30, 0.24)]
 			anal = [Vector2(0.90, -0.24), Vector2(1.60, -0.68), Vector2(2.30, -0.18)]
 		_:
-			if is_catalog:
-				anal = [Vector2(1.3, -0.65), Vector2(1.6, -1.16), Vector2(2.3, -0.20)]
-			else:
-				var d_len: float = clampf(float(f.dorsal_length_factor), 0.5, 2.2) if f.get("dorsal_length_factor") != null else 1.0
-				var veil: float = clampf(float(f.finnage), 1.0, 2.0) if f.get("finnage") != null else 1.0
-				var d_h: float = (0.55 + 0.35 * fin_scale) * lerpf(1.0, veil, 0.45)
-				var top_mid: float = _sample(p.top, 0.46)
-				var top_rear: float = _sample(p.top, 0.72)
-				var d_z0: float = lerpf(-0.15, -0.55, clampf((d_len - 0.8) / 1.4, 0.0, 1.0))
-				var d_z1: float = lerpf(1.25, 2.35, clampf((d_len - 0.5) / 1.7, 0.0, 1.0))
+			# W1-001 / QUEUE S1 — catalog keys without an explicit polygon used to
+			# ship anal-only (empty dorsal). Build the same genome-driven sail as
+			# non-catalog unless dorsal_absent.
+			var d_len: float = clampf(float(f.dorsal_length_factor), 0.5, 2.2) if f.get("dorsal_length_factor") != null else 1.0
+			var veil: float = clampf(float(f.finnage), 1.0, 2.0) if f.get("finnage") != null else 1.0
+			var d_h_mult: float = clampf(float(f.dorsal_height_factor), 0.45, 2.0) if f.get("dorsal_height_factor") != null else 1.0
+			var d_h: float = (0.55 + 0.35 * fin_scale) * lerpf(1.0, veil, 0.45) * d_h_mult
+			var top_mid: float = _sample(p.top, 0.46)
+			var top_rear: float = _sample(p.top, 0.72)
+			var d_z0: float = lerpf(-0.15, -0.55, clampf((d_len - 0.8) / 1.4, 0.0, 1.0))
+			var d_z1: float = lerpf(1.25, 2.35, clampf((d_len - 0.5) / 1.7, 0.0, 1.0))
+			if not bool(f.dorsal_absent):
 				dorsal = [
 					Vector2(d_z0, top_mid * 0.85),
 					Vector2(lerpf(d_z0, d_z1, 0.30), top_mid + d_h),
 					Vector2(lerpf(d_z0, d_z1, 0.82), top_rear + d_h * 0.78),
 					Vector2(d_z1, top_rear * 0.72),
 				]
-				var bot_mid: float = _sample(p.bottom, 0.62)
-				var bot_rear: float = _sample(p.bottom, 0.80)
-				var a_h: float = (0.45 + 0.30 * fin_scale) * lerpf(1.0, veil, 0.40)
-				anal = [
-					Vector2(0.85, -bot_mid * 0.82),
-					Vector2(1.45, -(bot_mid + a_h)),
-					Vector2(2.15, -(bot_rear + a_h * 0.65)),
-					Vector2(2.40, -bot_rear * 0.65),
-				]
+			var bot_mid: float = _sample(p.bottom, 0.62)
+			var bot_rear: float = _sample(p.bottom, 0.80)
+			var a_h: float = (0.45 + 0.30 * fin_scale) * lerpf(1.0, veil, 0.40)
+			anal = [
+				Vector2(0.85, -bot_mid * 0.82),
+				Vector2(1.45, -(bot_mid + a_h)),
+				Vector2(2.15, -(bot_rear + a_h * 0.65)),
+				Vector2(2.40, -bot_rear * 0.65),
+			]
 
 	if not f.dorsal_absent and not dorsal.is_empty():
 		_fin(f, f._dorsal_pivot, dorsal, v, fin, rim, 0.0, fin_step)
@@ -886,21 +904,21 @@ static func build(f: Variant, v: float) -> bool:
 		"freshwater_gar", "ropefish", "reedfish", "snakehead":
 			tail = [Vector2(0, 0.12), Vector2(0.75, 0.44), Vector2(1.10, 0.22), Vector2(1.10, -0.22), Vector2(0.75, -0.44), Vector2(0, -0.12)]
 		_:
-			if not is_catalog:
-				var ts: int = int(f.tail_shape) if f.get("tail_shape") != null else 0
-				match ts:
-					0:  # Forked
-						tail = [Vector2(0, 0.12), Vector2(1.35, 0.80), Vector2(0.75, 0.0), Vector2(1.35, -0.80), Vector2(0, -0.12)]
-					1:  # Fan
-						tail = [Vector2(0, 0.15), Vector2(0.70, 0.92), Vector2(1.45, 0.88), Vector2(1.65, 0.35), Vector2(1.65, -0.35), Vector2(1.45, -0.88), Vector2(0.70, -0.92), Vector2(0, -0.15)]
-					2:  # Lyre
-						tail = [Vector2(0, 0.14), Vector2(1.65, 1.05), Vector2(0.95, 0.28), Vector2(0.85, 0.0), Vector2(0.95, -0.28), Vector2(1.65, -1.05), Vector2(0, -0.14)]
-					3:  # Square
-						tail = [Vector2(0, 0.15), Vector2(1.20, 0.68), Vector2(1.25, -0.68), Vector2(0, -0.15)]
-					4:  # Lunate (crescent)
-						tail = [Vector2(0, 0.12), Vector2(1.55, 1.10), Vector2(1.00, 0.45), Vector2(0.70, 0.0), Vector2(1.00, -0.45), Vector2(1.55, -1.10), Vector2(0, -0.12)]
-					5:  # Lanceolate (point)
-						tail = [Vector2(0, 0.14), Vector2(0.75, 0.56), Vector2(1.55, 0.0), Vector2(0.75, -0.56), Vector2(0, -0.14)]
+			# Honor genome tail_shape for catalog + procedural (was catalog-fan only).
+			var ts: int = int(f.tail_shape) if f.get("tail_shape") != null else 0
+			match ts:
+				0:  # Forked
+					tail = [Vector2(0, 0.12), Vector2(1.35, 0.80), Vector2(0.75, 0.0), Vector2(1.35, -0.80), Vector2(0, -0.12)]
+				1:  # Fan
+					tail = [Vector2(0, 0.15), Vector2(0.70, 0.92), Vector2(1.45, 0.88), Vector2(1.65, 0.35), Vector2(1.65, -0.35), Vector2(1.45, -0.88), Vector2(0.70, -0.92), Vector2(0, -0.15)]
+				2:  # Lyre
+					tail = [Vector2(0, 0.14), Vector2(1.65, 1.05), Vector2(0.95, 0.28), Vector2(0.85, 0.0), Vector2(0.95, -0.28), Vector2(1.65, -1.05), Vector2(0, -0.14)]
+				3:  # Square
+					tail = [Vector2(0, 0.15), Vector2(1.20, 0.68), Vector2(1.25, -0.68), Vector2(0, -0.15)]
+				4:  # Lunate (crescent)
+					tail = [Vector2(0, 0.12), Vector2(1.55, 1.10), Vector2(1.00, 0.45), Vector2(0.70, 0.0), Vector2(1.00, -0.45), Vector2(1.55, -1.10), Vector2(0, -0.12)]
+				5:  # Lanceolate (point)
+					tail = [Vector2(0, 0.14), Vector2(0.75, 0.56), Vector2(1.55, 0.0), Vector2(0.75, -0.56), Vector2(0, -0.14)]
 
 	var tail_color: Color = Color8(248, 218, 36) if key == "blue_hippo_tang" else (Color8(234, 42, 34) if key == "red_tail_shark" else (f.tail_color if not is_catalog else fin))
 	var tail_rim: Color = Color8(16, 18, 24) if key == "blue_hippo_tang" else (Color8(176, 24, 22) if key == "red_tail_shark" else (f.tail_color.darkened(0.28) if not is_catalog else rim))

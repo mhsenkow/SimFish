@@ -43,11 +43,19 @@ func _ready() -> void:
 			_out_prefix = a.substr(4)
 		if a == "valli":
 			_valli_only = true
+		if a.begins_with("habit="):
+			_habit_id = a.substr(6).strip_edges()
+			# PA-E02 / A48: ribbon habit pins reuse the valli framing path.
+			if _habit_id == "ribbon":
+				_valli_only = true
 
 
 # `-- valli`: skip the stem specimens and frame vallisneria instead (census of
 # ribbon plants + a stand, a crown close-up and the surface canopy).
+# `-- habit=<id>`: PA-E02 habit-truth pin selector (ribbon → valli path; others
+# still use the default stem/rosette census until I48.b extends pins).
 var _valli_only: bool = false
+var _habit_id: String = ""
 
 
 # Stem species are rare in the default roster, so the harness plants three
@@ -207,6 +215,8 @@ func _process(_dt: float) -> void:
 	if _frame < _settle:
 		return
 	if _frame == _settle:
+		if not _habit_id.is_empty():
+			print("[plant_inspect] habit=%s valli=%s" % [_habit_id, str(_valli_only)])
 		if _valli_only:
 			_valli_census()
 		else:

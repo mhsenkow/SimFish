@@ -1,8 +1,20 @@
 # BEAUTY 2000 — make the loom magical
 
-2000 specific changes for Composer, written 2026-11-29 against v0.2.54. Nothing here is built yet.
+A 2000-item campaign to make walstad loom look and feel magical. Spec written 2026-11-29 against v0.2.54; Composer works one checkbox at a time.
 
-The centre of it is a **selectable look system**. The pixel look stays the default and keeps its rules. Beside it comes a **watercolor look** whose water is a pigment field carried by the tank's real current, so fish, food and plants bleed colour downstream. The rest of the list raises everything else: water, light, creatures, plants, hardscape, camera, UI, sound, time.
+## Campaign status
+
+| | |
+|---|---|
+| **Done** | **1562** |
+| **Open** | **438** |
+| **Total** | **2000** |
+
+Checkbox count verified 2026-12-12 across volumes `01`–`10` (matches [docs/INDEX.md](../INDEX.md)). Per volume: 01 110/90 · 02 68/132 · 03 177/23 · 04 184/16 · 05 181/19 · 06 183/17 · 07 171/29 · 08 176/24 · 09 158/42 · 10 154/46 (done/open). Most remaining work is fluid/pigment (02), look foundations (01), camera/UI (09), and sound/feel/time/QA (10).
+
+## What this campaign is
+
+The centre is a **selectable look system**. The pixel look stays the default and keeps its rules. Beside it comes a **watercolor look** whose water is a pigment field carried by the tank's real current, so fish, food and plants bleed colour downstream. The rest of the list raises everything else: water, light, creatures, plants, hardscape, camera, UI, sound, time.
 
 ## Why this is possible now
 

@@ -475,6 +475,14 @@ static func is_setting(prop: String) -> bool:
 	return t != TIER_STATE and t != TIER_INTERNAL
 
 
+# True when the Settings detail mode should show this property.
+static func mode_allows(prop: String, mode: String) -> bool:
+	if not is_setting(prop):
+		return false
+	var tiers: Array = MODE_TIERS.get(mode, MODE_TIERS[MODE_SIMPLE])
+	return tiers.has(tier_of(prop))
+
+
 static func properties_in_tier(tier: int) -> Array[String]:
 	var out: Array[String] = []
 	for prop in MANIFEST.keys():

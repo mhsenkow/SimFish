@@ -8,31 +8,35 @@ The aesthetic is **pixel art with sim depth underneath**. Internal sim runs cont
 
 Docs map: [docs/INDEX.md](docs/INDEX.md) · release history: [CHANGELOG.md](CHANGELOG.md)
 
-## Where things are at (November 2026)
+## Where things are at (December 2026)
 
 | Area | Status |
 |---|---|
-| **Playable builds** | macOS (notarized), Windows, Linux, Android — free on [GitHub Releases](https://github.com/mhsenkow/SimFish/releases); iOS App Store path scaffolded ([docs/IOS_APP_STORE.md](docs/IOS_APP_STORE.md)) |
+| **Playable builds** | macOS (notarized), Windows, Linux, Android — free on [GitHub Releases](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.56); iOS App Store path scaffolded ([docs/IOS_APP_STORE.md](docs/IOS_APP_STORE.md)) |
 | **Steam** | Available in Early Access; desktop builds share the same game source as GitHub. |
-| **Ecosystem sim** | Walstad nutrient loop, **18** scenario presets (`scenario_picker.gd`), saltwater reef mode, aquascaping craft |
+| **Ecosystem sim** | Walstad nutrient loop, **44** scenario presets (`scenario_picker.gd`), **100** fish + **73** plant templates, saltwater reef mode, aquascaping craft |
 | **Fish minds** | Active inference, world model, inter-fish signals, emotional contagion, and saved music associations |
 | **Keeper loop** | Care tiers gate conversation — steady the tank first, then fish open up; comfort words soothe spooked fish |
-| **Performance** | GPU bone-palette skinning for crowded fauna batches (~14× sync cut), instance-upload guards, school merges, adaptive fidelity |
+| **Performance** | GPU bone-palette skinning for crowded fauna batches (~14× sync cut), instance-upload guards, school merges, adaptive fidelity; v0.2.56 hot-path + architecture hardening |
 | **Motion** | Travelling-wave body bend, anticipation/follow-through, pose library, timing and exaggeration layers |
-| **In progress** | Sentience eval harness hardening, mind-kernel GDExtension, Steam EA polish |
+| **In progress** | Remaining Visual Truth open items (484/500), sentience eval harness hardening, mind-kernel GDExtension, Steam EA polish |
 
 ### Screenshots
 
-Current captures from the game (v0.2.51 tank and reef; shelf and template picker from v0.2.38). Pixel-art tanks, a clearer shelf, and templates when you want a different habitat.
+Current captures from the game (**v0.2.56** / Visual Truth era habitats from v0.2.55; shelf and template picker chrome still from v0.2.38). Same quantize pipeline — water, light, and biotopes after the Visual Truth pass.
 
-![Living planted aquarium](docs/img/living-tank-v051.webp)
+![Living planted aquarium with schooling fish, LED fixture and soft room lighting](docs/img/living-tank-v055.webp)
 
 | | |
 |---|---|
 | ![Tank shelf with Living tank action](docs/img/tank-shelf-v038.webp) | ![Responsive template picker](docs/img/tank-templates-v038.webp) |
-| Continue a tank or start a living garden | Browse 18 templates |
-| ![Saltwater reef on live rock](docs/img/reef-v051.webp) | ![Fish swimming in the planted community](docs/img/living-close-v038.webp) |
-| Reef cube · corals and mixed marine morphs | A closer view of the living community |
+| Continue a tank or start a living garden | Browse 44 templates |
+| ![Saltwater coral reef cube with marine fish and turquoise lighting](docs/img/reef-v055.webp) | ![Underwater photo-mode view with Snell window surface, driftwood and schooling fish](docs/img/close-fauna-v055.webp) |
+| Reef cube · coral forms & marine fish | Photo mode · Snell's window & fauna |
+| ![Wide Iwagumi stone garden with schooling fish](docs/img/iwagumi-v055.webp) | ![Tall blackwater biotope with layered substrate and warm lighting](docs/img/blackwater-v055.webp) |
+| Iwagumi · wide stone garden | Blackwater · tall biotope |
+
+![Golden-hour dusk room lighting over a planted tank](docs/img/dusk-room-v055.webp)
 
 ## Download
 
@@ -61,7 +65,7 @@ Available in Early Access on [Steam](https://store.steampowered.com/app/4796460/
 
 ## Pick your tank
 
-Choose **+ Living tank** to start a populated Quick Garden with gentle lo-fi music and automatic feeding. Choose **Templates** to browse **18** curated themes, each combining a tank shape, substrate, aeration, lighting, and stocking. Every scenario produces a visibly different
+Choose **+ Living tank** to start a populated Quick Garden with gentle lo-fi music and automatic feeding. Choose **Templates** to browse **44** curated themes, each combining a tank shape, substrate, aeration, lighting, and stocking. Every scenario produces a visibly different
 silhouette of glass on the desk, not just a different fish mix.
 
 | Scenario | Shape · W×D×H (units) | Highlights |
@@ -85,8 +89,8 @@ silhouette of glass on the desk, not just a different fish mix.
 | **Night lamp** | dim biotope | Night-forward lighting character |
 | **Wildcard** | varies | Random or AI roll — preview before commit |
 
-*(Dims above for the classic eight; remaining ids live in
-`scenario_picker.gd` `SCENARIOS` — count them there, do not hardcode.)*
+*(Dims above for the classic eight. Remaining themes live in
+`scenario_picker.gd` `SCENARIOS` — **44** total.)*
 
 Sizes are full width × depth × height in game units (Settings → Tank uses
 the same numbers). All templates and catalogue vessels share one scale
@@ -131,12 +135,12 @@ reef preset) the substrate type. The included presets:
 | Reef (saltwater) | Coral reef + mixed tropical school, each fish rolls a unique morph |
 | Custom | Hand-set counts (UI exposes glassdart/mudsifter/shrimp counts) |
 
-Species are defined in `tank_config.gd`'s `SPECIES_LIBRARY` — **21** playable
-spawn templates (cardinal tetra, kuhli-like mudsifter, betta, killifish,
-guppy, Endler, rummy-nose, ember tetra, dwarf puffer, danio, corydoras,
-angelfish, harlequin rasbora, otocinclus, bristlenose pleco, dwarf gourami,
-mixed reef morph school, hillstream loach, freshwater gar, goby, severum;
-four of those are library-only / manual-spawn).
+Species are defined in `tank_config.gd`'s `SPECIES_LIBRARY` — **100** playable
+spawn templates (gated by `smoke_species_catalog_parity.gd`; core roster plus
+`species_shelf.gd`). Named examples include cardinal tetra, mudsifter, betta,
+killifish, guppy, Endler, rummy-nose, ember tetra, dwarf puffer, danio,
+corydoras, angelfish, rasbora, otocinclus, bristlenose, dwarf gourami, mixed
+reef morph school, hillstream loach, freshwater gar, goby, and severum.
 `real_species_library.gd` / `real_species_fauna.gd` are read-only discovery
 catalogs, not spawn tables. Adding a playable species is one Dictionary
 entry; presets reference species by key and pick them up automatically.
@@ -402,7 +406,7 @@ forward-moving Walstad ecosystem (save format v4 → v5). Highlights:
   1536 px viewport stretched onto a phone still yields a ~7 mm button
 
 ### Tank scenarios (the picker shown above)
-- **18** curated themes in `scenario_picker.gd` with distinct shapes (box, cube, hex, cylinder, sphere, …) + footprints + lighting + stocking
+- **44** curated themes in `scenario_picker.gd` with distinct shapes (box, cube, hex, cylinder, sphere, …) + footprints + lighting + stocking
 - Includes fishless (`polyp_lab`), reef / nano reef, jungles, night lamp, wildcard, and the classic Walstad / Iwagumi / blackwater set
 
 ## Controls
@@ -589,7 +593,7 @@ Done since the original roadmap:
 
 - [x] Save/load tank state — per-slot state.json with substrate + preset compatibility checks
 - [x] Multi-tank menu — duplicate, delete, switch between tanks
-- [x] More fish species — 21 playable `SPECIES_LIBRARY` templates + mixed-morph reef school
+- [x] More fish species — **100** playable `SPECIES_LIBRARY` templates + mixed-morph reef school
 - [x] Multiple biotopes — the Reef preset switches the world to saltwater + corals
 - [x] Mobile support — touch input, bottom-right action cluster, idle-dim HUD
 - [x] Day / night behavior shifts — diurnal vs nocturnal activity multipliers
@@ -599,7 +603,7 @@ Done since the original roadmap:
 - [x] Region-aware dither, time-of-day palette, integer upscale, outline shader, palette bank lock, CRT overlay, pixel-snap camera (8-bit aesthetic batch)
 - [x] Wave-coupled caustics, night bioluminescence, god-ray fish occlusion, plant SSS, filter bubble stream, glass meniscus ring, sand ripple sculpting, driftwood algae (beauty + water fidelity batch)
 - [x] Plant spatial grid, voxel LOD, self-tuning render tier, frame-budget sparkline, lazy substrate ticks (performance batch)
-- [x] New-tank scenario picker — **18** themed combos with distinct shapes + footprints + stocking (`scenario_picker.gd`)
+- [x] New-tank scenario picker — **44** themed combos with distinct shapes + footprints + stocking (`scenario_picker.gd`)
 
 Up next: [`docs/GOALS.md`](docs/GOALS.md) (sections A–H checklist) and the
 director backlogs in [`docs/INDEX.md`](docs/INDEX.md) (Holistic 400, mega
@@ -610,4 +614,6 @@ mobile polish.
 
 ## License
 
-MIT for code. Palettes + style guide CC0.
+**[MIT](LICENSE)** — © 2026 Matthew Senkow. Use, fork, and ship derivatives freely; keep the copyright notice (that is the citation). Selling on Steam / GitHub Releases stays fine under MIT.
+
+Third-party: IBM Plex fonts under SIL OFL 1.1 (`docs/fonts/OFL.txt`, `shaders-godot/godot-project/assets/fonts/OFL.txt`). `sim-rust/` is separately `MIT OR Apache-2.0` in its `Cargo.toml`.

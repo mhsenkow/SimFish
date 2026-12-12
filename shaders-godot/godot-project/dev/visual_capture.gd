@@ -231,6 +231,12 @@ func _apply_cfg_overrides(cfg: Node, spec: String) -> void:
 		if not key in cfg:
 			push_warning("[visual_capture] unknown cfg key '%s'" % key)
 			continue
+		# vessel_preset is a catalog slug — applying the string alone does not
+		# copy shape/dims/trim (VT #484). Route through apply_vessel_preset.
+		if key == "vessel_preset" and cfg.has_method("apply_vessel_preset"):
+			cfg.call("apply_vessel_preset", String(value))
+			print("[visual_capture] cfg vessel_preset=", value, " (applied)")
+			continue
 		cfg.set(key, value)
 		print("[visual_capture] cfg ", key, "=", value)
 

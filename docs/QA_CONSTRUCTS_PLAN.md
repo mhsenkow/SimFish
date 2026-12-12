@@ -1,15 +1,25 @@
 # Holistic QA Constructs Plan
 
-Master director spec for hardening every QA construct in **walstad loom**
-(`scripts/`, `.github/workflows/`, `shaders-godot/godot-project/dev/`,
-`scripts/smoke_*.gd`, `frame_metrics.gd`, and baseline/probe harnesses).
+**What this is.** A 50-item director plan for hardening every QA construct in
+**walstad loom**: smoke runner, static gates, probes, baseline harnesses,
+`dev/` tools, and CI (`.github/workflows/`, `scripts/`, `smoke_*.gd`,
+`frame_metrics.gd`). Stable IDs **QA-001…QA-050** across Phases 0–7.
 
-Execution evidence lives in [QA_CONSTRUCTS_LEDGER.md](QA_CONSTRUCTS_LEDGER.md).
-Validate IDs, ledger backing, and `docs/INDEX.md` operational facts with:
+**Status.** **50 / 50 done** — every checkbox below is closed. Completion
+evidence and verification commands live in
+[QA_CONSTRUCTS_LEDGER.md](QA_CONSTRUCTS_LEDGER.md) (that ledger is the claim;
+checkboxes here mirror it). Doc map and live operational counts:
+[INDEX.md](INDEX.md).
+
+**How to use it.** Treat this as the shipped QA program map, not an open
+backlog. Extend existing gates rather than inventing parallel runners. Re-validate
+IDs, ledger backing, and INDEX facts with:
 
 ```bash
 ./scripts/validate_qa_ledger.sh
 ```
+
+Local entrypoint: `./scripts/qa.sh` (`fast` / `pr` / `deep` / `clean`).
 
 ---
 

@@ -14,13 +14,13 @@ func _ready() -> void:
 	_key_label.modulate = PanelTheme.DIM_FG
 	add_child(_key_label)
 	var day_l := PanelTheme.as_sans(Label.new(), PanelTheme.SIZE_CAPTION)
-	day_l.text = "Day"
+	day_l.text = tr("Day")
 	add_child(day_l)
 	_day_row = HBoxContainer.new()
 	_day_row.add_theme_constant_override("separation", 1)
 	add_child(_day_row)
 	var night_l := PanelTheme.as_sans(Label.new(), PanelTheme.SIZE_CAPTION)
-	night_l.text = "Night"
+	night_l.text = tr("Night")
 	add_child(night_l)
 	_night_row = HBoxContainer.new()
 	_night_row.add_theme_constant_override("separation", 1)
@@ -32,7 +32,7 @@ func refresh_from_main(main: Node) -> void:
 		return
 	var cfg := AppServices.tank_config()
 	var key: String = AestheticsRuntime.biotope_palette_key(cfg)
-	_key_label.text = "Biotope: %s" % key
+	_key_label.text = tr("Biotope: %s") % key
 	var texs: Array = main.call("_biotope_palette_textures", key)
 	if texs.size() < 2:
 		return
@@ -45,7 +45,7 @@ func refresh_from_main(main: Node) -> void:
 		if n > 0:
 			used += 1
 	if total > 0:
-		_key_label.text = "Biotope: %s · %d of %d in this frame" % [key, used, counts.size()]
+		_key_label.text = tr("Biotope: %s · %d of %d in this frame") % [key, used, counts.size()]
 	_fill_row(_day_row, day_tex, counts)
 	_fill_row(_night_row, texs[1] as Texture2D, PackedInt32Array())
 

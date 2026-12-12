@@ -7,6 +7,9 @@ static var enabled: bool = true
 static var _player: AudioStreamPlayer
 static var _last_tick_ms: int = 0
 const SCALE: Array[float] = [1.0, 1.122, 1.26, 1.498, 1.682]
+# Match default_bus_layout.tres UI bus (−6 dB ≈ 0.5 linear).
+const DEFAULT_VOLUME_LINEAR: float = 0.5
+const MUTE_DB: float = -80.0
 
 
 static func make_stream(kind: String) -> AudioStreamWAV:
@@ -85,8 +88,31 @@ static func play(kind: String) -> void:
 
 static func set_volume_db(db: float) -> void:
 	var idx: int = AudioServer.get_bus_index("UI")
-	if idx >= 0:
-		AudioServer.set_bus_volume_db(idx, clampf(db, -40.0, 0.0))
+	if idx < 0:
+		return
+	# 0% slider → true silence (old clamp floored at −40 dB, still audible).
+	if db <= MUTE_DB + 0.5 or is_nan(db):
+		AudioServer.set_bus_volume_db(idx, MUTE_DB)
+		AudioServer.set_bus_mute(idx, true)
+		return
+	AudioServer.set_bus_mute(idx, false)
+	AudioServer.set_bus_volume_db(idx, clampf(db, MUTE_DB, 0.0))
+
+
+static func set_volume_linear(v: float) -> void:
+	var linear: float = clampf(v, 0.0, 1.0)
+	if linear <= 0.001:
+		set_volume_db(MUTE_DB)
+	else:
+		set_volume_db(linear_to_db(linear))
+
+
+static func apply_from_config(cfg: Object) -> void:
+	if cfg == null:
+		return
+	enabled = bool(cfg.get("ui_sfx_enabled")) if "ui_sfx_enabled" in cfg else true
+	var vol: float = float(cfg.get("ui_sfx_volume")) if "ui_sfx_volume" in cfg else DEFAULT_VOLUME_LINEAR
+	set_volume_linear(vol)
 
 
 static func _master_muted() -> bool:

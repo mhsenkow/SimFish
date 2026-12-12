@@ -2864,31 +2864,66 @@ func _is_roster_creature(c: Node) -> bool:
 	return p.ends_with("snail.gd") or p.ends_with("clam.gd")
 
 
+# True when a node still belongs on the followable roster (not dying / freeing).
+func _is_alive_resident(c: Node) -> bool:
+	if c == null or not is_instance_valid(c):
+		return false
+	if c.is_queued_for_deletion():
+		return false
+	# Natural death fades for a few seconds before queue_free; keep corpses
+	# out of UI / cycle pools so players cannot follow a sinking body.
+	if c.get("_dying") == true:
+		return false
+	return true
+
+
 # Snapshot of every living resident, deduped and validity-filtered.
 func living_creatures() -> Array:
 	var out: Array = []
 	var seen: Dictionary = {}
 	for f in fish:
-		if is_instance_valid(f):
+		if _is_alive_resident(f):
 			out.append(f)
 			seen[f.get_instance_id()] = true
 	for s in shrimp:
-		if is_instance_valid(s):
+		if _is_alive_resident(s):
 			out.append(s)
 			seen[s.get_instance_id()] = true
 	for cl in clams:
-		if is_instance_valid(cl) and (cl as Node).get("id") != null:
+		if _is_alive_resident(cl) and (cl as Node).get("id") != null:
 			out.append(cl)
 			seen[(cl as Node).get_instance_id()] = true
 	if snails_root != null and is_instance_valid(snails_root):
 		for sn in snails_root.get_children():
-			if not is_instance_valid(sn) or seen.has(sn.get_instance_id()):
+			if not _is_alive_resident(sn) or seen.has(sn.get_instance_id()):
 				continue
 			var scr: Script = sn.get_script()
 			var p: String = scr.resource_path if scr != null else ""
 			if p.ends_with("snail.gd"):
 				out.append(sn)
 	return out
+
+
+# Player-initiated rehome: drop from live arrays, clear favorites, free node.
+# Prefer this over start_dying() — release is not a death memorial.
+func release_creature(c: Node) -> void:
+	if c == null or not is_instance_valid(c):
+		return
+	if c is Fish:
+		fish.erase(c)
+	elif c is Shrimp:
+		shrimp.erase(c)
+	else:
+		clams.erase(c)
+	if c.get("id") != null:
+		var cid: String = String(c.id)
+		if cid != "" and favorite_ids.has(cid):
+			favorite_ids.erase(cid)
+			if primary_favorite_id == cid:
+				primary_favorite_id = ""
+			favorites_changed.emit()
+	# tree_exiting → creature_removed while the node is still valid.
+	c.queue_free()
 
 
 # Hook a creature into the registry: wire its tree_exiting once and announce it.
@@ -2915,6 +2950,8 @@ func _track_creature(c: Node) -> void:
 func _on_creature_exiting(c: Node) -> void:
 	if c != null and is_instance_valid(c):
 		creature_removed.emit(c)
+		# Keep favorite_ids bounded between saves (deaths used to linger).
+		_prune_dead_favorites()
 
 
 # Ensure tree_exiting is wired for every currently-living creature. load_state
@@ -7031,6 +7068,14 @@ func _log_growth_debug(dt: float) -> void:
 		return
 	_growth_debug_timer = 0.0
 	var spv_samples: Array = []
+	var rate_samples: Array = []
+	var factor_keys: Array[String] = [
+		"nutrient_mult", "f_nutrient", "lim_light", "f_etiolation", "lim_co2",
+		"f_starch", "softmin_core", "succession_mult", "growth_curve_mult",
+	]
+	var factor_samples: Dictionary = {}
+	for k in factor_keys:
+		factor_samples[k] = []
 	for p in plants:
 		if not is_instance_valid(p) or not p.has_method("get_growth_inspector"):
 			continue
@@ -7038,18 +7083,43 @@ func _log_growth_debug(dt: float) -> void:
 		if diag.is_empty():
 			continue
 		spv_samples.append(float(diag.get("seconds_per_voxel", 99.0)))
+		rate_samples.append(float(diag.get("effective_rate", 0.0)))
+		for k in factor_keys:
+			factor_samples[k].append(float(diag.get(k, 0.0)))
 	if spv_samples.is_empty():
 		return
 	spv_samples.sort()
+	rate_samples.sort()
 	var mid: float = spv_samples[spv_samples.size() >> 1]
+	var mid_rate: float = rate_samples[rate_samples.size() >> 1]
+	var median_factors: Dictionary = {}
+	for k in factor_keys:
+		var arr: Array = factor_samples[k]
+		arr.sort()
+		median_factors[k] = arr[arr.size() >> 1]
 	_growth_debug_last = {
 		"median_seconds_per_voxel": mid,
 		"min_seconds_per_voxel": spv_samples[0],
 		"max_seconds_per_voxel": spv_samples[spv_samples.size() - 1],
+		"median_effective_rate": mid_rate,
+		"median_factors": median_factors,
 		"sample_count": spv_samples.size(),
 	}
-	print("[growth] median %.1fs/voxel (min %.1f max %.1f, n=%d)" % [
-		mid, spv_samples[0], spv_samples[spv_samples.size() - 1], spv_samples.size()])
+	print("[growth] median %.1fs/voxel (min %.1f max %.1f, n=%d) rate=%.4f softmin=%.2f N=%.2f L=%.2f eti=%.2f CO2=%.2f starch=%.2f succ=%.2f" % [
+		mid, spv_samples[0], spv_samples[spv_samples.size() - 1], spv_samples.size(),
+		mid_rate,
+		float(median_factors.get("softmin_core", 0.0)),
+		float(median_factors.get("f_nutrient", 0.0)),
+		float(median_factors.get("lim_light", 0.0)),
+		float(median_factors.get("f_etiolation", 0.0)),
+		float(median_factors.get("lim_co2", 0.0)),
+		float(median_factors.get("f_starch", 0.0)),
+		float(median_factors.get("succession_mult", 0.0)),
+	])
+
+
+func get_growth_debug_last() -> Dictionary:
+	return _growth_debug_last.duplicate()
 
 
 func _maybe_flora_growth_digest() -> void:

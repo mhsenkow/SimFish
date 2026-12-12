@@ -3,12 +3,12 @@
 All notable releases of **walstad loom** (GitHub: [SimFish](https://github.com/mhsenkow/SimFish/releases)).
 
 Format: version → highlights. For full diffs, see git tags and GitHub release notes.
-Per-version stubs (GitHub Pages): `docs/RELEASE_v0.2.*.md` → anchors below.
-Historical pass measurements: `docs/archive/passes/`.
+Per-version stubs (GitHub Pages): e.g. [docs/RELEASE_v0.2.56.md](docs/RELEASE_v0.2.56.md); each entry below links its stub.
+Historical pass measurements: [docs/archive/passes/](docs/archive/passes/).
 
 ## v0.2.56 — Engineering pass
 
-- **Shipped:** World-class 40-item engineering pass across bugs/data-loss, leaks & concurrency, persistence/numerics/determinism, shader & CPU hot paths, architecture contracts, and CI/Rust/schema hardening.
+- **Shipped:** World-class 40-item engineering pass: save/leak/concurrency hardening, hot-path cuts, SimGate/AppServices architecture, CI and schema gates. Visual Truth (484/500) from [v0.2.55](docs/RELEASE_v0.2.55.md) remains.
 - Binaries: [GitHub Releases](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.56) (macOS / Windows / Linux / Android). Stub: [docs/RELEASE_v0.2.56.md](docs/RELEASE_v0.2.56.md).
 
 - **Correctness:** Null/save clamps, transient hesitation state, glass/boids shader logic, recursive slot delete + backup rotation, atomic secondary I/O, Coral/Motion numerical guards, SimRng/sim-clock determinism.

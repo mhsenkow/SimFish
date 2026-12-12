@@ -31,6 +31,10 @@ const TEMPLATE_VOXEL_BUDGET := {
 	"starburst": 96,
 	"downy": 40,
 	"round_pad": 56,
+	"java_moss": 80,
+	"christmas_moss": 96,
+	"weeping_moss": 96,
+	"flame_moss": 96,
 }
 
 
@@ -122,6 +126,8 @@ func _initialize() -> void:
 				break
 		suite.check(seen, "catalog uses plant-only constructor %s" % plant_only)
 
+	_assert_helferi_whorl(suite)
+
 	quit(suite.finish())
 
 
@@ -179,7 +185,7 @@ func _build_constructor_leaf(ctor: String, genome: Dictionary) -> Array:
 				"quilted": bool(mods.get("quilted", false)),
 			})
 		"four_leaf":
-			return LeafShapes.get_leaf_template("four_leaf")
+			return LeafShapes.get_leaf_template("four_leaf", {"lobes": 4})
 		"starburst":
 			return LeafShapes.build_starburst(
 				7, length, RAMP, 0.35, mods)
@@ -187,6 +193,55 @@ func _build_constructor_leaf(ctor: String, genome: Dictionary) -> Array:
 			return LeafShapes.build_downy(RAMP, 0.35, mods)
 		"round_pad":
 			return LeafShapes.build_round_pad(maxi(2, int(length * 0.5)), RAMP, 0.35, mods)
-		"christmas_moss", "weeping_moss", "flame_moss", "feathery":
+		"java_moss", "christmas_moss", "weeping_moss", "flame_moss", "feathery":
 			return LeafShapes.get_leaf_template(ctor, {"length": length})
 	return []
+
+
+func _downy_extent_y(nodes: Array) -> float:
+	var max_y: float = 0.0
+	for n in nodes:
+		if n is MeshInstance3D:
+			max_y = maxf(max_y, (n as MeshInstance3D).position.y)
+	return max_y
+
+
+func _assert_helferi_whorl(suite: TestSupport.Suite) -> void:
+	# I29 / packet A08 I08.5 — short-internode 4-whorl, not fake basal star.
+	var helferi: Dictionary = RealSpeciesLibrary.by_id().get("pogostemon_helferi", {})
+	var genome: Dictionary = helferi.get("genome", {})
+	suite.equals(String(genome.get("leaf_form", "")), "downy",
+		"helferi leaf_form is downy")
+	suite.check(bool(genome.get("whorled_leaves", false)),
+		"helferi sets whorled_leaves")
+	suite.equals(int(genome.get("whorl_count", 0)), 4,
+		"helferi whorl_count is 4")
+	suite.check(bool(genome.get("quilted", false)),
+		"helferi quilted drives bullate crinkle")
+	suite.check(bool(genome.get("wavy_edges", false)),
+		"helferi wavy_edges drives margin crinkle")
+	var compact: Array = LeafShapes.build_downy(RAMP, 0.35, {
+		"quilted": true, "wavy": true, "etiolation": 0.0, "whorl_count": 4,
+	})
+	var stretched: Array = LeafShapes.build_downy(RAMP, 0.35, {
+		"quilted": true, "wavy": true, "etiolation": 1.0, "whorl_count": 4,
+	})
+	suite.check(compact.size() >= 5,
+		"helferi compact whorl has stem + leaves (%d)" % compact.size())
+	suite.check(compact.size() <= int(TEMPLATE_VOXEL_BUDGET.get("downy", 40)),
+		"helferi compact within downy budget")
+	var compact_h: float = _downy_extent_y(compact)
+	var stretch_h: float = _downy_extent_y(stretched)
+	suite.check(stretch_h > compact_h * 1.12,
+		"helferi low-light internode stretches (%.3f > %.3f)"
+			% [stretch_h, compact_h * 1.12])
+	suite.check(stretched.size() <= compact.size(),
+		"helferi low-light smoother (fewer/equal segs: %d <= %d)"
+			% [stretched.size(), compact.size()])
+	# Free throwaway MeshInstance3Ds from the node builder.
+	for n in compact:
+		if n is Node:
+			(n as Node).free()
+	for n in stretched:
+		if n is Node:
+			(n as Node).free()

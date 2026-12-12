@@ -282,7 +282,8 @@ func _nodes_for(form: String, params: Dictionary, age: float,
 			nodes = LeafShapes.build_fingered(params.length, RAMP, age,
 				params.fingers, mods)
 		"four_leaf":
-			nodes = LeafShapes.build_four_leaf(RAMP, age, mods)
+			nodes = LeafShapes.build_four_leaf(RAMP, age, mods,
+				int(params.get("lobes", 4)))
 	return nodes
 
 

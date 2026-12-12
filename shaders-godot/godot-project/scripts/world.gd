@@ -8179,11 +8179,10 @@ func apply_aquascape_template(template_name: String) -> int:
 	for entry in recipes[template_name]:
 		var n: int = int(entry[0])
 		var sid: String = String(entry[1])
-		# zone (foreground/midground/background/epiphyte) is encoded in the
-		# recipe for future targeted-placement, but the current spawn path
-		# auto-selects placement from genome.is_epiphyte / is_carpet so we
-		# don't read it yet — underscore-prefix to silence the warning.
-		var _zone: String = String(entry[2])
+		# zone: "fg"/"mg"/"bg" plant on substrate; "epi" attaches to hardscape.
+		# Dual-habit species (habit_modes includes stem) honour the zone so
+		# midground recipes can root Hygrophila pinnatifida as a stem.
+		var zone: String = String(entry[2])
 		if not species_dict.has(sid):
 			continue
 		var sp: Dictionary = species_dict[sid]
@@ -8192,6 +8191,11 @@ func apply_aquascape_template(template_name: String) -> int:
 		genome["latin_name"] = String(sp.get("latin_name", ""))
 		genome["common_name"] = String(sp.get("common_name", ""))
 		genome["species_id"] = sid
+		genome["category"] = String(sp.get("category", ""))
+		if zone == "epi":
+			genome["is_epiphyte"] = true
+		elif RealSpeciesLibrary.allows_stem_habit(genome):
+			genome["is_epiphyte"] = false
 		for i in n:
 			if spawn_library_entry(genome.duplicate(true), "plant"):
 				planted += 1
@@ -8273,24 +8277,32 @@ func propagate_plant(source: Plant) -> bool:
 	# stops minting new nodes.
 	if plants_at_capacity():
 		return false
-	var g: Dictionary = PlantGenome.from_plant(source)
-	g["no_mutate"] = true
+	# PA-D07 / #362 — vegetative propagate uses clonal σ, not frozen no_mutate.
+	var g: Dictionary = source.get_clonal_daughter_config() \
+			if source.has_method("get_clonal_daughter_config") \
+			else PlantGenome.from_plant(source)
 	g["generation"] = source.generation
+	g["autonomous_spread"] = true
+	if not g.has("repro_mode") or String(g.get("repro_mode", "")) == PlantGenome.REPRO_SEED \
+			or String(g.get("repro_mode", "")) == PlantGenome.REPRO_SPORE:
+		g["repro_mode"] = PlantGenome.REPRO_PLANTLET if source.has_plantlets \
+				else PlantGenome.REPRO_FRAGMENT
+	g.erase("no_mutate")
 	var ramp: Array = source.ramp_override if source.ramp_override.size() == 6 else []
 	var offset: Vector3 = Vector3(randf_range(-0.8, 0.8), 0.0, randf_range(-0.8, 0.8))
 	spawn_seedling(source.global_position + offset, ramp, source.generation, g)
 	return true
 
 
-func spawn_seedling(pos: Vector3, ramp: Array, generation: int, seed_config: Dictionary) -> void:
+func spawn_seedling(pos: Vector3, ramp: Array, generation: int, seed_config: Dictionary) -> Node:
 	if plants_root == null or sim == null:
-		return
+		return null
 	# Autonomous spread (runners, self-seeding carpets) respects the plant
 	# ceiling. Deliberate spawns — initial stocking, save-restore, the
 	# Creature Creator — deliberately do NOT, so loading a saved tank never
 	# silently drops plants the player planted.
 	if (SaveHelpers._flag(seed_config.get("autonomous_spread", false), false) or SaveHelpers._flag(seed_config.get("from_seed_bank", false), false)) and plants_at_capacity():
-		return
+		return null
 	var is_saltwater: bool = not not _active_substrate_profile.get("is_saltwater", false)
 	var seed_reach: float = float(seed_config.get("leaf_length", 4)) * VOXEL_SIZE * 0.55
 	if seed_config.has("max_horizontal_extent"):
@@ -8312,7 +8324,7 @@ func spawn_seedling(pos: Vector3, ramp: Array, generation: int, seed_config: Dic
 		# daughter, so carpets stop once their zone is full instead of scattering
 		# new plants across open substrate (the old behavior that walled the tank).
 		if SaveHelpers._flag(seed_config.get("autonomous_spread", false), false):
-			return
+			return null
 		var alt_band: Vector2 = _spawn_z_band("scatter")
 		var alt: Vector2 = _pick_ecology_site(
 			is_saltwater, alt_band.x, alt_band.y, 0.35, 0.45)
@@ -8337,22 +8349,50 @@ func spawn_seedling(pos: Vector3, ramp: Array, generation: int, seed_config: Dic
 	p.water_surface_y = WATER_HEIGHT
 	p.generation = generation
 
-	# Inherit properties from parent. Library spawns set no_mutate so the
-	# preset reads exactly — emergent seedlings go through PlantGenome.mutate
-	# (Naturalism #361) so generations actually drift.
+	# Inherit properties from parent. Library / designer set no_mutate so the
+	# preset reads exactly. Emergent seedlings go through PlantGenome.mutate
+	# (Naturalism #361/#362): sexual σ for seeds; clonal 0.15σ for runners /
+	# plantlets / autonomous vegetative rails (not seed-bank germination).
 	var child_cfg: Dictionary = PlantGenome.enrich(seed_config.duplicate())
-	if not SaveHelpers._flag(seed_config.get("no_mutate", false), false):
-		var mode: String = String(seed_config.get("repro_mode", PlantGenome.REPRO_SEED))
-		if SaveHelpers._flag(seed_config.get("autonomous_spread", false), false) \
-				and mode != PlantGenome.REPRO_SEED and mode != PlantGenome.REPRO_SPORE:
-			mode = PlantGenome.REPRO_FRAGMENT
+	var mode: String = String(seed_config.get("repro_mode", PlantGenome.REPRO_SEED))
+	var autonomous: bool = SaveHelpers._flag(
+			seed_config.get("autonomous_spread", false), false)
+	var from_bank: bool = SaveHelpers._flag(
+			seed_config.get("from_seed_bank", false), false)
+	var from_spore: bool = SaveHelpers._flag(
+			seed_config.get("from_spore_mist", false), false)
+	var no_mutate: bool = SaveHelpers._flag(seed_config.get("no_mutate", false), false)
+	var sexual_mode: bool = mode == PlantGenome.REPRO_SEED or mode == PlantGenome.REPRO_SPORE \
+			or from_spore
+	if not no_mutate:
+		if autonomous and not from_bank and not sexual_mode:
+			# Clonal rails must not inherit a parent's sexual default.
+			# Seed-bank / spore-mist keep REPRO_SEED / REPRO_SPORE σ.
+			if mode == PlantGenome.REPRO_PLANTLET or mode == PlantGenome.REPRO_BULBIL \
+					or SaveHelpers._flag(seed_config.get("has_plantlets", false), false):
+				mode = PlantGenome.REPRO_PLANTLET
+			elif mode == PlantGenome.REPRO_RHIZOME:
+				mode = PlantGenome.REPRO_RHIZOME
+			else:
+				mode = PlantGenome.REPRO_FRAGMENT
+		if from_spore:
+			mode = PlantGenome.REPRO_SPORE
 		child_cfg = PlantGenome.mutate(child_cfg, mode)
 		child_cfg["generation"] = generation
+	# PA-D06 — seed/spore germinants keep guild habit (not generic stems).
+	var sexual_juvenile: bool = from_bank or from_spore or (sexual_mode and not no_mutate)
+	if sexual_juvenile:
+		if from_bank:
+			child_cfg["from_seed_bank"] = true
+		if from_spore:
+			child_cfg["from_spore_mist"] = true
+			mode = PlantGenome.REPRO_SPORE
+		child_cfg = PlantGenome.prepare_sexual_juvenile(child_cfg, mode)
 
 	var lineage_cell: String = ""
 	if sim != null and sim.substrate != null:
 		lineage_cell = sim.substrate.cell_key_at(sp)
-	if SaveHelpers._flag(seed_config.get("from_seed_bank", false), false):
+	if from_bank:
 		plant_lineages.record_germination(child_cfg, lineage_cell)
 		child_cfg["lineage_cell"] = lineage_cell
 	# Subclass geometry must be configured before init lays its first voxels.
@@ -8400,6 +8440,7 @@ func spawn_seedling(pos: Vector3, ramp: Array, generation: int, seed_config: Dic
 			and not SaveHelpers._flag(seed_config.get("from_seed_bank", false), false) \
 			and not epiphyte_attached:
 		_spawn_plant_dust_ring(sp)
+	return p
 
 
 func _initial_phenotype_spread() -> float:
@@ -12647,6 +12688,9 @@ func begin_seed_drift(start: Vector3, genome: Dictionary,
 		dormancy: Dictionary = {}, surface_only: bool = false,
 		quantity: float = 0.35) -> bool:
 	# Seeds exist in the bank only after their bounded visible mote settles.
+	# PA-D05 — spore genomes take the hardscape mist rail instead (#406).
+	if _genome_wants_spore_mist(genome):
+		return begin_spore_drift(start, genome, quantity)
 	var live_seeds: int = 0
 	for entry_v in _flow_lane_motes:
 		if entry_v is Dictionary and String(entry_v.get("kind", "")) == "seed":
@@ -12666,6 +12710,47 @@ func begin_seed_drift(start: Vector3, genome: Dictionary,
 		"kind": "seed",
 	})
 	return true
+
+
+# PA-D05 / NATURALISM #406/#431 packet — faint spore mist; lodge on hardscape
+# only (never substrate seed-bank). Shared moss + fern sexual tell.
+func begin_spore_drift(start: Vector3, genome: Dictionary,
+		quantity: float = 0.18) -> bool:
+	var live_spores: int = 0
+	for entry_v in _flow_lane_motes:
+		if entry_v is Dictionary and String(entry_v.get("kind", "")) == "spore":
+			live_spores += 1
+	if live_spores >= 18:
+		return false
+	var g: Dictionary = genome.duplicate(true)
+	g["repro_mode"] = PlantGenome.REPRO_SPORE
+	g["is_epiphyte"] = true
+	g["from_spore_mist"] = true
+	g["autonomous_spread"] = true
+	var mote := MeshInstance3D.new()
+	# Smaller / paler than seed motes — mist, not chunky seeds.
+	mote.mesh = VoxelMat.get_box(Vector3(0.028, 0.028, 0.028))
+	mote.material_override = VoxelMat.make_foliage(Color8(168, 188, 150))
+	add_child(mote)
+	mote.global_position = start
+	var state: Dictionary = SeedMoteDynamics.make_spore_state(
+		start, g, randf_range(4.5, 7.0), quantity)
+	_flow_lane_motes.append({
+		"node": mote,
+		"state": state,
+		"kind": "spore",
+	})
+	return true
+
+
+func _genome_wants_spore_mist(genome: Dictionary) -> bool:
+	if genome.is_empty():
+		return false
+	if String(genome.get("repro_mode", "")) == PlantGenome.REPRO_SPORE:
+		return true
+	var sid: String = String(genome.get("species_id", ""))
+	var cat: String = String(genome.get("category", ""))
+	return PlantGenome.is_spore_guild(sid, cat)
 
 
 func _fit_seed_xz(x: float, z: float) -> Vector2:
@@ -12699,14 +12784,62 @@ func _tick_seed_mote_entry(e: Dictionary, idx: int, dt: float) -> void:
 		_flow_lane_motes.remove_at(idx)
 
 
+# PA-D05 — spore mist settles onto hardscape; bare sand refuses (#662).
+func _tick_spore_mote_entry(e: Dictionary, idx: int, dt: float) -> void:
+	var n: MeshInstance3D = e.get("node") as MeshInstance3D
+	var state: Dictionary = e.get("state", {})
+	if n == null or not is_instance_valid(n) or state.is_empty():
+		if n != null and is_instance_valid(n):
+			n.queue_free()
+		_flow_lane_motes.remove_at(idx)
+		return
+	var flow_v: Vector3 = sample_flow(state.get("position", n.global_position))
+	var settled: bool = SeedMoteDynamics.integrate(
+		state, dt, flow_v, SUBSTRATE_DEPTH + 0.08, WATER_HEIGHT, _fit_seed_xz)
+	n.global_position = state.position
+	n.rotate_y(dt * 1.55)
+	var life_f: float = float(state.get("life", 1.0))
+	var catch: float = 0.72 + 0.22 * sin(life_f * 9.0)
+	n.scale = Vector3.ONE * catch
+	if settled:
+		_lodge_settled_spore(state.get("position", n.global_position),
+			state.get("genome", {}))
+		n.queue_free()
+		_flow_lane_motes.remove_at(idx)
+
+
+func _lodge_settled_spore(world_pos: Vector3, genome: Dictionary) -> bool:
+	if plants_at_capacity():
+		return false
+	var anchor: Vector3 = _find_nearest_hardscape_anchor(world_pos, 3.2)
+	if anchor == Vector3.ZERO:
+		# NATURALISM #662 — epiphyte/spore propagules refuse bare substrate.
+		return false
+	var cfg: Dictionary = genome.duplicate(true)
+	cfg["is_epiphyte"] = true
+	cfg["repro_mode"] = PlantGenome.REPRO_SPORE
+	cfg["from_spore_mist"] = true
+	cfg["autonomous_spread"] = true
+	cfg["from_seed_bank"] = false
+	var ramp: Array = []
+	if cfg.has("ramp_override") and cfg.ramp_override is Array:
+		ramp = cfg.ramp_override
+	var child: Node = spawn_seedling(
+		anchor, ramp, int(cfg.get("generation", 1)), cfg)
+	return child != null
+
+
 func _tick_seed_drifts(dt: float) -> void:
 	if _flow_lane_motes.is_empty():
 		return
 	var i: int = _flow_lane_motes.size() - 1
 	while i >= 0:
 		var e: Dictionary = _flow_lane_motes[i]
-		if e.get("kind", "") == "seed":
+		var kind: String = String(e.get("kind", ""))
+		if kind == "seed":
 			_tick_seed_mote_entry(e, i, dt)
+		elif kind == "spore":
+			_tick_spore_mote_entry(e, i, dt)
 		i -= 1
 
 
@@ -12806,6 +12939,10 @@ func _tick_flow_lane_motes(dt: float) -> void:
 		var mote_kind: String = String(e.get("kind", ""))
 		if mote_kind == "seed":
 			_tick_seed_mote_entry(e, i, dt)
+			i -= 1
+			continue
+		if mote_kind == "spore":
+			_tick_spore_mote_entry(e, i, dt)
 			i -= 1
 			continue
 		var life: float = float(e.get("life", 0.0)) - dt
@@ -17364,11 +17501,20 @@ func spawn_library_entry(genome: Dictionary, organism_type: String = "") -> bool
 			# site farther than the propagation radius is not a missing host.
 			var spawn_pos: Vector3 = spawn_position_on_floor(p_xz.x, p_xz.y)
 			if bool(cfg.get("is_epiphyte", false)):
-				var anchor: Vector3 = _find_nearest_hardscape_anchor(spawn_pos, INF)
+				# Dual-habit species only attach when a host is near the
+				# sampled site; otherwise they root as stems on substrate.
+				var dual_stem: bool = RealSpeciesLibrary.allows_stem_habit(cfg)
+				var search_r: float = EpiphyteAttachment.MAX_ATTACHMENT_DISTANCE \
+					if dual_stem else INF
+				var anchor: Vector3 = _find_nearest_hardscape_anchor(spawn_pos, search_r)
 				if anchor == Vector3.ZERO:
-					last_spawn_failure = tr("Add rock or driftwood before placing this epiphyte.")
-					return false
-				spawn_pos = anchor
+					if dual_stem:
+						cfg["is_epiphyte"] = false
+					else:
+						last_spawn_failure = tr("Add rock or driftwood before placing this epiphyte.")
+						return false
+				else:
+					spawn_pos = anchor
 			var max_h: int = int(cfg.get("max_height", cfg.get("max_h", 12)))
 			var col: float = maxf(0.5, WATER_HEIGHT - SUBSTRATE_DEPTH - 0.5)
 			cfg["spawn_initial_height"] = maxi(1, mini(max_h,

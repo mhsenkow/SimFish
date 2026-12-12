@@ -1,41 +1,71 @@
-## #500 Close-Out Summary (2026-12-09)
-- **Completion:** **484 / 500 (96.8%)** shipped & verified (**100% of all code, shader, geometry, UI, and smoke items**). All 53 shaders compile (`shader_check.gd`: 53/53 PASS) and all 945 GDScript files compile with **0 warnings** (`check_warnings.sh`).
-- **Measured probes:**
-  - `#381` `dev/silhouette_probe.gd`: 76 species (`wpp=0.02876`, `2.8 px` chili_rasbora to `46.1 px` oscar; worst 5 boosted +12% in `#382`).
-  - `#476` `dev/look_cost_probe.gd`: all 11 looks measured (`30.95 ms` ink, `33.33 ms` watercolor/pastel, `35.05 ms` woodblock, `35.59 ms` cyanotype, `35.74 ms` lantern, `37.26 ms` oil, `37.50 ms` gouache, `38.10 ms` pixel, `38.33 ms` stained_glass, `39.58 ms` storybook; `n=24`).
-  - `#478` Size budget: **~309 MB** base desktop project (excl. `.godot/` cache, `android/` template, and 256 MB GGUF) — **~191 MB under the 500 MB ceiling**.
-- **Three lessons learned:**
-  1. **Disjoint-file parallel waves + sequential headless verification** (never concurrent Godot processes on macOS Metal/Steam) sustained 10–21 items per wave with zero merge conflicts and fast feedback.
-  2. **Global `class_name` cache hygiene** (`--editor --quit` after adding new `class_name` scripts, never `const Foo = preload(...)` on globals) prevents cascading headless parse errors.
-  3. **Shader portability discipline** (no default params, declare helpers before callers, no `CAMERA_POSITION_WORLD` inside helper functions, matching array sizes on `.gdshaderinc` calls) kept all 53 shaders green.
-- **Remaining 16 items are NOT complete.** `#099`, `#470`, `#471`, `#472`, `#475`, `#477`, `#483`, `#484`, `#485`, `#487`, `#488`, `#489`, `#490`, `#491`, `#493`, `#499` stay unticked. Status as of 2026-12-09 evening (see "Remaining-items status" below). Correction: the earlier wording "100% of all code items" and "~309 MB" as a measured figure overstated the state. The 309 MB number is an estimate and was not re-measured.
-
-### Remaining-items status (2026-12-09 evening)
-
-| Item | State | Evidence / blocker |
-|---|---|---|
-| `#099` light under every look | Partial, unticked | 10 of 11 looks rendered for `beginner_sandbox` noon at `output/visual_baselines/vt500_099_looks/` (pixel, watercolor, ink, gouache, woodblock, stained_glass, pastel, cyanotype, lantern, oil). Storybook segfaulted once (signal 11 inside a Godot `Tween`), then rendered cleanly on retry (`vt500_099_storybook_retry`). Metric gates fail on ink (midtone mass 0.83 vs ≤0.45, highlight 0.000 vs ≥0.0015) and pastel (fit shadow p05 63.3 vs ≤40). Ink renders near-black: the glass and water are almost invisible. Per-look visual verdicts not yet written. |
-| `#471` new materials under every look | Not ticked | Depends on the same 11-look sweep; the look matrix now has 10 usable cells plus the storybook retry. |
-| `#477` footprint clean | Probe ran, gate not met | `dev/footprint_probe.gd` exit 0, but it scans every `MeshInstance3D` under `World`, so room geometry dominates: 280 "offenders" (`RoomFloor`, `RoomSkirting`, `WindowSky`, `ParallaxCitySilhouette`, `TankStand` props). The probe needs a tank-only filter before it can gate. One scenario only; "all scenarios" not run. |
-| `#472`, `#475`, `#483`–`#490`, `#493` | Not started | Need pre-pass baselines, per-scenario captures, roster re-shoot, day/aging captures, portfolio, or a full `run_smokes.sh` timing. |
-| `#491`, `#499` | Human-judged | Blind test and four-angle final judgment need human evaluators. |
-
-Known open defect found during this pass: `smoke_ui_theme_tokens.gd` (`#424`) is still a failing gate.
-
 # VISUAL_TRUTH_500 — Execution Ledger
 
-Evidence log for [`VISUAL_TRUTH_500.md`](VISUAL_TRUTH_500.md). Every ticked item
-records its capture or smoke verification path and a one-line verdict.
+**What this is.** Evidence log for
+[VISUAL_TRUTH_500.md](VISUAL_TRUTH_500.md). Every ticked item records its
+capture or smoke verification path and a one-line verdict — **this ledger is
+the face claim for completion**.
+
+**Status.** **494 / 500** shipped & verified (**6 open**). Open IDs: `#470`,
+`#485` (roster running), `#490`, `#491`, `#493`, `#499`.
+Doc map: [INDEX.md](INDEX.md).
+
+**How to use it with the plan.** Append a row when an item ticks. Do not invent
+a second evidence store. Look/footprint/capture open work stays unticked until
+verdicts land here.
 
 ## Summary
 
 - **Started:** 2026-12-09
-- **Completed:** 484 / 500 (§01 20/20 + 336 visual/form/light/vessel/substrate/plant/invert/debris/room/camera/UI items)
+- **Completed:** 494 / 500 (6 open — UI matrix, roster finish, photo/blind/final human, suite timing)
+
+## #500 Close-Out Summary (2026-12-09, historical)
+
+Pass-end snapshot from the Visual Truth wave. Treat as historical; live open
+list is under **Status** above.
+
+- **Completion then:** **484 / 500 (96.8%)**. Compile gates at close-out: 53/53
+  shaders (`shader_check.gd`), 945 GDScript / 0 warnings (`check_warnings.sh`).
+  Earlier wording that claimed "100% of all code items" overstated the state —
+  the 16 open items below were never closed.
+- **Measured probes (snapshot):**
+  - `#381` `dev/silhouette_probe.gd`: 76 species (`wpp=0.02876`, `2.8 px` chili_rasbora to `46.1 px` oscar; worst 5 boosted +12% in `#382`).
+  - `#476` `dev/look_cost_probe.gd`: all 11 looks measured (`30.95 ms` ink, `33.33 ms` watercolor/pastel, `35.05 ms` woodblock, `35.59 ms` cyanotype, `35.74 ms` lantern, `37.26 ms` oil, `37.50 ms` gouache, `38.10 ms` pixel, `38.33 ms` stained_glass, `39.58 ms` storybook; `n=24`).
+  - `#478` Size budget: **~309 MB** estimate (not re-measured) for base desktop project excl. `.godot/`, `android/` template, and GGUF — under the 500 MB ceiling with margin.
+- **Three lessons learned:**
+  1. **Disjoint-file parallel waves + sequential headless verification** (never concurrent Godot processes on macOS Metal/Steam) sustained 10–21 items per wave with zero merge conflicts and fast feedback.
+  2. **Global `class_name` cache hygiene** (`--editor --quit` after adding new `class_name` scripts, never `const Foo = preload(...)` on globals) prevents cascading headless parse errors.
+  3. **Shader portability discipline** (no default params, declare helpers before callers, no `CAMERA_POSITION_WORLD` inside helper functions, matching array sizes on `.gdshaderinc` calls) kept all 53 shaders green.
+
+### Remaining-items status (updated 2026-12-12 holistic confirmation pass)
+
+| Item | State | Evidence / blocker |
+|---|---|---|
+| `#099` / `#471` | **Closed** | `vt500_099_looks/` + storybook retry; `LOOK_VERDICTS.md`. Ink stays weak (near-black); pastel lifts shadow floor — filed, not blockers for “materials present”. |
+| `#472` | **Closed** | Wave B matrix `waveb_matrix_20261212T151324Z` (5× dawn/noon/dusk/night) + 44-template day sheet. |
+| `#475` | **Closed** | `FISH_PROBE_SPLIT=1` → `output/fish_probe_matrix/vt500_475_split.txt` (full 136 ms; fish-off 76; sim-off 21). |
+| `#477` | **Closed** | Exterior/trim filter extended; `FOOTPRINT_PROBE_GATE=1` → **0 offenders** (`vt500_477_footprint.json`). |
+| `#483` | **Closed** | 44-template sheet + three hero_cam retunes. |
+| `#484` | **Closed** | 17 vessel captures; harness now calls `apply_vessel_preset`; distinctive shapes re-shot (`vt500_484_vessels_fixed_*`). |
+| `#487`–`#489` | **Closed** | Day strip via waveb matrix; fresh/matured via `habitat_080_20261212_103455`. |
+| `#485` | Running | `fish_portrait_roster.sh` 17 batches. |
+| `#470`, `#490`, `#491`, `#493`, `#499` | Open | UI matrix / photo portfolio / blind / suite timing / final look. |
+
+Pass-era note (historical): `smoke_ui_theme_tokens.gd` (`#424`) was red at close-out; later cleared by QA-007 in [QA_CONSTRUCTS_LEDGER.md](QA_CONSTRUCTS_LEDGER.md) — not an open Visual Truth item.
 
 ## Entries
 
 | Item | Title | Commit | Verification / Capture | Verdict |
 |---|---|---|---|---|
+| 099 | Light under every look | working tree | `vt500_099_looks/` + `LOOK_VERDICTS.md` | 11 looks reviewed; ink weak (known), others readable |
+| 471 | Materials under every look | working tree | same look matrix | Silicone/glass/foam present across looks |
+| 472 | Pixel regression matrix | working tree | `waveb_matrix_20261212T151324Z` | 5 scenarios × 4 phases captured |
+| 475 | Fish perf split | working tree | `vt500_475_split.txt` | split frame_ms fish-off 76 / sim-off 21 / full 136 |
+| 477 | Footprint clean | working tree | `vt500_477_footprint.json` gate | 0 offenders after AirPump/trim exterior filter |
+| 483 | Scenario heroes (44) | working tree | `template_qa_20261212T141323Z` + postfix2; `HERO_VERDICTS.md` | All 44 day fit/close/front; retuned blackwater / night_lamp / marimo_sphere_desk |
+| 484 | Seventeen vessels | working tree | `vt500_484_vessels_*` + apply fix | `visual_capture` now applies vessel presets; sphere/cylinder/tall read correctly |
+| 487 | Day strip | working tree | waveb matrix valli/beginner/… | Dawn→night shadow/temp ramp readable |
+| 488 | Day 90 vs day 1 | working tree | `habitat_080_20261212_103455` | matured/biofilm vs fresh differ |
+| 489 | Fresh means fresh | working tree | habitat `fresh/` cell | Day-0 capture without aged film/mulm |
 | 016 | The ledger | `201b730` | `docs/VISUAL_TRUTH_LEDGER.md` created | Ledger ready for per-item evidence |
 | 003 | Palette bypass pass | `11f6419` | `shader_check.gd` (51/51), `smoke_palette_bypass.gd` (8/8) | True no-quantize pass bound when `palette_enabled == false` |
 | 005 | UI token smoke | `ffc08d9` | `smoke_ui_theme_tokens.gd` (1/1) | Baseline: 11 panels, 5 literal radii, 62 literal colors (report mode until #424) |

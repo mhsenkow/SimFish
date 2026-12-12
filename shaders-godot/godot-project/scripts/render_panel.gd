@@ -34,6 +34,7 @@ const _TAB_POST_PROCESS: int = 2
 var _duotone_option: OptionButton
 var _duotone_levels: HSlider
 var _duotone_levels_label: Label
+var _duotone_colorblind_hint: Label
 var _palette_inspector: PaletteInspector
 var _photo_mode_check: CheckBox
 var _signature_shot_btn: Button
@@ -46,9 +47,17 @@ var _crt_label: Label
 var _crt_mode_option: OptionButton
 var _crt_mode_desc: Label
 var _search_roots: Array[Control] = []
+var _palette_size_option: OptionButton
+var _dither_pattern_option: OptionButton
+var _glass_mode_option: OptionButton
+var _cool_shadows_check: CheckBox
+var _water_cycle_check: CheckBox
+var _dither_flow_check: CheckBox
+var _region_pattern_options: Dictionary = {}
 var _integer_upscale_check: CheckBox
 var _sharp_upscale_check: CheckBox
 var _pixel_snap_check: CheckBox
+var _fidelity_sticky_key: String = ""
 var _follow_dof_check: CheckBox
 var _follow_dof_near_check: CheckBox
 var _follow_dof_strength: HSlider
@@ -122,6 +131,7 @@ const FIDELITY_PRESETS: Array = [
 		"key": "chunky",
 		"label": "Chunky",
 		"w": 256, "h": 144, "msaa": 0,
+		"shader_tier": 1,
 		"tip": "256×144 — deliberate chunky pixel-art (extra dither)",
 	},
 	{
@@ -159,9 +169,15 @@ const FIDELITY_PRESETS: Array = [
 		"tip": "640×360, outline 0.2, dither 0.8, 48 colours"},
 ]
 const RESOLUTIONS: Array = [
+	{"label": "160×144 (Game Boy)", "w": 160, "h": 144},
+	{"label": "192×108 (Chunky 16)", "w": 192, "h": 108},
+	{"label": "240×160 (Handheld)", "w": 240, "h": 160},
 	{"label": "256×144", "w": 256, "h": 144},
+	{"label": "320×180", "w": 320, "h": 180},
 	{"label": "384×216", "w": 384, "h": 216},
+	{"label": "480×270", "w": 480, "h": 270},
 	{"label": "512×288", "w": 512, "h": 288},
+	{"label": "640×360 (Hi-bit)", "w": 640, "h": 360},
 	{"label": "768×432", "w": 768, "h": 432},
 	{"label": "1024×576 (high default)", "w": 1024, "h": 576},
 ]
@@ -398,7 +414,7 @@ func _build_ui() -> void:
 func _build_look_tab(parent: VBoxContainer) -> void:
 	parent.add_child(PanelTheme.make_section("Look"))
 	var look_hint := PanelTheme.make_description()
-	look_hint.text = "Pixel is the default. Watercolor paints the tank as pigment on paper."
+	look_hint.text = tr("Pixel is the default. Watercolor paints the tank as pigment on paper.")
 	parent.add_child(look_hint)
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 8)
@@ -455,6 +471,7 @@ func _add_region_pattern(parent: Node, label: String, key: String) -> void:
 	box.item_selected.connect(func(idx: int) -> void:
 		TankConfig.set(key, idx - 1)
 		_commit_render_to_main())
+	_region_pattern_options[key] = box
 
 
 func _paint_dither_chip(pattern: int) -> void:
@@ -502,6 +519,7 @@ func _roll_surprise_look() -> void:
 		_RenderLook.apply_preset(TankConfig, id, preset)
 	_RenderLook.apply_paired_stock(TankConfig, id)
 	_rebuild_look_params()
+	_pull_from_config()
 	_sync_pixel_only_controls()
 	_commit_render_to_main()
 
@@ -510,6 +528,7 @@ func _on_look_selected(id: String) -> void:
 	_RenderLook.apply(TankConfig, id)
 	_RenderLook.apply_paired_stock(TankConfig, id)
 	_rebuild_look_params()
+	_pull_from_config()
 	_sync_pixel_only_controls()
 
 
@@ -529,7 +548,8 @@ func _reset_look_params() -> void:
 
 func _sync_pixel_only_controls() -> void:
 	var pixel := _RenderLook.resolve_id(String(TankConfig.render_look)) == "pixel"
-	var controls: Array = [_dither, _bank_lock_check, _palette_lock, _integer_upscale_check, _sharp_upscale_check, _pixel_purity_check, _crt, _crt_mode_option]
+	var glass_ok := _RenderLook.allows_finish(String(TankConfig.render_look), "crt")
+	var controls: Array = [_dither, _bank_lock_check, _palette_lock, _integer_upscale_check, _pixel_purity_check, _crt, _crt_mode_option]
 	for node in controls:
 		var item := node as Control
 		if item == null:
@@ -538,7 +558,58 @@ func _sync_pixel_only_controls() -> void:
 			(item as BaseButton).disabled = not pixel
 		elif item is Range:
 			(item as Range).editable = pixel
+		elif item is OptionButton:
+			(item as OptionButton).disabled = not pixel
 		item.tooltip_text = "" if pixel else "Pixel look only"
+	if _glass_mode_option != null:
+		_glass_mode_option.disabled = not glass_ok
+		_glass_mode_option.tooltip_text = "" if glass_ok \
+			else tr("Display glass is suppressed on painterly looks")
+	_sync_upscale_controls(pixel)
+	_sync_duotone_colorblind_controls()
+
+
+func _sync_upscale_controls(pixel: bool = true) -> void:
+	if _sharp_upscale_check == null:
+		return
+	var int_on := bool(TankConfig.integer_upscale)
+	_sharp_upscale_check.disabled = not pixel or not int_on
+	if not pixel:
+		_sharp_upscale_check.tooltip_text = tr("Pixel look only")
+	elif not int_on:
+		_sharp_upscale_check.tooltip_text = tr(
+			"Needs Integer upscale on (and at least 2× window scale)")
+	else:
+		_sharp_upscale_check.tooltip_text = tr(
+			"Nearest inside each pixel, blended only at the pixel edge")
+
+
+func _sync_duotone_colorblind_controls() -> void:
+	var duo_on := String(TankConfig.duotone_mode) != "none" \
+		and String(TankConfig.duotone_mode) != ""
+	var cb_idx := AestheticsRuntime.colorblind_option_index(TankConfig.colorblind_palette)
+	var cb_on := cb_idx != 0
+	# Keep both pickers usable so either side can clear the conflict; warn when
+	# they would silently fight (duotone replaces the palette colorblind remaps).
+	if _colorblind_option != null:
+		_colorblind_option.tooltip_text = tr(
+			"Duotone replaces the palette — colorblind remap will not show") \
+			if duo_on else ""
+	if _duotone_option != null:
+		_duotone_option.tooltip_text = tr(
+			"Colorblind remap is on — duotone will replace it if you pick a ramp") \
+			if cb_on else ""
+	if _duotone_colorblind_hint != null:
+		if duo_on and cb_on:
+			_duotone_colorblind_hint.text = tr(
+				"Both are on — duotone replaces the palette, so colorblind remap is idle.")
+			_duotone_colorblind_hint.visible = true
+		elif duo_on:
+			_duotone_colorblind_hint.text = tr(
+				"Duotone is active — colorblind remap has nothing to remap.")
+			_duotone_colorblind_hint.visible = true
+		else:
+			_duotone_colorblind_hint.visible = false
 
 
 func _rebuild_look_params() -> void:
@@ -632,6 +703,7 @@ func _add_pixel_knob(label_text: String, key: String, lo: float, hi: float, step
 func _on_pixel_style(style_id: String) -> void:
 	_RenderLook.apply_pixel_style(TankConfig, style_id)
 	_rebuild_look_params()
+	_pull_from_config()
 	_commit_render_to_main()
 
 
@@ -727,6 +799,7 @@ func _build_quality_hero(parent: VBoxContainer) -> void:
 		TankConfig.msaa = 0 if OS.get_name() == "macOS" else idx
 		if OS.get_name() == "macOS":
 			_msaa_option.select(0)
+		_fidelity_sticky_key = ""
 		_sync_fidelity_buttons()
 		_update_fidelity_summary()
 		_commit_render_to_main())
@@ -763,20 +836,18 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 		_commit_render_to_main())
 	palette_body.add_child(_palette_check)
 	_tag_search(_palette_check, "palette")
-	var size_option := OptionButton.new()
-	size_option.add_item("Full palette", 0)
-	size_option.add_item("48 colours", 48)
-	size_option.add_item("32 colours", 32)
-	size_option.add_item("16 colours", 16)
-	size_option.add_item("8 colours", 8)
-	for i in size_option.item_count:
-		if size_option.get_item_id(i) == TankConfig.palette_limit:
-			size_option.select(i)
-	size_option.item_selected.connect(func(idx: int) -> void:
-		TankConfig.palette_limit = size_option.get_item_id(idx)
+	_palette_size_option = OptionButton.new()
+	_palette_size_option.add_item("Full palette", 0)
+	_palette_size_option.add_item("48 colours", 48)
+	_palette_size_option.add_item("32 colours", 32)
+	_palette_size_option.add_item("16 colours", 16)
+	_palette_size_option.add_item("8 colours", 8)
+	_select_option_by_id(_palette_size_option, TankConfig.palette_limit)
+	_palette_size_option.item_selected.connect(func(idx: int) -> void:
+		TankConfig.palette_limit = _palette_size_option.get_item_id(idx)
 		_commit_render_to_main())
-	palette_body.add_child(size_option)
-	_tag_search(size_option, "palette")
+	palette_body.add_child(_palette_size_option)
+	_tag_search(_palette_size_option, "palette")
 	_dither_label = Label.new()
 	_dither = PanelTheme.add_slider_row(palette_body, "Dither strength", 0.0, 1.0, 0.05, _dither_label)
 	_tag_search(palette_body.get_child(palette_body.get_child_count() - 1), "dither")
@@ -790,11 +861,11 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 		TankConfig.highlight_rolloff = v
 		soft_label.text = "%.2f" % v
 		_push_live_quantize_param("highlight_rolloff", v))
-	var dither_pattern := PanelTheme.add_dropdown_row(palette_body, "Dither pattern")
+	_dither_pattern_option = PanelTheme.add_dropdown_row(palette_body, "Dither pattern")
 	for pattern_name in ["Bayer mix", "Bayer 2x2", "Bayer coarse", "Clustered", "Lines", "Hatch", "Checker", "Halftone", "Stipple"]:
-		dither_pattern.add_item(pattern_name)
-	dither_pattern.selected = int(TankConfig.dither_pattern)
-	dither_pattern.item_selected.connect(func(idx: int):
+		_dither_pattern_option.add_item(pattern_name)
+	_dither_pattern_option.selected = int(TankConfig.dither_pattern)
+	_dither_pattern_option.item_selected.connect(func(idx: int):
 		TankConfig.dither_pattern = idx
 		_paint_dither_chip(idx)
 		_commit_render_to_main())
@@ -808,22 +879,22 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 	_add_region_pattern(palette_body, "Water dither", "dither_pattern_water")
 	_add_region_pattern(palette_body, "Bed dither", "dither_pattern_substrate")
 	_add_region_pattern(palette_body, "Room dither", "dither_pattern_room")
-	var cycle_water := CheckBox.new()
-	cycle_water.text = "Cycle water colours"
-	cycle_water.tooltip_text = tr("Rotate three water colours every 0.4 s. Still when motion is reduced.")
-	cycle_water.button_pressed = TankConfig.water_palette_cycle
-	cycle_water.toggled.connect(func(on: bool) -> void:
+	_water_cycle_check = CheckBox.new()
+	_water_cycle_check.text = tr("Cycle water colours")
+	_water_cycle_check.tooltip_text = tr("Rotate three water colours every 0.4 s. Still when motion is reduced.")
+	_water_cycle_check.button_pressed = TankConfig.water_palette_cycle
+	_water_cycle_check.toggled.connect(func(on: bool) -> void:
 		TankConfig.water_palette_cycle = on
 		_commit_render_to_main())
-	palette_body.add_child(cycle_water)
-	var cool := CheckBox.new()
-	cool.text = "Cool shadows"
-	cool.tooltip_text = tr("Shift the darkest two steps of each ramp 15° toward blue")
-	cool.button_pressed = TankConfig.cool_shadows
-	cool.toggled.connect(func(on: bool) -> void:
+	palette_body.add_child(_water_cycle_check)
+	_cool_shadows_check = CheckBox.new()
+	_cool_shadows_check.text = tr("Cool shadows")
+	_cool_shadows_check.tooltip_text = tr("Shift the darkest two steps of each ramp 15° toward blue")
+	_cool_shadows_check.button_pressed = TankConfig.cool_shadows
+	_cool_shadows_check.toggled.connect(func(on: bool) -> void:
 		TankConfig.cool_shadows = on
 		_commit_render_to_main())
-	palette_body.add_child(cool)
+	palette_body.add_child(_cool_shadows_check)
 	var angle_label := Label.new()
 	var angle := PanelTheme.add_slider_row(palette_body, "Dither angle", 0.0, 180.0, 5.0, angle_label)
 	angle.value = TankConfig.dither_angle
@@ -832,13 +903,13 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 		TankConfig.dither_angle = v
 		angle_label.text = "%d°" % int(v)
 		_push_live_quantize_param("dither_angle", v))
-	var flow_check := CheckBox.new()
-	flow_check.text = tr("Dither follows the current")
-	flow_check.button_pressed = TankConfig.dither_flow > 0.5
-	flow_check.toggled.connect(func(on: bool) -> void:
+	_dither_flow_check = CheckBox.new()
+	_dither_flow_check.text = tr("Dither follows the current")
+	_dither_flow_check.button_pressed = TankConfig.dither_flow > 0.5
+	_dither_flow_check.toggled.connect(func(on: bool) -> void:
 		TankConfig.dither_flow = 1.0 if on else 0.0
 		_commit_render_to_main())
-	palette_body.add_child(flow_check)
+	palette_body.add_child(_dither_flow_check)
 	# VISUAL_DIRECTIONS #5 — the final nearest-palette snap. At 1.0 every pixel
 	# the game emits is a palette entry; below that the post chain's outline,
 	# grain and FXAA are allowed to drift off it, which is what a reproducible
@@ -970,26 +1041,34 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 		TankConfig.display_bezel = v
 		bezel_label.text = "%.2f" % v
 		_commit_render_to_main())
-	var glass_mode := OptionButton.new()
-	glass_mode.add_item("Glass clear", 0)
-	glass_mode.add_item("LCD grid", 1)
-	glass_mode.add_item("E-ink", 2)
-	glass_mode.selected = int(TankConfig.display_mode)
-	glass_mode.item_selected.connect(func(idx: int) -> void:
+	_glass_mode_option = OptionButton.new()
+	_glass_mode_option.add_item("Glass clear", 0)
+	_glass_mode_option.add_item("LCD grid", 1)
+	_glass_mode_option.add_item("E-ink", 2)
+	_glass_mode_option.selected = int(TankConfig.display_mode)
+	_glass_mode_option.item_selected.connect(func(idx: int) -> void:
 		TankConfig.display_mode = float(idx)
 		_commit_render_to_main())
-	polish_body.add_child(glass_mode)
+	polish_body.add_child(_glass_mode_option)
 	_integer_upscale_check = CheckBox.new()
 	_integer_upscale_check.text = tr("Integer upscale (eliminate sub-pixel shimmer)")
 	_integer_upscale_check.toggled.connect(func(v):
 		TankConfig.integer_upscale = v
+		_sync_upscale_controls(_RenderLook.resolve_id(String(TankConfig.render_look)) == "pixel")
 		_commit_render_to_main())
 	polish_body.add_child(_integer_upscale_check)
 	_sharp_upscale_check = CheckBox.new()
 	_sharp_upscale_check.text = tr("Sharp bilinear upscale")
 	_sharp_upscale_check.tooltip_text = tr("Nearest inside each pixel, blended only at the pixel edge")
 	_sharp_upscale_check.toggled.connect(func(v: bool):
+		if v and not TankConfig.integer_upscale:
+			TankConfig.integer_upscale = true
+			if _integer_upscale_check != null:
+				_integer_upscale_check.set_block_signals(true)
+				_integer_upscale_check.button_pressed = true
+				_integer_upscale_check.set_block_signals(false)
 		TankConfig.upscale_mode = "sharp" if v else ""
+		_sync_upscale_controls(_RenderLook.resolve_id(String(TankConfig.render_look)) == "pixel")
 		_commit_render_to_main())
 	polish_body.add_child(_sharp_upscale_check)
 	_pixel_snap_check = CheckBox.new()
@@ -1011,9 +1090,20 @@ func _build_rendering_tab(vbox: VBoxContainer) -> void:
 	_colorblind_option.add_item("Tritanopia-friendly", 3)
 	_colorblind_option.item_selected.connect(func(idx: int):
 		var main: Node = PanelTheme.main_scene(self)
+		if idx > 0 and String(TankConfig.duotone_mode) != "none" \
+				and String(TankConfig.duotone_mode) != "":
+			TankConfig.duotone_mode = "none"
+			if _duotone_option != null:
+				_duotone_option.set_block_signals(true)
+				_duotone_option.select(0)
+				_duotone_option.set_block_signals(false)
 		AestheticsRuntime.apply_colorblind_palette_index(idx, main, false)
-		_notify_settings_colorblind_option())
+		_notify_settings_colorblind_option()
+		_sync_duotone_colorblind_controls())
 	polish_body.add_child(_colorblind_option)
+	_duotone_colorblind_hint = PanelTheme.make_description()
+	_duotone_colorblind_hint.visible = false
+	polish_body.add_child(_duotone_colorblind_hint)
 	var colorblind_link_desc := PanelTheme.make_description()
 	colorblind_link_desc.text = tr("The same control lives under Settings → Accessibility.")
 	polish_body.add_child(colorblind_link_desc)
@@ -1125,8 +1215,8 @@ func _search_hit(node: Node, q: String) -> bool:
 
 
 func _open_matching_folds(node: Node, q: String) -> void:
-	if node is Button and bool(node.get_meta("explore_fold", false)):
-		var body: CanvasItem = node.get_meta("fold_body", null) as CanvasItem
+	if node is Button and bool(node.get_meta("explore_fold", false)) and node.has_meta("fold_body"):
+		var body: CanvasItem = node.get_meta("fold_body") as CanvasItem
 		if body != null and _search_hit(body, q):
 			body.visible = true
 	for child in node.get_children():
@@ -1134,8 +1224,10 @@ func _open_matching_folds(node: Node, q: String) -> void:
 
 
 func _restore_fold_bodies(node: Node) -> void:
-	if node is Button and bool(node.get_meta("explore_fold", false)):
-		var body: CanvasItem = node.get_meta("fold_body", null) as CanvasItem
+	# ExploreDice carries explore_fold without fold_body; has_meta first
+	# (get_meta(..., null) still errors when the key is absent).
+	if node is Button and bool(node.get_meta("explore_fold", false)) and node.has_meta("fold_body"):
+		var body: CanvasItem = node.get_meta("fold_body") as CanvasItem
 		if body != null:
 			body.visible = String((node as Button).text).begins_with("▼")
 	for child in node.get_children():
@@ -1185,6 +1277,7 @@ func _apply_fidelity_preset(preset: Dictionary) -> void:
 	TankConfig.msaa = int(preset["msaa"])
 	TankConfig.shader_perf_tier = int(preset.get("shader_tier", 0))
 	var key: String = String(preset.get("key", ""))
+	_fidelity_sticky_key = key
 	if key == "potato":
 		TankConfig.dither_strength = maxf(TankConfig.dither_strength, 0.88)
 		TankConfig.integer_upscale = true
@@ -1193,7 +1286,7 @@ func _apply_fidelity_preset(preset: Dictionary) -> void:
 	elif key == "chunky":
 		TankConfig.dither_strength = maxf(TankConfig.dither_strength, 0.92)
 		TankConfig.integer_upscale = true
-		TankConfig.shader_perf_tier = maxi(TankConfig.shader_perf_tier, 1)
+		TankConfig.shader_perf_tier = 1
 	elif key == "chunky_16":
 		TankConfig.dither_strength = 0.4
 		TankConfig.outline_strength = 0.5
@@ -1235,6 +1328,8 @@ func _apply_fidelity_preset(preset: Dictionary) -> void:
 		_creature_outline.value = float(TankConfig.creature_outline_strength)
 		_creature_outline.set_block_signals(false)
 		_creature_outline_label.text = "%.2f" % float(TankConfig.creature_outline_strength)
+	_pull_palette_size_option()
+	_sync_upscale_controls(_RenderLook.resolve_id(String(TankConfig.render_look)) == "pixel")
 	_sync_fidelity_buttons()
 	_update_fidelity_summary()
 	_commit_render_to_main()
@@ -1286,6 +1381,24 @@ func _open_accessibility_link() -> void:
 
 
 func _fidelity_preset_index() -> int:
+	# Honour the last one-tap tier while its footprint still matches — macOS
+	# forces MSAA Off, which would otherwise collapse High → Mac Safe.
+	if _fidelity_sticky_key != "":
+		for i in FIDELITY_PRESETS.size():
+			var sticky: Dictionary = FIDELITY_PRESETS[i]
+			if String(sticky.get("key", "")) != _fidelity_sticky_key:
+				continue
+			if int(sticky["w"]) != TankConfig.render_width \
+					or int(sticky["h"]) != TankConfig.render_height \
+					or int(sticky.get("shader_tier", 0)) != int(TankConfig.shader_perf_tier):
+				break
+			var expect_msaa: int = int(sticky["msaa"])
+			if OS.get_name() == "macOS":
+				expect_msaa = 0
+			if expect_msaa == int(TankConfig.msaa):
+				return i
+			break
+		_fidelity_sticky_key = ""
 	for i in FIDELITY_PRESETS.size():
 		var p: Dictionary = FIDELITY_PRESETS[i]
 		if int(p["w"]) == TankConfig.render_width \
@@ -1322,7 +1435,7 @@ func _update_fidelity_summary() -> void:
 	var adaptive_note: String = ""
 	if TankConfig.adaptive_quality:
 		adaptive_note = " · auto-adjust on (%d fps target)" % TankConfig.adaptive_quality_target_fps
-	_fidelity_summary.text = "Active: %s — %d×%d · MSAA %s%s" % [
+	_fidelity_summary.text = tr("Active: %s — %d×%d · MSAA %s%s") % [
 		tier_label,
 		TankConfig.render_width,
 		TankConfig.render_height,
@@ -1353,12 +1466,76 @@ func _pull_resolution_option() -> void:
 	if _res_option == null:
 		return
 	_res_option.set_block_signals(true)
+	# Drop a prior trailing "Current —" custom row before matching.
+	while _res_option.item_count > RESOLUTIONS.size():
+		_res_option.remove_item(_res_option.item_count - 1)
+	var matched := false
 	for i in RESOLUTIONS.size():
 		var r: Dictionary = RESOLUTIONS[i]
 		if int(r["w"]) == TankConfig.render_width and int(r["h"]) == TankConfig.render_height:
 			_res_option.select(i)
+			matched = true
 			break
+	if not matched:
+		var custom := "Current — %d×%d" % [TankConfig.render_width, TankConfig.render_height]
+		_res_option.add_item(custom)
+		_res_option.select(_res_option.item_count - 1)
 	_res_option.set_block_signals(false)
+
+
+func _pull_palette_size_option() -> void:
+	if _palette_size_option == null:
+		return
+	_select_option_by_id(_palette_size_option, TankConfig.palette_limit)
+	if _palette_size_option.selected < 0:
+		_palette_size_option.set_block_signals(true)
+		_palette_size_option.select(0)
+		_palette_size_option.set_block_signals(false)
+
+
+func _pull_film_option() -> void:
+	if _film_option == null:
+		return
+	var match_key := _matched_film_stock_key()
+	if match_key == "":
+		return
+	_film_option.set_block_signals(true)
+	for i in _film_option.item_count:
+		if String(_film_option.get_item_metadata(i)) == match_key:
+			_film_option.select(i)
+			break
+	_film_option.set_block_signals(false)
+
+
+func _matched_film_stock_key() -> String:
+	for k in TankConfig.FILM_STOCKS.keys():
+		var d: Variant = TankConfig.FILM_STOCKS[k]
+		if not (d is Dictionary):
+			continue
+		var stock: Dictionary = d
+		if not is_equal_approx(float(stock.get("material_hue_shift", 0.0)),
+				TankConfig.material_hue_shift):
+			continue
+		if not is_equal_approx(float(stock.get("material_saturation", 1.0)),
+				TankConfig.material_saturation):
+			continue
+		if not is_equal_approx(float(stock.get("material_warmth", 0.0)),
+				TankConfig.material_warmth):
+			continue
+		if not is_equal_approx(float(stock.get("material_value", 1.0)),
+				TankConfig.material_value):
+			continue
+		if not is_equal_approx(float(stock.get("dither_strength", 0.0)),
+				TankConfig.dither_strength):
+			continue
+		if not is_equal_approx(float(stock.get("pp_vignette_strength", 0.0)),
+				TankConfig.pp_vignette_strength):
+			continue
+		if not is_equal_approx(float(stock.get("pp_bloom_strength", 0.0)),
+				TankConfig.pp_bloom_strength):
+			continue
+		return String(k)
+	return ""
 
 
 func _build_color_tab(vbox: VBoxContainer) -> void:
@@ -1412,6 +1589,12 @@ func _build_color_tab(vbox: VBoxContainer) -> void:
 		_duotone_option.add_item(tr(DUOTONE_LABELS[i]), i)
 	_duotone_option.item_selected.connect(func(idx: int):
 		TankConfig.duotone_mode = DUOTONE_MODES[clampi(idx, 0, DUOTONE_MODES.size() - 1)]
+		if idx > 0:
+			var main: Node = PanelTheme.main_scene(self)
+			AestheticsRuntime.apply_colorblind_palette_index(0, main, false)
+			sync_colorblind_option()
+			_notify_settings_colorblind_option()
+		_sync_duotone_colorblind_controls()
 		_commit_render_to_main())
 	vbox.add_child(_duotone_option)
 	_duotone_levels_label = Label.new()
@@ -1558,12 +1741,46 @@ func _pull_from_config() -> void:
 		if _crt_label != null:
 			_crt_label.text = "%.2f" % TankConfig.crt_strength
 	if _crt_mode_option != null:
-		var mode := clampi(int(round(TankConfig.crt_mode)), 0, 2)
+		var mode := clampi(
+			int(round(TankConfig.crt_mode)), 0, maxi(_crt_mode_option.item_count - 1, 0))
 		_crt_mode_option.set_block_signals(true)
 		_crt_mode_option.select(mode)
 		_crt_mode_option.set_block_signals(false)
 		if _crt_mode_desc != null:
 			_crt_mode_desc.text = _crt_mode_blurb(mode)
+	_pull_palette_size_option()
+	_pull_film_option()
+	if _dither_pattern_option != null:
+		var pat := clampi(int(TankConfig.dither_pattern), 0, maxi(_dither_pattern_option.item_count - 1, 0))
+		_dither_pattern_option.set_block_signals(true)
+		_dither_pattern_option.select(pat)
+		_dither_pattern_option.set_block_signals(false)
+		_paint_dither_chip(pat)
+	for region_key in _region_pattern_options.keys():
+		var region_ob := _region_pattern_options[region_key] as OptionButton
+		if region_ob == null:
+			continue
+		var region_idx := clampi(int(TankConfig.get(String(region_key))) + 1, 0, maxi(region_ob.item_count - 1, 0))
+		region_ob.set_block_signals(true)
+		region_ob.select(region_idx)
+		region_ob.set_block_signals(false)
+	if _water_cycle_check != null:
+		_water_cycle_check.set_block_signals(true)
+		_water_cycle_check.button_pressed = TankConfig.water_palette_cycle
+		_water_cycle_check.set_block_signals(false)
+	if _cool_shadows_check != null:
+		_cool_shadows_check.set_block_signals(true)
+		_cool_shadows_check.button_pressed = TankConfig.cool_shadows
+		_cool_shadows_check.set_block_signals(false)
+	if _dither_flow_check != null:
+		_dither_flow_check.set_block_signals(true)
+		_dither_flow_check.button_pressed = TankConfig.dither_flow > 0.5
+		_dither_flow_check.set_block_signals(false)
+	if _glass_mode_option != null:
+		var glass_idx := clampi(int(TankConfig.display_mode), 0, maxi(_glass_mode_option.item_count - 1, 0))
+		_glass_mode_option.set_block_signals(true)
+		_glass_mode_option.select(glass_idx)
+		_glass_mode_option.set_block_signals(false)
 	if _integer_upscale_check != null:
 		_integer_upscale_check.set_block_signals(true)
 		_integer_upscale_check.button_pressed = TankConfig.integer_upscale
@@ -1654,7 +1871,20 @@ func _pull_from_config() -> void:
 	if _adaptive_target_label != null:
 		_adaptive_target_label.text = "%d" % TankConfig.adaptive_quality_target_fps
 	_sync_material_sliders()
+	_pull_film_option()
+	_sync_pixel_only_controls()
 	_update_labels()
+
+
+func _select_option_by_id(ob: OptionButton, id: int) -> void:
+	if ob == null:
+		return
+	ob.set_block_signals(true)
+	for i in ob.item_count:
+		if ob.get_item_id(i) == id:
+			ob.select(i)
+			break
+	ob.set_block_signals(false)
 
 
 func _sync_follow_dof_controls() -> void:
@@ -1785,9 +2015,13 @@ func _update_labels() -> void:
 
 
 func _on_resolution(idx: int) -> void:
+	if idx < 0 or idx >= RESOLUTIONS.size():
+		# Trailing "Current —" custom row — keep live size, don't clobber.
+		return
 	var r: Dictionary = RESOLUTIONS[idx]
 	TankConfig.render_width = int(r["w"])
 	TankConfig.render_height = int(r["h"])
+	_fidelity_sticky_key = ""
 	_sync_fidelity_buttons()
 	_update_fidelity_summary()
 	_commit_render_to_main()

@@ -389,12 +389,21 @@ func on_consent_result(accepted: bool) -> void:
 		_set_template_only()
 
 
-func on_bundled_info_dismissed() -> void:
+func has_bundled_model() -> bool:
+	return _bundled_model_path() != ""
+
+
+# Bundled Steam/build info modal. `accepted` false = player chose template-only
+# (BUNDLED_INFO Decline); true = enable the bundled model (Got it / Enable).
+func on_bundled_info_dismissed(accepted: bool = true) -> void:
 	var cfg := AppServices.tank_config()
 	if cfg != null:
 		cfg.guardian_mind_info_seen = true
-		cfg.guardian_mind_consent = "accepted"
+		cfg.guardian_mind_consent = "accepted" if accepted else "declined"
 		cfg.save_to_disk()
+	if not accepted:
+		_set_template_only()
+		return
 	var bundled: String = _bundled_model_path()
 	if bundled != "":
 		state = State.LOADING
@@ -460,8 +469,15 @@ func queue_generate(cache_key: String, prompt: String, fallback: String,
 		"seq": _queue_seq,
 	})
 	_queue_seq += 1
+	var dropped: int = 0
 	while _queue.size() > QUEUE_MAX:
 		_queue.pop_front()
+		dropped += 1
+	if dropped > 0:
+		# Sync template already showed; surface that the model upgrade was dropped.
+		emit_signal("status_changed",
+				"Template voice (queue full — dropped %d upgrade%s)" % [
+					dropped, "s" if dropped != 1 else ""])
 	if state == State.READY:
 		_pump_queue()
 
@@ -954,6 +970,12 @@ func _resolve_current_with_fallback(reason: String) -> void:
 		_retract_stream(key, fb)
 	if key.begins_with("cog|"):
 		MindScheduler.on_model_result(key.substr(4), fb, job.get("context", {}))
+	# Do not emit generation_completed (template already on screen; upgrades only).
+	# Tell the player the model timed out / fell back.
+	var why: String = reason.strip_edges()
+	if why == "":
+		why = "fallback"
+	emit_signal("status_changed", "Template voice (%s — model line skipped)" % why)
 
 
 func _on_generation_partial(token: String, _token_id: int = 0) -> void:
@@ -1021,6 +1043,13 @@ func _on_generation_finished(full_text: String) -> void:
 		return
 	if line != fb and key != "":
 		emit_signal("generation_completed", key, line, fb, ctx, _mock)
+	elif line == fb and key != "" and str(fin.get("source", "")) == "fallback":
+		# Rejected / identical-template finish — keep generation_completed quiet
+		# (AIDirector would treat it as an upgrade) but surface demotion once.
+		var why: String = str(fin.get("reason", "rejected")).strip_edges()
+		if why == "":
+			why = "rejected"
+		emit_signal("status_changed", "Template voice (%s)" % why)
 	_pump_queue()
 
 
@@ -1052,6 +1081,27 @@ func cancel_all(_reason: String = "") -> void:
 
 func _on_scene_changed() -> void:
 	cancel_all("scene_changed")
+	# Menu/tank scenes free their consent overlay without closed →
+	# on_consent_result / on_bundled_info_dismissed. Prefs stay pending and
+	# WAITING_CONSENT with no listener for the already-fired signal. Re-emit
+	# after the new scene has connected so main (or a fresh menu) can show it.
+	if state == State.WAITING_CONSENT:
+		call_deferred("_reemit_waiting_consent")
+
+
+func _reemit_waiting_consent() -> void:
+	if _mock or state != State.WAITING_CONSENT:
+		return
+	if DisplayServer.get_name() == "headless" and OS.get_environment("GUARDIAN_LLM_HEADLESS") != "1":
+		return
+	var cfg := AppServices.tank_config()
+	if cfg == null:
+		return
+	var bundled: String = _bundled_model_path()
+	if bundled != "" and not cfg.guardian_mind_info_seen:
+		emit_signal("consent_required", false)
+	elif str(cfg.guardian_mind_consent) == "pending":
+		emit_signal("consent_required", bundled == "")
 
 
 func _io_thread_busy() -> bool:

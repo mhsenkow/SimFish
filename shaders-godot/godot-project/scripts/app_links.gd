@@ -53,12 +53,14 @@ static func show_info_popup(parent: Node) -> void:
 	vb.add_child(PanelTheme.make_rule())
 
 	var body := PanelTheme.make_description()
-	body.text = "Generative pixel-art Walstad aquarium. Source is on GitHub; report bugs and read install notes on the project site."
+	# Static context — Object.tr() is instance-only; use TranslationServer.
+	body.text = TranslationServer.translate(
+		"Generative pixel-art Walstad aquarium. Source is on GitHub; report bugs and read install notes on the project site.")
 	body.add_theme_font_size_override("font_size", PanelTheme.SIZE_BODY)
 	vb.add_child(body)
 
 	var site_btn := PanelTheme.make_secondary_button("")
-	site_btn.text = "Open project website"
+	site_btn.text = TranslationServer.translate("Open project website")
 	site_btn.tooltip_text = GITHUB_PAGES
 	site_btn.custom_minimum_size = Vector2(0, 44)
 	site_btn.pressed.connect(func():
@@ -67,7 +69,7 @@ static func show_info_popup(parent: Node) -> void:
 	vb.add_child(site_btn)
 
 	var issues_btn := PanelTheme.make_secondary_button("")
-	issues_btn.text = "Report an issue on GitHub"
+	issues_btn.text = TranslationServer.translate("Report an issue on GitHub")
 	issues_btn.tooltip_text = GITHUB_ISSUES
 	issues_btn.custom_minimum_size = Vector2(0, 44)
 	issues_btn.pressed.connect(func():
@@ -76,7 +78,7 @@ static func show_info_popup(parent: Node) -> void:
 	vb.add_child(issues_btn)
 
 	var repo_btn := PanelTheme.make_ghost_button("")
-	repo_btn.text = "View source repository"
+	repo_btn.text = TranslationServer.translate("View source repository")
 	repo_btn.tooltip_text = GITHUB_REPO
 	repo_btn.custom_minimum_size = Vector2(0, 40)
 	repo_btn.pressed.connect(func():

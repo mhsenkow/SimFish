@@ -46,6 +46,7 @@ enum Scope { TANK, GLOBAL, ECOSYSTEM, SPECIES }
 
 const RealSpeciesLibrary = preload("res://scripts/real_species_library.gd")
 const SnailShell = preload("res://scripts/snail_shell.gd")
+const CreatureCreator = preload("res://scripts/creature_creator.gd")
 
 # Static catalog of the maintenance / environmental entities that don't
 # go through the regular SpeciesLibrary discovery flow. These appear
@@ -252,6 +253,11 @@ var _selected_key: String = ""
 var _selected_genome: Dictionary = {}
 var _selected_organism_type: String = ""
 var _list_refresh_pending: bool = false
+var _preview_epoch: int = 0
+var _scope_group: ButtonGroup = ButtonGroup.new()
+var _type_group: ButtonGroup = ButtonGroup.new()
+var _view_group: ButtonGroup = ButtonGroup.new()
+var _lineage_hint: Label = null
 
 
 func _ready() -> void:
@@ -312,19 +318,45 @@ func open() -> void:
 	_resume_preview_rendering()
 
 
-# Open (or, if already open, retarget) the panel onto a specific discovered
-# species. Used by the Residents "View species in Library" cross-link: live
-# creatures are tank discoveries, so switch to the Tank tab + All types so the
-# entry is present, then select it by its canonical species_key.
+# Open (or, if already open, retarget) the panel onto a specific species.
+# Residents deep-links use discovery keys (Tank scope). Catalog keys that
+# begin with "species:" / "ecosystem:" route to those tabs instead of silently
+# missing under Tank.
 func select_species(species_key: String, tree: bool = false) -> void:
 	open()
-	_set_scope(Scope.TANK)
+	if _search_input != null and _search_query != "":
+		_search_input.text = ""
+		_search_query = ""
 	_set_type_filter(TypeFilter.ALL)
 	_set_view_mode(ViewMode.TREE if tree else ViewMode.LIST)
+	var want_scope: int = Scope.TANK
+	if species_key.begins_with("species:"):
+		want_scope = Scope.SPECIES
+	elif species_key.begins_with("ecosystem:"):
+		want_scope = Scope.ECOSYSTEM
+	_set_scope(want_scope)
+	# Scope early-return skips refresh; always rebuild so deep-links land.
 	if not _row_by_key.has(species_key):
 		_refresh_list()
 	if species_key != "" and _row_by_key.has(species_key):
 		_on_list_item_pressed(species_key)
+		return
+	if species_key == "":
+		return
+	# Discovery miss: try Species catalog by stocking id when Residents linked
+	# a tank genotype that has not been journaled yet.
+	if want_scope == Scope.TANK:
+		var catalog_key: String = _catalog_key_for_discovery(species_key)
+		if catalog_key != "":
+			_set_scope(Scope.SPECIES)
+			_refresh_list()
+			if _row_by_key.has(catalog_key):
+				_on_list_item_pressed(catalog_key)
+				if _detail_meta != null:
+					_detail_meta.text = tr("Showing catalog entry — not yet a tank discovery.")
+				return
+	if _detail_meta != null:
+		_detail_meta.text = tr("That species is not in this library view yet.")
 
 
 func close() -> void:
@@ -396,15 +428,19 @@ func _build_ui() -> void:
 	outer.add_child(nav_bar)
 
 	_tab_tank = _make_tab_button("This Tank", true)
+	_tab_tank.button_group = _scope_group
 	_tab_tank.pressed.connect(func(): _set_scope(Scope.TANK))
 	nav_bar.add_child(_tab_tank)
 	_tab_global = _make_tab_button("Global  📌", false)
+	_tab_global.button_group = _scope_group
 	_tab_global.pressed.connect(func(): _set_scope(Scope.GLOBAL))
 	nav_bar.add_child(_tab_global)
 	_tab_ecosystem = _make_tab_button("Ecosystem 🦠", false)
+	_tab_ecosystem.button_group = _scope_group
 	_tab_ecosystem.pressed.connect(func(): _set_scope(Scope.ECOSYSTEM))
 	nav_bar.add_child(_tab_ecosystem)
 	_tab_species = _make_tab_button("Species 🌿", false)
+	_tab_species.button_group = _scope_group
 	_tab_species.pressed.connect(func(): _set_scope(Scope.SPECIES))
 	nav_bar.add_child(_tab_species)
 
@@ -539,9 +575,11 @@ func _build_list_column() -> Control:
 	_list_count_label.add_theme_color_override("font_color", PanelTheme.DIM_FG)
 	top_row.add_child(_list_count_label)
 	_view_list_btn = _make_filter_button("List", true)
+	_view_list_btn.button_group = _view_group
 	_view_list_btn.pressed.connect(func(): _set_view_mode(ViewMode.LIST))
 	top_row.add_child(_view_list_btn)
 	_view_tree_btn = _make_filter_button("Tree", false)
+	_view_tree_btn.button_group = _view_group
 	_view_tree_btn.pressed.connect(func(): _set_view_mode(ViewMode.TREE))
 	top_row.add_child(_view_tree_btn)
 
@@ -552,7 +590,7 @@ func _build_list_column() -> Control:
 	_search_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_search_input.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
 	var search_sb := PanelTheme.flat_box()
-	search_sb.bg_color = Color(0.06, 0.09, 0.12, 0.80)
+	search_sb.bg_color = PanelTheme.token_bg()
 	search_sb.border_color = PanelTheme.BORDER
 	search_sb.set_border_width_all(1)
 	search_sb.set_corner_radius_all(PanelTheme.CORNER_CHIP)
@@ -574,18 +612,23 @@ func _build_list_column() -> Control:
 	filter_row.add_theme_constant_override("v_separation", PanelTheme.SPACE_1)
 	v.add_child(filter_row)
 	_filter_all = _make_filter_button("All", true)
+	_filter_all.button_group = _type_group
 	_filter_all.pressed.connect(func(): _set_type_filter(TypeFilter.ALL))
 	filter_row.add_child(_filter_all)
 	_filter_fish = _make_filter_button("Fish", false)
+	_filter_fish.button_group = _type_group
 	_filter_fish.pressed.connect(func(): _set_type_filter(TypeFilter.FISH))
 	filter_row.add_child(_filter_fish)
 	_filter_shrimp = _make_filter_button("Shrimp", false)
+	_filter_shrimp.button_group = _type_group
 	_filter_shrimp.pressed.connect(func(): _set_type_filter(TypeFilter.SHRIMP))
 	filter_row.add_child(_filter_shrimp)
 	_filter_snail = _make_filter_button("Snails", false)
+	_filter_snail.button_group = _type_group
 	_filter_snail.pressed.connect(func(): _set_type_filter(TypeFilter.SNAIL))
 	filter_row.add_child(_filter_snail)
 	_filter_plant = _make_filter_button("Plants", false)
+	_filter_plant.button_group = _type_group
 	_filter_plant.pressed.connect(func(): _set_type_filter(TypeFilter.PLANT))
 	filter_row.add_child(_filter_plant)
 
@@ -595,12 +638,12 @@ func _build_list_column() -> Control:
 	_list_panel.add_theme_constant_override("separation", PanelTheme.SPACE_1)
 	v.add_child(_list_panel)
 
-	var lineage_hint := Label.new()
-	lineage_hint.text = tr("Lines link offspring → parents")
-	lineage_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lineage_hint.add_theme_font_size_override("font_size", PanelTheme.SIZE_CAPTION)
-	lineage_hint.add_theme_color_override("font_color", PanelTheme.DIM_FG)
-	_list_panel.add_child(lineage_hint)
+	_lineage_hint = Label.new()
+	_lineage_hint.text = tr("Lines link offspring → parents")
+	_lineage_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lineage_hint.add_theme_font_size_override("font_size", PanelTheme.SIZE_CAPTION)
+	_lineage_hint.add_theme_color_override("font_color", PanelTheme.DIM_FG)
+	_list_panel.add_child(_lineage_hint)
 
 	_list_host = Control.new()
 	_list_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -802,6 +845,7 @@ func _build_detail_column() -> Control:
 	_share_button.disabled = true
 	_import_button = PanelTheme.make_secondary_button("Import strain (paste code)")
 	_import_button.pressed.connect(_on_import_strain_pressed)
+	_import_button.disabled = true
 	return v
 
 
@@ -1017,42 +1061,61 @@ func _resume_sim_after_modal() -> void:
 
 func _set_scope(s: int) -> void:
 	if _scope == s:
+		_sync_scope_buttons()
 		return
 	_scope = s
-	_tab_tank.button_pressed = s == Scope.TANK
-	_tab_global.button_pressed = s == Scope.GLOBAL
-	if _tab_ecosystem != null:
-		_tab_ecosystem.button_pressed = s == Scope.ECOSYSTEM
-	if _tab_species != null:
-		_tab_species.button_pressed = s == Scope.SPECIES
+	_sync_scope_buttons()
 	_refresh_list()
+
+
+func _sync_scope_buttons() -> void:
+	if _tab_tank != null:
+		_tab_tank.set_pressed_no_signal(_scope == Scope.TANK)
+	if _tab_global != null:
+		_tab_global.set_pressed_no_signal(_scope == Scope.GLOBAL)
+	if _tab_ecosystem != null:
+		_tab_ecosystem.set_pressed_no_signal(_scope == Scope.ECOSYSTEM)
+	if _tab_species != null:
+		_tab_species.set_pressed_no_signal(_scope == Scope.SPECIES)
 
 
 func _set_type_filter(f: int) -> void:
 	if _type_filter == f:
+		_sync_type_filter_buttons()
 		return
 	_type_filter = f
-	if _filter_all != null:
-		_filter_all.button_pressed = f == TypeFilter.ALL
-		_filter_fish.button_pressed = f == TypeFilter.FISH
-		_filter_shrimp.button_pressed = f == TypeFilter.SHRIMP
-		_filter_snail.button_pressed = f == TypeFilter.SNAIL
-		_filter_plant.button_pressed = f == TypeFilter.PLANT
+	_sync_type_filter_buttons()
 	_refresh_list()
+
+
+func _sync_type_filter_buttons() -> void:
+	if _filter_all == null:
+		return
+	_filter_all.set_pressed_no_signal(_type_filter == TypeFilter.ALL)
+	_filter_fish.set_pressed_no_signal(_type_filter == TypeFilter.FISH)
+	_filter_shrimp.set_pressed_no_signal(_type_filter == TypeFilter.SHRIMP)
+	_filter_snail.set_pressed_no_signal(_type_filter == TypeFilter.SNAIL)
+	_filter_plant.set_pressed_no_signal(_type_filter == TypeFilter.PLANT)
 
 
 func _set_view_mode(mode: int) -> void:
 	if _view_mode == mode:
+		_sync_view_mode_buttons()
 		return
 	_view_mode = mode
-	if _view_list_btn != null:
-		_view_list_btn.button_pressed = mode == ViewMode.LIST
-		_view_tree_btn.button_pressed = mode == ViewMode.TREE
+	_sync_view_mode_buttons()
 	if _list_panel != null:
 		_list_panel.visible = mode == ViewMode.LIST
 	if _tree_scroll != null:
 		_tree_scroll.visible = mode == ViewMode.TREE
 	_refresh_list()
+
+
+func _sync_view_mode_buttons() -> void:
+	if _view_list_btn != null:
+		_view_list_btn.set_pressed_no_signal(_view_mode == ViewMode.LIST)
+	if _view_tree_btn != null:
+		_view_tree_btn.set_pressed_no_signal(_view_mode == ViewMode.TREE)
 
 
 func _make_column_surface() -> StyleBoxFlat:
@@ -1148,17 +1211,29 @@ func _refresh_list() -> void:
 	var entries: Array = _filter_entries(_current_scope_entries())
 	if _list_count_label != null:
 		_list_count_label.text = "%d" % entries.size()
+	if _lineage_hint != null:
+		_lineage_hint.visible = _scope == Scope.TANK or _scope == Scope.GLOBAL
 	if entries.is_empty():
+		var empty_box := VBoxContainer.new()
+		empty_box.add_theme_constant_override("separation", PanelTheme.SPACE_3)
+		# Sketch for true empty scopes; search/filter empties stay text-only.
+		if _scope == Scope.TANK or _scope == Scope.GLOBAL:
+			empty_box.add_child(EmptyStateSketch.new())
 		var empty := Label.new()
-		empty.text = (
-			"No discoveries yet.\nFish, shrimp, snails, and plants appear here as they breed,\nevolve, and spread in the tank."
-			if _scope == Scope.TANK else
-			"No global pins yet.\nOpen 'This Tank' and pin lineages you want to keep."
-		)
+		match _scope:
+			Scope.TANK:
+				empty.text = tr("No discoveries yet.\nFish, shrimp, snails, and plants appear here as they breed,\nevolve, and spread in the tank.")
+			Scope.GLOBAL:
+				empty.text = tr("No global pins yet.\nOpen 'This Tank' and pin lineages you want to keep.")
+			Scope.ECOSYSTEM:
+				empty.text = tr("No ecosystem entries match this search.")
+			_:
+				empty.text = tr("No species match this search.")
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty.add_theme_color_override("font_color", PanelTheme.DIM_FG)
 		empty.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
-		_list_root.add_child(empty)
+		empty_box.add_child(empty)
+		_list_root.add_child(empty_box)
 		var next := PanelTheme.make_secondary_button(
 			tr("Close and watch the tank") if _scope == Scope.TANK else tr("Show this tank"))
 		next.pressed.connect(func() -> void:
@@ -1212,12 +1287,20 @@ func _current_scope_entries() -> Array:
 	return lib.get_tank_entries() if _scope == Scope.TANK else lib.get_global_entries()
 
 
-# Convert RealSpeciesLibrary entries into the dict shape the library list
-# already renders. Each entry becomes a discovery-like record with the
-# species_key, display name, swatches (sampled from the genome ramp), care
-# tags rolled into the description.
+# Convert RealSpeciesLibrary + Creator presets into the dict shape the library
+# list already renders. Fish come from TankConfig; plants from
+# RealSpeciesLibrary; shrimp/snails/coral/floaters/clams from CreatureCreator.
 func _real_species_entries() -> Array:
 	var out: Array = _fish_species_entries()
+	out.append_array(_creator_preset_entries(
+		CreatureCreator.SHRIMP_SPECIES_PRESETS, "shrimp", "🦐", "Freshwater shrimp"))
+	out.append_array(_creator_preset_entries(
+		CreatureCreator.SNAIL_SPECIES_PRESETS, "snail", "🐌", "Snail"))
+	out.append_array(_creator_preset_entries(
+		CreatureCreator.CORAL_SPECIES_PRESETS, "coral", "🪸", "Coral / sessile"))
+	out.append_array(_creator_floating_entries())
+	out.append_array(_creator_preset_entries(
+		CreatureCreator.CLAM_SPECIES_PRESETS, "clam", "🦪", "Filter clam"))
 	for e_v in RealSpeciesLibrary.entries():
 		var e: Dictionary = e_v
 		var genome: Dictionary = e.get("genome", {})
@@ -1274,6 +1357,120 @@ func _real_species_entries() -> Array:
 	return out
 
 
+# Map Creator preset arrays into Species-tab rows with spawnable genomes.
+func _creator_preset_entries(presets: Array, otype: String, icon: String, role: String) -> Array:
+	var out: Array = []
+	for item_v in presets:
+		if not (item_v is Dictionary):
+			continue
+		var item: Dictionary = item_v
+		var id: String = String(item.get("id", ""))
+		if id == "":
+			continue
+		var genome: Dictionary = (item.get("genome", {}) as Dictionary).duplicate(true)
+		genome["organism_type"] = otype
+		genome["species"] = id
+		# Coral Creator presets store ramp as _ramp_base/_ramp_tip/_tip_color —
+		# bake the same shape spawn_coral_from_genome / Coral.init expect.
+		if otype == "coral":
+			_bake_coral_ramp(genome)
+		var label: String = String(item.get("label", id.capitalize()))
+		var swatches: Array = []
+		for color_key in ["base_color", "accent_color", "shell_color", "body_color", "ramp_override", "_ramp_base", "_ramp_tip"]:
+			var c: Variant = genome.get(color_key, null)
+			if c is Color:
+				swatches.append(c)
+			elif color_key == "ramp_override" and c is Array and (c as Array).size() > 0:
+				var ramp: Array = c
+				swatches.append(ramp[0])
+				swatches.append(ramp[ramp.size() - 1])
+		out.append({
+			"species_key": "species:%s:%s" % [otype, id],
+			"display_name": label,
+			"organism_type": otype,
+			"role": role,
+			"icon": icon,
+			"description": label,
+			"swatches": swatches,
+			"genome": genome,
+			"_real_latin": String(genome.get("latin_name", "")),
+		})
+	return out
+
+
+func _bake_coral_ramp(genome: Dictionary) -> void:
+	if genome.get("ramp_override") is Array and (genome["ramp_override"] as Array).size() == 6:
+		if not genome.has("tip_color"):
+			genome["tip_color"] = genome.get("_tip_color", Color8(255, 245, 210))
+		genome.erase("_ramp_base")
+		genome.erase("_ramp_tip")
+		genome.erase("_tip_color")
+		return
+	var base: Color = genome.get("_ramp_base", Color8(35, 120, 55))
+	var tip: Color = genome.get("_ramp_tip", Color8(155, 220, 95))
+	var ramp: Array = []
+	for i in 6:
+		ramp.append(base.lerp(tip, float(i) / 5.0))
+	genome["ramp_override"] = ramp
+	if not genome.has("tip_color"):
+		genome["tip_color"] = genome.get("_tip_color", Color8(255, 245, 210))
+	genome.erase("_ramp_base")
+	genome.erase("_ramp_tip")
+	genome.erase("_tip_color")
+
+
+func _creator_floating_entries() -> Array:
+	var out: Array = []
+	for item_v in CreatureCreator.FLOATING_SPECIES_PRESETS:
+		if not (item_v is Dictionary):
+			continue
+		var item: Dictionary = item_v
+		var id: String = String(item.get("id", ""))
+		if id == "":
+			continue
+		var genome: Dictionary = (item.get("genome", {}) as Dictionary).duplicate(true)
+		genome["organism_type"] = "plant"
+		genome["species"] = "plant"
+		genome["floating"] = true
+		genome["species_id"] = id
+		genome["common_name"] = String(item.get("label", id.capitalize()))
+		genome["plant_name"] = genome["common_name"]
+		var swatches: Array = []
+		for color_key in ["base_color", "tip_color"]:
+			var c: Variant = genome.get(color_key, null)
+			if c is Color:
+				swatches.append(c)
+		out.append({
+			"species_key": "species:floating:" + id,
+			"display_name": String(item.get("label", id.capitalize())),
+			"organism_type": "plant",
+			"role": "Floating plant",
+			"icon": "🍃",
+			"description": String(item.get("label", "")),
+			"swatches": swatches,
+			"genome": genome,
+			"_real_latin": "",
+		})
+	return out
+
+
+# Best-effort catalog key when a Residents discovery key is missing from Tank.
+func _catalog_key_for_discovery(species_key: String) -> String:
+	var parts: PackedStringArray = species_key.split(":")
+	if parts.is_empty():
+		return ""
+	var head: String = parts[0]
+	if head == "fish" and parts.size() >= 2:
+		return "species:fish:" + parts[1]
+	if head == "shrimp" and parts.size() >= 2:
+		return "species:shrimp:" + parts[1]
+	if head == "snail" and parts.size() >= 2:
+		return "species:snail:" + parts[1]
+	if head == "plant" and parts.size() >= 2:
+		return "species:" + parts[1]
+	return ""
+
+
 # Use the actual stocking genomes so library previews and spawned fish agree.
 # This includes the existing procedural species alongside named aquarium fish.
 func _fish_species_entries() -> Array:
@@ -1290,6 +1487,10 @@ func _fish_species_entries() -> Array:
 		var water: String = String(genome.get("water_type",
 			"saltwater" if key == "reef_fish" else "freshwater"))
 		var habit: String = String(genome.get("swim_pattern", "shoal"))
+		var fg: Dictionary = FishSpeciesData.field_guide_for(key)
+		var latin: String = String(genome.get("latin_name", fg.get("latin", "")))
+		if latin != "" and not genome.has("latin_name"):
+			genome["latin_name"] = latin
 		out.append({
 			"species_key": "species:fish:" + key,
 			"display_name": String(entry.get("label", key.capitalize())),
@@ -1300,7 +1501,7 @@ func _fish_species_entries() -> Array:
 			"swatches": [genome.get("base_color", Color.GRAY),
 				genome.get("accent_color", Color.GRAY)],
 			"genome": genome,
-			"_real_latin": String(genome.get("latin_name", "")),
+			"_real_latin": latin,
 		})
 	return out
 
@@ -1404,17 +1605,46 @@ func _filter_entries(entries: Array) -> Array:
 	if _search_query != "":
 		var by_q: Array = []
 		for row in pool:
-			if not (row is Dictionary):
-				continue
-			var hay: String = ("%s %s %s" % [
-				String(row.get("display_name", "")),
-				String(row.get("organism_type", "")),
-				String(row.get("role", "")),
-			]).to_lower()
-			if hay.contains(_search_query):
+			if row is Dictionary and _entry_matches_search(row, _search_query):
 				by_q.append(row)
 		pool = by_q
 	return pool
+
+
+func _entry_matches_search(row: Dictionary, query: String) -> bool:
+	var genome: Dictionary = {}
+	var raw: Variant = row.get("genome", {})
+	if raw is Dictionary:
+		genome = raw
+	var species_id: String = String(genome.get("species", genome.get("species_id", "")))
+	var fg_latin: String = ""
+	if String(row.get("organism_type", "")) == SpeciesLibrary.ORGANISM_FISH and species_id != "":
+		fg_latin = String(FishSpeciesData.field_guide_for(species_id).get("latin", ""))
+	var hay: String = " ".join(PackedStringArray([
+		String(row.get("display_name", "")),
+		String(row.get("organism_type", "")),
+		String(row.get("role", "")),
+		String(row.get("description", "")),
+		String(row.get("species_key", "")),
+		String(row.get("trigger", "")),
+		String(row.get("grazed_by", "")),
+		String(row.get("_real_latin", "")),
+		String(row.get("_real_species_id", "")),
+		String(row.get("_real_category", "")),
+		String(genome.get("latin_name", "")),
+		String(genome.get("common_name", "")),
+		species_id,
+		String(genome.get("species_id", "")),
+		String(genome.get("subspecies_id", "")),
+		String(genome.get("plant_name", "")),
+		String(genome.get("leaf_form", "")),
+		String(genome.get("swim_pattern", "")),
+		String(genome.get("shell_shape", "")),
+		String(genome.get("coral_form", "")),
+		String(genome.get("morph", "")),
+		fg_latin,
+	])).to_lower()
+	return hay.contains(query)
 
 
 func _set_trait_filter(next: String, source: Button) -> void:
@@ -1520,7 +1750,7 @@ func _make_list_item(entry: Dictionary) -> Control:
 	btn.text = "%s%s %s · g%d%s" % [indent, icon, display, gen, marker]
 	btn.clip_text = true
 	var lineage: String = String(entry.get("parent_lineage", ""))
-	btn.tooltip_text = "%s · %s · gen %d\nfrom: %s" % [display, otype, gen, lineage]
+	btn.tooltip_text = tr("%s · %s · gen %d\nfrom: %s") % [display, otype, gen, lineage]
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.custom_minimum_size = Vector2(0, 30)
@@ -1548,9 +1778,7 @@ func _make_list_item(entry: Dictionary) -> Control:
 		btn.add_theme_stylebox_override("normal", sel)
 		btn.add_theme_stylebox_override("hover", sel)
 	else:
-		var idle := PanelTheme.flat_box()
-		idle.bg_color = Color(0.0, 0.0, 0.0, 0.0)
-		idle.set_corner_radius_all(PanelTheme.CORNER_CHIP)
+		var idle := PanelTheme.flat_box(Color(0, 0, 0, 0), PanelTheme.CORNER_CHIP)
 		idle.content_margin_left = PanelTheme.SPACE_2
 		idle.content_margin_right = PanelTheme.SPACE_2
 		idle.content_margin_top = PanelTheme.SPACE_1
@@ -1568,6 +1796,8 @@ func _on_list_item_pressed(species_key: String) -> void:
 # ---- Detail panel -----------------------------------------------------------
 
 func _select_entry(entry: Dictionary) -> void:
+	_preview_epoch += 1
+	var load_epoch: int = _preview_epoch
 	if entry.is_empty():
 		_selected_key = ""
 		_selected_genome = {}
@@ -1582,6 +1812,8 @@ func _select_entry(entry: Dictionary) -> void:
 		_spawn_button.disabled = true
 		if _share_button != null:
 			_share_button.disabled = true
+		if _import_button != null:
+			_import_button.disabled = true
 		# Reset preview visibility + section label so a tab switch
 		# back to Tank/Global doesn't leave the ecosystem-hidden state.
 		if _preview_column != null:
@@ -1603,8 +1835,14 @@ func _select_entry(entry: Dictionary) -> void:
 		return
 	# Re-show preview column + restore Genome section label in case the
 	# last selection was an ecosystem entry (which hides both).
+	var previewable: bool = String(entry.get("organism_type", "")) in [
+		SpeciesLibrary.ORGANISM_FISH,
+		SpeciesLibrary.ORGANISM_SHRIMP,
+		SpeciesLibrary.ORGANISM_SNAIL,
+		SpeciesLibrary.ORGANISM_PLANT,
+	]
 	if _preview_column != null:
-		_preview_column.visible = true
+		_preview_column.visible = previewable
 	if _detail_genome_label != null:
 		_detail_genome_label.text = tr("Genome")
 	var genome_raw: Dictionary = entry.get("genome", {})
@@ -1634,6 +1872,8 @@ func _select_entry(entry: Dictionary) -> void:
 			cat_parts.append(water_lbl)
 		elif otype == SpeciesLibrary.ORGANISM_PLANT:
 			cat_parts.append("Aquatic plant")
+		elif otype != "":
+			cat_parts.append(otype.capitalize())
 		if cat_parts.is_empty():
 			cat_parts.append(otype.capitalize())
 		_detail_source_badge.text = " · ".join(cat_parts)
@@ -1659,7 +1899,7 @@ func _select_entry(entry: Dictionary) -> void:
 
 	var first_unix: int = int(entry.get("first_seen_unix", 0))
 	if first_unix > 0:
-		_detail_meta.text = "First seen %s ago" % _format_elapsed(
+		_detail_meta.text = tr("First seen %s ago") % _format_elapsed(
 			int(Time.get_unix_time_from_system()) - first_unix)
 	else:
 		_detail_meta.text = ""
@@ -1671,16 +1911,21 @@ func _select_entry(entry: Dictionary) -> void:
 		_pin_button.text = tr("Unpin from Global")
 		_pin_button.disabled = false
 	else:
-		_pin_button.text = tr("Unpin from Global") if pinned else "Pin to Global"
+		_pin_button.text = tr("Unpin from Global") if pinned else tr("Pin to Global")
 		_pin_button.disabled = false
 	_pin_button.tooltip_text = ""
 	_spawn_button.disabled = false
 	_spawn_button.text = tr("Spawn in Tank")
 	if _share_button != null:
 		_share_button.disabled = false
+	if _import_button != null:
+		_import_button.disabled = false
 	_spawn_button.tooltip_text = ""
 
-	call_deferred("_load_preview_creature", genome, otype)
+	if previewable:
+		call_deferred("_load_preview_creature", genome, otype, load_epoch)
+	else:
+		_clear_preview_creature()
 
 
 func _organism_icon(otype: String) -> String:
@@ -1691,6 +1936,10 @@ func _organism_icon(otype: String) -> String:
 			return "🐌"
 		SpeciesLibrary.ORGANISM_PLANT:
 			return "🌿"
+		"coral":
+			return "🪸"
+		"clam":
+			return "🦪"
 		_:
 			return "🐟"
 
@@ -1841,7 +2090,7 @@ func _show_species_card(entry: Dictionary, genome: Dictionary, otype: String) ->
 		_detail_sentence.text = lead_para
 	else:
 		var display: String = String(entry.get("display_name", species_nice))
-		_detail_sentence.text = "%s — %s swimmer." % [display, form.to_lower()]
+		_detail_sentence.text = tr("%s — %s swimmer.") % [display, form.to_lower()]
 
 
 func _show_ecosystem_card(entry: Dictionary) -> void:
@@ -1870,7 +2119,7 @@ func _select_ecosystem_entry(entry: Dictionary) -> void:
 		String(entry.get("icon", "🦠")),
 		String(entry.get("display_name", "?")),
 	]
-	_detail_source_badge.text = "%s · live count %d" % [
+	_detail_source_badge.text = tr("%s · live count %d") % [
 		String(entry.get("role", "—")),
 		int(entry.get("count_seen", 0)),
 	]
@@ -1901,6 +2150,10 @@ func _select_ecosystem_entry(entry: Dictionary) -> void:
 	_spawn_button.disabled = true
 	_spawn_button.text = tr("(automatic)")
 	_spawn_button.tooltip_text = tr("These spawn from chemistry, death, age, or stocking — not directly.")
+	if _share_button != null:
+		_share_button.disabled = true
+	if _import_button != null:
+		_import_button.disabled = true
 	# No preview creature.
 	_clear_preview_creature()
 
@@ -1959,7 +2212,7 @@ func _on_share_strain_pressed() -> void:
 		_detail_meta.text = tr("Could not encode this strain.")
 		return
 	DisplayServer.clipboard_set(code)
-	_detail_meta.text = "Strain code copied to clipboard (%d chars). Paste it to a friend." % code.length()
+	_detail_meta.text = tr("Strain code copied to clipboard (%d chars). Paste it to a friend.") % code.length()
 
 
 func _on_import_strain_pressed() -> void:
@@ -2016,7 +2269,12 @@ func _clear_preview_creature() -> void:
 	_preview_creature = null
 
 
-func _load_preview_creature(genome: Dictionary, otype: String) -> void:
+func _load_preview_creature(genome: Dictionary, otype: String, epoch: int = -1) -> void:
+	# Drop stale deferred loads after filter clear / rapid re-selection.
+	if epoch >= 0 and epoch != _preview_epoch:
+		return
+	if not visible:
+		return
 	_clear_preview_creature()
 	if _preview_pivot == null or genome.is_empty():
 		return
@@ -2028,8 +2286,11 @@ func _load_preview_creature(genome: Dictionary, otype: String) -> void:
 			_preview_creature = _spawn_preview_snail(g)
 		SpeciesLibrary.ORGANISM_PLANT:
 			_preview_creature = _spawn_preview_plant(g)
-		_:
+		SpeciesLibrary.ORGANISM_FISH:
 			_preview_creature = _spawn_preview_fish(g)
+		_:
+			# Coral / clam / unknown — no portrait mesh yet.
+			return
 	_request_preview_frame()
 
 

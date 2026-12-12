@@ -80,6 +80,23 @@ func _initialize() -> void:
 	t.equals(NotificationsPanel.format_age(now + 500, now), "0s ago",
 		"a future timestamp must not produce a negative age")
 
+	# --- Day headings: Yesterday uses calendar noon, not raw -86400 ---
+	t.equals(NotificationsPanel.day_heading_text(now, now), "Today", "today heading")
+	var today_d: Dictionary = Time.get_datetime_dict_from_unix_time(now)
+	var noon_today: int = int(Time.get_unix_time_from_datetime_dict({
+		"year": int(today_d["year"]), "month": int(today_d["month"]),
+		"day": int(today_d["day"]), "hour": 12, "minute": 0, "second": 0,
+	}))
+	t.equals(NotificationsPanel.day_heading_text(noon_today - 86400, now), "Yesterday",
+		"yesterday heading from calendar noon")
+
+	# --- Kind filters include story-classified kinds ---
+	var kind_ids: PackedStringArray = PackedStringArray()
+	for e in CommsInbox.KIND_FILTER_ENTRIES:
+		kind_ids.append(String(e.get("id", "")))
+	for need in ["death", "birth", "story"]:
+		t.check(need in kind_ids, "kind filter lists %s" % need)
+
 	# --- Rendering ---
 	p.refresh(src)
 	await process_frame
@@ -109,6 +126,37 @@ func _initialize() -> void:
 		"main must ask the panel what is visible rather than re-filtering")
 	t.check(not main_src.contains("var _notification_filter_kind"),
 		"main must not keep its own copy of the panel's filter state")
+	# Clear-all must clear the badge; toast pump must resume after any field blur.
+	var clear_fn: int = main_src.find("func _clear_notifications")
+	t.check(clear_fn >= 0, "clear-all handler exists")
+	if clear_fn >= 0:
+		var clear_slice: String = main_src.substr(clear_fn,
+			mini(420, main_src.length() - clear_fn))
+		var next_fn: int = clear_slice.find("\nfunc ", 1)
+		if next_fn > 0:
+			clear_slice = clear_slice.substr(0, next_fn)
+		t.check(clear_slice.contains("_update_notification_badge()"),
+			"Clear all must refresh the unread badge, not only empty the store")
+	t.check(main_src.contains("_on_gui_focus_changed_toast_pump"),
+		"toast pump resumes when typing focus leaves any field")
+
+	# Couch focus prefers header × / Close meta — never substring "Clear".
+	var pm_src: String = FileAccess.get_file_as_string(
+		"res://scripts/ui_panel_manager.gd")
+	var notif_prefer: int = pm_src.find("get(\"_notifications_panel\")")
+	t.check(notif_prefer >= 0, "notifications couch prefer branch exists")
+	if notif_prefer >= 0:
+		var prefer_slice: String = pm_src.substr(notif_prefer, 320)
+		var arr_at: int = prefer_slice.find("PackedStringArray(")
+		t.check(arr_at >= 0, "notifications couch prefer list present")
+		if arr_at >= 0:
+			var arr_end: int = prefer_slice.find(")", arr_at)
+			var arr: String = prefer_slice.substr(arr_at,
+				arr_end - arr_at + 1 if arr_end > arr_at else 120)
+			t.check(arr.contains("Close") or arr.contains("×"),
+				"notifications couch prefer includes Close/× for the header")
+			t.check(not arr.contains("Clear"),
+				"notifications couch prefer must not substring-match Clear all")
 
 	p.free()
 	quit(t.finish())

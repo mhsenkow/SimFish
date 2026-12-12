@@ -13,12 +13,13 @@
   --surface: #ffffff;
   --surface-muted: #e8e7e3;
   --ink: #161616;
-  --ink-secondary: #525252;
-  --ink-tertiary: #6f6f6f;
+  --ink-secondary: #434343; /* ~8.7:1 on cream; body muted */
+  --ink-tertiary: #5a5a5a;  /* ~6.1:1 on cream; labels/captions (was #6f6f6f @ 4.45) */
   --border: #c6c6c3;
   --border-light: #dedcd7;
   --accent: #0f62fe;
   --accent-hover: #0043ce;
+  --focus-ring: var(--accent);
   --measure: 1120px;
   --gutter: clamp(16px, 4vw, 28px);
   --nav-h: 52px;
@@ -76,10 +77,25 @@ a {
 
 a:hover { color: var(--accent-hover); border-bottom-color: var(--accent-hover); }
 
-a:focus-visible,
-button:focus-visible {
-  outline: 2px solid var(--accent);
+/* Prefer :focus-visible so mouse clicks stay quiet; keyboard still gets a ring */
+:focus:not(:focus-visible) { outline: none; }
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+/* Dark fills: keep the ring readable without glow/pill chrome */
+.steam-btn:focus-visible,
+.skip-link:focus-visible {
+  outline-color: var(--surface);
+  outline-offset: 3px;
+}
+
+.dl-btn:focus-visible,
+.nav-toggle:focus-visible,
+#back-top:focus-visible {
+  outline-offset: 3px;
 }
 
 code {
@@ -104,17 +120,37 @@ pre code { background: transparent; border: none; padding: 0; }
 
 .skip-link {
   position: absolute;
-  left: -9999px;
   top: 8px;
-  z-index: 100;
-  padding: 8px 14px;
+  left: var(--gutter);
+  z-index: 200;
+  padding: 10px 14px;
   background: var(--ink);
   color: var(--surface);
   font-family: "IBM Plex Mono", monospace;
   font-size: 12px;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  text-decoration: none;
+  /* Clip off-screen until keyboard focus (avoids left:-9999px scroll quirks) */
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
-.skip-link:focus { left: 8px; }
+.skip-link:focus,
+.skip-link:focus-visible {
+  clip: auto;
+  clip-path: none;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  color: var(--surface);
+  border-bottom-color: var(--ink);
+}
 
 /* ---------- nav ---------- */
 
@@ -164,15 +200,28 @@ pre code { background: transparent; border: none; padding: 0; }
 
 .nav-toggle {
   display: none;
+  min-height: 40px;
+  min-width: 44px;
   padding: 8px 12px;
   background: var(--surface);
   border: 1px solid var(--border);
   font-family: "IBM Plex Mono", monospace;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-secondary);
   cursor: pointer;
+}
+
+.nav-toggle:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.nav-toggle[aria-expanded="true"] {
+  border-color: var(--ink);
+  color: var(--ink);
+  background: var(--bg);
 }
 
 #site-nav-panel {
@@ -440,13 +489,22 @@ pre code { background: transparent; border: none; padding: 0; }
 .hero-shot figcaption,
 .gallery-grid figcaption,
 .scenario-shot figcaption {
-  padding: 9px 14px;
+  padding: 10px 14px;
   font-family: "IBM Plex Mono", monospace;
-  font-size: 10px;
-  letter-spacing: 0.03em;
-  color: var(--ink-tertiary);
+  font-size: 11px;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+  color: var(--ink-secondary);
   background: var(--surface);
   border-top: 1px solid var(--border-light);
+}
+
+/* Gallery captions: a bit more air + readable measure under dense grids */
+.gallery-grid figcaption {
+  padding: 12px 14px 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
 }
 
 /* ---------- sections ---------- */
@@ -721,15 +779,23 @@ footer p {
 
 /* ---------- reveal ---------- */
 
-.reveal {
+/* Hidden only after JS opts in (see site.js). Avoids FOUC / blank page without JS. */
+.js .reveal {
   opacity: 0;
   transform: translateY(12px);
   transition: opacity 0.5s var(--ease), transform 0.5s var(--ease);
 }
 
-.reveal.is-visible {
+.js .reveal.is-visible {
   opacity: 1;
   transform: none;
+}
+
+@media (scripting: none) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .reveal-delay-1 { transition-delay: 0.06s; }
@@ -751,27 +817,60 @@ footer p {
     padding: 0;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
+    box-shadow: 0 8px 20px rgba(22, 22, 22, 0.06);
     max-height: 0;
     overflow: hidden;
     opacity: 0;
-    transition: max-height 0.3s var(--ease), opacity 0.2s;
+    visibility: hidden;
+    pointer-events: none;
+    transition: max-height 0.3s var(--ease), opacity 0.2s, visibility 0.2s;
   }
 
   #site-nav-panel.is-open {
-    max-height: 320px;
+    max-height: min(70vh, 420px);
     opacity: 1;
-    padding: 12px var(--gutter) 16px;
+    visibility: visible;
+    pointer-events: auto;
+    padding: 8px var(--gutter) 18px;
+    overflow-y: auto;
   }
 
   .site-links {
     flex-direction: column;
-    gap: 12px;
-    padding-bottom: 12px;
+    flex-wrap: nowrap;
+    gap: 0;
+    padding-bottom: 8px;
     border-bottom: 1px solid var(--border-light);
     margin-bottom: 12px;
   }
 
-  .photoperiod { align-self: flex-start; }
+  .site-links a {
+    display: block;
+    min-height: 44px;
+    padding: 12px 0;
+    line-height: 1.2;
+    color: var(--ink-secondary);
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .site-links a:last-child { border-bottom: none; }
+
+  .site-links a:hover,
+  .site-links a.is-active {
+    color: var(--ink);
+    border-bottom-color: var(--border-light);
+  }
+
+  .site-links a.is-active {
+    box-shadow: inset 3px 0 0 var(--ink);
+    padding-left: 10px;
+  }
+
+  .photoperiod {
+    align-self: stretch;
+    text-align: center;
+    padding: 10px 12px;
+  }
 
   .hero { grid-template-columns: 1fr; }
 

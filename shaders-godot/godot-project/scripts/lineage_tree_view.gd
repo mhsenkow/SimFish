@@ -98,7 +98,7 @@ func _rebuild_node_buttons() -> void:
 		var otype: String = String(e.get("organism_type", "fish"))
 		var icon: String = _icon_for(otype)
 		btn.text = "%s %s" % [icon, String(e.get("display_name", "?"))]
-		btn.tooltip_text = "gen %d · %s" % [
+		btn.tooltip_text = tr("gen %d · %s") % [
 			int(e.get("generation", 0)), String(e.get("parent_lineage", "")),
 		]
 		btn.custom_minimum_size = Vector2(COL_WIDTH - NODE_PAD * 2, ROW_HEIGHT - 6)

@@ -31,8 +31,8 @@ func _build_ui() -> void:
 	v.add_theme_constant_override("separation", 10)
 	add_child(v)
 
-	# House header: title + ×. The × is "not now" on the consent step and
-	# "got it" on the info steps — closing never opts the player in.
+	# House header: title + ×. When Decline is visible (download / bundled
+	# skip), × declines. NORTH_STAR (Got it only) accepts the info dismiss.
 	var header := PanelTheme.make_panel_header(tr("Give your Guardian a voice?"),
 		_on_header_close)
 	header.get_child(0).name = "TitleLabel"
@@ -95,8 +95,9 @@ func _apply_mode(mode: int) -> void:
 			body.text = (
 				"One fish in your tank can speak in its own words — a small model bundled with "
 				+ "the game, private and offline. Template thoughts still work if you skip this.")
-			_accept_btn.text = tr("Got it")
-			_decline_btn.visible = false
+			_accept_btn.text = tr("Enable voice")
+			_decline_btn.visible = true
+			_decline_btn.text = tr("Not now — template voice only")
 		_:
 			if title != null:
 				title.text = tr("A fish here can develop a voice")
@@ -107,6 +108,17 @@ func _apply_mode(mode: int) -> void:
 			_accept_btn.text = tr("Yes — download & enable")
 			_decline_btn.visible = true
 			_decline_btn.text = tr("Not now — template voice only")
+	_sync_choice_focus()
+
+
+func _sync_choice_focus() -> void:
+	if _accept_btn != null:
+		_accept_btn.focus_mode = Control.FOCUS_ALL
+	if _decline_btn != null:
+		# Hidden Decline must leave the focus chain — otherwise pad/Tab lands on
+		# a dead choice that looks like "Not now" but cannot be activated.
+		_decline_btn.focus_mode = Control.FOCUS_ALL if _decline_btn.visible \
+				else Control.FOCUS_NONE
 
 
 func _on_header_close() -> void:
@@ -141,8 +153,11 @@ static func open_in(parent: Node, mode: int = Mode.DOWNLOAD) -> PanelContainer:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(center)
 	center.add_child(w)
-	w.custom_minimum_size.x = minf(560.0, parent.get_viewport().get_visible_rect().size.x * 0.90)
-	w._accept_btn.focus_mode = Control.FOCUS_ALL
-	w._decline_btn.focus_mode = Control.FOCUS_ALL
+	var vp_w: float = 960.0
+	var vp: Viewport = parent.get_viewport() if parent != null else null
+	if vp != null:
+		vp_w = maxf(320.0, vp.get_visible_rect().size.x)
+	w.custom_minimum_size.x = minf(560.0, vp_w * 0.90)
+	w._sync_choice_focus()
 	w._accept_btn.call_deferred("grab_focus")
 	return w

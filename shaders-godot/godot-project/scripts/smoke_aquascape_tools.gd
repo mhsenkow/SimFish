@@ -104,6 +104,76 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	# Dirt substrate is activatable from the Terrain tab (tool activation).
+	if not ctrl._tool_buttons.has("dirt"):
+		push_error("[smoke_aquascape_tools] dirt tool missing from palette")
+		quit(1)
+		return
+	ctrl.set_tool("dirt")
+	if ctrl.tool != "dirt":
+		push_error("[smoke_aquascape_tools] dirt tool activation failed")
+		quit(1)
+		return
+
+	# Eraser undo must restore the erased cell (not Vector3i.ZERO).
+	var erase_cell := Vector3i(2, 4, 2)
+	var placed_rec: Dictionary = ctrl._build_grid.place_cell(erase_cell, Color8(40, 80, 120), "glass")
+	if placed_rec.is_empty():
+		push_error("[smoke_aquascape_tools] failed to place voxel for eraser undo")
+		quit(1)
+		return
+	var erased_prev: Dictionary = ctrl._build_grid.remove_cell(erase_cell)
+	ctrl._push_build_remove_undo(erased_prev)
+	ctrl.undo()
+	if not ctrl._build_grid.has_cell(erase_cell):
+		push_error("[smoke_aquascape_tools] eraser undo did not restore erased cell")
+		quit(1)
+		return
+	if ctrl._build_grid.has_cell(Vector3i.ZERO):
+		push_error("[smoke_aquascape_tools] eraser undo spawned bogus ZERO cell")
+		quit(1)
+		return
+	var restored: Dictionary = ctrl._build_grid.get_cell_data(erase_cell)
+	if String(restored.get("finish", "")) != "glass":
+		push_error("[smoke_aquascape_tools] eraser undo lost finish")
+		quit(1)
+		return
+
+	# Library place refuses outside-tank points (ghost gate must match click).
+	var placed_before: int = ctrl._placed.size()
+	ctrl._place_object_mesh(Vector3(80.0, 1.0, 80.0), "castle", {}, true)
+	if ctrl._placed.size() != placed_before:
+		push_error("[smoke_aquascape_tools] object place ignored tank bounds")
+		quit(1)
+		return
+
+	# In-tank place + hardscape redo (undo must hide, not queue_free).
+	ctrl._place_object_mesh(Vector3(0.4, 1.5, 0.2), "clay_pot", {}, true)
+	if ctrl._placed.size() != placed_before + 1:
+		push_error("[smoke_aquascape_tools] in-tank object place failed")
+		quit(1)
+		return
+	var piece: Node3D = ctrl._placed.back() as Node3D
+	ctrl.undo()
+	if not is_instance_valid(piece) or piece.visible or ctrl._placed.has(piece):
+		push_error("[smoke_aquascape_tools] hardscape undo should hide (not free)")
+		quit(1)
+		return
+	ctrl.redo()
+	if not piece.visible or not ctrl._placed.has(piece):
+		push_error("[smoke_aquascape_tools] hardscape redo should restore")
+		quit(1)
+		return
+
+	# Nudge is reversible.
+	var nudge_before: Vector3 = stone.global_position
+	ctrl.nudge_selection(Vector3(TerrainVoxelGrid.CELL_SIZE, 0, 0))
+	ctrl.undo()
+	if stone.global_position.distance_to(nudge_before) > 0.02:
+		push_error("[smoke_aquascape_tools] nudge undo failed")
+		quit(1)
+		return
+
 	print("[smoke] aquascape tool ergonomics OK")
 	var _ts := TestSupport.Suite.new("smoke_aquascape_tools")
 	_ts.check(true, "smoke_aquascape_tools passed")

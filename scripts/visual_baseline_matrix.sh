@@ -19,6 +19,7 @@
 #   scripts/visual_baseline_matrix.sh
 #   VISUAL_BASELINE_SETTLE=360 scripts/visual_baseline_matrix.sh
 #   VISUAL_BASELINE_SCENARIOS="valli_jungle,hex_jungle" scripts/visual_baseline_matrix.sh
+#   VISUAL_BASELINE_SCENARIOS=all scripts/visual_baseline_matrix.sh   # every SCENARIOS id
 #   VISUAL_BASELINE_SCENARIOS=none scripts/visual_baseline_matrix.sh   # motion stills only
 #   VISUAL_BASELINE_MOTION=0 ...                                         # skip motion stills
 #   VISUAL_BASELINE_MOTION_SPECIES="guppy,shrimp:crab" VISUAL_BASELINE_MOTION_PHASES="0,0.5" ...
@@ -42,6 +43,25 @@ PHASES_CSV="${VISUAL_BASELINE_PHASES:-dawn:0,noon:0.25,dusk:0.5,night:0.75}"
 MOTION="${VISUAL_BASELINE_MOTION:-1}"
 MOTION_SPECIES="${VISUAL_BASELINE_MOTION_SPECIES:-guppy,betta,corydoras,shrimp:crab}"
 MOTION_PHASES="${VISUAL_BASELINE_MOTION_PHASES:-0,0.25,0.5,0.75}"
+
+if [[ "$SCENARIOS_CSV" == "all" ]]; then
+	# Resolve every scenario_picker.gd SCENARIOS id (order preserved).
+	SCENARIOS_CSV="$(
+		python3 - "$PROJECT/scripts/scenario_picker.gd" <<'PY'
+import re, sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text()
+ids = re.findall(r'"id":\s*"([^"]+)"', text)
+# SCENARIOS block is the only place these ids appear as "id": "..."
+print(",".join(ids))
+PY
+	)"
+	if [[ -z "$SCENARIOS_CSV" ]]; then
+		echo "[visual_baseline] failed to resolve SCENARIOS=all from scenario_picker.gd" >&2
+		exit 1
+	fi
+	echo "[visual_baseline] SCENARIOS=all → $(echo "$SCENARIOS_CSV" | tr ',' '\n' | wc -l | tr -d ' ') templates"
+fi
 
 mkdir -p "$OUT_ROOT"
 SUMMARY="$OUT_ROOT/SUMMARY.md"

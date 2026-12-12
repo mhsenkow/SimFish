@@ -44,6 +44,8 @@ const MARKS: Dictionary = {
 	"paste": "📋",
 	"up": "⬆️",
 	"down": "⬇️",
+	"water": "≈",
+	"filter": "◎",
 }
 
 const MARK_TIPS: Dictionary = {
@@ -60,6 +62,8 @@ const MARK_TIPS: Dictionary = {
 	"paste": "Paste",
 	"up": "Raise the build plane",
 	"down": "Lower the build plane",
+	"water": "Partial water change — dilutes nitrate, refreshes minerals",
+	"filter": "Rinse the filter — restores flow (keeps most of the good bacteria)",
 }
 
 static var _mark_font: Font

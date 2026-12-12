@@ -136,6 +136,25 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	# P0 helpers present: nested erase undo + tank-gated place.
+	var seed_g := Vector3i(2, 3, 2)
+	var seed_c := Color(0.4, 0.7, 0.9)
+	ctrl._build_grid.place_cell(seed_g, seed_c, "glass")
+	ctrl._push_build_remove_undo(ctrl._build_grid.remove_cell(seed_g))
+	ctrl.undo()
+	if not ctrl._build_grid.has_cell(seed_g) or ctrl._build_grid.has_cell(Vector3i.ZERO):
+		push_error("[smoke_aquascape_ui] eraser undo restore failed")
+		quit(1)
+		return
+	ctrl._build_grid.remove_cell(seed_g)
+
+	var n_before: int = ctrl._placed.size()
+	ctrl._place_object_mesh(Vector3(25.0, 1.5, 25.0), "clay_pot", {}, true)
+	if ctrl._placed.size() != n_before:
+		push_error("[smoke_aquascape_ui] out-of-tank object place was not blocked")
+		quit(1)
+		return
+
 	ctrl.is_active = false
 
 	print("[smoke] aquascape UI palette + tool wiring OK")

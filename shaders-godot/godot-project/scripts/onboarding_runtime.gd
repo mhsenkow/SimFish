@@ -135,7 +135,7 @@ func install_help_rail_button(rail: Control) -> void:
 		return
 	var btn := Button.new()
 	btn.name = "HelpToggle"
-	btn.tooltip_text = "Help, controls & glossary"
+	btn.tooltip_text = tr("Help, controls & glossary")
 	btn.custom_minimum_size = Vector2(44, 44)
 	btn.pressed.connect(toggle_help)
 	UiIcons.apply_rail_button(btn, "help", false)
@@ -697,7 +697,7 @@ func _refresh_controls_hint(stats: Dictionary = {}) -> void:
 	if world != null:
 		var md: Variant = world.get("motion_debug")
 		if md != null and SaveHelpers._flag(md.get("enabled"), false):
-			hint.text = "Motion debug ON (Shift+M)"
+			hint.text = tr("Motion debug ON (Shift+M)")
 			hint.visible = true
 			return
 	if not stats.is_empty() and ctx == "default":
@@ -775,6 +775,8 @@ func _show_card_now(title: String, body: String) -> void:
 	scrim.color = Color(0, 0, 0, 0.45)
 	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Scrim STOP-filters before the overlay — wire dismiss here (like tutorial/Info).
+	scrim.gui_input.connect(_on_card_overlay_gui_input)
 	overlay.add_child(scrim)
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -797,8 +799,6 @@ func _show_card_now(title: String, body: String) -> void:
 	ok.pressed.connect(dismiss_card)
 	vb.add_child(ok)
 	_card_ok_btn = ok
-	# Cross / Circle / ui_* — don't rely solely on Godot focus routing.
-	overlay.gui_input.connect(_on_card_overlay_gui_input)
 	ok.call_deferred("grab_focus")
 	call_deferred("_ensure_card_focus")
 
@@ -918,7 +918,7 @@ func _offer_watch_demo() -> void:
 	panel.add_child(vb)
 	vb.add_child(PanelTheme.make_title("Watch it breathe?"))
 	var body := Label.new()
-	body.text = "Run ~60 seconds at high speed to see day/night, pearling, and sleep."
+	body.text = tr("Run ~60 seconds at high speed to see day/night, pearling, and sleep.")
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(body)
 	var row := HBoxContainer.new()

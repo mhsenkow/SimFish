@@ -156,6 +156,12 @@ func refresh(source: Array) -> void:
 		c.queue_free()
 	var rows: Array[Dictionary] = visible_rows(source)
 	if rows.is_empty():
+		var empty_box := VBoxContainer.new()
+		empty_box.add_theme_constant_override("separation", PanelTheme.SPACE_3)
+		# Sketch only for a truly empty inbox — filter-mismatch keeps text-only
+		# so it stays a filter tip, not a "start here" hero.
+		if source.is_empty():
+			empty_box.add_child(EmptyStateSketch.new())
 		var empty := Label.new()
 		# Distinguish "nothing has happened" from "your filter hides it" —
 		# the same message for both is how a filter gets left on by accident.
@@ -164,7 +170,8 @@ func refresh(source: Array) -> void:
 		empty.add_theme_font_size_override("font_size",
 			PanelTheme.scaled_size(PanelTheme.SIZE_BODY))
 		empty.add_theme_color_override("font_color", PanelTheme.DIM_FG)
-		_list.add_child(empty)
+		empty_box.add_child(empty)
+		_list.add_child(empty_box)
 		return
 	var last_day := ""
 	for n in rows:
@@ -195,6 +202,7 @@ func build_row(n: Dictionary) -> Control:
 
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", PanelTheme.SPACE_2)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(hb)
 	var thumb: Control = _note_thumb(n)
 	if thumb != null:
@@ -203,12 +211,14 @@ func build_row(n: Dictionary) -> Control:
 	var icon := Label.new()
 	icon.text = CommsInbox.kind_icon(String(n.get("kind", "system")))
 	icon.custom_minimum_size = Vector2(20, 0)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.add_theme_font_size_override("font_size",
 		PanelTheme.scaled_size(PanelTheme.SIZE_ITEM))
 	hb.add_child(icon)
 
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(vb)
 
 	var title := Label.new()
@@ -219,6 +229,7 @@ func build_row(n: Dictionary) -> Control:
 		format_age(int(n.get("ts", 0)))]
 	title.add_theme_color_override("font_color", PanelTheme.LABEL_FG)
 	title.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL))
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(title)
 
 	var body := Label.new()
@@ -226,8 +237,30 @@ func build_row(n: Dictionary) -> Control:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_color_override("font_color", PanelTheme.DIM_FG)
 	body.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(body)
+
+	# Click-through: follow the subject when the row carries one (same path
+	# as toast focus). Rows without a subject stay display-only.
+	var meta: Dictionary = n.get("meta", {}) if n.get("meta", {}) is Dictionary else {}
+	var subject_id: String = String(meta.get("subject_id", ""))
+	if subject_id != "":
+		row.mouse_filter = Control.MOUSE_FILTER_STOP
+		row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		row.gui_input.connect(_on_row_gui_input.bind(subject_id))
+	else:
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return row
+
+
+func _on_row_gui_input(event: InputEvent, subject_id: String) -> void:
+	var mb := event as InputEventMouseButton
+	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if main_ref != null and is_instance_valid(main_ref) \
+			and main_ref.has_method("_focus_toast_subject"):
+		main_ref.call("_focus_toast_subject", subject_id)
+		get_viewport().set_input_as_handled()
 
 
 const _MONTHS: PackedStringArray = [
@@ -245,7 +278,18 @@ static func day_heading_text(unix_ts: int, now_unix: int = -1) -> String:
 	var now: int = now_unix if now_unix >= 0 else int(Time.get_unix_time_from_system())
 	if day_key(unix_ts) == day_key(now):
 		return "Today"
-	if day_key(unix_ts) == day_key(now - 86400):
+	# Subtract a day from calendar noon, not raw now-86400 — DST spring/
+	# fall transitions make a bare 86400s offset land on the wrong local day.
+	var today: Dictionary = Time.get_datetime_dict_from_unix_time(now)
+	var noon_today: int = int(Time.get_unix_time_from_datetime_dict({
+		"year": int(today["year"]),
+		"month": int(today["month"]),
+		"day": int(today["day"]),
+		"hour": 12,
+		"minute": 0,
+		"second": 0,
+	}))
+	if day_key(unix_ts) == day_key(noon_today - 86400):
 		return "Yesterday"
 	var d: Dictionary = Time.get_datetime_dict_from_unix_time(unix_ts)
 	var month_i: int = clampi(int(d["month"]) - 1, 0, _MONTHS.size() - 1)

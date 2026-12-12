@@ -6,6 +6,10 @@ Price: **$2.99** USD base (GitHub releases stay free; Steam is separate)
 
 Shell: Godot 4.6 iOS export (`build/ios/`)
 
+- **Play / download:** [README](../../README.md)
+- **Doc map:** [docs/INDEX.md](../INDEX.md) (platform / store · operational facts through **v0.2.56**)
+- **iOS path checklist:** [IOS_APP_STORE.md](../IOS_APP_STORE.md) · **Play:** [ANDROID_PLAY.md](../ANDROID_PLAY.md)
+
 ## Name
 walstad loom
 

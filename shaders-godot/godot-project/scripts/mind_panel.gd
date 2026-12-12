@@ -41,6 +41,7 @@ var _detail_box: VBoxContainer = null
 var _drive_box: VBoxContainer = null
 var _workings_btn: Button = null
 var _workings_box: VBoxContainer = null
+var _drives_section: Control = null
 var _empty_label: Label = null
 var _body: VBoxContainer = null
 
@@ -52,7 +53,7 @@ var _last_subject: Object = null
 func _ready() -> void:
 	PanelTheme.apply_panel_chrome(self)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	custom_minimum_size = Vector2(280, 0)
+	custom_minimum_size = Vector2(PanelTheme.PANEL_MIN_W, 0)
 	_build_ui()
 	visible = false
 
@@ -76,10 +77,13 @@ func _build_ui() -> void:
 	_body.add_child(_name_label)
 	_mind_card = HBoxContainer.new()
 	_mind_card.add_theme_constant_override("separation", PanelTheme.SPACE_2)
+	_mind_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_child(_mind_card)
 	for _i in 3:
 		var chip := Label.new()
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		chip.clip_text = true
 		PanelTheme.as_mono(chip, PanelTheme.SIZE_CAPTION)
 		PanelTheme.paint_fg(chip, "label")
 		_mind_card.add_child(chip)
@@ -104,7 +108,8 @@ func _build_ui() -> void:
 	_detail_box.add_theme_constant_override("separation", PanelTheme.SPACE_1)
 	_body.add_child(_detail_box)
 
-	_body.add_child(PanelTheme.make_section("Drives"))
+	_drives_section = PanelTheme.make_section("Drives")
+	_body.add_child(_drives_section)
 	_drive_box = VBoxContainer.new()
 	_drive_box.add_theme_constant_override("separation", PanelTheme.SPACE_1)
 	_body.add_child(_drive_box)
@@ -119,13 +124,14 @@ func _build_ui() -> void:
 	_workings_box.add_theme_constant_override("separation", PanelTheme.SPACE_1)
 	_workings_box.visible = false
 	_body.add_child(_workings_box)
+	PanelTheme.fit_panel_content(shell.root)
 
 
 func _toggle_workings() -> void:
 	_show_workings = not _show_workings
 	_workings_box.visible = _show_workings
 	_workings_btn.text = tr("Hide inner workings") if _show_workings \
-			else "Show inner workings"
+			else tr("Show inner workings")
 	refresh()
 
 
@@ -181,6 +187,8 @@ func refresh() -> void:
 		_story_label.visible = false
 	_social_label.visible = false
 	_detail_box.visible = have
+	if _drives_section != null:
+		_drives_section.visible = have
 	_drive_box.visible = have
 	_workings_btn.visible = have
 	_workings_box.visible = have and _show_workings
@@ -284,16 +292,18 @@ func _fill_drives(box: VBoxContainer, rows: Array[Dictionary]) -> void:
 	for r in rows:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", PanelTheme.SPACE_2)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var lbl := PanelTheme.make_description()
 		lbl.text = String(r["label"])
-		lbl.custom_minimum_size = Vector2(84, 0)
+		lbl.custom_minimum_size = Vector2(72, 0)
+		lbl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		row.add_child(lbl)
 		var bar := ProgressBar.new()
 		bar.min_value = 0.0
 		bar.max_value = 1.0
 		bar.value = clampf(float(r["value"]), 0.0, 1.0)
 		bar.show_percentage = false
-		bar.custom_minimum_size = Vector2(120, 10)
+		bar.custom_minimum_size = Vector2(64, 10)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(bar)
 		box.add_child(row)

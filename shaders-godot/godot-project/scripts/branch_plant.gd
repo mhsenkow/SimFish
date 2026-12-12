@@ -59,13 +59,33 @@ func _grow_one() -> bool:
 	var grew: bool = super._grow_one()
 	if not grew:
 		return false
-	if branch_depth < max_branch_depth \
+	# PA-C06: depth from ls_depth (max_branch_depth); chance from ls_ratio
+	# composed with genome branch_prob; angle jitter applied in _spawn_branch.
+	if branch_depth < maxi(0, max_branch_depth) \
 			and current_height >= _last_branch_at + branch_interval \
 			and current_height >= 2 \
-			and randf() < branch_chance:
+			and randf() < _effective_branch_chance() \
+			and not _auxin_blocks_spawn_branch():
 		_spawn_branch()
 		_last_branch_at = current_height
 	return true
+
+
+# Compose probabilistic fork chance (ls_ratio → branch_chance) with genome
+# branch_prob. Default branch_prob=0 leaves legacy chance unchanged.
+func _effective_branch_chance() -> float:
+	if branch_prob <= 0.0:
+		return branch_chance
+	return clampf(branch_chance * lerpf(0.55, 1.35, branch_prob), 0.05, 0.95)
+
+
+# NATURALISM #5 — ±15% around ls_angle / branch_angle_deg via asymmetry_seed.
+func _branch_angle_jittered(key: int = 0) -> float:
+	var base: float = clampf(branch_angle_deg if branch_angle_deg > 0.0 else ls_angle,
+		15.0, 55.0)
+	var h: int = (asymmetry_seed ^ ((key + branch_depth * 97) * 2654435761)) & 0x7FFFFFFF
+	var u: float = float(h % 2000) / 1000.0 - 1.0
+	return clampf(base * (1.0 + u * 0.15), 10.0, 70.0)
 
 
 func _build_attraction_points() -> void:
@@ -138,9 +158,9 @@ func _grow_lsystem_increment() -> bool:
 					rotation.y = _ls_yaw
 				return grew
 			"+":
-				_ls_yaw += deg_to_rad(branch_angle_deg)
+				_ls_yaw += deg_to_rad(_branch_angle_jittered(_ls_cursor + 3))
 			"-":
-				_ls_yaw -= deg_to_rad(branch_angle_deg)
+				_ls_yaw -= deg_to_rad(_branch_angle_jittered(_ls_cursor + 5))
 			"[":
 				if _ls_stack.size() < LS_MAX_STACK:
 					_ls_stack.append(_ls_yaw)
@@ -150,29 +170,51 @@ func _grow_lsystem_increment() -> bool:
 	return false
 
 
+# PA-B01 / I24.c — when auxin_dominance is opted in, near-tip polar auxin
+# suppresses L-system / interval forks the same way stem laterals are gated.
+# Stem aquatics (Rotala/Ludwigia) stay on Plant+PlantSkeleton, not here.
+func _auxin_blocks_spawn_branch() -> bool:
+	if auxin_dominance <= 0.0:
+		return false
+	var tip: int = maxi(0, current_height - 1)
+	return _auxin_suppresses_lateral(tip)
+
+
 func _spawn_branch() -> void:
-	# Spawn a child BranchPlant tilted at branch_angle_deg around a random
+	# Spawn a child BranchPlant tilted at jittered ls_angle around a random
 	# Y rotation off the current top voxel. It grows independently with a
-	# shorter max height than the parent.
+	# shorter max height than the parent. Depth + decaying chance = #18.
 	var child := BranchPlant.new()
 	add_child(child)
 	# Local position: at the top of our current stem.
 	child.position = Vector3(0, current_height * VOXEL_SIZE, 0)
-	# Random horizontal direction.
+	# Random horizontal direction; takeoff from genome angle ±15% (#5).
 	var yaw_rad: float = randf() * TAU
+	var ang_deg: float = _branch_angle_jittered(current_height + _branches.size())
 	child.rotation.y = yaw_rad
-	child.rotation.z = deg_to_rad(branch_angle_deg) * (1.0 if randf() < 0.5 else -1.0)
-	# Children grow smaller, slower, with progressively less branching.
+	child.rotation.z = deg_to_rad(ang_deg) * (1.0 if randf() < 0.5 else -1.0)
+	# Children grow smaller, slower, with strictly decaying branch chance.
 	var child_max: int = maxi(2, max_height - current_height - branch_depth * 2)
+	var child_depth: int = branch_depth + 1
+	var child_chance: float = branch_chance * 0.55
+	if branch_prob > 0.0:
+		child_chance *= lerpf(0.7, 1.0, branch_prob)
 	child.ramp_override = ramp_override
 	child.water_surface_y = water_surface_y
 	child.generation = generation  # branches are part of the same plant
-	child.branch_depth = branch_depth + 1
-	child.branch_chance = branch_chance * 0.55     # less branching at depth
+	child.branch_depth = child_depth
+	child.branch_chance = child_chance
+	var child_branch_prob: float = branch_prob * 0.55 if branch_prob > 0.0 else 0.0
 	child.init(0, {
 		"max_height": child_max,
 		"growth_rate": growth_rate * 0.9,
 		"sway_amplitude": sway_amplitude * 1.2,    # branches sway more
+		"ls_angle": ls_angle,
+		"ls_depth": ls_depth,
+		"ls_ratio": ls_ratio,
+		"branch_prob": child_branch_prob,
+		"asymmetry_seed": asymmetry_seed ^ (0xA5A5 + child_depth * 131),
+		"auxin_dominance": auxin_dominance,
 	})
 	_branches.append(child)
 

@@ -1,19 +1,43 @@
-# vivarium-sim
+# vivarium-sim (`sim-rust/`)
 
-> **Status: chemistry oracle — not wired into the game.** See
-> [docs/adr/003-sim-rust-as-oracle.md](../docs/adr/003-sim-rust-as-oracle.md)
+> **Status: chemistry oracle — not wired into the game.**
+> Decision: [ADR 003](../docs/adr/003-sim-rust-as-oracle.md)
 > (supersedes [ADR 001](../docs/adr/001-sim-rust-reference.md)).
+> Shared curve invariants: [docs/CHEMISTRY_ORACLE.md](../docs/CHEMISTRY_ORACLE.md).
 > Doc map: [docs/INDEX.md](../docs/INDEX.md).
-> The shipping game
-> (`shaders-godot/godot-project/`) runs its chemistry in GDScript
-> (`water_chemistry.gd`, `substrate_grid.gd`). This Rust crate is a standalone,
-> higher-fidelity model of the same nitrogen cycle, kept as a correctness
-> reference and a possible future native backend. The "Wiring into Godot"
-> section below is aspirational and has not been implemented.
 
-A standalone simulation modeling the walstad loom aquarium chemistry: substrate
-falling-sand + chemistry diffusion + nitrogen cycle with two bacterial
-populations (nitrosomonas, nitrobacter).
+## What this is
+
+An independent Rust model of the walstad loom nitrogen cycle (2D substrate
+falling-sand + per-cell chemistry + nitrosomonas / nitrobacter). It exists so
+the cycle the game *imitates* has a second, tested implementation.
+
+The **shipping product** is GDScript chemistry in
+`shaders-godot/godot-project/` (`water_chemistry.gd`, `substrate_grid.gd`).
+This crate is **not** linked, loaded, or called by Godot. Do not treat Rust
+constants as authoritative for the live sim without reconciliation.
+
+| | Game (GDScript) | This crate (Rust) |
+|---|---|---|
+| Role | what players see | behavioural oracle |
+| Spatial model | well-mixed compartment | 2D grid, per-cell fields |
+| Bacteria | one `bacteria_colony` scalar | per-cell Nso + Nbc |
+| Cross-check | curve shape only (N1–N4, O*, P*, D1) | same IDs in `chemistry.rs` tests |
+
+The two models are **not** numerically comparable. Never assert them
+cell-by-cell or value-by-value. Hold them jointly to **curve shape** — ammonia
+falls, nitrite spikes then declines, nitrate accumulates — as pinned in
+[CHEMISTRY_ORACLE.md](../docs/CHEMISTRY_ORACLE.md).
+
+## Contributor face
+
+- **Use this crate** to build intuition (`cargo run --example cycle`) and to
+  keep oracle regressions failing CI.
+- **Do not** block game features on Rust parity, wire it into Godot from this
+  folder, or copy Rust rate constants into GDScript without an explicit
+  reconciliation pass.
+- **Wiring into Godot** (gdext / META #96) is deferred and needs its own ADR —
+  the sketch at the bottom is aspirational only.
 
 ## Run the demo
 
@@ -21,7 +45,7 @@ populations (nitrosomonas, nitrobacter).
 cargo run --release --example cycle
 ```
 
-Prints a 42-day fishless-cycle table to your terminal:
+Prints a 42-day fishless-cycle table:
 
 ```
  day |     NH3     NO2     NO3 |    O2     pH |     Nso     Nbc
@@ -34,41 +58,62 @@ Prints a 42-day fishless-cycle table to your terminal:
    ...
 ```
 
-Architecturally what you're watching (cycle demo):
+What the demo is showing:
 
-## Orphan binaries
+- Day 0: tank dosed with ammonia; bacteria start growing.
+- Days 1–7: nitrosomonas saturate the substrate surface; nitrobacter lags.
+- Days 8–21: ammonia drifts down; nitrate accumulates; colonies settle.
+- Day 21: a fish is added (ammonia bump). Nitrosomonas spike, then re-equilibrate —
+  the cycle's "memory."
 
-`src/bin/vivarium_serve.rs` is an unused HTTP telemetry sketch — **not built or shipped**.
-Do not run it expecting game integration; archive candidate (SYSTEMIC #46).
+## Tests and CI
 
-- Day 0: tank dosed with 2 mg/L ammonia; bacteria start growing.
-- Days 1-7: nitrosomonas saturate the substrate surface (Nso climbs to 143), nitrobacter follows behind (Nbc lags).
-- Days 8-21: ammonia drifts down; nitrate accumulates; bacteria settle into a steady state.
-- Day 21: a fish is added (ammonia bump). Nitrosomonas spike back up, then re-equilibrate.
-- Bacteria re-saturate after a disturbance - this is the cycle's "memory."
+ADR 003 made the crate load-bearing: behaviour is pinned in
+`src/chemistry.rs` (`mod tests`, including CHEMISTRY_ORACLE IDs N1–N4 / O* / P* / D1).
+CI runs from the repo root workflow:
+
+```bash
+cd sim-rust
+cargo fmt --check
+cargo clippy -- -D warnings
+cargo test --release
+```
+
+A behavioural regression fails CI. Compiling alone is not enough (that was the
+ADR 001 failure mode).
 
 ## Modules
 
 | File | Responsibility |
 |---|---|
 | `grid.rs` | Plain 2D grid, used by everything |
-| `substrate.rs` | Cellular automaton for falling sand, substrate kinds, bacteria populations |
-| `chemistry.rs` | Scalar fields per species; diffusion; surface gas exchange; nitrogen cycle reactions |
+| `substrate.rs` | Falling-sand CA, substrate kinds, bacteria populations |
+| `chemistry.rs` | Scalar fields; diffusion (sub-stepped); gas exchange; N-cycle; oracle tests |
 | `world.rs` | Composes everything, `tick(dt)`, deterministic from seed |
 
 ## Known calibration TODOs
 
-- **Diffusion is rate-limited at large `dt`.** The explicit 4-neighbor stencil clamps `alpha` to 0.24 for stability. At the demo's `dt = 300 s`, that effectively caps the diffusion rate to roughly 0.0008/s regardless of the species constant. Real demos show a slow asymptotic ammonia drop instead of a sharp bell curve. Fixes worth picking from:
-  - Substep diffusion adaptively (bounded N).
-  - Switch to an implicit (Crank-Nicolson / red-black Gauss-Seidel) step.
-  - Add water-flow advection from the bubbler so bulk water actively circulates past substrate — most realistic, and the right fix long-term.
-- **Reactions only fire on substrate cells with a water-cell neighbor.** That's basically the top row of substrate. Real tanks host biofilm everywhere oxygen reaches. Add a "biofilm penetration" concept: oxygen diffusion gradient into the substrate, with reactions happening at all cells above some O2 threshold.
-- **Rate constants are tuned for the demo, not for absolute accuracy.** They're high enough to make the cycle visible in a 42-day window. Once advection lands, dial them back.
+- **Reactions only fire on substrate cells with a water-cell neighbor** (top of
+  the substrate bed). Real tanks host biofilm wherever O₂ reaches. A future
+  "biofilm penetration" model would run reactions on cells above an O₂
+  threshold deeper in the bed.
+- **Rate constants are tuned for the demo window**, not absolute lab accuracy.
+  Once bulk advection from flow is in, dial them back.
+
+(Diffusion under-integration at large `dt` was the ADR 003 defect; it is fixed
+via adaptive sub-steps in `chemistry.rs`. Do not re-open that as a known bug.)
+
+## Orphan binary
+
+`src/bin/vivarium_serve.rs` is an unused HTTP telemetry sketch — **not built
+into the game and not part of the oracle contract**. Do not run it expecting
+Godot integration; archive candidate (SYSTEMIC #46).
 
 ## Wiring into Godot (aspirational — not implemented)
 
-If this crate ever becomes the native chemistry backend, the sketch would be:
-build with `crate-type = ["cdylib"]` and wrap with `gdext` (the Godot-Rust binding). Expose:
+Deferred per ADR 003 / META #96. If this crate ever becomes a native chemistry
+backend, the sketch would be: `crate-type = ["cdylib"]` + `gdext`, exposing
+something like:
 
 ```rust
 World::new(width, height, seed) -> *mut World
@@ -78,4 +123,5 @@ World::write_chemistry_to_image(world, *mut u8)   // RGBA: R=tannins G=NH3 B=clo
 World::write_substrate_to_image(world, *mut u8)
 ```
 
-Godot sets up an `ImageTexture` per layer and `World::tick` writes into them each frame. Render shaders read those textures (see `../shaders-godot/`).
+Godot would own `ImageTexture` layers; shaders would read them. Until a new ADR
+accepts that plan, treat this section as historical notes only.

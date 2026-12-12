@@ -76,3 +76,32 @@ as a factual player statement.
 Evidence anchors: `onboarding_legibility.gd`, `keeper_care.gd`, `care_feedback.gd`,
 `tank_dialogue.gd`, `tank_chronicle.gd`, `main.creature_activity_label`,
 `fish_learned_mind.gd`, `docs/SOUL_CREED.md`.
+
+---
+
+## Face copy count claims (README / Pages / INDEX)
+
+Holistic housekeeping lane **29**. Marketing and docs counts are player-facing
+claims too — they must match the live registries, not stale prose.
+
+### Verified from code (2026-12-12; no `.gd` edits)
+
+| Fact | Count | Source |
+|---|---|---|
+| Scenario templates | **44** | `scenario_picker.gd` `SCENARIOS` (`"id":` entries) |
+| Playable fish spawn templates | **100** | `tank_species_catalog.gd` core **21** + `species_shelf.gd` extras **79** → merged `TankConfig.SPECIES_LIBRARY`; parity with `FishSpeciesData.FIELD_GUIDE` / `smoke_species_catalog_parity.gd` |
+
+### Surface vs verified
+
+| Surface | Scenario claim | Species / fauna claim | Kind | Notes |
+|---|---|---|---|---|
+| `docs/index.html` §04 Scenarios | **44** templates / themes | *(no numeric fauna count)* | **F** / — | Aligned with `SCENARIOS`; eight cards are highlights, not the full set |
+| `README.md` status / tank / checklist | **44** | **100** fish (+ **73** plants in status) | **F** | Face pack reconciled 2026-12-12 |
+| `docs/INDEX.md` Operational facts | **44** | **100** fish / **73** plants | **F** | Same merge + `real_species_library.gd` |
+| `steam/store/STORE_PAGE.md` | **44** templates | **100** fish templates & **73** plants | **F** | Store lane + integrator pass |
+
+### Reconciliation rule
+
+- Prefer code counts over face prose when they disagree.
+- Player-facing wording: **44** scenario templates; **100** playable fish templates (core + shelf); **73** plants.
+- Pages may keep featuring eight scenario cards without implying the library is only eight.

@@ -57,6 +57,15 @@ static func coalesce_into(history: Array, notif: Dictionary, now_s: int) -> int:
 		row["severity"] = notif.get("severity", row.get("severity", "info"))
 		row["repeat"] = int(row.get("repeat", 1)) + 1
 		row["read"] = false
+		# Newest event owns deep-link meta (subject_id etc.). Keeping the
+		# first casualty's meta while showing the newest body sent click-
+		# through to the wrong fish.
+		if notif.has("meta"):
+			row["meta"] = notif.get("meta", {})
+		if notif.has("id"):
+			row["id"] = notif.get("id")
+		if notif.has("thumbnail"):
+			row["thumbnail"] = notif.get("thumbnail", "")
 		return i
 	# Stamp on append. Callers build the dictionary before they know the clock,
 	# and a row whose ts stayed 0 would look infinitely old to the next repeat
@@ -84,6 +93,9 @@ const KIND_FILTER_ENTRIES: Array[Dictionary] = [
 	{"id": "population", "label": "Kind: Population"},
 	{"id": "water_alert", "label": "Kind: Water"},
 	{"id": "milestone", "label": "Kind: Milestone"},
+	{"id": "death", "label": "Kind: Death"},
+	{"id": "birth", "label": "Kind: Birth"},
+	{"id": "story", "label": "Kind: Story"},
 	{"id": "welcome_back", "label": "Kind: Welcome"},
 	{"id": "guardian", "label": "Kind: Guardian"},
 	{"id": "guardian_llm", "label": "Kind: Guardian LLM"},
@@ -105,6 +117,12 @@ static func kind_icon(kind: String) -> String:
 			return "!"
 		"milestone":
 			return "*"
+		"death":
+			return "†"
+		"birth":
+			return "✧"
+		"story":
+			return "◈"
 		"welcome_back":
 			return "↺"
 		"guardian", "guardian_llm":
@@ -187,7 +205,29 @@ static func allows_caption(quiet: bool) -> bool:
 	return not quiet
 
 
-## Insert by priority (critical first). Drop oldest ambient when over soft cap.
+## Memorial toast (death / tank losses). Soft-cap must not discard these
+## under a critical-water flood — that was dropping "In memoriam" while
+## chemistry spam kept growing.
+static func toast_memorial(notif: Dictionary) -> bool:
+	var kind: String = String(notif.get("kind", "system"))
+	var severity: String = String(notif.get("severity", "info"))
+	return kind == "residents" and (severity == "important" or severity == "critical")
+
+
+## True when a queued toast resists ambient soft-cap drops (critical water
+## + memorials). Pure critical floods are still bounded — see soft_cap_drop_index.
+static func toast_protected(notif: Dictionary) -> bool:
+	var kind: String = String(notif.get("kind", "system"))
+	var severity: String = String(notif.get("severity", "info"))
+	if kind == "water_alert" and severity == "critical":
+		return true
+	return toast_memorial(notif)
+
+
+## Insert by priority (critical first). Drop lowest-priority unprotected
+## items when over soft cap; if only protected remain, drop non-memorial
+## criticals from the end so memorials survive chemistry spam and the
+## queue cannot grow without bound.
 static func enqueue_toast(queue: Array, notif: Dictionary) -> void:
 	var pri: int = lane_priority(
 			String(notif.get("kind", "system")),
@@ -202,16 +242,35 @@ static func enqueue_toast(queue: Array, notif: Dictionary) -> void:
 	if not inserted:
 		queue.append(notif)
 	while queue.size() > TOAST_QUEUE_SOFT_CAP:
-		var drop_idx: int = -1
-		var drop_pri: int = 9999
-		for i in range(queue.size()):
-			var p: int = int((queue[i] as Dictionary).get("_pri", 0))
-			if p < drop_pri:
-				drop_pri = p
-				drop_idx = i
-		if drop_idx < 0 or drop_pri >= 30:
+		var drop_idx: int = soft_cap_drop_index(queue)
+		if drop_idx < 0:
 			break
 		queue.remove_at(drop_idx)
+
+
+## Index to discard under soft-cap pressure, or -1 if nothing can go.
+static func soft_cap_drop_index(queue: Array) -> int:
+	var drop_idx: int = -1
+	var drop_pri: int = 9999
+	for i in range(queue.size()):
+		var item: Dictionary = queue[i]
+		if toast_protected(item):
+			continue
+		var p: int = int(item.get("_pri", 0))
+		if p < drop_pri:
+			drop_pri = p
+			drop_idx = i
+	if drop_idx >= 0:
+		return drop_idx
+	# All protected: prefer dropping non-memorial criticals (newest/last
+	# among equals). Never eat a memorial while a critical remains.
+	for i in range(queue.size() - 1, -1, -1):
+		if not toast_memorial(queue[i] as Dictionary):
+			return i
+	# Queue is all memorials — still bound growth.
+	if queue.is_empty():
+		return -1
+	return queue.size() - 1
 
 
 ## Claim one return ceremony per session. Prefer "away" over "welcome".

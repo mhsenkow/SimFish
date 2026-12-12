@@ -9,14 +9,24 @@
 #
 # Mathematical structure: Vogel's spiral / sunflower phyllotaxis for the pad
 # voxels, with golden angle spacing for maximally even coverage.
+#
+# === Rhizome unit (PA-B10 / A12 I12.a–b / A42 I42.h) ===
+# Nymphaea is a submerged rhizome that issues successive leaf↔flower units;
+# petiole length tracks the live water column (aerenchyma ≈ depth). This host
+# stays a tethered pad guild — not merged into Plant / FloatingPlant. Motion
+# (#1–#10 bob/tilt/ripple) is preserved on PadMotion; rhizome stays
+# world-anchored under the substrate while the lamina bobs.
 
 extends Node3D
 class_name LilyPad
 
 const VOXEL_SIZE: float = 0.18
+const PETIOLE_REBUILD_EPS: float = 0.08
+const COLUMN_SYNC_INTERVAL_S: float = 1.25
 
 @export var pad_radius: float = 0.95
 @export var pad_voxels: int = 28
+## World Y of the rhizome crown (legacy save key `stem_y`).
 @export var stem_y: float = 1.6
 
 var _t: float = 0.0
@@ -24,6 +34,16 @@ var _phase: float = 0.0
 var pad_top: Color = Color8(90, 145, 70)
 var pad_bot: Color = Color8(45, 90, 50)
 var has_flower: bool = false
+
+# ---- Rhizome unit / depth-matched petiole ----
+var rhizome_y: float = 1.6
+var water_surface_y: float = 6.5
+## Cached `water_surface_y - rhizome_y` (petiole span through the column).
+var petiole_len: float = 0.0
+## Sympodial unit index (foundation for multi-lamina / leaf↔flower phases).
+var _unit_index: int = 0
+enum UnitPhase { LEAF, FLOWER }
+var _unit_phase: int = UnitPhase.LEAF
 
 # ---- Dynamic growth state ----
 var _current_pad_voxels: int = 0
@@ -49,71 +69,187 @@ var _pad_offset: Vector3 = Vector3.ZERO
 var _stem_node: MeshInstance3D = null
 var _pad_motion: Node3D = null
 var _flower_holder: Node3D = null
+var _rhizome_node: Node3D = null
+var _petiole_holder: Node3D = null
+var _petiole_segs: Array[MeshInstance3D] = []
 var _age_s: float = 0.0
 var _shed_timer: float = 0.0
+var _column_sync_t: float = 0.0
 
 const GOLDEN_ANGLE: float = 2.39996322972865332
 
 
 func init_at(world_pos: Vector3, base_y: float) -> void:
-	global_position = Vector3(world_pos.x, world_pos.y, world_pos.z)
-	_base_y = global_position.y
+	# Prefer global when parented (world spawn); fall back to local for
+	# headless smokes that call init the same frame as add_child.
+	if is_inside_tree():
+		global_position = world_pos
+	else:
+		position = world_pos
+	_base_y = world_pos.y
 	stem_y = base_y
+	rhizome_y = base_y
+	water_surface_y = world_pos.y
 	_phase = randf() * TAU
 	_spin_rate = randf_range(-0.025, 0.025)
-	_pad_motion = Node3D.new()
-	_pad_motion.name = "PadMotion"
-	add_child(_pad_motion)
-	_flower_holder = Node3D.new()
-	_flower_holder.name = "FlowerHolder"
-	_pad_motion.add_child(_flower_holder)
-	_build_stem()
+	_unit_index = 0
+	_unit_phase = UnitPhase.LEAF
+	if _pad_motion == null:
+		_pad_motion = Node3D.new()
+		_pad_motion.name = "PadMotion"
+		add_child(_pad_motion)
+	if _flower_holder == null:
+		_flower_holder = Node3D.new()
+		_flower_holder.name = "FlowerHolder"
+		_pad_motion.add_child(_flower_holder)
+	_ensure_structure_holders()
+	_sync_column_depth(water_surface_y, rhizome_y, true)
 	for i in 4:
 		_add_pad_voxel()
 
 
-func _build_stem() -> void:
-	if _stem_built:
+## Live water-column sync (I12.b / I42.h). Rebuilds the petiole when depth
+## changes by more than PETIOLE_REBUILD_EPS. Keeps PadMotion bob/tilt intact.
+func sync_column_depth(water_y: float, substrate_or_rhizome_y: float) -> void:
+	_sync_column_depth(water_y, substrate_or_rhizome_y, false)
+
+
+func petiole_length() -> float:
+	return petiole_len
+
+
+func rhizome_world_position() -> Vector3:
+	return Vector3(position.x, rhizome_y, position.z)
+
+
+func unit_index() -> int:
+	return _unit_index
+
+
+func unit_phase() -> int:
+	return _unit_phase
+
+
+func _ensure_structure_holders() -> void:
+	if _petiole_holder == null or not is_instance_valid(_petiole_holder):
+		_petiole_holder = Node3D.new()
+		_petiole_holder.name = "Petiole"
+		add_child(_petiole_holder)
+	if _rhizome_node == null or not is_instance_valid(_rhizome_node):
+		_rhizome_node = Node3D.new()
+		_rhizome_node.name = "Rhizome"
+		add_child(_rhizome_node)
+
+
+func _sync_column_depth(water_y: float, rhizome_world_y: float, force: bool) -> void:
+	water_surface_y = water_y
+	rhizome_y = rhizome_world_y
+	stem_y = rhizome_y  # save / spawn compat
+	# A12 / A42: petiole_len = water_surface_y − rhizome_y (aerenchyma ≈ depth).
+	# Subtract a half-voxel so the top segment meets the lamina underside.
+	var new_len: float = maxf(water_surface_y - rhizome_y - VOXEL_SIZE * 0.5, 0.05)
+	if not force and absf(new_len - petiole_len) < PETIOLE_REBUILD_EPS:
+		_place_rhizome_local()
 		return
+	petiole_len = new_len
+	_build_rhizome()
+	_rebuild_petiole()
+
+
+func _place_rhizome_local() -> void:
+	if _rhizome_node == null or not is_instance_valid(_rhizome_node):
+		return
+	# Cancel pad bob so the rhizome stays world-fixed under the substrate.
+	var bob: float = position.y - _base_y
+	_rhizome_node.position = Vector3(0.0, rhizome_y - _base_y - bob, 0.0)
+
+
+func _build_rhizome() -> void:
+	_ensure_structure_holders()
+	_free_children_now(_rhizome_node)
+	# Horizontal monochasial crown under the substrate — foundation for
+	# successive leaf↔flower units (I12.c multi-lamina lands later).
+	var rhiz_col: Color = Color8(48, 58, 36)
+	var tip_col: Color = Color8(62, 74, 44)
+	var axis: Vector2 = Vector2(cos(_phase + 0.7), sin(_phase + 0.7))
+	var segs: int = 3
+	for i in segs:
+		var t: float = float(i) / float(maxi(segs - 1, 1))
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		var thick: float = VOXEL_SIZE * lerpf(0.55, 0.38, t)
+		bm.size = Vector3(thick * 1.35, thick * 0.72, thick)
+		mi.mesh = bm
+		mi.material_override = _make_mat(rhiz_col.lerp(tip_col, t), 0.02)
+		mi.position = Vector3(axis.x * t * 0.42, 0.0, axis.y * t * 0.42)
+		mi.rotation.y = atan2(axis.x, axis.y)
+		_rhizome_node.add_child(mi)
+	_place_rhizome_local()
+
+
+func _free_children_now(holder: Node) -> void:
+	if holder == null or not is_instance_valid(holder):
+		return
+	var kids: Array = holder.get_children()
+	for c in kids:
+		holder.remove_child(c)
+		c.free()
+
+
+func _clear_petiole() -> void:
+	_stem_node = null
+	_petiole_segs.clear()
+	_free_children_now(_petiole_holder)
+
+
+func _rebuild_petiole() -> void:
+	_ensure_structure_holders()
+	_clear_petiole()
 	_stem_built = true
-	var stem_top_y: float = global_position.y - VOXEL_SIZE * 0.5
-	var stem_h: float = stem_top_y - stem_y
-	if stem_h > 0.0:
-		# Organic curved petiole instead of a rigid vertical pole.
-		var segs: int = clampi(int(ceilf(stem_h / 0.45)), 5, 10)
-		var bow_dir: Vector2 = Vector2(cos(_phase), sin(_phase))
-		var bow_amp: float = clampf(stem_h * 0.075, 0.08, 0.32)
-		var root_col: Color = Color8(56, 68, 42)
-		var top_col: Color = Color8(78, 106, 54)
-		var prev_p: Vector3 = Vector3.ZERO
-		for s in segs:
-			var f0: float = float(s) / float(segs)
-			var f1: float = float(s + 1) / float(segs)
-			var fm: float = (f0 + f1) * 0.5
-			var s_curve0: float = sin(f0 * PI) * bow_amp + sin(f0 * TAU) * bow_amp * 0.22
-			var s_curve1: float = sin(f1 * PI) * bow_amp + sin(f1 * TAU) * bow_amp * 0.22
-			var p0: Vector3 = Vector3(bow_dir.x * s_curve0, -f0 * stem_h, bow_dir.y * s_curve0)
-			var p1: Vector3 = Vector3(bow_dir.x * s_curve1, -f1 * stem_h, bow_dir.y * s_curve1)
-			if s > 0:
-				p0 = prev_p
-			prev_p = p1
-			var seg_vec: Vector3 = p1 - p0
-			var seg_len: float = seg_vec.length()
-			var thick: float = VOXEL_SIZE * lerpf(0.24, 0.30, fm)
-			var seg := MeshInstance3D.new()
-			var seg_mesh := BoxMesh.new()
-			seg_mesh.size = Vector3(thick, seg_len * 1.06, thick)
-			seg.mesh = seg_mesh
-			seg.material_override = _make_mat(top_col.lerp(root_col, fm), 0.04)
-			seg.position = (p0 + p1) * 0.5
-			var up_dir: Vector3 = -seg_vec.normalized()
-			if absf(up_dir.y) < 0.999:
-				var axis: Vector3 = Vector3.UP.cross(up_dir).normalized()
-				var ang: float = acos(clampf(Vector3.UP.dot(up_dir), -1.0, 1.0))
-				seg.basis = Basis(axis, ang)
-			add_child(seg)
-			if s == 0:
-				_stem_node = seg
+	var stem_h: float = petiole_len
+	if stem_h <= 0.0:
+		return
+	# Organic curved petiole instead of a rigid vertical pole.
+	var segs: int = clampi(int(ceilf(stem_h / 0.45)), 5, 10)
+	var bow_dir: Vector2 = Vector2(cos(_phase), sin(_phase))
+	var bow_amp: float = clampf(stem_h * 0.075, 0.08, 0.32)
+	var root_col: Color = Color8(56, 68, 42)
+	var top_col: Color = Color8(78, 106, 54)
+	var prev_p: Vector3 = Vector3.ZERO
+	for s in segs:
+		var f0: float = float(s) / float(segs)
+		var f1: float = float(s + 1) / float(segs)
+		var fm: float = (f0 + f1) * 0.5
+		var s_curve0: float = sin(f0 * PI) * bow_amp + sin(f0 * TAU) * bow_amp * 0.22
+		var s_curve1: float = sin(f1 * PI) * bow_amp + sin(f1 * TAU) * bow_amp * 0.22
+		var p0: Vector3 = Vector3(bow_dir.x * s_curve0, -f0 * stem_h, bow_dir.y * s_curve0)
+		var p1: Vector3 = Vector3(bow_dir.x * s_curve1, -f1 * stem_h, bow_dir.y * s_curve1)
+		if s > 0:
+			p0 = prev_p
+		prev_p = p1
+		var seg_vec: Vector3 = p1 - p0
+		var seg_len: float = seg_vec.length()
+		var thick: float = VOXEL_SIZE * lerpf(0.24, 0.30, fm)
+		var seg := MeshInstance3D.new()
+		var seg_mesh := BoxMesh.new()
+		seg_mesh.size = Vector3(thick, seg_len * 1.06, thick)
+		seg.mesh = seg_mesh
+		seg.material_override = _make_mat(top_col.lerp(root_col, fm), 0.04)
+		seg.position = (p0 + p1) * 0.5
+		var up_dir: Vector3 = -seg_vec.normalized()
+		if absf(up_dir.y) < 0.999:
+			var axis: Vector3 = Vector3.UP.cross(up_dir).normalized()
+			var ang: float = acos(clampf(Vector3.UP.dot(up_dir), -1.0, 1.0))
+			seg.basis = Basis(axis, ang)
+		_petiole_holder.add_child(seg)
+		_petiole_segs.append(seg)
+		if s == 0:
+			_stem_node = seg
+
+
+func _build_stem() -> void:
+	# Legacy entry — depth path owns rebuilds.
+	_rebuild_petiole()
 
 
 func _add_pad_voxel() -> void:
@@ -162,6 +298,13 @@ func tick(dt: float) -> void:
 	# Surface bob (#1).
 	var bob: float = sin(_t * 0.45 + _phase) * 0.014
 	position.y = _base_y + bob
+	_place_rhizome_local()
+
+	# Depth-matched petiole — rebuild when the live column drifts (I12.b).
+	_column_sync_t += dt
+	if _column_sync_t >= COLUMN_SYNC_INTERVAL_S:
+		_column_sync_t = 0.0
+		_maybe_sync_column_from_world()
 
 	# Slow yaw drift (#2).
 	rotation.y += dt * _spin_rate
@@ -257,7 +400,8 @@ func fry_shade_factor() -> float:
 
 
 func ecology_biomass() -> float:
-	return float(_current_pad_voxels) + (2.0 if _stem_built else 0.0)
+	var rhiz: float = 1.5 if _rhizome_node != null and is_instance_valid(_rhizome_node) else 0.0
+	return float(_current_pad_voxels) + (2.0 if _stem_built else 0.0) + rhiz
 
 
 func ecology_nutrient_demand() -> float:
@@ -469,7 +613,24 @@ func _try_propagate() -> void:
 	parent_node.add_child(new_pad)
 	new_pad.pad_radius = pad_radius * randf_range(0.75, 1.0)
 	new_pad.pad_voxels = maxi(12, int(pad_voxels * randf_range(0.6, 0.9)))
-	new_pad.init_at(new_pos, stem_y)
+	new_pad.init_at(new_pos, rhizome_y)
+
+
+func _maybe_sync_column_from_world() -> void:
+	var w: Node = _find_world()
+	if w == null:
+		return
+	var water_y: float = water_surface_y
+	var sub_y: float = rhizome_y
+	if w.get("WATER_HEIGHT") != null:
+		water_y = float(w.get("WATER_HEIGHT"))
+	if w.get("SUBSTRATE_DEPTH") != null:
+		# Rhizome sits just under the substrate surface.
+		sub_y = float(w.get("SUBSTRATE_DEPTH")) - 0.06
+	# Keep the lamina rest on the waterline when fill changes.
+	if absf(water_y - _base_y) > 0.2:
+		_base_y = water_y - 0.1
+	_sync_column_depth(water_y, sub_y, false)
 
 
 func _lay_runner_trail(a: Vector3, b: Vector3, parent_node: Node) -> void:

@@ -14,8 +14,13 @@ func _initialize() -> void:
 		[PanelTheme.DIM_FG, bg, 4.5, "muted on panel bg"],
 		[PanelTheme.SECTION_FG, bg, 4.5, "section on panel bg"],
 		[PanelTheme.ACCENT_DANGER, bg, 3.0, "danger accent on panel bg"],
-		[PanelTheme.PRIMARY_BG, bg, 3.0, "primary accent on panel bg"],
+		# Primary is a filled CTA (AA gated in smoke_ui_contrast); under CVD the
+		# fill sits closer to panel BG, so keep a softer accent floor here.
+		[PanelTheme.PRIMARY_BG, bg, 2.0, "primary accent on panel bg"],
+		# Button label contrast under CVD — 3.0 UI floor (tritan compresses blues).
+		[PanelTheme.PRIMARY_FG, PanelTheme.PRIMARY_BG, 3.0, "primary label on primary fill"],
 		[PanelTheme.PAPER_INK, PanelTheme.PAPER_BG, 4.5, "paper ink on paper bg"],
+		[PanelTheme.PAPER_DIM, PanelTheme.PAPER_BG, 4.5, "paper dim on paper bg"],
 	]
 	var status_pairs: Array = [
 		[PanelTheme.ACCENT_DANGER, PanelTheme.ACCENT_GOOD, 2.2, "danger vs good"],

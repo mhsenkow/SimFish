@@ -90,6 +90,40 @@ func _run() -> void:
 	queue._process(0.0)
 	queue._process(0.0)
 	t.check(is_instance_valid(onboarding._card_overlay), "second tour summary is retained")
+
+	# F4 — null factory must not burn the key; re-queue until a Control appears.
+	var null_tries: Array[int] = [0]
+	var null_queue := QueueScript.new()
+	host.add_child(null_queue)
+	null_queue.set_process(false)
+	null_queue.blocked = func() -> bool: return false
+	null_queue.enqueue("guardian_consent", func() -> Control:
+		null_tries[0] += 1
+		if null_tries[0] < 3:
+			return null
+		return _make_dialog(host, "consent_retry"))
+	null_queue._process(0.0)
+	t.equals(null_tries[0], 1, "null factory runs once on first attempt")
+	t.check(not null_queue.has_active(), "null factory does not sticky-block has_active")
+	t.check(null_queue._keys.has("guardian_consent"), "null factory keeps key reserved")
+	t.equals(null_queue._pending.size(), 1, "null factory re-queues the entry")
+	null_queue._process(0.0)  # gap frame after null
+	t.equals(null_tries[0], 1, "null retry waits one process gap")
+	null_queue._process(0.0)
+	t.equals(null_tries[0], 2, "null factory retries after gap")
+	null_queue._process(0.0)  # gap
+	null_queue._process(0.0)
+	await process_frame
+	await process_frame
+	t.equals(null_tries[0], 3, "null factory succeeds on third attempt")
+	t.check(is_instance_valid(null_queue._active), "retry produces an active Control")
+	t.equals(null_queue._active_key, "guardian_consent", "key stays active once UI appears")
+	null_queue._active.queue_free()
+	await process_frame
+	await process_frame
+	null_queue._process(0.0)
+	t.check(not null_queue._keys.has("guardian_consent"), "key burns only after real dismiss")
+
 	host.queue_free()
 	await process_frame
 	await process_frame

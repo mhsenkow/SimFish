@@ -25,6 +25,7 @@ func _initialize() -> void:
 	_check_phototropism(t, host)
 	_check_surface_trailing(t, host)
 	_check_save_round_trip(t, host)
+	_check_node_len_history(t, host)
 	_check_sway_bounds(t, host)
 	_check_rosette_legacy(t, host)
 
@@ -180,6 +181,16 @@ func _check_save_round_trip(t: TestSupport.Suite, host: Node3D) -> void:
 	t.check(p2.skeleton.rest_bend.distance_to(p.skeleton.rest_bend) < 0.002, "rest bend survives reload")
 	t.check(p2.skeleton.side_shoot_nodes.has(4), "saved side shoot regrows on load")
 	t.check(not p2.skeleton.has_replay(), "replay data released after load")
+	t.equals(p2.skeleton.node_len.size(), p.skeleton.node_len.size(),
+		"node_len count survives reload")
+	var len_err: float = 0.0
+	for i in mini(p.skeleton.node_len.size(), p2.skeleton.node_len.size()):
+		len_err = maxf(len_err, absf(p.skeleton.node_len[i] - p2.skeleton.node_len[i]))
+	t.check(len_err < 0.001, "reloaded stem keeps per-node lengths (max err %.5f)" % len_err)
+	var sk_saved: Dictionary = d.get("skeleton", {})
+	t.check(sk_saved.has("len"), "skeleton save carries len")
+	t.equals((sk_saved.get("len", []) as Array).size(), p.skeleton.node_count(),
+		"saved len parallel to nodes")
 	# Migration: a pre-skeleton save has no key and must still load a chain.
 	var legacy: Dictionary = d.duplicate(true)
 	legacy.erase("skeleton")
@@ -191,9 +202,76 @@ func _check_save_round_trip(t: TestSupport.Suite, host: Node3D) -> void:
 	t.equals(p3.biomass(), int(d["current_height"]), "legacy biomass preserved")
 	var round2: Dictionary = p3.to_save_dict()
 	t.check((round2["skeleton"] as Dictionary).has("pos"), "migrated plant saves a skeleton next time")
+	# Pre-len skeleton save (pos only) still regrows and archives fresh lengths.
+	var no_len: Dictionary = d.duplicate(true)
+	var sk_bare: Dictionary = (no_len.get("skeleton", {}) as Dictionary).duplicate(true)
+	sk_bare.erase("len")
+	no_len["skeleton"] = sk_bare
+	var p4: Plant = PlantScript.new()
+	host.add_child(p4)
+	p4.apply_save_dict(no_len)
+	t.equals(p4.skeleton.node_len.size(), p4.skeleton.node_count(),
+		"pos-only skeleton save migrates to archived lengths")
 	p.free()
 	p2.free()
 	p3.free()
+	p4.free()
+
+
+# PA-C02 / I23.a / #197 — per-node length history freezes at placement and
+# survives save/load; compact growth after "light recovery" does not rewrite
+# earlier etiolated segments.
+func _check_node_len_history(t: TestSupport.Suite, host: Node3D) -> void:
+	var sk := PlantSkeleton.new()
+	# Stretching internodes (shade), then compact top-fill (restored light).
+	var ys: Array[float] = [0.30, 0.75, 1.35, 2.10, 2.30, 2.48]
+	for i in ys.size():
+		sk.grow_internode(Vector3.UP, 0.27, 0.2, 0.2, 1.0, ys[i], float(i))
+	t.equals(sk.node_len.size(), 6, "every node archives a length")
+	t.approx(sk.node_len[0], 0.30, "first internode length is absolute Y")
+	t.approx(sk.node_len[2], 0.60, "etiolated mid-stem segment archived")
+	t.approx(sk.node_len[4], 0.20, "compact top-fill after light recovery")
+	var mid: float = sk.node_len[2]
+	sk.grow_internode(Vector3.UP, 0.27, 0.2, 0.2, 1.0, 2.66, 99.0)
+	t.approx(sk.node_len[2], mid, "old etiolated length frozen after new growth (#197)")
+	# Explicit seg_len override (C01 seam).
+	sk.grow_internode(Vector3.UP, 0.27, 0.2, 0.2, 1.0, 3.00, 100.0, Vector2.ZERO, 0.42)
+	t.approx(sk.node_len[sk.node_len.size() - 1], 0.42, "seg_len override wins over ΔY")
+	# Round-trip via to_dict / load_dict + replay growth.
+	var saved: Dictionary = sk.to_dict()
+	t.has_keys(saved, ["len"], "skeleton dict carries len")
+	t.equals((saved["len"] as Array).size(), sk.node_count(), "len parallel to node chain")
+	var lens_before: PackedFloat32Array = sk.node_len.duplicate()
+	var sk2 := PlantSkeleton.new()
+	sk2.load_dict(saved)
+	var guard: int = 0
+	while sk2.has_replay() and sk2.vertical_count() < (saved["pos"] as Array).size() and guard < 64:
+		sk2.grow_internode(Vector3.UP, 0.27, 0.2, 0.2, 1.0, 0.0, float(guard))
+		guard += 1
+	var rt_err: float = 0.0
+	for i in mini(lens_before.size(), sk2.node_len.size()):
+		rt_err = maxf(rt_err, absf(lens_before[i] - sk2.node_len[i]))
+	t.check(rt_err < 0.001, "reload replay restores node lengths (max err %.5f)" % rt_err)
+	# Plant-level: etiolation then sun must leave early node_len intact.
+	var p: Plant = _make(host, {"etiolation_sensitivity": 1.0}, 1)
+	p._light_avg = 0.05
+	p._shade_mult = 0.2
+	for _i in 5:
+		p._grow_one()
+	var early_n: int = mini(3, p.skeleton.node_len.size())
+	var early: PackedFloat32Array = PackedFloat32Array()
+	for i in early_n:
+		early.append(p.skeleton.node_len[i])
+	p._light_avg = 0.95
+	p._shade_mult = 1.0
+	for _i in 4:
+		p._grow_one()
+	var frozen: bool = true
+	for i in early_n:
+		if absf(p.skeleton.node_len[i] - early[i]) > 1e-5:
+			frozen = false
+	t.check(frozen, "plant keeps early node lengths after light recovery")
+	p.free()
 
 
 func _check_sway_bounds(t: TestSupport.Suite, host: Node3D) -> void:

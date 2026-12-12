@@ -1,18 +1,22 @@
 # iOS / App Store path for walstad loom
 
-Godot already exports Android and ships a touch HUD (`mobile_hud.gd`,
-`OS.has_feature("ios")`). This doc is the App Store checklist for iPhone + iPad.
+App Store checklist for iPhone + iPad. Desktop / Android already ship; Godot
+exports iOS and the touch HUD gates on `OS.has_feature("ios")`.
 
-## Current state (v0.2.41)
+- **Play / download:** [README](../README.md)
+- **Doc map:** [docs/INDEX.md](INDEX.md) (platform / store · operational facts through **v0.2.56**)
+- **ASC ops / store copy:** [ios/APP_STORE_CONNECT.md](ios/APP_STORE_CONNECT.md)
+
+## Current state (v0.2.56)
 
 | Piece | Status |
 |---|---|
 | Touch / mobile HUD | Shipped |
 | iOS export preset | `export_presets.cfg` → **iOS** (`com.mhsenkow.walstadloom`) |
-| Bundle ID on Apple Developer | **Needs create** — match macOS/Android: `com.mhsenkow.walstadloom` |
+| Bundle ID on Apple Developer | `com.mhsenkow.walstadloom` (match macOS/Android) |
 | Distribution cert | Present locally: `Apple Distribution: Michael Senkow (WC44W2QVE4)` |
-| Provisioning profile | Local profile **Loom App Store** is for `com.loom.storyteller` — **wrong app** |
-| App Store Connect app record | Needs create for walstad loom |
+| Provisioning profile | Prefer App Store profile for `com.mhsenkow.walstadloom` (older **Loom App Store** profile was `com.loom.storyteller`) |
+| App Store Connect app record | ASC app `6823230910` — binary **0.2.56 (69)** uploaded; marketing string stays **1.0.x** (see ASC doc) |
 | ASC API key on disk | `AuthKey_397A4HMVSU.p8` · Issuer `69a6de78-8ab8-47e3-e053-5b8c7c11a4d1` |
 | Guardian LLM on iOS | Disabled (same policy as Android / AGENTS.md) |
 

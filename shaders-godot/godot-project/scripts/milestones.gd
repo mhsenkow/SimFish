@@ -129,18 +129,21 @@ static func total_count() -> int:
 
 # "3 / 14 milestones" for a header.
 static func summary_label(unlocked: Dictionary) -> String:
-	return "%d / %d milestones" % [earned_count(unlocked), total_count()]
+	return TranslationServer.translate("%d / %d milestones") % [
+		earned_count(unlocked), total_count()]
 
 
 # Progress text for one row, e.g. "18 / 25 species" or "held 240s / 600s held".
 static func row_label(row: Dictionary) -> String:
 	if bool(row.get("earned", false)):
-		return "Earned"
+		return TranslationServer.translate("Earned")
 	var target: float = float(row.get("target", 1.0))
 	var current: float = float(row.get("current", 0.0))
 	var unit: String = String(row.get("unit", ""))
 	# A one-shot milestone reads as a state, not a count.
 	if target <= 1.0:
-		return "Not yet"
-	var suffix: String = (" %s" % unit) if not unit.is_empty() else ""
+		return TranslationServer.translate("Not yet")
+	var suffix: String = ""
+	if not unit.is_empty():
+		suffix = " %s" % TranslationServer.translate(unit)
 	return "%d / %d%s" % [int(current), int(target), suffix]

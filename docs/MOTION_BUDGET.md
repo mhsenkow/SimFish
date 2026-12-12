@@ -133,6 +133,52 @@ To fill them:
 Until then this page is the ledger, and each motion PR's description states
 its measured cost against it ([../CONTRIBUTING.md](../CONTRIBUTING.md#motion-changes)).
 
+## Plants (PA-E04 / NATURALISM #633 / #640 tick clause)
+
+Plant motion and draw sit outside the creature pose ledger above. Distance-bucketed
+ticks, static sleep, leaf LOD, and far foliage batch are already shipped
+(`sim_driver._plant_tick_divisor`, SYSTEMS #15–#17/#20/#24). This section records
+the **honesty ceilings** so richer habit architecture (skeleton depth, stolons,
+crowns) cannot silently tax the meadow. Gate:
+`scripts/smoke_plant_perf_budget.gd`.
+
+### Plant-sim CPU (median of timed plant-slice ticks)
+
+Reference targets on the same Mac class as the look/motion probes. The smoke
+uses ~2× headroom for CI noise.
+
+| Tier | Scene | Target median | CI ceiling | Notes |
+|---|---|---|---|---|
+| Near meadow | ≤96 plants | **~4 ms** | 8 ms | Room created by distance buckets (#24) |
+| Crowd | 200 plants | **~6 ms** | 12 ms | Crowd forces ≥2× tick when `plants > 96` |
+| Honesty | **500 plants** | **~8 ms** | 16 ms | Section-16 systems on; spike ≤ **12 ms** (CI 24 ms) |
+
+First headless receipt (`smoke_plant_perf_budget.gd`, 2026-12-12, Apple Silicon /
+Godot 4.6.2): **96 = 2.31 ms**, **200 = 3.21 ms**, **500 = 8.55 ms** (spike
+9.74 ms). Within CI ceilings; 500 sits near the reference honesty target.
+
+Buckets (do not add an 8× architecture bucket): near ≤32 u → 1× (crowd 2×);
+mid ≤44 u → 2×; far → 4× + leaf LOD. Stressed / dying / flowering stay on
+`crowd_min`.
+
+### Caps and draw path (architecture must respect)
+
+| Item | Budget | Pointer |
+|---|---|---|
+| Crowd half-tick threshold | 96 plants | `SimDriver.CROWD_HALF_TICK_PLANTS` |
+| Skeleton side shoots | `SIDE_SHOOT_CAP` = 6 (shared, not multiplied by recursion) | `plant_skeleton.gd` |
+| Active runner segments | ~6 (`RUNNER_VOXEL_COUNT`); hair nubs near-LOD only | `plant.gd` |
+| Foliage + stem | Per-plant `VoxelBatch` (shipped) | SYSTEMS #16 |
+| Runner / carpet-link / arched stolon | Must migrate to shared MultiMesh — **no new long-lived `MeshInstance3D` per segment** (I47.c–d) | A47 |
+| Far foliage batch | Keep profile gates; carpets / needle / feathery / flowering stay private | `PlantFarFoliageBatch` |
+
+### Degradation order (when over budget)
+
+1. Far leaf LOD → drop runner hair nubs → freeze inactive stolon mesh updates.
+2. Coarse tick stays; never skip chemistry for stressed/dying.
+3. Propagation queue (#608) — spawn daughters across ticks; never one-frame carpet flood.
+4. Last resort: throttle new runner *starts*, not existing mat readability (#508).
+
 ## Looks
 
 First measurement from `dev/look_cost_probe.gd` on 2026-11-29, Apple M2 Ultra,

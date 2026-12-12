@@ -53,7 +53,8 @@ static func _c(r: int, g: int, b: int) -> Color:
 #             leaf_size_mult, is_epiphyte, is_carpet, whorled_leaves,
 #             variegation, quilted, wavy_edges, iridescence,
 #             red_potential, co2_demand, melt_susceptibility, has_plantlets,
-#             ramp_override }
+#             growth_habit, phyllotaxis, whorl_count, repro_mode, auxin_dominance,
+#             internode_len, ramp_override }
 # }
 static func entries() -> Array:
 	return [
@@ -68,10 +69,13 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Classic broad-spade anubias. Thick waxy dark green leaves on a horizontal rhizome attached to wood or rock. The most forgiving aquarium plant — survives anything except buried rhizomes.",
 			"genome": {
+				"growth_habit": "epiphyte",
+				"repro_mode": "rhizome", "repro_mode_secondary": "seed",
 				"leaf_form": "oval", "max_height": 8, "leaf_length": 5,
 				"leaf_size_mult": 1.45, "leaf_thickness": 0.95, "growth_rate": 0.06,
 				"is_epiphyte": true, "sway_amplitude": 0.18,
 				"quilted": true,
+				"succession_stage": 0.85, "disturbance_affinity": 0.15,
 				"red_potential": 0.0, "co2_demand": 0.1,
 				"ramp_override": [
 					_c(18, 42, 22), _c(28, 60, 32), _c(40, 86, 44),
@@ -89,6 +93,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Smaller-leafed sibling of barteri. The workhorse epiphyte for mid-to-foreground attachment — small enough to fit on driftwood crooks and rock crevices.",
 			"genome": {
+				"growth_habit": "epiphyte",
+				"repro_mode": "rhizome", "repro_mode_secondary": "seed",
 				"leaf_form": "oval", "max_height": 4, "leaf_length": 3,
 				"leaf_size_mult": 0.95, "growth_rate": 0.06,
 				"is_epiphyte": true, "sway_amplitude": 0.16,
@@ -108,6 +114,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Miniature anubias with thumbnail-sized leaves. Foreground epiphyte — small enough to dot across hardscape like sculpture.",
 			"genome": {
+				"growth_habit": "epiphyte",
+				"repro_mode": "rhizome", "repro_mode_secondary": "seed",
 				"leaf_form": "oval", "max_height": 3, "leaf_length": 2,
 				"leaf_size_mult": 0.38, "growth_rate": 0.05,
 				"is_epiphyte": true, "sway_amplitude": 0.14,
@@ -127,6 +135,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Distinctive bullate (hammered) leaf texture with bronze-to-coffee new growth that matures to green. The quilted surface is the visual signature.",
 			"genome": {
+				"growth_habit": "epiphyte",
+				"repro_mode": "rhizome", "repro_mode_secondary": "seed",
 				"leaf_form": "spade", "max_height": 7, "leaf_length": 4,
 				"leaf_size_mult": 1.0, "growth_rate": 0.05,
 				"is_epiphyte": true, "sway_amplitude": 0.16,
@@ -147,6 +157,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "med",
 			"description": "Variegated cultivar with white speckles dusted across the dark green leaves. Slow grower; the variegation stabilizes with maturity.",
 			"genome": {
+				"growth_habit": "epiphyte",
+				"repro_mode": "rhizome", "repro_mode_secondary": "seed",
 				"leaf_form": "spade", "max_height": 4, "leaf_length": 3,
 				"leaf_size_mult": 0.7, "growth_rate": 0.04,
 				"is_epiphyte": true, "variegation": 0.7, "sway_amplitude": 0.14,
@@ -168,6 +180,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "opt", "substrate": "epi", "difficulty": "easy",
 			"description": "Long, slightly wavy dark-green leaves with subtle iridescent sheen. Iconic buce — the one most hobbyists meet first. White root hairs visible on rhizome.",
 			"genome": {
+				"growth_habit": "epiphyte",
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
 				"leaf_form": "lance", "max_height": 5, "leaf_length": 5,
 				"leaf_size_mult": 0.7, "growth_rate": 0.05,
 				"is_epiphyte": true, "wavy_edges": true, "iridescence": 0.85,
@@ -188,6 +202,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "opt", "substrate": "epi", "difficulty": "med",
 			"description": "Small elongated leaves in deep brown-green that ghost toward purple-iridescent under good light. Slow, compact, premium.",
 			"genome": {
+				"growth_habit": "epiphyte",
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
 				"leaf_form": "lance", "max_height": 4, "leaf_length": 3,
 				"leaf_size_mult": 0.75, "growth_rate": 0.04,
 				"is_epiphyte": true, "iridescence": 0.45,
@@ -208,6 +224,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "opt", "substrate": "epi", "difficulty": "easy",
 			"description": "Ruffled emerald margins — the wave is in the leaf edge itself, not the sway. Reads as movement even in still water.",
 			"genome": {
+				"growth_habit": "epiphyte",
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
 				"leaf_form": "lance", "max_height": 5, "leaf_length": 4,
 				"leaf_size_mult": 1.0, "growth_rate": 0.05,
 				"is_epiphyte": true, "wavy_edges": true, "iridescence": 0.12,
@@ -228,6 +246,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "opt", "substrate": "epi", "difficulty": "med",
 			"description": "Deep purple-iridescent flat oval leaves. The most dramatic color shift under high light — looks black at angles, electric purple head-on.",
 			"genome": {
+				"growth_habit": "epiphyte",
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
 				"leaf_form": "oval", "max_height": 3, "leaf_length": 2,
 				"leaf_size_mult": 0.5, "growth_rate": 0.04,
 				"is_epiphyte": true, "variegation": 0.45, "iridescence": 0.55,
@@ -250,12 +270,16 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "easy",
 			"description": "Ruffled lance leaves emerging from a basal crown. Spreads slowly via runners. Famous for 'melt' — drops all leaves when relocated, regrows from roots over days.",
 			"genome": {
+				"growth_habit": "rosette",
+				"internode_len": 0.05,
+				"phyllotaxis": "spiral",
 				"leaf_form": "lance", "max_height": 6, "leaf_length": 5,
 				"leaf_size_mult": 1.15, "growth_rate": 0.10,
 				"wavy_edges": true, "melt_susceptibility": 0.7,
 				"juvenile_leaf_form": "oval", "adult_leaf_form": "lance",
 				"heteroblasty_node": 2, "emersed_leaf_form": "oval",
 				"sway_amplitude": 0.22,
+				"succession_stage": 0.80, "disturbance_affinity": 0.20,
 				"ramp_override": [
 					_c(22, 48, 26), _c(34, 70, 36), _c(52, 100, 52),
 					_c(76, 132, 74), _c(102, 156, 96), _c(130, 180, 116),
@@ -272,6 +296,9 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "easy",
 			"description": "Bronze-brown wavy lance leaves. The most popular wendtii variant — new growth comes in distinctly red-brown before maturing.",
 			"genome": {
+				"growth_habit": "rosette",
+				"internode_len": 0.05,
+				"phyllotaxis": "spiral",
 				"leaf_form": "lance", "max_height": 8, "leaf_length": 5,
 				"leaf_size_mult": 1.0, "growth_rate": 0.10,
 				"wavy_edges": true, "quilted": true, "melt_susceptibility": 0.7,
@@ -295,6 +322,9 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "med",
 			"description": "True dwarf crypt — 2 inches max. Tiny grass-like rosettes that spread slowly into a foreground mat. The only crypt small enough for true foreground use.",
 			"genome": {
+				"growth_habit": "rosette",
+				"internode_len": 0.05,
+				"phyllotaxis": "spiral",
 				"leaf_form": "needle", "max_height": 3, "leaf_length": 2,
 				"leaf_size_mult": 0.42, "growth_rate": 0.08,
 				"melt_susceptibility": 0.5,
@@ -317,6 +347,9 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "easy",
 			"description": "Long twisted ribbon leaves spiral upward from a single crown. Background statement plant; reads as 'spiral grass' from any angle.",
 			"genome": {
+				"growth_habit": "rosette",
+				"internode_len": 0.05,
+				"phyllotaxis": "distichous",
 				"leaf_form": "ribbon", "max_height": 20, "leaf_length": 14,
 				"leaf_size_mult": 0.85, "growth_rate": 0.13,
 				"melt_susceptibility": 0.6,
@@ -342,11 +375,18 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "easy",
 			"description": "Narrow needle leaves in whorls along a branching stem. Green at low light, blushes orange-pink at the tips under high light + CO2.",
 			"genome": {
+				"growth_habit": "erect",
+				"whorl_count": 3,
+				"auxin_dominance": 0.60,
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "whorled", "whorled_leaves": true,
 				"leaf_form": "lance", "max_height": 18, "leaf_length": 2,
-				"leaf_size_mult": 0.46, "growth_rate": 0.20,
-				"whorled_leaves": true, "red_potential": 0.7,
+				"leaf_size_mult": 0.46, "growth_rate": 0.20, "red_potential": 0.7,
 				"co2_demand": 0.5, "sway_amplitude": 0.30,
 				"iridescence": 0.12,
+				"juvenile_leaf_form": "needle", "adult_leaf_form": "lance",
+				"heteroblasty_node": 2, "emersed_leaf_form": "round",
+				"succession_stage": 0.15, "disturbance_affinity": 0.85,
 				"ramp_override": [
 					_c(22, 58, 26), _c(40, 88, 42), _c(78, 124, 64),
 					_c(132, 138, 78), _c(176, 130, 80), _c(208, 122, 92),
@@ -363,10 +403,16 @@ static func entries() -> Array:
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "med",
 			"description": "Intense orange-red whorls under strong light + CO2 + lean N. The standard 'fire' stem in aquascaping competitions.",
 			"genome": {
+				"growth_habit": "erect",
+				"whorl_count": 3,
+				"auxin_dominance": 0.70,
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "whorled", "whorled_leaves": true,
 				"leaf_form": "lance", "max_height": 16, "leaf_length": 2,
-				"leaf_size_mult": 0.4, "growth_rate": 0.24,
-				"whorled_leaves": true, "red_potential": 1.0,
+				"leaf_size_mult": 0.4, "growth_rate": 0.24, "red_potential": 1.0,
 				"co2_demand": 0.85, "sway_amplitude": 0.32,
+				"juvenile_leaf_form": "needle", "adult_leaf_form": "lance",
+				"heteroblasty_node": 2, "emersed_leaf_form": "round",
 				"ramp_override": [
 					_c(120, 28, 12), _c(150, 36, 14), _c(176, 42, 16),
 					_c(196, 48, 16), _c(214, 56, 18), _c(228, 64, 20),
@@ -383,11 +429,17 @@ static func entries() -> Array:
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "hard",
 			"description": "The deepest blood-red in the planted hobby. Broad oval whorls. Demanding — needs strong light, dosing, CO2. Melts if conditions slip.",
 			"genome": {
+				"growth_habit": "erect",
+				"whorl_count": 4,
+				"auxin_dominance": 0.65,
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "whorled", "whorled_leaves": true,
 				"leaf_form": "oval", "max_height": 16, "leaf_length": 4,
-				"leaf_size_mult": 1.25, "leaf_thickness": 0.22, "growth_rate": 0.18,
-				"whorled_leaves": true, "wavy_edges": true, "red_potential": 1.0,
+				"leaf_size_mult": 1.25, "leaf_thickness": 0.22, "growth_rate": 0.18, "wavy_edges": true, "red_potential": 1.0,
 				"co2_demand": 0.95, "melt_susceptibility": 0.5,
 				"sway_amplitude": 0.28,
+				"juvenile_leaf_form": "oval", "adult_leaf_form": "oval",
+				"heteroblasty_node": 2, "emersed_leaf_form": "spade",
 				"ramp_override": [
 					_c(110, 8, 16), _c(140, 10, 18), _c(168, 12, 20),
 					_c(190, 14, 22), _c(210, 16, 24), _c(226, 18, 28),
@@ -404,11 +456,17 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "easy",
 			"description": "Oval leaves with copper-red undersides. Easier than Rotala; reds reliably under medium light. Topside green, flips copper on every leaf.",
 			"genome": {
+				"growth_habit": "erect",
+				"auxin_dominance": 0.50,
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "decussate",
 				"leaf_form": "oval", "max_height": 18, "leaf_length": 4,
 				"leaf_size_mult": 1.0, "growth_rate": 0.20,
 				"red_potential": 0.7, "co2_demand": 0.5,
 				"underside_tone": _c(176, 36, 28),
 				"sway_amplitude": 0.32,
+				"juvenile_leaf_form": "oval", "adult_leaf_form": "oval",
+				"heteroblasty_node": 2, "emersed_leaf_form": "spade",
 				"ramp_override": [
 					_c(48, 72, 28), _c(62, 88, 34), _c(78, 104, 40),
 					_c(92, 112, 44), _c(108, 122, 48), _c(124, 132, 52),
@@ -425,10 +483,16 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "easy",
 			"description": "Solid red leaves even at moderate light — the most beginner-friendly red plant. Small rounded leaves on slim stems.",
 			"genome": {
+				"growth_habit": "erect",
+				"auxin_dominance": 0.50,
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "decussate",
 				"leaf_form": "oval", "max_height": 16, "leaf_length": 3,
 				"leaf_size_mult": 0.85, "growth_rate": 0.18,
 				"red_potential": 0.9, "co2_demand": 0.4,
 				"sway_amplitude": 0.30,
+				"juvenile_leaf_form": "oval", "adult_leaf_form": "oval",
+				"heteroblasty_node": 2, "emersed_leaf_form": "round",
 				"ramp_override": [
 					_c(140, 16, 18), _c(156, 18, 20), _c(168, 20, 22),
 					_c(180, 22, 24), _c(190, 24, 26), _c(200, 28, 30),
@@ -445,14 +509,17 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "med",
 			"description": "Broad pointed leaves with magenta-pink topside, deep purple underside. The classic 'pink plant' in nature-style aquascapes.",
 			"genome": {
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "decussate", "auxin_dominance": 0.55,
 				"leaf_form": "spade", "max_height": 14, "leaf_length": 5,
 				"leaf_size_mult": 1.05, "growth_rate": 0.16,
-				"red_potential": 0.55, "co2_demand": 0.55,
+				# Warm spectrum × high PAR push _red_boosted_ramp (A05-d).
+				"red_potential": 0.78, "co2_demand": 0.55,
 				"underside_tone": _c(150, 28, 110),
 				"sway_amplitude": 0.12,
 				"ramp_override": [
-					_c(72, 48, 28), _c(96, 52, 32), _c(120, 48, 36),
-					_c(140, 42, 36), _c(156, 40, 38), _c(168, 36, 40),
+					_c(68, 52, 30), _c(96, 50, 38), _c(124, 46, 54),
+					_c(148, 42, 74), _c(168, 44, 96), _c(186, 50, 120),
 				],
 			},
 		},
@@ -466,9 +533,13 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "epi", "difficulty": "med",
 			"description": "Lobed fern-like leaves with red-brown undersides. Uniquely can attach to wood as an epiphyte OR root as a stem. The lobed silhouette is the signature.",
 			"genome": {
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "decussate", "auxin_dominance": 0.50,
 				"leaf_form": "pinnate", "max_height": 12, "leaf_length": 6,
 				"leaf_size_mult": 1.15, "leaf_thickness": 0.72, "growth_rate": 0.13,
-				"is_epiphyte": true, "red_potential": 0.7,
+				# Default epi; spawn may force stem for substrate zones (A05-b).
+				"is_epiphyte": true, "habit_modes": ["epiphyte", "stem"],
+				"red_potential": 0.7,
 				"co2_demand": 0.5, "underside_tone": _c(126, 64, 36),
 				"juvenile_leaf_form": "lance", "adult_leaf_form": "pinnate",
 				"heteroblasty_node": 3, "emersed_leaf_form": "pinnate",
@@ -491,10 +562,12 @@ static func entries() -> Array:
 			"light": "high", "co2": "opt", "substrate": "yes", "difficulty": "easy",
 			"description": "Tiny round leaves spreading horizontally via runners. The easiest tight carpet — needs less CO2 than HC and forms a denser mat than glosso.",
 			"genome": {
+				"growth_habit": "carpet",
 				"leaf_form": "round", "max_height": 2, "leaf_length": 2,
 				"leaf_size_mult": 0.32, "growth_rate": 0.2,
 				"is_carpet": true, "co2_demand": 0.45,
 				"sway_amplitude": 0.10,
+				"succession_stage": 0.45, "disturbance_affinity": 0.55,
 				"ramp_override": [
 					_c(46, 86, 36), _c(64, 110, 48), _c(86, 138, 64),
 					_c(112, 162, 82), _c(140, 184, 104), _c(168, 204, 128),
@@ -511,6 +584,7 @@ static func entries() -> Array:
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "hard",
 			"description": "Sub-millimeter round leaves. The finest carpet in the hobby — looks like green velvet from across the room. Demands strong CO2 and intense light.",
 			"genome": {
+				"growth_habit": "carpet",
 				"leaf_form": "round", "max_height": 1, "leaf_length": 1,
 				"leaf_size_mult": 0.2, "growth_rate": 0.15,
 				"is_carpet": true, "co2_demand": 0.95,
@@ -529,11 +603,13 @@ static func entries() -> Array:
 			"role": "Foreground carpet",
 			"origin": "Cosmopolitan",
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "easy",
-			"description": "Fine grass blades spreading via runners. Reads as 'manicured lawn' once filled in. Easier than HC; tolerates lower light.",
+			"description": "Fine grass culms spreading via underground stolons (trade stock is usually E. pusilla). Reads as a manicured lawn once filled in. Easier than HC; tolerates lower light.",
 			"genome": {
+				"growth_habit": "carpet",
 				"leaf_form": "needle", "max_height": 3, "leaf_length": 5,
 				"leaf_size_mult": 0.55, "growth_rate": 0.16,
 				"is_carpet": true, "co2_demand": 0.4,
+				"stolon_habit": "buried",
 				"sway_amplitude": 0.42,
 				"ramp_override": [
 					_c(50, 90, 38), _c(72, 116, 54), _c(96, 144, 72),
@@ -551,6 +627,7 @@ static func entries() -> Array:
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "hard",
 			"description": "Tiny paddle-shaped leaves on creeping stems. The classic Amano carpet — predates Monte Carlo as the iaquascaping foreground standard.",
 			"genome": {
+				"growth_habit": "carpet",
 				"leaf_form": "spade", "max_height": 1, "leaf_length": 2,
 				"leaf_size_mult": 0.36, "growth_rate": 0.16,
 				"is_carpet": true, "co2_demand": 0.8,
@@ -569,11 +646,13 @@ static func entries() -> Array:
 			"role": "Foreground / Midground",
 			"origin": "Americas",
 			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "easy",
-			"description": "Short grass-like ribbons spreading by runners. Tolerates low light; the hardiest foreground option for beginner tanks.",
+			"description": "Short grass-like ribbons spreading by buried stolons with tip corms — not fern-style leaf plantlets. Tolerates low light; the hardiest foreground option for beginner tanks.",
 			"genome": {
+				"growth_habit": "carpet",
 				"leaf_form": "ribbon", "max_height": 4, "leaf_length": 4,
 				"leaf_size_mult": 0.7, "growth_rate": 0.14,
-				"is_carpet": true, "has_plantlets": true, "co2_demand": 0.2,
+				"is_carpet": true, "has_plantlets": false, "co2_demand": 0.2,
+				"stolon_habit": "buried",
 				"sway_amplitude": 0.22,
 				"ramp_override": [
 					_c(40, 80, 36), _c(60, 108, 52), _c(84, 138, 72),
@@ -589,12 +668,20 @@ static func entries() -> Array:
 			"role": "Foreground carpet",
 			"origin": "Australia",
 			"light": "med", "co2": "no", "substrate": "yes", "difficulty": "easy",
-			"description": "Four-leaf-clover shape on a creeping rhizome. Lucky-clover carpet for low-light tanks. Slow but reliable.",
+			"description": "Submerged 1–2 lobe leaves; emersed four-leaf clover on a creeping rhizome. Lucky-clover carpet for low-light tanks. Slow but reliable.",
 			"genome": {
+				"growth_habit": "carpet",
 				"leaf_form": "four_leaf", "max_height": 2, "leaf_length": 2,
 				"leaf_size_mult": 1.05, "growth_rate": 0.10,
 				"is_carpet": true, "co2_demand": 0.2,
 				"sway_amplitude": 0.10,
+				# I08.1/I08.2 — submerged 1–2 (light-biased); canopy → 4-clover.
+				"leaflet_count": 2,
+				"juvenile_leaf_form": "four_leaf",
+				"juvenile_leaflet_count": 1,
+				"adult_leaf_form": "four_leaf",
+				"emersed_leaf_form": "four_leaf",
+				"emersed_leaflet_count": 4,
 				"ramp_override": [
 					_c(48, 88, 36), _c(68, 114, 52), _c(92, 142, 72),
 					_c(118, 168, 92), _c(146, 192, 116), _c(176, 216, 140),
@@ -611,6 +698,7 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "med",
 			"description": "Crinkled curly rosette — looks like a tiny downy mound. Each plant stays compact; clusters read as moss-like texture.",
 			"genome": {
+				"growth_habit": "carpet",
 				"leaf_form": "downy", "max_height": 3, "leaf_length": 2,
 				"leaf_size_mult": 0.9, "quilted": true, "growth_rate": 0.10,
 				"co2_demand": 0.55, "sway_amplitude": 0.14,
@@ -632,9 +720,11 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Irregular tangled fronds. The easiest moss — clips to anything, grows in everything. Foundation moss for shrimp tanks.",
 			"genome": {
-				"leaf_form": "pinnate", "max_height": 4, "leaf_length": 4,
+				"repro_mode": "spore", "repro_mode_secondary": "fragment",
+				"leaf_form": "java_moss", "max_height": 4, "leaf_length": 4,
 				"leaf_size_mult": 0.42, "growth_rate": 0.12,
-				"is_epiphyte": true, "sway_amplitude": 0.28,
+				"is_epiphyte": true, "architecture_class": "moss", "moss_habit": "java", "sway_amplitude": 0.28,
+				"succession_stage": 0.65, "disturbance_affinity": 0.35,
 				"ramp_override": [
 					_c(28, 56, 26), _c(46, 84, 42), _c(70, 116, 60),
 					_c(96, 144, 80), _c(126, 168, 104), _c(156, 192, 128),
@@ -651,9 +741,10 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Flat triangular branching pattern — actually resembles tiny pine boughs. The most visually distinct moss.",
 			"genome": {
+				"repro_mode": "spore", "repro_mode_secondary": "fragment",
 				"leaf_form": "christmas_moss", "max_height": 4, "leaf_length": 5,
 				"leaf_size_mult": 0.7, "growth_rate": 0.09,
-				"is_epiphyte": true, "sway_amplitude": 0.18,
+				"is_epiphyte": true, "architecture_class": "moss", "moss_habit": "christmas", "sway_amplitude": 0.18,
 				"ramp_override": [
 					_c(30, 60, 30), _c(50, 88, 46), _c(74, 120, 66),
 					_c(100, 150, 88), _c(130, 176, 112), _c(160, 200, 136),
@@ -670,9 +761,10 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Drooping downward strands like a tiny willow. Best on driftwood tops where it can cascade. Slow-growing, dramatic silhouette.",
 			"genome": {
+				"repro_mode": "spore", "repro_mode_secondary": "fragment",
 				"leaf_form": "weeping_moss", "max_height": 6, "leaf_length": 4,
 				"leaf_size_mult": 0.5, "growth_rate": 0.08,
-				"is_epiphyte": true, "sway_amplitude": 0.7,
+				"is_epiphyte": true, "architecture_class": "moss", "moss_habit": "weeping", "sway_amplitude": 0.7,
 				"ramp_override": [
 					_c(28, 58, 28), _c(46, 84, 44), _c(68, 114, 62),
 					_c(92, 142, 82), _c(120, 168, 106), _c(150, 192, 130),
@@ -689,9 +781,10 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Dark emerald strands that twist upward like green flames. Ideal for driftwood ridges and stone ledges where upright texture is needed.",
 			"genome": {
+				"repro_mode": "spore", "repro_mode_secondary": "fragment",
 				"leaf_form": "flame_moss", "max_height": 5, "leaf_length": 5,
 				"leaf_size_mult": 0.62, "growth_rate": 0.09,
-				"is_epiphyte": true, "sway_amplitude": 0.16,
+				"is_epiphyte": true, "architecture_class": "moss", "moss_habit": "flame", "sway_amplitude": 0.16,
 				"ramp_override": [
 					_c(18, 48, 24), _c(30, 72, 34), _c(46, 100, 48),
 					_c(68, 128, 64), _c(94, 156, 82), _c(122, 182, 102),
@@ -710,10 +803,12 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Broad lance fronds on a horizontal rhizome attached to wood. Slow, indestructible. Produces baby plantlets on leaf tips.",
 			"genome": {
+				"repro_mode": "spore", "repro_mode_secondary": "fragment",
 				"leaf_form": "lobed", "max_height": 14, "leaf_length": 9,
 				"leaf_size_mult": 1.2, "leaf_thickness": 0.8, "growth_rate": 0.07,
 				"is_epiphyte": true, "has_plantlets": true,
 				"sway_amplitude": 0.22,
+				"succession_stage": 0.78, "disturbance_affinity": 0.22,
 				"ramp_override": [
 					_c(22, 50, 24), _c(38, 80, 38), _c(60, 112, 58),
 					_c(86, 142, 80), _c(112, 168, 102), _c(142, 192, 126),
@@ -730,6 +825,7 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Lacy fingered tips — each frond splays at the top like coral fingers. Slower than standard java fern but visually striking.",
 			"genome": {
+				"repro_mode": "spore", "repro_mode_secondary": "fragment",
 				"leaf_form": "fingered", "max_height": 10, "leaf_length": 8,
 				"leaf_size_mult": 1.05, "growth_rate": 0.06,
 				"is_epiphyte": true, "has_plantlets": true,
@@ -750,6 +846,7 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Deeply lobed/serrated narrow fronds. The most interesting java fern silhouette — reads as 3-pronged from a distance.",
 			"genome": {
+				"repro_mode": "spore", "repro_mode_secondary": "fragment",
 				"leaf_form": "fingered", "max_height": 12, "leaf_length": 6,
 				"leaf_size_mult": 0.85, "growth_rate": 0.07,
 				"is_epiphyte": true, "has_plantlets": true,
@@ -770,6 +867,7 @@ static func entries() -> Array:
 			"light": "low", "co2": "opt", "substrate": "epi", "difficulty": "med",
 			"description": "Finely divided dark-green fronds — looks like an underwater fern out of a primordial swamp. Slow grower, premium look.",
 			"genome": {
+				"repro_mode": "spore", "repro_mode_secondary": "fragment",
 				"leaf_form": "pinnate", "max_height": 10, "leaf_length": 7,
 				"leaf_size_mult": 1.05, "leaf_thickness": 0.18, "growth_rate": 0.06,
 				"is_epiphyte": true, "sway_amplitude": 0.24,
@@ -797,6 +895,7 @@ static func entries() -> Array:
 				"juvenile_leaf_form": "oval", "adult_leaf_form": "lance",
 				"heteroblasty_node": 3, "emersed_leaf_form": "spade",
 				"sway_amplitude": 0.28,
+				"succession_stage": 0.80, "disturbance_affinity": 0.20,
 				"ramp_override": [
 					_c(28, 58, 28), _c(46, 92, 44), _c(70, 124, 62),
 					_c(96, 154, 82), _c(124, 178, 104), _c(154, 200, 128),
@@ -835,7 +934,9 @@ static func entries() -> Array:
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "hard",
 			"description": "Radial starburst rosette of fine grass leaves. One of the most visually distinct planted-tank plants — looks like a green sea urchin. Demanding.",
 			"genome": {
-				"leaf_form": "needle", "max_height": 4, "leaf_length": 6,
+				# W1-006 / QUEUE P10 — same starburst guild as blyxa (not hairgrass needle).
+				"growth_habit": "rosette",
+				"leaf_form": "starburst", "max_height": 4, "leaf_length": 6,
 				"leaf_size_mult": 0.7, "growth_rate": 0.08,
 				"co2_demand": 0.85, "sway_amplitude": 0.16,
 				"ramp_override": [
@@ -852,15 +953,20 @@ static func entries() -> Array:
 			"role": "Background curtain",
 			"origin": "Cosmopolitan",
 			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "easy",
-			"description": "Long ribbon 'tape grass' background. Spreads aggressively via runners — creates a curtain effect at the back wall in weeks.",
+			"description": "Long corkscrew ribbon 'tape grass' background. Spreads via underground stolons — creates a curtain effect at the back wall in weeks.",
 			"genome": {
+				"growth_habit": "ribbon",
+				"phyllotaxis": "distichous",
 				"leaf_form": "ribbon", "max_height": 26, "leaf_length": 20,
 				"leaf_size_mult": 1.15, "growth_rate": 0.20,
 				"is_carpet": false, "surface_pooling": true,
 				"juvenile_leaf_form": "needle", "adult_leaf_form": "ribbon",
 				"heteroblasty_node": 4, "emersed_leaf_form": "ribbon",
+				"blade_twist_turns": 0.95,
+				"stolon_habit": "buried",
 				"sway_amplitude": 0.48,
 				"wavy_edges": true,
+				"succession_stage": 0.30, "disturbance_affinity": 0.70,
 				"ramp_override": [
 					_c(30, 60, 26), _c(48, 90, 42), _c(72, 122, 64),
 					_c(100, 152, 88), _c(130, 178, 112), _c(160, 200, 134),
@@ -877,9 +983,10 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "easy",
 			"description": "Thick paired oval leaves on upright stems, green aging to bronze.",
 			"genome": {
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "decussate", "auxin_dominance": 0.55,
 				"leaf_form": "oval", "max_height": 14, "leaf_length": 3,
-				"leaf_size_mult": 0.9, "leaf_thickness": 0.8, "growth_rate": 0.14,
-				"whorled_leaves": true, "red_potential": 0.35,
+				"leaf_size_mult": 0.9, "leaf_thickness": 0.8, "growth_rate": 0.14, "red_potential": 0.35,
 				"ramp_override": [
 					_c(40, 78, 36), _c(62, 96, 42), _c(90, 110, 48),
 					_c(120, 112, 52), _c(150, 108, 56), _c(168, 100, 58),
@@ -896,9 +1003,10 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "easy",
 			"description": "Whorls of fine feathery leaves.",
 			"genome": {
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "whorled", "whorl_count": 4, "auxin_dominance": 0.55, "whorled_leaves": true,
 				"leaf_form": "feathery", "max_height": 16, "leaf_length": 4,
 				"leaf_size_mult": 0.65, "growth_rate": 0.2,
-				"whorled_leaves": true,
 				"ramp_override": [
 					_c(36, 90, 40), _c(52, 120, 52), _c(70, 146, 64),
 					_c(90, 168, 78), _c(112, 186, 92), _c(136, 204, 108),
@@ -915,9 +1023,10 @@ static func entries() -> Array:
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "med",
 			"description": "Soft bottlebrush needle whorls in bright pine-green columns.",
 			"genome": {
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "whorled", "whorl_count": 4, "auxin_dominance": 0.55, "whorled_leaves": true,
 				"leaf_form": "feathery", "max_height": 16, "leaf_length": 4,
 				"leaf_size_mult": 0.72, "growth_rate": 0.16,
-				"whorled_leaves": true,
 				"ramp_override": [
 					_c(70, 160, 60), _c(90, 184, 72), _c(112, 204, 84),
 					_c(136, 220, 100), _c(160, 230, 116), _c(184, 240, 136),
@@ -934,6 +1043,8 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "med",
 			"description": "Low bushy stems with small lance leaves.",
 			"genome": {
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "decussate", "auxin_dominance": 0.45,
 				"leaf_form": "lance", "max_height": 4, "leaf_length": 3,
 				"leaf_size_mult": 0.55, "growth_rate": 0.12,
 				"ramp_override": [
@@ -952,6 +1063,7 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "easy",
 			"description": "Fast pale-green stems with pink veins.",
 			"genome": {
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
 				"leaf_form": "paddle", "max_height": 18, "leaf_length": 3,
 				"leaf_size_mult": 0.7, "growth_rate": 0.26, "variegation": 0.35,
 				"juvenile_leaf_form": "lance", "adult_leaf_form": "paddle",
@@ -1010,6 +1122,9 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "med",
 			"description": "Very long narrow hammered leaves.",
 			"genome": {
+				"growth_habit": "rosette",
+				"internode_len": 0.05,
+				"phyllotaxis": "distichous",
 				"leaf_form": "ribbon", "max_height": 18, "leaf_length": 10,
 				"leaf_size_mult": 0.45, "growth_rate": 0.1,
 				"quilted": true, "wavy_edges": true, "melt_susceptibility": 0.6,
@@ -1031,6 +1146,7 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "med",
 			"description": "Tiny clover leaves on creeping vines.",
 			"genome": {
+				"growth_habit": "carpet",
 				"leaf_form": "four_leaf", "max_height": 2, "leaf_length": 2,
 				"leaf_size_mult": 0.4, "growth_rate": 0.18,
 				"is_carpet": true, "has_plantlets": true,
@@ -1050,6 +1166,8 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "easy",
 			"description": "Round pale leaves in pairs on thin stems.",
 			"genome": {
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "decussate", "auxin_dominance": 0.45,
 				"leaf_form": "round", "max_height": 12, "leaf_length": 2,
 				"leaf_size_mult": 0.45, "growth_rate": 0.18,
 				"ramp_override": [
@@ -1068,6 +1186,8 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "med",
 			"description": "Spoon leaves, green above and purple below.",
 			"genome": {
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "decussate", "auxin_dominance": 0.50,
 				"leaf_form": "spade", "max_height": 12, "leaf_length": 4,
 				"leaf_size_mult": 0.9, "growth_rate": 0.14,
 				"underside_tone": _c(90, 36, 120),
@@ -1087,9 +1207,14 @@ static func entries() -> Array:
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "med",
 			"description": "Feathery needle-thin copper-orange whorls under bright light.",
 			"genome": {
+				"growth_habit": "erect",
+				"whorl_count": 4,
+				"auxin_dominance": 0.50,
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "whorled", "whorled_leaves": true,
 				"leaf_form": "feathery", "max_height": 16, "leaf_length": 4,
-				"leaf_size_mult": 0.65, "growth_rate": 0.16,
-				"whorled_leaves": true, "red_potential": 0.9,
+				"leaf_size_mult": 0.65, "growth_rate": 0.16, "red_potential": 0.9,
+				"emersed_leaf_form": "feathery",
 				"ramp_override": [
 					_c(180, 70, 24), _c(196, 80, 28), _c(210, 92, 32),
 					_c(220, 104, 36), _c(230, 118, 42), _c(238, 132, 50),
@@ -1106,9 +1231,14 @@ static func entries() -> Array:
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "hard",
 			"description": "Gossamer whorled needle-fans that blush magenta-pink at the crown under bright light.",
 			"genome": {
+				"growth_habit": "erect",
+				"whorl_count": 4,
+				"auxin_dominance": 0.55,
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "whorled", "whorled_leaves": true,
 				"leaf_form": "feathery", "max_height": 18, "leaf_length": 4,
-				"leaf_size_mult": 0.68, "growth_rate": 0.16,
-				"whorled_leaves": true, "red_potential": 0.85,
+				"leaf_size_mult": 0.68, "growth_rate": 0.16, "red_potential": 0.85,
+				"emersed_leaf_form": "lance",
 				"ramp_override": [
 					_c(40, 100, 48), _c(70, 120, 60), _c(120, 110, 80),
 					_c(170, 100, 110), _c(200, 110, 130), _c(220, 130, 150),
@@ -1125,9 +1255,10 @@ static func entries() -> Array:
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "med",
 			"description": "Feathery red-brown plumes.",
 			"genome": {
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "whorled", "whorl_count": 4, "auxin_dominance": 0.50, "whorled_leaves": true,
 				"leaf_form": "feathery", "max_height": 16, "leaf_length": 4,
-				"leaf_size_mult": 0.75, "growth_rate": 0.16,
-				"whorled_leaves": true, "red_potential": 0.6,
+				"leaf_size_mult": 0.75, "growth_rate": 0.16, "red_potential": 0.6,
 				"ramp_override": [
 					_c(90, 40, 28), _c(120, 52, 34), _c(146, 64, 40),
 					_c(168, 78, 48), _c(186, 92, 56), _c(200, 108, 66),
@@ -1144,9 +1275,10 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "med",
 			"description": "Fan-shaped finely divided leaves.",
 			"genome": {
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "whorled", "whorl_count": 4, "auxin_dominance": 0.50, "whorled_leaves": true,
 				"leaf_form": "feathery", "max_height": 16, "leaf_length": 4,
 				"leaf_size_mult": 0.72, "growth_rate": 0.16,
-				"whorled_leaves": true,
 				"ramp_override": [
 					_c(40, 110, 48), _c(56, 136, 60), _c(74, 158, 74),
 					_c(94, 176, 88), _c(116, 192, 104), _c(140, 206, 122),
@@ -1163,9 +1295,10 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "no", "difficulty": "easy",
 			"description": "Feathery dark-emerald coontail whorls — fast oxygenator.",
 			"genome": {
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "whorled", "whorl_count": 5, "auxin_dominance": 0.40, "whorled_leaves": true,
 				"leaf_form": "feathery", "max_height": 14, "leaf_length": 4,
-				"leaf_size_mult": 0.72, "growth_rate": 0.18,
-				"whorled_leaves": true, "emergent_growth": false,
+				"leaf_size_mult": 0.72, "growth_rate": 0.18, "emergent_growth": false,
 				"ramp_override": [
 					_c(16, 48, 22), _c(22, 62, 28), _c(28, 74, 34),
 					_c(34, 86, 40), _c(42, 98, 46), _c(50, 110, 54),
@@ -1182,9 +1315,10 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "easy",
 			"description": "Whorls of three short translucent leaves.",
 			"genome": {
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "whorled", "whorl_count": 3, "auxin_dominance": 0.45, "whorled_leaves": true,
 				"leaf_form": "needle", "max_height": 14, "leaf_length": 2,
 				"leaf_size_mult": 0.4, "leaf_thickness": 0.2, "growth_rate": 0.2,
-				"whorled_leaves": true, "whorl_count": 3,
 				"ramp_override": [
 					_c(140, 190, 120), _c(156, 204, 136), _c(170, 214, 150),
 					_c(182, 222, 164), _c(194, 228, 176), _c(206, 234, 188),
@@ -1201,6 +1335,7 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "A fine feather-like moss in neat tufts.",
 			"genome": {
+				"repro_mode": "spore", "repro_mode_secondary": "fragment",
 				"leaf_form": "pinnate", "max_height": 3, "leaf_length": 4,
 				"leaf_size_mult": 0.4, "growth_rate": 0.08,
 				"is_epiphyte": true,
@@ -1220,6 +1355,7 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Round translucent lobes forming a loose ball.",
 			"genome": {
+				"repro_mode": "spore", "repro_mode_secondary": "fragment",
 				"leaf_form": "lobed", "max_height": 4, "leaf_length": 4,
 				"leaf_size_mult": 0.7, "leaf_thickness": 0.18, "growth_rate": 0.08,
 				"is_epiphyte": true,
@@ -1278,6 +1414,9 @@ static func entries() -> Array:
 			"light": "high", "co2": "yes", "substrate": "yes", "difficulty": "hard",
 			"description": "Rare tissue-culture cultivar with ruffled dusty-pink and rose leaves. A prized focal rosette against deep emerald greens.",
 			"genome": {
+				"growth_habit": "rosette",
+				"internode_len": 0.05,
+				"phyllotaxis": "spiral",
 				"leaf_form": "paddle", "max_height": 5, "leaf_length": 4,
 				"leaf_size_mult": 0.85, "growth_rate": 0.08,
 				"wavy_edges": true, "red_potential": 0.88, "co2_demand": 0.72,
@@ -1298,6 +1437,8 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "epi", "difficulty": "med",
 			"description": "Large quilted obsidian-emerald leaves with pronounced venation and subtle blue-violet grazing iridescence.",
 			"genome": {
+				"growth_habit": "epiphyte",
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
 				"leaf_form": "spade", "max_height": 6, "leaf_length": 5,
 				"leaf_size_mult": 1.05, "leaf_thickness": 0.90, "growth_rate": 0.04,
 				"is_epiphyte": true, "quilted": true, "wavy_edges": true,
@@ -1318,6 +1459,7 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Slender, gracefully arching emerald fronds that form dense fountain-like tufts on driftwood.",
 			"genome": {
+				"repro_mode": "spore", "repro_mode_secondary": "fragment",
 				"leaf_form": "lobed", "max_height": 12, "leaf_length": 8,
 				"leaf_size_mult": 0.78, "growth_rate": 0.08,
 				"is_epiphyte": true, "has_plantlets": true, "sway_amplitude": 0.24,
@@ -1337,10 +1479,16 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "yes", "difficulty": "easy",
 			"description": "Rich ruby-wine stem plant whose paired leaves deepen to burgundy even under moderate light.",
 			"genome": {
+				"growth_habit": "erect",
+				"auxin_dominance": 0.50,
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "decussate",
 				"leaf_form": "oval", "max_height": 18, "leaf_length": 4,
 				"leaf_size_mult": 1.0, "growth_rate": 0.16,
-				"red_potential": 0.92, "underside_tone": _c(128, 28, 42),
+				"red_potential": 0.92,
 				"sway_amplitude": 0.22,
+				"juvenile_leaf_form": "oval", "adult_leaf_form": "oval",
+				"heteroblasty_node": 2, "emersed_leaf_form": "spade",
 				"ramp_override": [
 					_c(68, 24, 28), _c(104, 32, 36), _c(142, 42, 46),
 					_c(176, 56, 56), _c(206, 76, 72), _c(230, 104, 96),
@@ -1376,6 +1524,7 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "easy",
 			"description": "Deeply pinnately lobed bright-green leaves — fast nutrient sponge that fills the midground and back wall effortlessly.",
 			"genome": {
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
 				"leaf_form": "lobed", "max_height": 19, "leaf_length": 5,
 				"leaf_size_mult": 1.15, "growth_rate": 0.22,
 				"wavy_edges": true, "sway_amplitude": 0.28,
@@ -1393,11 +1542,15 @@ static func entries() -> Array:
 			"role": "Slender background curtain",
 			"origin": "Northern Australia",
 			"light": "low", "co2": "no", "substrate": "yes", "difficulty": "easy",
-			"description": "Fine dark-emerald grass ribbons narrower than spiralis — forms a graceful, airy swaying backdrop.",
+			"description": "Fine dark-emerald grass ribbons narrower and flatter than spiralis — forms a graceful, airy swaying backdrop.",
 			"genome": {
+				"growth_habit": "ribbon",
+				"phyllotaxis": "distichous",
 				"leaf_form": "ribbon", "max_height": 22, "leaf_length": 16,
 				"leaf_size_mult": 0.72, "growth_rate": 0.18,
 				"surface_pooling": true, "sway_amplitude": 0.44,
+				"blade_twist_turns": 0.22,
+				"stolon_habit": "buried",
 				"ramp_override": [
 					_c(18, 46, 22), _c(30, 70, 34), _c(46, 98, 48),
 					_c(68, 126, 66), _c(94, 154, 86), _c(122, 180, 108),
@@ -1414,6 +1567,7 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "no", "difficulty": "easy",
 			"description": "Deeply three-pronged emerald fronds that arch dramatically off driftwood and lava rock.",
 			"genome": {
+				"repro_mode": "spore", "repro_mode_secondary": "fragment",
 				"leaf_form": "fingered", "max_height": 11, "leaf_length": 6,
 				"leaf_size_mult": 0.96, "growth_rate": 0.08,
 				"is_epiphyte": true, "wavy_edges": true, "sway_amplitude": 0.16,
@@ -1433,6 +1587,8 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "no", "difficulty": "easy",
 			"description": "Slender, glossy deep-jade lance leaves on a creeping rhizome — thrives in shaded driftwood hollows.",
 			"genome": {
+				"growth_habit": "epiphyte",
+				"repro_mode": "rhizome", "repro_mode_secondary": "seed",
 				"leaf_form": "spade", "max_height": 10, "leaf_length": 5,
 				"leaf_size_mult": 0.88, "growth_rate": 0.06,
 				"is_epiphyte": true, "sway_amplitude": 0.05,
@@ -1452,6 +1608,7 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "no", "difficulty": "med",
 			"description": "Ultra-fine branching deep-jade cushions prized by aquascapers for carpeting driftwood knots and stone ledges.",
 			"genome": {
+				"repro_mode": "spore", "repro_mode_secondary": "fragment",
 				"leaf_form": "christmas_moss", "max_height": 4, "leaf_length": 3,
 				"leaf_size_mult": 0.78, "growth_rate": 0.06,
 				"is_epiphyte": true, "is_carpet": true, "sway_amplitude": 0.04,
@@ -1471,9 +1628,10 @@ static func entries() -> Array:
 			"light": "low", "co2": "no", "substrate": "root", "difficulty": "easy",
 			"description": "Long, wavy star-whorled foliage that reaches across the upper water column and sways like sea grass in gentle filter current.",
 			"genome": {
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "whorled", "whorl_count": 4, "auxin_dominance": 0.45, "whorled_leaves": true,
 				"leaf_form": "feathery", "max_height": 24, "leaf_length": 7,
-				"leaf_size_mult": 1.10, "growth_rate": 0.24,
-				"whorled_leaves": true, "whorl_count": 4, "reaches_surface": true,
+				"leaf_size_mult": 1.10, "growth_rate": 0.24, "reaches_surface": true,
 				"sway_amplitude": 0.34,
 				"ramp_override": [
 					_c(24, 72, 46), _c(38, 104, 66), _c(58, 138, 86),
@@ -1491,9 +1649,10 @@ static func entries() -> Array:
 			"light": "med", "co2": "opt", "substrate": "root", "difficulty": "med",
 			"description": "Compact ruby-magenta midground stem prized in Dutch and Nature aquascapes for bold red contrast against bright green carpets.",
 			"genome": {
+				"repro_mode": "fragment", "repro_mode_secondary": "seed",
+				"phyllotaxis": "decussate", "auxin_dominance": 0.55,
 				"leaf_form": "oval", "max_height": 11, "leaf_length": 5,
-				"leaf_size_mult": 0.96, "growth_rate": 0.12,
-				"whorled_leaves": true, "whorl_count": 3, "red_potential": 0.92,
+				"leaf_size_mult": 0.96, "growth_rate": 0.12, "red_potential": 0.92,
 				"sway_amplitude": 0.14,
 				"ramp_override": [
 					_c(72, 18, 34), _c(104, 24, 46), _c(138, 32, 58),
@@ -1511,6 +1670,8 @@ static func entries() -> Array:
 			"light": "med", "co2": "no", "substrate": "epi", "difficulty": "easy",
 			"description": "Slow-growing variegated miniature Anubias with marbled cream-ivory and deep jade spade leaves on a creeping rhizome.",
 			"genome": {
+				"growth_habit": "epiphyte",
+				"repro_mode": "rhizome", "repro_mode_secondary": "seed",
 				"leaf_form": "spade", "max_height": 5, "leaf_length": 4,
 				"leaf_size_mult": 0.88, "growth_rate": 0.04,
 				"is_epiphyte": true, "sway_amplitude": 0.05,
@@ -1577,6 +1738,17 @@ static func by_id() -> Dictionary:
 	return out
 
 
+# A05 — dual-habit species (e.g. Hygrophila pinnatifida) declare
+# habit_modes including "stem" so spawn can root them on substrate.
+static func allows_stem_habit(genome: Dictionary) -> bool:
+	var modes: Variant = genome.get("habit_modes", null)
+	if modes is Array:
+		for m in modes as Array:
+			if String(m) == "stem":
+				return true
+	return false
+
+
 # VISUAL_TRUTH #299 — catalog species_id → LeafShapes / plant leaf constructor.
 # Empty string means the species would fall through to column voxel growth.
 static func plant_leaf_constructor(species_id: String, genome: Dictionary) -> String:
@@ -1593,7 +1765,7 @@ static func plant_leaf_constructor(species_id: String, genome: Dictionary) -> St
 	if form == "round" and (sid.contains("lotus") or sid.contains("nymphaea")):
 		return "lotus_pad"
 	match form:
-		"paddle", "ribbon", "lance", "needle", "oval", "lobed", "spade", "cordate", "pinnate", "fingered", "four_leaf", "bolbitis", "christmas_moss", "weeping_moss", "flame_moss", "feathery":
+		"paddle", "ribbon", "lance", "needle", "oval", "lobed", "spade", "cordate", "pinnate", "fingered", "four_leaf", "bolbitis", "java_moss", "christmas_moss", "weeping_moss", "flame_moss", "feathery":
 			return form
 		"starburst":
 			return "starburst"
@@ -1698,4 +1870,7 @@ static func random_real_genome(category: String = "") -> Dictionary:
 	genome["species_id"] = String(pick.get("id", ""))
 	genome["common_name"] = String(pick.get("common_name", ""))
 	genome["latin_name"] = String(pick.get("latin_name", ""))
+	# PA-D01 — stamp catalog category so enrich guild rails don't rely on
+	# species_id prefixes alone (java_fern / rotala_* / …).
+	genome["category"] = String(pick.get("category", ""))
 	return genome

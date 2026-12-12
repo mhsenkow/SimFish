@@ -93,6 +93,45 @@ func _initialize() -> void:
 		"the first row lands at index 0")
 	t.equals(fresh.size(), 1, "and is appended")
 
+	# --- Newest meta wins (click-through must follow the latest subject) ---
+	var meta_hist: Array = []
+	var a: Dictionary = _n("death", "info", "A life", "Ada passed")
+	a["meta"] = {"subject_id": "fish_a"}
+	var b: Dictionary = _n("death", "info", "A life", "Ben passed")
+	b["meta"] = {"subject_id": "fish_b"}
+	b["id"] = 99
+	Inbox.coalesce_into(meta_hist, a, 100)
+	Inbox.coalesce_into(meta_hist, b, 105)
+	t.equals(meta_hist.size(), 1, "death repeats still fold")
+	var folded: Dictionary = meta_hist[0]
+	t.equals(String((folded.get("meta", {}) as Dictionary).get("subject_id", "")),
+		"fish_b", "folded row keeps the newest subject_id")
+	t.equals(String(folded.get("body", "")), "Ben passed", "newest body retained")
+	t.equals(int(folded.get("id", 0)), 99, "folded row keeps the newest id")
+
+	# --- Soft-cap: memorials survive chemistry spam; critical floods bound ---
+	var flood_q: Array = []
+	for i in 10:
+		Inbox.enqueue_toast(flood_q, {
+			"kind": "water_alert", "severity": "critical",
+			"title": "O2", "body": "c%d" % i,
+		})
+	t.equals(flood_q.size(), Inbox.TOAST_QUEUE_SOFT_CAP,
+		"a critical-only flood still respects the soft cap")
+	for i in 5:
+		Inbox.enqueue_toast(flood_q, {
+			"kind": "residents", "severity": "important",
+			"title": "In memoriam", "body": "death%d" % i,
+		})
+	var memorials: int = 0
+	for item in flood_q:
+		if String((item as Dictionary).get("kind", "")) == "residents":
+			memorials += 1
+	t.check(memorials > 0,
+		"memorials are not discarded wholesale under a critical flood")
+	t.check(flood_q.size() <= Inbox.TOAST_QUEUE_SOFT_CAP,
+		"soft cap holds after mixing memorials with criticals")
+
 	# --- The flood is actually bounded ---
 	# 60 alternating collapse messages, the shape the badge was seeing.
 	var flood: Array = []

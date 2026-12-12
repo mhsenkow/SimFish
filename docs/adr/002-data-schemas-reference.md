@@ -20,8 +20,10 @@ moddable content path. The game loads species from GDScript (`species_library.gd
 ## Consequences
 
 - Mod authors should treat examples as illustrative, not drop-in game mods.
-- Reconciliation with `species_library.gd` is backlog work (SYSTEMIC #54).
-- Renaming the folder is optional; clarity comes from README + this ADR, not a move.
+- Reconciliation with `species_library.gd` is backlog work
+  ([SYSTEMIC #54](../SYSTEMIC_IMPROVEMENTS_IDEAS.md)).
+- Renaming the folder is optional; clarity comes from
+  [data-schemas/README.md](../../data-schemas/README.md) + this ADR, not a move.
 
 ## Alternatives considered
 

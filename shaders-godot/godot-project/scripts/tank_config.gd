@@ -772,6 +772,9 @@ var music_events_enabled: bool = true
 var music_environment_enabled: bool = true
 var room_tone_enabled: bool = true
 var music_visual_beat: bool = true
+# Interface clicks — Sound Studio "Interface sounds" / volume (persisted).
+var ui_sfx_enabled: bool = true
+var ui_sfx_volume: float = 0.5
 var stir_with_drag: bool = true
 var stir_easy: bool = false
 var calm_mode: bool = false
@@ -1633,6 +1636,7 @@ func _ready() -> void:
 	_save_timer.timeout.connect(save_to_disk)
 	add_child(_save_timer)
 	load_from_disk()
+	preload("res://scripts/ui_sfx.gd").apply_from_config(self)
 	var Aesthetics := preload("res://scripts/aesthetics_runtime.gd")
 	Aesthetics.apply_first_launch_defaults(self)
 
@@ -1652,6 +1656,7 @@ func switch_to_slot(slot: int) -> void:
 		saves.set_active(slot)
 	reset_to_defaults()
 	load_from_disk()
+	preload("res://scripts/ui_sfx.gd").apply_from_config(self)
 
 
 # Reset every per-tank field back to the value declared at the top of this

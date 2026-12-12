@@ -515,11 +515,16 @@ static func _beats(ch: Dictionary) -> Array:
 	var death_causes: Dictionary = {}
 	var n_deaths: int = 0
 	for e in evs:
-		if String((e as Dictionary).get("k", "")) == "death":
+		if not (e is Dictionary):
+			continue
+		var ed: Dictionary = e
+		if String(ed.get("k", "")) == "death":
 			n_deaths += 1
-			var c: String = String((e as Dictionary).get("c", "illness"))
+			var c: String = String(ed.get("c", "illness"))
 			death_causes[c] = int(death_causes.get(c, 0)) + 1
 	for e in evs:
+		if not (e is Dictionary):
+			continue
 		var ev: Dictionary = e
 		var k: String = String(ev.get("k", ""))
 		var d: int = int(ev.get("d", 1))
@@ -550,11 +555,14 @@ static func _beats(ch: Dictionary) -> Array:
 static func _names_of(evs: Array, with_species: bool = false) -> Array:
 	var out: Array = []
 	for e in evs:
-		var nm: String = String((e as Dictionary).get("a", ""))
+		if not (e is Dictionary):
+			continue
+		var ed: Dictionary = e
+		var nm: String = String(ed.get("a", "")).strip_edges()
 		if nm == "":
 			continue
 		if with_species:
-			out.append("%s the %s" % [nm, species_label(String((e as Dictionary).get("as", "")))])
+			out.append("%s the %s" % [nm, species_label(String(ed.get("as", "")))])
 		else:
 			out.append(nm)
 	return out
@@ -562,13 +570,15 @@ static func _names_of(evs: Array, with_species: bool = false) -> Array:
 
 static func _beat_sentence(beat: Dictionary, ch: Dictionary, used: Dictionary,
 		founding: bool) -> String:
-	var evs: Array = beat["ev"]
+	var evs: Array = beat.get("ev", [])
+	if evs.is_empty() or not (evs[0] is Dictionary):
+		return ""
 	var e: Dictionary = evs[0]
-	var k: String = String(beat["k"])
-	var d: int = int(beat["d"])
+	var k: String = String(beat.get("k", ""))
+	var d: int = int(beat.get("d", 1))
 	var seed_v: int = _h([ch.get("i", 0), ch.get("d0", 0), k, d, e.get("a", ""), e.get("c", "")])
 	var v: Dictionary = {
-		"d": d, "a": String(e.get("a", "")), "b": String(e.get("b", "")),
+		"d": d, "a": String(e.get("a", "")).strip_edges(), "b": String(e.get("b", "")).strip_edges(),
 		"sp": species_label(String(e.get("as", ""))), "sps": _plural(String(e.get("as", ""))),
 		"bsp": species_label(String(e.get("bs", ""))),
 		"c": String(e.get("c", "")), "e": String(e.get("e", "")), "n": int(e.get("n", 0)),
@@ -578,6 +588,8 @@ static func _beat_sentence(beat: Dictionary, ch: Dictionary, used: Dictionary,
 		"arrive":
 			if evs.size() > 1:
 				v["list"] = _list(_names_of(evs, true))
+				if String(v["list"]) == "":
+					return ""
 				if founding and d <= 2:
 					variants = ["{list} were the first of us.",
 						"The first to swim here were {list}.",
@@ -586,6 +598,8 @@ static func _beat_sentence(beat: Dictionary, ch: Dictionary, used: Dictionary,
 					variants = ["On Day {d}, {list} came to us together.",
 						"Day {d} brought newcomers: {list}.",
 						"{list} arrived on Day {d}, and the water rearranged itself around them."]
+			elif String(v["a"]) == "":
+				return ""
 			elif founding and d <= 2:
 				variants = ["{a} the {sp} was among the first of us.",
 					"The first to swim here was {a}, a {sp}."]
@@ -594,13 +608,17 @@ static func _beat_sentence(beat: Dictionary, ch: Dictionary, used: Dictionary,
 					"{a}, a {sp}, came to us on Day {d}.",
 					"Day {d} brought {a} — a {sp} none of us had met."]
 		"birth":
-			var mom: String = String(e.get("b", ""))
-			var dad: String = String(e.get("c", ""))
+			var mom: String = String(e.get("b", "")).strip_edges()
+			var dad: String = String(e.get("c", "")).strip_edges()
 			v["m"] = mom
 			v["fa"] = (" and %s" % dad) if dad != "" else ""
 			v["list"] = _list(_names_of(evs))
 			v["count"] = evs.size()
+			if String(v["list"]) == "" and String(v["a"]) == "":
+				return ""
 			if evs.size() > 1:
+				if String(v["list"]) == "":
+					return ""
 				if mom != "":
 					variants = ["{m}{fa} brought {count} fry into the water: {list}.",
 						"On Day {d}, {list} were born to {m}{fa}.",
@@ -609,6 +627,8 @@ static func _beat_sentence(beat: Dictionary, ch: Dictionary, used: Dictionary,
 					variants = ["{count} {sp} fry were born on Day {d}: {list}.",
 						"On Day {d} the water filled with new {sps}: {list}."]
 			else:
+				if String(v["a"]) == "":
+					return ""
 				if mom != "":
 					variants = ["On Day {d}, {m}{fa} brought a {sp} fry into the water: {a}.",
 						"{a} hatched on Day {d}, a child of {m}{fa}.",
@@ -620,12 +640,16 @@ static func _beat_sentence(beat: Dictionary, ch: Dictionary, used: Dictionary,
 			var cause: String = String(e.get("c", "illness"))
 			if bool(beat.get("group", false)) and evs.size() > 1:
 				v["list"] = _list(_names_of(evs))
+				if String(v["list"]) == "":
+					return ""
 				v["why"] = {"age": "each in their time", "hunger": "the hunger thinned us",
 						"breath": "the water had too little breath",
 						"predation": "the hunters were quick"}.get(cause, "and we do not know why")
 				variants = ["We lost {list} — {why}.",
 					"{list} left us in those days; {why}.",
 					"The soil took {list}, {why}."]
+			elif String(v["a"]) == "":
+				return ""
 			else:
 				match cause:
 					"age":
@@ -653,10 +677,14 @@ static func _beat_sentence(beat: Dictionary, ch: Dictionary, used: Dictionary,
 							"{a} left us on Day {d}, and the water felt larger.",
 							"{a} is gone. We made room where {a} used to swim."]
 		"extinct":
+			if String(v["a"]) == "":
+				return ""
 			variants = ["When {a} died, the last {sp} was gone — a line ended.",
 				"{a} was the last of the {sps}. There are none now.",
 				"No {sp} swims here anymore; {a} was the last."]
 		"lone":
+			if String(v["a"]) == "":
+				return ""
 			variants = ["{a} was the last {sp} left, swimming alone.",
 				"Only {a} remained of the {sps}.",
 				"{a} swam on, the only {sp} still with us."]
@@ -719,8 +747,14 @@ static func _beat_sentence(beat: Dictionary, ch: Dictionary, used: Dictionary,
 		"discovery":
 			var what: Array = []
 			for x in evs:
-				what.append(String((x as Dictionary).get("c", "")))
+				if not (x is Dictionary):
+					continue
+				var label: String = String((x as Dictionary).get("c", "")).strip_edges()
+				if label != "":
+					what.append(label)
 			v["list"] = _list(what)
+			if String(v["list"]) == "":
+				return ""
 			variants = ["We noticed {list} living among us.",
 				"New life was named: {list}.",
 				"The keeper's library grew: {list}."]
@@ -728,6 +762,8 @@ static func _beat_sentence(beat: Dictionary, ch: Dictionary, used: Dictionary,
 			var wc: int = 0
 			var fr: int = 0
 			for x in evs:
+				if not (x is Dictionary):
+					continue
 				if String((x as Dictionary).get("c", "")) == "filter":
 					fr += 1
 				else:
@@ -738,28 +774,39 @@ static func _beat_sentence(beat: Dictionary, ch: Dictionary, used: Dictionary,
 			if fr > 0:
 				bits.append("a rinsed filter" if fr == 1 else "%d filter rinses" % fr)
 			v["what"] = " and ".join(bits)
+			if String(v["what"]) == "":
+				return ""
 			variants = ["The keeper tended us — {what}.",
 				"Hands from above: {what}.",
 				"The keeper came with care — {what}."]
 		"lexicon":
+			if String(v["a"]) == "" or String(v["c"]).strip_edges() == "":
+				return ""
 			variants = ["{a} learned the keeper's word \"{c}\".",
 				"When the keeper said \"{c}\", {a} understood.",
 				"\"{c}\" — {a} knew that word now."]
 		"milestone":
 			v["c"] = _unpunct(_cap(String(e.get("c", ""))))
+			if String(v["c"]) == "":
+				return ""
 			variants = ["{c}.", "On Day {d}: {c}."]
 		"loop_closed":
 			variants = ["The loop closed: waste became food, death became soil, light became growth. We kept ourselves alive now.",
 				"On Day {d} the circle closed — we were feeding ourselves on our own endings."]
-		"pair":
-			variants = ["{a} and {b} paired off, and kept close.",
-				"On Day {d}, {a} chose {b}.",
-				"{a} and {b} became a pair — two where there had been one and one."]
-		"bond":
-			variants = ["{a} and {b} became inseparable.",
-				"{a} learned to swim at {b}'s side.",
-				"Something tied {a} to {b}; they schooled together from then on."]
+		"pair", "bond":
+			if String(v["a"]) == "" or String(v["b"]) == "":
+				return ""
+			if k == "pair":
+				variants = ["{a} and {b} paired off, and kept close.",
+					"On Day {d}, {a} chose {b}.",
+					"{a} and {b} became a pair — two where there had been one and one."]
+			else:
+				variants = ["{a} and {b} became inseparable.",
+					"{a} learned to swim at {b}'s side.",
+					"Something tied {a} to {b}; they schooled together from then on."]
 		"rival":
+			if String(v["a"]) == "" or String(v["b"]) == "":
+				return ""
 			if String(v["e"]) == "chased":
 				variants = ["{b} chased {a} once too often, and {a} never forgot it.",
 					"It started with a chase: {b} after {a}, and a grudge after that."]
@@ -768,12 +815,16 @@ static func _beat_sentence(beat: Dictionary, ch: Dictionary, used: Dictionary,
 				"{a} drove {b} off again and again — a grudge taking shape.",
 				"Between {a} and {b} there was no peace."]
 		"grief":
+			if String(v["a"]) == "" or String(v["b"]) == "":
+				return ""
 			variants = ["{a} kept looking for {b}, long after {b} was gone.",
 				"{a} grieved for {b}; we felt it in the whole school.",
 				"For days {a} swam to the places {b} used to be."]
 		"keeper_talk":
 			v["c"] = _unpunct(String(e.get("c", "")))
 			v["r"] = _unpunct(String(e.get("r", "")))
+			if String(v["c"]) == "":
+				return ""
 			var base: Array = []
 			if String(v["r"]) != "":
 				base = ["The keeper spoke to us — “{c}” — and we answered, “{r}.”",
@@ -794,6 +845,8 @@ static func _beat_sentence(beat: Dictionary, ch: Dictionary, used: Dictionary,
 				variants = base
 		"ledger":
 			v["c"] = _unpunct(_cap(String(e.get("c", ""))))
+			if String(v["c"]) == "":
+				return ""
 			variants = ["{c}.", "In the quiet: {c}."]
 		_:
 			return ""
@@ -996,6 +1049,8 @@ static func chapter_prose(state: Dictionary, ch: Dictionary) -> Dictionary:
 			# the sentence that first brings them on stage.
 			var intros: int = 0
 			for e in beat["ev"]:
+				if not (e is Dictionary):
+					continue
 				var intro: String = String((e as Dictionary).get("i", ""))
 				if intro != "" and intros < 2 and not used.has(intro):
 					used[intro] = true
@@ -1029,13 +1084,16 @@ static func chapter_prose(state: Dictionary, ch: Dictionary) -> Dictionary:
 		paragraphs.append(closing)
 	var cast: PackedStringArray = PackedStringArray()
 	for e in ch.get("ev", []):
+		if not (e is Dictionary):
+			continue
+		var ed: Dictionary = e
 		for key in ["a", "b"]:
-			var nm: String = String((e as Dictionary).get(key, ""))
+			var nm: String = String(ed.get(key, "")).strip_edges()
 			if nm != "" and not cast.has(nm):
 				cast.append(nm)
-		var k: String = String((e as Dictionary).get("k", ""))
+		var k: String = String(ed.get("k", ""))
 		if k == "birth":
-			var dad: String = String((e as Dictionary).get("c", ""))
+			var dad: String = String(ed.get("c", "")).strip_edges()
 			if dad != "" and not cast.has(dad):
 				cast.append(dad)
 	return {
@@ -1229,7 +1287,9 @@ static func _sanitize(d: Dictionary) -> Dictionary:
 	var chapters: Array = []
 	for c in s["chapters"]:
 		if c is Dictionary and (c as Dictionary).get("ev", null) is Array:
-			chapters.append(c)
+			var ch: Dictionary = c
+			ch["ev"] = _clean_ev_array(ch["ev"])
+			chapters.append(ch)
 	while chapters.size() > MAX_CHAPTERS:
 		chapters.pop_front()
 	s["chapters"] = chapters
@@ -1237,7 +1297,8 @@ static func _sanitize(d: Dictionary) -> Dictionary:
 	if not (open is Dictionary) or not ((open as Dictionary).get("ev", null) is Array):
 		s["open"] = _new_open(1)
 	else:
-		var evs: Array = (open as Dictionary)["ev"]
+		var evs: Array = _clean_ev_array((open as Dictionary)["ev"])
+		(open as Dictionary)["ev"] = evs
 		while evs.size() > MAX_CH_EVENTS:
 			evs.pop_front()
 		if not ((open as Dictionary).get("over", null) is Dictionary):
@@ -1252,6 +1313,14 @@ static func _sanitize(d: Dictionary) -> Dictionary:
 		next_idx = maxi(next_idx, int((c as Dictionary).get("i", 0)) + 1)
 	s["next_idx"] = next_idx
 	return s
+
+
+static func _clean_ev_array(evs: Array) -> Array:
+	var out: Array = []
+	for e in evs:
+		if e is Dictionary:
+			out.append(e)
+	return out
 
 
 static func _intify(v: Variant) -> Variant:
@@ -1489,8 +1558,8 @@ func _toast_chapter(title: String) -> void:
 		return
 	_last_toast_ms = now
 	var name_part: String = title.get_slice(" — ", 1) if title.contains(" — ") else title
-	host.push_notification( "milestone", "info",
-			"A chapter closes: %s" % name_part, "Read it in the Chronicle (L).", true,
+	host.push_notification("milestone", "info",
+			tr("A chapter closes: %s") % name_part, tr("Read it in the Chronicle (L)."), true,
 			{"chronicle": true})
 
 
@@ -1760,6 +1829,8 @@ func _poll_story() -> void:
 	# Find the last consumed entry scanning back from the end (story_events is
 	# a capped FIFO, so indices shift but entries do not change).
 	for i in range(events.size() - 1, -1, -1):
+		if not (events[i] is Dictionary):
+			continue
 		var e: Dictionary = events[i]
 		if float(e.get("t", -2.0)) == last_t and String(e.get("text", "")) == last_x:
 			start = i + 1
@@ -1772,6 +1843,8 @@ func _poll_story() -> void:
 	if start >= events.size():
 		return
 	for i in range(start, events.size()):
+		if not (events[i] is Dictionary):
+			continue
 		var e2: Dictionary = events[i]
 		var ev: Dictionary = classify_story(e2)
 		if not ev.is_empty():
@@ -1781,8 +1854,10 @@ func _poll_story() -> void:
 				seen[sp] = int(ev.get("d", 1))
 				data["species_seen"] = seen
 			_record(ev)
-	var tail: Dictionary = events[-1]
-	data["story_sig"] = {"t": float(tail.get("t", -1.0)), "x": String(tail.get("text", ""))}
+	var tail_v: Variant = events[-1]
+	if tail_v is Dictionary:
+		var tail: Dictionary = tail_v
+		data["story_sig"] = {"t": float(tail.get("t", -1.0)), "x": String(tail.get("text", ""))}
 
 
 func _poll_keeper() -> void:
@@ -1942,9 +2017,16 @@ func view_count() -> int:
 
 
 func view_at(pos: int) -> Dictionary:
+	var n: int = view_count()
+	if n <= 0:
+		return {}
+	pos = clampi(pos, 0, n - 1)
 	var chapters: Array = data.get("chapters", [])
 	if pos < chapters.size():
-		var ch: Dictionary = chapters[pos]
+		var ch_v: Variant = chapters[pos]
+		if not (ch_v is Dictionary):
+			return {}
+		var ch: Dictionary = ch_v
 		var key: String = "c%d" % int(ch.get("i", 0))
 		if not _prose_cache.has(key):
 			_prose_cache[key] = chapter_prose(data, ch)

@@ -12,10 +12,10 @@ item either raises the engineering bar or directly protects the sentience system
 **The honest baseline (measured 2026-06-28).** This is already a serious codebase —
 **98,113 LOC across 174 scripts**, strongly typed (**12,496 typed declarations vs 52
 untyped**), **34 smoke tests**, a release pipeline, 7 focused autoloads.
-Current counts (version, autoloads, smokes, LOC) live in
-[`docs/INDEX.md`](INDEX.md) — this paragraph is a point-in-time snapshot. The
-discipline *within* files is real. Three systemic issues hold it back from "best
-coded ever," all about **scale**:
+Historical snapshot counts may drift — see [`docs/INDEX.md`](INDEX.md)
+(this paragraph is a point-in-time snapshot). The discipline *within* files is
+real. Three systemic issues hold it back from "best coded ever," all about
+**scale**:
 
 1. **Four god-objects hold a third of the code.**
    [`main.gd`](../shaders-godot/godot-project/scripts/main.gd) (9,333),

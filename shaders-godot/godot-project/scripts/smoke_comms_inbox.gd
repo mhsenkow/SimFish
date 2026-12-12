@@ -31,6 +31,33 @@ func _initialize() -> void:
 			break
 	TestSupport.check(failed, has_crit, "critical survives soft-cap drops")
 
+	# Soft-cap: memorials survive critical spam; pure critical floods stay bounded.
+	var mix: Array = []
+	for i in range(10):
+		CommsInbox.enqueue_toast(mix, {
+			"kind": "water_alert", "severity": "critical", "body": "o2_%d" % i
+		})
+	for i in range(5):
+		CommsInbox.enqueue_toast(mix, {
+			"kind": "residents", "severity": "important",
+			"title": "In memoriam", "body": "fish_%d" % i
+		})
+	TestSupport.check(failed, mix.size() <= CommsInbox.TOAST_QUEUE_SOFT_CAP,
+		"mixed critical+memorial soft cap enforced")
+	var memorials: int = 0
+	for item in mix:
+		if CommsInbox.toast_memorial(item as Dictionary):
+			memorials += 1
+	TestSupport.check(failed, memorials >= 1,
+		"memorial toasts survive under critical water spam")
+	var crit_only: Array = []
+	for i in range(20):
+		CommsInbox.enqueue_toast(crit_only, {
+			"kind": "water_alert", "severity": "critical", "body": "c%d" % i
+		})
+	TestSupport.check(failed, crit_only.size() <= CommsInbox.TOAST_QUEUE_SOFT_CAP,
+		"critical-only flood cannot bypass soft cap")
+
 	# --- Quiet mute (#121) ---
 	TestSupport.check(failed, CommsInbox.allows_toast("water_alert", "critical", true),
 		"quiet allows critical water")

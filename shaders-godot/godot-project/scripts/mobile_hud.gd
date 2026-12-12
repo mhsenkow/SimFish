@@ -1,14 +1,16 @@
 # Speed dock + mobile action HUD.
 #
-# The bottom-left speed row (pause + 1× / 4× / 16×) lives inside FooterBar
+# The bottom-left speed row (pause + 1× / 2× / 4×) lives inside FooterBar
 # on every platform so sim speed is always one tap away — including focus
 # mode where the shortcut legend is hidden but speed controls stay.
 #
-# The bottom-right action cluster (camera, residents, photo, undo) is
-# mobile-only. Desktop keeps keyboard shortcuts for those actions.
+# The bottom-right action cluster (care, camera, residents, photo, undo) is
+# mobile-only. Desktop keeps keyboard shortcuts / footer CareDock for those.
 #
 # Layout: speed row in FooterBar; bottom-right action cluster (mobile).
-# Buttons size scales with DisplayServer.screen_get_dpi() on touch devices.
+# Buttons size scales with PanelTheme.touch_size() on touch devices.
+# Narrow phones drop text labels and wrap the aquascape tool strip so every
+# control stays a full thumb target instead of clipping off-screen.
 #
 # Idle dim (mobile only): HUD fades after IDLE_DIM_SECONDS of no input;
 # main.gd calls notify_input() on every touch to restore instantly.
@@ -21,6 +23,8 @@ signal pause_pressed
 signal speed_pressed(scale: float)
 signal photo_pressed
 signal undo_pressed
+signal water_pressed
+signal filter_pressed
 signal camera_views_pressed
 signal residents_pressed
 signal aquascape_tool_pressed(tool: String)
@@ -30,12 +34,17 @@ var _pause_btn: Button
 var _speed_btns: Dictionary = {}
 var _photo_btn: Button
 var _undo_btn: Button
+var _water_btn: Button
+var _filter_btn: Button
 var _camera_views_btn: Button
 var _residents_btn: Button
-var _build_row: HBoxContainer = null
+var _build_row: Control = null
+var _build_tools_row: HBoxContainer = null
+var _build_plane_row: HBoxContainer = null
 var _is_mobile: bool = false
 var _immersive_mode: bool = false
 var _aquascape_mode: bool = false
+var _compact_labels: bool = false
 
 var _speed_container: HBoxContainer = null
 var _action_container: HBoxContainer = null
@@ -67,14 +76,14 @@ func _ready() -> void:
 # size of every button. Re-stamp them, then re-run layout.
 func _on_viewport_resized() -> void:
 	if _is_mobile:
+		_refresh_compact_mode()
 		var btn_size: Vector2 = _btn_size()
 		var fs: int = _font_size()
 		for btn in _all_buttons():
 			if btn.has_meta("segment_edge"):
 				btn.custom_minimum_size = _segment_size()
-			elif btn.text.contains(" "):
-				btn.custom_minimum_size = Vector2(maxf(btn_size.x, 76.0), btn_size.y)
-				btn.add_theme_font_size_override("font_size", 15)
+			elif btn.has_meta("action_id"):
+				_restyle_action_btn(btn)
 			else:
 				btn.custom_minimum_size = btn_size
 				btn.add_theme_font_size_override("font_size", fs)
@@ -85,18 +94,59 @@ func _on_viewport_resized() -> void:
 
 func _all_buttons() -> Array[Button]:
 	var out: Array[Button] = []
-	for b in [_pause_btn, _photo_btn, _undo_btn, _camera_views_btn, _residents_btn]:
+	for b in [_pause_btn, _photo_btn, _undo_btn, _water_btn, _filter_btn,
+			_camera_views_btn, _residents_btn]:
 		if b != null:
 			out.append(b)
 	for k in _speed_btns.keys():
 		var sb: Button = _speed_btns[k]
 		if sb != null:
 			out.append(sb)
-	if _build_row != null:
-		for c in _build_row.get_children():
+	for row in [_build_tools_row, _build_plane_row]:
+		if row == null:
+			continue
+		for c in row.get_children():
 			if c is Button:
 				out.append(c as Button)
 	return out
+
+
+# Icon-only marks once five+ care/action buttons cannot fit labeled widths on
+# a phone (Views/Fish/Photo alone already need ~240 px; Water+Filter push past
+# 360). Keep the full word in tooltip_text.
+func _refresh_compact_mode() -> void:
+	var win_w: float = get_viewport().get_visible_rect().size.x
+	var want_compact: bool = win_w < 520.0
+	if want_compact == _compact_labels:
+		return
+	_compact_labels = want_compact
+	for btn in [_water_btn, _filter_btn, _camera_views_btn, _residents_btn,
+			_photo_btn, _undo_btn]:
+		if btn != null and btn.has_meta("action_id"):
+			_restyle_action_btn(btn)
+	for row in [_build_tools_row, _build_plane_row]:
+		if row == null:
+			continue
+		for c in row.get_children():
+			if c is Button and (c as Button).has_meta("action_id"):
+				_restyle_action_btn(c as Button)
+
+
+func _restyle_action_btn(btn: Button) -> void:
+	var action_id: String = String(btn.get_meta("action_id", ""))
+	var label: String = String(btn.get_meta("action_label", ""))
+	var btn_size: Vector2 = _btn_size()
+	var mark: String = UiIcons.mark_text(action_id) if action_id != "" else ""
+	if _compact_labels or label == "":
+		btn.text = mark if mark != "" else label
+		btn.custom_minimum_size = btn_size
+		btn.add_theme_font_size_override("font_size", _font_size())
+	else:
+		btn.text = ("%s %s" % [mark, label]) if mark != "" else label
+		btn.custom_minimum_size = Vector2(maxf(btn_size.x, 76.0), btn_size.y)
+		PanelTheme.apply_font(btn, UiIcons.mark_font(), 15)
+	if btn.icon != null:
+		btn.add_theme_constant_override("icon_max_width", int(round(btn_size.x * 0.62)))
 
 
 func _process(dt: float) -> void:
@@ -206,7 +256,7 @@ func _build_speed_row() -> void:
 		var rate: float = float(entry["scale"])
 		var edge := "right" if step_i == SPEED_STEPS.size() else "mid"
 		btn.set_meta("segment_edge", edge)
-		btn.tooltip_text = "Run the tank at %s" % String(entry["label"])
+		btn.tooltip_text = tr("Run the tank at %s") % String(entry["label"])
 		btn.pressed.connect(func():
 			_buzz(12)
 			speed_pressed.emit(rate))
@@ -221,28 +271,44 @@ func _build_action_row() -> void:
 	_action_container.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_action_container)
 
-	_camera_views_btn = _make_btn(tr("Views"), Color8(180, 210, 240), "camera")
+	# Care first — thumb-reachable Water / Filter parity with the footer CareDock
+	# (PLAYER_WISH #94). main.gd already wires water_pressed / filter_pressed.
+	_water_btn = _make_action_btn(tr("Water"), Color8(140, 190, 220), "water")
+	_water_btn.tooltip_text = UiIcons.care_tooltip("water")
+	_water_btn.pressed.connect(func():
+		_buzz(16)
+		water_pressed.emit())
+	_action_container.add_child(_water_btn)
+
+	_filter_btn = _make_action_btn(tr("Filter"), Color8(160, 180, 210), "filter")
+	_filter_btn.tooltip_text = UiIcons.care_tooltip("filter")
+	_filter_btn.pressed.connect(func():
+		_buzz(16)
+		filter_pressed.emit())
+	_action_container.add_child(_filter_btn)
+
+	_camera_views_btn = _make_action_btn(tr("Views"), Color8(180, 210, 240), "camera")
 	_camera_views_btn.tooltip_text = tr("Open Camera Views — presets, saved views, FOV, auto-orbit")
 	_camera_views_btn.pressed.connect(func():
 		_buzz(14)
 		camera_views_pressed.emit())
 	_action_container.add_child(_camera_views_btn)
 
-	_residents_btn = _make_btn(tr("Fish"), Color8(200, 200, 240), "residents")
+	_residents_btn = _make_action_btn(tr("Fish"), Color8(200, 200, 240), "residents")
 	_residents_btn.tooltip_text = tr("Residents — follow & favorite your creatures")
 	_residents_btn.pressed.connect(func():
 		_buzz(14)
 		residents_pressed.emit())
 	_action_container.add_child(_residents_btn)
 
-	_photo_btn = _make_btn(tr("Photo"), Color8(150, 200, 170), "photo")
+	_photo_btn = _make_action_btn(tr("Photo"), Color8(150, 200, 170), "photo")
 	_photo_btn.tooltip_text = tr("Photo mode — hide the menus and frame a shot")
 	_photo_btn.pressed.connect(func():
 		_buzz(25)
 		photo_pressed.emit())
 	_action_container.add_child(_photo_btn)
 
-	_undo_btn = _make_btn(tr("Undo"), Color8(220, 130, 130), "undo")
+	_undo_btn = _make_action_btn(tr("Undo"), Color8(220, 130, 130), "undo")
 	_undo_btn.tooltip_text = tr("Undo the last aquascape change")
 	_undo_btn.pressed.connect(func():
 		_buzz(15)
@@ -250,14 +316,27 @@ func _build_action_row() -> void:
 	_undo_btn.visible = false
 	_action_container.add_child(_undo_btn)
 	_build_build_tool_row()
+	_refresh_compact_mode()
 
 
 func _build_build_tool_row() -> void:
-	_build_row = HBoxContainer.new()
+	# Two rows on phones: five sculpt tools above Up/Down. A single 7-button
+	# HBox needs ~556 px labeled / ~416 px icon-only — wider than every common
+	# phone — so the old row clipped hit targets past the safe edge.
+	_build_row = VBoxContainer.new()
 	_build_row.add_theme_constant_override("separation", 4)
 	_build_row.mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_row.visible = false
 	add_child(_build_row)
+	_build_tools_row = HBoxContainer.new()
+	_build_tools_row.add_theme_constant_override("separation", 4)
+	_build_tools_row.mouse_filter = Control.MOUSE_FILTER_STOP
+	_build_row.add_child(_build_tools_row)
+	_build_plane_row = HBoxContainer.new()
+	_build_plane_row.add_theme_constant_override("separation", 4)
+	_build_plane_row.mouse_filter = Control.MOUSE_FILTER_STOP
+	_build_plane_row.alignment = BoxContainer.ALIGNMENT_END
+	_build_row.add_child(_build_plane_row)
 	var tools: Array[Dictionary] = [
 		{"tool": "block", "icon": "block", "label": tr("Sculpt")},
 		{"tool": "eraser", "icon": "eraser", "label": tr("Erase")},
@@ -266,68 +345,73 @@ func _build_build_tool_row() -> void:
 		{"tool": "paste", "icon": "paste", "label": tr("Paste")},
 	]
 	for t in tools:
-		var btn := _make_btn(String(t["label"]), Color8(200, 220, 255), String(t["icon"]))
+		var btn := _make_action_btn(String(t["label"]), Color8(200, 220, 255), String(t["icon"]))
 		var tool_key: String = String(t["tool"])
 		btn.pressed.connect(func():
 			_buzz(10)
 			aquascape_tool_pressed.emit(tool_key))
-		_build_row.add_child(btn)
-	var up := _make_btn(tr("Up"), Color8(180, 200, 220), "up")
+		_build_tools_row.add_child(btn)
+	var up := _make_action_btn(tr("Up"), Color8(180, 200, 220), "up")
 	up.pressed.connect(func():
 		_buzz(8)
 		build_plane_pressed.emit(1.0))
-	_build_row.add_child(up)
-	var down := _make_btn(tr("Down"), Color8(180, 200, 220), "down")
+	_build_plane_row.add_child(up)
+	var down := _make_action_btn(tr("Down"), Color8(180, 200, 220), "down")
 	down.pressed.connect(func():
 		_buzz(8)
 		build_plane_pressed.emit(-1.0))
-	_build_row.add_child(down)
+	_build_plane_row.add_child(down)
 
 
 func _apply_layout() -> void:
 	if _action_container == null:
 		return
+	_refresh_compact_mode()
 	var safe: Rect2 = _safe_area()
 	var btn_size: Vector2 = _btn_size()
 	var win: Vector2 = get_viewport().get_visible_rect().size
-	var is_portrait: bool = _is_mobile and win.y > win.x
-	var bottom_extra: float = PanelTheme.RAIL_BOTTOM_HEIGHT if is_portrait else 0.0
-	# Sit above the FooterBar dock and clear of the right-hand rail so
-	# RightRail never overhangs the right-most action button.
-	var footer_clearance: float = 56.0
-	var rail_inset: float = 12.0 if is_portrait else (PanelTheme.rail_chrome_inset(get_viewport()) + 8.0)
-	var bottom_y: float = safe.position.y + safe.size.y - footer_clearance - 10.0 - bottom_extra
+	# Product rail dock is always "right" (main._want_bottom_rail returns false).
+	# Never reserve RAIL_BOTTOM_HEIGHT in portrait — that phantom lift used to
+	# park the action cluster under the vertical rail icons.
+	var footer_clearance: float = PanelTheme.FOOTER_HEIGHT
+	var rail_inset: float = PanelTheme.rail_chrome_inset(get_viewport()) + 8.0
+	var bottom_y: float = safe.position.y + safe.size.y - footer_clearance - 10.0
 	var right_x: float = minf(safe.position.x + safe.size.x - 16.0, win.x - rail_inset)
+	var left_limit: float = safe.position.x + 12.0
 	_action_container.anchor_left = 0.0
 	_action_container.anchor_top = 0.0
 	_action_container.anchor_right = 0.0
 	_action_container.anchor_bottom = 0.0
 	var action_min: Vector2 = _action_container.get_combined_minimum_size()
-	var action_w: float = maxf(action_min.x, btn_size.x * 3.0 + 16.0)
+	var action_w: float = minf(action_min.x, maxf(0.0, right_x - left_limit))
+	action_w = maxf(action_w, btn_size.x)
 	_action_container.offset_left = right_x - action_w
 	_action_container.offset_top = bottom_y - btn_size.y
 	_action_container.offset_right = right_x
 	_action_container.offset_bottom = bottom_y
 	if _build_row != null:
 		var build_min: Vector2 = _build_row.get_combined_minimum_size()
-		var build_w: float = maxf(build_min.x, btn_size.x * 7.0 + 28.0)
+		var build_h: float = maxf(build_min.y, btn_size.y * 2.0 + 4.0)
 		_build_row.anchor_left = 0.0
 		_build_row.anchor_top = 0.0
 		_build_row.anchor_right = 0.0
 		_build_row.anchor_bottom = 0.0
 		if _is_mobile:
-			# One thumb: the build tools sit just above the action cluster.
-			var stacked_w: float = minf(build_w, right_x - safe.position.x - 12.0)
+			# One thumb: the build tools sit just above the action cluster,
+			# clamped to the safe width so no button clips past the left edge.
+			var stacked_w: float = minf(build_min.x, right_x - left_limit)
+			stacked_w = maxf(stacked_w, btn_size.x)
 			_build_row.offset_right = right_x
 			_build_row.offset_left = right_x - stacked_w
 			_build_row.offset_bottom = _action_container.offset_top - 8.0
-			_build_row.offset_top = _build_row.offset_bottom - btn_size.y
+			_build_row.offset_top = _build_row.offset_bottom - build_h
 		else:
+			var build_w: float = maxf(build_min.x, btn_size.x * 5.0 + 20.0)
 			var left_clear: float = safe.position.x + 304.0
 			var max_left: float = maxf(safe.position.x + 12.0, _action_container.offset_left - build_w - 12.0)
 			var build_left: float = minf(left_clear, max_left)
 			_build_row.offset_left = build_left
-			_build_row.offset_top = bottom_y - btn_size.y
+			_build_row.offset_top = bottom_y - build_h
 			_build_row.offset_right = build_left + build_w
 			_build_row.offset_bottom = bottom_y
 
@@ -350,6 +434,14 @@ func _make_btn(label: String, color: Color, icon_id: String = "") -> Button:
 			PanelTheme.apply_font(btn, UiIcons.mark_font(), 15)
 			btn.custom_minimum_size = Vector2(maxf(_btn_size().x, 76.0), _btn_size().y)
 		btn.tooltip_text = String(UiIcons.MARK_TIPS.get(icon_id, btn.tooltip_text))
+	return btn
+
+
+func _make_action_btn(label: String, color: Color, icon_id: String) -> Button:
+	var btn := _make_btn(label, color, icon_id)
+	btn.set_meta("action_id", icon_id)
+	btn.set_meta("action_label", label)
+	_restyle_action_btn(btn)
 	return btn
 
 

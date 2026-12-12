@@ -124,17 +124,17 @@ func _build_ui() -> void:
 		slot_row.add_theme_constant_override("separation", PanelTheme.SPACE_2)
 		body.add_child(slot_row)
 		var slot_label := Label.new()
-		slot_label.text = "Slot %s" % char(65 + i)
+		slot_label.text = tr("Slot %s") % char(65 + i)
 		slot_label.custom_minimum_size = Vector2(56, 0)
 		slot_label.add_theme_color_override("font_color", PanelTheme.LABEL_FG)
 		slot_row.add_child(slot_label)
-		var save_btn := PanelTheme.make_secondary_button("Save")
-		save_btn.tooltip_text = "Save the current camera framing to slot %s" % char(65 + i)
+		var save_btn := PanelTheme.make_secondary_button(tr("Save"))
+		save_btn.tooltip_text = tr("Save the current camera framing to slot %s") % char(65 + i)
 		var slot_idx_save: int = i
 		save_btn.pressed.connect(func(): _on_save_slot(slot_idx_save))
 		slot_row.add_child(save_btn)
-		var recall_btn := PanelTheme.make_secondary_button("Recall")
-		recall_btn.tooltip_text = "Jump to the view saved in slot %s" % char(65 + i)
+		var recall_btn := PanelTheme.make_secondary_button(tr("Recall"))
+		recall_btn.tooltip_text = tr("Jump to the view saved in slot %s") % char(65 + i)
 		var slot_idx_recall: int = i
 		recall_btn.pressed.connect(func(): _on_recall_slot(slot_idx_recall))
 		slot_row.add_child(recall_btn)
@@ -176,7 +176,7 @@ func _build_ui() -> void:
 	for mm in [24, 35, 50, 85]:
 		var focal: int = int(mm)
 		var lens_btn := PanelTheme.make_secondary_button("%d mm" % focal)
-		lens_btn.tooltip_text = "Set the lens to %d mm" % focal
+		lens_btn.tooltip_text = tr("Set the lens to %d mm") % focal
 		lens_btn.pressed.connect(func():
 			if main_ref != null and main_ref.has_method("set_camera_fov"):
 				main_ref.set_camera_fov(CameraController.fov_for_focal_mm(float(focal))))
@@ -211,7 +211,7 @@ func _build_ui() -> void:
 func _make_preset_btn(label: String, preset_id: String) -> Button:
 	var b := PanelTheme.make_secondary_button(label)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.tooltip_text = "Snap the camera to the %s view" % label.to_lower()
+	b.tooltip_text = tr("Snap the camera to the %s view") % label.to_lower()
 	b.pressed.connect(func(): _on_preset_pressed(preset_id))
 	return b
 
@@ -265,6 +265,8 @@ func _on_pond_pressed() -> void:
 		if main_ref.has_method("is_pond_mode"):
 			on = not bool(main_ref.is_pond_mode())
 		main_ref.apply_pond_mode(on)
+		# Pond flips projection; keep the dropdown + FOV/Size slider honest.
+		sync_from_main()
 
 
 func _slot_view(idx: int) -> Dictionary:
@@ -286,15 +288,31 @@ func _refresh_slot_thumbs() -> void:
 		img.fill(PanelTheme.THUMB_BG)
 		img.fill_rect(Rect2i(10, 8, 16, 12), PanelTheme.THUMB_WATER)
 		var view: Dictionary = _slot_view(i)
-		var aim: float = float(view.get("yaw", 0.0))
-		var px: int = clampi(18 + int(cos(aim) * 8.0), 1, 34)
-		var py: int = clampi(14 + int(sin(aim) * 6.0), 1, 26)
-		img.set_pixel(px, py, PanelTheme.THUMB_MARKER)
-		img.set_pixel(clampi(px + 1, 0, 35), py, PanelTheme.THUMB_MARKER)
+		if not view.is_empty():
+			var aim: float = float(view.get("yaw", 0.0))
+			var px: int = clampi(18 + int(cos(aim) * 8.0), 1, 34)
+			var py: int = clampi(14 + int(sin(aim) * 6.0), 1, 26)
+			img.set_pixel(px, py, PanelTheme.THUMB_MARKER)
+			img.set_pixel(clampi(px + 1, 0, 35), py, PanelTheme.THUMB_MARKER)
 		_slot_thumbs[i].texture = ImageTexture.create_from_image(img)
 
 
 func _on_save_slot(idx: int) -> void:
+	if main_ref == null or not main_ref.has_method("save_camera_view_slot"):
+		return
+	var existing: Dictionary = _slot_view(idx)
+	if not existing.is_empty():
+		var slot_name: String = char(65 + idx)
+		PanelTheme.confirm_destructive(
+			main_ref,
+			tr("Replace the view saved in slot %s?") % slot_name,
+			tr("Replace"),
+			func() -> void: _commit_save_slot(idx))
+		return
+	_commit_save_slot(idx)
+
+
+func _commit_save_slot(idx: int) -> void:
 	if main_ref != null and main_ref.has_method("save_camera_view_slot"):
 		main_ref.save_camera_view_slot(idx)
 		_refresh_slot_thumbs()
@@ -303,6 +321,8 @@ func _on_save_slot(idx: int) -> void:
 func _on_recall_slot(idx: int) -> void:
 	if main_ref != null and main_ref.has_method("recall_camera_view_slot"):
 		main_ref.recall_camera_view_slot(idx)
+		# Projection / FOV widgets may change with the recalled view.
+		sync_from_main()
 
 
 func _on_auto_orbit_toggled(on: bool) -> void:
@@ -321,6 +341,10 @@ func _on_follow_toggled(on: bool) -> void:
 		return
 	if on and main_ref.has_method("follow_random_fish"):
 		main_ref.follow_random_fish()
+		# Empty tank / no valid fish: follow is a no-op — don't leave the box on.
+		var following: bool = main_ref.get("_follow_target") != null
+		if not following and _follow_check != null:
+			_follow_check.set_pressed_no_signal(false)
 	elif not on and main_ref.has_method("clear_follow_target"):
 		main_ref.clear_follow_target()
 

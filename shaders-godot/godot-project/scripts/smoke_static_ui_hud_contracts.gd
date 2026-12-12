@@ -260,8 +260,8 @@ func _check_photo_notes(t: TestSupport.Suite) -> void:
 	t.check(cy.contains("measure_marks("), "cyanotype draws the notes")
 	var main: String = FileAccess.get_file_as_string("res://scripts/main.gd")
 	t.check(main.contains("look_id == \"cyanotype\""), "notes are only the cyanotype look")
-	t.check(main.contains("text = \"Measure\""), "photo mode offers the measure option")
-	t.check(main.contains("text = \"Labels\""), "photo mode offers specimen labels")
+	t.check(main.contains("tr(\"Measure\")"), "photo mode offers the measure option")
+	t.check(main.contains("tr(\"Labels\")"), "photo mode offers specimen labels")
 
 # From smoke_photo_stamps.gd
 func _check_photo_stamps(t: TestSupport.Suite) -> void:
@@ -283,7 +283,7 @@ func _check_pixel_grid(t: TestSupport.Suite) -> void:
 	t.check(shader.contains("fract(texel)"), "the grid follows pixel borders")
 	var main: String = FileAccess.get_file_as_string("res://scripts/main.gd")
 	t.check(main.contains("_display_pixel_scale() >= 4.0"), "the grid waits for a 4x picture")
-	t.check(main.contains("text = \"Grid\""), "photo mode offers the grid")
+	t.check(main.contains("tr(\"Grid\")"), "photo mode offers the grid")
 	t.check(main.contains("_photo_grid: bool = false"), "the grid starts off")
 
 # From smoke_room_cards.gd

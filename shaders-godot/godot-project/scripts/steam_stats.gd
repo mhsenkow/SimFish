@@ -23,7 +23,8 @@ extends RefCounted
 # renders the list for copy-paste so the two cannot drift silently.
 
 const LOCAL_PATH := "user://steam_stats.json"
-const LOCAL_VERSION := 1
+# v2 adds unlock_dates + hold/latch progress; load_local stays backward-compatible.
+const LOCAL_VERSION := 2
 
 # Sustained-balance achievement needs the tank held healthy this long
 # (sim seconds) rather than passing through the window for one frame.
@@ -140,6 +141,7 @@ static func _flag(d: Dictionary, key: String) -> bool:
 #   tank_age_days     : float — sim days on this tank
 #   balanced_hold_s   : float — how long the healthy window has held
 #   has_flowered      : bool  — a flora flowering event has fired
+#   has_seen_fry      : bool  — fry were present at least once (latched)
 #
 # Pure: same inputs, same output, no side effects. Unknown, missing, null or
 # wrong-typed keys are treated as "not earned" rather than raising -- see
@@ -149,7 +151,9 @@ static func evaluate(stats: Dictionary, extra: Dictionary) -> Array[String]:
 
 	if _flag(extra, "cycle_established"):
 		earned.append("ACH_CYCLED")
-	if _num(stats, "fish_fry", 0.0) >= 1.0:
+	# Live fry OR a session/disk latch — fry can leave MATURITY_FRY before the
+	# next 1 Hz sample, so the latch is what makes the unlock reliable.
+	if _num(stats, "fish_fry", 0.0) >= 1.0 or _flag(extra, "has_seen_fry"):
 		earned.append("ACH_FIRST_FRY")
 
 	var gen: float = _num(stats, "max_generation", 0.0)
@@ -212,9 +216,13 @@ static func progress(stats: Dictionary, extra: Dictionary) -> Dictionary:
 	var gen: float = _num(stats, "max_generation", 0.0)
 	var morphs: float = _num(stats, "morph_distinct", 0.0)
 	var lib: float = _num(extra, "library_count", 0.0)
+	var seen_fry: bool = _num(stats, "fish_fry", 0.0) >= 1.0 \
+			or _flag(extra, "has_seen_fry")
 	return {
 		"ACH_CYCLED": 1.0 if _flag(extra, "cycle_established") else 0.0,
-		"ACH_FIRST_FRY": _num(stats, "fish_fry", 0.0),
+		# One-shot: report 0/1 from the latch, not live fry headcount (which
+		# drops to 0 once fry mature and made the panel read "Not yet").
+		"ACH_FIRST_FRY": 1.0 if seen_fry else 0.0,
 		"ACH_GEN_3": gen,
 		"ACH_GEN_10": gen,
 		"ACH_MORPH_FIRST": morphs,
@@ -281,7 +289,7 @@ static func load_local() -> Dictionary:
 	# Bounded + type-checked: this file is user-writable (#6).
 	var d: Dictionary = SafeJson.read_dict(LOCAL_PATH, 65_536, "achievements")
 	if d.is_empty():
-		return {"version": LOCAL_VERSION, "unlocked": []}
+		return _empty_local()
 	# Drop api_names we no longer ship, so a renamed achievement cannot keep
 	# being pushed to Steam forever.
 	var known: Array[String] = api_names()
@@ -292,7 +300,35 @@ static func load_local() -> Dictionary:
 	for v in (raw_unlocked as Array):
 		if known.has(String(v)) and not clean.has(String(v)):
 			clean.append(String(v))
-	return {"version": int(d.get("version", LOCAL_VERSION)), "unlocked": clean}
+	var dates: Dictionary = {}
+	var raw_dates: Variant = d.get("unlock_dates")
+	if raw_dates is Dictionary:
+		for k in (raw_dates as Dictionary).keys():
+			var api: String = String(k)
+			if not known.has(api):
+				continue
+			var ts: int = int((raw_dates as Dictionary)[k])
+			if ts > 0:
+				dates[api] = ts
+	return {
+		"version": int(d.get("version", LOCAL_VERSION)),
+		"unlocked": clean,
+		"unlock_dates": dates,
+		"balanced_hold_s": maxf(0.0, _num(d, "balanced_hold_s", 0.0)),
+		"has_flowered": _flag(d, "has_flowered"),
+		"has_seen_fry": _flag(d, "has_seen_fry"),
+	}
+
+
+static func _empty_local() -> Dictionary:
+	return {
+		"version": LOCAL_VERSION,
+		"unlocked": [],
+		"unlock_dates": {},
+		"balanced_hold_s": 0.0,
+		"has_flowered": false,
+		"has_seen_fry": false,
+	}
 
 
 static func save_local(state: Dictionary) -> void:

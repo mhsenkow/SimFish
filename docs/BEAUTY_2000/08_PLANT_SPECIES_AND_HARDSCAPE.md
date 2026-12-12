@@ -43,7 +43,7 @@ Each species item: open the entry in `real_species_library.gd`, render it with t
 - [x] **1424 [P2 S] `glossostigma`.** Small spoon leaves in pairs lying flat.
 - [x] **1425 [P2 S] `dwarf_sag`.** Short grass-like ribbons with runners.
 - [x] **1426 [P2 S] `marsilea`.** Four-leaf or single-lobe clover leaves on thin stalks.
-- [x] **1427 [P2 S] `pogostemon_helferi`.** Star-shaped rosettes of crinkled bright green leaves.
+- [x] **1427 [P2 S] `pogostemon_helferi`.** Short-internode whorls of 4 crinkled bright green leaves (cushion stem, not basal star).
 
 ### 15.5 Mosses
 

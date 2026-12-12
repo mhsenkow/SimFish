@@ -1,11 +1,20 @@
 # walstad loom pixel-art style guide
 
-Doc map: [docs/INDEX.md](../docs/INDEX.md). Color/light measurements (archive):
+Rules for the game's default look: **pixel art with sim depth underneath**.
+The continuous 3D sim feeds a palette-quantize + dither pass that lands on a
+**48-color** biotope palette (chunky pixels, nearest upscale). Animation comes
+from physics, not sprite frames.
+
+- **Play / download:** [README](../README.md)
+- **Docs site:** [mhsenkow.github.io/SimFish/docs](https://mhsenkow.github.io/SimFish/docs/)
+- **Doc map:** [docs/INDEX.md](../docs/INDEX.md) (operational facts through **v0.2.56**)
+
+Sections 1–8 bind the **pixel look**, including the Don'ts. Other looks
+(watercolor today; more later) have their own rule blocks and do not inherit
+those Don'ts. Pixel stays the shipping default.
+
+Color/light measurements (archive):
 [docs/archive/passes/COLOR_AND_LIGHT_20261008.md](../docs/archive/passes/COLOR_AND_LIGHT_20261008.md).
-
-The default look is **pixel art with sim depth underneath**. Internal sim runs continuous; the pixel render pass quantizes to chunky pixels + a small palette. Animation comes from the sim, not from sprite frames.
-
-Sections 1–8 are the rules of the **pixel look**. Other looks (watercolor, and the ones that follow it) have their own rule blocks and do not inherit the Don'ts below. The pixel look stays the default.
 
 ## 1. Resolution & camera
 

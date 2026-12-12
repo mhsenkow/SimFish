@@ -235,6 +235,9 @@ static func ruinify_region(grid: AquascapeBuildGrid, center: Vector3i, radius: i
 				var g := Vector3i(center.x + dx, center.y + dy, center.z + dz)
 				var prev: Dictionary = grid.remove_cell(g)
 				if not prev.is_empty():
-					prev["kind"] = "build_remove"
-					removed.append(prev)
+					removed.append({
+						"kind": "build_remove",
+						"prev": prev,
+						"grid": prev.get("grid", g),
+					})
 	return removed

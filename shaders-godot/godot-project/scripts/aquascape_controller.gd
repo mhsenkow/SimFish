@@ -118,6 +118,7 @@ var _wood_drag_y_offset: float = 0.0
 var _wood_drag_last_hit: Vector3 = INVALID_HIT
 var _drag_lag: Vector3 = Vector3.ZERO
 var _drag_cluster: Array[Node3D] = []
+var _drag_xform_start: Array = []
 var _paint_cooldown: float = 0.0
 var _mesh_rebuild_cooldown: float = 0.0
 const MESH_REBUILD_INTERVAL: float = 0.12
@@ -305,7 +306,7 @@ func reset_object_transform() -> void:
 func _refresh_object_xform_label() -> void:
 	if _object_xform_label == null:
 		return
-	_object_xform_label.text = "Yaw %.0f° · Size %.2f× · Sink %d%%  (Q/E · [/])" % [
+	_object_xform_label.text = tr("Yaw %.0f° · Size %.2f× · Sink %d%%  (Q/E · [/])") % [
 		object_yaw_deg, object_scale_factor, int(roundf(object_sink * 100.0)),
 	]
 
@@ -384,7 +385,7 @@ func _update_ghost_chip(mouse_pos: Vector2, show_chip: bool, valid_spot: bool) -
 		_ghost_chip_label.text = "%s · %.0f° · %.1f×" % [nm, object_yaw_deg, object_scale_factor]
 		_ghost_chip_label.add_theme_color_override("font_color", Color(0.84, 0.96, 1.0))
 	else:
-		_ghost_chip_label.text = "%s · Move inside glass" % nm
+		_ghost_chip_label.text = tr("%s · Move inside glass") % nm
 		_ghost_chip_label.add_theme_color_override("font_color", Color(1.0, 0.56, 0.50))
 	_ghost_chip_panel.position = mouse_pos + Vector2(18.0, 18.0)
 	_ghost_chip_panel.visible = true
@@ -606,12 +607,14 @@ func begin_drag(pos: Vector2) -> bool:
 		_wood_drag = null
 		_drag_cluster = _multi_select.duplicate()
 		_wood_drag_last_hit = project_to_substrate(pos)
+		_drag_xform_start = _snapshot_node_xforms(_drag_cluster)
 		return true
 	if _multi_select.size() == 1 and is_instance_valid(_multi_select[0]):
 		_wood_drag = _multi_select[0]
 		_drag_cluster.clear()
 		_wood_drag_y_offset = _wood_drag.global_position.y - _substrate_top_y()
 		_wood_drag_last_hit = project_to_substrate(pos)
+		_drag_xform_start = _snapshot_node_xforms([_wood_drag])
 		return true
 	var picked: Node3D = _pick_hardscape_piece(pos)
 	if picked != null:
@@ -619,6 +622,7 @@ func begin_drag(pos: Vector2) -> bool:
 		_drag_cluster.clear()
 		_wood_drag_y_offset = picked.global_position.y - _substrate_top_y()
 		_wood_drag_last_hit = project_to_substrate(pos)
+		_drag_xform_start = _snapshot_node_xforms([picked])
 		return true
 	var hit: Vector3 = project_to_substrate(pos)
 	if hit != INVALID_HIT:
@@ -627,6 +631,7 @@ func begin_drag(pos: Vector2) -> bool:
 			_wood_drag = null
 			_drag_cluster = cluster
 			_wood_drag_last_hit = hit
+			_drag_xform_start = _snapshot_node_xforms(_drag_cluster)
 			return true
 	return false
 
@@ -646,6 +651,8 @@ func end_drag() -> void:
 			_sync_placed_object_habitats())
 	elif dragged != null and is_instance_valid(dragged):
 		_sync_placed_object_habitats()
+	_push_xform_undo_if_changed(_drag_xform_start)
+	_drag_xform_start.clear()
 	_wood_drag = null
 	_drag_cluster.clear()
 	_wood_drag_last_hit = INVALID_HIT
@@ -739,7 +746,7 @@ func clear_selection() -> void:
 	end_gumball_drag()
 	_sync_placement_gizmo()
 	if _selection_label != null:
-		_selection_label.text = "Nothing selected — Select tool or Shift+click"
+		_selection_label.text = tr("Nothing selected — Select tool or Shift+click")
 
 
 func begin_gumball_drag(mouse_pos: Vector2) -> bool:
@@ -775,6 +782,21 @@ func drag_gumball(mouse_pos: Vector2) -> void:
 
 
 func end_gumball_drag() -> void:
+	if _gumball_axis != 0 and not _gumball_nodes_start.is_empty():
+		var before: Array = []
+		for entry in _gumball_nodes_start:
+			if not (entry is Dictionary):
+				continue
+			var n: Node3D = entry.get("node") as Node3D
+			if not is_instance_valid(n):
+				continue
+			before.append({
+				"node": n,
+				"pos": entry.get("pos", n.global_position),
+				"yaw": n.rotation_degrees.y,
+				"scale": n.scale,
+			})
+		_push_xform_undo_if_changed(before)
 	_gumball_axis = 0
 	_gumball_nodes_start.clear()
 
@@ -783,9 +805,11 @@ func nudge_selection(delta: Vector3) -> void:
 	var nodes: Array[Node3D] = _selection_nodes()
 	if nodes.is_empty():
 		return
+	var before: Array = _snapshot_node_xforms(nodes)
 	for n in nodes:
 		if is_instance_valid(n):
 			n.global_position += delta
+	_push_xform_undo_if_changed(before)
 	_haptic(8)
 	_sync_placement_gizmo()
 
@@ -837,6 +861,9 @@ func update_workbench(mouse_pos: Vector2) -> void:
 		elif tool in ["block", "line", "box", "fill", "grad", "paste", "eraser", "object"]:
 			if tool == "eraser":
 				parts.append("r%d" % brush_radius)
+			if tool in ["line", "box"] and _click_anchor != INVALID_GRID:
+				parts.append("anchor %d,%d,%d — click again" % [
+					_click_anchor.x, _click_anchor.y, _click_anchor.z])
 			if not gravity_mode:
 				parts.append("plane y=%.1f" % build_plane_y)
 				parts.append("Shift+scroll plane")
@@ -868,13 +895,13 @@ func update_workbench(mouse_pos: Vector2) -> void:
 		var nodes: Array[Node3D] = _selection_nodes()
 		if nodes.is_empty():
 			if _selected_build_cell != INVALID_GRID and _build_grid.has_cell(_selected_build_cell):
-				_selection_label.text = "Build voxel %d,%d,%d · Erase or Pick color" % [
+				_selection_label.text = tr("Build voxel %d,%d,%d · Erase or Pick color") % [
 					_selected_build_cell.x, _selected_build_cell.y, _selected_build_cell.z]
 			else:
-				_selection_label.text = "Nothing selected — Select tool or Shift+click"
+				_selection_label.text = tr("Nothing selected — Select tool or Shift+click")
 		else:
 			var p: Vector3 = _selection_pivot()
-			_selection_label.text = "%d selected · pivot %.2f, %.2f, %.2f · Q/E rotate" % [
+			_selection_label.text = tr("%d selected · pivot %.2f, %.2f, %.2f · Q/E rotate") % [
 				nodes.size(), p.x, p.y, p.z]
 
 
@@ -1099,17 +1126,14 @@ func _apply_undo_record(rec: Dictionary, _is_undo: bool) -> void:
 					_world.terrain_restore_cell(cell)
 			_rebuild_substrate_mesh(true)
 		"hardscape":
+			# Hide (do not free) so redo can restore — same path as hardscape_delete.
 			var node: Node = rec.get("node") as Node
-			if is_instance_valid(node):
-				_placed.erase(node)
+			if is_instance_valid(node) and node is Node3D:
+				var piece: Node3D = node as Node3D
+				_placed.erase(piece)
+				piece.visible = false
 				_sync_placed_object_habitats()
-				if node is Node3D and not AccessibilityRuntime.reduced_motion_enabled():
-					var piece: Node3D = node as Node3D
-					var tw := piece.create_tween()
-					tw.tween_property(piece, "scale", piece.scale * 0.15, 0.2)
-					tw.tween_callback(piece.queue_free)
-				else:
-					node.queue_free()
+				_refresh_craft_readout()
 		"hardscape_delete":
 			var dnode: Node = rec.get("node") as Node
 			if is_instance_valid(dnode) and dnode is Node3D:
@@ -1118,6 +1142,8 @@ func _apply_undo_record(rec: Dictionary, _is_undo: bool) -> void:
 					_placed.append(dnode)
 				_sync_placed_object_habitats()
 				_refresh_craft_readout()
+		"hardscape_xform":
+			_apply_xform_snapshot(rec.get("before", []))
 		"plant_trim":
 			var plant: Plant = rec.get("plant") as Plant
 			var snap: Dictionary = rec.get("snapshot", {})
@@ -1127,7 +1153,7 @@ func _apply_undo_record(rec: Dictionary, _is_undo: bool) -> void:
 			var g: Vector3i = rec.get("grid", Vector3i.ZERO)
 			_build_grid.remove_cell(g)
 		"build_remove":
-			var prev: Dictionary = rec.get("prev", {})
+			var prev: Dictionary = _build_remove_payload(rec)
 			var g2: Vector3i = prev.get("grid", Vector3i.ZERO)
 			_build_grid.place_cell(g2, prev.get("color", build_color), String(prev.get("finish", "matte")))
 		"build_stroke":
@@ -1136,6 +1162,12 @@ func _apply_undo_record(rec: Dictionary, _is_undo: bool) -> void:
 		"build_object":
 			for sub in rec.get("cells", []):
 				_build_grid.remove_cell(sub.get("grid", Vector3i.ZERO))
+		"build_recolor":
+			var before: Array = rec.get("before", [])
+			if not before.is_empty():
+				_build_grid.import_voxel_list(before)
+				_refresh_budget_label()
+				_refresh_craft_readout()
 		_:
 			pass
 
@@ -1146,7 +1178,8 @@ func _apply_redo_record(rec: Dictionary) -> void:
 			var g: Vector3i = rec.get("grid", Vector3i.ZERO)
 			_build_grid.place_cell(g, rec.get("color", build_color), String(rec.get("finish", "matte")))
 		"build_remove":
-			_build_grid.remove_cell(rec.get("grid", Vector3i.ZERO))
+			var rem: Dictionary = _build_remove_payload(rec)
+			_build_grid.remove_cell(rem.get("grid", rec.get("grid", Vector3i.ZERO)))
 		"build_stroke":
 			for sub in rec.get("subs", []):
 				_apply_redo_record(sub)
@@ -1155,6 +1188,15 @@ func _apply_redo_record(rec: Dictionary) -> void:
 			var oid: String = String(rec.get("object_id", ""))
 			var params: Dictionary = rec.get("params", {})
 			_place_object_mesh(origin, oid, params, false)
+		"hardscape":
+			var hnode: Node = rec.get("node") as Node
+			if is_instance_valid(hnode) and hnode is Node3D:
+				var piece: Node3D = hnode as Node3D
+				piece.visible = true
+				if not _placed.has(piece):
+					_placed.append(piece)
+				_sync_placed_object_habitats()
+				_refresh_craft_readout()
 		"hardscape_delete":
 			var dnode: Node = rec.get("node") as Node
 			if is_instance_valid(dnode) and dnode is Node3D:
@@ -1162,8 +1204,97 @@ func _apply_redo_record(rec: Dictionary) -> void:
 				_placed.erase(dnode)
 				_sync_placed_object_habitats()
 				_refresh_craft_readout()
+		"hardscape_xform":
+			_apply_xform_snapshot(rec.get("after", []))
+		"build_recolor":
+			var after: Array = rec.get("after", [])
+			if not after.is_empty():
+				_build_grid.import_voxel_list(after)
+				_refresh_budget_label()
+				_refresh_craft_readout()
 		_:
 			pass
+
+
+# Eraser / ruinify historically pushed a flat remove_cell dict with kind stamped
+# on top. Selection-delete uses nested {kind, prev, grid}. Accept both.
+func _build_remove_payload(rec: Dictionary) -> Dictionary:
+	var prev: Dictionary = rec.get("prev", {})
+	if not prev.is_empty():
+		if not prev.has("grid") and rec.has("grid"):
+			prev = prev.duplicate(true)
+			prev["grid"] = rec.get("grid", Vector3i.ZERO)
+		return prev
+	if rec.has("grid") or rec.has("color"):
+		return {
+			"grid": rec.get("grid", Vector3i.ZERO),
+			"color": rec.get("color", build_color),
+			"finish": String(rec.get("finish", "matte")),
+		}
+	return {}
+
+
+func _push_build_remove_undo(prev: Dictionary) -> void:
+	if prev.is_empty():
+		return
+	var g: Vector3i = prev.get("grid", Vector3i.ZERO)
+	_push_undo({"kind": "build_remove", "prev": prev, "grid": g})
+
+
+func _snapshot_node_xforms(nodes: Array) -> Array:
+	var out: Array = []
+	for n in nodes:
+		if n is Node3D and is_instance_valid(n):
+			var piece: Node3D = n as Node3D
+			out.append({
+				"node": piece,
+				"pos": piece.global_position,
+				"yaw": piece.rotation_degrees.y,
+				"scale": piece.scale,
+			})
+	return out
+
+
+func _apply_xform_snapshot(snaps: Array) -> void:
+	for entry in snaps:
+		if not (entry is Dictionary):
+			continue
+		var n: Node3D = entry.get("node") as Node3D
+		if not is_instance_valid(n):
+			continue
+		n.global_position = entry.get("pos", n.global_position)
+		n.rotation_degrees = Vector3(0.0, float(entry.get("yaw", n.rotation_degrees.y)), 0.0)
+		n.scale = entry.get("scale", n.scale)
+	_sync_placed_object_habitats()
+	_sync_placement_gizmo()
+	_refresh_craft_readout()
+
+
+func _push_xform_undo_if_changed(before: Array) -> void:
+	if before.is_empty():
+		return
+	var after: Array = []
+	var changed: bool = false
+	for entry in before:
+		if not (entry is Dictionary):
+			continue
+		var n: Node3D = entry.get("node") as Node3D
+		if not is_instance_valid(n):
+			continue
+		var snap: Dictionary = {
+			"node": n,
+			"pos": n.global_position,
+			"yaw": n.rotation_degrees.y,
+			"scale": n.scale,
+		}
+		after.append(snap)
+		var was: Vector3 = entry.get("pos", n.global_position)
+		if n.global_position.distance_squared_to(was) > 0.0001 \
+				or not is_equal_approx(float(entry.get("yaw", 0.0)), n.rotation_degrees.y) \
+				or n.scale.distance_squared_to(entry.get("scale", n.scale)) > 0.0001:
+			changed = true
+	if changed:
+		_push_undo({"kind": "hardscape_xform", "before": before, "after": after})
 
 
 func to_save_arr() -> Array:
@@ -1472,10 +1603,12 @@ func _dig(hit: Vector3) -> void:
 	var best: Node = acc["node"]
 	var hs_top_y: float = float(acc["y"])
 	if best != null and hs_top_y > terrain_top + 0.05:
-		_push_undo({"kind": "hardscape", "node": best, "label": "hardscape"})
+		# Hide + hardscape_delete so undo can restore (do not free).
+		if best is Node3D:
+			(best as Node3D).visible = false
 		_placed.erase(best)
 		_sync_placed_object_habitats()
-		best.queue_free()
+		_push_undo({"kind": "hardscape_delete", "node": best})
 		_haptic(12)
 		return
 	if brush_radius <= 1:
@@ -1512,7 +1645,18 @@ func _trim_at(hit: Vector3) -> void:
 	if best == null or not best.has_method("trim_for_aquascape"):
 		return
 	var amount: float = 0.25 if trim_mode == "all" else 0.18
-	var snap: Dictionary = best.trim_for_aquascape(amount, trim_mode)
+	var snap: Dictionary = {}
+	# PA-D02 / Imp #44 — scissors on Plant+skeleton stems: tip cut → cutting.
+	# "top" is the intentional ritual; "all" on a stem skeleton also routes
+	# through cut_stem_cutting so the fragment→root loop stays one path.
+	var stem_cut: bool = best.has_method("uses_stem_skeleton") \
+			and best.uses_stem_skeleton() \
+			and best.has_method("cut_stem_cutting") \
+			and (trim_mode == "top" or trim_mode == "all")
+	if stem_cut:
+		snap = best.cut_stem_cutting(amount if trim_mode == "all" else 0.18)
+	else:
+		snap = best.trim_for_aquascape(amount, trim_mode)
 	if snap.is_empty():
 		return
 	_push_undo({"kind": "plant_trim", "plant": best, "snapshot": snap, "label": "trim"})
@@ -1664,10 +1808,37 @@ func _push_undo(rec: Dictionary) -> void:
 	if _stroke_active and String(rec.get("kind", "")).begins_with("build_"):
 		_stroke_batch.append(rec)
 		return
+	for old in _redo_stack:
+		_forget_undo_record(old, false)
 	_redo_stack.clear()
 	_undo_stack.append(rec)
 	if _undo_stack.size() > UNDO_MAX:
-		_undo_stack.pop_front()
+		_forget_undo_record(_undo_stack.pop_front(), true)
+
+
+# Hardscape undo hides instead of freeing so redo works. When a record falls
+# off either stack, free orphaned hidden nodes that can never return.
+func _forget_undo_record(rec: Dictionary, was_on_undo: bool) -> void:
+	var kind: String = String(rec.get("kind", ""))
+	match kind:
+		"hardscape":
+			# Place on redo = undone (hidden). Discarding redo frees it.
+			if not was_on_undo:
+				var n: Node = rec.get("node") as Node
+				if is_instance_valid(n) and not _placed.has(n):
+					n.queue_free()
+		"hardscape_delete":
+			# Delete on undo = still deleted (hidden). Discarding undo makes it permanent.
+			if was_on_undo:
+				var d: Node = rec.get("node") as Node
+				if is_instance_valid(d) and d is Node3D and not (d as Node3D).visible:
+					d.queue_free()
+		"build_stroke":
+			for sub in rec.get("subs", []):
+				if sub is Dictionary:
+					_forget_undo_record(sub, was_on_undo)
+		_:
+			pass
 
 
 func _rebuild_substrate_mesh(force: bool) -> void:
@@ -1716,7 +1887,7 @@ func _build_palette() -> void:
 	header_row.add_theme_constant_override("separation", 6)
 	root.add_child(header_row)
 	var header := PanelTheme.as_serif(Label.new(), PanelTheme.SIZE_SECTION, true)
-	header.text = "Workbench"
+	header.text = tr("Workbench")
 	header.add_theme_color_override("font_color", Color8(255, 220, 80))
 	header_row.add_child(header)
 	var header_spacer := Control.new()
@@ -1749,7 +1920,7 @@ func _build_palette() -> void:
 	_build_tools_tab(_new_palette_tab(tabs, "Tools"))
 
 	var hint := Label.new()
-	hint.text = "1–4 views · [ ] brush · arrows nudge · Q/E rotate"
+	hint.text = tr("1–4 views · [ ] brush · arrows nudge · Q/E rotate")
 	PanelTheme.as_mono(hint, PanelTheme.SIZE_CAPTION)
 	hint.add_theme_color_override("font_color", PanelTheme.DIM_FG)
 	root.add_child(hint)
@@ -1809,6 +1980,7 @@ func _build_terrain_tab(parent: VBoxContainer) -> void:
 		{"key": "sand", "label": "Sand", "tip": "Fine grains · settles with gravity · low nutrients"},
 		{"key": "gravel", "label": "Gravel", "tip": "Drainage cap · blocks nutrient bleed · inert"},
 		{"key": "peat", "label": "Peat", "tip": "Dark & rich · tannins · high nutrients"},
+		{"key": "dirt", "label": "Dirt", "tip": "Plain dirt · medium nutrients · raise brush fill"},
 		{"key": "lava_rock", "label": "Lava", "tip": "Inert porous rock · low nutrients"},
 		{"key": "white_sand", "label": "White", "tip": "Bright sand · settles · low nutrients"},
 		{"key": "dark_soil", "label": "Dark", "tip": "Deep soil · high nutrients · medium bleed"},
@@ -1861,7 +2033,7 @@ func _build_terrain_tab(parent: VBoxContainer) -> void:
 	var sculpt := _add_palette_section(parent, "Sculpt")
 	for def in [
 		{"key": "dig", "label": "Dig", "tip": "Remove substrate · brush widens hole"},
-		{"key": "trim", "label": "Trim", "tip": "Trim nearby plants only (not voxels)"},
+		{"key": "trim", "label": "Trim", "tip": "Scissors: trim plants; stem tips drop cuttings that can re-root"},
 		{"key": "smooth", "label": "Smooth", "tip": "Shave bumps then refill with surface material"},
 		{"key": "raise", "label": "Raise", "tip": "Stack a layer using last substrate picked above"},
 	]:
@@ -1901,7 +2073,7 @@ func _build_terrain_tab(parent: VBoxContainer) -> void:
 	cap_row.add_theme_constant_override("separation", 6)
 	parent.add_child(cap_row)
 	var cap_label := Label.new()
-	cap_label.text = "Cap"
+	cap_label.text = tr("Cap")
 	PanelTheme.as_mono(cap_label, PanelTheme.SIZE_CAPTION)
 	cap_row.add_child(cap_label)
 	var cap_slider := HSlider.new()
@@ -1914,7 +2086,7 @@ func _build_terrain_tab(parent: VBoxContainer) -> void:
 		cap_slider.value = clampf(float(prof.get("cap_fraction", 0.42)), 0.08, 0.92)
 	cap_slider.custom_minimum_size = Vector2(140, 0)
 	cap_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cap_slider.tooltip_text = "How thick the pale cap is over the soil"
+	cap_slider.tooltip_text = tr("How thick the pale cap is over the soil")
 	cap_slider.value_changed.connect(func(v: float) -> void:
 		if _world != null and _world.has_method("set_substrate_cap_fraction"):
 			_world.set_substrate_cap_fraction(v))
@@ -1939,7 +2111,7 @@ func _build_build_tab(parent: VBoxContainer) -> void:
 	for i in mini(8, AquascapeObjectLibrary.BUILD_PALETTE.size()):
 		var sw := Button.new()
 		sw.custom_minimum_size = Vector2(22, 22)
-		sw.tooltip_text = "Build color %d" % (i + 1)
+		sw.tooltip_text = tr("Build color %d") % (i + 1)
 		var col: Color = AquascapeObjectLibrary.BUILD_PALETTE[i]
 		sw.modulate = col
 		sw.pressed.connect(func(c = col):
@@ -1952,7 +2124,7 @@ func _build_build_tab(parent: VBoxContainer) -> void:
 	for i in mini(8, AquascapeObjectLibrary.BUILD_PALETTE.size()):
 		var swb := Button.new()
 		swb.custom_minimum_size = Vector2(22, 22)
-		swb.tooltip_text = "Gradient end color %d" % (i + 1)
+		swb.tooltip_text = tr("Gradient end color %d") % (i + 1)
 		var colb: Color = AquascapeObjectLibrary.BUILD_PALETTE[i]
 		swb.modulate = colb
 		swb.pressed.connect(func(c = colb):
@@ -1969,9 +2141,11 @@ func _build_build_tab(parent: VBoxContainer) -> void:
 		finish_row.add_child(fb)
 		_finish_buttons[fin] = fb
 	var mods := _add_palette_section(parent, "Modifiers")
-	mods.add_child(_make_toggle_button("grav", "Surface", func(on):
+	var grav_btn: Button = _make_toggle_button("grav", "Surface", func(on):
 		gravity_mode = on
-		_build_grid.set_gravity_mode(on), func(): return gravity_mode))
+		_build_grid.set_gravity_mode(on), func(): return gravity_mode)
+	grav_btn.tooltip_text = tr("Aim on the bed surface vs a fixed build plane (does not settle voxels).")
+	mods.add_child(grav_btn)
 	mods.add_child(_make_toggle_button("shell", "Shell", func(on): hollow_box = on, func(): return hollow_box))
 	mods.add_child(_make_choice_button("scale_half", "Half", func():
 		build_scale = 0.5
@@ -2186,7 +2360,7 @@ func _refresh_object_info() -> void:
 		return
 	var sel: Dictionary = AquascapeObjectLibrary.get_object(selected_object_id)
 	if sel.is_empty():
-		_object_info_label.text = "Pick an object above, then click the tank bed to place."
+		_object_info_label.text = tr("Pick an object above, then click the tank bed to place.")
 		return
 	var fp: Vector3 = ObjectMeshes.footprint(selected_object_id)
 	_object_info_label.text = "%s (%s · %.1f×%.1f) — %s" % [
@@ -2204,6 +2378,7 @@ func _refresh_object_buttons() -> void:
 		_object_row.remove_child(c)
 		c.queue_free()
 	var objects: Array = AquascapeObjectLibrary.all_objects()
+	var matched: int = 0
 	for o in objects:
 		if _object_category != "All" and String(o.get("category", "")) != _object_category:
 			continue
@@ -2216,6 +2391,7 @@ func _refresh_object_buttons() -> void:
 				oid, oname, String(o.get("category", "")), odesc]).to_lower()
 			if hay.find(_object_search_text) == -1:
 				continue
+		matched += 1
 		var active: bool = tool == "object" and selected_object_id == oid
 		var ob := Button.new()
 		ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2224,7 +2400,7 @@ func _refresh_object_buttons() -> void:
 		ob.clip_text = true
 		ob.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		ob.text = "  %s  %s" % [oicon, oname]
-		ob.tooltip_text = "%s — %s\nClick bed to place 3D prop." % [oname, odesc]
+		ob.tooltip_text = tr("%s — %s\nClick bed to place 3D prop.") % [oname, odesc]
 		# Left-edge mini palette strip sampled from the object's real colors.
 		var swatches: Array[Color] = _object_swatch_colors(o)
 		var strip := VBoxContainer.new()
@@ -2248,6 +2424,16 @@ func _refresh_object_buttons() -> void:
 			_refresh_object_buttons())
 		PanelTheme.style_compact_tool_button(ob, active)
 		_object_row.add_child(ob)
+	if matched == 0:
+		var empty := Label.new()
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty.text = tr("No objects match — clear search or pick another category.")
+		PanelTheme.as_mono(empty, PanelTheme.SIZE_CAPTION)
+		empty.add_theme_color_override("font_color", Color(0.72, 0.78, 0.86))
+		_object_row.add_child(empty)
+		if _object_info_label != null:
+			_object_info_label.text = empty.text
+			return
 	_refresh_object_info()
 
 
@@ -2323,7 +2509,7 @@ func _refresh_tool_buttons() -> void:
 				on = brush_shape == "disc"
 		PanelTheme.style_compact_tool_button(tbtn, on)
 		if k == "grav":
-			tbtn.text = "Surface" if gravity_mode else "Plane"
+			tbtn.text = tr("Surface") if gravity_mode else tr("Plane")
 	for fin in _finish_buttons.keys():
 		var fb: Button = _finish_buttons[fin]
 		if fb != null:
@@ -2605,8 +2791,7 @@ func _erase_build_voxel(mouse_pos: Vector2) -> void:
 		var prev: Dictionary = _build_grid.remove_cell(c)
 		if prev.is_empty():
 			continue
-		prev["kind"] = "build_remove"
-		_push_undo(prev)
+		_push_build_remove_undo(prev)
 		erased = true
 	if erased:
 		_haptic(10)
@@ -2709,13 +2894,18 @@ func _place_object_mesh(center: Vector3, oid: String, params: Dictionary, push_u
 	var hs: Node3D = _hardscape_node()
 	if hs == null:
 		return
+	var fp: Vector3 = ObjectMeshes.footprint(oid, params) * object_scale_factor
+	# Same margin as object ghost tint in update_preview — red means blocked.
+	var margin: float = maxf(fp.x, fp.z) * 0.42
+	if _world != null and not SimGate.is_inside_tank(_world, center.x, center.z, margin):
+		_notify_object_failed("Move inside the glass.")
+		return
 	var node: Node3D = ObjectMeshes.spawn(oid, params)
 	if node.get_child_count() == 0:
 		_notify_object_failed("Unknown object: %s" % oid)
 		node.queue_free()
 		return
 	hs.add_child(node)
-	var fp: Vector3 = ObjectMeshes.footprint(oid, params) * object_scale_factor
 	var placed_pos := Vector3(center.x, center.y - fp.y * object_sink, center.z)
 	node.global_position = placed_pos
 	node.rotation_degrees = Vector3(0.0, object_yaw_deg, 0.0)
@@ -2744,8 +2934,17 @@ func _place_object_mesh(center: Vector3, oid: String, params: Dictionary, push_u
 
 
 func _notify_object_failed(msg: String) -> void:
+	_notify_craft("object_place", "warn", "Could not place", msg)
+
+
+func _notify_craft(kind: String, severity: String, title: String, body: String) -> void:
 	if _host != null and _host.has_method("push_notification"):
-		_host.push_notification( "object_place", "warn", "Could not place", msg, false)
+		_host.push_notification(kind, severity, title, body, false)
+
+
+func _set_anchor_status(msg: String) -> void:
+	if _status_label != null:
+		_status_label.text = msg
 
 
 func _refresh_budget_label() -> void:
@@ -2753,7 +2952,7 @@ func _refresh_budget_label() -> void:
 		return
 	var n: int = _build_grid.voxel_count()
 	var cap: int = AquascapeBuildGrid.MAX_VOXELS
-	_budget_label.text = "voxels %d / %d" % [n, cap]
+	_budget_label.text = tr("voxels %d / %d") % [n, cap]
 	if float(n) / float(cap) > 0.85:
 		_budget_label.add_theme_color_override("font_color", Color8(255, 180, 100))
 	else:
@@ -2923,23 +3122,23 @@ func _guide_line(mat: Material, size: Vector3, pos: Vector3) -> MeshInstance3D:
 func _save_blueprint_prompt() -> void:
 	var voxels: Array = _build_grid.export_voxel_list()
 	if voxels.is_empty():
+		_notify_craft("blueprint", "warn", "Nothing to save", "Place voxels first, then save a blueprint.")
 		return
 	var name: String = "Build %d" % int(Time.get_unix_time_from_system())
 	AquascapeBlueprint.add_to_library(name, voxels)
 	var code: String = AquascapeBlueprint.encode_voxels(voxels, {"name": name})
 	DisplayServer.clipboard_set(code)
-	if _host != null and _host.has_method("push_notification"):
-		_host.push_notification( "blueprint", "info", "Blueprint saved", "Code copied to clipboard.", false)
+	_notify_craft("blueprint", "info", "Blueprint saved", "Code copied to clipboard.")
 
 
 func _import_blueprint_prompt() -> void:
 	var parsed: Dictionary = AquascapeBlueprint.decode_voxels(DisplayServer.clipboard_get())
 	if parsed.is_empty():
+		_notify_craft("blueprint", "warn", "Clipboard empty", "Copy a blueprint code, then import.")
 		return
 	var voxels: Array = parsed.get("voxels", [])
 	var n: int = _build_grid.import_voxel_list(voxels)
-	if _host != null and _host.has_method("push_notification"):
-		_host.push_notification( "blueprint", "info", "Blueprint imported", "%d voxels placed." % n, false)
+	_notify_craft("blueprint", "info", "Blueprint imported", "%d voxels placed." % n)
 	_refresh_budget_label()
 
 
@@ -2949,6 +3148,7 @@ func _handle_line_click(mouse_pos: Vector2) -> void:
 		return
 	if _click_anchor == INVALID_GRID:
 		_click_anchor = g
+		_set_anchor_status("Line anchor set — click again to finish")
 		return
 	var cells: Array = _build_grid.cells_on_line(_click_anchor, g)
 	_click_anchor = INVALID_GRID
@@ -2961,6 +3161,7 @@ func _handle_box_click(mouse_pos: Vector2) -> void:
 		return
 	if _click_anchor == INVALID_GRID:
 		_click_anchor = g
+		_set_anchor_status("Box corner set — click again to finish")
 		return
 	var cells: Array = _build_grid.cells_in_box(_click_anchor, g, hollow_box)
 	_click_anchor = INVALID_GRID
@@ -2989,6 +3190,7 @@ func copy_build() -> void:
 
 func _paste_clipboard(mouse_pos: Vector2) -> void:
 	if _clipboard.is_empty():
+		_notify_craft("build_paste", "warn", "Clipboard empty", "Copy a build first (Ctrl+C).")
 		return
 	var g: Vector3i = _target_build_cell(mouse_pos)
 	if g == INVALID_GRID:
@@ -3036,6 +3238,7 @@ func rotate_selected_hardscape(delta_deg: float) -> void:
 				break
 	if nodes.is_empty():
 		return
+	var before: Array = _snapshot_node_xforms(nodes)
 	var pivot: Vector3 = nodes[0].global_position
 	for n in nodes:
 		if is_instance_valid(n):
@@ -3047,6 +3250,7 @@ func rotate_selected_hardscape(delta_deg: float) -> void:
 		offset = offset.rotated(Vector3.UP, deg_to_rad(delta_deg))
 		n.global_position = pivot + offset
 		n.rotate_y(deg_to_rad(delta_deg))
+	_push_xform_undo_if_changed(before)
 	_haptic(10)
 	_sync_placement_gizmo()
 
@@ -3090,7 +3294,9 @@ func _flood_fill_at(mouse_pos: Vector2) -> void:
 	for rec in placed:
 		_push_undo(rec)
 	end_stroke()
-	if not placed.is_empty():
+	if placed.is_empty():
+		_notify_craft("build_fill", "warn", "Fill blocked", "Start on an empty cell.")
+	else:
 		_haptic(12)
 	_refresh_budget_label()
 	_refresh_craft_readout()
@@ -3106,7 +3312,9 @@ func _gradient_fill_at(mouse_pos: Vector2) -> void:
 	for rec in placed:
 		_push_undo(rec)
 	end_stroke()
-	if not placed.is_empty():
+	if placed.is_empty():
+		_notify_craft("build_grad", "warn", "Gradient blocked", "Start on an empty cell.")
+	else:
 		_haptic(12)
 	_refresh_budget_label()
 	_refresh_craft_readout()
@@ -3273,8 +3481,14 @@ func ruinify_at(mouse_pos: Vector2) -> void:
 
 
 func recolor_build_theme(theme: String) -> void:
+	if _build_grid == null or _build_grid.voxel_count() == 0:
+		_notify_craft("recolor", "warn", "Nothing to recolor", "Place voxels first.")
+		return
+	var before: Array = _build_grid.export_voxel_list()
 	var n: int = AquascapeCraft.recolor_build(_build_grid, theme)
 	if n > 0:
+		var after: Array = _build_grid.export_voxel_list()
+		_push_undo({"kind": "build_recolor", "before": before, "after": after, "label": theme})
 		_refresh_budget_label()
 		_refresh_craft_readout()
 		_haptic(10)
@@ -3283,6 +3497,7 @@ func recolor_build_theme(theme: String) -> void:
 func open_my_builds_panel() -> void:
 	var lib: Array = AquascapeBlueprint.load_library_merged()
 	if lib.is_empty():
+		_notify_craft("blueprint", "warn", "No saved builds", "Save a blueprint first.")
 		return
 	var entry: Dictionary = lib[lib.size() - 1]
 	if entry.get("voxels") is Array:
@@ -3309,7 +3524,7 @@ func open_showcase_gallery() -> void:
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(lbl)
 		var ib := Button.new()
-		ib.text = "Import"
+		ib.text = tr("Import")
 		var voxels: Array = e.get("voxels", [])
 		ib.pressed.connect(func(v = voxels):
 			import_blueprint_async(v, 60)

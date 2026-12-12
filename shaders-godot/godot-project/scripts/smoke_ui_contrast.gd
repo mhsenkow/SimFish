@@ -13,12 +13,19 @@ func _initialize() -> void:
 		[PanelTheme.VALUE_FG, PanelTheme.BG],
 		[PanelTheme.SECTION_FG, PanelTheme.BG],
 		[PanelTheme.PAPER_INK, PanelTheme.PAPER_BG],
+		[PanelTheme.PAPER_DIM, PanelTheme.PAPER_BG],
+		[PanelTheme.PRIMARY_FG, PanelTheme.PRIMARY_BG],
+		[PanelTheme.PRIMARY_FG, PanelTheme.PRIMARY_BG_HOVER],
 		[PanelTheme.HC_FG, PanelTheme.HC_BG],
 		[PanelTheme.HC_SECTION, PanelTheme.HC_BG],
 	]
 	for pair in pairs:
 		var ratio: float = _contrast(pair[0], pair[1])
 		t.check(ratio >= 4.5, "contrast %.2f" % ratio)
+	# Alpha-composited PAPER_DIM captions must still clear AA on paper fills.
+	var paper_dim_comp: Color = _composite(PanelTheme.PAPER_DIM, PanelTheme.PAPER_BG)
+	t.check(_contrast(paper_dim_comp, PanelTheme.PAPER_BG) >= 4.5,
+		"composited PAPER_DIM contrast %.2f" % _contrast(paper_dim_comp, PanelTheme.PAPER_BG))
 	var cfg: String = FileAccess.get_file_as_string("res://scripts/tank_config.gd")
 	var settings: String = FileAccess.get_file_as_string("res://scripts/settings_panel.gd")
 	var theme: String = FileAccess.get_file_as_string("res://scripts/panel_theme.gd")
@@ -37,6 +44,16 @@ func _lin(c: float) -> float:
 	if c <= 0.04045:
 		return c / 12.92
 	return pow((c + 0.055) / 1.055, 2.4)
+
+
+func _composite(src: Color, dst: Color) -> Color:
+	var a: float = src.a
+	return Color(
+		src.r * a + dst.r * (1.0 - a),
+		src.g * a + dst.g * (1.0 - a),
+		src.b * a + dst.b * (1.0 - a),
+		1.0,
+	)
 
 
 func _contrast(a: Color, b: Color) -> float:

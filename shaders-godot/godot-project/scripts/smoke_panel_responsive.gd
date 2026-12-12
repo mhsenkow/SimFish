@@ -86,6 +86,39 @@ func _initialize() -> void:
 	if cfg != null:
 		cfg.ui_font_scale = 1.0
 	await process_frame
+
+	# Phone portrait: clamp_panel_width must drop below PANEL_MIN_W instead of
+	# forcing a 360 px sheet onto a ~300 px band (UI QA 14).
+	var phone_probe := Control.new()
+	PanelTheme.clamp_panel_width(phone_probe, 390.0)
+	t.check(phone_probe.custom_minimum_size.x < PanelTheme.PANEL_MIN_W + 0.5,
+		"390-wide clamp drops under PANEL_MIN_W (got %.1f)" % phone_probe.custom_minimum_size.x)
+	t.check(phone_probe.custom_minimum_size.x + 0.5 >= 260.0,
+		"390-wide clamp keeps a readable floor")
+	PanelTheme.clamp_panel_width(phone_probe, 360.0)
+	t.check(phone_probe.custom_minimum_size.x <= 360.0 - HudLayout.MODAL_MARGIN * 2.0 + 0.5,
+		"360-wide clamp stays inside usable width (got %.1f)" % phone_probe.custom_minimum_size.x)
+	PanelTheme.clamp_panel_width(phone_probe, 900.0)
+	t.check(phone_probe.custom_minimum_size.x + 0.5 >= PanelTheme.PANEL_MIN_W,
+		"desktop clamp still honours PANEL_MIN_W")
+	phone_probe.free()
+
+	# Settings-class side panel: min width must fit a measured phone column.
+	var settings_script: GDScript = load("res://scripts/settings_panel.gd")
+	var settings: PanelContainer = settings_script.new()
+	root.add_child(settings)
+	settings.show()
+	await _settle()
+	var col_w: float = HudLayout.column_width(390.0)
+	t.check(col_w < PanelTheme.PANEL_MIN_W + 0.5,
+		"phone column_width drops under PANEL_MIN_W (%.1f)" % col_w)
+	settings.custom_minimum_size = settings.custom_minimum_size.min(Vector2(col_w, 200.0))
+	settings.size = Vector2(col_w, 200.0)
+	await _settle()
+	t.check(settings.size.x <= col_w + 1.0,
+		"settings can shrink into a phone column (%.1f ≤ %.1f)" % [settings.size.x, col_w])
+	settings.queue_free()
+	await process_frame
 	quit(t.finish())
 
 func _settle() -> void:

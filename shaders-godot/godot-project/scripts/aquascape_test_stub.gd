@@ -14,5 +14,15 @@ var TANK_HALF_W: float = 4.0
 var TANK_HALF_D: float = 2.0
 
 
-func is_inside_tank_volume(_x: float, _y: float, _z: float, _margin: float) -> bool:
-	return true
+func is_inside_tank(x: float, z: float, margin: float = 0.0, _world_y: float = NAN) -> bool:
+	return absf(x) <= TANK_HALF_W - margin and absf(z) <= TANK_HALF_D - margin
+
+
+func is_inside_tank_volume(x: float, y: float, z: float, margin: float) -> bool:
+	if y < 0.0 or y > WATER_HEIGHT + margin:
+		return false
+	return is_inside_tank(x, z, margin, y)
+
+
+func column_surface_y(_x: float, _z: float) -> float:
+	return SUBSTRATE_DEPTH

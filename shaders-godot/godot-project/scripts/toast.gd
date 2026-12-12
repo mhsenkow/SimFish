@@ -64,6 +64,7 @@ var _focus: Callable = Callable()
 # Kept so callers can stream text into a live toast (the guardian recap does)
 # without walking the node tree by assumed child index.
 var _body_label: Label = null
+var _action_btn: Button = null
 var _placed: bool = false
 
 
@@ -174,11 +175,18 @@ func _configure(cfg: Dictionary) -> void:
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.pressed.connect(_on_action)
 		vb.add_child(btn)
+		_action_btn = btn
 
 	row.add_child(_make_close_button(accent))
 
 	mouse_entered.connect(func(): _hovered = true)
 	mouse_exited.connect(func(): _hovered = false)
+
+
+# Optional action control — milestone toasts hand this to
+# MilestonesPanel.attach_toast_deeplink (#433).
+func action_button() -> Button:
+	return _action_btn
 
 
 # Compact dismiss affordance. Flat and accent-colored so it reads as chrome
@@ -305,8 +313,10 @@ static func level_for_severity(severity: String, kind: String = "") -> int:
 		"important":
 			return Level.WARN
 		_:
-			# A few kinds are positive news rather than neutral information.
-			if kind in ["milestone", "discovery", "population"]:
+			# Milestone / discovery are positive news. Population at info
+			# severity is often an ecosystem note (bloom etc.), not a win —
+			# painting those green misread the stripe in the centre.
+			if kind in ["milestone", "discovery"]:
 				return Level.GOOD
 			return Level.INFO
 

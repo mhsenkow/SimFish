@@ -198,12 +198,12 @@ func _initialize() -> void:
 		var s_db: float = float((amb.get("_player_synth") as AudioStreamPlayer).volume_db)
 		var a_db: float = float((amb.get("_player_air") as AudioStreamPlayer).volume_db)
 		t.check(d_db <= -79.0 and s_db <= -79.0 and a_db <= -79.0,
-			"6. music off + volume 0% silences drums/synth/air (%.1f/%.1f/%.1f dB)" % [d_db, s_db, a_db])
+			"6. music off + volume 0%% silences drums/synth/air (%.1f/%.1f/%.1f dB)" % [d_db, s_db, a_db])
 		cfg.set("music_enabled", true)
 		cfg.set("music_volume", 0.7)
 		await _frames(3)
 		var s_on: float = float((amb.get("_player_synth") as AudioStreamPlayer).volume_db)
-		t.check(s_on > -79.0, "6. music on + volume 70% restores synth volume (%.1f dB)" % s_on)
+		t.check(s_on > -79.0, "6. music on + volume 70%% restores synth volume (%.1f dB)" % s_on)
 
 	main.queue_free()
 	await _frames(2)

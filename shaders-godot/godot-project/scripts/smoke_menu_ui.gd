@@ -54,16 +54,23 @@ func _initialize() -> void:
 		var metrics: Dictionary = menu.call("_grid_metrics")
 		t.check(float(metrics.card_w) <= dimensions.x - 32,
 			"shelf card floor fits the viewport")
-	var browse: Button = null
-	for child in picker.find_children("*", "Button", true, false):
-		if String(child.text).begins_with("Browse"):
-			browse = child
-			break
+	# Recommended doorway + Browse toggle (ONBOARDING #14). Prefer the
+	# member so tr() label changes do not flake the discoverability gate.
+	var browse: Button = picker.get("_browse_btn") as Button
+	if browse == null:
+		for child in picker.find_children("*", "Button", true, false):
+			if String(child.text).begins_with("Browse"):
+				browse = child
+				break
 	if t.check(browse != null, "all templates remain discoverable"):
+		t.equals((picker.get("_template_grid") as GridContainer).get_child_count(),
+			3, "recommended view is the default doorway")
 		browse.pressed.emit()
+		await process_frame
 		t.equals((picker.get("_template_grid") as GridContainer).get_child_count(),
 			ScenarioPicker.SCENARIOS.size(), "browse shows every template exactly once")
 		browse.pressed.emit()
+		await process_frame
 		t.equals((picker.get("_template_grid") as GridContainer).get_child_count(),
 			3, "recommended view restores without duplicate cards")
 		var rows: Array = picker.get("_size_rows")
@@ -72,6 +79,34 @@ func _initialize() -> void:
 		t.check(rows[0][0].text != caption,
 			"size selection updates captions after switching template views")
 		picker.call("_set_size_scale", 1.0)
+	# Empty-shelf hero must offer Templates + Guided when copy mentions them.
+	var empty_body := ""
+	if menu.has_method("_build_empty_hero"):
+		menu.call("_build_empty_hero")
+		await process_frame
+		var empty_card: Control = menu.get("_empty_card") as Control
+		if t.check(empty_card != null, "empty hero card builds"):
+			var hero_labels: Array = empty_card.find_children("*", "Label", true, false)
+			for lab in hero_labels:
+				empty_body += String(lab.text) + " "
+			t.check(empty_body.findn("Templates") >= 0 and empty_body.findn("Guided") >= 0,
+				"empty hero copy names Templates and Guided")
+			var hero_btns: Array = empty_card.find_children("*", "Button", true, false)
+			var texts: Array[String] = []
+			for b in hero_btns:
+				texts.append(String(b.text))
+			t.check(texts.any(func(s: String) -> bool: return s.findn("living") >= 0 or s.findn("Living") >= 0),
+				"empty hero keeps Living primary CTA")
+			t.check(texts.any(func(s: String) -> bool: return s == "Templates" or s.begins_with("Templates")),
+				"empty hero has Templates CTA")
+			t.check(texts.any(func(s: String) -> bool: return s.findn("Showreel") >= 0),
+				"empty hero has Showreel CTA")
+			t.check(texts.any(func(s: String) -> bool: return s.findn("Guided") >= 0),
+				"empty hero has Guided CTA")
+	var showreel_btn: Button = menu.get("_showreel_btn") as Button
+	t.check(showreel_btn != null, "shelf action bar exposes Showreel")
+	if showreel_btn != null:
+		t.check(String(showreel_btn.text).findn("Showreel") >= 0, "Showreel button label")
 	picker.queue_free()
 	await process_frame
 

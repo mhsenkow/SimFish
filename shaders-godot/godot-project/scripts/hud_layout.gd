@@ -98,6 +98,13 @@ const STACK_MIN_H: float = PanelTheme.TOAST_STACK_H + GAP + STACK_STRIP_MIN_H
 const STACK_MAX_FRAC: float = 0.70
 # Below this width:height ratio, bottom HUD bands stack full-width (#404).
 const PORTRAIT_ASPECT_FLOOR: float = 0.85
+# Portrait + bottom-rail: keep a usable column / AVAILABLE_CENTER band so SE-class
+# phones do not collapse side panels and camera framing to ~0 px when the toast
+# stack + centre slot claim stack_min_height() + CENTRE_H out of a short work area.
+const PORTRAIT_COL_MIN_H: float = 120.0
+const PORTRAIT_COL_MIN_FRAC: float = 0.30
+# Absolute floor for the bottom cue strip when the work area is tiny.
+const PORTRAIT_BAND_SLIVER: float = 48.0
 # Bottom-centre slot (feed hint, status toast, onboarding nudge): a queue that
 # stacks upward, two lanes tall.
 const CENTRE_W: float = 460.0
@@ -108,8 +115,11 @@ const MODAL_MARGIN: float = 24.0
 
 
 # Width of a side column (left or right) for a viewport width.
+# Phone widths may leave < PANEL_MIN_W of safe work area (notch + margins);
+# drop the floor so column_width does not ask for 360 px on a 300 px band.
 static func column_width(viewport_w: float) -> float:
-	return clampf(viewport_w * 0.33, PanelTheme.PANEL_MIN_W, PanelTheme.PANEL_MAX_W)
+	var floor_w: float = PanelTheme.panel_floor_w(viewport_w)
+	return clampf(viewport_w * 0.33, floor_w, PanelTheme.PANEL_MAX_W)
 
 
 # Minimum BOTTOM_LEFT_STACK height: toast band + breathing room + strip (#441).
@@ -174,15 +184,37 @@ static func regions(vp: Vector2, safe_pad: Vector4, rail_dock: String,
 	var stack_h: float = clampf(maxf(h * STACK_FRAC, stack_min_height()), 0.0, h * STACK_MAX_FRAC)
 	var portrait_stack: bool = is_portrait_stacked(vp)
 	var col_h: float = h
+	var centre_h: float = CENTRE_H
 	if portrait_stack:
-		var band_total: float = minf(stack_h + GAP + CENTRE_H, h)
-		col_h = maxf(0.0, h - band_total - GAP)
-	out[LEFT_COLUMN] = Rect2(edge_l, work_top, col_w, col_h)
-	out[RIGHT_COLUMN] = Rect2(right_limit - col_w, work_top, col_w, col_h)
+		# Reserve column / free-centre height first; compress the bottom band
+		# (centre cue + toast/thought stack) into whatever remains.
+		var col_floor: float = minf(
+			maxf(PORTRAIT_COL_MIN_H, h * PORTRAIT_COL_MIN_FRAC),
+			maxf(0.0, h - PORTRAIT_BAND_SLIVER - GAP))
+		var band_budget: float = maxf(0.0, h - col_floor - GAP)
+		centre_h = minf(CENTRE_H, band_budget)
+		var stack_budget: float = maxf(0.0, band_budget - centre_h)
+		if centre_h > 0.0 and stack_budget > 0.0:
+			stack_budget = maxf(0.0, stack_budget - GAP)
+		stack_h = minf(stack_h, stack_budget)
+		var band_used: float = centre_h
+		if stack_h > 0.0:
+			band_used = centre_h + GAP + stack_h if centre_h > 0.0 else stack_h
+		col_h = maxf(0.0, h - band_used - GAP)
 	var exclusive: bool = right_limit - edge_l < col_w * 2.0 + GAP * 2.0 + CENTRE_MIN_W
 	out[COLUMNS_EXCLUSIVE] = exclusive
 	if exclusive and left_open and right_open:
 		right_open = false
+	# Phone portrait + exclusive: one shared full-width slot (overlapping twin
+	# rects used to claim the same pixels as two columns). Medium desktop
+	# exclusive keeps left/right edges so a single open panel still docks to
+	# its side.
+	if exclusive and portrait_stack:
+		out[LEFT_COLUMN] = Rect2(edge_l, work_top, col_w, col_h)
+		out[RIGHT_COLUMN] = Rect2(edge_l, work_top, col_w, col_h)
+	else:
+		out[LEFT_COLUMN] = Rect2(edge_l, work_top, col_w, col_h)
+		out[RIGHT_COLUMN] = Rect2(right_limit - col_w, work_top, col_w, col_h)
 	var cx0: float = edge_l
 	var cx1: float = right_limit
 	if portrait_stack:
@@ -202,15 +234,17 @@ static func regions(vp: Vector2, safe_pad: Vector4, rail_dock: String,
 		var free0: float = cx0 + STACK_W + GAP
 		var cw: float = minf(CENTRE_W, cx1 - free0)
 		var cxc: float = clampf(vp.x * 0.5, free0 + cw * 0.5, cx1 - cw * 0.5)
-		out[BOTTOM_CENTRE] = Rect2(cxc - cw * 0.5, work_bottom - CENTRE_H, cw, CENTRE_H)
+		out[BOTTOM_CENTRE] = Rect2(cxc - cw * 0.5, work_bottom - centre_h, cw, centre_h)
 		out[BOTTOM_LEFT_STACK] = Rect2(cx0, work_bottom - stack_h, STACK_W, stack_h)
 	else:
 		# Narrow band: centre slot on the bottom, stack above it.
 		var cw2: float = minf(CENTRE_W, band_w)
-		out[BOTTOM_CENTRE] = Rect2(cx0 + (band_w - cw2) * 0.5, work_bottom - CENTRE_H,
-			cw2, CENTRE_H)
-		var sh: float = minf(stack_h, maxf(0.0, h - CENTRE_H - GAP))
-		out[BOTTOM_LEFT_STACK] = Rect2(cx0, work_bottom - CENTRE_H - GAP - sh,
+		out[BOTTOM_CENTRE] = Rect2(cx0 + (band_w - cw2) * 0.5, work_bottom - centre_h,
+			cw2, centre_h)
+		var sh: float = stack_h
+		if not portrait_stack:
+			sh = minf(stack_h, maxf(0.0, h - centre_h - GAP))
+		out[BOTTOM_LEFT_STACK] = Rect2(cx0, work_bottom - centre_h - GAP - sh,
 			minf(STACK_W, band_w), sh)
 	# Modals centre in the work area (between top bar and footer, clear of
 	# the rail) with a side margin: the scrim dims the chrome, the modal

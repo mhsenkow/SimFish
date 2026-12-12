@@ -11,6 +11,7 @@ Format follows [GOALS.md](GOALS.md) / [the plants doc](PLANT_IMPROVEMENT_IDEAS.m
 **Effort** S (≤2h) / M (half-day) / L (full day+), **Impact** S / M / L. Every
 idea is grounded with file/line pointers (line numbers are navigational hints —
 follow the symbol name if they've drifted).
+Historical snapshot counts may drift — see [INDEX.md](INDEX.md).
 
 > **The fish-brain is already deep.** Before adding anything, know what's
 > shipped so you don't rebuild it:

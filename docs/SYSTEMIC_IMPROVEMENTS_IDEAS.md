@@ -16,7 +16,8 @@ platitude.
 **The honest baseline (measured 2026-06-28).** This is a mature, disciplined
 codebase — ~99k LOC of GDScript, 24 shaders, a release pipeline that ships to 3
 desktop platforms + Steam, an in-process LLM, 7 autoloads, and a freshly-landed PR
-smoke gate. Current operational facts live in [`docs/INDEX.md`](INDEX.md). The gaps are not sloppiness; they're the predictable edges of a fast-
+smoke gate. Historical snapshot counts may drift — see [`docs/INDEX.md`](INDEX.md).
+The gaps are not sloppiness; they're the predictable edges of a fast-
 moving solo/AI-paired project: **untrusted inputs reach the LLM and the save loader
 without a guard, the non-Godot code (Rust sim, Python tooling, data-schemas) has
 drifted toward rot, the build relies on fragile shell scripts and uncached 250MB

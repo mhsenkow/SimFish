@@ -48,6 +48,7 @@ const GROUP_ORDER: Array[String] = [
 const _CREATE: Array[String] = [
 	"Adopt fish",
 	"Library",
+	"Creature Creator",
 ]
 
 const _WORLD: Array[String] = [
@@ -55,10 +56,14 @@ const _WORLD: Array[String] = [
 	"Residents",
 	"Mind",
 	"Chronicle",
+	"Milestones",
 	"Camera views",
+	"Photo mode",
+	"Showreel",
 ]
 
 const _APPEARANCE: Array[String] = [
+	"Light",
 	"Sound",
 	"Rendering",
 ]

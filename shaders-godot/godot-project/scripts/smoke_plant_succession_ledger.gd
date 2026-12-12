@@ -1,7 +1,20 @@
 extends SceneTree
 
+# PLANT_SYSTEMS #50 + I47 Walstad succession genome tags.
+# Synthetic lots prove bias math; library genomes prove production tags fire.
+
+const RealSpeciesLibrary = preload("res://scripts/real_species_library.gd")
+
 class LineageWorld extends Node3D:
 	var plant_lineages := PlantLineageRegistry.new()
+
+
+func _library_enriched(species_id: String) -> Dictionary:
+	var entry: Dictionary = RealSpeciesLibrary.by_id().get(species_id, {})
+	var genome: Dictionary = (entry.get("genome", {}) as Dictionary).duplicate(true)
+	genome["species_id"] = species_id
+	genome["category"] = String(entry.get("category", ""))
+	return PlantGenome.enrich(genome)
 
 
 func _init() -> void:
@@ -35,6 +48,63 @@ func _init() -> void:
 		"disturbed young cell favors eligible pioneer")
 	TestSupport.check(failed, chosen.get("genome", {}).get("species_id", "") != "dormant",
 		"dormancy remains a hard eligibility gate")
+
+	# I47 — live library tags (stem pioneer vs crypt climax) drive seed bias.
+	var stem: Dictionary = _library_enriched("rotala_rotundifolia")
+	var crypt: Dictionary = _library_enriched("crypt_wendtii_green")
+	var anubias: Dictionary = _library_enriched("anubias_barteri")
+	TestSupport.check(failed, float(stem.get("succession_stage", 0.5)) < 0.35,
+		"library stem is pioneer-tagged")
+	TestSupport.check(failed, float(stem.get("disturbance_affinity", 0.5)) > 0.70,
+		"library stem prefers disturbance")
+	TestSupport.check(failed, float(crypt.get("succession_stage", 0.5)) > 0.70,
+		"library crypt is climax-tagged")
+	TestSupport.check(failed, float(anubias.get("succession_stage", 0.5)) > 0.75,
+		"library anubias is climax-tagged")
+	TestSupport.check(failed,
+		float(stem.succession_stage) + 0.35 < float(crypt.succession_stage),
+		"stem pioneer vs crypt climax diverge")
+
+	var lib_grid := SubstrateGrid.new()
+	root.add_child(lib_grid)
+	lib_grid.init(2.0, 2.0, 1.0)
+	var lp := Vector3(0.5, 0.0, 0.5)
+	lib_grid.add_seed_lot_at(lp, stem, 0.40)
+	lib_grid.add_seed_lot_at(lp, crypt, 0.40)
+	lib_grid.note_disturbance_at(lp, 0.95)
+	var young: Dictionary = lib_grid.take_eligible_seed_lot_at(
+		lp, 0.1, {"daylight": 1.0, "nutrient_ok": true})
+	TestSupport.check(failed,
+		String(young.get("genome", {}).get("species_id", "")) == "rotala_rotundifolia",
+		"disturbed young cell prefers library stem over crypt")
+
+	var mature_grid := SubstrateGrid.new()
+	root.add_child(mature_grid)
+	mature_grid.init(2.0, 2.0, 1.0)
+	var mp := Vector3(1.0, 0.0, 1.0)
+	mature_grid.add_seed_lot_at(mp, stem.duplicate(true), 0.40)
+	mature_grid.add_seed_lot_at(mp, crypt.duplicate(true), 0.40)
+	# Force climax-stable clocks (maturity channel is public; no disturbance).
+	var mc: Vector2i = mature_grid._cell_at(mp)
+	mature_grid.cell_maturity[mc.x][mc.y] = 1.0
+	mature_grid.cell_disturbance[mc.x][mc.y] = 0.0
+	var mature: Dictionary = mature_grid.take_eligible_seed_lot_at(
+		mp, 0.1, {"daylight": 1.0, "nutrient_ok": true})
+	TestSupport.check(failed,
+		String(mature.get("genome", {}).get("species_id", "")) == "crypt_wendtii_green",
+		"mature stable cell prefers library crypt over stem")
+
+	# Enrich category derivation for untagged cohort (buce uses guild default).
+	var buce: Dictionary = PlantGenome.enrich({
+		"species_id": "buce_kedagang",
+		"category": "buce",
+		"is_epiphyte": true,
+		"leaf_form": "oval",
+	})
+	TestSupport.check(failed, float(buce.succession_stage) > 0.75,
+		"untagged buce derives climax succession_stage")
+	TestSupport.check(failed, float(buce.disturbance_affinity) < 0.30,
+		"untagged buce derives low disturbance_affinity")
 
 	var saved_grid: Dictionary = grid.to_save_dict()
 	var restored_grid := SubstrateGrid.new()

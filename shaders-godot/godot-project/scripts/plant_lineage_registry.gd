@@ -7,6 +7,9 @@ class_name PlantLineageRegistry
 var _by_id: Dictionary = {}  # lineage_id -> Dictionary
 var _plant_lineage: Dictionary = {}  # plant instance_id -> lineage_id
 var _established_plants: Dictionary = {}  # live instance_id -> true
+# PA-B06 / A27 — parent→daughter runner clone edges (in-memory; clear on death).
+var _clone_by_parent: Dictionary = {}  # parent instance_id -> Array[int]
+var _clone_parent_of: Dictionary = {}  # daughter instance_id -> parent instance_id
 const EVENT_HISTORY_CAP: int = 256
 var _events: Array = []
 var _event_seq: int = 0
@@ -59,6 +62,7 @@ func register_genome(g: Dictionary, plant_instance_id: int = 0) -> String:
 
 
 func unregister_plant(plant_instance_id: int) -> void:
+	clear_clone_edges_for(plant_instance_id)
 	if not _plant_lineage.has(plant_instance_id):
 		return
 	var lid: String = String(_plant_lineage[plant_instance_id])
@@ -71,6 +75,49 @@ func unregister_plant(plant_instance_id: int) -> void:
 	if int(e.count) == 0:
 		e.extinctions = int(e.get("extinctions", 0)) + 1
 		_append_event("extinction", lid, "")
+
+
+# Parent→daughter stolon edge on runner finalize (NATURALISM #481–483 foundation).
+func register_clone_edge(parent_id: int, daughter_id: int) -> void:
+	if parent_id == 0 or daughter_id == 0 or parent_id == daughter_id:
+		return
+	_clone_parent_of[daughter_id] = parent_id
+	var kids: Array = _clone_by_parent.get(parent_id, [])
+	if not (kids is Array):
+		kids = []
+	if not kids.has(daughter_id):
+		kids.append(daughter_id)
+	_clone_by_parent[parent_id] = kids
+
+
+func clear_clone_edges_for(plant_id: int) -> void:
+	if plant_id == 0:
+		return
+	if _clone_by_parent.has(plant_id):
+		for d in _clone_by_parent[plant_id]:
+			_clone_parent_of.erase(int(d))
+		_clone_by_parent.erase(plant_id)
+	if _clone_parent_of.has(plant_id):
+		var pid: int = int(_clone_parent_of[plant_id])
+		_clone_parent_of.erase(plant_id)
+		if _clone_by_parent.has(pid):
+			var kids: Array = _clone_by_parent[pid]
+			kids.erase(plant_id)
+			if kids.is_empty():
+				_clone_by_parent.erase(pid)
+			else:
+				_clone_by_parent[pid] = kids
+
+
+func clone_daughters_of(parent_id: int) -> Array:
+	var kids: Variant = _clone_by_parent.get(parent_id, [])
+	if kids is Array:
+		return (kids as Array).duplicate()
+	return []
+
+
+func clone_parent_of(daughter_id: int) -> int:
+	return int(_clone_parent_of.get(daughter_id, 0))
 
 
 func record_germination(g: Dictionary, cell_key: String = "") -> String:

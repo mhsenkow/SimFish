@@ -27,6 +27,9 @@ var morph: String = "duckweed"
 var leaf_size: float = 0.3
 var leaf_count: int = 4
 var root_length: float = 0.4
+# PA-B10 floater slice — morph honesty (FloaterGenome; not Plant).
+var root_habit: String = FloaterGenome.ROOT_SINGLE
+var division_mode: String = FloaterGenome.DIV_POUCH_BUD
 var base_color: Color = Color8(70, 130, 60)
 var tip_color: Color = Color8(120, 180, 90)
 var spread_rate: float = 1.0
@@ -82,10 +85,14 @@ static var _morph_shell_cache: Dictionary = {}
 static var _morph_shell_order: Array[String] = []
 const MORPH_SHELL_CACHE_LIMIT: int = 64
 # Morphs whose roots are a long feathered curtain (shaders/floater_roots.gdshader)
-# rather than a few stubs. These keep their roots in dense mats: a frogbit mat
-# seen from inside the tank IS its roots.
+# rather than a few stubs. Prefer `root_habit == curtain` at runtime; this list
+# remains a morph fallback for older saves before enrich.
 const CURTAIN_MORPHS: Array[String] = ["frogbit", "water_lettuce", "water_hyacinth", "red_root"]
 static var _root_curtain_mat: ShaderMaterial = null
+
+
+func uses_curtain_roots() -> bool:
+	return root_habit == FloaterGenome.ROOT_CURTAIN or morph in CURTAIN_MORPHS
 
 
 static func shutdown_static_caches() -> void:
@@ -397,14 +404,15 @@ func _update_root_lod() -> void:
 	if not is_finite(position.x) or not is_finite(position.z):
 		return
 	# Dense mats + tiny morphs don't need hanging root columns — they read as
-	# white pillars and cost a draw call each.
-	var hide_roots: bool = turion_buried
+	# white pillars and cost a draw call each. Rhizoid-free morphs skip entirely.
+	var hide_roots: bool = turion_buried or root_habit == FloaterGenome.ROOT_NONE
 	if not hide_roots:
-		if morph in ["duckweed", "azolla", "riccia"]:
+		if root_habit == FloaterGenome.ROOT_SINGLE:
 			hide_roots = _neighbor_density > 0.12
-		elif morph in CURTAIN_MORPHS:
+		elif uses_curtain_roots():
 			hide_roots = false
 		else:
+			# false_root_leaf — keep readable unless the mat is packed.
 			hide_roots = _neighbor_density > 0.42
 	if hide_roots == _roots_lod_hidden:
 		return
@@ -413,7 +421,8 @@ func _update_root_lod() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	for c in get_children():
-		if c is MeshInstance3D and String(c.name).begins_with("root"):
+		if c is MeshInstance3D and (String(c.name).begins_with("root") \
+				or String(c.name).begins_with("false_root")):
 			(c as MeshInstance3D).visible = not hide_roots
 
 
@@ -442,16 +451,41 @@ func _tick_budding(dt: float, dl: float, nutrients: float) -> void:
 		BudStage.SWELL:
 			if bud_timer > 2.5:
 				bud_stage = BudStage.DETACH
-				var ang: float = randf() * TAU
-				var r: float = leaf_size * (0.72 if morph == "duckweed" else 1.05)
+				var offset: Vector3 = _division_detach_offset()
 				_pending_bud = {
 					"genome": get_genome(),
-					"offset": Vector3(cos(ang) * r, 0.0, sin(ang) * r),
+					"offset": offset,
 					"parent_id": id,
 					"chain": mini(chain_siblings + 1, 3),
+					"division_mode": division_mode,
 				}
 				bud_timer = 0.0
 				bud_stage = BudStage.NONE
+
+
+func _division_detach_offset() -> Vector3:
+	# Morph-true detach placement (A13 #2 / I42.d). World still consumes via
+	# consume_pending_bud — only the offset rules change.
+	var ang: float = randf() * TAU
+	var r: float = leaf_size * 1.05
+	match division_mode:
+		FloaterGenome.DIV_POUCH_BUD:
+			# Lateral pouch — prefer a side lobe, short stipe.
+			ang = (0.0 if randf() < 0.5 else PI) + randf_range(-0.35, 0.35)
+			r = leaf_size * 0.72
+		FloaterGenome.DIV_RHIZOME_FRAGMENT:
+			# Along the rhizome axis (Salvinia pairs run in ±Z).
+			ang = (PI * 0.5 if randf() < 0.5 else -PI * 0.5) + randf_range(-0.2, 0.2)
+			r = leaf_size * 1.15
+		FloaterGenome.DIV_THALLUS_FORK:
+			# Dichotomous fork angles.
+			ang = (PI * 0.28 if randf() < 0.5 else -PI * 0.28) + randf_range(-0.12, 0.12)
+			r = leaf_size * 0.88
+		FloaterGenome.DIV_RIM_OFFSET:
+			r = leaf_size * 1.22
+		_:
+			pass
+	return Vector3(cos(ang) * r, 0.0, sin(ang) * r)
 
 
 func consume_pending_bud() -> Dictionary:
@@ -639,7 +673,7 @@ func root_world_positions() -> Array:
 
 
 func is_fry_cover() -> bool:
-	return root_length_current > 0.4 and morph in ["frogbit", "water_lettuce", "red_root", "water_hyacinth"]
+	return root_length_current > 0.4 and uses_curtain_roots()
 
 
 func surface_sink() -> float:
@@ -656,7 +690,9 @@ func _shell_cache_key() -> String:
 	var flower_k: int = flower_stage if flower_stage != FlowerStage.NONE else 0
 	var root_q: int = int(snappedf(root_length_current, 0.25) * 4.0)
 	var flags: int = (1 if quilted else 0) | (2 if wavy else 0)
-	return "%s|%d|%d|%d|rq%d|f%d" % [morph, leaf_count, bud_stage, flower_k, root_q, flags]
+	return "%s|%s|%s|%d|%d|%d|rq%d|f%d" % [
+		morph, root_habit, division_mode, leaf_count, bud_stage, flower_k, root_q, flags,
+	]
 
 
 func _mount_cached_shell(shell: Node3D) -> void:
@@ -718,6 +754,8 @@ func _build() -> void:
 			"lily_pad": _build_lily_pad()
 			"riccia": _build_riccia()
 			_: _build_duckweed()
+		if bud_stage == BudStage.SWELL:
+			_add_swell_bud_mesh()
 		if flower_stage != FlowerStage.NONE:
 			_add_flower_voxel()
 		_store_shell_cache(key)
@@ -809,13 +847,26 @@ func _leaf(pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZER
 
 func _root_strands(count: int, length: float, spread: float = 1.0) -> void:
 	# REAL_TANK_FIDELITY #58–60 — hanging roots as a real vertical element,
-	# with biofilm fuzz on older strands.
+	# with biofilm fuzz on older strands. Dispatched by root_habit (PA-B10).
+	match root_habit:
+		FloaterGenome.ROOT_NONE:
+			return
+		FloaterGenome.ROOT_FALSE_LEAF:
+			_false_root_leaf(length)
+			_maybe_trapped_bubbles()
+			return
+		FloaterGenome.ROOT_SINGLE:
+			count = 1
+		FloaterGenome.ROOT_CURTAIN:
+			pass
+		_:
+			pass
 	var root_color: Color = base_color.darkened(0.45)
 	if morph == "water_hyacinth":
 		length = maxf(length, 2.8)
 		count = maxi(count, 6)
 	var bio_col: Color = root_color.lerp(Color8(200, 195, 170), clampf(root_biofilm, 0.0, 1.0) * 0.65)
-	if morph in CURTAIN_MORPHS:
+	if uses_curtain_roots():
 		_root_curtain(count * 4, length, spread)
 	else:
 		for i in count:
@@ -834,20 +885,81 @@ func _root_strands(count: int, length: float, spread: float = 1.0) -> void:
 			mi.set_meta("root_phase", ang)
 			add_child(mi)
 			mi.position = Vector3(rx, -seg_len * 0.5 - 0.02, rz)
+	_maybe_trapped_bubbles()
+
+
+func _maybe_trapped_bubbles() -> void:
 	# REAL_TANK_FIDELITY #64 — bubbles trapped under floating leaves.
-	if morph in ["water_hyacinth", "salvinia", "frogbit", "water_lettuce"]:
-		var trapped: int = 2 if morph == "duckweed" else 4
-		for bi in trapped:
-			var bub := MeshInstance3D.new()
-			bub.name = "TrappedBubble"
-			var bs: float = randf_range(0.04, 0.07)
-			bub.mesh = VoxelMat.get_box(Vector3(bs, bs, bs))
-			bub.material_override = VoxelMat.make_bubble()
-			bub.position = Vector3(
-				randf_range(-leaf_size * 0.35, leaf_size * 0.35),
-				-0.06 - randf() * 0.08,
-				randf_range(-leaf_size * 0.35, leaf_size * 0.35))
-			add_child(bub)
+	if morph not in ["water_hyacinth", "salvinia", "frogbit", "water_lettuce"]:
+		return
+	var trapped: int = 2 if morph == "duckweed" else 4
+	for bi in trapped:
+		var bub := MeshInstance3D.new()
+		bub.name = "TrappedBubble"
+		var bs: float = randf_range(0.04, 0.07)
+		bub.mesh = VoxelMat.get_box(Vector3(bs, bs, bs))
+		bub.material_override = VoxelMat.make_bubble()
+		bub.position = Vector3(
+			randf_range(-leaf_size * 0.35, leaf_size * 0.35),
+			-0.06 - randf() * 0.08,
+			randf_range(-leaf_size * 0.35, leaf_size * 0.35))
+		add_child(bub)
+
+
+# Salvinia / water spangle — dissected submerged leaf standing in for roots.
+func _false_root_leaf(length: float) -> void:
+	var len_y: float = maxf(length, leaf_size * 0.55)
+	var lobes: int = 5
+	var stem_col: Color = base_color.darkened(0.28).lerp(Color8(90, 110, 70), 0.35)
+	var stem := MeshInstance3D.new()
+	stem.mesh = VoxelMat.get_box(Vector3(leaf_size * 0.06, len_y * 0.55, leaf_size * 0.06))
+	stem.material_override = VoxelMat.make_foliage(stem_col)
+	_configure_mesh_instance(stem)
+	stem.name = "false_root_stem"
+	stem.set_meta("root_sway", true)
+	add_child(stem)
+	stem.position = Vector3(0.0, -len_y * 0.28 - 0.02, 0.0)
+	for i in lobes:
+		var t: float = float(i) / float(maxi(1, lobes - 1))
+		var ang: float = lerpf(-1.1, 1.1, t)
+		var lobe := MeshInstance3D.new()
+		var lw: float = leaf_size * lerpf(0.22, 0.12, absf(t - 0.5) * 2.0)
+		var lh: float = len_y * lerpf(0.42, 0.28, absf(t - 0.5) * 2.0)
+		lobe.mesh = VoxelMat.get_box(Vector3(lw, lh, leaf_size * 0.045))
+		lobe.material_override = VoxelMat.make_foliage(stem_col.lightened(0.06 * float(i % 2)))
+		_configure_mesh_instance(lobe)
+		lobe.name = "false_root_%d" % i
+		lobe.set_meta("root_sway", true)
+		lobe.set_meta("root_phase", ang)
+		add_child(lobe)
+		lobe.position = Vector3(sin(ang) * leaf_size * 0.18, -len_y * lerpf(0.45, 0.75, t) - 0.02, 0.0)
+		lobe.rotation = Vector3(0.15, 0.0, ang * 0.55)
+
+
+# Daughter visible while SWELL (#566 / I42.d) — attach shape follows division_mode.
+func _add_swell_bud_mesh() -> void:
+	var s: float = leaf_size * 0.28
+	match division_mode:
+		FloaterGenome.DIV_POUCH_BUD:
+			# Pocket-attached daughter on the parent frond margin.
+			_leaf(Vector3(leaf_size * 0.30, 0.04, 0.0),
+				Vector3(s * 0.55, 0.05, s * 0.55), tip_color)
+		FloaterGenome.DIV_RHIZOME_FRAGMENT:
+			_leaf(Vector3(0.0, 0.02, leaf_size * 0.55),
+				Vector3(s * 0.7, 0.04, s * 0.45), tip_color)
+		FloaterGenome.DIV_THALLUS_FORK:
+			_leaf(Vector3(leaf_size * 0.22, 0.02, leaf_size * 0.18),
+				Vector3(s * 0.5, 0.035, s * 0.28), tip_color,
+				Vector3(0.0, -0.4, 0.0))
+			_leaf(Vector3(-leaf_size * 0.22, 0.02, leaf_size * 0.18),
+				Vector3(s * 0.5, 0.035, s * 0.28), tip_color,
+				Vector3(0.0, 0.4, 0.0))
+		FloaterGenome.DIV_RIM_OFFSET:
+			_leaf(Vector3(leaf_size * 0.78, 0.03, 0.0),
+				Vector3(s * 0.65, 0.05, s * 0.65), tip_color)
+		_:
+			_leaf(Vector3(leaf_size * 0.3, 0.04, 0.0),
+				Vector3(s * 0.5, 0.05, s * 0.5), tip_color)
 
 
 static func _root_curtain_material() -> ShaderMaterial:
@@ -959,8 +1071,6 @@ func _build_duckweed() -> void:
 				Color8(120, 210, 70))
 			placed += 1
 	_root_strands(1, root_length_current * 0.5, 0.4)
-	if bud_stage == BudStage.SWELL:
-		_leaf(Vector3(leaf_size * 0.3, 0.04, 0.0), Vector3(s * 0.5, 0.05, s * 0.5), tip_color)
 
 
 # VISUAL_TRUTH #282 — round surface pad with radial notch + red underside.
@@ -1237,6 +1347,8 @@ func to_state() -> Dictionary:
 		"leaf_size": leaf_size,
 		"leaf_count": leaf_count,
 		"root_length": root_length,
+		"root_habit": root_habit,
+		"division_mode": division_mode,
 		"base_color": SaveHelpers.color_to_array(base_color),
 		"tip_color": SaveHelpers.color_to_array(tip_color),
 		"spread_rate": spread_rate,

@@ -206,7 +206,7 @@ func _show_step() -> void:
 	_resume_btn.visible = false
 	_card.visible = true
 	var s: Dictionary = _steps[_step]
-	_step_lbl.text = "Step %d of %d" % [_step + 1, _steps.size()]
+	_step_lbl.text = tr("Step %d of %d") % [_step + 1, _steps.size()]
 	_title_lbl.text = String(s.get("title", ""))
 	_body_lbl.text = _one_sentence(String(s.get("body", "")))
 	_back_btn.disabled = _step == 0
@@ -277,7 +277,7 @@ func _update_count() -> void:
 	var counts: Dictionary = _main.wt_counts()
 	var n: int = int(counts.get(ckey, 0))
 	var noun: String = ckey if n == 1 else (ckey + "s" if ckey != "fish" else "fish")
-	_count_lbl.text = "In tank: %d %s" % [n, noun]
+	_count_lbl.text = tr("In tank: %d %s") % [n, noun]
 
 
 func _notify_step_changed() -> void:

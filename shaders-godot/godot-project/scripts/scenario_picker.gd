@@ -27,12 +27,14 @@ static var _size_scale: float = 1.0
 var _panel: PanelContainer
 var _template_grid: GridContainer
 var _template_scroll: ScrollContainer
-var _showing_all: bool = true
+var _showing_all: bool = false
 var _active_filter: String = "All"
 var _search_text: String = ""
 var _search_box: LineEdit = null
 var _filter_row: HFlowContainer = null
 var _filter_buttons: Dictionary = {}
+var _browse_btn: Button = null
+var _controls_row: HBoxContainer = null
 var _size_rows: Array = []  # [size Label, equilibrium Label or null, scenario]
 
 const TEMPLATE_FILTERS: Array[String] = [
@@ -211,7 +213,9 @@ const SCENARIOS: Array[Dictionary] = [
 		"tagline": "Tall narrow column · driftwood-stained water · dim warm",
 		"body": "Tall narrow column tank (6×3 with a 9-unit ceiling) so the vertical driftwood and column dimness read. Aquasoil floor, filter intake, warm dim pendant. Killifish dart at the surface, corydoras shuffle the leaf litter, guppies hold mid-water. Tannins lerp the water tea-brown over real-time hours. Dark-cabinet room.",
 		"accent_color": Color8(135, 95, 60),
-		"hero_cam": {"yaw": -0.82, "pitch": -0.08, "radius": 22.0, "height": 6.0},
+		# VT #483 regrade: lower target + mild downward pitch so the tall
+		# column reads as volume instead of a canopy-up worm's-eye frame.
+		"hero_cam": {"yaw": -0.55, "pitch": 0.14, "radius": 24.5, "height": 5.0},
 		"terrain_relief": {
 			"slope_plan": "side_bank",
 			"substrate_profile": "aquasoil",
@@ -241,10 +245,10 @@ const SCENARIOS: Array[Dictionary] = [
 			"tank_height": 13.5,
 			"stocking_ref_dims": Vector3(6.0, 4.0, 11.0),
 			"cycle_start_mode": "established",
-			"camera_yaw": -0.85,
-			"camera_pitch": -0.06,
-			"camera_radius": 23.6,
-			"camera_target_y": 6.1,
+			"camera_yaw": -0.55,
+			"camera_pitch": 0.14,
+			"camera_radius": 24.5,
+			"camera_target_y": 5.0,
 			"camera_fov": 52.0,
 			"water_surface_fraction": 0.95,
 			"substrate_depth_fraction": 0.26,
@@ -787,7 +791,9 @@ const SCENARIOS: Array[Dictionary] = [
 		"body": "The room light is off and the window behind is night. One clip-on gooseneck lamp is clamped over the back right corner, throwing a hard warm cone down and across the tank. Tall vallisneria catches it edge-on and glows; catappa leaves gone soft and amber sit in the lit pool on the gravel. Everything the beam misses falls to black. The lamp head itself is the brightest thing in the frame.",
 		"accent_color": Color8(255, 206, 110),
 		"silhouette": "🔦🌾",
-		"hero_cam": {"yaw": -0.50, "pitch": -0.08, "radius": 19.5, "height": 6.5},
+		# VT #483 regrade: offset yaw toward the lit corner and drop height so
+		# the gooseneck beam crosses the frame instead of a dead-center tree.
+		"hero_cam": {"yaw": -0.95, "pitch": 0.08, "radius": 22.5, "height": 5.0},
 		"terrain_relief": {
 			"slope_plan": "back_high",
 			"substrate_profile": "inert_gravel",
@@ -813,12 +819,12 @@ const SCENARIOS: Array[Dictionary] = [
 			"lighting_preset": "clip_spot_night",
 			"co2_level": 0.0,
 			"light_spectrum": 0.70,
-			# Low and close, looking slightly up into the beam so the shaft
-			# crosses the frame rather than pointing away from the camera.
-			"camera_yaw": -0.52,
-			"camera_pitch": -0.05,
-			"camera_radius": 21.7,
-			"camera_target_y": 6.9,
+			# Offset toward the gooseneck corner; level pitch keeps the hex
+			# volume and lit corridor readable (VT #483).
+			"camera_yaw": -0.95,
+			"camera_pitch": 0.08,
+			"camera_radius": 22.5,
+			"camera_target_y": 5.0,
 			"camera_fov": 52.0,
 		},
 	},
@@ -1761,7 +1767,9 @@ const SCENARIOS: Array[Dictionary] = [
 		"tagline": "12 grazing shrimp · velvety marimo moss balls · glass sphere",
 		"body": "A serene desktop glass sphere built around plush marimo moss balls, porous cholla wood, and a clear glass feeding dish for a peaceful colony of twelve shrimp.",
 		"accent_color": Color8(94, 196, 118),
-		"hero_cam": {"yaw": 0.16, "pitch": 0.21, "radius": 17.6, "height": 3.6},
+		# VT #483 regrade: side-on sphere silhouette instead of a top-down
+		# look into an empty upper water band.
+		"hero_cam": {"yaw": -0.62, "pitch": 0.06, "radius": 19.8, "height": 4.0},
 		"terrain_relief": {
 			"slope_plan": "bowl",
 			"substrate_profile": "aquasoil",
@@ -1784,10 +1792,10 @@ const SCENARIOS: Array[Dictionary] = [
 			"environment_preset": "daylight_study",
 			"lighting_preset": "cozy_shop",
 			"cycle_start_mode": "established",
-			"camera_yaw": 0.16,
-			"camera_pitch": 0.21,
-			"camera_radius": 18.6,
-			"camera_target_y": 3.6,
+			"camera_yaw": -0.62,
+			"camera_pitch": 0.06,
+			"camera_radius": 19.8,
+			"camera_target_y": 4.0,
 			"camera_fov": 45.0,
 			"vessel_preset": "custom",
 		},
@@ -2008,27 +2016,28 @@ func _ready() -> void:
 	panel.add_child(vb)
 
 	vb.add_child(PanelTheme.make_panel_header("Choose a tank template", _cancel))
+	vb.add_child(PanelTheme.make_subtitle(
+		"A living world, ready to make your own. Start with a favorite below."))
 
 	vb.add_child(_build_size_row())
 
-	var controls_row := HBoxContainer.new()
-	controls_row.add_theme_constant_override("separation", 8)
-	controls_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_controls_row = HBoxContainer.new()
+	_controls_row.add_theme_constant_override("separation", 8)
+	_controls_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_controls_row.visible = false
 	_search_box = LineEdit.new()
 	_search_box.placeholder_text = "Search fish, style, or shape..."
 	_search_box.clear_button_enabled = true
-	_search_box.visible = true
 	_search_box.custom_minimum_size = Vector2(220, 28)
 	_search_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_search_box.text_changed.connect(func(q: String) -> void:
 		_search_text = q.strip_edges().to_lower()
 		_rebuild_template_grid())
-	controls_row.add_child(_search_box)
+	_controls_row.add_child(_search_box)
 
 	_filter_row = HFlowContainer.new()
 	_filter_row.add_theme_constant_override("h_separation", 5)
 	_filter_row.add_theme_constant_override("v_separation", 4)
-	_filter_row.visible = true
 	_filter_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for flt in TEMPLATE_FILTERS:
 		var fb := Button.new()
@@ -2040,8 +2049,8 @@ func _ready() -> void:
 			_rebuild_template_grid())
 		_filter_buttons[flt] = fb
 		_filter_row.add_child(fb)
-	controls_row.add_child(_filter_row)
-	vb.add_child(controls_row)
+	_controls_row.add_child(_filter_row)
+	vb.add_child(_controls_row)
 	var scroll := ScrollContainer.new()
 	_template_scroll = scroll
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2057,11 +2066,20 @@ func _ready() -> void:
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(grid)
 
-	for sc in _ordered_scenarios():
-		grid.add_child(_build_card(sc))
-	for sc in _extra_scenarios():
-		grid.add_child(_build_card(sc))
+	# Recommended doorway first (ONBOARDING #14); Browse expands the catalogue.
+	_rebuild_template_grid()
 
+	var extras: Array = _extra_scenarios()
+	if not extras.is_empty():
+		var expand_row := HBoxContainer.new()
+		expand_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		_browse_btn = PanelTheme.make_secondary_button(
+			"Browse all %d templates" % SCENARIOS.size())
+		_browse_btn.pressed.connect(_toggle_browse_all)
+		expand_row.add_child(_browse_btn)
+		vb.add_child(expand_row)
+
+	_sync_browse_chrome()
 	_layout_templates()
 
 	# Pad: jump focus onto first "Open this tank" so Cross doesn't fire New
@@ -2101,6 +2119,27 @@ func _refresh_filter_buttons() -> void:
 		var fb: Button = _filter_buttons[k] as Button
 		if fb != null:
 			PanelTheme.style_compact_tool_button(fb, String(k) == _active_filter)
+
+
+func _toggle_browse_all() -> void:
+	_showing_all = not _showing_all
+	if not _showing_all:
+		_search_text = ""
+		_active_filter = "All"
+		if _search_box != null:
+			_search_box.text = ""
+		_refresh_filter_buttons()
+	_sync_browse_chrome()
+	_rebuild_template_grid()
+	_layout_templates()
+
+
+func _sync_browse_chrome() -> void:
+	if _browse_btn != null and is_instance_valid(_browse_btn):
+		_browse_btn.text = tr("Show recommended templates") if _showing_all \
+				else tr("Browse all %d templates") % SCENARIOS.size()
+	if _controls_row != null and is_instance_valid(_controls_row):
+		_controls_row.visible = _showing_all
 
 
 func _scenario_matches_filter(sc: Dictionary, flt: String) -> bool:
@@ -2164,7 +2203,8 @@ func _rebuild_template_grid() -> void:
 			if hay.find(_search_text) == -1:
 				continue
 		_template_grid.add_child(_build_card(template))
-	_template_scroll.scroll_vertical = 0
+	if _template_scroll != null:
+		_template_scroll.scroll_vertical = 0
 
 
 static func _stock_badge_text(sc: Dictionary) -> String:
@@ -2606,7 +2646,7 @@ func _open_ai_prompt(sc: Dictionary, ai: Node) -> void:
 			status.text = tr("Type a few words first, or hit 'Skip AI'.")
 			return
 		status.add_theme_color_override("font_color", PanelTheme.SECTION_FG)
-		status.text = "Asking %s to design your tank…" % String(ai.model)
+		status.text = tr("Asking %s to design your tank…") % String(ai.model)
 		go_btn.disabled = true
 		_request_ai_design(sc, ai, prompt, status, go_btn))
 

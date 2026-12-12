@@ -84,6 +84,8 @@ var _pixel_hold: float = 0.0
 var _mind_panel: Control = null
 # Lazy-built; see _toggle_chronicle_panel (tank history as a story).
 var _chronicle_panel: Control = null
+# Lazy-built; see _toggle_milestones_panel (trophy room / VISUAL_TRUTH #432).
+var _milestones_panel: Control = null
 # Lazy-built; see _toggle_vessel_picker (tank realism pass).
 var _vessel_picker: Control = null
 @onready var library_panel: PanelContainer = $LibraryPanel
@@ -145,6 +147,7 @@ var _timelapse_until: float = 0.0
 const _PhotoLens = preload("res://scripts/photo_lens.gd")
 const _PhotoMode = preload("res://scripts/photo_mode.gd")
 const _CameraRig = preload("res://scripts/camera_rig.gd")
+const ShowreelTour = preload("res://scripts/showreel_tour.gd")
 var _photo_chrome_on: bool = true
 var _photo_shot_restore_chrome: bool = true
 var _photo_mode_saved: Array = []
@@ -152,6 +155,11 @@ var _photo_strip: PanelContainer = null
 var _photo_reveal: Button = null
 var _day_clock: Control = null
 var _photo_clock: Control = null
+var _photo_hand_check: CheckBox = null
+var _photo_aperture: HSlider = null
+var _photo_aperture_label: Label = null
+var _photo_roll: HSlider = null
+var _photo_gear_check: CheckBox = null
 var _light_btn: Button = null
 var _light_panel: PanelContainer = null
 # Top-of-panel preset picker. "custom" means "user is on their own".
@@ -428,6 +436,17 @@ var _follow_slide_sign: float = 1.0
 var _follow_saved_radius: float = 0.0
 const CINEMA_INTERVAL_S: float = 12.0
 const SCREENSAVER_IDLE_S: float = 45.0    # idle time before an auto favorites-tour kicks in
+# Multi-tank template showreel (store video + shelf "Showreel" button).
+var _showreel_presenting: bool = false
+var _showreel_dwell_t: float = 0.0
+var _showreel_advancing: bool = false
+var _showreel_layer: Control = null
+var _showreel_title: Label = null
+var _showreel_tagline: Label = null
+var _showreel_progress: Label = null
+var _showreel_hint: Label = null
+var _showreel_chrome_t: float = 0.0
+var _showreel_fade: ColorRect = null
 
 # Cached SimDriver ref for time_scale + seed + day_phase queries.
 var _sim: Node = null
@@ -979,6 +998,8 @@ func save_camera_view_slot(idx: int) -> void:
 		"target_x": target.x, "target_y": target.y, "target_z": target.z,
 		"radius": radius, "yaw": yaw, "pitch": pitch,
 		"fov": float(camera.fov) if camera != null else 55.0,
+		"projection": _current_projection_id,
+		"ortho_size": float(camera.size) if camera != null else 18.0,
 	}
 	match idx:
 		0: cfg.camera_view_slot_a = view
@@ -1002,14 +1023,27 @@ func recall_camera_view_slot(idx: int) -> void:
 	_on_photo_angle_jump()
 	target = Vector3(float(view.get("target_x", 0.0)),
 		float(view.get("target_y", 3.0)), float(view.get("target_z", 0.0)))
-	radius = clampf(float(view.get("radius", DEFAULT_RADIUS)), MIN_RADIUS, MAX_RADIUS)
+	# Macro / close-up slots may sit below the normal orbit floor.
+	var min_r: float = CameraController.MACRO_MIN_RADIUS
+	radius = clampf(float(view.get("radius", DEFAULT_RADIUS)), min_r, MAX_RADIUS)
 	yaw = float(view.get("yaw", DEFAULT_YAW))
 	pitch = clampf(float(view.get("pitch", DEFAULT_PITCH)), MIN_PITCH, MAX_PITCH)
 	_release_cinematic_follow()
 	_auto_orbit = false
+	# Restore projection without the snap paths in apply_camera_projection
+	# (those reframe the tank and would discard the saved orbit).
+	var proj: String = String(view.get("projection", "perspective"))
+	_current_projection_id = proj
+	if camera != null:
+		if proj == "perspective":
+			camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+		else:
+			camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+			camera.size = float(view.get("ortho_size", 18.0))
 	_apply_camera()
-	if camera != null and view.has("fov"):
-		camera.fov = float(view["fov"])
+	if view.has("fov"):
+		# Persist into cfg so the next FOV sync / projection flip keeps it.
+		set_camera_fov(float(view["fov"]))
 	_haptic(12)
 
 
@@ -1389,7 +1423,7 @@ func _install_camera_views_rail_button() -> void:
 		return
 	var btn := Button.new()
 	btn.name = "CameraViewsToggle"
-	btn.tooltip_text = "Camera views — presets, projection, FOV (V)"
+	btn.tooltip_text = tr("Camera views — presets, projection, FOV (V)")
 	btn.custom_minimum_size = Vector2(48, 48)
 	btn.flat = true
 	btn.focus_mode = Control.FOCUS_NONE
@@ -1408,6 +1442,9 @@ func _install_camera_views_rail_button() -> void:
 # bottom-right (above the mobile HUD action row); becomes visible/hidden
 # in place. Calls sync_from_main on open so toggles reflect current state.
 func _toggle_camera_views_panel() -> void:
+	# Photo framing owns the chrome; V / rail must not stack Views on top.
+	if _photo_framing:
+		return
 	if _camera_views_panel == null:
 		var script := load("res://scripts/camera_views_panel.gd")
 		_camera_views_panel = script.new() as Control
@@ -1439,7 +1476,7 @@ func _install_mind_rail_button() -> void:
 		return
 	var btn := Button.new()
 	btn.name = "MindToggle"
-	btn.tooltip_text = "Mind — what the followed creature is thinking (J)"
+	btn.tooltip_text = tr("Mind — what the followed creature is thinking (J)")
 	btn.custom_minimum_size = Vector2(48, 48)
 	btn.flat = true
 	btn.focus_mode = Control.FOCUS_NONE
@@ -1509,11 +1546,66 @@ func _toggle_chronicle_panel() -> void:
 		return
 	_prepare_panel_open()
 	_ui_panels.open(UiPanelManager.PANEL_CHRONICLE)
-	if _chronicle_panel.get("_jump_latest") != null:
-		_chronicle_panel.set("_jump_latest", true)
+	# Reading position sticks across reopen (panel owns _jump_latest / _pos).
+	# Toast "Read it in the Chronicle" calls jump_to_latest() before open.
 	if _chronicle_panel.has_method("refresh"):
 		_chronicle_panel.refresh()
 	PanelTheme.schedule_couch_focus(_chronicle_panel)
+
+
+# Milestones / trophy room (Y) — VISUAL_TRUTH #432 / #433.
+func _install_milestones_rail_button() -> void:
+	var cluster_vbox: Node = get_node_or_null("RightRail/RightCluster/VBox")
+	if cluster_vbox == null:
+		return
+	var btn := Button.new()
+	btn.name = "MilestonesToggle"
+	btn.tooltip_text = tr("Milestones — trophies and goals (Y)")
+	btn.custom_minimum_size = Vector2(48, 48)
+	btn.flat = true
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.pressed.connect(_toggle_milestones_panel)
+	_UiNavIcons.apply(btn, "milestones")
+	cluster_vbox.add_child(btn)
+	var divider: Node = cluster_vbox.get_node_or_null("RailDivider")
+	if divider != null:
+		cluster_vbox.move_child(btn, divider.get_index())
+
+
+func _toggle_milestones_panel() -> void:
+	if _milestones_panel == null:
+		_ensure_milestones_panel()
+	if PanelTheme.is_panel_open(_milestones_panel):
+		close_milestones_panel()
+		return
+	open_milestones_panel()
+
+
+func _ensure_milestones_panel() -> void:
+	if _milestones_panel != null:
+		return
+	var script := load("res://scripts/milestones_panel.gd")
+	_milestones_panel = script.new() as Control
+	_milestones_panel.name = "MilestonesPanel"
+	_milestones_panel.set("main_ref", self)
+	add_child(_milestones_panel)
+	_apply_panel_layout()
+
+
+func open_milestones_panel() -> void:
+	_ensure_milestones_panel()
+	_prepare_panel_open()
+	_ui_panels.open(UiPanelManager.PANEL_MILESTONES)
+	if _milestones_panel.has_method("refresh"):
+		_milestones_panel.call("refresh")
+	PanelTheme.schedule_couch_focus(_milestones_panel)
+
+
+func close_milestones_panel() -> void:
+	if _milestones_panel == null:
+		return
+	PanelTheme.transition_panel(_milestones_panel, false, "left")
+	_sync_rail_toggles()
 
 
 func _install_residents_rail_button() -> void:
@@ -1522,7 +1614,7 @@ func _install_residents_rail_button() -> void:
 		return
 	var btn := Button.new()
 	btn.name = "ResidentsToggle"
-	btn.tooltip_text = "Residents — follow & favorite your creatures (K)"
+	btn.tooltip_text = tr("Residents — follow & favorite your creatures (K)")
 	btn.custom_minimum_size = Vector2(48, 48)
 	btn.flat = true
 	btn.focus_mode = Control.FOCUS_NONE
@@ -1810,6 +1902,8 @@ var _comms_pending_consent: Variant = null  # null | bool (needs_download)
 var _comms_consent_timer_armed: bool = false
 var _comms_tier_chip_shown: bool = false
 var _comms_death_flush_armed: bool = false
+# Bundled-info consent is folded into north-star when that intro is still due.
+var _guardian_bundled_via_north_star: bool = false
 
 
 # Memoised TankConfig autoload handle. main.gd resolved the "/root/TankConfig"
@@ -1936,6 +2030,7 @@ func _ready() -> void:
 	_install_residents_rail_button()
 	_install_mind_rail_button()
 	_install_chronicle_rail_button()
+	_install_milestones_rail_button()
 	_setup_panel_close_hooks()
 	if walkthrough_overlay != null and walkthrough_overlay.has_method("setup"):
 		walkthrough_overlay.setup(self)
@@ -3698,7 +3793,8 @@ func _process(dt: float) -> void:
 	_update_follow_dof(dt)
 	if _cinema_active:
 		_tick_cinema_tour(dt)
-	elif _follow_mode == FollowMode.OFF and _hud_idle_seconds > SCREENSAVER_IDLE_S \
+	elif not _showreel_presenting and _follow_mode == FollowMode.OFF \
+			and _hud_idle_seconds > SCREENSAVER_IDLE_S \
 			and _sim != null and _sim.has_method("favorite_creatures") \
 			and not _sim.favorite_creatures().is_empty():
 		# Idle screensaver: gentle auto-orbit only. Cinematic zoom-follow on
@@ -3709,6 +3805,7 @@ func _process(dt: float) -> void:
 			set_cinema_mode(true, true)
 		elif AccessibilityRuntime.allow_auto_orbit(true):
 			_auto_orbit = true
+	_tick_showreel(dt)
 	_tick_moments(dt)
 	_sync_listen_mix()
 
@@ -3958,6 +4055,8 @@ func _process_mouse_input(dt: float) -> void:
 	# Edge-triggered shortcuts (keyboard only — mobile gets on-screen buttons).
 	if not _is_touch_active() and not _typing_focus_in_ui() and not _intro_dialog_active() \
 			and not _has_blocking_modal_overlay():
+		if _showreel_presenting:
+			_handle_showreel_shortcuts()
 		_handle_shortcut(KEY_P, _toggle_pause)
 		var hold_now: bool = Input.is_key_pressed(KEY_BACKSLASH)
 		if hold_now and not _light_hold_down:
@@ -3969,9 +4068,13 @@ func _process_mouse_input(dt: float) -> void:
 				and Time.get_ticks_msec() - _light_baseline_ms > 1500:
 			_light_before = _capture_light()
 			_light_baseline_ms = Time.get_ticks_msec()
-		_handle_shortcut(KEY_V, _toggle_camera_views_panel)
+		if not _photo_framing:
+			_handle_shortcut(KEY_V, _toggle_camera_views_panel)
+		# I = Image / photo framing (F12 remains a quick shutter capture).
+		_handle_shortcut(KEY_I, _toggle_photo_mode)
 		# J, not M: M already toggles Sound (and Shift+M motion debug).
 		_handle_shortcut(KEY_J, _toggle_mind_panel)
+		_handle_shortcut(KEY_Y, _toggle_milestones_panel)
 		if Input.is_key_pressed(KEY_SHIFT):
 			_handle_shortcut(KEY_L, _cycle_look)
 		else:
@@ -4450,8 +4553,8 @@ func _setup_feed_dock() -> void:
 	_feed_dock.add_theme_constant_override("separation", 8)
 	_feed_dock.tooltip_text = UiIcons.feed_tooltip("dock")
 	var feed_lbl := Label.new()
-	feed_lbl.text = "Feed"
-	feed_lbl.tooltip_text = "Pick a food, then click the water to drop it"
+	feed_lbl.text = tr("Feed")
+	feed_lbl.tooltip_text = tr("Pick a food, then click the water to drop it")
 	PanelTheme.apply_font(feed_lbl, PanelTheme.FONT_SANS, PanelTheme.SIZE_SMALL)
 	feed_lbl.add_theme_color_override("font_color", PanelTheme.SECTION_FG)
 	feed_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -4595,7 +4698,7 @@ func _setup_care_dock() -> void:
 	_care_dock.add_theme_constant_override("separation", 8)
 	_care_dock.tooltip_text = UiIcons.care_tooltip("dock")
 	var care_lbl := Label.new()
-	care_lbl.text = "Care"
+	care_lbl.text = tr("Care")
 	care_lbl.tooltip_text = UiIcons.care_tooltip("dock")
 	PanelTheme.apply_font(care_lbl, PanelTheme.FONT_SANS, PanelTheme.SIZE_SMALL)
 	care_lbl.add_theme_color_override("font_color", PanelTheme.SECTION_FG)
@@ -4641,7 +4744,7 @@ func _sync_care_dock() -> void:
 			clogged = float(_sim.get_filter_clog()) >= 0.28
 		UiIcons.apply_care_button(_care_filter_btn, "filter", clogged, _footer_labels_compact())
 		if clogged:
-			_care_filter_btn.tooltip_text = "%s — due for a rinse" % UiIcons.care_tooltip("filter")
+			_care_filter_btn.tooltip_text = tr("%s — due for a rinse") % UiIcons.care_tooltip("filter")
 
 
 func _on_care_water_pressed() -> void:
@@ -4710,9 +4813,9 @@ func _refresh_controls_hint() -> void:
 	if controls_hint == null:
 		return
 	if _is_mobile():
-		controls_hint.text = "drag orbit · pinch zoom · tap water to feed · Care in footer · tap creature to select · photo"
+		controls_hint.text = tr("drag orbit · pinch zoom · tap water to feed · Care in footer · tap creature to select · photo")
 	else:
-		controls_hint.text = "orbit · Feed · Care · click creature to select · F12 photo · H hides HUD · ? help"
+		controls_hint.text = tr("orbit · Feed · Care · click creature to select · F12 photo · H hides HUD · ? help")
 
 
 func _alert_fish_to_feed(hit: Vector3, food_subtype: int) -> int:
@@ -4872,6 +4975,11 @@ func _finish_opening() -> void:
 	_opening_hint = null
 	_opening_tween = null
 	_opening_settled = true
+	if ShowreelTour.is_active():
+		call_deferred("_begin_showreel_presentation")
+		if _sim != null and _sim.get("fish") is Array and not (_sim.fish as Array).is_empty():
+			_boot_had_fish = true
+		return
 	if _onboarding != null and _onboarding.has_method("maybe_show_whats_new"):
 		_onboarding.maybe_show_whats_new()
 	if _sim != null and _sim.get("fish") is Array and not (_sim.fish as Array).is_empty():
@@ -4997,11 +5105,20 @@ func _cycle_look() -> void:
 	var next: String = String(ids[(index + 1) % ids.size()])
 	_RenderLook.apply(cfg, next)
 	if _notifications_toast_layer != null:
-		ToastStack.present(_notifications_toast_layer, {
+		# Count against the shared toast budget so a look toast + two
+		# notification toasts cannot desync `_notification_toast_active`.
+		_notification_toast_active += 1
+		var look_toast: Toast = ToastStack.present(_notifications_toast_layer, {
 			"title": String(_RenderLook.entry(next).get("label", next)),
 			"body": "Look",
 			"level": Toast.Level.INFO,
 		})
+		if look_toast == null:
+			_notification_toast_active = maxi(0, _notification_toast_active - 1)
+		else:
+			look_toast.dismissed.connect(func(_x):
+				_notification_toast_active = maxi(0, _notification_toast_active - 1)
+				_pump_notification_toast_queue())
 
 
 func _handle_shortcut(key: int, action: Callable) -> void:
@@ -5030,6 +5147,8 @@ func _handle_alt_arrow_follow() -> void:
 # Continuous arrow-key orbit. Shares CameraController.orbit with mouse drag.
 func _process_keyboard_orbit(dt: float) -> void:
 	if camera == null:
+		return
+	if _showreel_presenting:
 		return
 	if Input.is_key_pressed(KEY_ALT):
 		return
@@ -5142,13 +5261,9 @@ func _gui_blocks_tank_actions() -> bool:
 	if _onboarding != null and _onboarding.has_method("has_blocking_nudge") \
 			and bool(_onboarding.call("has_blocking_nudge")):
 		return true
+	# Mind/Chronicle/Residents/Camera/Milestones are registered panels —
+	# is_any_panel_open() covers them (no per-panel visible patches).
 	if _ui_panels != null and _ui_panels.is_any_panel_open():
-		return true
-	if _residents_panel != null and is_instance_valid(_residents_panel) \
-			and _residents_panel.visible:
-		return true
-	if _camera_views_panel != null and is_instance_valid(_camera_views_panel) \
-			and _camera_views_panel.visible:
 		return true
 	if _cheat_sheet != null and is_instance_valid(_cheat_sheet):
 		return true
@@ -5463,12 +5578,23 @@ func _close_gamepad_menu() -> bool:
 		return false
 	_gamepad_menu.queue_free()
 	_gamepad_menu = null
+	_restore_couch_focus_after_gamepad_menu()
 	return true
+
+
+func _restore_couch_focus_after_gamepad_menu() -> void:
+	# Options muted the whole HUD while open; put rail/chrome back if pad is live.
+	var gp: Node = AppServices.gamepad_input()
+	var pad_on: bool = gp != null and gp.has_method("is_gamepad_active") \
+			and bool(gp.call("is_gamepad_active"))
+	PanelTheme.apply_couch_focus_tree(self, pad_on)
 
 
 func _open_gamepad_menu() -> void:
 	_close_gamepad_menu()
 	_prepare_panel_open()
+	# Mute HUD/rail so D-pad/Tab cannot leave Options into RightRail chrome.
+	PanelTheme.apply_couch_focus_tree(self, false, true)
 	var overlay := Control.new()
 	overlay.name = "GamepadMenu"
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -5507,9 +5633,14 @@ func _open_gamepad_menu() -> void:
 		"Residents": func(): _close_gamepad_menu(); _toggle_residents_panel(),
 		"Mind": func(): _close_gamepad_menu(); _toggle_mind_panel(),
 		"Chronicle": func(): _close_gamepad_menu(); _toggle_chronicle_panel(),
+		"Milestones": func(): _close_gamepad_menu(); _toggle_milestones_panel(),
 		"Camera views": func(): _close_gamepad_menu(); _toggle_camera_views_panel(),
+		"Photo mode": func(): _close_gamepad_menu(); _toggle_photo_mode(),
+		"Showreel": func(): _close_gamepad_menu(); _start_showreel_from_tank(),
 		"Adopt fish": func(): _close_gamepad_menu(); _ui_toggle_modal(UiPanelManager.MODAL_ADOPT),
 		"Library": func(): _close_gamepad_menu(); _ui_toggle_modal(UiPanelManager.MODAL_LIBRARY),
+		"Creature Creator": func(): _close_gamepad_menu(); _ui_toggle_modal(UiPanelManager.MODAL_CREATOR),
+		"Light": func(): _close_gamepad_menu(); _ui_toggle_side(UiPanelManager.SIDE_LIGHT),
 		"Sound": func(): _close_gamepad_menu(); _ui_toggle_side(UiPanelManager.SIDE_SOUND),
 		"Rendering": func(): _close_gamepad_menu(); _ui_toggle_side(UiPanelManager.SIDE_RENDER),
 		"Copy tank code": func(): _close_gamepad_menu(); copy_share_code(),
@@ -5556,6 +5687,15 @@ func _open_gamepad_menu() -> void:
 			wire_label.call(String(label))
 	wire_label.call("Close menu")
 	var first_btn: Button = menu_focus["first"]
+	var last_btn: Button = menu_focus["prev"]
+	# Ring the destination list vertically; seal fills empty L/R so D-pad
+	# cannot escape into the HUD rail behind the scrim (QA 15 / JOB-15).
+	if first_btn != null and last_btn != null and first_btn != last_btn:
+		if first_btn.focus_neighbor_top.is_empty():
+			first_btn.focus_neighbor_top = last_btn.get_path()
+		if last_btn.focus_neighbor_bottom.is_empty():
+			last_btn.focus_neighbor_bottom = first_btn.get_path()
+	PanelTheme.seal_focus_scope(overlay)
 	if first_btn != null:
 		first_btn.call_deferred("grab_focus")
 
@@ -5585,6 +5725,9 @@ func _handle_escape_key() -> void:
 	var existing_quit := get_node_or_null("QuitConfirm")
 	if existing_quit != null:
 		existing_quit.queue_free()
+		return
+	if _showreel_presenting or ShowreelTour.is_active():
+		_exit_showreel()
 		return
 	if _follow_target != null:
 		_clear_follow()
@@ -5631,7 +5774,7 @@ func _confirm_quit_game() -> void:
 	fs_btn.focus_mode = Control.FOCUS_ALL
 	fs_btn.pressed.connect(func():
 		_toggle_window_fullscreen()
-		fs_btn.text = "Windowed" if _is_window_fullscreen() else "Fullscreen")
+		fs_btn.text = tr("Windowed") if _is_window_fullscreen() else tr("Fullscreen"))
 	row.add_child(fs_btn)
 	var cancel := PanelTheme.make_secondary_button("Cancel")
 	cancel.focus_mode = Control.FOCUS_ALL
@@ -5761,7 +5904,7 @@ func close_chronicle_panel() -> void:
 func _has_blocking_modal_overlay() -> bool:
 	if _ui_panels != null and _ui_panels.is_modal_open():
 		return true
-	for popup_name in ["InfoPopup", "QuitConfirm"]:
+	for popup_name in ["InfoPopup", "QuitConfirm", "OllamaOnboardingModal"]:
 		var popup: Node = get_node_or_null(popup_name)
 		if is_instance_valid(popup) and popup is CanvasItem and (popup as CanvasItem).visible:
 			return true
@@ -5860,7 +6003,7 @@ func _refresh_pause_chrome() -> void:
 		return
 	var paused: bool = _sim != null and float(_sim.time_scale) <= 0.0
 	if paused:
-		controls_hint.text = "PAUSED — P to resume · Esc closes panels · F1 help"
+		controls_hint.text = tr("PAUSED — P to resume · Esc closes panels · F1 help")
 		controls_hint.visible = true
 		controls_hint.modulate = Color(1.0, 0.92, 0.55, 1.0)
 		controls_hint.add_theme_color_override("font_color", Color(1.0, 0.9, 0.45))
@@ -5881,7 +6024,7 @@ func _toggle_motion_debug() -> void:
 		return
 	var on: bool = world.toggle_motion_debug()
 	if controls_hint != null:
-		controls_hint.text = "Motion debug ON — cyan=preferred_y green=home_y gold=band red=wall push (M)"
+		controls_hint.text = tr("Motion debug ON — cyan=preferred_y green=home_y gold=band red=wall push (M)")
 		controls_hint.visible = on
 		if not on:
 			_refresh_pause_chrome()
@@ -5987,9 +6130,12 @@ func _clear_stuck_photo_look() -> void:
 	cfg.set("photo_macro_mode", false)
 	cfg.set("photo_horizon_roll_deg", 0.0)
 	cfg.set("photo_sensor_noise", 0.0)
+	_photo_fstop = 5.6
 	AestheticsRuntime.apply_photo_mode_grade(cfg, false)
 	if camera != null:
 		camera.rotation.z = 0.0
+	if _photo_framing:
+		_sync_photo_strip_widgets()
 
 
 func _play_photo_flash() -> void:
@@ -6182,7 +6328,7 @@ func _update_palette_debug_label(on: bool) -> void:
 		add_child(_palette_debug_label)
 	PanelTheme.as_mono(_palette_debug_label, PanelTheme.SIZE_CAPTION)
 	_palette_debug_label.add_theme_color_override("font_color", Color(0.92, 0.96, 0.72, 0.92))
-	_palette_debug_label.text = "palette ≤48 · STYLE_GUIDE §8"
+	_palette_debug_label.text = tr("palette ≤48 · STYLE_GUIDE §8")
 	_palette_debug_label.position = Vector2(10, 10)
 	_palette_debug_label.visible = true
 
@@ -6243,16 +6389,26 @@ func _finish_photo(img: Image) -> void:
 var _photo_album: PanelContainer = null
 
 
-func _open_photo_album() -> void:
+func _close_photo_album() -> void:
 	if _photo_album != null and is_instance_valid(_photo_album):
 		_photo_album.queue_free()
-		_photo_album = null
+	_photo_album = null
+
+
+func _open_photo_album() -> void:
+	if _photo_album != null and is_instance_valid(_photo_album):
+		_close_photo_album()
 		return
-	_photo_album = PanelTheme.panel_card("Album")
+	_photo_album = PanelContainer.new()
+	_photo_album.name = "PhotoAlbum"
+	PanelTheme.apply_panel_chrome(_photo_album, true)
 	_photo_album.set_anchors_preset(Control.PRESET_CENTER)
 	_photo_album.custom_minimum_size = Vector2(520, 360)
 	_photo_album.position = get_viewport().get_visible_rect().size * 0.5 - Vector2(260, 180)
-	var box := PanelTheme.panel_card_body(_photo_album)
+	_photo_album.z_index = 90
+	var shell: Dictionary = PanelTheme.make_panel_shell("Album", _close_photo_album)
+	_photo_album.add_child(shell.root)
+	var box: VBoxContainer = shell.body
 	var grid := GridContainer.new()
 	grid.columns = 4
 	box.add_child(grid)
@@ -6289,10 +6445,10 @@ func _open_photo_album() -> void:
 			now_img.resize(160, 90, Image.INTERPOLATE_BILINEAR)
 			var then_rect := TextureRect.new()
 			then_rect.texture = ImageTexture.create_from_image(then_img)
-			then_rect.tooltip_text = "Then"
+			then_rect.tooltip_text = tr("Then")
 			var now_rect := TextureRect.new()
 			now_rect.texture = ImageTexture.create_from_image(now_img)
-			now_rect.tooltip_text = "Now"
+			now_rect.tooltip_text = tr("Now")
 			pair_row.add_child(then_rect)
 			pair_row.add_child(now_rect)
 	add_child(_photo_album)
@@ -6689,6 +6845,9 @@ func _tick_follow_occlusion(subject_pos: Vector3, dt: float) -> void:
 
 func follow_creature(creature: Node, mode: int = FollowMode.PIP) -> void:
 	if creature == null or not is_instance_valid(creature) or not (creature is Node3D):
+		return
+	# Exiting creatures can still be instance-valid for a frame; skip until seated.
+	if not (creature as Node3D).is_inside_tree():
 		return
 	# Remember the shot the player had, so leaving a follow does not strand
 	# them nose-to-glass. Captured on ENTRY only — re-following while already
@@ -7215,7 +7374,25 @@ func _show_sentience_north_star_now() -> void:
 		if is_instance_valid(backdrop):
 			backdrop.queue_free()
 		_guardian_consent_layer = null
+		_handoff_bundled_info_after_north_star()
 		_maybe_show_mind_upgrade_toast())
+
+
+func _handoff_bundled_info_after_north_star() -> void:
+	# Cancel a deferred BUNDLED_INFO prompt — north star covered the philosophy,
+	# but Enable vs template still needs a real choice (never auto-load).
+	if _comms_pending_consent != null and not bool(_comms_pending_consent):
+		_comms_pending_consent = null
+	var take_handoff: bool = _guardian_bundled_via_north_star
+	_guardian_bundled_via_north_star = false
+	if not take_handoff:
+		return
+	var cfg := AppServices.tank_config()
+	if cfg != null and bool(cfg.guardian_mind_info_seen):
+		return
+	# north_star_seen is already true → fold guard in _show_guardian_consent_modal
+	# will not re-defer; player gets Enable / Not now.
+	_show_guardian_consent_modal(false)
 
 
 func _on_fish_voiced_wake(f: Fish) -> void:
@@ -7972,9 +8149,16 @@ func _layout_follow_thought_strip_in(regions: Dictionary) -> void:
 	if _ui_panels != null and _ui_panels.is_region_open(HudLayout.CENTRE_MODAL):
 		_hide_for_modal(_follow_thought_strip, true)
 		return
+	# Layout can run without `_relayout_bottom_stacks`; always clear a modal
+	# hide here so the strip + keeper focus come back with the modal.
+	_hide_for_modal(_follow_thought_strip, false)
 	var area: Rect2 = _bottom_stack_rects(regions)["strip"]
 	var vp: Vector2 = get_viewport().get_visible_rect().size
-	if camera != null and _follow_target != null and is_instance_valid(_follow_target) \
+	# Follow handoff can layout while the old subject is already out of the tree
+	# (`creature_removed` → follow next → thought strip). Skip unproject then.
+	if camera != null and camera.is_inside_tree() \
+			and _follow_target != null and is_instance_valid(_follow_target) \
+			and _follow_target.is_inside_tree() \
 			and not camera.is_position_behind(_follow_target.global_position):
 		var subj_px: Vector2 = camera.unproject_position(_follow_target.global_position)
 		if subj_px.x < vp.x * 0.4 and subj_px.y > vp.y * 0.42:
@@ -8318,10 +8502,17 @@ func _on_guardian_llm_status(message: String) -> void:
 	if message.strip_edges() == "":
 		return
 	var low: String = message.to_lower()
-	if low.contains("download"):
-		_push_notification("guardian_llm", NOTIF_SEVERITY_INFO, "Guardian mind", message, false)
-	elif low.contains("error"):
-		_push_notification("guardian_llm", NOTIF_SEVERITY_IMPORTANT, "Guardian mind", message, false)
+	# Download progress / errors / template demotion / timeout / queue drop.
+	# Dedup window in _push_notification keeps chatter bursts from toast-spamming.
+	var toast: bool = low.contains("download") or low.contains("error") \
+			or low.contains("template") or low.contains("timeout") \
+			or low.contains("queue") or low.contains("waiting for your choice")
+	if not toast:
+		return
+	var sev: String = NOTIF_SEVERITY_IMPORTANT if (low.contains("error") \
+			or low.contains("timeout") or low.contains("queue")) \
+			else NOTIF_SEVERITY_INFO
+	_push_notification("guardian_llm", sev, "Guardian mind", message, true)
 
 
 func _on_guardian_consent_required(needs_download: bool) -> void:
@@ -8355,6 +8546,15 @@ func _flush_deferred_consent() -> void:
 
 
 func _show_guardian_consent_modal(needs_download: bool) -> void:
+	var cfg := AppServices.tank_config()
+	if not needs_download and cfg != null and bool(cfg.guardian_mind_info_seen):
+		return
+	# First-run north star already explains private voice — don't follow with
+	# a near-identical BUNDLED_INFO modal (double consent).
+	if not needs_download and _voice_ui_enabled() \
+			and not bool(OnboardingLegibility.global_pref("sentience_north_star_seen", false)):
+		_guardian_bundled_via_north_star = true
+		return
 	queue_intro_dialog("guardian_consent", func() -> Control:
 		_show_guardian_consent_now(needs_download)
 		return _guardian_consent_layer)
@@ -8365,6 +8565,9 @@ func _show_guardian_consent_now(needs_download: bool) -> void:
 		return
 	var glm := AppServices.guardian_llm()
 	if glm == null:
+		# Returning without a Control leaves the intro factory null → queue
+		# re-queues without burning `guardian_consent`. Never call
+		# on_consent_result / on_bundled_info_dismissed without a real UI choice.
 		return
 	var modal_root := PanelTheme.make_modal_root(self, PanelTheme.Z_GUARDIAN)
 	var backdrop: Control = modal_root["overlay"]
@@ -8376,10 +8579,12 @@ func _show_guardian_consent_now(needs_download: bool) -> void:
 		if is_instance_valid(backdrop):
 			backdrop.queue_free()
 		_guardian_consent_layer = null
+		# Resolve through the same glm captured at open — never dismiss without
+		# delivering a consent result to the autoload.
 		if needs_download:
 			glm.on_consent_result(accepted)
 		else:
-			glm.on_bundled_info_dismissed())
+			glm.on_bundled_info_dismissed(accepted))
 
 
 # Human-readable "what is this creature doing right now", from its state machine.
@@ -8816,6 +9021,257 @@ func _set_cinema_hud_alpha(alpha: float) -> void:
 			node.modulate = tint
 
 
+# ---- Multi-tank showreel (shelf button + WALSTAD_SHOWREEL) ----
+
+func _begin_showreel_presentation() -> void:
+	if not ShowreelTour.is_active() or _showreel_advancing:
+		return
+	ShowreelTour.resume_into_active_slot(_cfg())
+	_showreel_presenting = true
+	_showreel_dwell_t = 0.0
+	_showreel_chrome_t = 0.0
+	_ensure_showreel_overlay()
+	_refresh_showreel_copy()
+	# Clean store framing: immersive chrome + cinema shot cycle.
+	if not _immersive_mode:
+		_immersive_mode = true
+		_apply_immersive_mode_immediate()
+	if _immersive_exit_btn != null:
+		_immersive_exit_btn.visible = false
+	set_cinema_mode(true, false)
+	_auto_orbit = true
+	_showreel_pulse_chrome()
+
+
+func _ensure_showreel_overlay() -> void:
+	if _showreel_layer != null and is_instance_valid(_showreel_layer):
+		return
+	var layer := Control.new()
+	layer.name = "ShowreelOverlay"
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.z_index = PanelTheme.Z_TUTORIAL + 6
+	add_child(layer)
+	_showreel_layer = layer
+
+	var brand := Label.new()
+	brand.text = "walstad loom"
+	brand.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	brand.offset_top = 28.0
+	brand.offset_bottom = 56.0
+	brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	PanelTheme.as_serif_italic(brand, PanelTheme.SIZE_CAPTION)
+	brand.add_theme_color_override("font_color", Color(0.92, 0.9, 0.84, 0.72))
+	layer.add_child(brand)
+
+	var title := Label.new()
+	title.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	title.offset_top = -118.0
+	title.offset_bottom = -78.0
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	PanelTheme.as_serif(title, PanelTheme.SIZE_TITLE, true)
+	title.add_theme_color_override("font_color", Color(0.97, 0.95, 0.9))
+	layer.add_child(title)
+	_showreel_title = title
+
+	var tag := Label.new()
+	tag.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	tag.offset_top = -76.0
+	tag.offset_bottom = -52.0
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	PanelTheme.as_sans(tag, PanelTheme.SIZE_BODY)
+	tag.add_theme_color_override("font_color", Color(0.86, 0.84, 0.78, 0.92))
+	layer.add_child(tag)
+	_showreel_tagline = tag
+
+	var prog := Label.new()
+	prog.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	prog.offset_top = -48.0
+	prog.offset_bottom = -28.0
+	prog.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prog.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	PanelTheme.as_sans(prog, PanelTheme.SIZE_CAPTION)
+	prog.add_theme_color_override("font_color", Color(0.78, 0.76, 0.7, 0.7))
+	layer.add_child(prog)
+	_showreel_progress = prog
+
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	row.anchor_left = 1.0
+	row.offset_left = -280.0
+	row.offset_right = -20.0
+	row.offset_top = 18.0
+	row.offset_bottom = 56.0
+	row.add_theme_constant_override("separation", 8)
+	row.alignment = BoxContainer.ALIGNMENT_END
+	layer.add_child(row)
+
+	var pause_btn := PanelTheme.make_ghost_button(tr("Pause"))
+	pause_btn.focus_mode = Control.FOCUS_ALL
+	pause_btn.pressed.connect(_toggle_showreel_pause)
+	row.add_child(pause_btn)
+
+	var next_btn := PanelTheme.make_ghost_button(tr("Next →"))
+	next_btn.focus_mode = Control.FOCUS_ALL
+	next_btn.pressed.connect(func(): _advance_showreel(1))
+	row.add_child(next_btn)
+
+	var exit_btn := PanelTheme.make_secondary_button(tr("Exit showreel"))
+	exit_btn.focus_mode = Control.FOCUS_ALL
+	exit_btn.pressed.connect(_exit_showreel)
+	row.add_child(exit_btn)
+
+	var hint := Label.new()
+	hint.text = tr("Esc exit · ← → change tank · Space pause")
+	hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	hint.offset_top = -26.0
+	hint.offset_bottom = -8.0
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	PanelTheme.as_sans(hint, PanelTheme.SIZE_CAPTION)
+	hint.add_theme_color_override("font_color", Color(0.7, 0.68, 0.62, 0.55))
+	layer.add_child(hint)
+	_showreel_hint = hint
+
+
+func _refresh_showreel_copy() -> void:
+	if _showreel_title != null:
+		_showreel_title.text = ShowreelTour.title_for_current()
+	if _showreel_tagline != null:
+		_showreel_tagline.text = ShowreelTour.tagline_for_current()
+	if _showreel_progress != null:
+		_showreel_progress.text = tr("Showreel  %s") % ShowreelTour.progress_label()
+
+
+func _showreel_pulse_chrome() -> void:
+	_showreel_chrome_t = 0.0
+	if _showreel_layer == null:
+		return
+	_showreel_layer.modulate.a = 1.0
+
+
+func _tick_showreel(dt: float) -> void:
+	if not _showreel_presenting or _showreel_advancing:
+		return
+	if not ShowreelTour.is_active():
+		_showreel_presenting = false
+		return
+	_showreel_chrome_t += dt
+	if _showreel_layer != null and is_instance_valid(_showreel_layer):
+		# Titles linger, then ease out so the tank owns the frame for recording.
+		var a: float = 1.0
+		if _showreel_chrome_t > 5.5:
+			a = clampf(1.0 - (_showreel_chrome_t - 5.5) / 1.4, 0.08, 1.0)
+		_showreel_layer.modulate.a = a
+	if ShowreelTour.is_paused():
+		return
+	_showreel_dwell_t += dt
+	var need: float = ShowreelTour.dwell_seconds() + ShowreelTour.SETTLE_PAD_S
+	if _showreel_dwell_t >= need:
+		_advance_showreel(1)
+
+
+func _toggle_showreel_pause() -> void:
+	if not _showreel_presenting:
+		return
+	ShowreelTour.set_paused(not ShowreelTour.is_paused())
+	_showreel_pulse_chrome()
+	if _showreel_progress != null:
+		var base: String = tr("Showreel  %s") % ShowreelTour.progress_label()
+		_showreel_progress.text = ("%s  ·  %s" % [base, tr("paused")]) \
+				if ShowreelTour.is_paused() else base
+
+
+func _handle_showreel_shortcuts() -> void:
+	if not _showreel_presenting or _showreel_advancing:
+		return
+	_handle_shortcut(KEY_SPACE, _toggle_showreel_pause)
+	_handle_shortcut(KEY_RIGHT, func(): _advance_showreel(1))
+	_handle_shortcut(KEY_N, func(): _advance_showreel(1))
+	_handle_shortcut(KEY_LEFT, func(): _advance_showreel(-1))
+	_handle_shortcut(KEY_PERIOD, func(): _advance_showreel(1))
+	_handle_shortcut(KEY_COMMA, func(): _advance_showreel(-1))
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
+			or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		_showreel_pulse_chrome()
+
+
+func _advance_showreel(delta: int = 1) -> void:
+	if _showreel_advancing or not ShowreelTour.is_active():
+		return
+	_showreel_advancing = true
+	_showreel_presenting = false
+	set_cinema_mode(false)
+	var wipe := ColorRect.new()
+	wipe.color = Color(0, 0, 0, 0)
+	wipe.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wipe.mouse_filter = Control.MOUSE_FILTER_STOP
+	wipe.z_index = PanelTheme.Z_TUTORIAL + 20
+	add_child(wipe)
+	_showreel_fade = wipe
+	var tw := create_tween()
+	var fade_s: float = 0.2 if AccessibilityRuntime.reduced_motion_enabled() else 0.85
+	tw.tween_property(wipe, "color:a", 1.0, fade_s) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		if not ShowreelTour.advance(_cfg(), null, delta):
+			ShowreelTour.stop(_cfg())
+			get_tree().change_scene_to_file("res://tank_menu.tscn")
+			return
+		get_tree().change_scene_to_file("res://main.tscn"))
+
+
+func _exit_showreel() -> void:
+	if _showreel_advancing:
+		return
+	_showreel_advancing = true
+	_showreel_presenting = false
+	set_cinema_mode(false)
+	ShowreelTour.stop(_cfg())
+	var wipe := ColorRect.new()
+	wipe.color = Color(0.08, 0.1, 0.12, 0.0)
+	wipe.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wipe.mouse_filter = Control.MOUSE_FILTER_STOP
+	wipe.z_index = PanelTheme.Z_TUTORIAL + 20
+	add_child(wipe)
+	var tw := create_tween()
+	var fade_s: float = 0.15 if AccessibilityRuntime.reduced_motion_enabled() else 0.55
+	tw.tween_property(wipe, "color:a", 1.0, fade_s)
+	tw.tween_callback(func() -> void:
+		get_tree().change_scene_to_file("res://tank_menu.tscn"))
+
+
+func _start_showreel_from_tank() -> void:
+	if _showreel_advancing:
+		return
+	if ShowreelTour.is_active():
+		_begin_showreel_presentation()
+		return
+	# Preserve the tank the player is leaving before swapping to the tour slot.
+	var cfg := _cfg()
+	if _save_restored and cfg != null and not bool(cfg.get("capture_mode")):
+		await _save_active_tank_with_thumbnail()
+	if not ShowreelTour.start(cfg):
+		_push_notification("showreel", "warn", tr("Showreel"),
+			tr("Could not start the showcase tour."), false)
+		return
+	_showreel_advancing = true
+	var wipe := ColorRect.new()
+	wipe.color = Color(0, 0, 0, 0)
+	wipe.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wipe.mouse_filter = Control.MOUSE_FILTER_STOP
+	wipe.z_index = PanelTheme.Z_TUTORIAL + 20
+	add_child(wipe)
+	var tw := create_tween()
+	tw.tween_property(wipe, "color:a", 1.0, 0.7)
+	tw.tween_callback(func() -> void:
+		get_tree().change_scene_to_file("res://main.tscn"))
+
+
 func _window_mouse_to_viewport(mouse: Vector2) -> Vector2:
 	# Prefer Display-local coords (Retina-safe). Fall back to global rect math.
 	if display != null and sub_viewport != null and display.size.x > 1.0:
@@ -9011,7 +9467,7 @@ func _update_portal_pip() -> void:
 		if _portal_relation_lbl != null:
 			_portal_relation_lbl.visible = false
 		if _portal_name_lbl != null:
-			_portal_name_lbl.text = "Select a creature"
+			_portal_name_lbl.text = tr("Select a creature")
 		return
 
 	# Refresh the name / lineage / stats at ~10 Hz (the magnifier tracks every
@@ -9063,7 +9519,7 @@ func _update_portal_pip() -> void:
 		var lin := "Founders"
 		if target_node.get("parent_lineage") != null and String(target_node.get("parent_lineage")) != "":
 			lin = String(target_node.get("parent_lineage"))
-		_portal_lineage_lbl.text = "%s · Gen %d\nFrom: %s" % [spec, gen, lin]
+		_portal_lineage_lbl.text = tr("%s · Gen %d\nFrom: %s") % [spec, gen, lin]
 		
 		# Stats (Age, hunger, sex, and sterile flag)
 		var age_str := ""
@@ -9093,7 +9549,7 @@ func _update_portal_pip() -> void:
 			
 		var act: String = creature_activity_label(target_node)
 		var act_prefix: String = (act + " · ") if act != "" else ""
-		_portal_stats_lbl.text = "%sAge: %s · Hunger: %d%%%s%s" % [act_prefix, age_str, hunger_pct, sex_str, sterile_str]
+		_portal_stats_lbl.text = tr("%sAge: %s · Hunger: %d%%%s%s") % [act_prefix, age_str, hunger_pct, sex_str, sterile_str]
 		# Relationships — partner or top rival, resolved to a living name.
 		if _portal_relation_lbl != null:
 			var rel: String = _creature_relationship_line(target_node)
@@ -9170,11 +9626,11 @@ func _build_portal_info_ui() -> void:
 	_portal_info_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	_portal_name_lbl = Label.new()
-	_portal_name_lbl.text = "Select a creature"
+	_portal_name_lbl.text = tr("Select a creature")
 	PanelTheme.as_sans(_portal_name_lbl, PanelTheme.SIZE_ITEM, true)
 	_portal_name_lbl.add_theme_color_override("font_color", Color8(240, 237, 229))
 	_portal_name_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
-	_portal_name_lbl.tooltip_text = "Click to rename"
+	_portal_name_lbl.tooltip_text = tr("Click to rename")
 	_portal_name_lbl.gui_input.connect(_on_portal_name_input)
 	_portal_info_vbox.add_child(_portal_name_lbl)
 
@@ -9449,15 +9905,15 @@ func _ensure_aquascape_view_bar() -> void:
 	]:
 		var btn := Button.new()
 		btn.text = "%s %s" % [vdef["label"], vdef["key"]]
-		btn.tooltip_text = "Snap to %s view (%s)" % [String(vdef["label"]).to_lower(), vdef["key"]]
+		btn.tooltip_text = tr("Snap to %s view (%s)") % [String(vdef["label"]).to_lower(), vdef["key"]]
 		btn.focus_mode = Control.FOCUS_NONE
 		PanelTheme.style_compact_tool_button(btn, false)
 		var view_id: String = String(vdef["id"])
 		btn.pressed.connect(func(): _aquascape.snap_camera(view_id))
 		row.add_child(btn)
 	var reset_btn := Button.new()
-	reset_btn.text = "Reset F"
-	reset_btn.tooltip_text = "Restore default view (F)"
+	reset_btn.text = tr("Reset F")
+	reset_btn.tooltip_text = tr("Restore default view (F)")
 	reset_btn.focus_mode = Control.FOCUS_NONE
 	PanelTheme.style_compact_tool_button(reset_btn, false)
 	reset_btn.pressed.connect(func():
@@ -9468,7 +9924,7 @@ func _ensure_aquascape_view_bar() -> void:
 	var sep := PanelTheme.make_hud_chip_divider()
 	row.add_child(sep)
 	var hint := Label.new()
-	hint.text = "Scroll zoom · Shift+scroll plane · Q/E rotate"
+	hint.text = tr("Scroll zoom · Shift+scroll plane · Q/E rotate")
 	PanelTheme.as_mono(hint, PanelTheme.SIZE_CAPTION)
 	hint.add_theme_color_override("font_color", PanelTheme.DIM_FG)
 	row.add_child(hint)
@@ -9568,6 +10024,8 @@ func _aquascape_import_continue() -> void:
 
 
 func _maybe_open_aquascape_on_load() -> void:
+	if ShowreelTour.is_active():
+		return
 	var cfg := _cfg()
 	if cfg == null or not bool(cfg.get("aquascape_pending")):
 		return
@@ -9579,6 +10037,8 @@ func _maybe_open_aquascape_on_load() -> void:
 # ---- Walkthrough hooks (called by walkthrough.gd) ----
 
 func _maybe_start_walkthrough() -> void:
+	if ShowreelTour.is_active():
+		return
 	var cfg := _cfg()
 	if cfg == null:
 		return
@@ -10676,7 +11136,9 @@ func _render_header() -> void:
 	var has_alert: bool = false
 	var alert_value: String = "!"
 	var alert_sub: String = ""
-	if o2_pct < 30:
+	# Thresholds match `_collect_water_alert_notifications` / `_current_alert_kind`
+	# so the chip and Critical toast agree on when trouble starts.
+	if o2_pct < 42:
 		has_alert = true
 		alert_sub = "low O₂"
 	elif algae > 20:
@@ -10687,11 +11149,11 @@ func _render_header() -> void:
 		has_alert = true
 		alert_value = "%d" % waste
 		alert_sub = "waste"
-	elif float(_stats.get("nitrite", 0.0)) >= 0.22:
+	elif float(_stats.get("nitrite", 0.0)) >= 0.30:
 		has_alert = true
 		alert_value = "NO₂"
 		alert_sub = "nitrites"
-	elif float(_stats.get("ammonia", 0.0)) >= 0.25:
+	elif float(_stats.get("ammonia", 0.0)) >= 0.35:
 		has_alert = true
 		alert_value = "NH₃"
 		alert_sub = "ammonia"
@@ -10699,7 +11161,7 @@ func _render_header() -> void:
 		has_alert = true
 		alert_value = "bleach"
 		alert_sub = "corals"
-	_update_chip("alert", alert_value, alert_sub, has_alert, has_alert, o2_pct < 30)
+	_update_chip("alert", alert_value, alert_sub, has_alert, has_alert, o2_pct < 42)
 
 	# Aquascape mode replaces the state chip's sublabel with the tool name so
 	# the player sees the active tool at a glance.
@@ -10890,6 +11352,8 @@ func _make_chip(icon: String, accent: Color, key: String = "", tier: String = "s
 	hb.add_child(icon_wrap)
 
 	# Color-blind redundancy: a small shape glyph rides beside the icon.
+	# VISUAL_TRUTH #431 — chip_ok / chip_warn / chip_alert textures swap in when
+	# the metric goes hot (see _paint_chip_chrome); idle keeps the category mark.
 	if not key.is_empty():
 		var shape := Label.new()
 		shape.name = "ShapeGlyph"
@@ -10899,6 +11363,17 @@ func _make_chip(icon: String, accent: Color, key: String = "", tier: String = "s
 		shape.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		hb.add_child(shape)
 		pc.set_meta("shape_label", shape)
+		var status := TextureRect.new()
+		status.name = "StatusGlyph"
+		status.custom_minimum_size = Vector2(12, 12)
+		status.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		status.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		status.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		status.modulate = PanelTheme.DIM_FG
+		status.visible = false
+		hb.add_child(status)
+		pc.set_meta("status_icon", status)
+		pc.set_meta("chip_hot", 0) # 0 idle · 1 warn · 2 critical
 
 	# Value → Mono so digits line up; size carries the tier hierarchy.
 	var value_lbl := Label.new()
@@ -10948,12 +11423,16 @@ func _update_chip(key: String, value: String, sublabel: String,
 			s.text = sub
 	# PLAYER_WISH #244 — red is dying; amber is urgent-but-not-dying.
 	var warn_mod: Color = Color(1.0, 1.0, 1.0)
+	var hot_tier: int = 0
 	if critical:
 		warn_mod = Color(1.0, 0.62, 0.62)
+		hot_tier = 2
 	elif warn:
 		warn_mod = Color(1.0, 0.86, 0.62) if key == "alert" else Color(1.0, 0.7, 0.7)
+		hot_tier = 1
 	if chip.modulate != warn_mod:
 		chip.modulate = warn_mod
+	chip.set_meta("chip_hot", hot_tier)
 	_paint_chip_chrome(chip, warn or critical)
 
 
@@ -10972,7 +11451,23 @@ func _paint_chip_chrome(chip: Control, hot: bool) -> void:
 	if icon != null:
 		icon.add_theme_color_override("font_color", ink)
 	var shape: Label = chip.get_meta("shape_label", null) as Label
-	if shape != null:
+	var status: TextureRect = chip.get_meta("status_icon", null) as TextureRect
+	var hot_tier: int = int(chip.get_meta("chip_hot", 0))
+	if status != null and _UiNavIcons.has("chip_ok"):
+		var status_id := "chip_ok"
+		if hot_tier >= 2:
+			status_id = "chip_alert"
+		elif hot_tier >= 1:
+			status_id = "chip_warn"
+		# Hot chips show the #431 bitmap; idle keeps the Unicode category mark.
+		var show_status: bool = hot_tier > 0
+		status.visible = show_status
+		if show_status:
+			status.texture = _UiNavIcons.texture(status_id)
+			status.modulate = ink
+		if shape != null:
+			shape.visible = not show_status
+	if shape != null and shape.visible:
 		shape.add_theme_color_override("font_color", ink)
 
 
@@ -12271,6 +12766,20 @@ func _ui_regions() -> Dictionary:
 		left_extent, right_extent)
 
 
+# True when the keeper say box should regain focus after a centre modal
+# hides the thought strip — focused, draft text, or an open conversation.
+func _keeper_mid_conversation() -> bool:
+	if _keeper_say_edit == null or not is_instance_valid(_keeper_say_edit):
+		return false
+	if not _keeper_say_edit.visible:
+		return false
+	if _keeper_say_edit.has_focus():
+		return true
+	if _keeper_say_edit.text.strip_edges() != "":
+		return true
+	return not _keeper_history.is_empty()
+
+
 # While a centred modal (and its scrim) is up, the bottom band's contents
 # would only show through the scrim, under the modal: step them aside and
 # bring them back when it closes.
@@ -12278,11 +12787,20 @@ func _hide_for_modal(c: Control, hide: bool) -> void:
 	if c == null or not is_instance_valid(c):
 		return
 	if hide and c.visible:
+		# Hiding a focused LineEdit drops focus; remember mid-conversation
+		# so we can restore after the modal closes.
+		if c == _follow_thought_strip and _keeper_mid_conversation():
+			c.set_meta("_restore_keeper_focus", true)
 		c.visible = false
 		c.set_meta("_hidden_for_modal", true)
 	elif not hide and bool(c.get_meta("_hidden_for_modal", false)):
 		c.remove_meta("_hidden_for_modal")
 		c.visible = true
+		if c == _follow_thought_strip and bool(c.get_meta("_restore_keeper_focus", false)):
+			c.remove_meta("_restore_keeper_focus")
+			if _keeper_say_edit != null and is_instance_valid(_keeper_say_edit) \
+					and _keeper_say_edit.visible:
+				_keeper_say_edit.call_deferred("grab_focus")
 
 
 # Every HUD panel, in its region. Idempotent - re-run on each layout so a
@@ -12315,6 +12833,9 @@ func _register_ui_panels(vp: Vector2) -> void:
 	if _chronicle_panel != null:
 		_ui_panels.register(UiPanelManager.PANEL_CHRONICLE, _chronicle_panel, left,
 			Vector2.ZERO, close_chronicle_panel)
+	if _milestones_panel != null:
+		_ui_panels.register(UiPanelManager.PANEL_MILESTONES, _milestones_panel, left,
+			Vector2.ZERO, close_milestones_panel)
 	# Modals: centred, clamped to the viewport minus margins, scrim behind.
 	if library_panel != null:
 		_ui_panels.register(UiPanelManager.MODAL_LIBRARY, library_panel, modal,
@@ -12910,7 +13431,10 @@ func _setup_rail_groups() -> void:
 	]:
 		if btn != null:
 			btn.visible = false
-	for button_name in ["CameraViewsToggle", "ResidentsToggle", "MindToggle", "ChronicleToggle"]:
+	for button_name in [
+		"CameraViewsToggle", "ResidentsToggle", "MindToggle",
+		"ChronicleToggle", "MilestonesToggle",
+	]:
 		var direct_button := _rail_vbox.get_node_or_null(button_name) as Control
 		if direct_button != null:
 			direct_button.hide()
@@ -13049,6 +13573,8 @@ func _rail_flyout_items(group_id: String) -> Array[Dictionary]:
 					"action": _toggle_mind_panel},
 				{"label": "Chronicle", "tip": "The tank’s story in chapters (L)",
 					"action": _toggle_chronicle_panel},
+				{"label": "Milestones", "tip": "Trophies and goals (Y)",
+					"action": _toggle_milestones_panel},
 				{"label": "Camera views", "tip": "Presets, projection and field of view (V)",
 					"action": _toggle_camera_views_panel},
 				{"label": "Aquascape", "tip": "Sculpt substrate and hardscape (B)",
@@ -13087,7 +13613,13 @@ func _update_notification_badge() -> void:
 	for n in _notifications:
 		if not bool(n.get("read", false)):
 			unread += 1
-	_notif_badge.text = str(unread) if unread > 0 else ""
+	# COMMS #58 / Wish #664 — saturate at 9+ so a flood never prints "53".
+	if unread <= 0:
+		_notif_badge.text = ""
+	elif unread > 9:
+		_notif_badge.text = "9+"
+	else:
+		_notif_badge.text = str(unread)
 	if _rail_alerts_btn != null:
 		PanelTheme.style_rail_button(_rail_alerts_btn, unread > 0)
 		UiIcons.apply_rail_button(_rail_alerts_btn, "alerts", _is_mobile())
@@ -13110,13 +13642,29 @@ func _ensure_notifications_ui() -> void:
 	_notifications_panel.cleared.connect(_clear_notifications)
 	add_child(_notifications_panel)
 	_apply_panel_layout()
+	# Resume the toast pump when typing focus leaves any field — not only
+	# the keeper box (Settings / search used to stall critical toasts).
+	var vp := get_viewport()
+	if vp != null and not vp.gui_focus_changed.is_connected(_on_gui_focus_changed_toast_pump):
+		vp.gui_focus_changed.connect(_on_gui_focus_changed_toast_pump)
+
+
+func _on_gui_focus_changed_toast_pump(_control: Control) -> void:
+	if _typing_focus_in_ui():
+		return
+	_pump_notification_toast_queue()
 
 
 # Hand the store to the panel to render. Kept as a named function because
 # several places (push, clear, mark-read) trigger a re-render.
 func _refresh_notifications_panel_view() -> void:
-	if _notifications_panel != null and is_instance_valid(_notifications_panel):
-		_notifications_panel.refresh(_notifications)
+	if _notifications_panel == null or not is_instance_valid(_notifications_panel):
+		return
+	_notifications_panel.refresh(_notifications)
+	# COMMS #44 — while the centre is open, newly arrived visible rows are
+	# already being looked at; mark them read so the badge does not lie.
+	if _notifications_panel.visible:
+		_mark_visible_notifications_read()
 
 
 func _clear_notifications() -> void:
@@ -13126,19 +13674,23 @@ func _clear_notifications() -> void:
 	else:
 		_notification_story_idx = 0
 	_refresh_notifications_panel_view()
+	_update_notification_badge()
 
 
 func _kind_icon(kind: String) -> String:
 	return CommsInbox.kind_icon(kind)
 
 
-func _on_milestone_earned(_api_name: String, definition: Dictionary) -> void:
+func _on_milestone_earned(api_name: String, definition: Dictionary) -> void:
 	var title: String = String(definition.get("title", ""))
 	if title.is_empty():
 		return
 	_push_notification("milestone", NOTIF_SEVERITY_IMPORTANT, "Milestone — %s" % title,
 			String(definition.get("desc", "")), true,
-			{"group": String(definition.get("group", ""))})
+			{
+				"group": String(definition.get("group", "")),
+				"api_name": api_name,
+			})
 
 
 func _push_notification(kind: String, severity: String, title: String, body: String,
@@ -13221,17 +13773,34 @@ func _spawn_notification_toast(notif: Dictionary) -> void:
 	var focus_toast := Callable()
 	if subject_id != "":
 		focus_toast = _focus_toast_subject.bind(subject_id)
-	var t: Toast = ToastStack.present(_notifications_toast_layer, {
+	elif bool(toast_meta.get("chronicle", false)):
+		focus_toast = _open_chronicle_from_toast
+	var toast_cfg: Dictionary = {
 		"title": String(notif.get("title", "")),
 		"body": String(notif.get("body", "")),
 		"icon": _kind_icon(kind),
 		"level": Toast.level_for_severity(severity, kind),
 		"kind": kind,
 		"focus": focus_toast,
-	})
+	}
+	var open_chronicle: bool = bool(toast_meta.get("chronicle", false))
+	# VISUAL_TRUTH #433 — milestone toasts open the trophy room, unless this
+	# toast is a Chronicle chapter-close (meta.chronicle) which should open L.
+	if open_chronicle:
+		toast_cfg["action_label"] = tr("Chronicle")
+		toast_cfg["action"] = _open_chronicle_from_toast
+	elif kind == "milestone":
+		toast_cfg["action_label"] = tr("Trophies")
+		# Toast._on_action opens then dismisses; attach_toast_deeplink sets
+		# the shared Trophies label/tooltip on the same button.
+		toast_cfg["action"] = _open_milestones_from_toast
+	var t: Toast = ToastStack.present(_notifications_toast_layer, toast_cfg)
 	if t == null:
 		_notification_toast_active = maxi(0, _notification_toast_active - 1)
 		return
+	if kind == "milestone" and not open_chronicle and t.action_button() != null:
+		MilestonesPanel.attach_toast_deeplink(
+			t.action_button(), _open_milestones_from_toast)
 	t.dismissed.connect(func(_x):
 		_notification_toast_active = maxi(0, _notification_toast_active - 1)
 		if _follow_thought_strip != null and _follow_thought_strip.visible:
@@ -13239,6 +13808,14 @@ func _spawn_notification_toast(notif: Dictionary) -> void:
 		_pump_notification_toast_queue())
 	if _follow_thought_strip != null and _follow_thought_strip.visible:
 		_layout_follow_thought_strip()
+
+
+func _open_milestones_from_toast() -> void:
+	_ensure_milestones_panel()
+	if _milestones_panel != null and _milestones_panel.has_method("open_from_toast"):
+		_milestones_panel.call("open_from_toast")
+	else:
+		open_milestones_panel()
 
 
 func _collect_story_notifications() -> void:
@@ -13274,6 +13851,23 @@ func _focus_toast_subject(subject_id: String) -> void:
 	var fish: Fish = _fish_by_id(subject_id)
 	if fish != null and is_instance_valid(fish):
 		follow_creature(fish, FollowMode.CINEMATIC)
+
+
+func _open_chronicle_from_toast() -> void:
+	if _chronicle_panel == null:
+		var script := load("res://scripts/chronicle_panel.gd")
+		_chronicle_panel = script.new() as Control
+		_chronicle_panel.name = "ChroniclePanel"
+		_chronicle_panel.set("main_ref", self)
+		add_child(_chronicle_panel)
+		_apply_panel_layout()
+	if _chronicle_panel.has_method("jump_to_latest"):
+		_chronicle_panel.call("jump_to_latest")
+	if PanelTheme.is_panel_open(_chronicle_panel):
+		if _chronicle_panel.has_method("refresh"):
+			_chronicle_panel.refresh()
+		return
+	_toggle_chronicle_panel()
 
 
 func _classify_story_notification(text: String) -> Dictionary:
@@ -13371,13 +13965,13 @@ func _ensure_story_popup() -> void:
 	tab_row.add_theme_constant_override("separation", 4)
 	vbox.add_child(tab_row)
 	_story_tab_tank_btn = Button.new()
-	_story_tab_tank_btn.text = "Story"
+	_story_tab_tank_btn.text = tr("Story")
 	_story_tab_tank_btn.pressed.connect(func() -> void:
 		_story_tab = "tank"
 		_refresh_story_popup_body())
 	tab_row.add_child(_story_tab_tank_btn)
 	_story_tab_guardian_btn = Button.new()
-	_story_tab_guardian_btn.text = "Guardian"
+	_story_tab_guardian_btn.text = tr("Guardian")
 	_story_tab_guardian_btn.pressed.connect(func() -> void:
 		_story_tab = "guardian"
 		_refresh_story_popup_body())
@@ -13386,7 +13980,7 @@ func _ensure_story_popup() -> void:
 	tab_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tab_row.add_child(tab_spacer)
 	_story_copy_btn = PanelTheme.make_icon_button("⧉")
-	_story_copy_btn.tooltip_text = "Copy diary"
+	_story_copy_btn.tooltip_text = tr("Copy diary")
 	_story_copy_btn.custom_minimum_size = Vector2(28, 28)
 	_story_copy_btn.pressed.connect(_export_guardian_journal)
 	tab_row.add_child(_story_copy_btn)
@@ -13430,15 +14024,15 @@ func _refresh_story_popup_body() -> void:
 		return
 	if _story_tab == "guardian":
 		if _story_title != null:
-			_story_title.text = "Guardian diary"
+			_story_title.text = tr("Guardian diary")
 		var journal: Array = _sim.get_guardian_journal() if _sim.has_method("get_guardian_journal") else []
 		_story_list.text = GuardianJournal.format_bbcode(journal)
 	else:
 		if _story_title != null:
-			_story_title.text = "Tank story"
+			_story_title.text = tr("Tank story")
 		var events: Array = _sim.story_events
 		if events.is_empty():
-			_story_list.text = "[color=#9aa8c8]No story yet. Wait for things to happen.[/color]"
+			_story_list.text = "[color=#9aa8c8]%s[/color]" % tr("No story yet. Wait for things to happen.")
 		else:
 			var lines: Array[String] = []
 			for i in range(events.size() - 1, -1, -1):
@@ -13527,7 +14121,7 @@ func _ensure_plant_inspector() -> void:
 	var key := HBoxContainer.new()
 	key.add_theme_constant_override("separation", 6)
 	var key_label := Label.new()
-	key_label.text = "Health"
+	key_label.text = tr("Health")
 	PanelTheme.apply_font(key_label, PanelTheme.FONT_SANS, PanelTheme.SIZE_CAPTION)
 	key.add_child(key_label)
 	var bands: Array[Color] = [
@@ -13558,10 +14152,18 @@ func _show_plant_inspector(plant: Plant) -> void:
 	])
 	lines.append("Limiting: %s" % String(info.get("limiting_text", "balanced")))
 	if not diag.is_empty():
-		lines.append("%.1fs per voxel · light %.0f%% co₂ %.0f%%" % [
+		lines.append("%.1fs/vox · rate %.3f · softmin %.0f%%" % [
 			float(diag.get("seconds_per_voxel", 0.0)),
-			float(diag.get("f_light", 0.0)) * 100.0,
-			float(diag.get("f_co2", 0.0)) * 100.0,
+			float(diag.get("effective_rate", 0.0)),
+			float(diag.get("softmin_core", 0.0)) * 100.0,
+		])
+		lines.append("N %.0f%% · L %.0f%% · eti %.0f%% · CO₂ %.0f%% · starch %.0f%% · succ %.0f%%" % [
+			float(diag.get("f_nutrient", diag.get("nutrient_mult", 0.0))) * 100.0,
+			float(diag.get("lim_light", diag.get("f_light", 0.0))) * 100.0,
+			float(diag.get("f_etiolation", 0.0)) * 100.0,
+			float(diag.get("lim_co2", diag.get("f_co2", 0.0))) * 100.0,
+			float(diag.get("f_starch", 0.0)) * 100.0,
+			float(diag.get("succession_mult", 1.0)) * 100.0,
 		])
 	_plant_inspector_body.text = "\n".join(lines)
 	var health_now: float = float(info.get("health", 0.0))
@@ -13814,9 +14416,10 @@ func _on_alert_open_care() -> void:
 	_close_chip_popups()
 	var kind: String = _current_alert_kind()
 	match kind:
-		"waste", "ammonia", "nitrite", "algae":
+		"waste", "ammonia", "nitrite", "algae", "low_o2":
+			# Low O₂ wants a water change / surface exchange, not a filter rinse.
 			_on_care_water_pressed()
-		"low_o2", "bleach":
+		"bleach":
 			_on_care_filter_pressed()
 		_:
 			_on_care_water_pressed()
@@ -13829,15 +14432,15 @@ func _current_alert_kind() -> String:
 	var o2_pct: int = int(round(float(_stats.get("dissolved_o2", 0.0)) * 100.0))
 	var algae: int = int(_stats.get("algae_clusters", 0))
 	var waste: int = int(_stats.get("waste_particles", 0))
-	if o2_pct < 30:
+	if o2_pct < 42:
 		return "low_o2"
 	if algae > 20:
 		return "algae"
 	if waste > 30:
 		return "waste"
-	if float(_stats.get("nitrite", 0.0)) >= 0.22:
+	if float(_stats.get("nitrite", 0.0)) >= 0.30:
 		return "nitrite"
-	if float(_stats.get("ammonia", 0.0)) >= 0.25:
+	if float(_stats.get("ammonia", 0.0)) >= 0.35:
 		return "ammonia"
 	if float(_stats.get("reef_bleach_level", 0.0)) >= 0.35:
 		return "bleach"
@@ -13985,7 +14588,7 @@ func _show_history_popup(hist_key: String, chip_key: String, color: Color) -> vo
 			lo = fv
 		if fv > hi:
 			hi = fv
-	_history_stats.text = "now %s   min %s   max %s" % [
+	_history_stats.text = tr("now %s   min %s   max %s") % [
 		_fmt_history(cur), _fmt_history(lo), _fmt_history(hi),
 	]
 	var band: Vector2 = OnboardingLegibility.history_healthy_band(hist_key)
@@ -15854,9 +16457,12 @@ func _close_panels_for_immersive() -> void:
 	for panel in [
 		settings_panel, render_panel, sound_panel, adopt_panel,
 		library_panel, creature_creator_panel, _light_panel,
+		_residents_panel, _mind_panel, _chronicle_panel,
 	]:
 		if panel != null and panel.visible:
 			panel.visible = false
+	if _camera_views_panel != null and PanelTheme.is_panel_open(_camera_views_panel):
+		_close_camera_views_panel()
 	if is_instance_valid(_light_btn):
 		_sync_light_btn()
 
@@ -15866,8 +16472,8 @@ func _ensure_immersive_exit_button() -> void:
 		return
 	_immersive_exit_btn = Button.new()
 	_immersive_exit_btn.name = "ImmersiveExit"
-	_immersive_exit_btn.text = "Show UI  (H)"
-	_immersive_exit_btn.tooltip_text = "Exit focus mode"
+	_immersive_exit_btn.text = tr("Show UI  (H)")
+	_immersive_exit_btn.tooltip_text = tr("Exit focus mode")
 	_immersive_exit_btn.anchor_left = 0.0
 	_immersive_exit_btn.anchor_top = 0.0
 	_immersive_exit_btn.anchor_right = 0.0
@@ -15927,6 +16533,7 @@ func _enter_photo_mode() -> void:
 	_ensure_photo_strip()
 	_layout_photo_chrome()
 	_set_photo_chrome(true)
+	_sync_photo_strip_widgets()
 	_sync_day_clock()
 	_sync_photo_stamps()
 	_sync_photo_grid()
@@ -15942,6 +16549,7 @@ func _photo_lens_toggle(param: StringName, amount: float) -> void:
 
 func _exit_photo_mode() -> void:
 	_photo_framing = false
+	_close_photo_album()
 	_photo_restore_after_shot()
 	if world != null and world.has_method("clear_patina_preview"):
 		world.clear_patina_preview()
@@ -16014,6 +16622,7 @@ func _photo_shutter() -> void:
 
 func _ensure_photo_strip() -> void:
 	if _photo_strip != null and is_instance_valid(_photo_strip):
+		_sync_photo_strip_widgets()
 		return
 	_photo_strip = PanelTheme.panel_card("")
 	_photo_strip.name = "PhotoStrip"
@@ -16039,11 +16648,21 @@ func _ensure_photo_strip() -> void:
 	hide_btn.tooltip_text = tr("Hide these controls")
 	hide_btn.pressed.connect(func() -> void: _set_photo_chrome(false))
 	row.add_child(hide_btn)
+	# Scroll the denser controls so Done/Hide/Shutter stay pinned and reachable.
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	var tools := VBoxContainer.new()
+	tools.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tools.add_theme_constant_override("separation", PanelTheme.SPACE_2)
+	scroll.add_child(tools)
 	var age_row := HBoxContainer.new()
 	age_row.add_theme_constant_override("separation", 6)
-	box.add_child(age_row)
+	tools.add_child(age_row)
 	var age_label := Label.new()
-	age_label.text = "Age"
+	age_label.text = tr("Age")
 	PanelTheme.as_mono(age_label, PanelTheme.SIZE_CAPTION)
 	age_row.add_child(age_label)
 	var age_slider := HSlider.new()
@@ -16060,11 +16679,12 @@ func _ensure_photo_strip() -> void:
 	age_row.add_child(age_slider)
 	var lens_row := HBoxContainer.new()
 	lens_row.add_theme_constant_override("separation", 6)
-	box.add_child(lens_row)
+	tools.add_child(lens_row)
 	var aperture_label := Label.new()
 	aperture_label.text = _PhotoLens.fstop_label(_photo_fstop)
 	PanelTheme.as_mono(aperture_label, PanelTheme.SIZE_CAPTION)
 	lens_row.add_child(aperture_label)
+	_photo_aperture_label = aperture_label
 	var aperture := HSlider.new()
 	aperture.min_value = 1.4
 	aperture.max_value = 16.0
@@ -16080,14 +16700,16 @@ func _ensure_photo_strip() -> void:
 		if cfg_a != null:
 			cfg_a.set("photo_macro_mode", _PhotoLens.is_wide(v)))
 	lens_row.add_child(aperture)
+	_photo_aperture = aperture
 	var hand := CheckBox.new()
-	hand.text = "Hand"
+	hand.text = tr("Hand")
 	hand.tooltip_text = tr("A little handheld drift")
 	hand.toggled.connect(func(on: bool) -> void:
 		var cfg_h := _cfg()
 		if cfg_h != null:
 			cfg_h.set("photo_handheld", on))
 	lens_row.add_child(hand)
+	_photo_hand_check = hand
 	var roll := HSlider.new()
 	roll.min_value = -3.0
 	roll.max_value = 3.0
@@ -16100,9 +16722,10 @@ func _ensure_photo_strip() -> void:
 		if cfg_r != null:
 			cfg_r.set("photo_horizon_roll_deg", v))
 	lens_row.add_child(roll)
+	_photo_roll = roll
 	var grade_row := HBoxContainer.new()
 	grade_row.add_theme_constant_override("separation", 4)
-	box.add_child(grade_row)
+	tools.add_child(grade_row)
 	for grade_name in ["Natural", "Vivid", "Soft", "Mono", "Warm"]:
 		var grade_id: String = String(grade_name).to_lower()
 		if grade_id == "warm":
@@ -16112,27 +16735,27 @@ func _ensure_photo_strip() -> void:
 		grade_row.add_child(grade_btn)
 	var tool_row := HBoxContainer.new()
 	tool_row.add_theme_constant_override("separation", 4)
-	box.add_child(tool_row)
+	tools.add_child(tool_row)
 	var pause_btn := CheckBox.new()
-	pause_btn.text = "Pause"
+	pause_btn.text = tr("Pause")
 	pause_btn.toggled.connect(_photo_set_paused)
 	tool_row.add_child(pause_btn)
 	var measure_btn := CheckBox.new()
-	measure_btn.text = "Measure"
+	measure_btn.text = tr("Measure")
 	measure_btn.tooltip_text = tr("On the cyanotype look, draw the tank's size in litres")
 	measure_btn.toggled.connect(func(on: bool) -> void:
 		_photo_measure = on
 		_sync_photo_stamps())
 	tool_row.add_child(measure_btn)
 	var label_btn := CheckBox.new()
-	label_btn.text = "Labels"
+	label_btn.text = tr("Labels")
 	label_btn.tooltip_text = tr("On the cyanotype look, name the three largest fish")
 	label_btn.toggled.connect(func(on: bool) -> void:
 		_photo_labels = on
 		_sync_photo_stamps())
 	tool_row.add_child(label_btn)
 	var grid_btn := CheckBox.new()
-	grid_btn.text = "Grid"
+	grid_btn.text = tr("Grid")
 	grid_btn.tooltip_text = tr(
 		"Pixel grid at 4× scale · hold Shift while checking for thirds / golden guides")
 	grid_btn.toggled.connect(func(on: bool) -> void:
@@ -16156,16 +16779,18 @@ func _ensure_photo_strip() -> void:
 	pose_btn.pressed.connect(_photo_pose_nudge)
 	tool_row.add_child(pose_btn)
 	var gear_btn := CheckBox.new()
-	gear_btn.text = "Gear"
-	gear_btn.button_pressed = true
+	gear_btn.text = tr("Gear")
+	# Enter photo mode hides gear; checked means show (same polarity as Room/Specks).
+	gear_btn.button_pressed = false
 	gear_btn.toggled.connect(func(on: bool) -> void:
 		if world != null:
-			world.set_meta("photo_hide_gear", on)
+			world.set_meta("photo_hide_gear", not on)
 			if world.has_method("_apply_equipment_in_frame"):
 				world._apply_equipment_in_frame())
 	tool_row.add_child(gear_btn)
+	_photo_gear_check = gear_btn
 	var room_btn := CheckBox.new()
-	room_btn.text = "Room"
+	room_btn.text = tr("Room")
 	room_btn.button_pressed = true
 	room_btn.toggled.connect(func(on: bool) -> void:
 		if world == null:
@@ -16175,13 +16800,13 @@ func _ensure_photo_strip() -> void:
 			(room_node as Node3D).visible = on)
 	tool_row.add_child(room_btn)
 	var hud_btn := CheckBox.new()
-	hud_btn.text = "HUD"
+	hud_btn.text = tr("HUD")
 	hud_btn.button_pressed = false
 	hud_btn.toggled.connect(func(on: bool) -> void:
 		_set_hud_visible_for_photo(on, true))
 	tool_row.add_child(hud_btn)
 	var speck_btn := CheckBox.new()
-	speck_btn.text = "Specks"
+	speck_btn.text = tr("Specks")
 	speck_btn.button_pressed = true
 	speck_btn.toggled.connect(func(on: bool) -> void:
 		if world == null or not world.has_method("apply_particle_budget"):
@@ -16217,9 +16842,9 @@ func _ensure_photo_strip() -> void:
 	tool_row.add_child(album_btn)
 	var time_row := HBoxContainer.new()
 	time_row.add_theme_constant_override("separation", 6)
-	box.add_child(time_row)
+	tools.add_child(time_row)
 	var time_label := Label.new()
-	time_label.text = "Time"
+	time_label.text = tr("Time")
 	PanelTheme.as_mono(time_label, PanelTheme.SIZE_CAPTION)
 	time_row.add_child(time_label)
 	var time_slider := HSlider.new()
@@ -16248,7 +16873,7 @@ func _ensure_photo_strip() -> void:
 	time_row.add_child(light_slider)
 	var aspect_row := HBoxContainer.new()
 	aspect_row.add_theme_constant_override("separation", 4)
-	box.add_child(aspect_row)
+	tools.add_child(aspect_row)
 	for crop_mode in _PhotoMode.CROP_GUIDE_MODES:
 		var crop_label: String = "Off" if crop_mode == _PhotoMode.CROP_GUIDE_OFF else crop_mode
 		var crop_btn := PanelTheme.make_secondary_button(crop_label)
@@ -16272,6 +16897,26 @@ func _ensure_photo_strip() -> void:
 	UiIcons.apply_rail_button(_photo_reveal, "photo", true)
 	_photo_reveal.pressed.connect(func() -> void: _set_photo_chrome(true))
 	add_child(_photo_reveal)
+	_sync_photo_strip_widgets()
+
+
+func _sync_photo_strip_widgets() -> void:
+	var cfg := _cfg()
+	if _photo_hand_check != null and is_instance_valid(_photo_hand_check):
+		var hand_on: bool = false if cfg == null else bool(cfg.get("photo_handheld"))
+		_photo_hand_check.set_pressed_no_signal(hand_on)
+	if _photo_aperture != null and is_instance_valid(_photo_aperture):
+		_photo_aperture.set_value_no_signal(_photo_fstop)
+		if _photo_aperture_label != null and is_instance_valid(_photo_aperture_label):
+			_photo_aperture_label.text = _PhotoLens.fstop_label(_photo_fstop)
+	if _photo_roll != null and is_instance_valid(_photo_roll):
+		var roll_v: float = 0.0 if cfg == null else float(cfg.get("photo_horizon_roll_deg"))
+		_photo_roll.set_value_no_signal(roll_v)
+	if _photo_gear_check != null and is_instance_valid(_photo_gear_check):
+		var hide_gear: bool = true
+		if world != null and world.has_meta("photo_hide_gear"):
+			hide_gear = bool(world.get_meta("photo_hide_gear"))
+		_photo_gear_check.set_pressed_no_signal(not hide_gear)
 
 
 func _photo_restore_after_shot() -> void:
@@ -16386,7 +17031,10 @@ func _layout_photo_chrome() -> void:
 		_photo_strip.offset_left = (vp.x - w) * 0.5
 		_photo_strip.offset_right = _photo_strip.offset_left + w
 		_photo_strip.offset_bottom = vp.y - 18.0
-		_photo_strip.offset_top = _photo_strip.offset_bottom - 108.0
+		# Pin Done/Hide/Shutter; scroll the rest. ~half viewport, never the old 108px clip.
+		var strip_h: float = minf(300.0, maxf(168.0, vp.y * 0.48))
+		_photo_strip.offset_top = _photo_strip.offset_bottom - strip_h
+		_photo_strip.clip_contents = true
 	if _photo_reveal != null:
 		_photo_reveal.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		_photo_reveal.offset_left = vp.x * 0.5 - 22.0
@@ -16435,6 +17083,9 @@ func _sync_day_clock() -> void:
 # transitions back to the tank picker. Also bound to Android's back button
 # via NOTIFICATION_WM_GO_BACK_REQUEST in _notification.
 func _on_back_to_menu() -> void:
+	if _showreel_presenting or ShowreelTour.is_active():
+		_exit_showreel()
+		return
 	_remember_moment_before()
 	if _save_restored:
 		await _save_active_tank_with_thumbnail()
@@ -17210,6 +17861,16 @@ func _toggle_cheat_sheet() -> void:
 
 
 func _maybe_show_coachmarks() -> void:
+	# Gate permanent skips before enqueue — a null factory means "retry later",
+	# not "already seen" (intro_dialog_queue re-queues nulls without burning keys).
+	if bool(OnboardingLegibility.global_pref("tour_complete", false)):
+		return
+	if bool(_global_pref("coachmarks_seen", false)):
+		return
+	if _tutorial_overlay != null and is_instance_valid(_tutorial_overlay):
+		return
+	if walkthrough_overlay != null and walkthrough_overlay.visible:
+		return
 	queue_intro_dialog("coachmarks", func() -> Control:
 		_show_coachmarks_now()
 		return _coachmark_overlay)
@@ -17289,7 +17950,7 @@ func _show_coachmark_step(step: int) -> void:
 	vb.add_theme_constant_override("separation", 8)
 	panel.add_child(vb)
 	var title := Label.new()
-	title.text = "Tip %d of %d" % [step + 1, hints.size()]
+	title.text = tr("Tip %d of %d") % [step + 1, hints.size()]
 	title.add_theme_font_size_override("font_size", 12)
 	title.add_theme_color_override("font_color", PanelTheme.SECTION_FG)
 	vb.add_child(title)
@@ -17334,6 +17995,13 @@ func _dismiss_blocking_overlays() -> bool:
 	if quit_confirm != null and is_instance_valid(quit_confirm):
 		quit_confirm.queue_free()
 		return true
+	var ollama_modal: Node = get_node_or_null("OllamaOnboardingModal")
+	if ollama_modal != null and is_instance_valid(ollama_modal):
+		ollama_modal.queue_free()
+		return true
+	if _photo_album != null and is_instance_valid(_photo_album):
+		_close_photo_album()
+		return true
 	if _close_gamepad_menu():
 		return true
 	if _onboarding != null and _onboarding.has_method("dismiss_card") \
@@ -17364,6 +18032,9 @@ func _dismiss_blocking_overlays() -> bool:
 		return true
 	if _chronicle_panel != null and PanelTheme.is_panel_open(_chronicle_panel):
 		close_chronicle_panel()
+		return true
+	if _milestones_panel != null and PanelTheme.is_panel_open(_milestones_panel):
+		close_milestones_panel()
 		return true
 	if _camera_views_panel != null and PanelTheme.is_panel_open(_camera_views_panel):
 		_close_camera_views_panel()
@@ -17486,6 +18157,14 @@ func _intro_dialog_blocked() -> bool:
 
 
 func _maybe_show_tutorial() -> void:
+	# Permanent skips gate here so the intro queue never sees a null factory
+	# for an already-seen tutorial (null = transient retry, key stays reserved).
+	if bool(_global_pref("tutorial_seen", false)):
+		return
+	var cfg := _cfg()
+	if cfg != null and cfg.tutorial_seen:
+		_set_global_pref("tutorial_seen", true)
+		return
 	queue_intro_dialog("tutorial", func() -> Control:
 		_show_tutorial_now()
 		return _tutorial_overlay)
@@ -17544,7 +18223,7 @@ func _show_tutorial_now() -> void:
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(vb)
 	var title := Label.new()
-	title.text = "Welcome to your tank"
+	title.text = tr("Welcome to your tank")
 	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_color_override("font_color", Color(1, 0.9, 0.6, 1))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -17702,9 +18381,9 @@ func _show_status_toast(message: String, reveal_path: String = "") -> void:
 	row.add_child(lab)
 	if reveal_path != "":
 		var reveal := Button.new()
-		reveal.text = "Reveal"
+		reveal.text = tr("Reveal")
 		reveal.focus_mode = Control.FOCUS_NONE
-		reveal.tooltip_text = "Show in folder"
+		reveal.tooltip_text = tr("Show in folder")
 		PanelTheme.apply_font(reveal, PanelTheme.FONT_SANS, PanelTheme.SIZE_SMALL)
 		PanelTheme.style_hud_toggle_button(reveal, false)
 		var abs_path: String = reveal_path

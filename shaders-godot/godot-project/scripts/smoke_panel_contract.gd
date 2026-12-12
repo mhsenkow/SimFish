@@ -28,6 +28,7 @@ const PANELS: Dictionary = {
 	"notifications_panel.gd": "close_notifications_panel",
 	"vessel_picker.gd": "close_vessel_picker",
 	"chronicle_panel.gd": "close_chronicle_panel",
+	"milestones_panel.gd": "close_milestones_panel",
 }
 
 # Panels reached through UiPanelManager instead of a bespoke close function.
@@ -136,7 +137,7 @@ func _initialize() -> void:
 	# A panel a controller cannot open is a Full Controller Support failure
 	# (Valve #24083947) as much as a missing quit.
 	var labels: PackedStringArray = ControllerMenu.destination_labels(false)
-	for want in ["Mind", "Residents", "Camera views", "Settings"]:
+	for want in ["Mind", "Residents", "Camera views", "Settings", "Milestones"]:
 		t.check(labels.has(want),
 			"pad menu is missing '%s' — a rail panel must be pad-reachable" % want)
 

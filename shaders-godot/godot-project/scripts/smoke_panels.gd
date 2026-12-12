@@ -13,6 +13,7 @@ func _initialize() -> void:
 		{"script": "res://scripts/residents_panel.gd", "name": "ResidentsPanel"},
 		{"script": "res://scripts/mind_panel.gd", "name": "MindPanel"},
 		{"script": "res://scripts/chronicle_panel.gd", "name": "ChroniclePanel"},
+		{"script": "res://scripts/milestones_panel.gd", "name": "MilestonesPanel"},
 		{"script": "res://scripts/library_panel.gd", "name": "LibraryPanel"},
 		{"script": "res://scripts/adopt_panel.gd", "name": "AdoptPanel"},
 	]

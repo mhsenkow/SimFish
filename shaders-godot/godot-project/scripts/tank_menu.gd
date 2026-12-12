@@ -8,6 +8,7 @@ extends Control
 
 const MAIN_SCENE := "res://main.tscn"
 const GuardianMindOnboarding = preload("res://scripts/guardian_mind_onboarding.gd")
+const ShowreelTour = preload("res://scripts/showreel_tour.gd")
 
 var _scene_fade: ColorRect = null
 var _title_card: Control = null
@@ -24,6 +25,7 @@ var _guardian_consent_layer: Control = null
 var _new_btn: Button = null
 var _guided_btn: Button = null
 var _design_btn: Button = null
+var _showreel_btn: Button = null
 var _info_btn: Button = null
 var _select_all: CheckBox = null
 var _delete_selected_btn: Button = null
@@ -37,6 +39,10 @@ var _selected_slots: Dictionary = {}
 var _slot_checkboxes: Dictionary = {}
 var _listed_slots: Array[int] = []
 var _syncing_select_all: bool = false
+# Blocks double-submit while a create/open transition is in flight. Set
+# before any await so a second Open/Living-tank click cannot race.
+var _menu_busy: bool = false
+var _transitioning: bool = false
 
 
 func _ready() -> void:
@@ -50,6 +56,7 @@ func _ready() -> void:
 	call_deferred("_maybe_first_launch_flow")
 	call_deferred("_present_opening")
 	call_deferred("_maybe_review_demo_autostart")
+	call_deferred("_maybe_showreel_autostart")
 	var glm := AppServices.guardian_llm()
 	if glm != null and glm.has_signal("consent_required"):
 		glm.consent_required.connect(_on_guardian_consent_required)
@@ -60,6 +67,9 @@ func _ready() -> void:
 ## env `WALSTAD_REVIEW_DEMO=1`) to jump straight into a Quiet Garden living
 ## tank so a recording can show real gameplay without UI automation.
 func _maybe_review_demo_autostart() -> void:
+	# Showreel env wins — store capture wants the curated tour, not a single tank.
+	if ShowreelTour.wants_autostart():
+		return
 	var want := OS.get_environment("WALSTAD_REVIEW_DEMO") == "1" \
 			or FileAccess.file_exists("user://review_demo.flag")
 	if not want:
@@ -75,11 +85,27 @@ func _maybe_review_demo_autostart() -> void:
 		return
 	var saves := AppServices.tank_saves()
 	if saves != null:
-		var listed: Array = saves.list_tanks()
+		var listed: Array = ShowreelTour.filter_shelf_tanks(saves.list_tanks())
 		if not listed.is_empty():
 			_open_slot(int(listed[0].get("slot", 1)))
 			return
 	_on_living_tank_pressed()
+
+
+## Store / Mac App Store capture: `WALSTAD_SHOWREEL=1` or `user://showreel.flag`
+## starts the cinematic template tour with HUD hidden.
+func _maybe_showreel_autostart() -> void:
+	if not ShowreelTour.wants_autostart():
+		return
+	var prefs := ConfigFile.new()
+	prefs.load("user://global_prefs.cfg")
+	prefs.set_value("app", "first_launch_done", true)
+	prefs.set_value("app", "walkthrough_offer_seen", true)
+	prefs.save("user://global_prefs.cfg")
+	await get_tree().create_timer(0.9).timeout
+	if not is_inside_tree():
+		return
+	_start_showreel()
 
 
 func _setup_chrome() -> void:
@@ -97,7 +123,7 @@ func _setup_top_bar() -> void:
 	_top_shell.add_child(brand)
 	_top_shell.move_child(brand, 0)
 	_shelf_caption = PanelTheme.make_subtitle(
-		"Living tank starts a planted world. Templates show each style. Guided setup walks an empty tank.")
+		"Living tank starts a planted world. Templates show each style. Showreel tours showcase tanks for watching or store video.")
 	_shelf_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# A zero-width autowrap label reports a huge minimum height and used to
 	# shove the tank grid below the window.
@@ -110,6 +136,11 @@ func _setup_top_bar() -> void:
 	var templates_btn := PanelTheme.make_secondary_button("Templates")
 	templates_btn.tooltip_text = tr("Preview each aquarium style, then open one")
 	templates_btn.pressed.connect(_on_new_pressed)
+
+	_showreel_btn = PanelTheme.make_secondary_button(tr("Showreel"))
+	_showreel_btn.tooltip_text = tr(
+		"Cinematic tour of showcase tanks — hide the HUD and record Steam / Mac store video (Esc to exit)")
+	_showreel_btn.pressed.connect(_start_showreel)
 
 	_guided_btn = PanelTheme.make_secondary_button("+ Guided setup")
 	_guided_btn.tooltip_text = tr("Create an empty tank and walk through stocking step by step")
@@ -124,7 +155,7 @@ func _setup_top_bar() -> void:
 	_info_btn.pressed.connect(func(): AppLinks.show_info_popup(self))
 
 	_create_cluster = PanelTheme.make_action_cluster(
-		[_new_btn, templates_btn, _guided_btn, _design_btn], 8)
+		[_new_btn, templates_btn, _showreel_btn, _guided_btn, _design_btn], 8)
 
 	_select_all = CheckBox.new()
 	_select_all.text = tr("Select all")
@@ -196,7 +227,22 @@ func _toggle_window_fullscreen() -> void:
 		fs_btn.text = _fullscreen_button_label()
 
 
+func _dismiss_guardian_consent_if_open() -> bool:
+	if _guardian_consent_layer == null or not is_instance_valid(_guardian_consent_layer):
+		return false
+	var dialog := _guardian_consent_layer.find_child("GuardianMindOnboarding", true, false)
+	if dialog != null and dialog.has_method("_on_header_close"):
+		dialog.call("_on_header_close")
+	else:
+		_guardian_consent_layer.queue_free()
+		_guardian_consent_layer = null
+	return true
+
+
 func _confirm_quit_from_menu() -> void:
+	# Never stack MenuQuitConfirm under guardian consent (z 400 vs 450).
+	if _dismiss_guardian_consent_if_open():
+		return
 	var existing := get_node_or_null("MenuQuitConfirm")
 	if existing != null:
 		existing.queue_free()
@@ -237,6 +283,7 @@ func _confirm_quit_from_menu() -> void:
 
 func _toggle_overflow_menu() -> void:
 	var popup := PopupMenu.new()
+	popup.add_item(tr("Showreel"), 5)
 	popup.add_item(tr("Guided setup"), 2)
 	popup.add_item(tr("Design a scape"), 3)
 	popup.add_item(tr("Info"), 4)
@@ -256,7 +303,9 @@ func _toggle_overflow_menu() -> void:
 		elif id == 3:
 			_on_design_scape_pressed()
 		elif id == 4:
-			AppLinks.show_info_popup(self))
+			AppLinks.show_info_popup(self)
+		elif id == 5:
+			_start_showreel())
 	add_child(popup)
 	popup.popup_hide.connect(popup.queue_free)
 	popup.position = _overflow_btn.global_position + Vector2(0, _overflow_btn.size.y)
@@ -271,6 +320,9 @@ func _apply_responsive_layout() -> void:
 	var edge: float = maxf(16.0, (available - 1280.0) * 0.5)
 	_guided_btn.visible = not compact
 	_design_btn.visible = not compact
+	# Phone widths cannot fit Living + Templates + Showreel; park Showreel in More.
+	if _showreel_btn != null:
+		_showreel_btn.visible = not compact
 	_manage_cluster.visible = true
 	_select_all.visible = not compact and not _listed_slots.is_empty()
 	_delete_selected_btn.visible = not compact and not _listed_slots.is_empty()
@@ -342,19 +394,24 @@ func _grid_metrics() -> Dictionary:
 
 
 func _refresh() -> void:
+	# remove_child before queue_free so a second refresh in the same frame
+	# cannot stack ghost cards that are still parented until idle free.
 	for c in _grid.get_children():
+		_grid.remove_child(c)
 		c.queue_free()
 	_slot_checkboxes.clear()
 	_listed_slots.clear()
 	var saves := AppServices.tank_saves()
 	if saves == null:
 		return
-	var tanks: Array = saves.list_tanks()
+	var tanks: Array = ShowreelTour.filter_shelf_tanks(saves.list_tanks())
 	var has_tanks: bool = not tanks.is_empty()
 	_empty_hero.visible = not has_tanks
 	_scroll.visible = has_tanks
 	if not has_tanks:
 		_build_empty_hero()
+	else:
+		_clear_empty_hero()
 	for entry in tanks:
 		var slot: int = int(entry["slot"])
 		_listed_slots.append(slot)
@@ -369,9 +426,20 @@ func _refresh() -> void:
 	call_deferred("_focus_first_menu_control")
 
 
-func _build_empty_hero() -> void:
+func _clear_empty_hero() -> void:
 	if _empty_card != null and is_instance_valid(_empty_card):
-		_empty_card.queue_free()
+		var old: Control = _empty_card
+		_empty_card = null
+		if old.get_parent() != null:
+			old.get_parent().remove_child(old)
+		old.queue_free()
+	for c in _empty_hero.get_children():
+		_empty_hero.remove_child(c)
+		c.queue_free()
+
+
+func _build_empty_hero() -> void:
+	_clear_empty_hero()
 	_empty_card = PanelContainer.new()
 	PanelTheme.apply_shelf_card_chrome(_empty_card)
 	_empty_card.custom_minimum_size = Vector2(320, 0)
@@ -381,19 +449,36 @@ func _build_empty_hero() -> void:
 	vb.add_theme_constant_override("separation", 12)
 	_empty_card.add_child(vb)
 
-	var hero_title := PanelTheme.make_title("Start your first living world")
+	vb.add_child(EmptyStateSketch.new())
+	var hero_title := PanelTheme.make_title(tr("Start your first living world"))
 	hero_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(hero_title)
 	var body := PanelTheme.make_subtitle(
-		"Living tank is the easy start: plants, fish, and a settled filter. Templates are other styles, with a picture of each. Guided setup is an empty tank you stock yourself.")
+		tr("Living tank is the easy start: plants, fish, and a settled filter. Templates are other styles, with a picture of each. Showreel plays a cinematic tour of the best setups. Guided setup is an empty tank you stock yourself."))
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(body)
 
-	var cta := PanelTheme.make_primary_button("Start a living garden →")
+	var cta := PanelTheme.make_primary_button(tr("Start a living garden →"))
 	cta.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	cta.pressed.connect(_on_living_tank_pressed)
 	vb.add_child(cta)
+
+	# Mirror the body copy so first-run players are not trapped on Living-only.
+	var secondary := HBoxContainer.new()
+	secondary.alignment = BoxContainer.ALIGNMENT_CENTER
+	secondary.add_theme_constant_override("separation", 8)
+	var templates_cta := PanelTheme.make_secondary_button(tr("Templates"))
+	templates_cta.pressed.connect(_on_new_pressed)
+	secondary.add_child(templates_cta)
+	var showreel_cta := PanelTheme.make_secondary_button(tr("Showreel"))
+	showreel_cta.tooltip_text = tr("Cinematic tour of showcase tanks")
+	showreel_cta.pressed.connect(_start_showreel)
+	secondary.add_child(showreel_cta)
+	var guided_cta := PanelTheme.make_secondary_button(tr("Guided setup"))
+	guided_cta.pressed.connect(_on_guided_pressed)
+	secondary.add_child(guided_cta)
+	vb.add_child(secondary)
 
 
 func _slot_water_colors(slot: int) -> Dictionary:
@@ -667,7 +752,7 @@ func _setup_gamepad_menu() -> void:
 func _on_menu_joy_connected(_device: int, joy_name: String) -> void:
 	# Lightweight label flash via title tooltip — menu has no feed toast.
 	if _title_label != null:
-		_title_label.tooltip_text = "Controller connected — %s" % joy_name
+		_title_label.tooltip_text = tr("Controller connected — %s") % joy_name
 
 
 func _on_menu_gamepad_active(active: bool) -> void:
@@ -753,6 +838,26 @@ func _unhandled_input(event: InputEvent) -> void:
 			var info_popup := get_node_or_null("InfoPopup")
 			if info_popup != null:
 				info_popup.queue_free()
+				get_viewport().set_input_as_handled()
+				return
+			# Consent owns Esc before quit — otherwise MenuQuitConfirm opens under it.
+			if _dismiss_guardian_consent_if_open():
+				get_viewport().set_input_as_handled()
+				return
+			var walkthrough := get_node_or_null("MenuWalkthroughOffer")
+			if walkthrough != null:
+				_pending_scenario.clear()
+				walkthrough.queue_free()
+				get_viewport().set_input_as_handled()
+				return
+			var orientation := get_node_or_null("MenuOrientationPicker")
+			if orientation != null:
+				orientation.queue_free()
+				get_viewport().set_input_as_handled()
+				return
+			var delete_confirm := get_node_or_null("MenuDeleteConfirm")
+			if delete_confirm != null:
+				delete_confirm.queue_free()
 				get_viewport().set_input_as_handled()
 				return
 			var existing_quit := get_node_or_null("MenuQuitConfirm")
@@ -865,12 +970,12 @@ func _sync_card_actions(card: Control, revealed: bool, instant: bool = false) ->
 	var goal_a: float = 1.0 if revealed else 0.0
 	if PanelTheme.is_touch_device():
 		row.visible = true
-		goal_a = 0.88 if show else 0.62
+		goal_a = 0.88 if revealed else 0.62
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
 		for child in row.get_children():
 			if child is Control:
 				(child as Control).mouse_filter = Control.MOUSE_FILTER_STOP
-	elif show:
+	elif revealed:
 		row.visible = true
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
 		for child in row.get_children():
@@ -969,7 +1074,7 @@ func _update_bulk_delete_ui() -> void:
 	elif n == 1:
 		_delete_selected_btn.text = "%s  %s" % [glyph, tr("Delete selected")]
 	else:
-		_delete_selected_btn.text = "%s  Delete selected (%d)" % [glyph, n]
+		_delete_selected_btn.text = "%s  %s" % [glyph, tr("Delete selected (%d)") % n]
 	# Warm the label when there is something to destroy so the action reads
 	# as armed, not just another quiet chrome button.
 	if n > 0:
@@ -1052,7 +1157,8 @@ func _make_new_tank_card() -> Control:
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(float(_grid_metrics()["card_w"]), 180)
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	card.tooltip_text = tr("New tank")
+	# Opens the template picker (same as top-bar Templates), not Living tank.
+	card.tooltip_text = tr("Preview each aquarium style, then open one")
 	var glass := PanelTheme.flat_box()
 	glass.bg_color = Color(
 		PanelTheme.HUD_BG.r, PanelTheme.HUD_BG.g, PanelTheme.HUD_BG.b, 0.18)
@@ -1073,7 +1179,7 @@ func _make_new_tank_card() -> Control:
 	PanelTheme.paint_fg(plus, "dim")
 	stack.add_child(plus)
 	var caption := Label.new()
-	caption.text = tr("New tank")
+	caption.text = tr("Templates")
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	caption.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL))
@@ -1114,11 +1220,50 @@ func _fmt_duration(seconds: int) -> String:
 	return "%dd" % int(seconds / 86400.0)
 
 
+func _claim_menu_busy() -> bool:
+	if _menu_busy or _scene_fade != null or _transitioning:
+		return false
+	_menu_busy = true
+	_set_shelf_actions_locked(true)
+	return true
+
+
+func _release_menu_busy() -> void:
+	_menu_busy = false
+	if _scene_fade == null and not _transitioning:
+		_set_shelf_actions_locked(false)
+
+
+func _set_shelf_actions_locked(locked: bool) -> void:
+	# Disable Open/create/delete while a transition is in flight so a second
+	# press cannot queue or fire during the card-grow await.
+	for btn in [_new_btn, _guided_btn, _design_btn]:
+		if btn != null:
+			btn.disabled = locked
+	if _delete_selected_btn != null:
+		if locked:
+			_delete_selected_btn.disabled = true
+		else:
+			_update_bulk_delete_ui()
+	if _overflow_btn != null:
+		_overflow_btn.disabled = locked
+	for n in find_children("*", "Button", true, false):
+		if n is Button and (n as Button).has_meta("tank_open_slot"):
+			(n as Button).disabled = locked
+	if _empty_card != null and is_instance_valid(_empty_card):
+		for n in _empty_card.find_children("*", "BaseButton", true, false):
+			(n as BaseButton).disabled = locked
+
+
 func _on_design_scape_pressed() -> void:
+	if not _claim_menu_busy():
+		return
 	var saves := AppServices.tank_saves()
 	var cfg := AppServices.tank_config()
 	if saves == null or cfg == null:
+		_release_menu_busy()
 		return
+	ShowreelTour.stop(cfg)
 	var slot: int = saves.new_tank("Design scape")
 	cfg.switch_to_slot(slot)
 	cfg.tank_preset = "empty"
@@ -1128,10 +1273,14 @@ func _on_design_scape_pressed() -> void:
 
 
 func _on_guided_pressed() -> void:
+	if not _claim_menu_busy():
+		return
 	var saves := AppServices.tank_saves()
 	var cfg := AppServices.tank_config()
 	if saves == null or cfg == null:
+		_release_menu_busy()
 		return
+	ShowreelTour.stop(cfg)
 	var slot: int = saves.new_tank("Guided tank")
 	cfg.switch_to_slot(slot)
 	cfg.tank_preset = "empty"
@@ -1141,14 +1290,27 @@ func _on_guided_pressed() -> void:
 
 
 func _on_living_tank_pressed() -> void:
+	if _menu_busy or _scene_fade != null or _transitioning:
+		return
+	if _is_mobile():
+		_show_orientation_picker(_start_quiet_garden)
+		return
+	_start_quiet_garden()
+
+
+func _start_quiet_garden() -> void:
 	var scenario: Dictionary = ScenarioPicker.SCENARIOS[0].duplicate(true)
 	scenario["name"] = "Quiet Garden"
 	_finish_new_tank(scenario)
 
 
 func _on_new_pressed() -> void:
+	if _menu_busy or _scene_fade != null or _transitioning:
+		return
+	if get_node_or_null("ScenarioPicker") != null:
+		return
 	if _is_mobile():
-		_show_orientation_picker()
+		_show_orientation_picker(_open_scenario_picker)
 		return
 	_open_scenario_picker()
 
@@ -1158,6 +1320,8 @@ func _is_mobile() -> bool:
 
 
 func _open_scenario_picker() -> void:
+	if get_node_or_null("ScenarioPicker") != null:
+		return
 	var picker: ScenarioPicker = ScenarioPicker.new()
 	picker.name = "ScenarioPicker"
 	add_child(picker)
@@ -1165,10 +1329,15 @@ func _open_scenario_picker() -> void:
 	picker.canceled.connect(func(): pass)
 
 
-func _show_orientation_picker() -> void:
+func _show_orientation_picker(then: Callable = Callable()) -> void:
+	var existing := get_node_or_null("MenuOrientationPicker")
+	if existing != null:
+		return
+	var cont: Callable = then if then.is_valid() else Callable(_open_scenario_picker)
 	var root := PanelTheme.make_modal_root(self, PanelTheme.Z_MENU_MODAL,
 			Callable(), PackedStringArray(["Auto"]))
 	var overlay: Control = root["overlay"]
+	overlay.name = "MenuOrientationPicker"
 	var center: CenterContainer = root["center"]
 
 	var panel := PanelContainer.new()
@@ -1192,7 +1361,7 @@ func _show_orientation_picker() -> void:
 				cfg.new_tank_fit = fit
 				cfg.save_to_disk()
 			overlay.queue_free()
-			_open_scenario_picker())
+			cont.call())
 		return b
 
 	vb.add_child(make_choice.call("Auto", "auto",
@@ -1235,9 +1404,13 @@ func _set_walkthrough_offer_seen() -> void:
 
 
 func _show_walkthrough_offer() -> void:
+	var existing := get_node_or_null("MenuWalkthroughOffer")
+	if existing != null:
+		return
 	var root := PanelTheme.make_modal_root(self, PanelTheme.Z_MENU_MODAL,
 			Callable(), PackedStringArray(["Guided tour"]))
 	var overlay: Control = root["overlay"]
+	overlay.name = "MenuWalkthroughOffer"
 	var center: CenterContainer = root["center"]
 
 	var panel := PanelContainer.new()
@@ -1276,11 +1449,27 @@ func _show_walkthrough_offer() -> void:
 	vb.add_child(row)
 
 
+func _start_showreel() -> void:
+	if not _claim_menu_busy():
+		return
+	if not ShowreelTour.start():
+		_release_menu_busy()
+		_show_toast(tr("Could not start showreel"))
+		return
+	_show_toast(tr("Showreel · Esc exits · → next"))
+	_transition_to_main()
+
+
 func _finish_new_tank(scenario: Dictionary, guided: bool = false) -> void:
+	if not _claim_menu_busy():
+		return
 	var saves := AppServices.tank_saves()
 	var cfg := AppServices.tank_config()
 	if saves == null or cfg == null:
+		_release_menu_busy()
 		return
+	# Leaving the shelf for a real tank must not keep the reel armed.
+	ShowreelTour.stop(cfg)
 	var tank_name: String = String(scenario.get("name", "New tank"))
 	var slot: int = saves.new_tank(tank_name)
 	cfg.switch_to_slot(slot)
@@ -1397,7 +1586,8 @@ func _present_opening() -> void:
 	if AccessibilityRuntime.reduced_motion_enabled() or Engine.has_meta(&"walstad_title_shown"):
 		_fade_in_menu()
 		return
-	if OS.get_environment("WALSTAD_REVIEW_DEMO") == "1":
+	if OS.get_environment("WALSTAD_REVIEW_DEMO") == "1" \
+			or ShowreelTour.wants_autostart():
 		return
 	Engine.set_meta(&"walstad_title_shown", true)
 	_show_title_card()
@@ -1482,8 +1672,13 @@ func _card_for_slot(slot: int) -> Control:
 
 
 func _transition_to_main(slot: int = -1) -> void:
-	if _scene_fade != null:
+	# Claim before any await so a second Open/create cannot start a
+	# parallel transition while the card-grow tween is still running.
+	if _scene_fade != null or _transitioning:
 		return
+	_transitioning = true
+	_menu_busy = true
+	_set_shelf_actions_locked(true)
 	var card: Control = _card_for_slot(slot)
 	if card != null and not AccessibilityRuntime.reduced_motion_enabled():
 		card.pivot_offset = card.size * 0.5
@@ -1491,6 +1686,10 @@ func _transition_to_main(slot: int = -1) -> void:
 		grow.tween_property(card, "scale", Vector2(6.0, 6.0), 0.42) \
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 		await grow.finished
+		if not is_inside_tree():
+			return
+	if _scene_fade != null:
+		return
 	_scene_fade = ColorRect.new()
 	_scene_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_scene_fade.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1537,14 +1736,21 @@ func _on_open(slot: int) -> void:
 
 
 func _open_slot(slot: int) -> void:
+	# Lock Open immediately — before switch_to_slot / grow await / fade.
+	if not _claim_menu_busy():
+		return
 	var cfg := AppServices.tank_config()
 	if cfg == null:
+		_release_menu_busy()
 		return
+	ShowreelTour.stop(cfg)
 	cfg.switch_to_slot(slot)
 	_transition_to_main(slot)
 
 
 func _on_duplicate(slot: int) -> void:
+	if _menu_busy or _scene_fade != null or _transitioning:
+		return
 	var saves := AppServices.tank_saves()
 	if saves == null:
 		return
@@ -1573,15 +1779,19 @@ func _on_delete_selected_confirm() -> void:
 
 
 func _on_delete_confirm(slots: Array, names: Array) -> void:
+	var existing := get_node_or_null("MenuDeleteConfirm")
+	if existing != null:
+		return
 	var dialog := ConfirmationDialog.new()
+	dialog.name = "MenuDeleteConfirm"
 	if slots.size() == 1:
-		dialog.dialog_text = "Delete \"%s\"?\nThis cannot be undone." % names[0]
+		dialog.dialog_text = tr("Delete \"%s\"?\nThis cannot be undone.") % names[0]
 	else:
 		var preview: String = ", ".join(names.slice(0, 3))
 		if names.size() > 3:
 			preview += ", …"
-		dialog.dialog_text = "Delete %d tanks?\n\n%s\n\nThis cannot be undone." % [slots.size(), preview]
-	dialog.ok_button_text = "Delete"
+		dialog.dialog_text = tr("Delete %d tanks?\n\n%s\n\nThis cannot be undone.") % [slots.size(), preview]
+	dialog.ok_button_text = tr("Delete")
 	add_child(dialog)
 	dialog.confirmed.connect(func():
 		var saves := AppServices.tank_saves()
@@ -1614,4 +1824,4 @@ func _on_guardian_consent_required(needs_download: bool) -> void:
 		if needs_download:
 			glm.on_consent_result(accepted)
 		else:
-			glm.on_bundled_info_dismissed())
+			glm.on_bundled_info_dismissed(accepted))

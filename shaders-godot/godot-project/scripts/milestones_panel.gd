@@ -2,8 +2,9 @@
 #
 # Thin view over Milestones.rows() — the same contract SteamAchievements
 # uses, so the trophy room cannot drift from the overlay. Progress and
-# earned dates come from the live stats sample plus optional unlock
-# timestamps (notification history or a future persisted map).
+# earned dates come from the live stats sample plus unlock timestamps
+# persisted in user://steam_stats.json (with notification history as a
+# fallback for older unlocks).
 
 extends PanelContainer
 class_name MilestonesPanel
@@ -35,7 +36,8 @@ func _ready() -> void:
 
 
 func _build_ui() -> void:
-	var shell: Dictionary = PanelTheme.make_panel_shell(tr("Milestones"), _request_close)
+	var shell: Dictionary = PanelTheme.make_panel_shell(
+			tr("Milestones"), _request_close, [], "Y")
 	add_child(shell.root)
 	_body = shell.body
 
@@ -44,8 +46,8 @@ func _build_ui() -> void:
 
 	_empty = PanelTheme.make_description()
 	_empty.text = tr(
-		"No milestones yet. Keep tending the tank — your first trophy is one "
-		+ "good week away.")
+		"No milestones catalog yet. Keep tending the tank — your first "
+		+ "trophy is one good week away.")
 	_empty.visible = false
 	_body.add_child(_empty)
 
@@ -62,55 +64,78 @@ func refresh(stats: Dictionary = {}, extra: Dictionary = {},
 		return
 	var rows: Array[Dictionary] = []
 	var unl: Dictionary = unlocked
-	if stats.is_empty() and unl.is_empty():
-		var ach: SteamAchievements = _achievements()
+	var ach: SteamAchievements = _achievements()
+	# Always prefer the live banked set when the caller omitted unlocked —
+	# passing stats alone must not paint every trophy as locked.
+	if unl.is_empty() and ach != null:
+		unl = ach.unlocked_set()
+	if stats.is_empty() and unlocked.is_empty():
 		if ach != null:
 			rows = ach.milestone_rows()
 			unl = ach.unlocked_set()
 		else:
-			rows = Milestones.rows({}, {}, {})
+			rows = Milestones.rows({}, {}, unl)
 	else:
 		rows = Milestones.rows(stats, extra, unl)
 	var date_map: Dictionary = dates if not dates.is_empty() else unlock_dates
+	if date_map.is_empty() and ach != null:
+		date_map = ach.unlock_dates_map()
 	if date_map.is_empty():
 		date_map = unlock_dates_from_notifications(_notification_store())
+	# Keep the panel's cache warm for subsequent refreshes / toast opens.
+	if not date_map.is_empty():
+		unlock_dates = date_map.duplicate()
 	_render(rows, unl, date_map)
 
 
 func _render(rows: Array[Dictionary], unlocked: Dictionary,
 		date_map: Dictionary) -> void:
 	_summary.text = Milestones.summary_label(unlocked)
-	_empty.visible = Milestones.earned_count(unlocked) == 0
+	# Empty copy is for a missing catalogue, not "zero earned" — locked cards
+	# are the goals list, so they must not sit under "No milestones yet".
+	_empty.visible = rows.is_empty()
+	_groups.visible = not rows.is_empty()
 	for c in _groups.get_children():
-		c.queue_free()
+		c.free()
 	if rows.is_empty():
 		var none := PanelTheme.make_description()
 		none.text = tr("Milestones could not be loaded.")
+		_groups.visible = true
 		_groups.add_child(none)
+		_empty.visible = false
+		PanelTheme.fit_panel_content(self)
 		return
 	var last_group := ""
 	for row in rows:
 		var group_name: String = String(row.get("group", ""))
 		if group_name != last_group:
 			last_group = group_name
-			_groups.add_child(PanelTheme.make_section(group_name))
+			_groups.add_child(PanelTheme.make_section(tr(group_name)))
 		_groups.add_child(_milestone_card(row, date_map))
+	PanelTheme.fit_panel_content(self)
 
 
 func _milestone_card(row: Dictionary, date_map: Dictionary) -> PanelContainer:
 	var earned: bool = bool(row.get("earned", false))
 	var title: String = String(row.get("title", ""))
-	var card: PanelContainer = PanelTheme.panel_card(title)
+	var mark: String = "★ " if earned else "○ "
+	var card: PanelContainer = PanelTheme.panel_card(mark + title)
+	card.focus_mode = Control.FOCUS_ALL
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	if not earned:
+		card.modulate = Color(1, 1, 1, 0.72)
 	var body: VBoxContainer = PanelTheme.panel_card_body(card)
 	if body == null:
 		return card
 
 	var desc := PanelTheme.make_description()
 	desc.text = String(row.get("desc", ""))
+	desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(desc)
 
 	var status := PanelTheme.make_description()
 	status.text = _status_line(row, date_map)
+	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if earned:
 		PanelTheme.paint_fg(status, "value")
 	body.add_child(status)
@@ -139,6 +164,7 @@ static func _progress_bar(fraction: float) -> ProgressBar:
 	bar.show_percentage = false
 	bar.custom_minimum_size = Vector2(0, PanelTheme.SPACE_2)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.focus_mode = Control.FOCUS_NONE
 	var track := PanelTheme.flat_box()
 	track.bg_color = PanelTheme.HUD_BG
 	track.set_corner_radius_all(PanelTheme.CORNER_CHIP)
@@ -160,10 +186,11 @@ func format_earned_date(unix_ts: int) -> String:
 		return tr("yesterday")
 	var d: Dictionary = Time.get_datetime_dict_from_unix_time(unix_ts)
 	var month_i: int = clampi(int(d["month"]) - 1, 0, _MONTHS.size() - 1)
-	return "%d %s %d" % [int(d["day"]), _MONTHS[month_i], int(d["year"])]
+	return "%d %s %d" % [int(d["day"]), tr(_MONTHS[month_i]), int(d["year"])]
 
 
 # Map milestone notifications ("Milestone — {title}") back to api_name -> ts.
+# Prefer meta.api_name when present so locale/title drift cannot break dates.
 static func unlock_dates_from_notifications(notifications: Array) -> Dictionary:
 	var out: Dictionary = {}
 	for item in notifications:
@@ -172,22 +199,27 @@ static func unlock_dates_from_notifications(notifications: Array) -> Dictionary:
 		var n: Dictionary = item
 		if String(n.get("kind", "")) != "milestone":
 			continue
-		var headline: String = String(n.get("title", ""))
-		if not headline.begins_with(_MILESTONE_PREFIX):
-			continue
-		var ach_title: String = headline.substr(_MILESTONE_PREFIX.length())
 		var ts: int = int(n.get("ts", 0))
 		if ts <= 0:
 			continue
-		for def in SteamStats.ACHIEVEMENTS:
-			if String(def.get("title", "")) != ach_title:
+		var api_name: String = ""
+		var meta: Variant = n.get("meta", {})
+		if meta is Dictionary:
+			api_name = String((meta as Dictionary).get("api_name", ""))
+		if api_name.is_empty():
+			var headline: String = String(n.get("title", ""))
+			if not headline.begins_with(_MILESTONE_PREFIX):
 				continue
-			var api_name: String = String(def.get("api_name", ""))
-			if api_name.is_empty():
+			var ach_title: String = headline.substr(_MILESTONE_PREFIX.length())
+			for def in SteamStats.ACHIEVEMENTS:
+				if String(def.get("title", "")) != ach_title:
+					continue
+				api_name = String(def.get("api_name", ""))
 				break
-			if not out.has(api_name) or ts < int(out[api_name]):
-				out[api_name] = ts
-			break
+		if api_name.is_empty():
+			continue
+		if not out.has(api_name) or ts < int(out[api_name]):
+			out[api_name] = ts
 	return out
 
 
@@ -210,11 +242,10 @@ static func attach_toast_deeplink(toast_btn: BaseButton, open_milestones: Callab
 		return
 	if not open_milestones.is_valid():
 		return
+	# Label/tooltip only — Toast already connects pressed → action → dismiss.
+	# A second pressed handler would open the panel twice.
 	toast_btn.text = TranslationServer.translate("Trophies")
 	toast_btn.tooltip_text = TranslationServer.translate("Open milestones")
-	toast_btn.pressed.connect(func() -> void:
-		open_milestones.call()
-	)
 
 
 func _request_close() -> void:

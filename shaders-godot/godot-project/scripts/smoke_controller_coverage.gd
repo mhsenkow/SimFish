@@ -33,6 +33,11 @@ func _initialize() -> void:
 		# An escape hatch must exist so a pad is never trapped in the menu.
 		TestSupport.check(failed, labels.has("Close menu"),
 			"pad menu (aquascape=%s) must offer 'Close menu'" % aqua_active)
+		# Full-rail parity — Creator / Light were couch-unreachable (QA 15).
+		TestSupport.check(failed, labels.has("Creature Creator"),
+			"pad menu (aquascape=%s) must offer 'Creature Creator'" % aqua_active)
+		TestSupport.check(failed, labels.has("Light"),
+			"pad menu (aquascape=%s) must offer 'Light'" % aqua_active)
 		# No duplicate labels — the action Dictionary in main.gd is keyed by
 		# label, so a duplicate would silently collapse two destinations.
 		var seen: Dictionary = {}
@@ -83,6 +88,10 @@ func _initialize() -> void:
 	# a --script run does not mount.
 	TestSupport.check(failed, src.contains("func _confirm_quit_game()"),
 		"main must expose a pad-reachable _confirm_quit_game()")
+
+	# --- 6. Options overlay keeps D-pad inside the menu (not the HUD rail) ---
+	TestSupport.check(failed, src.contains("PanelTheme.seal_focus_scope(overlay)"),
+		"_open_gamepad_menu must seal_focus_scope so pad focus cannot reach the rail")
 
 	quit(TestSupport.report("smoke_controller_coverage", failed))
 

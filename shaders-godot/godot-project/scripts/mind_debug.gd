@@ -143,11 +143,20 @@ static func inspector_text(f: Fish) -> String:
 	if arc != "":
 		lines.append("bond_arc: %s" % arc)
 	if f.sim != null:
+		# sim.algae is an Array of nodes — never float() it (SCRIPT ERROR spam).
+		var algae_v: Variant = f.sim.get("algae")
+		var algae_n: float = 0.0
+		if algae_v is Array:
+			algae_n = clampf(float((algae_v as Array).size()) / 80.0, 0.0, 1.0)
+		elif typeof(algae_v) in [TYPE_FLOAT, TYPE_INT]:
+			algae_n = float(algae_v)
+		elif f.sim.get("bloom_intensity") != null:
+			algae_n = clampf(float(f.sim.get("bloom_intensity")), 0.0, 1.0)
 		var t_stats: Dictionary = {
 			"ammonia": float(f.sim.get("ammonia")) if f.sim.get("ammonia") != null else 0.0,
 			"nitrite": float(f.sim.get("nitrite")) if f.sim.get("nitrite") != null else 0.0,
 			"o2": float(f.sim.get("o2")) if f.sim.get("o2") != null else 1.0,
-			"algae": float(f.sim.get("algae")) if f.sim.get("algae") != null else 0.0,
+			"algae": algae_n,
 			"hunger_avg": float(f.hunger),
 			"max_generation": int(f.generation),
 			"days_elapsed": maxi(1, int(float(f.sim.get("sim_time")) / 360.0) + 1) if f.sim.get("sim_time") != null else 1,

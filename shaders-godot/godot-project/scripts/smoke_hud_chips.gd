@@ -1,6 +1,10 @@
 extends SceneTree
 
 # PLAYER_WISH #280 — chip expand strings for mood / water / alert must exist.
+# VISUAL_TRUTH #431 — chip_ok / chip_warn / chip_alert patterns must resolve and
+# main wires them into hot chip chrome (Agent 17 F3).
+
+const UiNavIcons := preload("res://scripts/ui_nav_icons.gd")
 
 
 func _initialize() -> void:
@@ -30,4 +34,10 @@ func _initialize() -> void:
 	t.check(String(no3.get("text", "")).contains("ppm"), "NO₃ row shows ppm")
 	var o2: Dictionary = OnboardingLegibility.chemistry_row("o2", 0.82, stats)
 	t.check(String(o2.get("text", "")).contains("%"), "O₂ row stays percent")
+	for id in ["chip_ok", "chip_warn", "chip_alert"]:
+		t.check(UiNavIcons.has(id), "nav pattern %s exists" % id)
+		t.check(UiNavIcons.texture(id) != null, "nav pattern %s textures" % id)
+	var main_src: String = FileAccess.get_file_as_string("res://scripts/main.gd")
+	t.check(main_src.contains("StatusGlyph") and main_src.contains("chip_warn"),
+		"main wires #431 status glyphs into chip chrome")
 	quit(t.finish())

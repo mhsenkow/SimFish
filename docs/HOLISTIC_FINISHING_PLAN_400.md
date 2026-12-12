@@ -1,13 +1,26 @@
 # walstad loom holistic finishing plan
 
-Navigation: [INDEX.md](INDEX.md) · execution evidence
-[HOLISTIC_FINISHING_LEDGER.md](HOLISTIC_FINISHING_LEDGER.md) · cross-campaign IDs
-[HOLISTIC_CROSSREF.md](HOLISTIC_CROSSREF.md). Historical pass notes:
-[archive/passes/](archive/passes/) only — not a spec for new tasks.
+**What this is.** A 400-task finishing plan for walstad loom: beauty, readability,
+efficiency, and convincing aliveness — without rebuilding the ecology and cognition
+already in the game. Direction: a living aquarium whose history shows in inhabitants,
+plants, water, surfaces, and sound. Care has visible consequences; quiet watching
+stays rewarding.
 
-This is a 400-task implementation plan for Cursor Composer. Its purpose is to make walstad loom more beautiful, more readable, more efficient, and more convincingly alive while preserving the ecological and cognitive systems already built. The strongest direction is a living aquarium whose history appears in its inhabitants, plants, water, surfaces, and sound. Care should have consequences the player can watch; quiet observation should remain rewarding.
+**How to use it with the ledger.** This file proposes work (stable IDs, priorities,
+entry points, Done conditions). Completion truth lives in
+[HOLISTIC_FINISHING_LEDGER.md](HOLISTIC_FINISHING_LEDGER.md) — checkbox count here is
+**not** a completion claim. Pick the next dependency-ready task, inspect the existing
+path first, extend rather than reinvent, then record status + evidence in the ledger.
+When the Done condition already holds, close as `verified-existing` there; do not add
+a parallel system. Cross-campaign IDs: [HOLISTIC_CROSSREF.md](HOLISTIC_CROSSREF.md).
+Doc map: [INDEX.md](INDEX.md).
 
-This document proposes work. Unchecked tasks are not claims that their features are entirely absent or broken. Many extend existing implementations. Before changing anything, inspect the current path and its callers; when the acceptance condition already holds, record the evidence and close the task without adding a parallel system.
+**Do not treat archive passes as new work.** Dated notes under
+[archive/passes/](archive/passes/) are historical audits only. They are not a backlog
+and not a second plan — read them for context, never as tasks to re-implement.
+
+Unchecked boxes are proposals, not “missing” features. Many extend work that already
+ships.
 
 ## Review basis
 
