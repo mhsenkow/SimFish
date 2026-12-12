@@ -17,7 +17,7 @@ All the same project.
 | Path | What it is |
 |---|---|
 | `shaders-godot/godot-project/` | **The actual game.** Open this in Godot 4.6+. Main scene: `tank_menu.tscn`. |
-| `shaders-godot/godot-project/scripts/` | ~799 GDScript files, ~410 of them `smoke_*` tests (counts in [docs/INDEX.md](docs/INDEX.md); subsystem breakdown in README). |
+| `shaders-godot/godot-project/scripts/` | ~837 GDScript files, ~446 of them `smoke_*` tests (counts in [docs/INDEX.md](docs/INDEX.md); subsystem breakdown in README). |
 | `shaders-godot/godot-project/shaders/` | Render pipeline — **53** `.gdshader` + **23** `.gdshaderinc` (palette quantize + voxel/water/glass/etc). |
 | `shaders-godot/godot-project/dev/` | Headless capture scenes (`capture.tscn`, `capture_pass.*`) — dev-only, not part of the game. |
 | `shaders-godot/make_palette.py` | Palette PNG generator. |

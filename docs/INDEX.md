@@ -27,7 +27,7 @@ Reconcile these when they drift (Holistic #014). Idea-doc intros dated
 | Plant species | **73** | `real_species_library.gd` |
 | Internal render default | **1024×576** (beauty / first-launch mid: 512×288) | `TankConfig.render_width/height`, [STYLE_GUIDE](../style-guide/STYLE_GUIDE.md) |
 | Window | 1536×864, stretch `canvas_items` | `project.godot` |
-| `scripts/*.gd` | **799** (**410** `smoke_*`) | counted 2026-12-12 (lane 11) |
+| `scripts/*.gd` | **837** (**446** `smoke_*`) | counted 2026-12-12 (lane 11) |
 | Shaders | **53** `.gdshader` (+ **23** `.gdshaderinc`) | `shaders-godot/godot-project/shaders/` |
 
 ## Start here
