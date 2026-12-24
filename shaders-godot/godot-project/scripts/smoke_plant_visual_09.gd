@@ -31,7 +31,7 @@ func _initialize() -> void:
 	TestSupport.check(failed, float(plant._leaf_states[0].light_dose) > 0.9,
 		"bounded dose round-trips save data")
 	var source := FileAccess.get_file_as_string("res://shaders/foliage_mm.gdshader")
-	TestSupport.check(failed, source.contains("red_potential * v_light_dose"),
+	TestSupport.check(failed, source.contains("red_potential * clamp(v_light_dose"),
 		"shader combines dose with species red potential")
 	host.queue_free()
 	quit(TestSupport.report("smoke_plant_visual_09", failed))

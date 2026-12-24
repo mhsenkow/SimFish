@@ -264,6 +264,9 @@ func _initialize() -> void:
 		await process_frame
 		await process_frame
 		cc.call("_randomize")
+	# Randomize rebuilds the controls and arms their dice a frame later.
+	await process_frame
+	await process_frame
 	var cc_dice: Array = cc.find_children("ExploreDice", "Button", true, false)
 	t.check(cc_dice.size() >= 1, "CreatureCreator earns ExploreDice on control sections")
 	for d in cc_dice:

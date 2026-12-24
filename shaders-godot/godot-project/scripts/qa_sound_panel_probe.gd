@@ -7,7 +7,7 @@ extends SceneTree
 func _initialize() -> void:
 	await process_frame
 	var t := TestSupport.Suite.new("qa_sound_panel_probe")
-	var cfg: Node = root.get_node_or_null("/root/TankConfig")
+	var cfg: Node = AppServices.tank_config()
 	if not t.check(cfg != null, "TankConfig present"):
 		quit(t.finish())
 		return

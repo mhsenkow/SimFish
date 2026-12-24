@@ -19,27 +19,30 @@ func _initialize() -> void:
 	root.add_child(host)
 
 	# Every id in 0..PATTERN_TYPE_COUNT-1 must be drawable. 0 is "solid" and is
-	# the baseline every other motif has to beat.
-	var solid_count: int = _voxel_count(host, 0, "solid")
-	TestSupport.check(failed, solid_count > 0, "solid body builds voxels")
+	# the baseline every other motif has to beat. Markings are painted onto the
+	# body's own voxels, so a motif shows up as recoloured cells, not extra ones.
+	TestSupport.check(failed, not _coat(host, 0, "solid").is_empty(), "solid body builds voxels")
+	TestSupport.check(failed, _marked(host, 0, "solid").is_empty(), "solid has no markings")
+	var looks: Dictionary = {}
 	for ptype in range(1, FishScript.PATTERN_TYPE_COUNT):
-		var n: int = _voxel_count(host, ptype, "p%d" % ptype)
-		TestSupport.check(failed, n > solid_count,
-			"pattern %d paints marking voxels (%d vs solid %d)" % [ptype, n, solid_count])
-
-	# The four motifs added on top of the original ten.
-	for ptype in [11, 12, 13, 14]:
-		TestSupport.check(failed, _voxel_count(host, ptype, "new%d" % ptype) > solid_count,
-			"new motif %d draws" % ptype)
+		var marked: PackedInt32Array = _marked(host, ptype, "solid")
+		TestSupport.check(failed, marked.size() >= 4,
+			"pattern %d paints marking voxels (%d)" % [ptype, marked.size()])
+		looks[str(marked)] = ptype
+	TestSupport.check(failed, looks.size() >= FishScript.PATTERN_TYPE_COUNT - 3,
+		"the motifs are laid out differently from each other (%d layouts)" % looks.size())
 
 	# Constellation speckle is hash-scattered: same individual -> same coat,
 	# different individual -> different coat. Without this the "generative"
 	# claim is just noise.
-	var a1: int = _voxel_count(host, 14, "star_a")
-	var a2: int = _voxel_count(host, 14, "star_a")
-	TestSupport.check(failed, a1 == a2, "speckle is deterministic for one id")
-	var b1: int = _voxel_count(host, 14, "star_b_long_distinct_id")
-	TestSupport.check(failed, b1 > 0, "second speckled fish builds")
+	var star_a: PackedInt32Array = _marked(host, 14, "star_a")
+	TestSupport.check(failed, star_a == _marked(host, 14, "star_a"), "speckle is deterministic for one id")
+	TestSupport.check(failed, star_a != _marked(host, 14, "star_b_long_distinct_id"),
+		"another fish gets its own scatter")
+	var sparsest: int = 1000
+	for i in 24:
+		sparsest = mini(sparsest, _marked(host, 14, "star_%d" % i).size())
+	TestSupport.check(failed, sparsest >= 4, "no scatter comes out nearly bare (%d)" % sparsest)
 
 	# The hash itself must be stable and well-spread across ids.
 	var seen: Dictionary = {}
@@ -89,16 +92,26 @@ func _initialize() -> void:
 	TestSupport.check(failed, nicks > 10 and nicks < 80,
 		"caudal nick is a minority trait (%d/200)" % nicks)
 
-	# Out-of-range ids must fall through to solid rather than erroring. Same id
-	# as the solid baseline so the per-individual asymmetry cancels out.
-	var wild: int = _voxel_count(host, 999, "solid")
-	TestSupport.check(failed, wild == solid_count, "unknown pattern id degrades to solid")
+	# Out-of-range ids must fall through to solid rather than erroring.
+	TestSupport.check(failed, _marked(host, 999, "solid").is_empty(), "unknown pattern id degrades to solid")
 
 	quit(TestSupport.report("smoke_fauna_patterns", failed))
 
 
-# Build one fish with the given motif and count the voxel instances it emitted.
-func _voxel_count(host: Node3D, ptype: int, fish_id: String) -> int:
+# Which voxels the motif recoloured, against the same individual unpatterned.
+func _marked(host: Node3D, ptype: int, fish_id: String) -> PackedInt32Array:
+	var plain: Array[Color] = _coat(host, 0, fish_id)
+	var coat: Array[Color] = _coat(host, ptype, fish_id)
+	var out: PackedInt32Array = []
+	for i in mini(plain.size(), coat.size()):
+		var d: Color = plain[i] - coat[i]
+		if maxf(absf(d.r), maxf(absf(d.g), absf(d.b))) > 0.04:
+			out.append(i)
+	return out
+
+
+# Build one fish with the given motif and read back every voxel's own colour.
+func _coat(host: Node3D, ptype: int, fish_id: String) -> Array[Color]:
 	var f: Fish = FishScript.new()
 	f.name = "Pat_%s" % fish_id
 	host.add_child(f)
@@ -113,9 +126,9 @@ func _voxel_count(host: Node3D, ptype: int, fish_id: String) -> int:
 		"pattern_scale": 0.5,
 		"pattern_contrast": 0.5,
 	})
-	var builder: Variant = f.get("_voxel_builder")
-	var n: int = 0
-	if builder != null:
-		n = (builder.handles as Array).size()
+	var out: Array[Color] = []
+	if f._voxel_builder != null:
+		for h: VoxelBatch.Handle in f._voxel_builder.handles:
+			out.append(h.get_meta("orig_color"))
 	f.free()
-	return n
+	return out

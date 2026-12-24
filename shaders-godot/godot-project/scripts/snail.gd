@@ -2932,6 +2932,9 @@ func _ensure_ramshorn_truth() -> void:
 		return
 	for child in _shell_pivot.get_children():
 		if child is MeshInstance3D and String(child.name).begins_with("RamshornSpiral"):
+			# Detach now: a queued node keeps its name until the frame ends,
+			# and the replacement would be renamed out of this lookup.
+			_shell_pivot.remove_child(child)
 			child.queue_free()
 	for mi in _shell_voxels:
 		if mi != null and is_instance_valid(mi):
@@ -3069,6 +3072,9 @@ func _ensure_limpet_glass_dome() -> void:
 		return
 	for child in _shell_pivot.get_children():
 		if child is MeshInstance3D and String(child.name).begins_with("LimpetDome"):
+			# Detach now: a queued node keeps its name until the frame ends,
+			# and the replacement would be renamed out of this lookup.
+			_shell_pivot.remove_child(child)
 			child.queue_free()
 	var ss: float = maxf(shell_size, 0.35)
 	var layers: Array = limpet_glass_dome_layers(ss)

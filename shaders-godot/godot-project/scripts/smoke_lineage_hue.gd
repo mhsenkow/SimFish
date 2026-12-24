@@ -14,8 +14,15 @@ func _initialize() -> void:
 	var to_cool: float = _hue_gap(child.h, cool.h)
 	t.check(to_warm < to_cool, "the child keeps the brighter hue")
 	var settings: String = FileAccess.get_file_as_string("res://scripts/settings_panel.gd")
-	t.check(settings.contains("_new_settings_tab(tabs, \"Accessibility\")"), "accessibility has its own page")
-	t.check(settings.contains("vbox_access.add_child(_reduced_motion_check)"), "reduced motion is on that page")
+	var tab: int = -1
+	var tabs: Array = load("res://scripts/settings_panel.gd").SETTINGS_TABS
+	for i in tabs.size():
+		if String(tabs[i]["id"]) == "accessibility":
+			tab = i
+	t.check(tab >= 0 and settings.contains(
+		"var vbox_access := _new_settings_tab(_settings_tabs, SETTINGS_TABS[%d])" % tab),
+		"accessibility has its own page")
+	t.check(settings.contains("_row_host(vbox_access).add_child(_reduced_motion_check)"), "reduced motion is on that page")
 	t.check(settings.contains("vbox_access, \"UI font scale\""), "font size is on that page")
 	quit(t.finish())
 

@@ -2003,7 +2003,7 @@ static func _expand_fold_for_dice(row: Node, header: Node) -> void:
 	var body := parent.get_child(next_idx) as CanvasItem
 	if body == null or body.visible:
 		return
-	if header is Button and is_instance_valid(header):
+	if is_instance_valid(header) and header is Button:
 		var btn := header as Button
 		if btn.toggle_mode:
 			btn.button_pressed = true

@@ -26,7 +26,8 @@ func _initialize() -> void:
 func _check_body_bleach(t: TestSupport.Suite) -> void:
 	var fish: String = FileAccess.get_file_as_string("res://scripts/fish.gd")
 	var coral: String = FileAccess.get_file_as_string("res://scripts/coral.gd")
-	t.check(fish.contains("1.25 * back_arch"), "a compressed body is a tall disc")
+	t.check(fish.contains("v * bw_c * 0.48 * back_arch"),
+		"a compressed body is one tall contour, not detached blocks")
 	t.check(fish.contains("v * 1.2, 0"), "a round body has wide cheeks")
 	t.check(fish.contains("v * 1.25), Vector3(0, 0, v * 1.15)"), "an eel body is a longer tube")
 	t.check(fish.contains("bw_d * 0.8"), "a flat body has wide shelves")

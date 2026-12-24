@@ -13,7 +13,8 @@ func _initialize() -> void:
 	t.check(shader.contains("uniform float pixel_pigment : hint_range(0.0, 1.0) = 0.0"),
 		"the pixel pass defaults to no pigment")
 	t.check(shader.contains("if (pixel_pigment > 0.001)"), "zero skips the extra sample")
-	t.check(shader.contains("src += texture(pigment_tex, UV).rgb * pixel_pigment"),
+	# Same UV as the frame, so a bowl bends the pigment with the picture.
+	t.check(shader.contains("src += texture(pigment_tex, base_uv).rgb * pixel_pigment"),
 		"pigment is composited before the quantize")
 	var potato: String = FileAccess.get_file_as_string("res://shaders/palette_quantize_potato.gdshader")
 	t.check(potato.contains("src += texture(pigment_tex, UV).rgb * pixel_pigment"),

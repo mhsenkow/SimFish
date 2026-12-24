@@ -700,6 +700,7 @@ static func entries() -> Array:
 			"genome": {
 				"growth_habit": "carpet",
 				"leaf_form": "downy", "max_height": 3, "leaf_length": 2,
+				"whorled_leaves": true, "whorl_count": 4, "wavy_edges": true,
 				"leaf_size_mult": 0.9, "quilted": true, "growth_rate": 0.10,
 				"co2_demand": 0.55, "sway_amplitude": 0.14,
 				"ramp_override": [

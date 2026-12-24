@@ -582,7 +582,8 @@ func _check_recognition(t: TestSupport.Suite) -> void:
 	t.check(main_src.contains("func _good_night"), "lights-out settles the fish")
 	var day_src: String = FileAccess.get_file_as_string("res://scripts/day_timeline.gd")
 	t.check(day_src.contains("add_keeper_mark"), "taps and feedings mark the day")
-	var bond: String = FileAccess.get_file_as_string("/Users/powerox/iAquarium/docs/PLAYER_BOND_IDEAS.md")
+	var bond: String = FileAccess.get_file_as_string(
+		TestSupport.find_repo_file("docs/PLAYER_BOND_IDEAS.md"))
 	t.check(bond.contains("BEAUTY 1881"), "the bond note points here")
 
 # From smoke_room_fill.gd
@@ -745,7 +746,11 @@ func _check_touch_weight(t: TestSupport.Suite) -> void:
 	var aqua: String = FileAccess.get_file_as_string("res://scripts/aquascape_controller.gd")
 	t.check(aqua.contains("_drag_lag"), "a drag keeps a little lag")
 	t.check(aqua.contains("spawn_substrate_dust"), "letting go puffs the bed")
-	t.check(aqua.contains("scale * 0.15"), "undo shrinks the piece back down")
+	var undo_at: int = aqua.find("func _apply_undo_record")
+	var undo_piece: String = aqua.substr(aqua.find("\"hardscape\":", undo_at), 500)
+	t.check(undo_at > 0 and undo_piece.contains("piece.visible = false")
+		and not undo_piece.contains("queue_free"),
+		"undo hides the piece, so redo can bring it back")
 	var world_src: String = FileAccess.get_file_as_string("res://scripts/world.gd")
 	t.check(world_src.contains("player_placed"), "a placed stem can sink in")
 	var audio: String = FileAccess.get_file_as_string("res://scripts/ambient_audio.gd")

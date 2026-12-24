@@ -11,6 +11,10 @@ func _initialize() -> void:
 		fish.init_genome({"tail_shape": shape, "fin_length_factor": 2.4, "finnage": 1.8, "head_proportion": 1.0})
 		fish.set_process(false)
 		var tail_boxes: Array[AABB] = []
+		var skull: Array[AABB] = []
+		for h in fish.get("_cached_meshes"):
+			if h.batch.mmi.get_parent() == fish.get("_head_pivot") and is_zero_approx(h.local_pos.x):
+				skull.append(_handle_box(h))
 		var eyes: int = 0
 		for h in fish.get("_cached_meshes"):
 			var parent: Node = h.batch.mmi.get_parent()
@@ -29,9 +33,13 @@ func _initialize() -> void:
 				var eye_pivot: Node3D = parent
 				t.check(eye_pivot.get_parent() == fish.get("_head_pivot"),
 					"the eye pivot hangs off the head")
-				t.approx(eye_pivot.position.z, -2.38 * fish.adult_voxel_scale,
-					"the pupil sits at the eye line")
-				t.check(absf(eye_pivot.position.x) + box.size.x * 0.5 > fish.adult_voxel_scale * 0.475,
+				# Half-width of the skull right where the eye sits.
+				var skin: float = 0.0
+				for part in skull:
+					if part.has_point(Vector3(0.0, eye_pivot.position.y, eye_pivot.position.z)):
+						skin = maxf(skin, part.size.x * 0.5)
+				t.check(skin > 0.0, "the pupil sits on the head, not ahead of or above it")
+				t.check(absf(eye_pivot.position.x) + box.size.x * 0.5 > skin,
 					"pupil protrudes from the head surface")
 		t.equals(eyes, 2, "both pupils exist")
 		t.check(_connected(tail_boxes), "tail shape %d has a connected peduncle and fin membrane" % shape)
@@ -55,22 +63,30 @@ func _initialize() -> void:
 	for shape in ["trochus", "tower", "ramshorn", "turbo"]:
 		var g: Dictionary = {"shell_shape": shape, "spire_height": 2.0, "whorl_count": 5}
 		var boxes: Array[AABB] = []
+		var shell_boxes: Array[AABB] = []
 		var host := Node3D.new()
-		Shell.build(host, g, func(_parent: Node3D, pos: Vector3, size_v: Vector3, _color: Color):
+		var foot := Node3D.new()
+		var record := func(into: Array[AABB], pos: Vector3, size_v: Vector3) -> void:
 			var mesh_size: Vector3 = VoxelMat.get_box(size_v).size
-			boxes.append(AABB(pos - mesh_size * 0.5, mesh_size)))
-		# The last voxel is the foot; continuity here concerns the shell itself.
-		boxes.pop_back()
-		t.check(_connected(boxes), "%s whorls stay connected at maximum spire height" % shape)
+			into.append(AABB(pos - mesh_size * 0.5, mesh_size))
+		Shell.build(host, g, func(_parent: Node3D, pos: Vector3, size_v: Vector3, _color: Color):
+			record.call(boxes, pos, size_v))
+		# Continuity concerns the shell alone, so give the foot, its tentacles and
+		# eyes a parent of their own and leave them out.
+		Shell.build(host, g, func(parent: Node3D, pos: Vector3, size_v: Vector3, _color: Color):
+			if parent != foot:
+				record.call(shell_boxes, pos, size_v), foot)
+		foot.free()
+		t.check(_connected(shell_boxes), "%s whorls stay connected at maximum spire height" % shape)
 		var preview := Node3D.new()
 		library.call("_build_preview_snail_shell", preview, g)
-		t.equals(preview.get_child_count(), boxes.size() + 3,
-			"%s preview uses the live shell plus foot and two eye stalks" % shape)
+		t.equals(preview.get_child_count(), boxes.size() + 2,
+			"%s preview uses the live shell and foot plus two eye stalks" % shape)
 		for i in boxes.size():
 			var mesh := preview.get_child(i) as MeshInstance3D
 			var size_v: Vector3 = (mesh.mesh as BoxMesh).size
 			t.check(mesh.position.distance_to(boxes[i].get_center()) < 0.000001 and size_v.is_equal_approx(boxes[i].size),
-				"%s preview whorl %d matches live geometry" % [shape, i])
+				"%s preview box %d matches live geometry" % [shape, i])
 		preview.free()
 		host.free()
 	library.free()

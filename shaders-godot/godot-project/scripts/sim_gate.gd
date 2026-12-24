@@ -138,6 +138,14 @@ static func is_inside_tank(world: Object, x: float, z: float,
 	return bool(world.call("is_inside_tank", x, z, margin, world_y))
 
 
+# Is this node the World, or a test stub standing in for it? For callers that
+# walk the tree looking for one: a plain parent is an expected answer there,
+# so unlike the accessors this never reports a broken contract.
+static func is_world_like(node: Object) -> bool:
+	return is_instance_valid(node) \
+		and (node.has_method("sample_flow") or node.has_method("clamp_xz_in_tank"))
+
+
 # --- Internals -------------------------------------------------------------
 
 # The single duck-check. A null provider is normal (headless tests, teardown,

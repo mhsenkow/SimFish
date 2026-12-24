@@ -2,6 +2,7 @@ extends SceneTree
 
 const Pigment = preload("res://scripts/fish_pigment.gd")
 const Presence = preload("res://scripts/make_it_there.gd")
+const SILVER := Color(0.72, 0.74, 0.76)
 
 func _initialize() -> void:
 	await process_frame
@@ -14,10 +15,33 @@ func _initialize() -> void:
 		for state in [Vector4(1,0,0,0), Vector4(0,0,0,0.75),
 				Vector4(1,1,0.58,0.75), Vector4(0,0,0.58,0)]:
 			var color: Color = Pigment.compose(original, state, 0.0, Color.CORAL, original)
-			t.approx(color.h, original.h, "life and emotion preserve pigment hue", 0.001)
-			t.check(color.s >= original.s * 0.45, "wash retains colored markings")
-			t.check(color.v <= original.v * 1.05, "wash cannot bleach a fish toward white")
 			t.approx(color.a, original.a, "thin tissue retains its density")
+			if state.x > 0.35:
+				# Fry carry a light silver wash: markings must still win over it.
+				if state.y < 0.5:
+					t.check(_color_delta(color, original) < _color_delta(color, SILVER),
+						"fry silver leaves each marking nearer its own colour")
+				t.check(color.v < 0.95, "fry silver never bleaches to white")
+				continue
+			t.check(color.s >= original.s * 0.45, "wash retains colored markings")
+			# A display flushes clear fins with the accent. Nothing else moves hue
+			# or lifts a colour toward white.
+			if original.a > 0.95 or state.z <= 0.25:
+				t.check(color.v <= original.v * 1.05, "wash cannot bleach a fish toward white")
+				t.approx(color.h, original.h, "life and emotion preserve pigment hue", 0.001)
+	# No wash may switch on at a threshold: a hundredth of a step in any channel
+	# has to look like a hundredth of a step.
+	for original in [Color8(220,32,50), Color8(24,28,32), Color(0.85,0.13,0.25,0.62)]:
+		for channel in 4:
+			var worst: float = 0.0
+			var last: Color = Pigment.compose(original, Vector4.ZERO, 0.0, Color.CORAL, Color.WHITE)
+			for i in range(1, 101):
+				var state := Vector4.ZERO
+				state[channel] = float(i) * 0.01
+				var next: Color = Pigment.compose(original, state, 0.0, Color.CORAL, Color.WHITE)
+				worst = maxf(worst, _color_delta(last, next))
+				last = next
+			t.check(worst < 0.02, "colour state %d eases in without a pop (worst %.3f)" % [channel, worst])
 	var blue: Color = Color8(70,185,245)
 	var flushed: Color = Pigment.compose(blue, Vector4.ZERO, 1.0, Color.CORAL, Color.RED)
 	t.check(flushed.is_equal_approx(blue), "stress flush leaves the blue stripe intact")
@@ -27,13 +51,17 @@ func _initialize() -> void:
 	fish.id = "pigment_fish"
 	root.add_child(fish)
 	fish.set_process(false)
-	fish.age = 80.0
-	fish.max_age_s = 240.0
 	fish.stress = 0.0
 	fish.mood = 0.2
-	fish.init_genome({"species":"glassdart", "is_bioluminescent":false,
+	# init_genome stretches a lifespan that carries no version, which left this
+	# 80 s "adult" a newborn of a 960 s life.
+	fish.init_genome({"species":"glassdart", "is_bioluminescent":false, "max_age_s": 240.0, "lifespan_v": Fish.LIFESPAN_VERSION,
 		"base_color": Color8(220,32,50), "marking_color":blue,
 		"accent_color":Color8(190,26,42), "pattern_type":4})
+	fish.age = 80.0
+	fish._update_maturity()
+	fish._apply_maturity_color()
+	t.equals(fish.maturity, Fish.MATURITY_ADULT, "the sampled fish is an adult")
 	var handle: VoxelBatch.Handle = _body_handle(fish)
 	t.check(handle != null, "real fish has a colored body voxel")
 	if handle != null:
@@ -62,7 +90,7 @@ func _initialize() -> void:
 		fish._update_maturity()
 		fish._apply_maturity_color()
 		var young: Color = _uploaded(handle)
-		t.check(young.s < start.s and young.s > start.s * 0.65, "fry are subtly softer without a silver-white overlay")
+		t.check(young.s < start.s * 0.5 and young.a < start.a - 0.2, "a newborn is pale and see-through")
 		var snapshot: Dictionary = fish.to_save_dict()
 		t.check(snapshot.has("color_variation"), "individual color roll is saved")
 		t.check(not (snapshot["genome"] as Dictionary).has("color_variation"),
@@ -92,13 +120,23 @@ func _initialize() -> void:
 			"old saves derive repeatable individual pigment from identity")
 		older_a.free()
 		older_b.free()
+	# Neon tetras keep clear fins; most species' fins are solid colour.
+	var tetra := Fish.new()
+	tetra.id = "membrane_fish"
+	root.add_child(tetra)
+	tetra.set_process(false)
+	tetra.init_genome({"species": "neon_tetra", "max_age_s": 240.0, "lifespan_v": Fish.LIFESPAN_VERSION})
+	tetra.age = 80.0
+	tetra._update_maturity()
+	tetra._apply_maturity_color()
 	var membranes: int = 0
-	for h: VoxelBatch.Handle in fish._voxel_builder.handles:
+	for h: VoxelBatch.Handle in tetra._voxel_builder.handles:
 		var original: Color = h.get_meta("orig_color")
 		if original.a < 0.98:
 			membranes += 1
 			t.approx(_uploaded(h).a, original.a, "live pigment preserves fin membranes")
 	t.check(membranes > 0, "real fish exercises membrane pigment")
+	tetra.free()
 	# Exercise the senescent branch that ordinary adult captures never reach.
 	# 60 s makes the rare grace event certain, so a missing-property error
 	# cannot silently return from this helper while the smoke still passes.

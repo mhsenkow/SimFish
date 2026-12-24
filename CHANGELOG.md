@@ -35,6 +35,10 @@ Historical pass measurements: [docs/archive/passes/](docs/archive/passes/).
 
 ## Unreleased
 
+- **Fish faces:** Eyes follow what a fish is looking at, gill covers open with each breath, and barbels and long feelers trail behind a turn. The v0.2.56 body rebuild had dropped all three.
+- **Fish colour:** Fry, old age and display colours ease in instead of switching on, speckled fish each get their own scatter, and lyre and crescent tail tips no longer float free of the fin.
+- **Tank and room:** Snails no longer stack a second shell when rebuilt, the night window glow follows the room darkness setting, and the lamp handle sits at the centre of the fixture.
+- **CI:** All smokes and the architecture gate pass with an empty baseline.
 - Fish signatures: livebearers, cichlids, tetras, bottom dwellers, and centrepiece oddballs each keep the colour and pattern that names them. Morph palettes carry tail pattern, neon arrangement, and value separation. Females keep their hue. At night tetras pale and cichlids darken.
 - Looks: pixel stays the default. Watercolor, ink, gouache, woodblock, stained glass, pastel, storybook, cyanotype, lantern, and oil are selectable in the Rendering panel. Shift+L cycles them.
 

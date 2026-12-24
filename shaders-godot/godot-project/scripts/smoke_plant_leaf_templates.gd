@@ -21,11 +21,11 @@ const RAMP: Array = [
 	Color8(74, 122, 56), Color8(96, 148, 68), Color8(122, 174, 84),
 ]
 
-# Voxel count each form yields at the parameters in _params_for(), measured
-# against the pre-template node builders.
+# Voxel count each form yields at the parameters in _params_for(). Broad blades
+# include the raised vein underneath; a needle is a tuft of seven culms.
 const EXPECTED_VOXELS := {
-	"paddle": 9, "ribbon": 9, "lance": 8, "needle": 5, "oval": 8,
-	"lobed": 14, "spade": 14, "cordate": 22, "pinnate": 27,
+	"paddle": 12, "ribbon": 9, "lance": 10, "needle": 34, "oval": 10,
+	"lobed": 17, "spade": 17, "cordate": 23, "pinnate": 15,
 	"fingered": 13, "four_leaf": 5,
 }
 
@@ -118,8 +118,14 @@ func _initialize() -> void:
 	# ---- Per-leaf color variation is not baked into the cache ---------------
 	var varieg_mods: Dictionary = {"variegation": 0.9}
 	var seen: Dictionary = {}
+	# Variegation lives on the margin and the centre stripe, so sample there.
+	var margin: LeafShapes.LeafVoxel = null
+	for v: LeafShapes.LeafVoxel in tpl:
+		if v.modulated and v.shade_t > 0.74:
+			margin = v
+	TestSupport.check(failed, margin != null, "pinnate template has a margin voxel")
 	for i in 24:
-		seen[str(tpl[1].base_color(RAMP, 0.4, varieg_mods).to_html())] = true
+		seen[str(margin.base_color(RAMP, 0.4, varieg_mods).to_html())] = true
 	TestSupport.check(failed, seen.size() > 1,
 		"variegation still rolls per bake off a shared template (%d colors)"
 			% seen.size())
@@ -178,18 +184,27 @@ func _check_form_parity(failed: Array[String], host: Node3D, form: String) -> vo
 
 	var params: Dictionary = _params_for(form)
 	var tpl: Array = LeafShapes.get_leaf_template(form, params)
+	# Dark cells roll a pale fleck per leaf. Give both paths the same rolls, so
+	# any difference left is a difference in the recipe.
+	seed(4242)
 	var recipe_nodes: Array = _nodes_for(form, params, age, mods)
+	seed(4242)
+	var raws: Array[Color] = []
+	for v: LeafShapes.LeafVoxel in tpl:
+		raws.append(v.raw_color(RAMP, age, mods))
+	seed(4242)
+	var bases: Array[Color] = []
+	for v: LeafShapes.LeafVoxel in tpl:
+		bases.append(v.base_color(RAMP, age, mods))
 	for i in mini(tpl.size(), recipe_nodes.size()):
-		var expected: Color = (tpl[i] as LeafShapes.LeafVoxel).raw_color(
-			RAMP, age, mods)
+		var expected: Color = raws[i]
 		var actual: Color = (recipe_nodes[i] as MeshInstance3D).get_meta(
 			"leaf_raw_color", Color.TRANSPARENT)
 		if not expected.is_equal_approx(actual):
 			failed.append("%s: node/template base recipe matches at voxel %d"
 				% [form, i])
 			break
-		var expected_base: Color = (tpl[i] as LeafShapes.LeafVoxel).base_color(
-			RAMP, age, mods)
+		var expected_base: Color = bases[i]
 		var actual_base: Color = (recipe_nodes[i] as MeshInstance3D).get_meta(
 			"foliage_base_color", Color.TRANSPARENT)
 		if not expected_base.is_equal_approx(actual_base):

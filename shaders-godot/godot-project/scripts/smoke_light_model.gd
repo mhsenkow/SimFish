@@ -39,6 +39,8 @@ const EXEMPT: Dictionary = {
 	"water": "the medium itself — has its own depth/absorption model",
 	"glass": "a transparent interface, not a surface",
 	"glass_panel": "UI blur",
+	"silicone": "translucent seam bead, drawn as part of the glass",
+	"fixture_led_emissive": "the lamp face itself — a source, not a surface it lights",
 	"bubble": "billboard, self-lit",
 	"caustics": "additive light, not a surface receiving it",
 	"god_ray": "additive light, not a surface receiving it",

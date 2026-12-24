@@ -21,6 +21,11 @@ class LocalLampWorld extends Node3D:
 	var aim: Vector3 = Vector3.DOWN
 
 
+	# Plants recognise the World by this method.
+	func clamp_xz_in_tank(x: float, z: float, _margin: float = 0.0) -> Vector2:
+		return Vector2(x, z)
+
+
 	func irradiance_at(pos: Vector3) -> float:
 		return LightingRig.beam_coverage(pos, Vector3(0.0, 8.0, 0.0),
 			Vector3.ZERO, aim, LightingRig.cone_params(20.0, 20.0, 1.0))

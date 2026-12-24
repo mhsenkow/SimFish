@@ -16,8 +16,10 @@ const LocalizationScript = preload("res://scripts/localization.gd")
 # NB: this was 305 while the counter flagged any `.text = "` line, including
 # `"\n".join(...)` separators and format fragments. With the prose check the
 # real figure was 105 — i.e. coverage was ~67%, not the ~40% first reported.
-# F20 empty/i18n pass wrapped panel chrome + HUD; only brand titles remain.
-const UNWRAPPED_BUDGET: int = 2
+# F20 empty/i18n pass wrapped panel chrome + HUD. The game's own name is the same
+# in every language, so it is not counted.
+const UNWRAPPED_BUDGET: int = 0
+const BRAND: String = "walstad loom"
 
 # Wrapped keys currently extracted. A floor, so wrapping cannot be undone.
 const MIN_WRAPPED_KEYS: int = 195
@@ -198,6 +200,8 @@ func _has_prose(rest: String) -> bool:
 			break
 		lit += c
 		i += 1
+	if lit == BRAND:
+		return false
 	var run: int = 0
 	for c in lit:
 		if (c >= "a" and c <= "z") or (c >= "A" and c <= "Z"):

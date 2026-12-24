@@ -184,6 +184,21 @@ static func _cell(f: Variant, parent: Node3D, pos: Vector3, size: Vector3, color
 	f._voxel_builder.handles.back().set_meta("linear_pigment", true)
 
 
+# A follow-through chain for _step_soft_chains: barbels and feelers that trail a
+# turn and settle when the fish stops. Each link is {"at", "cells"}: its offset
+# from the link before, and [pos, size, color] cells local to it. Unbent, it
+# draws exactly what the same cells would on `parent`.
+static func _chain(f: Variant, parent: Node3D, label: String, tissue: String, falloff: float, links: Array) -> void:
+	var pivots: Array[Node3D] = []
+	var from: Node3D = parent
+	for link: Dictionary in links:
+		from = _pivot(from, "%s%d" % [label, pivots.size()], link["at"])
+		pivots.append(from)
+		for c: Array in link["cells"]:
+			_cell(f, from, c[0], c[1], c[2])
+	f._soft_chains.append({"pivots": pivots, "chain": MotionChain.new(pivots.size(), tissue, falloff), "axis": 0})
+
+
 static func _coat(f: Variant, key: String, t: float, y: float, top: float, bottom: float, rows: int = 4) -> Color:
 	var c: Color = f.base_color
 	match key:
@@ -719,8 +734,9 @@ static func _parametric_coat(f: Variant, t: float, y: float, top: float, bottom:
 				c = c.darkened(0.22)
 			elif ny < -0.22:
 				c = c.lightened(0.24)
-		14: # Constellation
-			if sin(t * 58.0 + ny * 17.0) * cos(t * 43.0 - ny * 13.0) > 0.72:
+		14: # Constellation: every fish has its own scatter.
+			var sky: float = float(f._pattern_hash() % 6283) * 0.001
+			if sin(t * 58.0 + ny * 17.0 + sky) * cos(t * 43.0 - ny * 13.0 + sky * 2.0) > 0.72:
 				c = acc.lightened(0.25)
 	if t > 0.86:
 		c = c.lerp(_tail_tint(f, c), (t - 0.86) / 0.14 * 0.65)
@@ -739,8 +755,10 @@ static func _fin(f: Variant, pivot: Node3D, points: Array, v: float, color: Colo
 		high = maxf(high, point.x)
 	var n: int = maxi(1, ceili((high - low) / strip_step))
 	var step_z: float = (high - low) / float(n)
+	var before: Array[Vector2] = []
 	for i in n:
 		var z: float = low + (float(i) + 0.5) * step_z
+		var spans: Array[Vector2] = []
 		var crossings: Array[float] = []
 		for j in poly.size():
 			var a: Vector2 = poly[j]
@@ -749,12 +767,31 @@ static func _fin(f: Variant, pivot: Node3D, points: Array, v: float, color: Colo
 				crossings.append(lerpf(a.y, b.y, (z - a.x) / (b.x - a.x)))
 		crossings.sort()
 		for j in range(0, crossings.size() - 1, 2):
-			var bottom: float = crossings[j]
-			var top: float = crossings[j + 1]
+			var span: Vector2 = _reach_back(Vector2(crossings[j], crossings[j + 1]), before)
+			spans.append(span)
+			var bottom: float = span.x
+			var top: float = span.y
 			var shade: Color = color.darkened(0.12) if i % 3 == 0 else color
 			_cell(f, pivot, Vector3(x, (top + bottom) * v * 0.5, z * v), Vector3(v * 0.07, (top - bottom) * v, (step_z + 0.015) * v), shade)
 			for edge: float in [bottom, top]:
 				_cell(f, pivot, Vector3(x, edge * v, z * v), Vector3(v * 0.08, v * 0.055, (step_z + 0.015) * v), rim)
+		before = spans
+
+
+# A swept lobe can climb a whole strip height between one strip and the next,
+# which left its tip hanging in open water. Stretch the strip to meet the one
+# before it. Spans are (bottom, top).
+static func _reach_back(span: Vector2, before: Array[Vector2]) -> Vector2:
+	var best: Vector2 = span
+	var gap: float = INF
+	for b: Vector2 in before:
+		var d: float = maxf(span.x - b.y, b.x - span.y)
+		if d <= 0.0:
+			return span
+		if d < gap:
+			gap = d
+			best = Vector2(minf(span.x, b.y), maxf(span.y, b.x))
+	return best
 
 
 static func _scale_fin_pts(points: Array, z_scale: float, y_scale: float) -> Array:
@@ -812,6 +849,10 @@ static func build(f: Variant, v: float) -> bool:
 	var row_step_target: float = 0.25 if tall_disc else 0.20
 	var station_dz: float = (4.57 / float(stations)) + 0.015
 	var head_cutoff: int = stations >> 2
+	# Gill covers hinge at the back of the head and flare on the breath clock.
+	var gill_hinge := Vector3(float(p.width) * 0.88, -0.04, lerpf(-3.05, 1.52, float(head_cutoff) / float(stations)))
+	f._operculum_left = _pivot(f._head_pivot, "OperculumL", gill_hinge * Vector3(-v, v, v))
+	f._operculum_right = _pivot(f._head_pivot, "OperculumR", gill_hinge * v)
 	for i in stations:
 		var t: float = (float(i) + 0.5) / float(stations)
 		var z: float = lerpf(-3.05, 1.52, t)
@@ -835,7 +876,14 @@ static func build(f: Variant, v: float) -> bool:
 			var width: float = float(p.width) * sqrt(maxf(0.08, 1.0 - ny * ny)) * (0.32 + 0.68 * pow(sin(PI * t), 0.6))
 			var parent: Node3D = f._head_pivot if i < head_cutoff else f._body_mid_pivot
 			var local_z: float = z if i < head_cutoff else z + 1.5
-			_cell(f, parent, Vector3(0, y * v, local_z * v), Vector3(width * 2.0 * v, (step_y + 0.015) * v, station_dz * v), _coat(f, key, t, y, top, bottom, rows))
+			var skin: Color = _coat(f, key, t, y, top, bottom, rows)
+			_cell(f, parent, Vector3(0, y * v, local_z * v), Vector3(width * 2.0 * v, (step_y + 0.015) * v, station_dz * v), skin)
+			# The cover wears the coat under it, so it only shows when it opens.
+			if (i == head_cutoff or i == head_cutoff + 1) and absf(y - gill_hinge.y) < 0.30:
+				for cover: Node3D in [f._operculum_left, f._operculum_right]:
+					var side: float = signf(cover.position.x)
+					_cell(f, cover, Vector3(side * (width - 0.02 - gill_hinge.x), y - gill_hinge.y, z - gill_hinge.z) * v,
+						Vector3(v * 0.055, (step_y + 0.015) * v, station_dz * v), skin)
 
 	var fin: Color = f.base_color.darkened(0.08)
 	var rim: Color = fin.darkened(0.30)
@@ -1184,11 +1232,13 @@ static func build(f: Variant, v: float) -> bool:
 	# Pelvic fins / long ventral feelers (populates _pelvic_left/right_pivot).
 	if key in ["angelfish", "pearl_gourami", "dwarf_gourami", "honey_gourami", "betta", "halfmoon_betta", "crowntail_betta"] or (not is_catalog and bool(f.ventral_feelers)):
 		var thread_len: float = 1.95 if key == "angelfish" else (1.55 if key in ["pearl_gourami", "dwarf_gourami", "honey_gourami"] else 1.25)
+		var seg_at := Vector3(0.0, -0.65, 0.72) * thread_len * 0.25 * v
+		var seg_size := Vector3(v * 0.06, v * 0.09, v * 0.34)
 		for pel: Node3D in [f._pelvic_left_pivot, f._pelvic_right_pivot]:
-			for seg in 4:
-				var ft: float = (float(seg) + 0.5) / 4.0
-				_cell(f, pel, Vector3(0.0, -ft * thread_len * 0.65 * v, ft * thread_len * 0.72 * v),
-					Vector3(v * 0.06, v * 0.09, v * 0.34), fin if seg < 3 else rim)
+			_chain(f, pel, "Feeler", "veil", 0.65, [
+				{"at": Vector3.ZERO, "cells": [[seg_at * 0.5, seg_size, fin], [seg_at * 1.5, seg_size, fin]]},
+				{"at": seg_at * 2.0, "cells": [[seg_at * 0.5, seg_size, fin], [seg_at * 1.5, seg_size, rim]]},
+			])
 	elif key in ["fantail_goldfish", "bubble_eye_goldfish", "oscar", "flowerhorn", "discus", "clown_loach", "corydoras", "panda_cory", "ram", "apisto", "bristlenose_pleco"]:
 		for pel: Node3D in [f._pelvic_left_pivot, f._pelvic_right_pivot]:
 			_cell(f, pel, Vector3(0.0, -0.22 * v, 0.24 * v), Vector3(v * 0.07, v * 0.32, v * 0.44), fin)
@@ -1202,7 +1252,15 @@ static func build(f: Variant, v: float) -> bool:
 				var spread: float = (0.14 + float(pair) * 0.11) * side
 				var drop: float = -0.18 - float(pair) * 0.07
 				var fwd: float = -3.14 - float(pair) * 0.05
-				_cell(f, f._head_pivot, Vector3(spread * v, drop * v, fwd * v), Vector3(v * 0.05, v * 0.05, v * 0.34), barb_col)
+				if pair < 2:
+					_cell(f, f._head_pivot, Vector3(spread * v, drop * v, fwd * v), Vector3(v * 0.05, v * 0.05, v * 0.34), barb_col)
+					continue
+				# The outermost, longest pair hangs loose from its root at the lip.
+				var half := Vector3(v * 0.05, v * 0.05, v * 0.17)
+				_chain(f, f._head_pivot, "Barbel", "fin", 0.7, [
+					{"at": Vector3(spread, drop, fwd + 0.17) * v, "cells": [[Vector3(0, 0, -0.085 * v), half, barb_col]]},
+					{"at": Vector3(0, 0, -0.17 * v), "cells": [[Vector3(0, 0, -0.085 * v), half, barb_col]]},
+				])
 
 	var eye: Vector2 = p.eye
 	var eye_x: float = float(p.width) * 0.92 * v
@@ -1218,6 +1276,8 @@ static func build(f: Variant, v: float) -> bool:
 		if cute_eyes:
 			_cell(f, ep, Vector3(signf(ep.position.x) * v * 0.072, -eye_r * 0.36, eye_r * 0.26), Vector3(v * 0.030, eye_r * 0.26, eye_r * 0.26), Color8(216, 236, 250), "eye")
 
+	f._motion_gaze = MotionGaze.new(hash(f.id) if f.id != "" else hash(f.get_instance_id()))
+
 	# Expressive animated mouth/lips on _jaw_pivot + subtle gill-plate operculum arc.
 	if key in ["pea_puffer", "pufferfish", "flowerhorn", "oscar", "clownfish", "blue_hippo_tang", "yellow_tang", "watchman_goby", "royal_gramma", "boesemani_rainbow", "pajama_cardinal", "ram", "apisto"]:
 		var lip_col: Color = f.base_color.lightened(0.24) if key in ["pea_puffer", "pufferfish", "watchman_goby"] else f.base_color.darkened(0.28)
@@ -1227,8 +1287,8 @@ static func build(f: Variant, v: float) -> bool:
 	if key in ["blue_hippo_tang", "yellow_tang", "royal_gramma", "boesemani_rainbow", "coral_beauty", "discus", "angelfish", "flowerhorn", "oscar", "betta", "halfmoon_betta", "crowntail_betta", "pearl_gourami", "clownfish", "pajama_cardinal"]:
 		var gill_col: Color = f.base_color.darkened(0.32)
 		var gill_x: float = float(p.width) * 0.90 * v
-		for side: float in [-1.0, 1.0]:
-			_cell(f, f._head_pivot, Vector3(side * gill_x, -0.04 * v, -1.78 * v), Vector3(v * 0.055, v * 0.52, v * 0.075), gill_col)
+		for cover: Node3D in [f._operculum_left, f._operculum_right]:
+			_cell(f, cover, Vector3(signf(cover.position.x) * gill_x, -0.04 * v, -1.78 * v) - cover.position, Vector3(v * 0.055, v * 0.52, v * 0.075), gill_col)
 
 	if f.eye_sac_size > 0.0:
 		for side: float in [-1.0, 1.0]:

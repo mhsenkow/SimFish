@@ -9520,7 +9520,7 @@ const LIGHT_HIGHLIGHT_BOOST: float = 1.85
 func light_fixture_head_world() -> Vector3:
 	if _light_fixture_root == null or not is_instance_valid(_light_fixture_root):
 		return Vector3.INF
-	# The CENTRE of the fixture's spots. The first spot is the left end of
+	# The CENTRE of the fixture. The first spot is the left end of
 	# a bar, so a handle drawn there jumped the bar half its length on grab.
 	return _light_fixture_root.global_position + _light_spots_centre_local()
 
@@ -9531,14 +9531,14 @@ func light_fixture_root_world() -> Vector3:
 	return _light_fixture_root.global_position
 
 
+# Where the light leaves the fixture. Every housing is centred on the root, so
+# only the height comes from the spots: a bar scatters its spots along itself to
+# make the shafts uneven, and their average sits off to one side.
 func _light_spots_centre_local() -> Vector3:
-	var sum := Vector3.ZERO
-	var n: int = 0
 	for s in _light_fixture_spots:
 		if is_instance_valid(s):
-			sum += s.position
-			n += 1
-	return sum / float(n) if n > 0 else Vector3.ZERO
+			return Vector3(0.0, s.position.y, 0.0)
+	return Vector3.ZERO
 
 
 # THE head position for a pair of offsets, used by the build AND the drag.

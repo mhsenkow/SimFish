@@ -20,8 +20,8 @@ func _initialize() -> void:
 			"hero FOV default is 45°")
 	TestSupport.check(failed, is_equal_approx(float(cfg.get("camera_radius")), 15.5),
 			"hero radius default is 15.5")
-	TestSupport.check(failed, is_equal_approx(float(cfg.get("camera_pitch")), 0.18),
-			"hero pitch ~10°")
+	TestSupport.check(failed, is_equal_approx(float(cfg.get("camera_pitch")), 0.14),
+			"hero pitch ~8°")
 	TestSupport.check(failed, is_equal_approx(float(cfg.get("dither_strength")), 0.72),
 			"dither_strength lowered from 0.85")
 	TestSupport.check(failed, bool(cfg.get("dither_world_lock")) == true,
@@ -55,14 +55,16 @@ func _initialize() -> void:
 		for nav_id in ["create", "world", "appearance", "system", "alerts", "menu",
 				"immersive", "pause", "play", "photo", "camera", "residents"]:
 			icons_script.call("apply_rail_button", sample, nav_id, false)
-			var shown: String = sample.text
-			TestSupport.check(failed, shown != "" and sample.icon == null,
-					"nav mark is an emoji: %s" % nav_id)
+			# Drawn, not typed: iPad has no fallback font for these glyphs and
+			# showed blank buttons.
+			TestSupport.check(failed, sample.icon != null and sample.text == "",
+					"nav mark is a drawn icon: %s" % nav_id)
 			TestSupport.check(failed, sample.custom_minimum_size.x >= 36.0,
 					"nav mark keeps a hit target: %s" % nav_id)
-			var font: Font = sample.get_theme_font("font")
-			var covered: bool = font != null and font.has_char(shown.unicode_at(0))
-			TestSupport.check(failed, covered, "emoji font has %s" % nav_id)
+			var inked: bool = sample.icon != null \
+					and sample.icon.get_image().get_used_rect().has_area()
+			TestSupport.check(failed, inked, "nav icon is not blank: %s" % nav_id)
+			sample.icon = null
 		sample.free()
 
 	quit(TestSupport.report("smoke_visual_polish", failed))

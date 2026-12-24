@@ -4136,7 +4136,7 @@ func _emit_rhizome_division_seedling(local_tip: Vector3, player_split: bool) -> 
 	var w: Node = _world_node(sim_d)
 	if w == null or not w.has_method("spawn_seedling"):
 		return null
-	if not player_split and w.has_method("plants_at_capacity") and w.plants_at_capacity():
+	if not player_split and SimGate.plants_at_capacity(w):
 		return null
 	var cfg: Dictionary = get_clonal_daughter_config()
 	cfg["repro_mode"] = PlantGenome.REPRO_RHIZOME
@@ -4158,7 +4158,7 @@ func _emit_rhizome_division_seedling(local_tip: Vector3, player_split: bool) -> 
 		side = Vector3.RIGHT
 	world_pos += side.normalized() * VOXEL_SIZE * 1.4
 	var daughter: Variant = w.spawn_seedling(world_pos, ramp, generation + 1, cfg)
-	if daughter is Node and is_instance_valid(daughter):
+	if is_instance_valid(daughter) and daughter is Node:
 		var lineage_registry: PlantLineageRegistry = _resolve_lineage_registry()
 		if lineage_registry != null:
 			lineage_registry.register_clone_edge(
@@ -6744,7 +6744,7 @@ func _finalize_runner() -> void:
 			var cfg: Dictionary = get_clonal_daughter_config()
 			var daughter: Variant = w.spawn_seedling(
 				world_pos, mutated_ramp, generation + 1, cfg)
-			if daughter is Node and is_instance_valid(daughter):
+			if is_instance_valid(daughter) and daughter is Node:
 				var lineage_registry: PlantLineageRegistry = _resolve_lineage_registry()
 				if lineage_registry != null:
 					lineage_registry.register_clone_edge(
@@ -7108,7 +7108,7 @@ func _world_node(sim_hint: Node = null) -> Node:
 		if s.has_method("world_node"):
 			return s.world_node()
 		var sp: Node = s.get_parent()
-		if sp != null and (sp.has_method("sample_flow") or sp.has_method("clamp_xz_in_tank")):
+		if SimGate.is_world_like(sp):
 			return sp
 	var fw: Node = _footprint_world()
 	if fw != null:
@@ -9241,7 +9241,7 @@ func _tropism_open_water_lean(w: Node, pos: Vector3) -> Vector3:
 # Local irradiance samples — tip leans toward brighter water when the lamp
 # field / hardscape shadow makes a real gradient (PA-C05 / I25.a).
 func _tropism_local_light_bias(w: Node, pos: Vector3, lamp_dir: Vector3) -> Vector3:
-	if w == null or not w.has_method("irradiance_at"):
+	if w == null:
 		return Vector3.ZERO
 	var tip: Vector3 = pos + Vector3(0.0, maxf(0.2, float(current_height) * VOXEL_SIZE * 0.55), 0.0)
 	var base_I: float = SimGate.irradiance_at(w, tip, -1.0)

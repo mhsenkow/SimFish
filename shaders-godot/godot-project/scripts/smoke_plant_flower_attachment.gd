@@ -57,9 +57,17 @@ func _initialize() -> void:
 		+ tip.transform.basis.orthonormalized().y * Plant.FLOWER_TIP_NEST
 	TestSupport.check(failed, plant._flower_node.position.distance_to(expected_pos) < 0.0001,
 		"flower anchor follows the live top handle without lag")
-	TestSupport.check(failed, plant._flower_node.basis.y.normalized().dot(
-		tip.transform.basis.orthonormalized().y) > 0.999,
-		"flower inherits canopy layover orientation")
+	# The bloom holds itself up on a laid-over stem: it tips the same way, by a
+	# small share of the angle.
+	var tip_up: Vector3 = tip.transform.basis.orthonormalized().y
+	var bloom_up: Vector3 = plant._flower_node.basis.y.normalized()
+	var tip_lean: float = tip_up.angle_to(Vector3.UP)
+	var bloom_lean: float = bloom_up.angle_to(Vector3.UP)
+	TestSupport.check(failed, tip_lean > 0.3 and bloom_lean < tip_lean * 0.35,
+		"flower stands upright on a laid-over stem (%.3f of %.3f rad)" % [bloom_lean, tip_lean])
+	TestSupport.check(failed, bloom_lean > tip_lean * 0.08
+			and Vector2(bloom_up.x, bloom_up.z).dot(Vector2(tip_up.x, tip_up.z)) > 0.0,
+		"flower still tips the way its stem leans")
 
 	# Flowering stems opt out of shader gust, leaves retain only a soft trace,
 	# and the CPU whole-plant lean is tightly bounded under a full gust.

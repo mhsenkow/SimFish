@@ -299,8 +299,9 @@ static func build(parent: Node3D, g: Dictionary, add_box: Callable,
 			Vector3(0.11 * ss, 0.022 * ss, 0.022 * ss), foot_col.lightened(0.24))
 	# Glossy nacreous highlight bead on rounded/banded shells.
 	if shape in ["turbo", "apple", "ramshorn", "horned", "assassin"]:
+		# The ramshorn's coil is a thin disc, so its bead sits closer in.
 		add_box.call(parent,
-			Vector3(0.04 * ss, 0.17 * ss, 0.05 * ss),
+			Vector3(0.04 * ss, 0.17 * ss, (0.032 if shape == "ramshorn" else 0.05) * ss),
 			Vector3(0.045 * ss, 0.032 * ss, 0.045 * ss), shell_color.lightened(0.45))
 	if operculum:
 		var op_pivot := Node3D.new()

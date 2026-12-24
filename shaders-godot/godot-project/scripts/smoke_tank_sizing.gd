@@ -6,6 +6,16 @@ extends SceneTree
 const TankSizing := preload("res://scripts/tank_sizing.gd")
 const Picker := preload("res://scripts/scenario_picker.gd")
 
+# The templates that existed when every tank was enlarged by SIZE_SCALE. Later
+# ones were authored at the new scale, so their reference sits close to their
+# real size and only has to be no larger than it.
+const ENLARGED: Array[String] = [
+	"beginner_sandbox", "walstad", "iwagumi", "blackwater", "reef",
+	"cichlid_rock", "polyp_lab", "nature_aquarium", "apex_predator",
+	"shrimp_sanctuary", "dutch_competition", "nano_reef", "snail_bar",
+	"valli_jungle", "hex_jungle", "counter_nano", "night_lamp", "wildcard",
+]
+
 
 class FakeCfg:
 	extends RefCounted
@@ -70,7 +80,10 @@ func _initialize() -> void:
 		var hd: float = float(config["tank_half_d"])
 		var h: float = float(config["tank_height"])
 		var lin: float = pow((hw * hd * h) / maxf(0.001, ref.x * ref.y * ref.z), 1.0 / 3.0)
-		t.in_range(lin, 1.15, 1.35, "%s grew ~SIZE_SCALE (%.2fx)" % [sid, lin])
+		if ENLARGED.has(sid):
+			t.in_range(lin, 1.15, 1.35, "%s grew ~SIZE_SCALE (%.2fx)" % [sid, lin])
+		else:
+			t.in_range(lin, 1.0, 1.35, "%s is no smaller than its authored size (%.2fx)" % [sid, lin])
 		var r: float = TankSizing.fit_radius(hw, hd, h, 50.0, 16.0 / 9.0, -0.42, 0.18)
 		t.in_range(r, CameraController.MIN_RADIUS, CameraController.MAX_RADIUS,
 			"%s hero radius fits the orbit range (%.1f)" % [sid, r])

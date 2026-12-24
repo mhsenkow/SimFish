@@ -1,6 +1,7 @@
 extends SceneTree
 
-# BEAUTY_2000 1771 — rail and HUD marks are one colour-emoji set in every look.
+# BEAUTY_2000 1771 — rail buttons are drawn icons in every look; HUD marks that
+# have no drawing fall back to one colour-emoji set.
 # BEAUTY_2000 1776 — glyph-only buttons take rest, hover, press, and disabled colours from the theme.
 
 
@@ -17,7 +18,9 @@ func _initialize() -> void:
 	var btn := Button.new()
 	root.add_child(btn)
 	UiIcons.apply_rail_button(btn, "settings", false)
-	t.check(btn.text == UiIcons.mark_text("settings"), "a rail button shows its mark")
-	t.check(btn.get_theme_font("font") == UiIcons.mark_font(), "a rail button uses the mark face")
+	t.check(btn.icon != null and btn.text == "", "a rail button shows its drawn icon alone")
+	UiIcons.apply_mark(btn, "settings")
+	t.check(btn.text != "" and btn.text == UiIcons.mark_text("settings"), "a mark button shows its mark")
+	t.check(btn.get_theme_font("font") == UiIcons.mark_font(), "a mark button uses the mark face")
 	btn.free()
 	quit(t.finish())

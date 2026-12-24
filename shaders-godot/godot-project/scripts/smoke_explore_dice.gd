@@ -30,6 +30,11 @@ func _initialize() -> void:
 	lone.max_value = 1.0
 	lone.value = 0.4
 	sparse.add_child(lone)
+	# A die ignores presses until it is in the tree, and root only joins it
+	# after _initialize yields.
+	await process_frame
+	root.add_child(dense)
+	root.add_child(sparse)
 	PanelTheme.arm_explore_sections(dense)
 	PanelTheme.arm_explore_sections(sparse)
 	var dice := _dice_in(dense.get_child(0))
@@ -47,4 +52,6 @@ func _initialize() -> void:
 		if not is_equal_approx(sliders[i].value, before[i]):
 			moved = true
 	t.check(moved, "rolling changes at least one value in the section")
+	dense.free()
+	sparse.free()
 	quit(t.finish())

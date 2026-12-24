@@ -22,6 +22,8 @@ static func prepare(n: int) -> void:
 	for i in n:
 		if i % 4 == 0 and i + 3 < n:
 			MindBoidsBuffer.fish_refs[i].partner = MindBoidsBuffer.fish_refs[i + 3]
+			# capture() resolves partners to indices; this fixture bypasses it.
+			MindBoidsBuffer.partner_idx[i] = i + 3
 	if n >= 2:
 		MindBoidsBuffer.positions[1] = MindBoidsBuffer.positions[0]
 

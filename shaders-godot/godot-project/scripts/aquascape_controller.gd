@@ -1244,7 +1244,7 @@ func _push_build_remove_undo(prev: Dictionary) -> void:
 func _snapshot_node_xforms(nodes: Array) -> Array:
 	var out: Array = []
 	for n in nodes:
-		if n is Node3D and is_instance_valid(n):
+		if is_instance_valid(n) and n is Node3D:
 			var piece: Node3D = n as Node3D
 			out.append({
 				"node": piece,

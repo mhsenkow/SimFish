@@ -76,7 +76,8 @@ func _check_mature_crown(t: TestSupport.Suite, host: Node3D) -> void:
 	var finite: bool = true
 	var widest_base: float = 0.0
 	var tapers: bool = true
-	var lighter_tip: bool = true
+	var base_lums: Array[float] = []
+	var tip_lums: Array[float] = []
 	var lengths: Dictionary = {}
 	var twist_deg: float = 0.0
 	var parallel: bool = true
@@ -106,8 +107,10 @@ func _check_mature_crown(t: TestSupport.Suite, host: Node3D) -> void:
 		widest_base = maxf(widest_base, _width(base))
 		if _width(tip) >= _width(base) * 0.8:
 			tapers = false
-		if _lum(tip.base_color) <= _lum(base.base_color):
-			lighter_tip = false
+		# About one dark cell in six rolls a pale fleck, so take the darker of two
+		# neighbours for the base and judge the crown's typical blade.
+		base_lums.append(minf(_lum(base.base_color), _lum((grp[2] as VoxelBatch.Handle).base_color)))
+		tip_lums.append(_lum(tip.base_color))
 		# Twist: the width axis turns about the blade while it rises.
 		var w0: Vector3 = base.transform.basis.x.normalized()
 		for k in range(2, grp.size()):
@@ -123,7 +126,10 @@ func _check_mature_crown(t: TestSupport.Suite, host: Node3D) -> void:
 	t.check(lum_hi - lum_lo > 0.06,
 		"neighbouring blades carry their own tone (lum spread %.3f)" % (lum_hi - lum_lo))
 	t.check(tapers, "blades taper to a narrower tip")
-	t.check(lighter_tip, "blade colour lightens from the crown to the tip")
+	base_lums.sort()
+	tip_lums.sort()
+	t.check(tip_lums.size() >= 4 and tip_lums[tip_lums.size() >> 1] > base_lums[base_lums.size() >> 1] + 0.02,
+		"blade colour lightens from the crown to the tip")
 	t.check(twist_deg > 20.0, "blades twist along their length (%.1f deg)" % twist_deg)
 	t.check(lengths.size() >= 2, "blade lengths vary within a crown (%d distinct)" % lengths.size())
 	# Holistic #142 — tip terminations vary in length/bend/age, stay attached.

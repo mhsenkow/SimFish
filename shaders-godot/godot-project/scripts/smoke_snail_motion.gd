@@ -158,18 +158,21 @@ func _test_head_leads(t: TestSupport.Suite) -> void:
 		# heading over the last few frames says where the snail is going.
 		var cos_sum: float = 0.0
 		var windows: int = 0
+		var path: float = 0.0
 		var prev: Vector3 = p0
-		for _w in 25:
+		for _w in 40:
 			_run(sn, 6)
 			var step: Vector3 = _in_plane(sn.global_position - prev, n)
 			prev = sn.global_position
+			path += step.length()
 			if step.length() < 0.001:
 				continue
 			var head: Vector3 = _in_plane(sn._eye_stalks.global_position - sn.global_position, n)
 			cos_sum += head.normalized().dot(step.normalized())
 			windows += 1
-		var d: Vector3 = _in_plane(sn.global_position - p0, n)
-		t.check(d.length() > 0.05, "%s snail crawls (moved %.3f)" % [label, d.length()])
+		# Distance crawled, not distance from the start: a snail turns slowly
+		# (FACING_TURN_RATE), so an S-curve can end close to where it began.
+		t.check(path > 0.08, "%s snail crawls (%.3f along its path)" % [label, path])
 		var c_head: float = cos_sum / maxf(1.0, float(windows))
 		t.check(windows > 15 and c_head > 0.95,
 			"%s snail leads with its head (mean cos %.2f over %d windows)" % [label, c_head, windows])

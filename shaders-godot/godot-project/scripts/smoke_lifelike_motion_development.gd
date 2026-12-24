@@ -59,7 +59,9 @@ func _initialize() -> void:
 	fish.energy = 0.9
 	fish.stress = 0.4
 	t.equals(fish.breeding_condition_reason(1.0), "Needs calmer conditions", "stress boundary explains actual blocker")
-	fish.init_genome({"species": "guppy", "sex": 0})
+	# Neon tetras keep clear fins; most species' fins are solid colour.
+	fish.init_genome({"species": "neon_tetra", "sex": 0})
+	fish.maturity = Fish.MATURITY_ADULT
 	fish.set("_color_maturity", 0.5)
 	fish.call("_apply_maturity_color")
 	var membranes: int = 0
@@ -78,21 +80,25 @@ func _initialize() -> void:
 	for handle in fan.get("_cached_meshes"):
 		if handle.batch.mmi.get_parent() == fan.get("_tail_pivot"):
 			fan_handles.append(handle)
-	# Six widening membrane strips, each with one thin central ray on the same
-	# centre (v0.2.50), plus the peduncle, its base cap, and at most one healed
-	# nick (a random roll, so the bound has to allow it: 6 + 6 + 2 + 1).
-	t.check(fan_handles.size() <= 15, "elaborate fan uses a bounded membrane instead of ray connectors and veil plates")
-	var membrane_strips: int = 0
-	var central_rays: int = 0
+	# A fan is a row of full-height membrane strips from root to edge, each with
+	# a rim cell above and below. Nothing else hangs off the tail.
+	var strips: Array = []
 	for handle in fan_handles:
-		if handle.local_pos.z > fan.adult_voxel_scale * 0.5 and is_zero_approx(handle.local_pos.y):
-			var height: float = handle.transform.basis.y.length()
-			if height > fan.adult_voxel_scale * 0.3:
-				membrane_strips += 1
-			else:
-				central_rays += 1
-	t.equals(membrane_strips, 6, "fan keeps six continuous widening membrane strips")
-	t.equals(central_rays, 6, "each fan strip carries one central ray, not a mesh of tiny lines")
+		if is_zero_approx(handle.local_pos.y):
+			strips.append(handle)
+	strips.sort_custom(func(a: Variant, b: Variant) -> bool: return a.local_pos.z < b.local_pos.z)
+	t.in_range(float(strips.size()), 6.0, 10.0, "fan is a handful of broad strips")
+	t.equals(fan_handles.size(), strips.size() * 3,
+		"each fan strip carries only its two rims, not ray connectors and veil plates")
+	var gaps: int = 0
+	for i in range(1, strips.size()):
+		var reach: float = (strips[i - 1].transform.basis.z.length() + strips[i].transform.basis.z.length()) * 0.5
+		if strips[i].local_pos.z - strips[i - 1].local_pos.z > reach:
+			gaps += 1
+	t.equals(gaps, 0, "fan membrane is continuous from root to edge")
+	if strips.size() > 2:
+		t.check(strips[strips.size() >> 1].transform.basis.y.length() > strips[0].transform.basis.y.length() * 1.5,
+			"fan widens away from the peduncle")
 	fan.free()
 	fish.free()
 	egg.free()

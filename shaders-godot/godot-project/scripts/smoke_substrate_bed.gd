@@ -43,7 +43,13 @@ func _initialize() -> void:
 	grid.apply_relief_preset("island", 0.0, 2.4, 2, TerrainVoxelGrid.CellMaterial.SAND, ok)
 	t.check(grid.surface_y_at(0.0, 2.4) > island_before, "island preset raises a mound")
 
-	grid.apply_relief_preset("valley", 2.4, 2.4, 2, TerrainVoxelGrid.CellMaterial.AQUASOIL, ok)
-	var valley_rim: float = grid.surface_y_at(2.4 + 1.4, 2.4)
-	t.check(valley_rim > grid.surface_y_at(2.4, 2.4), "valley preset keeps a rim")
+	# On its own flat bed: beside the terrace and the island, the valley was dug
+	# into a slope and the "rim" was whatever they had left there.
+	var flat := TerrainVoxelGrid.new()
+	flat.configure(4.0, 4.0, 1.6, 4.0, 4.0, 0.0)
+	flat.populate_initial(ok, TerrainVoxelGrid.CellMaterial.AQUASOIL, rng, "box", {})
+	var bed: float = flat.surface_y_at(0.0, 0.0)
+	flat.apply_relief_preset("valley", 0.0, 0.0, 2, TerrainVoxelGrid.CellMaterial.AQUASOIL, ok)
+	t.check(flat.surface_y_at(0.0, 0.0) < bed, "valley preset lowers the centre")
+	t.check(flat.surface_y_at(1.4, 0.0) > bed, "valley preset keeps a rim")
 	quit(t.finish())
