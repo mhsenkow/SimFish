@@ -62,6 +62,7 @@ SERIAL_ONLY=(
 	smoke_motion_topo_perf.gd
 	smoke_frame_budget.gd
 	smoke_colony_mind.gd
+	smoke_plant_perf_budget.gd
 )
 
 JOBS="$( (command -v sysctl >/dev/null && sysctl -n hw.ncpu 2>/dev/null) || nproc 2>/dev/null || echo 4 )"

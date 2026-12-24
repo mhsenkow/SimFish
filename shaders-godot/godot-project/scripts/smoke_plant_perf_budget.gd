@@ -5,8 +5,9 @@ extends SceneTree
 # Ledger: docs/MOTION_BUDGET.md — Plants section.
 #
 # Measures the distance-bucketed plant slice only (not full World render).
-# CI ceilings are ~2× the reference Mac targets so the gate stays green under
-# parallel smoke load without hiding a real 10× regression.
+# CI ceilings are ~2× the reference Mac targets, times how much slower than that
+# Mac this machine runs a fixed script loop. A hosted runner is about 3× slower,
+# which read as a regression; a real one still fails on either machine.
 
 const PlantScript := preload("res://scripts/plant.gd")
 const PlantTickStub := preload("res://scripts/plant_tick_test_stub.gd")
@@ -16,6 +17,10 @@ const CEILING_MS_96: float = 8.0
 const CEILING_MS_200: float = 12.0
 const CEILING_MS_500: float = 16.0
 const SPIKE_MS_500: float = 24.0
+
+# _machine_us() on the reference Mac.
+const REFERENCE_US: float = 6850.0
+const MAX_SLOWDOWN: float = 4.0
 
 const WARMUP_TICKS: int = 6
 const SAMPLE_TICKS: int = 12
@@ -79,22 +84,26 @@ func _initialize() -> void:
 	crowd_probe.free()
 
 	# ---- Timed plant-slice honesty -------------------------------------------
+	var slow: float = clampf(_machine_us() / REFERENCE_US, 1.0, MAX_SLOWDOWN)
 	var ms96: Dictionary = _measure_plant_slice(host, sim, camera, 96)
 	var ms200: Dictionary = _measure_plant_slice(host, sim, camera, 200)
 	var ms500: Dictionary = _measure_plant_slice(host, sim, camera, 500)
 
-	t.check(float(ms96["median"]) <= CEILING_MS_96,
+	slow = clampf(maxf(slow, _machine_us() / REFERENCE_US), 1.0, MAX_SLOWDOWN)
+	print("[smoke_plant_perf_budget] this machine is %.2f× the reference time" % slow)
+
+	t.check(float(ms96["median"]) <= CEILING_MS_96 * slow,
 		"96-plant plant-sim ≤ %.1f ms (got %.2f)" % [
-			CEILING_MS_96, float(ms96["median"])])
-	t.check(float(ms200["median"]) <= CEILING_MS_200,
+			CEILING_MS_96 * slow, float(ms96["median"])])
+	t.check(float(ms200["median"]) <= CEILING_MS_200 * slow,
 		"200-plant plant-sim ≤ %.1f ms (got %.2f)" % [
-			CEILING_MS_200, float(ms200["median"])])
-	t.check(float(ms500["median"]) <= CEILING_MS_500,
+			CEILING_MS_200 * slow, float(ms200["median"])])
+	t.check(float(ms500["median"]) <= CEILING_MS_500 * slow,
 		"500-plant plant-sim ≤ %.1f ms (got %.2f)" % [
-			CEILING_MS_500, float(ms500["median"])])
-	t.check(float(ms500["spike"]) <= SPIKE_MS_500,
+			CEILING_MS_500 * slow, float(ms500["median"])])
+	t.check(float(ms500["spike"]) <= SPIKE_MS_500 * slow,
 		"500-plant plant-sim spike ≤ %.1f ms (got %.2f)" % [
-			SPIKE_MS_500, float(ms500["spike"])])
+			SPIKE_MS_500 * slow, float(ms500["spike"])])
 
 	host.queue_free()
 	await process_frame
@@ -103,6 +112,24 @@ func _initialize() -> void:
 			float(ms96["median"]), float(ms200["median"]),
 			float(ms500["median"]), float(ms500["spike"])])
 	quit(t.finish())
+
+
+# Best of seven runs of a fixed mix of what a plant tick does: float maths,
+# array and dictionary access, and calls. The best run is the least disturbed.
+func _machine_us() -> float:
+	var best: float = INF
+	var cells: Array[float] = []
+	cells.resize(64)
+	cells.fill(0.5)
+	var state: Dictionary = {"health": 0.7, "light": 0.4}
+	for _run in 7:
+		var t0: int = Time.get_ticks_usec()
+		for i in 40000:
+			var k: int = i & 63
+			cells[k] = lerpf(cells[k], sin(float(i) * 0.01), 0.1)
+			state["health"] = clampf(float(state["health"]) + cells[k] * 0.001, 0.0, 1.0)
+		best = minf(best, float(Time.get_ticks_usec() - t0))
+	return best
 
 
 func _measure_plant_slice(host: Node3D, sim: SimDriver, camera: Camera3D,

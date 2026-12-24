@@ -73,10 +73,12 @@ func _check_coats(t: TestSupport.Suite, lib: Dictionary, host: Node3D) -> void:
 		if int(genome.get("pattern_type", 0)) <= 0 or bool(genome.get("mixed_morphs", false)):
 			continue
 		# A yellow lab is plain on the flank; its mark is the black dorsal band.
-		if species_key == "yellow_lab":
+		# A glass catfish is see-through, with only a faint pale line.
+		if species_key in ["yellow_lab", "glass_cat"]:
 			continue
 		genome["species"] = species_key
 		var fish: Fish = FishScript.new()
+		fish.id = "coat_%s" % species_key
 		host.add_child(fish)
 		fish.init_genome(genome)
 		var contour: Dictionary = ReferenceForm.profile_for_fish(fish)
