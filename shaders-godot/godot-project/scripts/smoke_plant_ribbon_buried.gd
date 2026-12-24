@@ -134,7 +134,7 @@ func _check_buried_arched_runner(t: TestSupport.Suite, host: Node3D) -> void:
 		"buried runner baked %d handles" % p._runner_handles.size())
 	if p._runner_segment_descs.size() >= 3:
 		var y0: float = (p._runner_segment_descs[0]["xform"] as Transform3D).origin.y
-		var mid_i: int = p._runner_segment_descs.size() / 2
+		var mid_i: int = p._runner_segment_descs.size() >> 1
 		var y_mid: float = (p._runner_segment_descs[mid_i]["xform"] as Transform3D).origin.y
 		var y_end: float = (p._runner_segment_descs[p._runner_segment_descs.size() - 1]["xform"] as Transform3D).origin.y
 		t.check(y0 < 0.0 and y_end < 0.0,

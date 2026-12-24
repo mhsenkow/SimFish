@@ -156,7 +156,7 @@ func _measure_plant_slice(host: Node3D, sim: SimDriver, camera: Camera3D,
 
 	samples.sort()
 	return {
-		"median": samples[int(samples.size() / 2)],
+		"median": samples[samples.size() >> 1],
 		"spike": samples[samples.size() - 1],
 	}
 

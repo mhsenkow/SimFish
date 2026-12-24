@@ -12,7 +12,7 @@ class WorldStub extends Node3D:
 	var cover_open: float = 0.0
 
 
-	func sample_flow(pos: Vector3) -> Vector3:
+	func sample_flow(_pos: Vector3) -> Vector3:
 		sample_calls += 1
 		return Vector3.ZERO
 
@@ -21,7 +21,7 @@ class WorldStub extends Node3D:
 		return Vector2(x, z)
 
 
-	func tank_lateral_boundary_info(p: Vector3, _margin: float = 0.25) -> Dictionary:
+	func tank_lateral_boundary_info(_p: Vector3, _margin: float = 0.25) -> Dictionary:
 		return {"clearance": wall_clearance, "inward": wall_inward}
 
 
@@ -129,8 +129,8 @@ func _initialize() -> void:
 
 	# from_plant round-trip preserves weights.
 	plant.tropism_light_w = 1.35
-	var round: Dictionary = PlantGenome.from_plant(plant)
-	t.approx(float(round.tropism_light_w), 1.35, "from_plant keeps tropism_light_w", 1e-3)
+	var round_trip: Dictionary = PlantGenome.from_plant(plant)
+	t.approx(float(round_trip.tropism_light_w), 1.35, "from_plant keeps tropism_light_w", 1e-3)
 
 	plants_root.queue_free()
 	await process_frame

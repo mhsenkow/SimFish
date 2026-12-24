@@ -6,6 +6,17 @@ Format: version → highlights. For full diffs, see git tags and GitHub release 
 Per-version stubs (GitHub Pages): e.g. [docs/RELEASE_v0.2.56.md](docs/RELEASE_v0.2.56.md); each entry below links its stub.
 Historical pass measurements: [docs/archive/passes/](docs/archive/passes/).
 
+## v0.2.58 — Fish in their own colours
+
+- **Shipped:** 46 fish species that rendered as one flat colour now show their real markings, and the tank glass and water are clearer.
+- Binaries: [GitHub Releases](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.58) (macOS / Windows / Linux / Android). Stub: [docs/RELEASE_v0.2.58.md](docs/RELEASE_v0.2.58.md).
+
+- **Fish coats:** The generic coat skipped every species with its own body contour, so genome patterns were never painted. Frontosa bars, dwarf gourami slashes, killifish spots, zebra danio stripes, jewel spangles, puffer loops and the rest now draw, with matching fin and tail colours.
+- **Small fish:** Stripes and nets follow the voxel rows, so they no longer fall between them on fish three or four rows tall.
+- **Morphs:** Platies and mollies with a black accent no longer roll a hot violet tail.
+- **Glass and water:** Less grey haze where panes overlap, a softer lamp glare on the underside of the surface in wide views, and the water's own tint behind the plants.
+- **CI:** Cleared the 10 GDScript warnings that stopped the v0.2.57 release builds before export.
+
 ## v0.2.57 — Holistic visual confirmation
 
 - **Shipped:** All 44 scenario templates captured and regraded; Wave B day/habitat matrices; vessel-preset framing apply; footprint exterior filter; Visual Truth confirmation cluster advanced.

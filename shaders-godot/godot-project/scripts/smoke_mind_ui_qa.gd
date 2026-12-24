@@ -20,7 +20,7 @@ func _initialize() -> void:
 
 	_check_algae_inspector(t)
 	await _check_bundled_skip(t)
-	await _check_status_surface(t)
+	_check_status_surface(t)
 	_check_intro_null_requeue(t)
 	await _check_keeper_focus_restore(t)
 

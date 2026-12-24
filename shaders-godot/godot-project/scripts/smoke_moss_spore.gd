@@ -34,9 +34,9 @@ func _check_spore_dynamics(t: TestSupport.Suite) -> void:
 	t.check(bool(spore.get("prefer_hardscape", false)),
 		"spore state prefers hardscape")
 	t.check(bool(spore.get("spore_mist", false)), "spore_mist flag set")
-	var seed: Dictionary = SeedMoteDynamics.make_state(
+	var seed_mote: Dictionary = SeedMoteDynamics.make_state(
 		Vector3(0.0, 2.0, 0.0), {"species_id": "rotala"}, {}, 6.0)
-	t.check(not bool(seed.get("prefer_hardscape", false)),
+	t.check(not bool(seed_mote.get("prefer_hardscape", false)),
 		"ordinary seed does not prefer hardscape")
 
 	# Spore rides flow farther / sinks slower than a seed under same inputs.

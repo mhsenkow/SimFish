@@ -20,16 +20,16 @@ func _initialize() -> void:
 		t.check(lib.has(sid), "library has %s" % sid)
 
 	var ar: Dictionary = (lib["alternanthera_reineckii"] as Dictionary).get("genome", {})
-	var mini: Dictionary = (lib["alternanthera_reineckii_mini"] as Dictionary).get("genome", {})
+	var mini_form: Dictionary = (lib["alternanthera_reineckii_mini"] as Dictionary).get("genome", {})
 	var hygro: Dictionary = (lib["hygrophila_pinnatifida"] as Dictionary).get("genome", {})
 
 	t.equals(String(ar.get("phyllotaxis", "")), "decussate",
 		"reineckii genome pins decussate")
-	t.equals(String(mini.get("phyllotaxis", "")), "decussate",
+	t.equals(String(mini_form.get("phyllotaxis", "")), "decussate",
 		"AR Mini genome pins decussate")
 	t.equals(String(hygro.get("phyllotaxis", "")), "decussate",
 		"pinnatifida genome pins decussate")
-	t.check(not bool(mini.get("whorled_leaves", false)),
+	t.check(not bool(mini_form.get("whorled_leaves", false)),
 		"AR Mini drops false 3-whorl")
 	t.in_range(float(ar.get("red_potential", 0.0)), 0.70, 0.95,
 		"reineckii red_potential raised for spectrum blush")

@@ -4,7 +4,7 @@ A generative pixel-art aquarium running as a 3D voxel scene through a palette-qu
 
 The aesthetic is **pixel art with sim depth underneath**. Internal sim runs continuous; render pass quantizes to chunky pixels + a 48-color palette with region-aware dither, hue-bank palette lock, optional outline + CRT overlay, and time-of-day tinting. Animation emerges from physics, not keyframes.
 
-**Latest release: [v0.2.57](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.57)** · [GitHub Pages](https://mhsenkow.github.io/SimFish/docs/) · [Steam Early Access](https://store.steampowered.com/app/4796460/)
+**Latest release: [v0.2.58](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.58)** · [GitHub Pages](https://mhsenkow.github.io/SimFish/docs/) · [Steam Early Access](https://store.steampowered.com/app/4796460/)
 
 Docs map: [docs/INDEX.md](docs/INDEX.md) · release history: [CHANGELOG.md](CHANGELOG.md)
 
@@ -12,7 +12,7 @@ Docs map: [docs/INDEX.md](docs/INDEX.md) · release history: [CHANGELOG.md](CHAN
 
 | Area | Status |
 |---|---|
-| **Playable builds** | macOS (notarized), Windows, Linux, Android — free on [GitHub Releases](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.57); iOS App Store path scaffolded ([docs/IOS_APP_STORE.md](docs/IOS_APP_STORE.md)) |
+| **Playable builds** | macOS (notarized), Windows, Linux, Android — free on [GitHub Releases](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.58); iOS App Store path scaffolded ([docs/IOS_APP_STORE.md](docs/IOS_APP_STORE.md)) |
 | **Steam** | Available in Early Access; desktop builds share the same game source as GitHub. |
 | **Ecosystem sim** | Walstad nutrient loop, **44** scenario presets (`scenario_picker.gd`), **100** fish + **73** plant templates, saltwater reef mode, aquascaping craft |
 | **Fish minds** | Active inference, world model, inter-fish signals, emotional contagion, and saved music associations |
@@ -193,10 +193,16 @@ Substrate nutrients ← waste deposits + reservoir trickle
 
 ## Recent additions
 
-Canon through **v0.2.57**: [CHANGELOG.md](CHANGELOG.md). Per-tag stubs:
+Canon through **v0.2.58**: [CHANGELOG.md](CHANGELOG.md). Per-tag stubs:
 `docs/RELEASE_v0.2.*.md`. Historical pass measurements:
 [docs/archive/passes/](docs/archive/passes/). Full doc map:
 [docs/INDEX.md](docs/INDEX.md).
+
+### v0.2.58 — Fish in their own colours
+
+46 fish species that rendered as one flat colour now show their real bars, stripes, spots and fin colours. The glass and water are clearer, with less haze and glare.
+
+[Release notes](docs/RELEASE_v0.2.58.md) · [CHANGELOG](CHANGELOG.md#v0258-fish-in-their-own-colours)
 
 ### v0.2.57 — Holistic visual confirmation
 

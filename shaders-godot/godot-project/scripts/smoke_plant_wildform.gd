@@ -152,7 +152,7 @@ func _median_pair_distance(pairs: Array) -> float:
 	for p in pairs:
 		dists.append(float((p as Dictionary).get("d", 0.0)))
 	dists.sort()
-	var mid: int = dists.size() / 2
+	var mid: int = dists.size() >> 1
 	if dists.size() % 2 == 0:
 		return 0.5 * (dists[mid - 1] + dists[mid])
 	return dists[mid]

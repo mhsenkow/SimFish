@@ -124,10 +124,10 @@ func _assert_phyllotaxis(t: TestSupport.Suite, by: Dictionary, expect: Dictionar
 				"%s whorl_count pin" % sid)
 
 
-func _assert_auxin(t: TestSupport.Suite, by: Dictionary, ids: Array, floor: float) -> void:
+func _assert_auxin(t: TestSupport.Suite, by: Dictionary, ids: Array, min_dominance: float) -> void:
 	for sid_v in ids:
 		var sid: String = String(sid_v)
 		var e: Dictionary = _enrich_entry(by, sid)
-		t.check(float(e.get("auxin_dominance", 0.0)) >= floor,
+		t.check(float(e.get("auxin_dominance", 0.0)) >= min_dominance,
 			"%s auxin_dominance >= %.2f (got %.2f)" % [
-				sid, floor, float(e.get("auxin_dominance", 0.0))])
+				sid, min_dominance, float(e.get("auxin_dominance", 0.0))])
