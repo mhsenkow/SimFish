@@ -6,6 +6,17 @@ Format: version → highlights. For full diffs, see git tags and GitHub release 
 Per-version stubs (GitHub Pages): e.g. [docs/RELEASE_v0.2.56.md](docs/RELEASE_v0.2.56.md); each entry below links its stub.
 Historical pass measurements: [docs/archive/passes/](docs/archive/passes/).
 
+## v0.2.59 — Fish that look around again
+
+- **Shipped:** Moving eyes, gill covers, barbels and feelers are back, with fixes to snails, room light and the Esc key.
+- Binaries: [GitHub Releases](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.59) (macOS / Windows / Linux / Android). Stub: [docs/RELEASE_v0.2.59.md](docs/RELEASE_v0.2.59.md).
+
+- **Fish faces:** Eyes follow what a fish is looking at, gill covers open with each breath, and barbels and long feelers trail behind a turn. The v0.2.56 body rebuild had dropped all three.
+- **Fish colour:** Fry, old age and display colours ease in instead of switching on, speckled fish each get their own scatter, and lyre and crescent tail tips no longer float free of the fin.
+- **Tank and room:** Snails no longer stack a second shell when rebuilt, the night window glow follows the room darkness setting, and the lamp handle sits at the centre of the fixture.
+- **First launch:** Pressing Esc to close a welcome dialog no longer opens "Quit walstad loom?" as well.
+- **CI:** All smokes and the architecture gate pass with an empty baseline.
+
 ## v0.2.58 — Fish in their own colours
 
 - **Shipped:** 46 fish species that rendered as one flat colour now show their real markings, and the tank glass and water are clearer.
@@ -35,11 +46,6 @@ Historical pass measurements: [docs/archive/passes/](docs/archive/passes/).
 
 ## Unreleased
 
-- **Fish faces:** Eyes follow what a fish is looking at, gill covers open with each breath, and barbels and long feelers trail behind a turn. The v0.2.56 body rebuild had dropped all three.
-- **Fish colour:** Fry, old age and display colours ease in instead of switching on, speckled fish each get their own scatter, and lyre and crescent tail tips no longer float free of the fin.
-- **Tank and room:** Snails no longer stack a second shell when rebuilt, the night window glow follows the room darkness setting, and the lamp handle sits at the centre of the fixture.
-- **First launch:** Pressing Esc to close a welcome dialog no longer opens "Quit walstad loom?" as well.
-- **CI:** All smokes and the architecture gate pass with an empty baseline.
 - Fish signatures: livebearers, cichlids, tetras, bottom dwellers, and centrepiece oddballs each keep the colour and pattern that names them. Morph palettes carry tail pattern, neon arrangement, and value separation. Females keep their hue. At night tetras pale and cichlids darken.
 - Looks: pixel stays the default. Watercolor, ink, gouache, woodblock, stained glass, pastel, storybook, cyanotype, lantern, and oil are selectable in the Rendering panel. Shift+L cycles them.
 
