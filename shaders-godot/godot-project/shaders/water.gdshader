@@ -996,7 +996,12 @@ void fragment() {
 		// The sheet: the lit upper water body seen in the mirror, silvered and
 		// wearing the lamp's colour (a pink LED makes a pink ceiling). The
 		// ripple slope swells it gently instead of striping it.
-		vec3 body = mix(shallow_color.rgb, vec3(0.92, 0.92, 0.94), 0.62);
+		// Let the water colour show between the fixture and ripple highlights.
+		// In close views the surface often occupies only a narrow sliver.
+		// Retain its silver glints as the camera moves inside the tank.
+		// Use the live camera, since camera_radius holds the saved view.
+		float wide_view = smoothstep(10.0, 17.0, length(CAMERA_POSITION_WORLD.xz));
+		vec3 body = mix(shallow_color.rgb, vec3(0.92, 0.92, 0.94), mix(0.62, 0.32, wide_view));
 		vec3 sheet = body * mix(vec3(1.0), lamp, 0.72) * under_glow * 1.12;
 		sheet *= 1.0 + dot(rgrad, vec2(0.55, 0.84)) * 0.55 + ceil_web * 0.10;
 		vec2 lamp_rel = world_pos.xz - fixture_world_pos.xz;
@@ -1004,7 +1009,7 @@ void fragment() {
 		float str_under = iaq_wave_glare_stretch(world_pos.xz, rgrad) / glare_sharp;
 		float fixture_ellipse = iaq_aniso_glare(lamp_rel, wtan_under,
 			fixture_glint_width * 0.65, str_under);
-		sheet *= mix(0.72, 1.18, fixture_ellipse);
+		sheet *= mix(mix(0.72, 0.34, wide_view), mix(1.18, 1.04, wide_view), fixture_ellipse);
 		float ripple_line = smoothstep(0.015, 0.11, length(rgrad));
 		sheet += vec3(0.88, 0.94, 1.0) * ripple_line * 0.18;
 		// A lamp glowing behind the plants lights its own patch of ceiling.
@@ -1118,7 +1123,8 @@ void fragment() {
 	// 1px-class meniscus band — style guide §1; was a soft 0.25wu gradient (#45).
 	float band = 0.07 * clamp(camera_radius / 15.5, 0.65, 2.2);
 	float near_surface = 1.0 - smoothstep(0.0, band, abs(world_pos.y - water_surface_y));
-	float vertical = 1.0 - abs(n.y);
+	// Side tint belongs to the vessel and stays fixed as the camera orbits.
+	float vertical = 1.0 - abs(nw.y);
 
 	// VISUAL_TRUTH #057 — grazing views through side panes: TIR brightens the
 	// column (surface field ties shimmer to the cap's waves, not flat air).
@@ -1399,7 +1405,14 @@ void fragment() {
 		float rim = smoothstep(0.84, 0.99, length(world_pos.xz) / max(edge_radius, 0.01));
 		col += vec3(0.9, 0.96, 1.0) * rim * vertical * 0.14;
 	}
+	// Preserve bloom and grazing reflections. Clear faces can transmit
+	// more light than the old four-percent minimum per crossing allowed.
+	float clear_face = vertical * smoothstep(0.25, 0.80, ndv_water)
+		* (1.0 - clamp(bloom_haze + bacterial_bloom, 0.0, 1.0));
+	// Carry the preset's tint into open water behind the plants.
+	float far_water = clear_face * smoothstep(0.25, 0.95, horiz_depth);
+	col = mix(col, deep_color.rgb, far_water * 0.58);
+	float veil_floor = mix(0.04, 0.016, clear_face) + far_water * 0.045;
 	ALBEDO = col * light_response_rgb;
-	// The specular is allowed past the translucency cap; nothing else is.
-	ALPHA = max(max(clamp(alpha, 0.04, 0.62), spec_alpha * 0.96), under_alpha);
+	ALPHA = max(max(clamp(alpha, veil_floor, 0.62), spec_alpha * 0.96), under_alpha);
 }

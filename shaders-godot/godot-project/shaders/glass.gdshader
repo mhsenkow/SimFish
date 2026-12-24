@@ -654,5 +654,8 @@ void fragment() {
 		alpha = lip * 0.5;
 	}
 	ALBEDO = col;
-	ALPHA = max(clamp(alpha, 0.02, alpha_cap), rim_spec * 0.94);
+	// Several panes overlap in the main view. Keep the opacity floor on
+	// seams and reflections without erasing the face-on veil adjustment.
+	float pane_floor = mix(0.003, 0.02, glass_keep);
+	ALPHA = max(clamp(alpha, pane_floor, alpha_cap), rim_spec * 0.94);
 }
