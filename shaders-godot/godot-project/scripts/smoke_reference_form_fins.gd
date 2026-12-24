@@ -53,8 +53,50 @@ func _initialize() -> void:
 		t.check(caudal_n > 0, "%s adult caudal voxels (%d)" % [species_key, caudal_n])
 		fish.queue_free()
 
+	_check_coats(t, lib, host)
+
 	host.queue_free()
 	quit(t.finish())
+
+
+# Every catalogue species whose genome names a pattern must show it on the
+# body. The generic coat used to be skipped for any species with its own
+# contour, which left 46 of them one flat colour with nothing failing.
+# Measured on the real contour: a small fish is three or four voxel rows tall,
+# and a stripe drawn at a fixed height can fall between them.
+func _check_coats(t: TestSupport.Suite, lib: Dictionary, host: Node3D) -> void:
+	for species_key: String in ReferenceForm.PROFILES:
+		if not lib.has(species_key):
+			continue
+		var genome: Dictionary = (lib[species_key].get("genome", {}) as Dictionary).duplicate(true)
+		# Mixed morphs roll their own pattern, which may be a solid colour.
+		if int(genome.get("pattern_type", 0)) <= 0 or bool(genome.get("mixed_morphs", false)):
+			continue
+		# A yellow lab is plain on the flank; its mark is the black dorsal band.
+		if species_key == "yellow_lab":
+			continue
+		genome["species"] = species_key
+		var fish: Fish = FishScript.new()
+		host.add_child(fish)
+		fish.init_genome(genome)
+		var contour: Dictionary = ReferenceForm.profile_for_fish(fish)
+		var marked: int = 0
+		var cells: int = 0
+		for station in 24:
+			var at: float = (float(station) + 0.5) / 24.0
+			var top: float = ReferenceForm._sample(contour.top, at)
+			var bottom: float = ReferenceForm._sample(contour.bottom, at)
+			var rows: int = mini(10, maxi(1, ceili((top + bottom) / 0.20)))
+			for row in rows:
+				var y: float = -bottom + (float(row) + 0.5) * (top + bottom) / float(rows)
+				var c: Color = ReferenceForm._coat(fish, species_key, at, y, top, bottom, rows)
+				cells += 1
+				# 0.24 is wider than the back and belly shading on its own.
+				if ReferenceForm._pigment_gap(c, fish.base_color) > 0.24:
+					marked += 1
+		t.check(float(marked) / float(cells) > 0.03,
+			"%s shows its pattern (%d of %d cells)" % [species_key, marked, cells])
+		fish.queue_free()
 
 
 func _pivot_voxels(fish: Fish, pivot_name: String) -> int:

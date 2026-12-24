@@ -22,6 +22,9 @@ func _initialize() -> void:
 	var flushed: Color = Pigment.compose(blue, Vector4.ZERO, 1.0, Color.CORAL, Color.RED)
 	t.check(flushed.is_equal_approx(blue), "stress flush leaves the blue stripe intact")
 	var fish := Fish.new()
+	# Tint is seeded from the id. Without one it falls back to the instance id,
+	# which a restored fish cannot share.
+	fish.id = "pigment_fish"
 	root.add_child(fish)
 	fish.set_process(false)
 	fish.age = 80.0
@@ -70,6 +73,7 @@ func _initialize() -> void:
 		restored.apply_save_dict(snapshot)
 		var restored_handle: VoxelBatch.Handle = _body_handle(restored)
 		t.check(restored_handle != null, "restored fish has its body")
+		t.equals(restored.sex, fish.sex, "a rolled sex survives save and restore")
 		if restored_handle != null:
 			t.check(_color_delta(_uploaded(restored_handle), young) < 0.001,
 				"save restore initializes the correct pigment before the first frame")

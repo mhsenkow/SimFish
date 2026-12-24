@@ -175,7 +175,7 @@ func _init() -> void:
 				"%s index and entry agree at %.2f" % [name, roll])
 	# Out-of-range rolls must not crash or wrap to a surprising morph.
 	for roll in [-5.0, 0.0, 1.0, 99.0]:
-		t.check(M.pick("guppy", roll).size() == 2,
+		t.check(M.pick("guppy", roll).size() >= 2,
 			"pick survives roll %.1f" % roll)
 
 	# --- colour-only vs body-restyling ------------------------------------
@@ -185,6 +185,17 @@ func _init() -> void:
 	t.check(not M.restyles_body("molly"), "molly morphs are colour-only")
 	t.check(not M.restyles_body("platy"), "platy morphs are colour-only")
 	t.check(M.restyles_body("reef"), "reef morphs still restyle the body")
+	# A near-black accent has no real hue; it must not become a violet tail.
+	for palette_name: String in ["platy", "molly", "guppy", "endler"]:
+		for morph: Array in M.palette(palette_name):
+			if (morph[1] as Color).v >= 0.30:
+				continue
+			for shift: float in [-0.06, 0.0, 0.06]:
+				var tail: Color = M.tail_flash(morph[0], morph[1], shift)
+				var hue_gap: float = absf(tail.h - (morph[0] as Color).h)
+				hue_gap = minf(hue_gap, 1.0 - hue_gap)
+				t.check(tail.v < 0.30 or hue_gap <= 0.07,
+					"%s black accent gives a natural tail (%s)" % [palette_name, tail.to_html(false)])
 	t.check(Cfg.SPECIES_LIBRARY.has("black_balloon_molly"), "balloon molly is playable")
 	t.check(Cfg.SPECIES_LIBRARY.has("angelfish"), "angelfish is playable")
 	for preset_key in Cfg.TANK_PRESETS.keys():

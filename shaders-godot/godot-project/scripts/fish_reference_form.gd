@@ -184,7 +184,7 @@ static func _cell(f: Variant, parent: Node3D, pos: Vector3, size: Vector3, color
 	f._voxel_builder.handles.back().set_meta("linear_pigment", true)
 
 
-static func _coat(f: Variant, key: String, t: float, y: float, top: float, bottom: float) -> Color:
+static func _coat(f: Variant, key: String, t: float, y: float, top: float, bottom: float, rows: int = 4) -> Color:
 	var c: Color = f.base_color
 	match key:
 		"neon_tetra":
@@ -485,8 +485,9 @@ static func _coat(f: Variant, key: String, t: float, y: float, top: float, botto
 			elif y < -bottom * 0.45:
 				c = Color8(246, 208, 68)
 		_:
-			if not PROFILES.has(key):
-				c = _parametric_coat(f, t, y, top, bottom)
+			# Every species without a hand-written coat above. This used to skip
+			# catalogue species, which left 46 of them painted one flat colour.
+			c = _genome_coat(f, key, t, y, top, bottom, rows)
 	if key not in ["neon_tetra", "rummy_nose", "clownfish", "black_balloon_molly", "clown_loach", "panda_cory"]:
 		if y > top * 0.70:
 			c = c.darkened(0.13)
@@ -495,23 +496,187 @@ static func _coat(f: Variant, key: String, t: float, y: float, top: float, botto
 	return c
 
 
-static func _parametric_coat(f: Variant, t: float, y: float, top: float, bottom: float) -> Color:
-	var c: Color = f.base_color
+# Colour the genome asks for on the tail, or `fallback` when it names none.
+# An unset tail_color is black, which must never reach the coat.
+static func _tail_tint(f: Variant, fallback: Color) -> Color:
+	return f.tail_color if bool(f.get("_tail_color_set")) else fallback
+
+
+# Pattern pigment that can be seen against the body: the accent, else the
+# marking colour, else the accent pushed away from the body's own value.
+static func _pattern_ink(f: Variant) -> Color:
+	var base: Color = f.base_color
 	var acc: Color = f.accent_color
+	if _pigment_gap(base, acc) >= 0.25:
+		return acc
+	if bool(f.get("_marking_color_set")) and _pigment_gap(base, f.marking_color) >= 0.25:
+		return f.marking_color
+	return acc.lightened(0.55) if base.get_luminance() < 0.25 else acc.darkened(0.55)
+
+
+static func _pigment_gap(a: Color, b: Color) -> float:
+	return Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length()
+
+
+# True on a horizontal line at `center`. Always covers at least one voxel row:
+# small fish are three or four rows tall and a fixed width falls between them.
+static func _on_line(ny: float, center: float, half: float, rows: int) -> bool:
+	return absf(ny - center) < maxf(half, 1.0 / float(maxi(1, rows)))
+
+
+# Hand-placed coats for species whose field marks a generic motif cannot draw.
+# Pigments come from the genome where it names them, so bred morphs still show.
+static func _genome_coat(f: Variant, key: String, t: float, y: float, top: float, bottom: float, rows: int) -> Color:
+	var base: Color = f.base_color
+	var acc: Color = f.accent_color
+	var mark: Color = f.marking_color if bool(f.get("_marking_color_set")) else acc
+	var ny: float = (y + bottom) / maxf(0.001, top + bottom) * 2.0 - 1.0
+	var row: int = int(floor((ny + 1.0) * 0.5 * float(rows)))
+	var col: int = int(t * 24.0)
+	var c: Color = base
+	match key:
+		"guppy":
+			# Plain forebody; the tail colour floods forward over the rear half.
+			if ny < -0.35:
+				c = base.lightened(0.20)
+			if t > 0.44:
+				c = c.lerp(_tail_tint(f, acc), clampf((t - 0.40) * 2.0, 0.0, 0.92))
+			if int(f.sex) == 0:
+				if absf(t - 0.36) < 0.045 and ny > -0.30:
+					c = Color8(22, 24, 30)
+				elif absf(t - 0.62) < 0.05 and ny < 0.20:
+					c = mark
+		"endler":
+			# Metallic flank block, black comma, orange rear.
+			if int(f.sex) == 0:
+				if t > 0.24 and t < 0.44 and ny > -0.40:
+					c = acc
+				elif t >= 0.44 and t < 0.54 and ny < 0.55:
+					c = Color8(22, 24, 28)
+				elif t >= 0.54:
+					c = Color8(238, 112, 34) if ny < 0.15 else acc
+			elif ny < -0.35:
+				c = base.lightened(0.18)
+		"dwarf_gourami":
+			# Slanted turquoise bars over red, clear of the face.
+			if t > 0.18 and sin(t * TAU * 6.0 + ny * 1.1) > 0.0:
+				c = mark
+			elif t < 0.24 and ny < -0.25:
+				c = mark
+		"honey_gourami":
+			if int(f.sex) == 0:
+				if t < 0.60 and ny < -0.30:
+					c = Color8(34, 34, 58)
+			elif t > 0.14 and _on_line(ny, 0.05, 0.12, rows):
+				c = base.darkened(0.42)
+		"congo_tetra":
+			if _on_line(ny, 0.05, 0.24, rows):
+				c = acc
+			elif ny < 0.0:
+				c = base.lerp(Color8(92, 208, 184), 0.60)
+		"ember_tetra":
+			c = acc.lightened(0.12) if ny < -0.35 else base
+		"fantail_goldfish", "bubble_eye_goldfish":
+			if ny < -0.42:
+				c = acc.lightened(0.30)
+			elif ny > 0.60:
+				c = base.darkened(0.12)
+		"danio":
+			# Zebra danio: whole rows alternate, nose to tail.
+			if t > 0.12 and row % 2 == 1:
+				c = mark
+		"killifish":
+			if t > 0.10 and (col + (row % 2) * 2) % 4 == 0:
+				c = mark
+			elif t < 0.22 and ny < -0.20:
+				c = _tail_tint(f, acc)
+		"apisto":
+			if t < 0.26 and ny < -0.05:
+				c = Color8(74, 142, 214)
+			elif t > 0.20 and _on_line(ny, 0.05, 0.14, rows):
+				c = acc
+			elif ny < -0.40:
+				c = base.lightened(0.24)
+		"jewel":
+			# Opercle, flank and peduncle spots over turquoise spangles.
+			if (absf(t - 0.28) < 0.045 or absf(t - 0.56) < 0.055 or t > 0.93) and absf(ny - 0.05) < 0.30:
+				c = Color8(20, 20, 26)
+			elif t > 0.10 and row % 2 == 0 and (col + row) % 4 == 0:
+				c = acc
+		"peacock":
+			# Metallic blue mask over the breeding flank.
+			if t < 0.30:
+				c = Color8(54, 104, 222)
+			elif sin(t * TAU * 4.5) > 0.55 and ny > -0.45:
+				c = base.lerp(acc, 0.55)
+		"yellow_lab", "acei":
+			if ny < -0.40:
+				c = base.lightened(0.28)
+		"figure_eight_puffer":
+			# Yellow loops on the dark back, cream belly.
+			if ny < -0.30:
+				c = Color8(236, 230, 200)
+			else:
+				var loop: float = minf(
+					absf(Vector2((t - 0.36) * 6.4, (ny - 0.36) * 1.5).length() - 0.72),
+					absf(Vector2((t - 0.64) * 6.4, (ny - 0.36) * 1.5).length() - 0.72))
+				if loop < 0.20:
+					c = acc
+		"sunset_platy":
+			c = base.lerp(mark, smoothstep(0.32, 0.86, t))
+		"marble_molly":
+			if sin(t * 20.0 + ny * 4.5) * cos(t * 13.0 - ny * 5.0) > 0.26:
+				c = Color8(186, 194, 200)
+		"glassdart":
+			# Neon stripe over a red flank, darker back.
+			if t < 0.92 and _on_line(ny, 0.12, 0.20, rows):
+				c = mark
+			elif ny > 0.0:
+				c = base.darkened(0.45)
+		"lemon_tetra":
+			if ny > 0.45:
+				c = base.darkened(0.16)
+			elif _on_line(ny, 0.05, 0.12, rows) and t > 0.24:
+				c = base.lightened(0.45)
+		"scissortail":
+			if t > 0.40 and _on_line(ny, 0.05, 0.10, rows):
+				c = acc.lightened(0.20)
+			elif ny > 0.40:
+				c = base.darkened(0.24)
+		"yoyo_loach":
+			# Bars joined along the midline read as the Y-O-Y-O script.
+			if t > 0.12 and (sin(t * TAU * 4.0) > 0.35 or (sin(t * TAU * 2.0) > 0.0 and _on_line(ny, 0.05, 0.16, rows))):
+				c = acc
+		"upside_down_cat":
+			# Belly darker than the back: it swims inverted.
+			c = _parametric_coat(f, t, y, top, bottom, rows)
+			c = c.darkened(0.38) if ny < -0.20 else c.lightened(0.10)
+		_:
+			return _parametric_coat(f, t, y, top, bottom, rows)
+	return c
+
+
+static func _parametric_coat(f: Variant, t: float, y: float, top: float, bottom: float, rows: int = 4) -> Color:
+	var c: Color = f.base_color
+	var acc: Color = _pattern_ink(f)
 	var mark: Color = f.marking_color if f.get("marking_color") != null and (f.marking_color as Color).a > 0.01 else acc.darkened(0.35)
 	var ny: float = (y + bottom) / maxf(0.001, top + bottom) * 2.0 - 1.0
+	var row: int = int(floor((ny + 1.0) * 0.5 * float(rows)))
+	var col: int = int(t * 24.0)
 	var pat: int = int(f.pattern_type) if f.get("pattern_type") != null else 0
 	var edged: bool = bool(f.bar_edged) if f.get("bar_edged") != null else false
 	match pat:
 		1:  # Lateral stripe
-			if absf(ny) < 0.24:
+			if _on_line(ny, 0.05, 0.24, rows):
 				c = acc
 		2:  # Spots
-			if sin(t * 36.0) * cos(ny * 10.0) > 0.52:
+			if row % 2 == 0 and (col + row) % 4 < (2 if rows > 6 else 1):
 				c = acc
 		3:  # Vertical bars
 			var wave: float = sin(t * 28.0)
-			if wave > 0.35:
+			if t < 0.12:
+				pass  # A bar here swallows the snout and eye.
+			elif wave > 0.35:
 				c = acc
 			elif edged and wave > 0.18:
 				c = mark
@@ -522,7 +687,8 @@ static func _parametric_coat(f: Variant, t: float, y: float, top: float, bottom:
 			if t > 0.48 and absf(ny) < (t - 0.44) * 1.7:
 				c = acc
 		6:  # Reticulated (net)
-			if absf(sin(t * 34.0)) < 0.20 or absf(sin(ny * 8.0)) < 0.20:
+			# Diamond mesh on the voxel grid; the old sine test missed most cells.
+			if posmod(col + row, 4) == 0 or posmod(col - row, 4) == 0:
 				c = acc
 		7:  # Marbled
 			if sin(t * 20.0 + ny * 4.5) * cos(t * 13.0 - ny * 5.0) > 0.24:
@@ -537,7 +703,7 @@ static func _parametric_coat(f: Variant, t: float, y: float, top: float, bottom:
 			elif cell > 0.42:
 				c = acc
 		10: # Lateral line
-			if absf(ny - 0.04) < 0.13:
+			if _on_line(ny, 0.05, 0.13, rows):
 				c = acc
 		11: # Rosette (leopard)
 			var ros: float = sin(t * 28.0 + ny * 3.0) * cos(ny * 9.0 - t * 6.0)
@@ -556,8 +722,8 @@ static func _parametric_coat(f: Variant, t: float, y: float, top: float, bottom:
 		14: # Constellation
 			if sin(t * 58.0 + ny * 17.0) * cos(t * 43.0 - ny * 13.0) > 0.72:
 				c = acc.lightened(0.25)
-	if t > 0.86 and f.get("tail_color") != null:
-		c = c.lerp(f.tail_color, (t - 0.86) / 0.14 * 0.65)
+	if t > 0.86:
+		c = c.lerp(_tail_tint(f, c), (t - 0.86) / 0.14 * 0.65)
 	return c
 
 
@@ -669,13 +835,15 @@ static func build(f: Variant, v: float) -> bool:
 			var width: float = float(p.width) * sqrt(maxf(0.08, 1.0 - ny * ny)) * (0.32 + 0.68 * pow(sin(PI * t), 0.6))
 			var parent: Node3D = f._head_pivot if i < head_cutoff else f._body_mid_pivot
 			var local_z: float = z if i < head_cutoff else z + 1.5
-			_cell(f, parent, Vector3(0, y * v, local_z * v), Vector3(width * 2.0 * v, (step_y + 0.015) * v, station_dz * v), _coat(f, key, t, y, top, bottom))
+			_cell(f, parent, Vector3(0, y * v, local_z * v), Vector3(width * 2.0 * v, (step_y + 0.015) * v, station_dz * v), _coat(f, key, t, y, top, bottom, rows))
 
 	var fin: Color = f.base_color.darkened(0.08)
 	var rim: Color = fin.darkened(0.30)
 	if not is_catalog:
 		fin = f.accent_color.lerp(f.base_color, 0.35)
 		rim = fin.darkened(0.28)
+	# False when the species has no fin colours of its own below.
+	var fin_styled: bool = true
 	match key:
 		"oscar", "black_balloon_molly":
 			fin = Color8(25, 31, 29)
@@ -733,6 +901,49 @@ static func build(f: Variant, v: float) -> bool:
 		"boesemani_rainbow":
 			fin = Color8(244, 132, 36)
 			rim = Color8(248, 212, 94)
+		"tiger_barb":
+			fin = Color8(206, 58, 40)
+			rim = Color8(24, 24, 28)
+		"acei", "honey_gourami":
+			fin = f.accent_color
+			rim = fin.darkened(0.30)
+		"yellow_lab", "lemon_tetra":
+			fin = f.base_color.lightened(0.10)
+			rim = f.accent_color
+		"fantail_goldfish", "bubble_eye_goldfish":
+			fin = f.accent_color
+			rim = f.accent_color.lightened(0.35)
+		"dwarf_gourami":
+			fin = f.base_color.darkened(0.10)
+			rim = f.marking_color
+		"jewel":
+			fin = f.base_color.lightened(0.05)
+			rim = f.accent_color
+		"peacock":
+			fin = Color8(54, 104, 222)
+			rim = f.base_color
+		"congo_tetra":
+			# Neutral greys land on the palette's greens; a cool one stays silver.
+			fin = Color8(150, 178, 206)
+			rim = Color8(232, 238, 246)
+		"synodontis":
+			fin = f.base_color.lightened(0.20)
+			rim = f.accent_color
+		"killifish":
+			fin = _tail_tint(f, f.accent_color)
+			rim = f.marking_color
+		"sailfin_molly":
+			fin = f.base_color.darkened(0.14)
+			rim = f.accent_color
+		"marble_molly":
+			fin = Color8(30, 32, 38)
+			rim = Color8(150, 158, 166)
+		_:
+			fin_styled = false
+			if is_catalog and bool(f.get("_tail_color_set")):
+				# Dorsal and anal share some of the tail's pigment.
+				fin = f.base_color.lerp(f.tail_color, 0.45)
+				rim = fin.darkened(0.30)
 
 	var fin_scale: float = clampf(float(f.fin_length_factor), 0.78, 1.28)
 	if is_male and key in ["guppy", "ram", "apisto", "sailfin_molly", "betta", "halfmoon_betta", "crowntail_betta"]:
@@ -920,8 +1131,8 @@ static func build(f: Variant, v: float) -> bool:
 				5:  # Lanceolate (point)
 					tail = [Vector2(0, 0.14), Vector2(0.75, 0.56), Vector2(1.55, 0.0), Vector2(0.75, -0.56), Vector2(0, -0.14)]
 
-	var tail_color: Color = Color8(248, 218, 36) if key == "blue_hippo_tang" else (Color8(234, 42, 34) if key == "red_tail_shark" else (f.tail_color if not is_catalog else fin))
-	var tail_rim: Color = Color8(16, 18, 24) if key == "blue_hippo_tang" else (Color8(176, 24, 22) if key == "red_tail_shark" else (f.tail_color.darkened(0.28) if not is_catalog else rim))
+	var tail_color: Color = Color8(248, 218, 36) if key == "blue_hippo_tang" else (Color8(234, 42, 34) if key == "red_tail_shark" else (fin if fin_styled and is_catalog else _tail_tint(f, fin)))
+	var tail_rim: Color = Color8(16, 18, 24) if key == "blue_hippo_tang" else (Color8(176, 24, 22) if key == "red_tail_shark" else (rim if fin_styled and is_catalog else _tail_tint(f, fin).darkened(0.28)))
 	var veil_tail: float = lerpf(1.0, clampf(float(f.finnage), 1.0, 2.0), 0.40) if (not is_catalog and f.get("finnage") != null) else 1.0
 	var tail_scaled: Array = _scale_fin_pts(tail, lerpf(1.0, fin_scale, 0.5) * veil_tail, lerpf(1.0, fin_scale, 0.35) * veil_tail)
 	if f.double_tail:
@@ -936,6 +1147,12 @@ static func build(f: Variant, v: float) -> bool:
 		_cell(f, f._dorsal_pivot, Vector3(0.0, 0.72 * v, -0.25 * v), Vector3(v * 0.10, 0.26 * v, 0.28 * v), Color8(14, 14, 18))
 	elif key == "firefish_goby":
 		_cell(f, f._dorsal_pivot, Vector3(0.0, 1.88 * v, -0.18 * v), Vector3(v * 0.09, 0.24 * v, 0.24 * v), Color8(252, 118, 34))
+
+	# Yellow lab: the black band along the dorsal is the species' field mark.
+	if key == "yellow_lab":
+		for s in 6:
+			var band_z: float = 0.25 + float(s) * 0.36
+			_cell(f, f._dorsal_pivot, Vector3(0.0, (1.16 + band_z * 0.05) * v, band_z * v), Vector3(v * 0.09, 0.15 * v, 0.38 * v), f.accent_color)
 
 	# Swordtail: elongated black-edged lower caudal sword extension (males only — #32).
 	if key == "swordtail" and is_male:
@@ -952,6 +1169,11 @@ static func build(f: Variant, v: float) -> bool:
 			_cell(f, f._tail_pivot, Vector3(0.0, band_y * v, 0.78 * v), Vector3(v * 0.09, 0.11 * v, 0.72 * v), Color8(16, 18, 22))
 		for white_y: float in [0.19, -0.19]:
 			_cell(f, f._tail_pivot, Vector3(0.0, white_y * v, 0.68 * v), Vector3(v * 0.08, 0.10 * v, 0.56 * v), Color8(236, 240, 242))
+
+	# Scissortail: a dark blotch near the tip of each lobe, on white.
+	if key == "scissortail":
+		for lobe: float in [-1.0, 1.0]:
+			_cell(f, f._tail_pivot, Vector3(0.0, lobe * 0.58 * v, 1.12 * v), Vector3(v * 0.09, 0.20 * v, 0.26 * v), Color8(20, 22, 26))
 
 	# Pectoral fins (bright tangerine signature on Sterba's cory).
 	var pec_col: Color = Color8(244, 134, 34) if key == "sterbai_cory" else fin

@@ -148,6 +148,21 @@ static func pick(name: String, roll: float) -> Array:
 	return entry(name, index_for(name, roll))
 
 
+# Tail colour for a colour-only morph: a vivid relative of the accent.
+#
+# Near-black has a hue only by rounding, so forcing it vivid turned the
+# platy's and molly's black accents into hot violet fans. A black accent takes
+# the body's hue instead, and a black or white fish keeps the accent as it is.
+static func tail_flash(base: Color, accent: Color, hue_shift: float) -> Color:
+	var source: Color = accent
+	if accent.v < 0.30:
+		if base.v < 0.30 or base.s < 0.20:
+			return accent
+		source = base
+	return Color.from_hsv(fposmod(source.h + hue_shift, 1.0),
+		maxf(source.s, 0.78), maxf(source.v, 0.88))
+
+
 # Does this palette also restyle the BODY, or only its colours?
 #
 # The reef path rerolls body plan too - depth, elongation, size potential -

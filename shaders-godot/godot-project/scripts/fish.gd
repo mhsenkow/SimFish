@@ -2626,6 +2626,8 @@ func init_genome(genome: Dictionary) -> void:
 	preferred_y = genome.get("preferred_y", preferred_y)
 	_peck_rate = float(genome.get("peck_rate", _peck_rate))
 	sex = genome.get("sex", _behavior_rng().randi() % 2)
+	# Keep a rolled sex, or the fish is re-rolled (new colours, new fins) on load.
+	_saved_genome["sex"] = sex
 	generation = genome.get("generation", 0)
 	
 	fish_name = genome.get("fish_name", "")
@@ -2969,9 +2971,7 @@ func _apply_mixed_morph_jitter(genome: Dictionary) -> void:
 		# The tail of a colour-only morph (guppy, endler) is its signature
 		# flash: a vivid relative of the accent, never the reef path's random
 		# RGB, which rolled muddy olive and grey fans half the time.
-		var ta: Color = p[1]
-		genome["tail_color"] = Color.from_hsv(fposmod(ta.h + g.randf_range(-0.06, 0.06), 1.0),
-			maxf(ta.s, 0.78), maxf(ta.v, 0.88))
+		genome["tail_color"] = FishMorphs.tail_flash(p[0], p[1], g.randf_range(-0.06, 0.06))
 		# Colour-only morph. A guppy morph is the same fish in a different
 		# colour, so leave the species' own body plan, size and finnage
 		# alone - rerolling them below would turn half the colony into
