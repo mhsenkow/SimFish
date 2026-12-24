@@ -29,13 +29,10 @@ func _initialize() -> void:
 		main.call("_skip_opening")
 	# A fresh isolated user dir queues first-run intro dialogs and tip cards, which
 	# own Esc until they are gone. Clear them with Esc like a player would.
-	for _i in 20:
-		var onboarding: Node = main.get("_onboarding")
-		var busy: bool = bool(main.call("_intro_dialog_active")) \
-			or (onboarding != null and bool(onboarding.call("has_blocking_card")))
-		if not busy:
-			break
-		await _tap_key(KEY_ESCAPE)
+	t.check(bool(main.call("_intro_dialog_active")), "a first run greets the player with a dialog")
+	await _clear_intros(main)
+	t.check(main.get_node_or_null("QuitConfirm") == null,
+		"Esc that closes a welcome dialog does not also open quit")
 	for _i in 12:
 		if not bool(main.call("_dismiss_blocking_overlays")):
 			break
@@ -48,20 +45,26 @@ func _initialize() -> void:
 	_clear_quit(main)
 	await _frames(2)
 
+	await _clear_intros(main)
+
 	# --- A0. Esc while following a creature only stops following ---------------
-	# Capture boot can leave a follow target set; the first Esc must clear it
-	# and must NOT open the quit dialog on the same press.
-	if main.get("_follow_target") != null:
+	# The first Esc must clear the follow and must NOT open the quit dialog on the
+	# same press. The boot shot of the first fish lets go by itself after 2.4 s, so
+	# follow a different one.
+	var others: Array = (main.get("_sim").get("fish") as Array).filter(
+		func(f: Variant) -> bool: return is_instance_valid(f) and f != main.get("_follow_target"))
+	if t.check(not others.is_empty(), "A0. the tank has a fish to follow"):
+		main.call("follow_creature", others[0])
+		await _frames(1)
 		await _tap_key(KEY_ESCAPE)
 		t.check(main.get("_follow_target") == null, "A0. Esc clears the follow target")
 		t.check(main.get_node_or_null("QuitConfirm") == null,
 			"A0. Esc that only cleared follow does not open quit")
-	else:
-		print("A0 note: boot left no follow target; follow-clear check not exercised")
 	main.call("_clear_follow")
 	await _frames(2)
 
 	# --- A. Esc with nothing open: opens the quit dialog exactly once ---------
+	await _clear_intros(main)
 	await _tap_key(KEY_ESCAPE)
 	t.check(main.get_node_or_null("QuitConfirm") != null,
 		"A. Esc with nothing open opens the quit confirmation")
@@ -109,6 +112,7 @@ func _initialize() -> void:
 	for pass_idx in 2:
 		for c in cases:
 			var name: String = String(c[0])
+			await _clear_intros(main)
 			(c[1] as Callable).call()
 			await _frames(3)
 			var before_open: bool = _any_panel_open(main)
@@ -124,6 +128,7 @@ func _initialize() -> void:
 			t.check(not _any_panel_open(main), "D[%d] '%s' is fully closed after Esc" % [pass_idx + 1, name])
 
 	# --- E. Esc with the tank focused (nothing open) still reaches quit --------
+	await _clear_intros(main)
 	main.call("_clear_follow")
 	await _frames(2)
 	await _tap_key(KEY_ESCAPE)
@@ -133,6 +138,7 @@ func _initialize() -> void:
 	await _frames(2)
 
 	# --- G. Info popup (AppLinks.show_info_popup, the in-game About) -----------
+	await _clear_intros(main)
 	var before_n: int = main.get_child_count()
 	AppLinks.show_info_popup(main)
 	await _frames(2)
@@ -247,6 +253,24 @@ func _initialize() -> void:
 		await _frames(2)
 
 	quit(t.finish())
+
+
+# Welcome dialogs and tip cards queue up behind open panels and arrive on their
+# own clock, so on a slow machine one can turn up between any two steps and take
+# the next Esc. Clear whatever is there before each press that is being judged.
+func _clear_intros(main: Node) -> void:
+	var calm: int = 0
+	for _i in 60:
+		var onboarding: Node = main.get("_onboarding")
+		if bool(main.call("_intro_dialog_active")) \
+				or (onboarding != null and bool(onboarding.call("has_blocking_card"))):
+			calm = 0
+			await _tap_key(KEY_ESCAPE)
+			continue
+		calm += 1
+		if calm > 3:
+			return
+		await process_frame
 
 
 func _frames(n: int) -> void:

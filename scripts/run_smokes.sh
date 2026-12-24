@@ -358,6 +358,10 @@ if (( new_count > 0 )); then
 		echo "──── NEW FAILURE $entry ────"
 		log_match="$(ls -t "$LOGDIR/${script%.gd}"*.log 2>/dev/null | head -1 || true)"
 		if [[ -n "$log_match" ]]; then
+			# The verdict first: a smoke that boots the whole game prints more
+			# engine shutdown noise than the tail holds, which hid the reason.
+			grep -E '^SMOKE .* FAIL|^  - |SCRIPT ERROR:|Parse Error:' "$log_match" | head -40 | sed 's/^/  /' || true
+			echo "  ┄┄ end of log ┄┄"
 			tail -25 "$log_match" | sed 's/^/  /'
 		fi
 		echo

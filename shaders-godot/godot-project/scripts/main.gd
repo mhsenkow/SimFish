@@ -3871,6 +3871,7 @@ func _process_mouse_input(dt: float) -> void:
 	if _intro_dialog_active():
 		_orbiting = false
 		_suppress_drag_until_release = true
+		_hold_escape()
 		return
 	var mouse_now: Vector2 = get_viewport().get_mouse_position()
 	var lmb: bool = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
@@ -4053,8 +4054,11 @@ func _process_mouse_input(dt: float) -> void:
 		_apply_camera()
 
 	# Edge-triggered shortcuts (keyboard only — mobile gets on-screen buttons).
-	if not _is_touch_active() and not _typing_focus_in_ui() and not _intro_dialog_active() \
-			and not _has_blocking_modal_overlay():
+	var shortcuts_live: bool = not _is_touch_active() and not _typing_focus_in_ui() \
+			and not _intro_dialog_active() and not _has_blocking_modal_overlay()
+	if not shortcuts_live:
+		_hold_escape()
+	if shortcuts_live:
 		if _showreel_presenting:
 			_handle_showreel_shortcuts()
 		_handle_shortcut(KEY_P, _toggle_pause)
@@ -5119,6 +5123,13 @@ func _cycle_look() -> void:
 			look_toast.dismissed.connect(func(_x):
 				_notification_toast_active = maxi(0, _notification_toast_active - 1)
 				_pump_notification_toast_queue())
+
+
+# For frames where a dialog or text field owns the keyboard. Esc closes those on
+# the way down and is still held when the shortcuts come back, so without this
+# the same press went on to open "Quit?".
+func _hold_escape() -> void:
+	_key_was_pressed[KEY_ESCAPE] = Input.is_key_pressed(KEY_ESCAPE)
 
 
 func _handle_shortcut(key: int, action: Callable) -> void:
