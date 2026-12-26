@@ -1025,17 +1025,10 @@ func _tick_flow_and_room_visuals(dt: float, sdt: float, adt: float, _ambient_due
 			var foot := Color(0.78, 0.82, 0.86).lerp(Color(0.66, 0.7, 0.76), 1.0 - window_wash)
 			grad = foot.lerp(top, 0.58 + window_wash * 0.28)
 		else:
-			var band: float = fposmod(float(sim.day_phase), 1.0)
-			var day_col := Color(0.35, 0.55, 0.78)
-			var night_col := Color(0.08, 0.1, 0.22)
-			var dawn_col := Color(0.72, 0.42, 0.28)
-			grad = day_col
-			if band < 0.12 or band > 0.9:
-				grad = night_col.lerp(dawn_col, 0.4)
-			elif band < 0.75:
-				grad = day_col
-			else:
-				grad = day_col.lerp(Color(0.55, 0.28, 0.22), (band - 0.75) / 0.15)
+			# Follow the room light continuously through sunrise and sunset.
+			var daylight := clampf(float(_cached_lighting.get("dl", 0.55)), 0.0, 1.0)
+			grad = Color8(24, 37, 70).lerp(Color8(35, 144, 197), daylight)
+			grad = grad.lerp(Color8(185, 126, 98), daylight * (1.0 - daylight))
 		if _tank_backdrop.material_override is ShaderMaterial:
 			var frost_mat: ShaderMaterial = _tank_backdrop.material_override as ShaderMaterial
 			frost_mat.set_shader_parameter("albedo", grad)
@@ -3990,6 +3983,40 @@ func _apply_default_substrate_grade(default_cap: int) -> void:
 	terrain_grid.settle_gravity(sculpt_ok)
 
 
+# A lone cap above a graded bed reads as a brick at the close camera.
+# Terrace the exposed grain within its original cell. The crown still
+# reaches the planting height, and the full base meets the bed below.
+func _append_bed_grain(center: Vector3, transforms: Array[Transform3D]) -> void:
+	var cell: Vector3i = terrain_grid.world_to_cell(center)
+	if terrain_grid.get_material(cell.x, cell.y + 1, cell.z) != TerrainVoxelGrid.CellMaterial.EMPTY:
+		transforms.append(Transform3D(Basis.IDENTITY, center))
+		return
+	var sides: int = 0
+	const SIDES := [Vector3i.LEFT, Vector3i.RIGHT, Vector3i.BACK, Vector3i.FORWARD]
+	for offset: Vector3i in SIDES:
+		var neighbor: Vector3i = cell + offset
+		if terrain_grid.get_material(neighbor.x, neighbor.y, neighbor.z) != TerrainVoxelGrid.CellMaterial.EMPTY:
+			sides += 1
+			if sides >= 2:
+				transforms.append(Transform3D(Basis.IDENTITY, center))
+				return
+	# Derive the shoulders from the cell so rebuilding a bed never consumes
+	# the tank's random sequence or changes the grain under a plant.
+	var shape: int = hash(cell)
+	var h: float = 0.58 + 0.14 * float(shape & 7) / 7.0
+	var width: float = 0.62 + 0.21 * float((shape >> 3) & 7) / 7.0
+	var depth: float = 0.60 + 0.24 * float((shape >> 6) & 7) / 7.0
+	var unit: float = TerrainVoxelGrid.CELL_SIZE
+	var lean_x: float = -0.08 if (shape & 512) == 0 else 0.08
+	var lean_z: float = -0.07 if (shape & 1024) == 0 else 0.07
+	transforms.append(Transform3D(Basis.from_scale(Vector3(1.0, h, 1.0)),
+		center + Vector3.DOWN * (0.5 * (1.0 - h) * unit)))
+	transforms.append(Transform3D(Basis.from_scale(Vector3(width, 0.78 - h, depth)),
+		center + Vector3.UP * ((h - 0.22) * 0.5 * unit)))
+	transforms.append(Transform3D(Basis.from_scale(Vector3(width * 0.67, 0.22, depth * 0.66)),
+		center + Vector3(lean_x, 0.39, lean_z) * unit))
+
+
 func rebuild_substrate_mesh() -> void:
 	if terrain_grid == null or _substrate_container == null:
 		return
@@ -4008,25 +4035,29 @@ func rebuild_substrate_mesh() -> void:
 		var positions: Array = bucket["transforms"]
 		if positions.is_empty():
 			continue
-		var visible_positions: Array = []
+		var transforms: Array[Transform3D] = []
 		for pos_v in positions:
 			var center: Vector3 = pos_v as Vector3
 			if _build_grid_covers_terrain_center(center):
 				continue
-			visible_positions.append(center)
-		if visible_positions.is_empty():
+			# A raised grade may be opaque gravel. Select by height and
+			# exposure independently of the caustic material assignment.
+			if center.is_finite() and absf(center.y - SUBSTRATE_DEPTH) <= voxel_size:
+				_append_bed_grain(center, transforms)
+			else:
+				transforms.append(Transform3D(Basis.IDENTITY, center))
+		if transforms.is_empty():
 			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = box_mesh
-		mm.instance_count = visible_positions.size()
+		mm.instance_count = transforms.size()
 		# Hide until every slot is written — default visible=-1 would draw
 		# uninitialized (often non-finite) capacity for one frame.
 		mm.visible_instance_count = 0
 		var written: int = 0
-		for i in visible_positions.size():
-			var t := Transform3D()
-			t.origin = visible_positions[i]
+		for i in transforms.size():
+			var t: Transform3D = transforms[i]
 			# Guard: skip non-finite origins (shouldn't happen with terrain grid
 			# arithmetic, but saves a console flood if a cell_center goes bad).
 			if not t.is_finite():
@@ -5681,6 +5712,8 @@ func _build_tank_backdrop() -> void:
 	else:
 		panel.material_override = VoxelMat.make(col).duplicate()
 		var mat: ShaderMaterial = panel.material_override as ShaderMaterial
+		if _backdrop_mode == "gradient":
+			mat.set_shader_parameter("backdrop_height", TANK_HEIGHT)
 		if sheet.has("room_haze_strength"):
 			mat.set_shader_parameter("room_haze_strength", float(sheet["room_haze_strength"]))
 		if sheet.has("grain_variation"):
@@ -7307,7 +7340,10 @@ func _spawn_plants_for_layout(mode: String, specs: Array, palette: Dictionary,
 				maxi(0, int(round(8.0 * m_fern * _epiphyte_spawn_scalar()))))
 
 
-func _spawn_freshwater_plant_extras(_specs: Array, layout: Dictionary) -> void:
+func _spawn_freshwater_plant_extras(_specs: Array, layout: Dictionary, open_front: bool = false) -> void:
+	# Keep tall accents behind the carpet in the beginner layout, including
+	# colonies that expand well beyond the height of their starter cells.
+	var front_limit := TANK_HALF_D * (0.10 if open_front else 1.0)
 	var spiral_n: int = _plant_extra_count(layout, "spirals")
 	var branch_n: int = _plant_extra_count(layout, "branch_ferns")
 	var hydra_n: int = _plant_extra_count(layout, "hydra")
@@ -7329,7 +7365,7 @@ func _spawn_freshwater_plant_extras(_specs: Array, layout: Dictionary) -> void:
 		plants_root.add_child(sp)
 		var scatter_band: Vector2 = _spawn_z_band("scatter")
 		var sp_xz: Vector2 = _sample_clear_xz_in_band(
-			scatter_band.x, scatter_band.y, 0.55, 0.7, 36, 0.55, 0.50)
+			scatter_band.x, minf(scatter_band.y, front_limit), 0.55, 0.7, 36, 0.55, 0.50)
 		sp_xz = clamp_plant_site(sp_xz.x, sp_xz.y, 0.55, 0.5)
 		sp.global_position = spawn_position_on_floor(sp_xz.x, sp_xz.y)
 		sp.ramp_override = spiral_ramps[i % spiral_ramps.size()]
@@ -7355,7 +7391,7 @@ func _spawn_freshwater_plant_extras(_specs: Array, layout: Dictionary) -> void:
 		var bp := BranchPlant.new()
 		plants_root.add_child(bp)
 		var bp_xz: Vector2 = _sample_clear_xz_in_band(
-			-TANK_HALF_D * 0.85, TANK_HALF_D * 0.7, 0.4, 0.6, 36, 0.40, 0.46)
+			-TANK_HALF_D * 0.85, minf(TANK_HALF_D * 0.7, front_limit), 0.4, 0.6, 36, 0.40, 0.46)
 		bp.global_position = spawn_position_on_floor(bp_xz.x, bp_xz.y)
 		bp.ramp_override = fern_ramp
 		bp.water_surface_y = WATER_HEIGHT
@@ -7379,7 +7415,7 @@ func _spawn_freshwater_plant_extras(_specs: Array, layout: Dictionary) -> void:
 				hydra_min_center, hydra_min_center + 2.2, 0.4, 0.45, 48)
 		else:
 			xz = _pick_ecology_site(
-				false, -TANK_HALF_D * 0.8, TANK_HALF_D * 0.8, 0.4, 0.45)
+				false, -TANK_HALF_D * 0.8, minf(TANK_HALF_D * 0.8, front_limit), 0.4, 0.45)
 		var c := Coral.new()
 		plants_root.add_child(c)
 		c.global_position = spawn_position_on_floor(xz.x, xz.y)
@@ -7414,7 +7450,7 @@ func _spawn_freshwater_plant_extras(_specs: Array, layout: Dictionary) -> void:
 
 	for i in marimo_n:
 		var mx: Vector2 = _pick_ecology_site(
-			false, -TANK_HALF_D * 0.75, TANK_HALF_D * 0.75, 0.5, 0.5)
+			false, -TANK_HALF_D * 0.75, minf(TANK_HALF_D * 0.75, front_limit), 0.5, 0.5)
 		var marimo := Coral.new()
 		plants_root.add_child(marimo)
 		marimo.global_position = spawn_position_on_floor(mx.x, mx.y, 0.04)
@@ -7438,7 +7474,7 @@ func _spawn_freshwater_plant_extras(_specs: Array, layout: Dictionary) -> void:
 
 	for i in riccia_n:
 		var rxz: Vector2 = _pick_ecology_site(
-			false, -TANK_HALF_D * 0.6, TANK_HALF_D * 0.6, 0.35, 0.45)
+			false, -TANK_HALF_D * 0.6, minf(TANK_HALF_D * 0.6, front_limit), 0.35, 0.45)
 		var riccia := Coral.new()
 		plants_root.add_child(riccia)
 		riccia.global_position = spawn_position_on_floor(rxz.x, rxz.y, 0.04)
@@ -7457,6 +7493,19 @@ func _spawn_freshwater_plant_extras(_specs: Array, layout: Dictionary) -> void:
 		riccia.water_surface_y = WATER_HEIGHT
 		riccia.generation = 0
 		sim.register_plant(riccia)
+
+
+# Bias whole stands before the per-stem fit. A smaller group on the
+# opposite flank frames the school while the central gap stays open.
+func _community_stand_site(index: int, band: Vector2, margin: float,
+		clearance: float, radius: float) -> Vector2:
+	var side: float = float(_focal_side()) * (-1.0 if index % 5 == 3 else 1.0)
+	var site: Vector2 = Vector2.ZERO
+	for _attempt in 12:
+		site = _sample_clear_xz_in_band(band.x, band.y, margin, clearance, 12, radius)
+		if site.x * side > TANK_HALF_W * 0.32:
+			break
+	return site
 
 
 func _spawn_initial_plants() -> void:
@@ -7545,11 +7594,18 @@ func _spawn_initial_plants() -> void:
 	# a bunch of thirty leaves sways as one mass.
 
 	# --- Background wall: valli forest in rows ---
+	# Beginner Sandbox leaves a continuous foreground for its school.
+	# Walstad Jungle shares the preset but needs its dense planting.
+	# Keep the existing scatter in small or shaped tanks with less room.
+	var community: bool = cfg_for_palette != null and cfg_for_palette.tank_preset == "classic_community" \
+		and cfg_for_palette.scenario_template_id == "beginner_sandbox" \
+		and TANK_SHAPE == "box" and TANK_HALF_W >= 7.0 and TANK_HALF_D >= 4.0
 	var bg_band: Vector2 = _spawn_z_band("background")
 	var bg_rows: int = maxi(0, int(round(9.0 * m_valli)))
-	for _row in bg_rows:
-		var xz: Vector2 = _sample_clear_xz_in_band(
-			bg_band.x, bg_band.y, 0.55, 0.70, 36, 0.40, 0.40)
+	for row in bg_rows:
+		var xz: Vector2 = _community_stand_site(row, bg_band, 0.55, 0.70, 0.40) \
+			if community else _sample_clear_xz_in_band(
+				bg_band.x, bg_band.y, 0.55, 0.70, 36, 0.40, 0.40)
 		var n_blades: int = _rng.randi_range(3, 5)
 		for i in n_blades:
 			var px: float = xz.x + _rng.randf_range(-0.55, 0.55)
@@ -7564,16 +7620,21 @@ func _spawn_initial_plants() -> void:
 	# --- Stem bunches: the flanks of the midground, in front of the valli,
 	# where an aquascaper puts them. Behind the valli wall they vanished.
 	var mid_band: Vector2 = _spawn_z_band("mid")
+	if community:
+		mid_band.y = TANK_HALF_D * 0.14
 	var stem_stands: int = maxi(0, int(round(5.0 * m_red)))
 	var stem_z := Vector2(bg_band.y, lerpf(mid_band.x, mid_band.y, 0.45))
 	for s_i in stem_stands:
-		var side: float = -1.0 if s_i % 2 == 0 else 1.0
 		# A clear spot (no hardscape, no other plant) on this stand's flank.
 		var xz: Vector2 = Vector2.ZERO
-		for _try in 12:
-			xz = _sample_clear_xz_in_band(stem_z.x, stem_z.y, 0.55, 0.85, 24, 0.55, 0.45)
-			if signf(xz.x) == side and absf(xz.x) > TANK_HALF_W * 0.3:
-				break
+		if community:
+			xz = _community_stand_site(s_i, stem_z, 0.55, 0.85, 0.55)
+		else:
+			var side: float = -1.0 if s_i % 2 == 0 else 1.0
+			for _try in 12:
+				xz = _sample_clear_xz_in_band(stem_z.x, stem_z.y, 0.55, 0.85, 24, 0.55, 0.45)
+				if signf(xz.x) == side and absf(xz.x) > TANK_HALF_W * 0.3:
+					break
 		# Half the bunches are younger (or freshly trimmed) and stop short of
 		# the surface, so the skyline steps the way a real tank's does
 		# instead of every stand being a column to the waterline.
@@ -7587,18 +7648,26 @@ func _spawn_initial_plants() -> void:
 
 	# --- Midground crypt clumps ---
 	var crypt_clumps: int = maxi(0, int(round(8.0 * m_crypt)))
-	for _c in crypt_clumps:
-		var xz: Vector2 = _sample_clear_xz_in_band(
-			mid_band.x, mid_band.y, 0.45, 0.70, 36, 0.55, 0.50)
+	for clump in crypt_clumps:
+		var xz: Vector2 = _community_stand_site(clump, mid_band, 0.45, 0.70, 0.55) \
+			if community else _sample_clear_xz_in_band(
+				mid_band.x, mid_band.y, 0.45, 0.70, 36, 0.55, 0.50)
 		_spawn_stand(species_specs[1], xz, _rng.randi_range(4, 6), 0.65, 2, 4)
 	await get_tree().process_frame
 
 	# --- Foreground carpet patches. Runners join them up over play time. ---
 	var fg_band: Vector2 = _spawn_z_band("foreground")
+	if community:
+		# A low ground cover can reach forward without closing the school’s
+		# mid-water route. Space out the patches so runners have room.
+		fg_band = Vector2(TANK_HALF_D * 0.16, TANK_HALF_D * 0.72)
+		species_specs[2] = species_specs[2].duplicate()
+		species_specs[2]["initial_trim"] = 3
 	var carpet_patches: int = maxi(0, int(round(7.0 * m_carpet)))
-	for _p in carpet_patches:
-		var xz: Vector2 = _sample_clear_xz_in_band(
-			fg_band.x, fg_band.y, 0.40, 0.55, 36, 0.30, 0.58)
+	for patch in carpet_patches:
+		var xz: Vector2 = _community_stand_site(patch, fg_band, 0.40, 0.55, 0.30) \
+			if community else _sample_clear_xz_in_band(
+				fg_band.x, fg_band.y, 0.40, 0.55, 36, 0.30, 0.58)
 		_spawn_stand(species_specs[2], xz, _rng.randi_range(9, 13), 1.05, 1, 3)
 	await get_tree().process_frame
 
@@ -7649,7 +7718,7 @@ func _spawn_initial_plants() -> void:
 		_spawn_plant(species_specs[5], jf_pos, _rng.randi_range(1, 2))
 	await get_tree().process_frame
 
-	await _spawn_freshwater_plant_extras(species_specs, layout)
+	await _spawn_freshwater_plant_extras(species_specs, layout, community)
 
 
 # Reef-tank coral spawn (called instead of _spawn_initial_plants when
@@ -8107,6 +8176,8 @@ func _spawn_plant(spec: Dictionary, pos: Vector3, initial_height: int) -> void:
 		initial_height = PlantEstablish.initial_height(
 			initial_height, mature_h, _plants_established(),
 			_plant_establish_scale(), est_roll)
+		# A freshly trimmed carpet still grows to the species' normal height.
+		initial_height = mini(initial_height, int(spec.get("initial_trim", initial_height)))
 	p.init(initial_height, {
 		"max_height": mature_h,
 		"growth_rate": float(spec["rate"]),

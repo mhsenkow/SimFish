@@ -55,12 +55,15 @@ float sg_boundary_wave(vec3 wp) {
 // hash, top-lit shade multiplier, unused).
 vec4 sg_grain(vec2 q, float size) {
 	vec2 g = q / size;
+	// HOLISTIC #062 — stagger rows before assigning cell IDs. The outline
+	// and pigment must wrap together or a grain gets cut in half.
+	float phase = sg_hash(vec2(floor(g.y), 2.7));
+	g.x += phase;
 	vec2 ci = floor(g);
-	// HOLISTIC #062 — stable per-column phase so the lattice does not tile.
-	float phase = sg_hash(ci + vec2(floor(q.y * 3.1), 2.7)) * 0.55;
-	vec2 f = fract(g + vec2(phase, phase * 0.37));
-	vec2 c = vec2(sg_hash(ci + 1.7), sg_hash(ci + 9.2)) * 0.36 + 0.32;
+	vec2 f = fract(g);
 	float r = mix(0.30, 0.47, sg_hash(ci + 4.4));
+	vec2 margin = vec2(r, r / 1.22);
+	vec2 c = mix(margin, 1.0 - margin, vec2(sg_hash(ci + 1.7), sg_hash(ci + 9.2)));
 	// Grains settle flat-side down: a little wider than tall.
 	vec2 d = (f - c) * vec2(1.0, 1.22);
 	float dist = length(d);

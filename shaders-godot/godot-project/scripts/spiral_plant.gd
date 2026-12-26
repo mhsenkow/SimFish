@@ -89,6 +89,9 @@ func _grow_one() -> bool:
 	# one MeshInstance3D per leaf voxel (unique meshes wedge the Metal driver).
 	var leaf_node := Node3D.new()
 	leaf_node.position = placement["position"]
+	# The wall budget can put every leaf on the same axis. Turn the paddle's
+	# curved tip (local -Z) out along its golden-angle rank even there.
+	leaf_node.rotation.y = -PI * 0.5 - theta
 	if placement.get("reflected", false):
 		leaf_node.set_meta("wall_reflected", true)
 	var leaf_voxels: Array = LeafShapes.build_paddle(leaf_len, ramp, 1.0 - rel, 1, 0.45)

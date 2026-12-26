@@ -1,6 +1,9 @@
 extends SceneTree
 
+var _viewport := SubViewport.new()
+
 # Run through scripts/dev_run.sh; fixture slots live only in its scratch data.
+# MENU_CAPTURE_QUICK=1 captures one size without loading the full catalogue.
 func _initialize() -> void:
 	await process_frame
 	root.get_node("TankConfig").set("capture_mode", true)
@@ -24,13 +27,19 @@ func _initialize() -> void:
 	# The cold-start name card would cover the first shelf shots.
 	Engine.set_meta(&"walstad_title_shown", true)
 	var menu: Control = load("res://tank_menu.tscn").instantiate()
-	root.add_child(menu)
+	# Keep the layout independent of the desktop's fullscreen size and DPI.
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_viewport.size = Vector2i(1152, 648)
+	root.add_child(_viewport)
+	_viewport.add_child(menu)
+	var quick: bool = OS.get_environment("MENU_CAPTURE_QUICK") == "1"
 	var sizes: Array[Vector2i] = [Vector2i(1152, 648), Vector2i(900, 600), Vector2i(390, 844)]
 	if OS.get_environment("MENU_CAPTURE_PHONE_ONLY") == "1":
 		sizes = [Vector2i(390, 844)]
+	elif quick:
+		sizes = [Vector2i(1152, 648)]
 	for dimensions in sizes:
-		root.content_scale_size = dimensions
-		DisplayServer.window_set_size(dimensions)
+		_viewport.size = dimensions
 		await _settle()
 		await _capture(out, "shelf_%dx%d" % [dimensions.x, dimensions.y])
 		var picker: Control = load("res://scripts/scenario_picker.gd").new()
@@ -38,18 +47,16 @@ func _initialize() -> void:
 		await _settle()
 		await _capture(out, "templates_%dx%d" % [dimensions.x, dimensions.y])
 		for button in picker.find_children("*", "Button", true, false):
-			if button.text == "Details":
-				button.toggled.emit(true)
+			if button.toggle_mode and button.text == "ⓘ":
+				button.button_pressed = true
 				await _settle()
 				await _capture(out, "template_details_%dx%d" % [dimensions.x, dimensions.y])
-				button.toggled.emit(false)
+				button.button_pressed = false
 				break
-		for b in picker.find_children("*", "Button", true, false):
-			if String(b.text).begins_with("More") or String(b.text).begins_with("Browse"):
-				b.pressed.emit()
-				break
-		await _settle()
-		await _capture(out, "all_templates_%dx%d" % [dimensions.x, dimensions.y])
+		if not quick:
+			picker.call("_toggle_browse_all")
+			await _settle()
+			await _capture(out, "all_templates_%dx%d" % [dimensions.x, dimensions.y])
 		picker.free()
 		menu.get_node("Scroll").hide()
 		menu.get_node("EmptyHero").show()
@@ -58,7 +65,7 @@ func _initialize() -> void:
 		await _settle()
 		await _capture(out, "empty_%dx%d" % [dimensions.x, dimensions.y])
 		menu.call("_refresh")
-	menu.free()
+	_viewport.free()
 	quit()
 
 func _settle() -> void:
@@ -67,6 +74,19 @@ func _settle() -> void:
 	await create_timer(0.3).timeout
 
 func _capture(out: String, label: String) -> void:
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(out + "/" + label + ".png")
+	# An obscured window may never emit frame_post_draw. Draw on demand
+	# and keep the following UI rebuild outside the render callback.
+	await process_frame
+	RenderingServer.force_draw(false)
+	var frame := _viewport.get_texture().get_image()
+	if frame.get_size() != _viewport.size:
+		push_error("Menu capture size mismatch: expected %s, got %s" % [
+			_viewport.size, frame.get_size()])
+		quit(1)
+		return
+	var err := frame.save_png(out + "/" + label + ".png")
+	if err != OK:
+		push_error("[menu_capture] %s: %s" % [label, error_string(err)])
+		quit(1)
+		return
 	print("[menu_capture] ", label)

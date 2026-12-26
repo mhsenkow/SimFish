@@ -4,7 +4,7 @@ A generative pixel-art aquarium running as a 3D voxel scene through a palette-qu
 
 The aesthetic is **pixel art with sim depth underneath**. Internal sim runs continuous; render pass quantizes to chunky pixels + a 48-color palette with region-aware dither, hue-bank palette lock, optional outline + CRT overlay, and time-of-day tinting. Animation emerges from physics, not keyframes.
 
-**Latest release: [v0.2.59](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.59)** · [GitHub Pages](https://mhsenkow.github.io/SimFish/docs/) · [Steam Early Access](https://store.steampowered.com/app/4796460/)
+**Latest release: [v0.2.60](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.60)** · [GitHub Pages](https://mhsenkow.github.io/SimFish/docs/) · [Steam Early Access](https://store.steampowered.com/app/4796460/)
 
 Docs map: [docs/INDEX.md](docs/INDEX.md) · release history: [CHANGELOG.md](CHANGELOG.md)
 
@@ -12,7 +12,7 @@ Docs map: [docs/INDEX.md](docs/INDEX.md) · release history: [CHANGELOG.md](CHAN
 
 | Area | Status |
 |---|---|
-| **Playable builds** | macOS (notarized), Windows, Linux, Android — free on [GitHub Releases](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.59); iOS App Store path scaffolded ([docs/IOS_APP_STORE.md](docs/IOS_APP_STORE.md)) |
+| **Playable builds** | macOS (notarized), Windows, Linux, Android — free on [GitHub Releases](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.60) · [App Store for iPhone, iPad and Mac](https://apps.apple.com/app/id6823230910) |
 | **Steam** | Available in Early Access; desktop builds share the same game source as GitHub. |
 | **Ecosystem sim** | Walstad nutrient loop, **44** scenario presets (`scenario_picker.gd`), **100** fish + **73** plant templates, saltwater reef mode, aquascaping craft |
 | **Fish minds** | Active inference, world model, inter-fish signals, emotional contagion, and saved music associations |
@@ -25,7 +25,7 @@ Docs map: [docs/INDEX.md](docs/INDEX.md) · release history: [CHANGELOG.md](CHAN
 
 Current captures from the game (**v0.2.57** / Visual Truth era habitats from v0.2.55; shelf and template picker chrome still from v0.2.38). Same quantize pipeline — water, light, and biotopes after the Visual Truth pass.
 
-![Living planted aquarium with schooling fish, LED fixture and soft room lighting](docs/img/living-tank-v055.webp)
+![Living planted aquarium with schooling fish, LED fixture and soft room lighting](docs/img/living-tank-v060.webp)
 
 | | |
 |---|---|
@@ -193,10 +193,16 @@ Substrate nutrients ← waste deposits + reservoir trickle
 
 ## Recent additions
 
-Canon through **v0.2.59**: [CHANGELOG.md](CHANGELOG.md). Per-tag stubs:
+Canon through **v0.2.60**: [CHANGELOG.md](CHANGELOG.md). Per-tag stubs:
 `docs/RELEASE_v0.2.*.md`. Historical pass measurements:
 [docs/archive/passes/](docs/archive/passes/). Full doc map:
 [docs/INDEX.md](docs/INDEX.md).
+
+### v0.2.60 — Room to swim
+
+The first view of Beginner Sandbox now takes in the whole aquarium, from the gravel bed to the lamp. Start a new tank to see the open swimming lane between two uneven banks of plants. Your existing tanks keep their layouts.
+
+[Release notes](docs/RELEASE_v0.2.60.md)
 
 ### v0.2.59 — Fish that look around again
 

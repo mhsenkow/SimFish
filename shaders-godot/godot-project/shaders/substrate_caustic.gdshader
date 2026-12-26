@@ -293,7 +293,8 @@ float floater_cut(vec2 xz) {
 
 void fragment() {
     // 1. Base voxel shading
-    vec3 n = normalize(NORMAL);
+    // Match the opaque bed's world-space face classification at every pitch.
+    vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
     float f;
     if (n.y > 0.7) {
         f = 1.00;        // top
@@ -304,7 +305,7 @@ void fragment() {
     } else {
         f = 0.68;        // +Z / -Z sides
     }
-    vec3 world_pos = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+    vec3 world_pos = v_wpos;
     vec3 base_color = albedo.rgb * f;
     if (n.y > 0.7) {
         vec2 bed_cell = floor(world_pos.xz * 9.0);
@@ -317,8 +318,7 @@ void fragment() {
     float grain_far = grain_variation * mix(1.0, 0.28, smoothstep(6.0, 18.0, grain_dist));
     base_color = apply_material_grain(base_color, material_id, world_pos, grain_far);
     if (patina > 0.001) {
-        base_color = apply_patina(base_color, world_pos,
-            normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz));
+        base_color = apply_patina(base_color, world_pos, n);
     }
     // Hardscape contact AO darkens the substrate within registered
     // footprints on the top face only — matches substrate_opaque.
@@ -464,8 +464,7 @@ void fragment() {
 	float edge_fade_z = clamp(1.0 - abs(world_pos.z) / 3.5, 0.0, 1.0);
 	float light_fade = edge_fade_x * edge_fade_z;
 
-	vec3 world_normal = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	float up_fade = clamp(world_normal.y, 0.0, 1.0);
+	float up_fade = clamp(n.y, 0.0, 1.0);
 
 	float surface_lift = surf_h;
 	if (surf_field.a < 0.999) {
@@ -499,7 +498,7 @@ void fragment() {
     // and flatten the pattern the whole shader exists to draw
     // (VISUAL_DIRECTIONS #1).
     // Water column — deepest surface in the tank, so it recedes the most.
-    vec3 lit_base = iaq_beam_light_n(v_wpos, world_normal, base_color);
+    vec3 lit_base = iaq_beam_light_n(v_wpos, n, base_color);
     float caust_shaded = final_intensity;
     if (canopy_shade > 0.001) {
         vec2 canopy_uv = (v_wpos.xz - canopy_bounds.xy) / max(canopy_bounds.zw, vec2(0.01));
@@ -516,6 +515,6 @@ void fragment() {
     caust_shaded *= mix(1.0, blob_shade, smoothstep(0.0, 1.0, shadow_calm));
     caust_shaded *= blob_shade;
     caust_shaded *= floater_cut(world_pos.xz);
-    lit_base = iaq_backlight_light(lit_base, v_wpos, world_normal, CAMERA_POSITION_WORLD);
+    lit_base = iaq_backlight_light(lit_base, v_wpos, n, CAMERA_POSITION_WORLD);
     ALBEDO = apply_water_column_ws(lit_base + light_color.rgb * caust_tint * caust_shaded, v_wpos, CAMERA_POSITION_WORLD);
 }

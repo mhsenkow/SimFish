@@ -297,7 +297,7 @@ vec3 grain_palette_sample(float h) {
 	return vec3(0.55, 0.52, 0.46);
 }
 
-vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
+vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col, float grain_dist) {
 	float nominal_bed_h = max(bed_top_y - bed_bottom_y, 0.05);
 	// Local surface height hint from slope — banks higher at back/left.
 	float local_top = bed_top_y + slope_hint * (
@@ -374,7 +374,11 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 		: vec2(world_pos.z, world_pos.y);
 	if (side && grain_population > 0.01) {
 		float coarse_base = mix(0.15, 0.09, smoothstep(0.0, cap_split, depth_frac));
-		float coarse = sg_grain_patch_size(coarse_base, world_pos.xz, grain_variation);
+		// Vary the blend of fixed grain scales. Dividing a long face by
+		// a changing pitch shears the gravel into stripes toward both ends.
+		float pitch_hint = sg_grain_patch_size(coarse_base, world_pos.xz, grain_variation);
+		float fine_mix = mix(0.46, 0.14, smoothstep(0.08, 0.16, pitch_hint));
+		float coarse = 0.15;
 		vec3 gap = aragonite_sand ? mix(soil, cap * 0.78, 0.65) : mix(soil, cap * 0.32, 0.5);
 		vec3 g_mid = aragonite_sand ? vec3(0.88, 0.84, 0.75) : grain_palette_sample(0.25);
 		vec3 g_dark = aragonite_sand ? vec3(0.80, 0.75, 0.66) : grain_palette_sample(0.40);
@@ -383,8 +387,11 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 		vec3 gravel = sg_gravel(q, gap, cap_color.rgb * 1.08, g_mid, g_dark, coarse);
 		// HOLISTIC #062 — third fine pass breaks dual-scale periodicity at glass.
 		vec3 fine = sg_gravel(q + vec2(0.19, -0.07), gap, cap_color.rgb * 0.95,
-			f_mid, f_dark, coarse * 0.38);
-		gravel = mix(gravel, fine, 0.28);
+			f_mid, f_dark, coarse * 0.52);
+		gravel = mix(gravel, fine, fine_mix);
+		// Keep gravel within the local cap's colour family in wide shots.
+		float distant = smoothstep(5.0, 16.0, grain_dist);
+		gravel = mix(gravel, cap, 0.32 * distant);
 		// Below the boundary, grains survive in proportion to how far the
 		// mixing has reached.
 		float below = clamp((depth_frac - cap_split) / max(mix_w * 2.2, 0.05), 0.0, 1.0);
@@ -394,7 +401,8 @@ vec3 stratified_bed_color(vec3 world_pos, vec3 n, vec3 base_col) {
 		col = mix(col, gravel, gravel_w * (1.0 - soil_w * 0.15));
 		// Fine sand specks in the soil.
 		float spk = step(0.93, sg_hash(floor(q * 26.0)));
-		col = mix(col, cap_color.rgb * (aragonite_sand ? 0.92 : 0.7), spk * soil_w * 0.55);
+		col = mix(col, cap_color.rgb * (aragonite_sand ? 0.92 : 0.7),
+			spk * soil_w * mix(0.55, 0.18, distant));
 		// Rounded river pebbles pressed against the glass (jittered ellipse, not a square tile).
 		vec2 p_uv = q * 2.1 + vec2(4.0, 1.7);
 		vec2 p_cell = floor(p_uv);
@@ -473,7 +481,9 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 n = normalize(NORMAL);
+	// Classify the bed in world space so orbiting keeps the same top,
+	// cross-section, grain axis and contact shadows.
+	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	bool aragonite_face = (material_id == 3 && dot(cap_color.rgb, vec3(0.299, 0.587, 0.114)) > 0.58);
 	float f;
 	if (n.y > 0.7) {
@@ -485,7 +495,7 @@ void fragment() {
 	} else {
 		f = aragonite_face ? 0.90 : 0.68;
 	}
-	vec3 world_pos = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 world_pos = v_wpos;
 	vec3 col = albedo.rgb * f;
 	if (n.y > 0.7) {
 		vec2 bed_cell = floor(world_pos.xz * 9.0);
@@ -499,7 +509,7 @@ void fragment() {
 	col = apply_material_grain(col, n, material_id, world_pos, grain_far);
 
 	// Stratified cross-section — strongest on vertical faces at the glass.
-	col = stratified_bed_color(world_pos, n, col);
+	col = stratified_bed_color(world_pos, n, col, grain_dist);
 
 	if (n.y > 0.7) {
 		float cap_luma = dot(cap_color.rgb, vec3(0.299, 0.587, 0.114));
@@ -516,19 +526,10 @@ void fragment() {
 		vec2 xz_c = world_pos.xz * (3.5 * coarse);
 		float speck = step(0.88, hash21(floor(xz_c * 6.0)));
 		col = mix(col, col * 1.16, speck * 0.28);
-	}
-	if (n.y > 0.7) {
-		if (iaq_tank_box.x > 0.001) {
-			float edge_x = 1.0 - smoothstep(iaq_tank_box.x - 1.0, iaq_tank_box.x, abs(world_pos.x));
-			float edge_z = 1.0 - smoothstep(iaq_tank_box.y - 0.8, iaq_tank_box.y, abs(world_pos.z));
-			col *= mix(1.0, 0.72, max(edge_x, edge_z) * 0.55);
-		} else {
-			float edge_x = 1.0 - smoothstep(7.0, 8.0, abs(world_pos.x));
-			float edge_z = 1.0 - smoothstep(3.2, 4.0, abs(world_pos.z));
-			col *= mix(1.0, 0.72, max(edge_x, edge_z) * 0.55);
-		}
-	}
-	if (n.y > 0.7) {
+		// Recess the narrow perimeter at the glass, keeping the centre lit.
+		vec2 bounds = iaq_tank_box.x > 0.001 ? iaq_tank_box.xy : vec2(8.0, 4.0);
+		vec2 edge = smoothstep(bounds - vec2(1.0, 0.8), bounds, abs(world_pos.xz));
+		col *= 1.0 - max(edge.x, edge.y) * 0.16;
 		col = sg_sand_path(col, world_pos, path_strength);
 		col *= compute_hardscape_footprint_ao(world_pos);
 		float blob_shade = compute_substrate_fish_blob_shadow(world_pos);
@@ -548,10 +549,9 @@ void fragment() {
 	col = apply_water_column_ws(col, v_wpos, CAMERA_POSITION_WORLD);
 	// Analytic fixture cone — the only light model an unshaded pipeline has.
 	// See shaders/beam_cone.gdshaderinc (VISUAL_DIRECTIONS #1).
-	vec3 n_ws = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 	vec3 pre_beam = col;
 	vec4 beam_sample = iaq_beam_at(v_wpos);
-	col = iaq_beam_light_n_sampled(v_wpos, n_ws, col, beam_sample);
+	col = iaq_beam_light_n_sampled(v_wpos, n, col, beam_sample);
 	float direct = beam_sample.w * max(iaq_beam_cone.w, 0.0);
 	{
 		float albedo_luma = dot(pre_beam, vec3(0.299, 0.587, 0.114));
@@ -584,7 +584,6 @@ void fragment() {
 			clamp(canopy_uv, vec2(0.0), vec2(1.0))).r;
 		col *= 1.0 - canopy * canopy_shade;
 	}
-	col = iaq_backlight_light(col, v_wpos,
-		(INV_VIEW_MATRIX * vec4(n, 0.0)).xyz, CAMERA_POSITION_WORLD);
+	col = iaq_backlight_light(col, v_wpos, n, CAMERA_POSITION_WORLD);
 	ALBEDO = col;
 }

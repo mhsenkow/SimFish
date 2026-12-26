@@ -116,7 +116,11 @@ const HUD_TEXT_OUTLINE_SIZE: int = 3
 const HUD_TEXT_OUTLINE_COLOR: Color = Color(0, 0, 0, 0.65)
 const RAIL_ACTIVE_BG: Color = Color(0.42, 0.62, 0.86, 0.96)
 const RAIL_ACTIVE_BORDER: Color = Color(0.72, 0.88, 1.0, 0.85)
-const SHELF_BG: Color = Color(0.05, 0.04, 0.07, 1.0)
+const SHELF_BG: Color = Color("#0b1d26")
+const SHELF_NIGHT: Color = Color("#070f1b")
+const SHELF_DAWN: Color = Color("#211e1d")
+const SHELF_DUSK: Color = Color("#131b29")
+const SHELF_EDGE: Color = Color(0.32, 0.56, 0.62, 0.48)
 # Semantic tokens for panel headers, graphs, thumbnails, and audio meters (QA-007).
 const SECTION_HEADER_HOVER_BG: Color = Color(0.14, 0.18, 0.26, 0.55)
 const SWATCH_FALLBACK: Color = Color(0.10, 0.10, 0.12, 1.0)
@@ -148,13 +152,16 @@ static func music_section_color(sec: String) -> Color:
 
 static func shelf_light(hour: int) -> Color:
 	var h: int = posmod(hour, 24)
-	if h < 6 or h >= 21:
-		return Color(0.025, 0.028, 0.05, 1.0)
-	if h < 9:
-		return Color(0.11, 0.07, 0.05, 1.0)
-	if h >= 17:
-		return Color(0.09, 0.055, 0.06, 1.0)
-	return SHELF_BG
+	# A brief warm dawn fades into deep water, then slate at twilight.
+	if h < 7:
+		return SHELF_NIGHT.lerp(SHELF_DAWN, smoothstep(4.0, 7.0, float(h)))
+	if h < 15:
+		return SHELF_DAWN.lerp(SHELF_BG, smoothstep(7.0, 11.0, float(h)))
+	if h < 19:
+		return SHELF_BG.lerp(SHELF_DUSK, smoothstep(15.0, 19.0, float(h)))
+	return SHELF_DUSK.lerp(SHELF_NIGHT, smoothstep(19.0, 23.0, float(h)))
+
+
 const SHELF_CARD_BG: Color = Color(0.07, 0.08, 0.13, 0.95)
 const MODAL_SCRIM: Color = Color(0.0, 0.0, 0.0, 0.55)
 const ELEVATION_HUD: int = 0
@@ -1028,37 +1035,19 @@ static func make_toast_style(accent: Color = Color(0, 0, 0, 0),
 # Lighter card chrome for the tank shelf grid — same family as side panels but
 # subtler border and tighter padding.
 static func apply_shelf_card_chrome(panel: PanelContainer) -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = SHELF_CARD_BG
-	style.border_color = Color(BORDER.r, BORDER.g, BORDER.b, 0.42)
-	style.border_width_left = 1
-	style.border_width_top = 1
-	style.border_width_right = 1
-	style.border_width_bottom = 1
-	style.corner_radius_top_left = 10
-	style.corner_radius_top_right = 10
-	style.corner_radius_bottom_left = 10
-	style.corner_radius_bottom_right = 10
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 10
-	style.content_margin_bottom = 10
+	var style := make_shelf_card_style()
 	apply_elevation(style, ELEVATION_HUD)
 	panel.add_theme_stylebox_override("panel", style)
 
 
 static func make_shelf_card_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = SHELF_CARD_BG
-	style.border_color = Color(BORDER.r, BORDER.g, BORDER.b, 0.42)
-	style.border_width_left = 1
-	style.border_width_top = 1
-	style.border_width_right = 1
-	style.border_width_bottom = 1
-	style.corner_radius_top_left = 10
-	style.corner_radius_top_right = 10
-	style.corner_radius_bottom_left = 10
-	style.corner_radius_bottom_right = 10
+	var style := flat_box(SHELF_CARD_BG, 10, 1, SHELF_EDGE)
+	if high_contrast():
+		style.bg_color = token_bg()
+		style.border_color = token_border()
+	elif look_is_paper():
+		# Preview captions use light ink even in the paper looks.
+		style.border_color = Color(BORDER, 0.42)
 	style.content_margin_left = 12
 	style.content_margin_right = 12
 	style.content_margin_top = 10

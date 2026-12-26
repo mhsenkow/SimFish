@@ -126,9 +126,11 @@ void fragment() {
 	float scatter_boost = clamp(phase, 0.35, 2.0);
 
 	float alpha = beam_color.a * pow(fresnel, falloff_exponent) * vertical_curve * shimmer * scatter_boost;
-	float axis_len = length(line_half_axis.xz);
-	if (axis_len > 0.08) {
-		float along = dot(world_vertex.xz, line_half_axis.xz) / (axis_len * axis_len);
+	float axis_sq = dot(line_half_axis.xz, line_half_axis.xz);
+	if (axis_sq > 0.0064) {
+		// The bar axis arrives in mesh space. Keep the streaks attached
+		// to the fixture when it moves or tilts over the scape.
+		float along = dot(local_pos.xz, line_half_axis.xz) / axis_sq;
 		float u = clamp(along * 0.5 + 0.5, 0.0, 0.999);
 		float cell = floor(u * 5.0);
 		float f = fract(u * 5.0);
@@ -165,7 +167,7 @@ void fragment() {
 		float d = distance(world_vertex, oc.xyz);
 		float r_norm = clamp((oc.w - 0.25) / 0.60, 0.0, 1.0);
 		float inner_frac = mix(0.18, 0.58, r_norm);
-		float edge = smoothstep(oc.w, oc.w * inner_frac, d);
+		float edge = 1.0 - smoothstep(oc.w * inner_frac, oc.w, d);
 		float slot_gain = mix(0.30, 1.0, r_norm) * occluder_strength;
 		fish_block = max(fish_block, edge * slot_gain);
 	}

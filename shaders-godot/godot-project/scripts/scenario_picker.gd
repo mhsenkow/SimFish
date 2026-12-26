@@ -34,7 +34,8 @@ var _search_box: LineEdit = null
 var _filter_row: HFlowContainer = null
 var _filter_buttons: Dictionary = {}
 var _browse_btn: Button = null
-var _controls_row: HBoxContainer = null
+var _controls_row: BoxContainer = null
+var _template_previews: Array[Control] = []
 var _size_rows: Array = []  # [size Label, equilibrium Label or null, scenario]
 
 const TEMPLATE_FILTERS: Array[String] = [
@@ -73,7 +74,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"body": "Nothing here will crash on you — aquasoil, filter aeration, a small hardy community, and an already-cycled tank. The safest place to learn feed, chips, and watch the loop.",
 		"accent_color": Color8(130, 210, 160),
 		"silhouette": "🌱🐟",
-		"hero_cam": {"yaw": -0.38, "pitch": 0.14, "radius": 20.5, "height": 4.3},
+		"hero_cam": {"yaw": -0.38, "pitch": 0.14, "radius": 24.0, "height": 4.3},
 		"terrain_relief": {
 			"slope_plan": "back_high",
 			"substrate_profile": "aquasoil",
@@ -90,6 +91,7 @@ const SCENARIOS: Array[Dictionary] = [
 		},
 		"config": {
 			"tank_preset": "classic_community",
+			"tank_background": "gradient",
 			"cycle_start_mode": "established",
 			"substrate_type": "aquasoil",
 			"aeration_type": "filter",
@@ -1986,7 +1988,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var backdrop := ColorRect.new()
-	backdrop.color = PanelTheme.MODAL_SCRIM
+	# Keep shelf titles from showing through the picker heading.
+	backdrop.color = Color(PanelTheme.MODAL_SCRIM, 0.92)
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	backdrop.gui_input.connect(func(ev: InputEvent):
@@ -2021,7 +2024,7 @@ func _ready() -> void:
 
 	vb.add_child(_build_size_row())
 
-	_controls_row = HBoxContainer.new()
+	_controls_row = BoxContainer.new()
 	_controls_row.add_theme_constant_override("separation", 8)
 	_controls_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_controls_row.visible = false
@@ -2030,6 +2033,7 @@ func _ready() -> void:
 	_search_box.clear_button_enabled = true
 	_search_box.custom_minimum_size = Vector2(220, 28)
 	_search_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_search_box.text_changed.connect(func(q: String) -> void:
 		_search_text = q.strip_edges().to_lower()
 		_rebuild_template_grid())
@@ -2053,6 +2057,7 @@ func _ready() -> void:
 	vb.add_child(_controls_row)
 	var scroll := ScrollContainer.new()
 	_template_scroll = scroll
+	scroll.resized.connect(_fit_template_previews)
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -2186,6 +2191,7 @@ func _rebuild_template_grid() -> void:
 		_template_grid.remove_child(child)
 		child.queue_free()
 	_size_rows.clear()
+	_template_previews.clear()
 	var list: Array = SCENARIOS if _showing_all else _ordered_scenarios()
 	for template in list:
 		if _showing_all and not _scenario_matches_filter(template, _active_filter):
@@ -2205,6 +2211,15 @@ func _rebuild_template_grid() -> void:
 		_template_grid.add_child(_build_card(template))
 	if _template_scroll != null:
 		_template_scroll.scroll_vertical = 0
+		_fit_template_previews()
+
+
+func _fit_template_previews() -> void:
+	# Reserve the bottom of the first row for the roster, description and
+	# actions. Short windows can otherwise clip the Use buttons entirely.
+	var preview_height := clampf(_template_scroll.size.y - 228.0, 128.0, 184.0)
+	for preview in _template_previews:
+		preview.custom_minimum_size.y = preview_height
 
 
 static func _stock_badge_text(sc: Dictionary) -> String:
@@ -2226,9 +2241,17 @@ static func _stock_badge_text(sc: Dictionary) -> String:
 	return " · ".join(parts)
 
 
-# Build a single scenario card with visual-first hero preview + overlaid tier
-# pill, clean single-line title & roster, recessed scrollable copy box, and
-# compact icon-style footer actions.
+# The preview cards stay dark even when the surrounding picker uses paper ink.
+func _card_caption(text: String) -> Label:
+	var caption := Label.new()
+	caption.text = text
+	PanelTheme.as_sans(caption, PanelTheme.SIZE_SMALL)
+	caption.add_theme_color_override("font_color",
+		PanelTheme.HC_DIM if PanelTheme.high_contrast() else PanelTheme.DIM_FG)
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return caption
+
+
 func _build_card(sc: Dictionary) -> Control:
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2250,7 +2273,7 @@ func _build_card(sc: Dictionary) -> Control:
 
 	# Visual hero container with overlaid difficulty pill in top-right corner.
 	var hero := Control.new()
-	hero.custom_minimum_size = Vector2(0, 184)
+	_template_previews.append(hero)
 	hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hero.clip_contents = true
 	var preview := TextureRect.new()
@@ -2287,7 +2310,7 @@ func _build_card(sc: Dictionary) -> Control:
 	badge.text = ("★ " if bool(meta.get("recommended", false)) else "") + Ol.tier_label(tier_i)
 	badge.autowrap_mode = TextServer.AUTOWRAP_OFF
 	badge.add_theme_color_override("font_color", Ol.tier_color(tier_i))
-	badge.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 2))
+	PanelTheme.as_sans(badge, PanelTheme.SIZE_CAPTION, true)
 	pill.add_child(badge)
 	hero.add_child(pill)
 	vb.add_child(hero)
@@ -2298,24 +2321,24 @@ func _build_card(sc: Dictionary) -> Control:
 	accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(accent)
 
-	# Full-width single-line title + compact stocking roster underneath.
-	var title := PanelTheme.make_title(String(sc.get("name", "Template")))
-	PanelTheme.as_serif(title, PanelTheme.SIZE_BODY, true)
-	title.autowrap_mode = TextServer.AUTOWRAP_OFF
-	title.clip_text = true
+	# Long names and rosters can wrap on a phone without widening the grid.
+	var title := Label.new()
+	title.text = String(sc.get("name", "Template"))
+	PanelTheme.as_serif(title, PanelTheme.SIZE_ITEM, true)
+	title.add_theme_color_override("font_color",
+		PanelTheme.HC_FG if PanelTheme.high_contrast() else PanelTheme.TITLE_FG)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.max_lines_visible = 2
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_child(title)
 
 	var stock_summary: String = _stock_badge_text(sc)
-	var stock_lbl := Label.new()
-	stock_lbl.text = stock_summary if not stock_summary.is_empty() else String(sc.get("tagline", ""))
-	stock_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
-	stock_lbl.clip_text = true
+	var stock_lbl := _card_caption(stock_summary)
+	stock_lbl.visible = not stock_summary.is_empty()
+	stock_lbl.max_lines_visible = 2
 	stock_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	stock_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stock_lbl.add_theme_color_override("font_color", PanelTheme.TITLE_FG.darkened(0.22))
-	stock_lbl.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 2))
 	vb.add_child(stock_lbl)
 
 	# Recessed scrollable copy box so every card stays uniform height while
@@ -2335,7 +2358,7 @@ func _build_card(sc: Dictionary) -> Control:
 	copy_box.add_theme_stylebox_override("panel", copy_sb)
 
 	var text_scroll := ScrollContainer.new()
-	text_scroll.custom_minimum_size = Vector2(0, 68)
+	text_scroll.custom_minimum_size = Vector2(0, 94)
 	text_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	text_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	text_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2360,22 +2383,19 @@ func _build_card(sc: Dictionary) -> Control:
 	var text_vb := VBoxContainer.new()
 	text_vb.add_theme_constant_override("separation", 3)
 	text_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var tag := PanelTheme.as_sans(Label.new(), PanelTheme.SIZE_SMALL - 1) as Label
+	var tag := PanelTheme.as_sans(Label.new(), PanelTheme.SIZE_SMALL, true) as Label
 	tag.text = String(sc.get("tagline", ""))
-	tag.add_theme_color_override("font_color", PanelTheme.LABEL_FG)
+	tag.add_theme_color_override("font_color",
+		PanelTheme.HC_FG if PanelTheme.high_contrast() else PanelTheme.TITLE_FG)
 	tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text_vb.add_child(tag)
-	var body_blurb := PanelTheme.make_subtitle(String(sc.get("body", "")))
-	body_blurb.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 2))
-	body_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var body_blurb := _card_caption(String(sc.get("body", "")))
 	body_blurb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text_vb.add_child(body_blurb)
 	if bool(meta.get("maint_warning", false)):
-		var warning := PanelTheme.make_subtitle("Higher maintenance · best after your first tank")
+		var warning := _card_caption("Higher maintenance · best after your first tank")
 		warning.add_theme_color_override("font_color", Ol.tier_color(2))
-		warning.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 2))
-		warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		warning.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		text_vb.add_child(warning)
 	text_scroll.add_child(text_vb)
@@ -2385,19 +2405,15 @@ func _build_card(sc: Dictionary) -> Control:
 	var details := VBoxContainer.new()
 	details.name = "TemplateDetails"
 	details.visible = false
-	details.add_theme_constant_override("separation", 3)
+	details.add_theme_constant_override("separation", 6)
 	vb.add_child(details)
 	for text in [String(meta.get("tier_why", "")),
 		Ol.scenario_whats_in_tank(sc.get("config", {}))]:
 		if text.strip_edges().is_empty():
 			continue
-		var line := PanelTheme.make_subtitle(text)
-		line.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 2))
-		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		details.add_child(line)
-	var eq_lbl := PanelTheme.make_subtitle("")
-	eq_lbl.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 2))
-	eq_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(_card_caption(text))
+	var eq_lbl := _card_caption("")
+	PanelTheme.as_sans(eq_lbl, PanelTheme.SIZE_SMALL, true)
 	eq_lbl.tooltip_text = Ol.equilibrium_tooltip()
 	details.add_child(eq_lbl)
 
@@ -2405,21 +2421,18 @@ func _build_card(sc: Dictionary) -> Control:
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 5)
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	var size_lbl := Label.new()
-	size_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
-	size_lbl.clip_text = true
+	var size_lbl := _card_caption("")
+	size_lbl.max_lines_visible = 2
 	size_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	size_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	size_lbl.add_theme_color_override("font_color", PanelTheme.DIM_FG)
-	size_lbl.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 2))
 	actions.add_child(size_lbl)
 	_size_rows.append([size_lbl, eq_lbl, sc])
 	_refresh_size_row(size_lbl, eq_lbl, sc)
 
 	var more := PanelTheme.make_ghost_button("ⓘ")
 	more.tooltip_text = tr("Show tank details & equilibrium notes")
-	more.custom_minimum_size = Vector2(24, 24)
-	more.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 1))
+	more.custom_minimum_size = Vector2(34, 34)
+	more.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_BODY))
 	more.toggle_mode = true
 	more.toggled.connect(func(on: bool):
 		details.visible = on
@@ -2428,8 +2441,8 @@ func _build_card(sc: Dictionary) -> Control:
 
 	var pick := PanelTheme.make_primary_button("▶ Use")
 	pick.tooltip_text = tr("Use template")
-	pick.custom_minimum_size = Vector2(58, 24)
-	pick.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_SMALL - 1))
+	pick.custom_minimum_size = Vector2(68, 34)
+	pick.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_BODY))
 	pick.pressed.connect(func(): _pick(sc))
 	actions.add_child(pick)
 	vb.add_child(actions)
@@ -2459,7 +2472,11 @@ func _layout_templates() -> void:
 	if _panel == null:
 		return
 	var metrics: Dictionary = _template_layout_metrics()
-	_apply_template_panel_size(metrics["target"])
+	# Give filters the full row on narrow screens. Sharing the row with
+	# search used to turn six filters into a tall column beside the field.
+	var target: Vector2 = metrics["target"]
+	_controls_row.vertical = target.x < 780.0
+	_apply_template_panel_size(target)
 	if _template_grid != null:
 		_template_grid.columns = int(metrics["columns"])
 

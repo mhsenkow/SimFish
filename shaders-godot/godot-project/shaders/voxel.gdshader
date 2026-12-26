@@ -6,6 +6,7 @@ render_mode unshaded, cull_back;
 #include "res://shaders/look_globals.gdshaderinc"
 
 uniform vec4 albedo : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+uniform float backdrop_height = 0.0;
 uniform float color_vibrancy : hint_range(0.5, 2.0) = 1.0;
 uniform float aquatic_caustic_intensity : hint_range(0.0, 1.0) = 0.0;
 uniform float water_surface_y = 99.0;
@@ -232,6 +233,22 @@ void fragment() {
 			catch_opacity);
 	}
 	col = apply_water_column_ws(col, v_world_pos, CAMERA_POSITION_WORLD);
+	// The backlit sheet has its own daylight tint. Retain some of the
+	// column haze while keeping a dark band behind the roots.
+	if (backdrop_height > 0.0) {
+		// Roll the light off at both ends of the fixture, keeping the
+		// brightest water above the school and the corners in shadow.
+		float lateral = (UV.x - 0.5) * 2.0;
+		float edge = lateral * lateral;
+		// Break up long palette contours with grain fixed to the sheet.
+		vec2 cell = floor(v_world_pos.xy * 12.0);
+		float grain = fract(52.9829189 * fract(dot(cell, vec2(0.06711056, 0.00583715))));
+		float level = v_world_pos.y / backdrop_height - edge * 0.16;
+		level += (grain - 0.5) * 0.046 * (1.0 - iaq_look_flat);
+		float elevation = smoothstep(0.32, 0.94, level);
+		vec3 sheet = albedo.rgb * mix(vec3(0.03, 0.04, 0.08), vec3(0.74, 0.92, 0.88), elevation);
+		col = mix(col, sheet * (1.0 - edge * 0.46), 0.78);
+	}
 	if (fluoro_amount > 0.001 && iaq_fluoro_gain > 0.001) {
 		float night_lift = 1.0 + smoothstep(0.5, 1.05, iaq_fluoro_gain) * 0.28;
 		col += fluoro_color * fluoro_amount * iaq_fluoro_gain * night_lift;

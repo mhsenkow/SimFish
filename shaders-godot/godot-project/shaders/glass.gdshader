@@ -414,13 +414,14 @@ void fragment() {
 		col += vec3(1.0) * clean * clean_sparkle * fresnel * 0.45;
 	}
 
-	// Front-pane specular streak (#57) — soft diagonal highlight sells "glass
-	// between you and the tank." Weighted toward panes facing the camera.
-	float front_face = pow(max(dot(n, view_dir), 0.0), 0.55);
-	float streak_phase = world_pos.x * 1.15 - world_pos.y * 0.72 + world_pos.z * 0.28;
-	float streak = smoothstep(0.38, 0.52, sin(streak_phase * 2.4))
-		* (1.0 - smoothstep(0.58, 0.72, sin(streak_phase * 2.4 + 1.9)));
-	col += vec3(0.96, 0.99, 1.0) * streak * front_face * mix(0.22, 0.42, fresnel);
+	// Front-pane specular streak (#57). Reflect a single window edge in
+	// the upper glass so it travels with the view and leaves the soil clear.
+	vec3 room_ray = reflect(normalize(world_pos - CAMERA_POSITION_WORLD), pane_n);
+	float window_edge = abs(room_ray.x - 0.32 * room_ray.y - 0.48);
+	float streak = 1.0 - smoothstep(0.012, 0.090, window_edge);
+	float upper_pane = smoothstep(0.24, 0.72, world_pos.y / max(water_surface_y, 0.1));
+	streak *= upper_pane * (1.0 - abs(pane_n.y)) * room_lit;
+	col += vec3(0.96, 0.99, 1.0) * streak * frontish * mix(0.22, 0.42, fresnel);
 
 	// VISUAL_TRUTH #130 — bottom-pane lip + base silicone from low camera angles.
 	if (view_dir.y < 0.25) {

@@ -345,6 +345,13 @@ func _check_shelf_room(t: TestSupport.Suite) -> void:
 	t.check(night.get_luminance() < day.get_luminance(), "night is darker than day")
 	t.check(dawn.r > dawn.b, "dawn is warm")
 	t.check(is_equal_approx(PanelTheme.shelf_light(14).r, PanelTheme.SHELF_BG.r), "midday keeps the usual shelf")
+	t.check(day.b > day.g and day.g > day.r, "daylight has a cool shelf background")
+	t.equals(PanelTheme.shelf_light(-1), PanelTheme.shelf_light(23), "negative hours wrap to the prior evening")
+	t.equals(PanelTheme.shelf_light(31), dawn, "shelf lighting repeats daily")
+	var dusk: Color = PanelTheme.shelf_light(19)
+	var late: Color = PanelTheme.shelf_light(21)
+	t.check(night.get_luminance() < late.get_luminance() and late.get_luminance() < dusk.get_luminance(),
+		"the shelf dims gradually after dusk")
 	var menu: String = FileAccess.get_file_as_string("res://scripts/tank_menu.gd")
 	t.check(menu.contains("make_page_background"), "the shelf uses the page background")
 	t.check(not menu.contains("ShelfLip"), "no dark band sits across the bottom of the window")

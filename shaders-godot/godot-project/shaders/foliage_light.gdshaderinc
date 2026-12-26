@@ -211,9 +211,19 @@ vec3 iaq_leaf_light_read(vec3 col, vec3 n, vec3 n_ws, vec3 wpos, vec3 cam_pos, v
 	}
 	float ndl = dot(n_ws, to_lamp);
 	float lit = smoothstep(-0.05, 0.72, ndl);
-	float shade = smoothstep(0.08, -0.62, ndl);
+	float shade = 1.0 - smoothstep(-0.62, 0.08, ndl);
 	col = mix(col, col * vec3(1.14, 1.06, 0.78), lit * 0.5);
 	col = mix(col, col * vec3(0.68, 0.82, 1.1) * 0.8, shade * 0.58);
+	// Long ribbons can quantize to a single green from root to tip.
+	// Cool the sheltered base and warm lamp-facing facets above it.
+	// Use the leaf's green excess so red plants and neutral glints stay intact.
+	if (iaq_look_id < 0.5) {
+		float green = max(col.g - max(col.r, col.b), 0.0);
+		float height = smoothstep(0.1, 2.8, wpos.y - fixture_water_floor);
+		float exposure = height * (0.35 + 0.65 * lit);
+		vec3 shift = mix(vec3(-0.16, -0.28, 0.18), vec3(0.36, 0.12, -0.08), exposure);
+		col = max(col + shift * green * day, vec3(0.0));
+	}
 	col = mix(col, col * vec3(1.3, 0.88, 0.55), golden * lit);
 	vec3 view_ws = normalize(cam_pos - wpos);
 	float through = max(dot(n_ws, view_ws), 0.0) * max(dot(-n_ws, to_lamp), 0.0);

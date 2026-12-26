@@ -68,25 +68,54 @@ static func illustration(slot: int, water: Color = Color("25434b")) -> Image:
 	var img := Image.create(480, 270, false, Image.FORMAT_RGB8)
 	img.fill(Color("111c26"))
 	img.fill_rect(Rect2i(24, 25, 432, 215), water)
-	img.fill_rect(Rect2i(26, 26, 428, 5), Color("5c8b8c"))
+	# Step the light down in broad bands. A broken reflection sits above
+	# the opening between the taller stands.
+	for band in 6:
+		var tint := water.darkened(band * 0.085)
+		img.fill_rect(Rect2i(26, 31 + band * 31, 428, 31), tint)
+		if band < 4:
+			img.fill_rect(Rect2i(149 - band * 12, 31 + band * 31, 183, 31),
+				tint.lerp(Color("a1efdc"), 0.16 - band * 0.04))
+	img.fill_rect(Rect2i(26, 26, 428, 5), water.lightened(0.3))
+	img.fill_rect(Rect2i(155, 26, 110, 4), Color("bde8de"))
+	img.fill_rect(Rect2i(284, 31, 46, 3), Color("89cfc5"))
 	var bed: Color = Color("4e5140")
 	if water != Color("25434b"):
 		bed = water.darkened(0.42)
-	img.fill_rect(Rect2i(26, 216, 428, 22), bed)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(slot) * 7919 + 83
-	for i in 17:
-		var x: int = rng.randi_range(42, 438)
-		var h: int = rng.randi_range(35, 115)
-		var green := Color("49775d") if i % 2 == 0 else Color("638267")
-		img.fill_rect(Rect2i(x, 216 - h, 4, h), green)
-		for j in 4:
-			img.fill_rect(Rect2i(x - 9 + (j % 2) * 9, 216 - h + j * 15, 13, 7), green)
+	# Short, brighter foreground leaves overlap the back row.
+	for i in 18:
+		var x: int = 49 + (i % 9) * 47 + rng.randi_range(-5, 5)
+		var flank: float = absf(x - 240.0) / 200.0
+		var h: int = rng.randi_range(40, 75) + roundi(flank * 82)
+		var green := Color("387364").lerp(water, 0.26)
+		if i >= 9:
+			h = roundi(h * 0.55)
+			green = Color("53845e") if i % 2 == 0 else Color("749854")
+		img.fill_rect(Rect2i(x, 217 - h, 4, h), green.darkened(0.2))
+		for j in range(0, h, 14):
+			var left: bool = j % 28 == 0
+			var y: int = 217 - h + j
+			img.fill_rect(Rect2i(x - 10 if left else x, y, 14, 6), green)
+			img.fill_rect(Rect2i(x - 16 if left else x + 9, y - 5, 11, 6), green.lightened(0.20))
+	img.fill_rect(Rect2i(26, 216, 428, 22), bed.darkened(0.35))
+	for patch in 20:
+		var x: int = 30 + 21 * patch
+		var y: int = 213 - rng.randi_range(0, 5)
+		img.fill_rect(Rect2i(x, y, 21, 222 - y), bed)
+		img.fill_rect(Rect2i(x + 3, y, 8, 3), bed.lightened(0.28))
+	# Stagger two ranks so even the smallest card keeps each tail visible.
 	for i in 8:
-		var x: int = rng.randi_range(65, 405)
-		var y: int = rng.randi_range(65, 180)
-		var fish := Color("c99c65") if i % 2 == 0 else Color("84b7ba")
-		img.fill_rect(Rect2i(x, y, 17, 7), fish)
-		img.fill_rect(Rect2i(x - 5, y - 2, 5, 11), fish.darkened(0.15))
-		img.fill_rect(Rect2i(x + 13, y + 1, 2, 2), Color("192a30"))
+		var x: int = 114 + 68 * (i % 4) + (35 if i >= 4 else 0) + rng.randi_range(-9, 9)
+		var y: int = (95 if i < 4 else 141) + rng.randi_range(-13, 13) - 4 * (i % 4)
+		var fish := Color("f0a75e") if i < 4 else Color("71c7ce")
+		var fin := fish.darkened(0.25)
+		img.fill_rect(Rect2i(x - 10, y - 4, 5, 16), fin)
+		img.fill_rect(Rect2i(x - 5, y, 8, 8), fin)
+		img.fill_rect(Rect2i(x + 6, y - 6, 7, 5), fin)
+		img.fill_rect(Rect2i(x + 4, y - 3, 17, 14), fish)
+		img.fill_rect(Rect2i(x, y, 25, 8), fish)
+		img.fill_rect(Rect2i(x + 5, y + 5, 15, 4), fish.lightened(0.55))
+		img.fill_rect(Rect2i(x + 17, y, 4, 4), Color("192a30"))
 	return img

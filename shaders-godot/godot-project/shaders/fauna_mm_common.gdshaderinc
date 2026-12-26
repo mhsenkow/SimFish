@@ -387,6 +387,20 @@ void fragment() {
 	float l_in = max(dot(base_lit, LUMA), 1e-3);
 	float gain = min(dot(lit, LUMA) / l_in, FAUNA_CHROMA_GAIN_MAX);
 	col = mix(lit, base_lit * gain, FAUNA_CHROMA_KEEP);
+	// At tank scale a stripe may be a single pixel. Restore some of its
+	// pigment through the lamp wash and separate it from the dark markings
+	// before the palette snaps both to a midtone. Leave the fins and macro
+	// view alone, and hand distant schools back to the water haze.
+	if (iaq_look_id < 0.5) {
+		float tank_view = smoothstep(10.0, 18.0, view_d) * (1.0 - far_k);
+		float flank_read = tank_view * (1.0 - membrane) * (1.0 - fin_w)
+			* smoothstep(0.25, 0.85, abs(dot(n_ws, v_ws)))
+			* smoothstep(0.10, 0.65, iaq_beam_cone.w);
+		float pigment = max(max(base_lit.r, base_lit.g), base_lit.b);
+		float stripe = smoothstep(0.08, 0.46, pigment);
+		col = mix(col, base_lit * gain, flank_read * 0.45);
+		col *= 1.0 + flank_read * mix(-0.16, 0.19, stripe);
+	}
 	// VISUAL_TRUTH #215 / #243 — wet-eye gloss + body mucous sheen (view fresnel).
 	{
 		float eye_mask = step(15.5, floor(v_inst_custom.b));

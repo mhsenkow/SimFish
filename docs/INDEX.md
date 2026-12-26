@@ -12,14 +12,14 @@ Default agent work starts from the six pillar idea docs + GOALS (see
 [HOLISTIC_FINISHING_PLAN_400.md](HOLISTIC_FINISHING_PLAN_400.md) + ledger.
 Full backlog map = this file.
 
-## Operational facts (v0.2.59)
+## Operational facts (v0.2.60)
 
 Reconcile these when they drift (Holistic #014). Idea-doc intros dated
 2026-06-28 are historical snapshots — **do not treat those counts as current.**
 
 | Fact | Value | Source |
 |---|---|---|
-| Game version | `0.2.59` | `project.godot` `config/version` |
+| Game version | `0.2.60` | `project.godot` `config/version` |
 | Godot (CI / CONTRIBUTING) | 4.6.3 | `scripts/supply_chain/manifest.env`, `.github/workflows/` |
 | Autoloads | **11** (AppLog … GamepadInput) | `project.godot` `[autoload]`, `smoke_autoload_contract.gd` |
 | Scenario templates | **44** | `scenario_picker.gd` `SCENARIOS` |
@@ -64,12 +64,13 @@ Two files, two audiences — both current:
 Canonical narrative: [../CHANGELOG.md](../CHANGELOG.md).
 
 Per-version stubs (short summary + link into CHANGELOG) remain at
-`RELEASE_v0.2.38.md` … `RELEASE_v0.2.59.md` so GitHub Pages and older README
+`RELEASE_v0.2.38.md` … `RELEASE_v0.2.60.md` so GitHub Pages and older README
 links keep working.
 
 | Stub | Version |
 |---|---|
-| [RELEASE_v0.2.59.md](RELEASE_v0.2.59.md) | Latest — Fish that look around again |
+| [RELEASE_v0.2.60.md](RELEASE_v0.2.60.md) | Latest — Room to swim |
+| [RELEASE_v0.2.59.md](RELEASE_v0.2.59.md) | Fish that look around again |
 | [RELEASE_v0.2.58.md](RELEASE_v0.2.58.md) | Fish in their own colours |
 | [RELEASE_v0.2.57.md](RELEASE_v0.2.57.md) | Holistic visual confirmation |
 | [RELEASE_v0.2.55.md](RELEASE_v0.2.55.md) | Visual Truth pass (484/500) |

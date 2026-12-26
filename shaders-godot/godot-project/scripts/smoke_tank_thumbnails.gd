@@ -17,6 +17,14 @@ func _initialize() -> void:
 	t.check(not FileAccess.file_exists(path + ".pending.png"), "no partial file remains")
 	t.equals(Photos.illustration(20).get_data(), source.get_data(), "legacy illustration is stable")
 	t.check(Photos.illustration(21).get_data() != source.get_data(), "different slots have distinct illustrations")
+	_check_schools(t, source)
+	var tea := Color(0.72, 0.48, 0.22)
+	var tinted: Image = Photos.illustration(20, tea)
+	t.check(tinted.get_data() == Photos.illustration(20, tea).get_data(),
+		"a custom water tint keeps the slot illustration repeatable")
+	# Sample clear water between the rightmost stand and the glass.
+	t.check(tinted.get_pixel(452, 40).get_luminance() > tinted.get_pixel(452, 200).get_luminance(),
+		"custom water still darkens below the surface")
 	var corrupt: String = "user://thumbnail_test/corrupt.png"
 	var f := FileAccess.open(corrupt, FileAccess.WRITE)
 	f.store_string("not an image")
@@ -44,3 +52,20 @@ func _initialize() -> void:
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(corrupt)
 	quit(t.finish())
+
+
+func _check_schools(t: TestSupport.Suite, source: Image) -> void:
+	# Inspect a small shelf card, allowing changes to the exact palette and
+	# fish positions while checking that both schools survive downsampling.
+	var card: Image = source.duplicate()
+	card.resize(160, 90, Image.INTERPOLATE_BILINEAR)
+	var gold: int = 0
+	var blue: int = 0
+	for y in range(18, 60):
+		for x in range(20, 140):
+			var c := card.get_pixel(x, y)
+			if c.r > 0.75 and c.r - c.b > 0.35:
+				gold += 1
+			if c.b > 0.65 and c.b - c.r > 0.20 and c.b > c.g:
+				blue += 1
+	t.check(gold >= 40 and blue >= 40, "small card retains warm and cool schools")

@@ -46,9 +46,13 @@ var _transitioning: bool = false
 
 
 func _ready() -> void:
+	# The shelf uses dark cards even when returning from a paper-look tank.
+	# Main reapplies the selected tank's own look on entry.
+	PanelTheme.apply_look("pixel")
 	PanelTheme.install_check_icons()
 	_setup_chrome()
 	_setup_top_bar()
+	_top_shell.resized.connect(_place_shelf_below_header)
 	VoxelMat.warm_shader_variants(AppServices.tank_config())
 	get_viewport().size_changed.connect(_apply_responsive_layout)
 	_apply_responsive_layout()
@@ -115,11 +119,13 @@ func _setup_chrome() -> void:
 	var clock: Dictionary = Time.get_datetime_dict_from_system()
 	bg.color = PanelTheme.shelf_light(int(clock.get("hour", 12)))
 	PanelTheme.as_serif(_title_label, PanelTheme.SIZE_TITLE, true)
-	_title_label.add_theme_color_override("font_color", PanelTheme.TITLE_FG)
+	PanelTheme.paint_fg(_title_label, "title")
 
 
 func _setup_top_bar() -> void:
 	var brand := PanelTheme.make_subtitle("walstad loom")
+	PanelTheme.as_sans(brand, PanelTheme.SIZE_SMALL, true)
+	PanelTheme.paint_fg(brand, "section")
 	_top_shell.add_child(brand)
 	_top_shell.move_child(brand, 0)
 	_shelf_caption = PanelTheme.make_subtitle(
@@ -342,15 +348,11 @@ func _apply_responsive_layout() -> void:
 	if _scroll != null:
 		_scroll.offset_left = edge + pad.x
 		_scroll.offset_right = -(edge + pad.z)
-		var header_end: float = _top_shell.offset_bottom if _top_shell != null else 132.0
-		_scroll.offset_top = header_end + 12.0
-		if _scroll.offset_top > vp.y * 0.42:
-			_scroll.offset_top = 20.0 + pad.y + 132.0
 		_scroll.offset_bottom = -(16.0 + pad.w)
 	_empty_hero.offset_left = edge + pad.x
 	_empty_hero.offset_right = -(edge + pad.z)
-	_empty_hero.offset_top = _scroll.offset_top
 	_empty_hero.offset_bottom = -(16.0 + pad.w)
+	_place_shelf_below_header()
 	if _empty_card != null:
 		_empty_card.custom_minimum_size.x = minf(460.0, available - edge * 2.0)
 	var m: Dictionary = _grid_metrics()
@@ -361,6 +363,14 @@ func _apply_responsive_layout() -> void:
 			var thumbnail: Control = card.find_child("Thumbnail", true, false)
 			if thumbnail != null:
 				thumbnail.custom_minimum_size.y = clampf(float(m["card_w"]) * 0.53, 120.0, 210.0)
+
+
+# Wrapping the caption can grow the header after the viewport resize. Use
+# its actual bounds and move only its siblings to avoid a layout loop.
+func _place_shelf_below_header() -> void:
+	var shelf_top: float = _top_shell.get_rect().end.y + 12.0
+	_scroll.offset_top = shelf_top
+	_empty_hero.offset_top = shelf_top
 
 
 # A header that was laid out wide keeps that width after the wide-only buttons
@@ -598,7 +608,7 @@ func _make_card(entry: Dictionary) -> Control:
 	name_lbl.mouse_default_cursor_shape = Control.CURSOR_IBEAM
 	name_lbl.tooltip_text = tr("Click to rename")
 	PanelTheme.as_serif(name_lbl, PanelTheme.SIZE_ITEM, true)
-	name_lbl.add_theme_color_override("font_color", PanelTheme.TITLE_FG)
+	PanelTheme.paint_fg(name_lbl, "title")
 	title_row.add_child(name_lbl)
 
 	var name_edit := LineEdit.new()
@@ -662,7 +672,6 @@ func _make_card(entry: Dictionary) -> Control:
 			name_lbl.accept_event())
 	edit_hint.pressed.connect(begin_rename)
 
-	vb.add_child(_card_facts(entry))
 	var lived: float = float(entry.get("tank_age_s", 0.0)) / 864.0
 	if lived >= 100.0:
 		var badge := Label.new()
@@ -676,8 +685,9 @@ func _make_card(entry: Dictionary) -> Control:
 	# Meta block: tighter rhythm than the rest of the card so the cycle/day
 	# glance and the run-history line read as one paragraph, not two bands.
 	var meta_box := VBoxContainer.new()
-	meta_box.add_theme_constant_override("separation", 2)
-	vb.add_child(meta_box)
+	meta_box.add_theme_constant_override("separation", 3)
+	meta_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_child(_card_facts(entry, meta_box))
 
 	# Only show the glance line when there's something to say — the old
 	# "Tap to open" fallback just echoed the Open tank button below it.
@@ -687,19 +697,21 @@ func _make_card(entry: Dictionary) -> Control:
 		status.text = glance
 		status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		PanelTheme.as_mono(status, PanelTheme.SIZE_CAPTION)
-		status.add_theme_color_override("font_color", PanelTheme.LABEL_FG)
+		PanelTheme.paint_fg(status, "label")
 		meta_box.add_child(status)
 
 	var sub := Label.new()
 	sub.text = _format_subtitle(entry)
-	sub.add_theme_color_override("font_color", PanelTheme.DIM_FG)
-	sub.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
+	PanelTheme.paint_fg(sub, "dim")
+	PanelTheme.as_sans(sub, PanelTheme.SIZE_SMALL)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	meta_box.add_child(sub)
 
 	# Breath between the status paragraph and the CTA row.
 	var action_gap := Control.new()
 	action_gap.custom_minimum_size = Vector2(0, 4)
+	# Align Open across a row even when some cards have more history.
+	action_gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(action_gap)
 
 	var open_btn := PanelTheme.make_primary_button("Open tank")
@@ -1110,9 +1122,8 @@ func _health_disc_legend_tooltip() -> String:
 	)
 
 
-# A health dot once a save has measured the water, then the first species by
-# name. Age is already on the status line below, so it is not repeated here.
-func _card_facts(entry: Dictionary) -> HBoxContainer:
+# Keep the disc beside the metadata even when there are no species to list.
+func _card_facts(entry: Dictionary, meta_box: VBoxContainer) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	if entry.has("health"):
@@ -1146,10 +1157,10 @@ func _card_facts(entry: Dictionary) -> HBoxContainer:
 		var who := Label.new()
 		PanelTheme.ellipsize(who, " · ".join(names))
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		who.add_theme_font_size_override("font_size", PanelTheme.scaled_size(PanelTheme.SIZE_CAPTION))
-		PanelTheme.paint_fg(who, "dim")
-		row.add_child(who)
-	row.visible = row.get_child_count() > 0
+		PanelTheme.as_sans(who, PanelTheme.SIZE_SMALL, true)
+		PanelTheme.paint_fg(who, "label")
+		meta_box.add_child(who)
+	row.add_child(meta_box)
 	return row
 
 

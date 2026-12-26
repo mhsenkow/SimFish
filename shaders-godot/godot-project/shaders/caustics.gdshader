@@ -112,11 +112,11 @@ void fragment() {
     // Keep transitions gentle for the palette quantizer/dither.
     float caustics = smoothstep(0.15, 0.85, web) * 0.46;
 
-    // Fade out caustics near the edges of the tank to match the natural light pool falloff
-    // (Tank boundary is approx X: [-8.0, 8.0], Z: [-4.0, 4.0])
-    float edge_fade_x = clamp(1.0 - abs(world_pos.x) / 7.5, 0.0, 1.0);
-    float edge_fade_z = clamp(1.0 - abs(world_pos.z) / 3.5, 0.0, 1.0);
-    float light_fade = edge_fade_x * edge_fade_z;
+    // Follow the active tank footprint. A fixed 7.5 x 3.5 pool cut off
+    // well inside a large bed and lit right to the glass in a nano tank.
+    vec2 extent = max(iaq_surface_half_ext(), vec2(0.01));
+    vec2 edge = smoothstep(vec2(0.0), vec2(1.0), abs(world_pos.xz) / extent);
+    float light_fade = (1.0 - edge.x) * (1.0 - edge.y);
 
     // Fade out caustics on vertical/underneath walls (only project on top-facing surfaces)
     vec3 world_normal = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
@@ -143,6 +143,10 @@ void fragment() {
 
     float final_intensity = caustics * caustic_intensity * up_fade * light_fade * wave_mod;
     final_intensity *= floater_cut(world_pos.xz);
+    // Additive blending applies the intensity twice. Roll off only the
+    // brightest intersections where a wave crest coincides with two webs.
+    float peak = max(final_intensity - 0.40, 0.0);
+    final_intensity -= peak * peak / (peak + 0.32);
 
     ALBEDO = light_color.rgb * final_intensity;
     ALPHA = final_intensity;

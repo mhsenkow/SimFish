@@ -36,6 +36,29 @@ const LS_COMMANDS_PER_GROWTH: int = 16
 const MAX_ATTRACTION_POINTS: int = 24
 
 
+# A fern internode carries offset pinnae. Bake the stem and both blades
+# into the same unit cell so trimming, regrowth and sway move them together.
+static var _frond_mesh: ArrayMesh
+
+
+func _ensure_stem_batch() -> VoxelBatch:
+	var batch := super._ensure_stem_batch()
+	if leaf_form != "column" or batch.mmi.multimesh.mesh == _frond_mesh:
+		return batch
+	if _frond_mesh == null:
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		surface.append_from(VoxelMat.get_box(Vector3(0.48, 1.0, 0.45)), 0, Transform3D.IDENTITY)
+		var blade := VoxelMat.get_box(Vector3(0.40, 0.14, 0.24))
+		for side: float in [-1.0, 1.0]:
+			var slope := Basis(Vector3.BACK, side * 0.56)
+			var base := Vector3(side * 0.29, side * 0.17, side * 0.09)
+			surface.append_from(blade, 0, Transform3D(slope, base))
+		_frond_mesh = surface.commit()
+	batch.mmi.multimesh.mesh = _frond_mesh
+	return batch
+
+
 func init(initial_height: int = 1, params: Dictionary = {}) -> void:
 	branch_angle_deg = float(params.get("ls_angle", params.get("branch_angle_deg", branch_angle_deg)))
 	max_branch_depth = int(params.get("ls_depth", params.get("max_branch_depth", max_branch_depth)))

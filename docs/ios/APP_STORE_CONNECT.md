@@ -7,7 +7,7 @@ Price: **$2.99** USD base (GitHub releases stay free; Steam is separate)
 Shell: Godot 4.6 iOS export (`build/ios/`)
 
 - **Play / download:** [README](../../README.md)
-- **Doc map:** [docs/INDEX.md](../INDEX.md) (platform / store · operational facts through **v0.2.57**)
+- **Doc map:** [docs/INDEX.md](../INDEX.md) (platform / store · operational facts through **v0.2.60**)
 - **iOS path checklist:** [IOS_APP_STORE.md](../IOS_APP_STORE.md) · **Play:** [ANDROID_PLAY.md](../ANDROID_PLAY.md)
 
 ## Name
@@ -54,10 +54,10 @@ https://mhsenkow.github.io/SimFish/docs/privacy.html
 2. Wait for the aquascape to build; pinch/drag camera; open Care / Feed.  
 3. Optional: Settings → confirm touch controls.  
 
-No login. Next store build **0.2.57 (70)**. ASC marketing version stays **1.0**.
+No login. Target build **0.2.60 (73)** for iOS **1.0.5** and macOS **1.0.3**.
 
 ## Build / encryption
-- Marketing version **0.2.57**, build **70** (ASC version string **1.0**)  
+- Binary **0.2.60**, build **73**
 - `ITSAppUsesNonExemptEncryption` = false (HTTPS only; no custom crypto)
 
 ## API upload
@@ -92,6 +92,10 @@ xcodebuild -exportArchive -archivePath Archive.xcarchive \
 5. Paste Name / Subtitle / Description / Keywords / URLs above  
 6. Upload IPA → assign to 1.0 → screenshots (iPhone 6.7" + iPad 13")  
 7. App Privacy → Data Not Collected  
+
+## Release targets (2026-12-26)
+
+The live versions before this update were iOS **1.0.4** and macOS **1.0.2**. Both new listings use build **73**.
 
 ## Status (2026-12-12)
 
