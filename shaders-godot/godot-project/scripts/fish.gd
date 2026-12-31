@@ -1989,6 +1989,8 @@ var _courtship_flare: bool = false
 @warning_ignore("unused_private_class_variable")
 var _bout_kind: int = 0
 @warning_ignore("unused_private_class_variable")
+var _bout_interrupted: bool = false
+@warning_ignore("unused_private_class_variable")
 var _bout_t: float = 0.0
 @warning_ignore("unused_private_class_variable")
 var _bout_level: float = 1.0

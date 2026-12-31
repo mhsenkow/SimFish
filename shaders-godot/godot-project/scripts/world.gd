@@ -430,7 +430,6 @@ func _ready() -> void:
 	_build_water_volume()
 	_build_glass()
 	_build_tank_backdrop()
-	sim.snails_root = _build_snails(not start_empty)
 	_build_light_fixture()
 	_setup_caustics()
 	await get_tree().process_frame
@@ -478,6 +477,8 @@ func _ready() -> void:
 	# exist in saltwater either (they're freshwater forms) so we skip
 	# them entirely. Shrimp are also skipped further down via the same
 	# is_saltwater check.
+	# Restore the saved colony into an empty container, including empty saves.
+	sim.snails_root = _build_snails(not start_empty and not _loading_from_save)
 	_set_build_stage("stocking")
 	if start_empty:
 		# Guided/empty tank: spawn nothing. The player builds it up via the
@@ -540,7 +541,7 @@ func _ready() -> void:
 	# Rebind in case anything recreated the container during stocking.
 	if sim.snails_root == null or not is_instance_valid(sim.snails_root):
 		sim.snails_root = _find_snails_container()
-	# Snails spawn before clear_tank(); fish/shrimp register on spawn. Sync
+	# Fish and shrimp register on spawn. Sync
 	# once so founders of every type appear in the Life Library.
 	if sim.has_method("sync_species_discoveries"):
 		sim.sync_species_discoveries()
@@ -833,8 +834,9 @@ func _process(dt: float) -> void:
 	# spreads the surface mat when conditions favor it and thins it back when
 	# crowded, grazed, or dark. See _floater_growth_step.
 	_duckweed_accum += sdt
-	if _duckweed_accum >= FLOATER_GROWTH_INTERVAL:
-		_duckweed_accum = 0.0
+	# Carry fractional growth time across frames without unbounded catch-up.
+	if sdt > 0.0 and _duckweed_accum >= FLOATER_GROWTH_INTERVAL:
+		_duckweed_accum -= FLOATER_GROWTH_INTERVAL
 		_floater_growth_step()
 
 
@@ -2161,6 +2163,8 @@ func _resolve_floater_glass(pos: Vector3, vel: Vector3, margin: float,
 # Floaters v2 surface physics: meniscus drift, raft cohesion, soft collision,
 # glass bounce, filter shove, ripple bob, daughter tether. 10 Hz + adt.
 func _drift_floaters(adt: float) -> void:
+	if adt <= 0.0:
+		return
 	_floater_t += adt
 	var surface_y: float = floater_surface_y()
 	_sanitize_floater_positions()
@@ -2212,7 +2216,7 @@ func _drift_floaters(adt: float) -> void:
 				if not is_instance_valid(fish_n) or fish_n.get("_dying") == true:
 					continue
 				var fish_pos: Vector3 = fish_n.global_position
-				if fish_pos.y > surface_y - 1.8:
+				if fish_pos.y < surface_y - 1.8:
 					continue
 				var sep_x: float = fp.position.x - fish_pos.x
 				var sep_z: float = fp.position.z - fish_pos.z
@@ -2312,10 +2316,10 @@ func _drift_floaters(adt: float) -> void:
 			vel = Vector3.ZERO
 		vel *= _FLOATER_DRAG
 		var ripple_bob: float = sin(_floater_t * 0.7 + ph + fp.position.x * 0.4) * 0.015
-		fp.position.y = surface_y - fp.surface_sink() + ripple_bob
 		if fp.spin_rate > 0.0:
 			fp.rotation.y += adt * fp.spin_rate
 		_sanitize_floater_node(fp, surface_y)
+		fp.position.y += ripple_bob
 		_floater_vel[iid] = vel
 	for df in _dead_floaters_scratch:
 		_floaters.erase(df)
@@ -3936,8 +3940,9 @@ func _apply_scenario_terrain_relief(default_cap: int) -> void:
 		return
 	var preset: Dictionary = cfg.current_tank_preset()
 	var relief: Array = preset.get("terrain_relief", [])
-	var voxel_ok: Callable = func(x: float, y: float, z: float, margin: float) -> bool:
-		return _substrate_voxel_ok(x, y, z, margin)
+	# The sculpting bound, not the bed bound: _substrate_voxel_ok rejects every
+	# cell above the flat bed, which silently cancelled each "raise" and "hill".
+	var voxel_ok: Callable = _terrain_sculpt_ok()
 	if relief.is_empty():
 		_apply_default_substrate_grade(default_cap)
 		return
@@ -4579,30 +4584,39 @@ func _build_hardscape(populate: bool = true) -> void:
 	var stone_mat: Material = kind_mats[mini(1, kind_mats.size() - 1)]
 	var stone_dark: Material = kind_mats[0]
 
-	var add_rock_voxel: Callable = func(center: Vector3, offset: Vector3, size: Vector3, is_dark: bool, rot: Vector3, detailed: bool = false, shaped_already: bool = false) -> MeshInstance3D:
-		var m: Material = stone_vein_material(kind_mats, kind_def, offset, is_dark, detailed)
-		var shaped: Vector3 = size if shaped_already else apply_stone_shape(_stone_kind, size)
-		if detailed:
-			shaped.y *= 1.08
+	var add_rock_voxel: Callable = func(center: Vector3, offset: Vector3, size: Vector3,
+			is_dark: bool, rot: Vector3, role: String, supports: Array[Transform3D], bury: float) -> void:
+		# Reserve the mineral swatches for actual veins, rims and cavities.
+		# Treating every high-detail body as a vein bleached the entire ridge.
+		var m: Material = stone_vein_material(kind_mats, kind_def, offset, is_dark, false)
+		if role in ["pit", "pore", "vein", "calcite"]:
+			m = kind_mats[mini(2, kind_mats.size() - 1)]
+		elif role == "rim":
+			m = kind_mats[kind_mats.size() - 1]
 		var b_rot := Basis.from_euler(rot + _stone_strata)
-		var rotated_offset := b_rot * offset
-		var world_center: Vector3 = center + rotated_offset
-		var fit: Vector2 = _fit_xz_inside_tank(world_center.x, world_center.z, 0.2)
-		var p: Vector3 = Vector3(fit.x, world_center.y, fit.y)
-		# #137 — sit rock into the substrate, not on it.
-		p.y = clampf(p.y - 0.12, SUBSTRATE_DEPTH - 0.35, WATER_HEIGHT - 0.35)
-		if not is_inside_tank_volume(p.x, p.y, p.z, 0.2):
-			return null
-		# #135 — sharp broken edges vs weathered: randomize size asymmetry.
-		var sz: Vector3 = shaped * Vector3(
+		var sz: Vector3 = size * Vector3(
 			_rng.randf_range(0.92, 1.08),
 			_rng.randf_range(0.85, 1.12),
 			_rng.randf_range(0.92, 1.08))
+		if role != "body" or wood_form_detail >= 2:
+			sz.y *= 1.08
+		var axes := b_rot * Basis.from_euler(Vector3(_rng.randf_range(-0.06, 0.06),
+			_rng.randf_range(-0.06, 0.06), _rng.randf_range(-0.06, 0.06)))
+		var p := center + b_rot * offset
+		var fit := _fit_xz_inside_tank(p.x, p.z, 0.2)
+		p = Vector3(fit.x, minf(p.y, WATER_HEIGHT - 0.35), fit.y)
+		var cell := Transform3D(axes * Basis.from_scale(sz * 0.5), p)
+		p = ScapeCompositionScript.seat_stone_cell(cell, supports,
+			column_surface_y(p.x, p.z), bury)
+		if not is_inside_tank_volume(p.x, p.y, p.z, 0.2):
+			return
+		if role in ["body", "plate", "ledge", "ridge"]:
+			cell.origin = p
+			supports.append(cell)
 		var mi := _add_cube(c, p, sz, m)
-		mi.basis = b_rot * Basis.from_euler(Vector3(_rng.randf_range(-0.06, 0.06), _rng.randf_range(-0.06, 0.06), _rng.randf_range(-0.06, 0.06)))
+		mi.basis = axes
 		_mark_hardscape_occupancy(p, sz)
 		_rock_voxels.append(mi)
-		return mi
 
 	# Style-specific rock arrangements. predator_corners replaces the
 	# classic Iwagumi with two opposing corner piles; boulder_field
@@ -4625,11 +4639,15 @@ func _build_hardscape(populate: bool = true) -> void:
 			Vector3(-TANK_HALF_W * 0.70, SUBSTRATE_DEPTH,  TANK_HALF_D * 0.10),
 			Vector3( TANK_HALF_W * 0.65, SUBSTRATE_DEPTH, -TANK_HALF_D * 0.05),
 		]
+		# One large outcrop, stepping stones and two low satellites.
+		var tiers := StoneForm.size_classes_for_layout("boulder_field")
+		var ranks := [0, 1, 2, 1, 1, 2]
 		for bf_i in bf_positions.size():
 			var bc: Vector3 = bf_positions[bf_i]
 			var bt := Vector3(_rng.randf_range(-0.25, 0.25),
 				_rng.randf_range(-0.4, 0.4), _rng.randf_range(-0.25, 0.25))
-			_place_hardscape_stone(bc, Vector3(0.85, 0.55, 0.85), bt,
+			var factor := float(tiers[ranks[bf_i]]["size_mul"])
+			_place_hardscape_stone(bc, Vector3(0.85, 0.55, 0.85) * factor, bt,
 				_hardscape_stone_seed(0xB01D | bf_i), wood_form_detail, add_rock_voxel)
 	elif hs_style == "live_rock":
 		_build_live_rock(c, add_hardscape_cube)
@@ -5397,18 +5415,19 @@ func _hardscape_stone_seed(salt: int) -> int:
 func _place_hardscape_stone(center: Vector3, size: Vector3, tilt: Vector3, seed_val: int,
 		form_detail: int, add_rock_voxel: Callable) -> void:
 	var bury: float = -0.12 * size.y
+	center.y = column_surface_y(center.x, center.z) + size.y * 0.35
+	var supports: Array[Transform3D] = []
 	var cluster: Array = StoneForm.generate_cluster(_stone_kind, size, seed_val, form_detail)
 	for i in cluster.size():
 		var spec: Dictionary = cluster[i]
-		var off: Vector3 = spec["offset"] + Vector3(0.0, bury, 0.0)
+		var off: Vector3 = spec["offset"]
 		var cell_scale: Vector3 = spec["scale"]
 		var rot_y: float = float(spec.get("rot_y", 0.0))
 		var role: String = String(spec.get("role", "body"))
 		var rot := tilt + Vector3(0.0, rot_y, 0.0)
 		var bright_role: bool = role in ["vein", "calcite", "rim", "ridge"]
 		var is_dark: bool = role in ["pit", "pore"] or (not bright_role and i % 3 == 0)
-		var detailed: bool = role != "body" or form_detail >= 2
-		add_rock_voxel.call(center, off, cell_scale, is_dark, rot, detailed, true)
+		add_rock_voxel.call(center, off, cell_scale, is_dark, rot, role, supports, bury)
 
 
 func _iwagumi_flow_direction() -> Vector2:
@@ -5426,7 +5445,7 @@ func _iwagumi_flow_direction() -> Vector2:
 func _iwagumi_base_tilt(flow: Vector2) -> Vector3:
 	var lean_x: float = flow.y * 0.26 + 0.08
 	var lean_z: float = -flow.x * 0.20
-	return _stone_strata + Vector3(lean_x, 0.0, lean_z)
+	return Vector3(lean_x, 0.0, lean_z)  # add_rock_voxel applies the shared strata once.
 
 
 func _iwagumi_scaled_size(oya_size: Vector3, ratio: float) -> Vector3:
@@ -5439,22 +5458,21 @@ func _iwagumi_scatter_suteishi(layout_rng: RandomNumberGenerator,
 		center: Vector3, oya_unit: float, lateral: Vector3, upstream: Vector3,
 		pebbles_mult: float, add_hardscape_cube: Callable,
 		stone_mat: Material, stone_dark: Material) -> void:
-	var offsets: Array[Vector3] = [
-		center + lateral * oya_unit * 0.62 + Vector3(0.0, -0.08, 0.0),
-		center + upstream * oya_unit * 0.55 + lateral * oya_unit * 0.22 + Vector3(0.0, -0.08, 0.0),
-		center - lateral * oya_unit * 0.38 + Vector3(0.0, -0.08, 0.0),
-	]
-	var sizes: Array[float] = [0.45, 0.38, 0.42]
-	var pebble_n: int = clampi(int(round(offsets.size() * pebbles_mult)), 0, offsets.size())
+	# A tapering fan of fragments leads away from the stone downstream.
+	# Batched cells are axis-aligned, so vary aspect and spacing instead of
+	# trying to rotate a MeshInstance that the batch never returns.
+	var pebble_n := clampi(roundi(3.0 * pebbles_mult), 0, 6)
 	for i in pebble_n:
-		var sz: float = sizes[i] * layout_rng.randf_range(0.92, 1.06)
-		var mi: MeshInstance3D = add_hardscape_cube.call(
-			offsets[i], Vector3(sz, sz, sz),
-			stone_dark if (i & 1) == 0 else stone_mat)
-		if mi != null:
-			mi.rotation = Vector3(
-				layout_rng.randf_range(-0.3, 0.3), layout_rng.randf() * TAU,
-				layout_rng.randf_range(-0.3, 0.3))
+		var t := float(i) / float(maxi(1, pebble_n - 1))
+		var flank := 1.0 if i % 2 == 0 else -1.0
+		var point := center + oya_unit * (lateral * flank * lerpf(0.53, 0.23, t)
+			- upstream * (lerpf(0.28, 1.12, t) + layout_rng.randf_range(-0.08, 0.08)))
+		var sz := lerpf(0.36, 0.13, t) * layout_rng.randf_range(0.90, 1.06) * oya_unit
+		var fit := _fit_xz_inside_tank(point.x, point.z, sz * 0.6 + 0.15)
+		var size := Vector3(sz, sz * 0.58, sz * 0.82)
+		var bed := column_surface_y(fit.x, fit.y)
+		add_hardscape_cube.call(Vector3(fit.x, bed + size.y * 0.19, fit.y),
+			size, stone_dark if (i & 1) == 0 else stone_mat)
 
 
 func _iwagumi_place_group(layout_rng: RandomNumberGenerator, flow: Vector2,
@@ -6579,11 +6597,10 @@ const GlassClocheScript = preload("res://scripts/glass_cloche.gd")
 func _build_snail_body(snail: Node3D) -> void:
 	# Shell + foot geometry is built by the shared SnailShell module so the
 	# live snail and the creature-creator preview render from one source of
-	# truth. Eye-stalks are added here (snail.gd animates the named pivot).
+	# truth, including the retractable EyeStalks pivot.
 	var shell_size: float = float(snail.get("shell_size"))
 	var body_v: Variant = snail.get("body_color") if "body_color" in snail else null
 	var body_color: Color = body_v if body_v is Color else C_SNAIL_BODY
-	var body_mat := _fauna_mat(body_color)
 	var shell_shape: String = String(snail.get("shell_shape") if "shell_shape" in snail else "turbo")
 	var g: Dictionary = {
 		"shell_color": snail.get("shell_color") if snail.get("shell_color") is Color else Color8(135, 44, 176),
@@ -6609,17 +6626,6 @@ func _build_snail_body(snail: Node3D) -> void:
 	# Shell voxels are collected so snail.gd can erode them (apex first) when
 	# the water goes soft. Foot geometry is excluded — flesh does not dissolve.
 	var shell_voxels: Array = []
-	var add_box := func(par: Node3D, pos: Vector3, size: Vector3, col: Color) -> void:
-		var is_foot: bool = absf(col.r - body_color.r) < 0.02 \
-			and absf(col.g - body_color.g) < 0.02 and absf(col.b - body_color.b) < 0.02
-		var made: Node = null
-		if translucent_shell and not is_foot:
-			var tc := Color(col.r, col.g, col.b, 0.58)
-			made = _add_cube(par, pos, size, VoxelMat.make_translucent(tc))
-		else:
-			made = _add_cube(par, pos, size, _fauna_mat(col))
-		if not is_foot and made is MeshInstance3D:
-			shell_voxels.append(made)
 	# Everything visible hangs off one "Body" pivot, in the model frame (head
 	# on +X, shell up on +Y), so snail.gd can blend a surface change on the
 	# visuals while the logical snail has already moved (CREATURE_MOTION #26).
@@ -6635,6 +6641,17 @@ func _build_snail_body(snail: Node3D) -> void:
 	var foot := Node3D.new()
 	foot.name = "Foot"
 	body.add_child(foot)
+	var add_box := func(par: Node3D, pos: Vector3, size: Vector3, col: Color) -> void:
+		# Tissue and shell can share a pigment. Only calcite weathers.
+		var is_shell: bool = par == shell
+		var made: Node = null
+		if translucent_shell and is_shell:
+			var tc := Color(col.r, col.g, col.b, 0.58)
+			made = _add_cube(par, pos, size, VoxelMat.make_translucent(tc))
+		else:
+			made = _add_cube(par, pos, size, _fauna_mat(col))
+		if is_shell and made is MeshInstance3D:
+			shell_voxels.append(made)
 	SnailShell.build(shell, g, add_box, foot)
 	if snail.has_method("register_shell_voxels"):
 		snail.call("register_shell_voxels", shell_voxels)
@@ -6642,35 +6659,18 @@ func _build_snail_body(snail: Node3D) -> void:
 	# viewing through a pane (Tank A signature).
 	var wn: Variant = snail.get("wall_normal") if "wall_normal" in snail else Vector3.UP
 	var wall_n: Vector3 = wn if wn is Vector3 else Vector3.UP
-	if absf(wall_n.y) < 0.45:
-		var pad := MeshInstance3D.new()
-		pad.name = "GlassFootPad"
-		var pad_s: float = 0.32 * shell_size
-		pad.mesh = VoxelMat.get_box(Vector3(pad_s * 1.35, 0.035 * shell_size, pad_s))
-		var pad_col := Color(body_color.r, body_color.g, body_color.b, 0.72)
-		pad.material_override = VoxelMat.make_translucent(pad_col)
-		# At the sole, on the foot pivot, so it spreads with the foot wave.
-		# Local -Y faces the glass; the old offset added the WORLD wall normal
-		# to a local position, which slid the pad sideways instead.
-		pad.position = Vector3(0, 0.01 * shell_size, 0)
-		foot.add_child(pad)
-	# Eye stalks - wrapped in a named pivot so snail.gd can animate them
-	# (slow sway, periodic retraction). Keep size fixed for visibility.
-	# Pivot sits at the stalk base so rotation tilts the eyes naturally.
-	var eye_stalks := Node3D.new()
-	eye_stalks.name = "EyeStalks"
-	eye_stalks.position = Vector3(0.10, -0.06 * shell_size, 0)
-	body.add_child(eye_stalks)
-	var stalk_h: float = 0.16 * shell_size if shell_shape == "apple" else 0.10 * shell_size
-	_add_cube(eye_stalks, Vector3(0.0, 0.05 * shell_size, 0.06),
-		Vector3(0.03, stalk_h, 0.03), body_mat)
-	_add_cube(eye_stalks, Vector3(0.0, 0.05 * shell_size, -0.06),
-		Vector3(0.03, stalk_h, 0.03), body_mat)
-	var tip_mat: Material = VoxelMat.make(Color8(18, 16, 14))
-	_add_cube(eye_stalks, Vector3(0.02, 0.1 * shell_size, 0.06),
-		Vector3(0.02, 0.02, 0.02), tip_mat)
-	_add_cube(eye_stalks, Vector3(0.02, 0.1 * shell_size, -0.06),
-		Vector3(0.02, 0.02, 0.02), tip_mat)
+	var pad := MeshInstance3D.new()
+	pad.name = "GlassFootPad"
+	var pad_s: float = 0.32 * shell_size
+	pad.mesh = VoxelMat.get_box(Vector3(pad_s * 1.35, 0.035 * shell_size, pad_s))
+	var pad_col := Color(body_color.r, body_color.g, body_color.b, 0.72)
+	pad.material_override = VoxelMat.make_translucent(pad_col)
+	# At the sole, on the foot pivot, so it spreads with the foot wave.
+	# Local -Y faces the glass; the old offset added the WORLD wall normal
+	# to a local position, which slid the pad sideways instead.
+	pad.position = Vector3(0, 0.01 * shell_size, 0)
+	foot.add_child(pad)
+	pad.visible = absf(wall_n.y) < 0.45
 	# Every spawn path adds the snail to the tree BEFORE building it, so its
 	# _ready() found no EyeStalks / Operculum and the stalks never animated.
 	if snail.has_method("bind_body"):
@@ -7606,15 +7606,7 @@ func _spawn_initial_plants() -> void:
 		var xz: Vector2 = _community_stand_site(row, bg_band, 0.55, 0.70, 0.40) \
 			if community else _sample_clear_xz_in_band(
 				bg_band.x, bg_band.y, 0.55, 0.70, 36, 0.40, 0.40)
-		var n_blades: int = _rng.randi_range(3, 5)
-		for i in n_blades:
-			var px: float = xz.x + _rng.randf_range(-0.55, 0.55)
-			var pz: float = xz.y + _rng.randf_range(-0.55, 0.55)
-			var fit: Vector2 = clamp_plant_site(px, pz, 0.45, 0.45)
-			if not fits_plant_at(fit.x, fit.y, 0.45, 0.45):
-				continue
-			_spawn_plant(species_specs[0], spawn_position_on_floor(fit.x, fit.y),
-				_rng.randi_range(2, 5))
+		_spawn_stand(species_specs[0], xz, _rng.randi_range(3, 5), 0.68, 2, 5)
 	await get_tree().process_frame
 
 	# --- Stem bunches: the flanks of the midground, in front of the valli,
@@ -8020,37 +8012,44 @@ func _plants_established() -> bool:
 	return String(_cfg_node.get("cycle_start_mode")) != "fresh"
 
 
-# One planted group: `count` of a species within `radius` of `center`, denser
-# toward the middle, all from one starting height range so a bunch reads as
-# planted together. _spawn_plant's own spacing check keeps stems from piling
-# onto one spot, so a crowded bunch just comes out a little smaller.
+# Bias the whole group before trimming its edge. Pulling each shoot by
+# its final height separately scatters the short stems away from the dome.
+func _plant_focal_x(spec: Dictionary, x: float) -> float:
+	var heights: Array = spec.get("max", [1, 6])
+	var pull := ScapeCompositionScript.focal_pull_for_height(int(heights[1]))
+	return ScapeCompositionScript.bias_toward(
+		x, ScapeCompositionScript.power_point_x(TANK_HALF_W, _focal_side()), pull)
+
+
 func _spawn_stand(spec: Dictionary, center: Vector2, count: int, radius: float,
 		h_min: int, h_max: int) -> void:
-	var base_h: int = _rng.randi_range(h_min, h_max)
+	var form := String(spec.get("leaf_form", ""))
+	var ribbon := form == "ribbon"
+	var base_h: int = 0 if ribbon else _rng.randi_range(h_min, h_max)
+	var aspect := 0.66 if form == "needle" else (0.78 if ribbon else 0.95)
+	var phase := PlantEstablish.roll_for_position(center.x, center.y) * TAU
+	center.x = _plant_focal_x(spec, center.x)
 	for i in count:
-		var a: float = _rng.randf() * TAU
-		var r: float = radius * sqrt(_rng.randf()) * (0.35 if i == 0 else 1.0)
-		var px: float = center.x + cos(a) * r
-		var pz: float = center.y + sin(a) * r
-		var fit: Vector2 = clamp_plant_site(px, pz, 0.35, 0.30)
-		if not fits_plant_at(fit.x, fit.y, 0.30, 0.30):
-			continue
+		var offset := ScapeCompositionScript.stand_offset(i, count, radius, phase,
+			aspect, _rng.randf(), _rng.randf())
+		var site := center + offset
 		var plant_spec: Dictionary = spec
 		# A stem bunch is a dome, not a column: the outer stems lean out and
 		# stop short (younger, or trimmed), the centre ones run to the top.
 		# Derived from the planting position, so no extra random draws.
-		var out_k: float = clampf(r / maxf(radius, 0.01), 0.0, 1.0)
-		if String(spec.get("leaf_form", "")) == "lance" and out_k > 0.45:
+		var out_k: float = clampf(offset.length() / maxf(radius, 0.01), 0.0, 1.0)
+		if form == "lance" and out_k > 0.45:
 			plant_spec = spec.duplicate()
 			var mx: Array = spec.get("max", [11, 18])
 			var short_k: float = lerpf(0.82, 0.52, (out_k - 0.45) / 0.55)
 			plant_spec["max"] = [maxi(4, int(float(mx[0]) * short_k)),
 				maxi(5, int(float(mx[1]) * short_k))]
 			plant_spec["reaches_surface"] = false
-			plant_spec["lean_dir"] = Vector2(cos(a), sin(a))
+			plant_spec["lean_dir"] = offset.normalized()
 			plant_spec["lean_gain"] = lerpf(1.6, 3.0, out_k)
-		_spawn_plant(plant_spec, spawn_position_on_floor(fit.x, fit.y),
-			clampi(base_h + _rng.randi_range(-1, 1), 1, h_max + 1))
+		var start_h := _rng.randi_range(h_min, h_max) if ribbon else \
+			clampi(base_h + _rng.randi_range(-1, 1), 1, h_max + 1)
+		_spawn_plant(plant_spec, Vector3(site.x, SUBSTRATE_DEPTH, site.y), start_h, true)
 
 
 func _plant_establish_scale() -> float:
@@ -8069,26 +8068,12 @@ func _plant_youth_scale() -> float:
 	return 1.0
 
 
-func _spawn_plant(spec: Dictionary, pos: Vector3, initial_height: int) -> void:
+func _spawn_plant(spec: Dictionary, pos: Vector3, initial_height: int,
+		in_stand: bool = false) -> void:
 	initial_height = maxi(1, int(round(float(initial_height) * _plant_youth_scale())))
-	# VISUAL_DIRECTIONS #17 — pull the tall species toward the tank's focal
-	# power-point before fitting.
-	#
-	# Every layout in _spawn_plants_for_layout is symmetric by construction
-	# (two opposite corners, a disc on the origin), and a measured capture put
-	# the resulting focal offset at 0.062 of half-width: dead centre. Biasing
-	# by HEIGHT rather than uniformly is the difference between building a
-	# background stand on one side with open foreground on the other, and just
-	# sliding the same centred blob sideways — carpets keep their spread.
-	var mature_hint: int = 6
-	var max_range_hint: Variant = spec.get("max")
-	if max_range_hint is Array and (max_range_hint as Array).size() >= 2:
-		mature_hint = int((max_range_hint as Array)[1])
-	var pull: float = ScapeCompositionScript.focal_pull_for_height(mature_hint)
-	if pull > 0.001:
-		pos.x = ScapeCompositionScript.bias_toward(
-			pos.x, ScapeCompositionScript.power_point_x(TANK_HALF_W, _focal_side()), pull)
 	var is_epiphyte: bool = not not spec.get("is_epiphyte", false)
+	if not in_stand and not is_epiphyte:
+		pos.x = _plant_focal_x(spec, pos.x)
 	var reach: float = float(spec.get("leaf_length", 4)) * VOXEL_SIZE * 0.55
 	# Epiphytes anchor to driftwood / rock above the substrate — skip the
 	# floor-fit and hardscape-collision checks, those guard against ground
@@ -8109,11 +8094,11 @@ func _spawn_plant(spec: Dictionary, pos: Vector3, initial_height: int) -> void:
 		var fit: Vector2 = clamp_plant_site(pos.x, pos.z, reach, 0.28)
 		if not fits_plant_at(fit.x, fit.y, reach, 0.28):
 			return
-		pos.x = fit.x
-		pos.z = fit.y
+		# A shift across a terrace changes both crown height and the water
+		# column used to size surface-reaching blades.
+		pos = spawn_position_on_floor(fit.x, fit.y)
 		if pos.y <= SUBSTRATE_DEPTH + 0.15 and _is_hardscape_occupied(pos.x, pos.z, 0.45):
 			return
-		pos = clamp_xyz_in_tank(pos, 0.3)
 		# Reject spawn if it lands inside another plant's footprint —
 		# stops the visible vertical pile-up where dense initial scatter
 		# planted 5+ stems on the same square inch.
@@ -11227,7 +11212,7 @@ func _floater_growth_step() -> void:
 	_sanitize_floater_positions()
 	var live: Array = []
 	for f in _floaters:
-		if is_instance_valid(f):
+		if is_instance_valid(f) and not f.is_queued_for_deletion():
 			live.append(f)
 	_floaters = live
 	if live.is_empty():
@@ -11247,33 +11232,30 @@ func _floater_growth_step() -> void:
 	var dt_step: float = FLOATER_GROWTH_INTERVAL
 	var to_remove: Array = []
 	var spawn_queue: Array = []
-	# Over-cap mats: drop dormant turions immediately instead of letting hundreds
-	# of invisible nodes accumulate (mesh + tick cost with no visual payoff).
-	if live.size() > cap:
-		for fp_purge in live:
-			if fp_purge is FloatingPlant and (fp_purge as FloatingPlant).turion_buried:
-				to_remove.append(fp_purge)
 	_rebuild_floater_grid()
 	for fp in live:
 		if not (fp is FloatingPlant):
 			continue
 		var floater: FloatingPlant = fp
-		if floater.turion_buried:
-			floater.turion_age_s += dt_step
-			if floater.turion_age_s > 90.0 or floater.should_remove():
-				to_remove.append(floater)
+		if floater.should_remove() or (floater.turion_buried and live.size() > cap):
+			to_remove.append(floater)
 			continue
-		# Neighbor density for self-shade + edge bronze (#16, #50)
-		var neighbors: Array = query_floaters_in_radius(
-			floater.position, floater.effective_shade_radius(), true)
-		floater.set_neighbor_density(clampf(float(neighbors.size()) / 6.0, 0.0, 1.0))
+		# Dormant turions need the same light and warmth sampling to recover.
+		if not floater.turion_buried:
+			var neighbors: Array = query_floaters_in_radius(
+				floater.position, floater.effective_shade_radius(), true)
+			# The active radius query includes the clump itself.
+			floater.set_neighbor_density(clampf(float(neighbors.size() - 1) / 6.0, 0.0, 1.0))
 		floater.tick(dt_step, self, sim)
 		if floater.should_remove():
 			to_remove.append(floater)
 			continue
+		if floater.turion_buried:
+			continue
 		if floater.has_pending_bud():
 			var bud: Dictionary = floater.consume_pending_bud()
 			var bud_offset: Vector3 = bud.get("offset", Vector3(0.5, 0, 0.5))
+			bud_offset = bud_offset.rotated(Vector3.UP, floater.rotation.y)
 			if compact > 0.0:
 				# Crowded mats should spread outward, not spawn on top of parents.
 				bud_offset *= lerpf(1.0, 1.55, compact)
@@ -11281,19 +11263,22 @@ func _floater_growth_step() -> void:
 			child_g["linked_parent_id"] = String(bud.get("parent_id", floater.id))
 			child_g["chain_siblings"] = int(bud.get("chain", 0))
 			child_g["tether_timer"] = 0.0
+			var spawn_at := _floater_spawn_position(floater.position, bud_offset)
 			spawn_queue.append({
-				"pos": _floater_spawn_position(floater.position, bud_offset),
+				"pos": spawn_at,
 				"genome": child_g,
-				"tether_offset": bud_offset,
+				"tether_offset": (spawn_at - floater.position) * Vector3(1, 0, 1),
 			})
 	# Nutrient bloom burst (#15) — duckweed morph spreads faster at high nutrients
 	if sim != null and float(sim.get("bloom_intensity")) > 0.82:
 		for fp2 in live:
-			if fp2 is FloatingPlant and (fp2 as FloatingPlant).morph == "duckweed":
+			if fp2 is FloatingPlant and _is_active_floater(fp2) and (fp2 as FloatingPlant).morph == "duckweed":
 				(fp2 as FloatingPlant).vitality = minf(1.0, (fp2 as FloatingPlant).vitality + 0.008)
 	# Evapotranspiration haze (#29)
 	if coverage > 0.65 and randf() < 0.08:
 		_maybe_add_mineral_spot()
+	# Recount after dormancy, recovery and death before allocating daughter slots.
+	active_n = floater_count()
 	# Thin overcrowded mats before spawning more (legacy saves, bloom bursts).
 	if active_n > cap:
 		var thin: Array = []
@@ -11307,12 +11292,10 @@ func _floater_growth_step() -> void:
 			var doomed: FloatingPlant = thin[ti]
 			doomed.vitality = 0.0
 			to_remove.append(doomed)
-		coverage = clampf(float(active_n - excess) / float(maxi(1, cap)), 0.0, 1.0)
+		active_n -= excess
 	# Spawn children under cap
 	var n: int = active_n
-	for victim in to_remove:
-		if victim is FloatingPlant and _is_active_floater(victim):
-			n -= 1
+	coverage = clampf(float(n) / float(maxi(1, cap)), 0.0, 1.0)
 	var spawn_cap_coverage: float = WorldFloaterManager.PROPAGATION_COVERAGE_MAX
 	for sq in spawn_queue:
 		if n >= cap or coverage > spawn_cap_coverage:
@@ -11771,7 +11754,7 @@ func _restore_math_plants_from_save(arr: Variant) -> void:
 func floaters_to_save() -> Array:
 	var out: Array = []
 	for f in _floaters:
-		if is_instance_valid(f) and f is FloatingPlant:
+		if is_instance_valid(f) and f is FloatingPlant and not f.is_queued_for_deletion() and not f.should_remove():
 			out.append((f as FloatingPlant).to_state())
 	return out
 
@@ -11779,8 +11762,8 @@ func floaters_to_save() -> Array:
 func restore_floaters(arr: Variant) -> void:
 	# Pre-feature saves have no floater data — fall back to a default spawn so
 	# old tanks don't suddenly lose their surface plants.
-	if arr == null or not (arr is Array) or (arr as Array).is_empty():
-		if _floaters.is_empty():
+	if arr == null or not (arr is Array):
+		if _floaters.is_empty() and not _active_substrate_profile.get("is_saltwater", false):
 			_spawn_floaters()
 		return
 	for e in arr:
@@ -11793,23 +11776,7 @@ func restore_floaters(arr: Variant) -> void:
 			pos = Vector3(xz.x, floater_surface_y(), xz.y)
 		elif absf(pos.y - WATER_HEIGHT) < 0.25:
 			pos.y = floater_surface_y()
-		var fp: FloatingPlant = _add_floater_at(pos, d)
-		if d.has("vitality"):
-			fp.vitality = clampf(float(d.vitality), 0.0, 1.0)
-		if d.has("id"):
-			fp.id = String(d.id)
-		if d.has("bud_stage"):
-			fp.bud_stage = int(d.bud_stage)
-		if d.has("flower_stage"):
-			fp.flower_stage = int(d.flower_stage)
-		if d.has("turion_buried"):
-			fp.turion_buried = bool(d.turion_buried)
-		if d.has("root_biofilm"):
-			fp.root_biofilm = clampf(float(d.root_biofilm), 0.0, 1.0)
-		if d.has("root_length_current"):
-			fp.root_length_current = float(d.root_length_current)
-		if d.has("age_s"):
-			fp.age_s = float(d.age_s)
+		_add_floater_at(pos, d)
 
 
 func spawn_moment_ring(pos: Vector3) -> void:

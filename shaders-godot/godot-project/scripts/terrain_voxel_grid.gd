@@ -487,12 +487,14 @@ func place_brush(x: float, z: float, radius_cells: int, mat: int,
 		for dz in range(-radius_cells, radius_cells + 1):
 			if dx * dx + dz * dz > radius_cells * radius_cells:
 				continue
-			var wx: float = cell_center(
-				clampi(center.x + dx, 0, cols - 1), 0,
-				clampi(center.z + dz, 0, depths - 1)).x
-			var wz: float = cell_center(
-				clampi(center.x + dx, 0, cols - 1), 0,
-				clampi(center.z + dz, 0, depths - 1)).z
+			var cx: int = center.x + dx
+			var cz: int = center.z + dz
+			# Skip, never clamp: clamping folds every off-grid cell onto the edge
+			# column, which then stacks many cells high against the glass.
+			if not _in_bounds(cx, 0, cz):
+				continue
+			var wx: float = cell_center(cx, 0, cz).x
+			var wz: float = cell_center(cx, 0, cz).z
 			var undo: Dictionary = place_at_column(wx, wz, mat, voxel_ok)
 			if not undo.is_empty():
 				undos.append(undo)

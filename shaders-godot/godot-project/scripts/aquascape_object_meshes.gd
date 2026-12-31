@@ -51,6 +51,12 @@ static func footprint(id: String, params: Dictionary = {}) -> Vector3:
 			return Vector3(0.95, 1.75, 0.85)
 		"leaf_pile":
 			return Vector3(1.10, 0.14, 0.95)
+		"bronze_snail":
+			return Vector3(1.26, 0.97, 0.56)
+		"porcelain_crane":
+			return Vector3(1.28, 1.67, 0.50)
+		"lotus_lamp":
+			return Vector3(1.14, 0.60, 1.14)
 		"stone_lantern":
 			return Vector3(0.75, 1.45, 0.75)
 		"buddha_statue":
@@ -145,6 +151,12 @@ static func spawn(id: String, params: Dictionary = {}) -> Node3D:
 			_leaf_pile(root)
 		"stone_lantern":
 			_stone_lantern(root)
+		"bronze_snail":
+			_bronze_snail(root)
+		"porcelain_crane":
+			_porcelain_crane(root)
+		"lotus_lamp":
+			_lotus_lamp(root)
 		"buddha_statue":
 			_buddha_statue(root)
 		"coral_arch":
@@ -518,20 +530,50 @@ static func _stone_lantern(parent: Node3D) -> void:
 	_box(parent, Vector3(0.58, 0.18, 0.58), Vector3(0, 0.09, 0), stone.darkened(0.10))
 	_box(parent, Vector3(0.24, 0.48, 0.24), Vector3(0, 0.42, 0), stone)
 	_box(parent, Vector3(0.44, 0.10, 0.44), Vector3(0, 0.70, 0), stone.lightened(0.04))
-	_glow_box(parent, Vector3(0.28, 0.28, 0.28), Vector3(0, 0.88, 0), glow, 0.95)
-	_box(parent, Vector3(0.68, 0.16, 0.68), Vector3(0, 1.10, 0), stone.lightened(0.08))
-	_box(parent, Vector3(0.32, 0.16, 0.32), Vector3(0, 1.24, 0), stone)
-	_box(parent, Vector3(0.22, 0.08, 0.22), Vector3(0.14, 1.20, 0.08), moss)
+	# Recess the light inside four corner piers. Leave a window on every side.
+	_glow_box(parent, Vector3(0.23, 0.27, 0.23), Vector3(0, 0.885, 0), glow, 0.95).name = "Light"
+	for x in [-0.155, 0.155]:
+		for z in [-0.155, 0.155]:
+			_box(parent, Vector3(0.075, 0.28, 0.075), Vector3(x, 0.88, z), stone.darkened(0.12))
+	# Shadow course, overhanging eaves, stepped cap and finial.
+	_box(parent, Vector3(0.46, 0.06, 0.46), Vector3(0, 1.04, 0), stone.darkened(0.20))
+	_box(parent, Vector3(0.72, 0.08, 0.72), Vector3(0, 1.11, 0), stone.lightened(0.08)).name = "Eaves"
+	_box(parent, Vector3(0.50, 0.08, 0.50), Vector3(0, 1.19, 0), stone)
+	_box(parent, Vector3(0.28, 0.09, 0.28), Vector3(0, 1.275, 0), stone.lightened(0.06))
+	_box(parent, Vector3(0.12, 0.12, 0.12), Vector3(0, 1.38, 0), stone.darkened(0.08))
+	_box(parent, Vector3(0.18, 0.04, 0.11), Vector3(0.18, 1.16, 0.27), moss)
+	_box(parent, Vector3(0.11, 0.06, 0.09), Vector3(0.25, 1.13, 0.33), moss.darkened(0.15))
 
 
 static func _buddha_statue(parent: Node3D) -> void:
 	var sand := Color8(168, 158, 138)
+	var sun := sand.lightened(0.14)
+	var fold := sand.darkened(0.20)
 	var moss := Color8(74, 122, 66)
-	_box(parent, Vector3(0.82, 0.22, 0.68), Vector3(0, 0.11, 0), sand.darkened(0.10))
-	_box(parent, Vector3(0.64, 0.26, 0.52), Vector3(0, 0.34, 0), sand)
-	_box(parent, Vector3(0.46, 0.38, 0.36), Vector3(0, 0.66, -0.02), sand.lightened(0.04))
-	_box(parent, Vector3(0.28, 0.30, 0.26), Vector3(0, 0.98, 0), sand.lightened(0.08))
-	_box(parent, Vector3(0.18, 0.10, 0.18), Vector3(-0.20, 0.80, 0.04), moss)
+	# Layered plinth and folded legs. The figure faces +Z.
+	_box(parent, Vector3(0.84, 0.13, 0.70), Vector3(0, 0.065, 0), fold)
+	_box(parent, Vector3(0.74, 0.09, 0.62), Vector3(0, 0.175, 0), sand)
+	_box(parent, Vector3(0.58, 0.21, 0.41), Vector3(0, 0.32, -0.05), fold)
+	_box(parent, Vector3(0.39, 0.40, 0.32), Vector3(0, 0.61, -0.045), sand)
+	for side in [-1.0, 1.0]:
+		var knee := _box(parent, Vector3(0.37, 0.17, 0.24), Vector3(side * 0.18, 0.31, 0.16), sand)
+		knee.rotation_degrees.y = side * 18.0
+		var arm := _box(parent, Vector3(0.13, 0.30, 0.20), Vector3(side * 0.22, 0.64, 0), sand)
+		arm.rotation_degrees.z = side * 12.0
+		var sleeve := _box(parent, Vector3(0.23, 0.105, 0.15), Vector3(side * 0.17, 0.49, 0.14), fold)
+		sleeve.rotation_degrees.y = side * 36.0
+		_box(parent, Vector3(0.055, 0.14, 0.09), Vector3(side * 0.14, 0.925, -0.01), sand)
+		_box(parent, Vector3(0.076, 0.023, 0.026), Vector3(side * 0.067, 0.971, 0.13), fold)
+	_box(parent, Vector3(0.21, 0.072, 0.14), Vector3(0, 0.484, 0.22), sun).name = "Hands"
+	var sash := _box(parent, Vector3(0.115, 0.40, 0.055), Vector3(0, 0.674, 0.115), sun)
+	sash.rotation_degrees.z = 46.0
+	_box(parent, Vector3(0.17, 0.10, 0.17), Vector3(0, 0.83, -0.025), fold)
+	_box(parent, Vector3(0.26, 0.235, 0.26), Vector3(0, 0.955, 0), sun)
+	_box(parent, Vector3(0.042, 0.073, 0.04), Vector3(0, 0.947, 0.139), sand)
+	_box(parent, Vector3(0.29, 0.105, 0.29), Vector3(0, 1.095, -0.009), fold)
+	_box(parent, Vector3(0.14, 0.09, 0.14), Vector3(0, 1.19, -0.02), sand)
+	_box(parent, Vector3(0.15, 0.055, 0.17), Vector3(-0.20, 0.797, -0.04), moss)
+	_box(parent, Vector3(0.14, 0.05, 0.09), Vector3(0.27, 0.134, 0.325), moss.darkened(0.12))
 
 
 static func _coral_arch(parent: Node3D) -> void:
@@ -710,28 +752,39 @@ static func _emerald_horse(parent: Node3D) -> void:
 	var obsidian := Color8(18, 22, 24)
 	# Sleek glazed plinth base.
 	_box(parent, Vector3(0.42, 0.12, 0.96), Vector3(0, 0.06, 0), obsidian)
-	# Hind legs + haunch.
-	var hind := _box(parent, Vector3(0.24, 0.56, 0.26), Vector3(0, 0.36, -0.18), obsidian)
-	hind.rotation_degrees = Vector3(-18, 0, 0)
+	_box(parent, Vector3(0.38, 0.035, 0.92), Vector3(0, 0.135, 0), sheen)
+	# Separate weight-bearing hocks. Stagger the raised knees in profile.
+	for side in [-1.0, 1.0]:
+		var x: float = side * 0.108
+		var lift: float = side * 0.055
+		_box(parent, Vector3(0.11, 0.09, 0.15), Vector3(x, 0.19, -0.18), obsidian)
+		var shin := _box(parent, Vector3(0.09, 0.25, 0.10), Vector3(x, 0.30, -0.21), emerald)
+		shin.rotation_degrees.x = -18.0
+		var thigh := _box(parent, Vector3(0.14, 0.31, 0.18), Vector3(x, 0.49, -0.17), sheen)
+		thigh.rotation_degrees.x = 30.0
+		var upper := _box(parent, Vector3(0.096, 0.32, 0.11), Vector3(x, 1.00 + lift, 0.255), emerald)
+		upper.rotation_degrees.x = 68.0
+		var lower := _box(parent, Vector3(0.08, 0.26, 0.08), Vector3(x, 0.955 + lift, 0.37), sheen)
+		lower.rotation_degrees.x = 18.0
+		_box(parent, Vector3(0.10, 0.09, 0.11), Vector3(x, 0.825 + lift, 0.335), obsidian)
+		var ear := _box(parent, Vector3(0.045, 0.12, 0.07), Vector3(x * 0.65, 1.58, 0.107), emerald)
+		ear.rotation_degrees.z = -side * 12.0
+		_box(parent, Vector3(0.026, 0.035, 0.038), Vector3(x * 0.9, 1.49, 0.206), obsidian)
 	_box(parent, Vector3(0.32, 0.42, 0.38), Vector3(0, 0.64, -0.10), emerald)
-	# Rearing torso + chest.
 	var torso := _box(parent, Vector3(0.30, 0.56, 0.34), Vector3(0, 0.96, 0.04), sheen)
-	torso.rotation_degrees = Vector3(22, 0, 0)
-	# Raised forelegs.
-	for sx in [-0.11, 0.11]:
-		var upper := _box(parent, Vector3(0.09, 0.32, 0.10), Vector3(sx, 0.98, 0.24), obsidian)
-		upper.rotation_degrees = Vector3(58, 0, 0)
-		var lower := _box(parent, Vector3(0.08, 0.28, 0.08), Vector3(sx, 0.86, 0.38), obsidian)
-		lower.rotation_degrees = Vector3(-18, 0, 0)
-	# Arched neck + mane + sculpted head.
-	var neck := _box(parent, Vector3(0.20, 0.46, 0.24), Vector3(0, 1.30, 0.06), emerald)
-	neck.rotation_degrees = Vector3(-12, 0, 0)
-	_box(parent, Vector3(0.10, 0.44, 0.14), Vector3(0, 1.24, -0.08), obsidian)
-	var head := _box(parent, Vector3(0.18, 0.18, 0.36), Vector3(0, 1.52, 0.22), obsidian)
-	head.rotation_degrees = Vector3(16, 0, 0)
-	# Flowing tail.
-	var tail := _box(parent, Vector3(0.14, 0.42, 0.16), Vector3(0, 0.42, -0.34), obsidian)
-	tail.rotation_degrees = Vector3(18, 0, 0)
+	torso.rotation_degrees.x = 22.0
+	var neck := _box(parent, Vector3(0.20, 0.42, 0.24), Vector3(0, 1.28, 0.08), emerald)
+	neck.rotation_degrees.x = -12.0
+	for i in 3:
+		var tuft := _box(parent, Vector3(0.105, 0.19, 0.12),
+			Vector3(0, 1.19 + i * 0.12, -0.068 - i * 0.014), obsidian)
+		tuft.rotation_degrees.x = 26.0
+	var head := _box(parent, Vector3(0.19, 0.18, 0.26), Vector3(0, 1.475, 0.145), sheen)
+	head.rotation_degrees.x = 16.0
+	var muzzle := _box(parent, Vector3(0.15, 0.125, 0.18), Vector3(0, 1.397, 0.31), emerald)
+	muzzle.rotation_degrees.x = 28.0
+	var tail := _box(parent, Vector3(0.14, 0.42, 0.14), Vector3(0, 0.42, -0.34), obsidian)
+	tail.rotation_degrees.x = 18.0
 
 
 static func _rocket_lava_lamp(parent: Node3D) -> void:
@@ -759,3 +812,77 @@ static func _rocket_lava_lamp(parent: Node3D) -> void:
 	_box(parent, Vector3(0.28, 0.18, 0.28), Vector3(0, 1.54, 0), silver)
 	_box(parent, Vector3(0.18, 0.16, 0.18), Vector3(0, 1.70, 0), silver.lightened(0.06))
 	_box(parent, Vector3(0.09, 0.12, 0.09), Vector3(0, 1.82, 0), silver.lightened(0.12))
+
+
+# A squared carving between two endpoints, with a slight overlap at joints.
+static func _carved_stroke(parent: Node3D, a: Vector3, b: Vector3, width: float, tint: Color) -> void:
+	var stroke := _box(parent, Vector3(width, a.distance_to(b) + 0.012, width), (a + b) * 0.5, tint)
+	stroke.quaternion = Quaternion(Vector3.UP, a.direction_to(b))
+
+
+static func _bronze_snail(parent: Node3D) -> void:
+	var bronze := Color8(161, 92, 46)
+	var gold := Color8(249, 188, 88)
+	var patina := Color8(47, 134, 119)
+	_box(parent, Vector3(1.18, 0.12, 0.54), Vector3(0, 0.06, 0), Color8(51, 57, 66))
+	_box(parent, Vector3(1.09, 0.09, 0.41), Vector3(0, 0.165, 0), patina.darkened(0.35))
+	_box(parent, Vector3(0.94, 0.15, 0.34), Vector3(0.04, 0.26, 0), patina)
+	_box(parent, Vector3(0.21, 0.31, 0.28), Vector3(0.41, 0.38, 0), patina).rotation.z = -0.28
+	_box(parent, Vector3(0.23, 0.15, 0.31), Vector3(0.49, 0.52, 0), patina.lightened(0.13))
+	var hub := Vector3(-0.115, 0.61, 0)
+	_box(parent, Vector3(0.71, 0.43, 0.42), hub, bronze.darkened(0.18))
+	_box(parent, Vector3(0.47, 0.69, 0.43), hub, bronze)
+	_box(parent, Vector3(0.59, 0.57, 0.46), hub, bronze.lightened(0.08))
+	for side: float in [-1.0, 1.0]:
+		var tip := Vector3(0.57, 0.76, side * 0.18)
+		_carved_stroke(parent, Vector3(0.49, 0.56, side * 0.09), tip, 0.039, patina)
+		_box(parent, Vector3.ONE * 0.079, tip, gold)
+		var prev := hub + Vector3(0, 0, side * 0.235)
+		for i in range(1, 13):
+			var angle := i * PI / 4.0
+			var point := hub + Vector3(cos(angle), sin(angle), 0) * (0.04 + i * 0.021)
+			point.z = side * 0.235
+			_carved_stroke(parent, prev, point, 0.045, gold)
+			prev = point
+
+
+static func _porcelain_crane(parent: Node3D) -> void:
+	var ink := Color8(36, 43, 57)
+	var ivory := Color8(244, 234, 208)
+	var ochre := Color8(222, 155, 64)
+	_box(parent, Vector3(0.79, 0.12, 0.48), Vector3(-0.06, 0.06, 0), ink)
+	_box(parent, Vector3(0.67, 0.05, 0.40), Vector3(-0.06, 0.145, 0), ochre)
+	for side: float in [-1.0, 1.0]:
+		var ankle := Vector3(0.10 * side, 0.17, 0.074 * side)
+		_carved_stroke(parent, ankle, Vector3(-0.035, 0.76, ankle.z), 0.049, ink)
+		_box(parent, Vector3(0.17, 0.045, 0.07), ankle + Vector3.RIGHT * 0.04, ink)
+		_box(parent, Vector3(0.43, 0.19, 0.08), Vector3(-0.12, 0.86, side * 0.16), ivory.darkened(0.12)).rotation.z = 0.21
+		_box(parent, Vector3(0.26, 0.115, 0.07), Vector3(-0.335, 0.78, side * 0.15), ink).rotation.z = 0.35
+	_box(parent, Vector3(0.55, 0.31, 0.31), Vector3(-0.04, 0.85, 0), ivory).rotation.z = 0.11
+	_box(parent, Vector3(0.31, 0.15, 0.24), Vector3(-0.35, 0.80, 0), ink).rotation.z = 0.27
+	_carved_stroke(parent, Vector3(0.14, 0.88, 0), Vector3(0.24, 1.13, 0), 0.15, ivory)
+	_carved_stroke(parent, Vector3(0.24, 1.13, 0), Vector3(0.115, 1.37, 0), 0.125, ink)
+	_carved_stroke(parent, Vector3(0.115, 1.37, 0), Vector3(0.20, 1.53, 0), 0.12, ivory)
+	_box(parent, Vector3(0.225, 0.155, 0.17), Vector3(0.24, 1.535, 0), ivory)
+	_box(parent, Vector3(0.145, 0.045, 0.15), Vector3(0.215, 1.63, 0), Color8(203, 48, 38))
+	_box(parent, Vector3(0.04, 0.04, 0.182), Vector3(0.28, 1.55, 0), ink)
+	_box(parent, Vector3(0.27, 0.054, 0.07), Vector3(0.48, 1.495, 0), ochre).rotation.z = -0.15
+
+
+static func _lotus_lamp(parent: Node3D) -> void:
+	var jade := Color8(45, 116, 107)
+	_box(parent, Vector3(0.55, 0.11, 0.55), Vector3(0, 0.055, 0), jade.darkened(0.32))
+	_box(parent, Vector3(0.41, 0.13, 0.41), Vector3(0, 0.17, 0), jade)
+	_glow_box(parent, Vector3(0.24, 0.34, 0.24), Vector3(0, 0.39, 0), Color8(255, 199, 82), 1.2).name = "Heart"
+	# Stagger the two whorls so light shows through the gaps between petals.
+	for ring in 2:
+		var tint := Color8(209, 86, 124) if ring == 0 else Color8(255, 172, 177)
+		var tilt := 0.44 if ring == 0 else 1.06
+		for i in 8:
+			var yaw := Basis(Vector3.UP, (i + ring * 0.5) * TAU / 8.0)
+			var axes := yaw * Basis(Vector3.RIGHT, -tilt)
+			var start := yaw * Vector3(0, 0.17, 0.13)
+			var petal := _box(parent, Vector3(0.20, 0.087, 0.32), start + axes.z * 0.16, tint)
+			petal.basis = axes
+			var tip := _box(parent, Vector3(0.115, 0.08, 0.12), start + axes.z * 0.38, tint.lightened(0.22))
+			tip.basis = axes

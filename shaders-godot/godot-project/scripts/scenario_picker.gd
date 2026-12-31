@@ -36,10 +36,12 @@ var _filter_buttons: Dictionary = {}
 var _browse_btn: Button = null
 var _controls_row: BoxContainer = null
 var _template_previews: Array[Control] = []
-var _size_rows: Array = []  # [size Label, equilibrium Label or null, scenario]
+var _size_rows: Array = []  # [size Label, equilibrium Label, scenario, roster Label]
+var _summary: Label
+var _reset_search: Button
 
 const TEMPLATE_FILTERS: Array[String] = [
-	"All", "Pairs & Species", "Community", "Biotope", "Reef", "Nano",
+	"All", "Pairs & Species", "Community", "Biotope", "Reef", "Nano", "Sculptures",
 ]
 
 # Each scenario describes the field overrides that get applied to
@@ -64,6 +66,7 @@ const TEMPLATE_FILTERS: Array[String] = [
 # Plant growth audit (#16): after the soft-min retune, high-CO₂ scenarios no
 # longer need to compensate for multiplicative penalty stacking. Values below
 # were checked so planted tanks progress in minutes, not tens of minutes.
+const TemplateConfig := preload("res://scripts/tank_config.gd")
 const TankSizing := preload("res://scripts/tank_sizing.gd")
 
 const SCENARIOS: Array[Dictionary] = [
@@ -71,7 +74,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"id": "beginner_sandbox",
 		"name": "Beginner Sandbox",
 		"tagline": "Easiest start · established cycle · gentle stocking",
-		"body": "Nothing here will crash on you — aquasoil, filter aeration, a small hardy community, and an already-cycled tank. The safest place to learn feed, chips, and watch the loop.",
+		"body": "Start with an established community and a clear view of the feeding area. Drop in a little food and watch the tetras gather above the corydoras.",
 		"accent_color": Color8(130, 210, 160),
 		"silhouette": "🌱🐟",
 		"hero_cam": {"yaw": -0.38, "pitch": 0.14, "radius": 24.0, "height": 4.3},
@@ -118,8 +121,8 @@ const SCENARIOS: Array[Dictionary] = [
 	{
 		"id": "walstad",
 		"name": "Walstad Jungle",
-		"tagline": "Dense planted community · mouthbrooding gourami · cleaner shrimp",
-		"body": "Standard rectangular box, aquasoil + hang-on-back filter. Cardinal tetras school the back wall, harlequin rasbora shoal mid-water, corydoras shuffle the bottom, and a dwarf gourami pair guard their territory + carry fry visibly in their throats. Cherry-shrimp cleanup crew includes amano-style cleaners that station near stressed fish.",
+		"tagline": "Dense planted community · tetras · grazing shrimp",
+		"body": "Follow cardinal tetras and harlequin rasboras through the stems. Watch the bottom for corydoras, then look along the branches for shrimp grazing in the moss.",
 		"accent_color": Color8(120, 195, 110),
 		"silhouette": "🌿🐠",
 		"hero_cam": {"yaw": -0.58, "pitch": 0.10, "radius": 26.5, "height": 4.6},
@@ -158,8 +161,8 @@ const SCENARIOS: Array[Dictionary] = [
 	{
 		"id": "iwagumi",
 		"name": "Iwagumi Stone Garden",
-		"tagline": "Wide shallow box · sand · single tetra school · bright sun",
-		"body": "Long shallow rectangle (11×3 with low ceiling) so the negative space dominates. Bright cool lighting + sand floor + a hidden sponge filter for gentle surface turnover. Three asymmetric stones, no driftwood, almost no plants. A single tight cardinal tetra school is the only living motion. Sunlit-window room.",
+		"tagline": "Wide shallows · pale sand · two schools",
+		"body": "Cardinal tetras and chili rasboras cross a wide, sunlit stretch of open water. Below them, shrimp browse the low carpet among three stones.",
 		"accent_color": Color8(220, 215, 200),
 		"hero_cam": {"yaw": -0.08, "pitch": 0.02, "radius": 30.5, "height": 3.3},
 		"terrain_relief": {
@@ -213,7 +216,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"id": "blackwater",
 		"name": "Blackwater Biotope",
 		"tagline": "Tall narrow column · driftwood-stained water · dim warm",
-		"body": "Tall narrow column tank (6×3 with a 9-unit ceiling) so the vertical driftwood and column dimness read. Aquasoil floor, filter intake, warm dim pendant. Killifish dart at the surface, corydoras shuffle the leaf litter, guppies hold mid-water. Tannins lerp the water tea-brown over real-time hours. Dark-cabinet room.",
+		"body": "A tall tank of amber water, where pale roots fan out below a mossy trunk. Aquasoil floor, filter intake, warm dim pendant. Killifish dart at the surface, corydoras shuffle the leaf litter, guppies hold mid-water. Wood and leaves keep staining the water tea-brown. Dark-cabinet room.",
 		"accent_color": Color8(135, 95, 60),
 		# VT #483 regrade: lower target + mild downward pitch so the tall
 		# column reads as volume instead of a canopy-up worm's-eye frame.
@@ -261,7 +264,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"id": "reef",
 		"name": "Coral Reef Cube",
 		"tagline": "Cube tank · ocean sand · corals + clams · bleaching + night biolum",
-		"body": "Saltwater rimless cube with twin coral bommies framing an open swim channel. Ocean-sand substrate spawns corals, anemones, clams, and sponges that pulse, bleach under heat stress, and glow at night. Stocked with ocellaris clownfish, blue hippo & yellow tangs, green chromis, royal gramma, firefish goby, coral beauty, and mandarin dragonet.",
+		"body": "Saltwater rimless cube with twin coral bommies framing an open swim channel. Ocean-sand substrate spawns corals, anemones, clams, and sponges that pulse, bleach under heat stress, and glow at night. Stocked with ocellaris clownfish, blue hippo & yellow tangs, green chromis, royal gramma, firefish gobies, and pajama cardinals.",
 		"accent_color": Color8(255, 150, 110),
 		"hero_cam": {"yaw": -0.75, "pitch": 0.22, "radius": 15.5, "height": 3.6},
 		"terrain_relief": {
@@ -306,8 +309,8 @@ const SCENARIOS: Array[Dictionary] = [
 	{
 		"id": "cichlid_rock",
 		"name": "Cichlid Hex Showtank",
-		"tagline": "Hexagonal show · sand + stones · two territorial pairs",
-		"body": "A hexagonal show tank (six glass walls) so each territorial pair claims a wedge of the floor. Sand substrate, heavy stone arrangement, filter return for current. Angelfish + dwarf gourami pairs both defend their patches (alpha chases conspecific intruders) and incubate fry in their throats. Cory team patrols the centre.",
+		"tagline": "Hexagonal show · sand + stones · territorial pairs",
+		"body": "A hexagonal show tank (six glass walls) so each territorial pair claims a wedge of the floor. A stacked outcrop with a slate cave faces a single rival stone across open sand. Angelfish, ram and krib pairs share it with a lone severum, and a cory team patrols the centre.",
 		"accent_color": Color8(220, 180, 220),
 		"hero_cam": {"yaw": -1.02, "pitch": 0.30, "radius": 24.5, "height": 5.0},
 		"terrain_relief": {
@@ -411,7 +414,7 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.94,
 			"substrate_depth_fraction": 0.20,
 			"light_fixture": "spotlight",
-			"environment_preset": "bedroom_desk",
+			"environment_preset": "dark_cabinet",
 			"lighting_preset": "planted",
 			"co2_level": 0.5,
 			"light_spectrum": 0.60,
@@ -426,10 +429,10 @@ const SCENARIOS: Array[Dictionary] = [
 	{
 		"id": "apex_predator",
 		"name": "Apex Predator Den",
-		"tagline": "Cozy box · eco-rich · betta vs. puffer territories",
-		"body": "Small dim box (6×4×6) — the cramped footprint forces the betta and dwarf puffer to actually contest corners. Eco-complete substrate so plants stay sparse and the fish silhouettes dominate. Filter for flow. Dark-cabinet room, warm dim light. Glassdart school and a few guppies try to stay in the middle where neither apex can reach.",
+		"tagline": "Two rock dens · open middle · betta vs. puffer territories",
+		"body": "A dim, dark-floored tank with a rock den in each of two opposite corners: a tall dragon-stone crag for one apex, a low boulder cave for the other. Sparse plants keep the fish silhouettes dominant. Filter for flow, unlit room, warm lamp. A glassdart school and a few guppies try to hold the open middle where neither the betta nor the dwarf puffer can reach.",
 		"accent_color": Color8(220, 100, 100),
-		"hero_cam": {"yaw": -0.28, "pitch": -0.08, "radius": 19.5, "height": 3.9},
+		"hero_cam": {"yaw": -0.28, "pitch": 0.15, "radius": 21.5, "height": 4.2},
 		"terrain_relief": {
 			"slope_plan": "side_bank",
 			"substrate_profile": "eco_complete",
@@ -449,13 +452,13 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.92,
 			"substrate_depth_fraction": 0.24,
 			"light_fixture": "spotlight",
-			"environment_preset": "dark_cabinet",
-			"lighting_preset": "dim_warm",
+			"environment_preset": "void",
+			"lighting_preset": "cozy_shop",
 			"co2_level": 0.0,
 			"light_spectrum": 0.65,
 			"cycle_start_mode": "established",
 			"camera_yaw": -0.30,
-			"camera_pitch": -0.10,
+			"camera_pitch": 0.15,
 			"camera_radius": 24.2,
 			"camera_target_y": 4.1,
 			"camera_fov": 54.0,
@@ -467,9 +470,9 @@ const SCENARIOS: Array[Dictionary] = [
 		"id": "shrimp_sanctuary",
 		"name": "Shrimp Sanctuary",
 		"tagline": "Small planted box · cherry colony · no fish predators",
-		"body": "Nano shrimp-focused tank — small footprint (5×4×5), dense Monte Carlo carpet + bucephalandra on small stones, Christmas moss on a tiny driftwood branch. No predator fish, just a heavy cherry shrimp colony with amano cleaners + a few snails. Eco-complete fertile substrate, gentle disk aeration, planted-spectrum LED for the carpet.",
+		"body": "Nano shrimp-focused tank — small footprint (5×4×5), dense Monte Carlo carpet + bucephalandra on small stones, Christmas moss and a pale spiderwood branch, with cholla wood, clay tubes and a marimo ball to graze. No predator fish, just a heavy cherry shrimp colony with amano cleaners + a few snails. Eco-complete fertile substrate, gentle disk aeration, planted-spectrum LED for the carpet.",
 		"accent_color": Color8(220, 90, 110),
-		"hero_cam": {"yaw": -0.42, "pitch": 0.04, "radius": 13.5, "height": 3.0},
+		"hero_cam": {"yaw": -0.42, "pitch": 0.13, "radius": 13.5, "height": 3.0},
 		"terrain_relief": {
 			"slope_plan": "back_high",
 			"substrate_profile": "eco_complete",
@@ -495,18 +498,19 @@ const SCENARIOS: Array[Dictionary] = [
 			"light_spectrum": 0.55,
 			"cycle_start_mode": "established",
 			"camera_yaw": -0.45,
-			"camera_pitch": 0.02,
+			"camera_pitch": 0.13,
 			"camera_radius": 15.9,
 			"camera_target_y": 3.2,
 			"camera_fov": 38.0,
 			"vessel_preset": "custom",
 		},
+		"lighting_overrides": {"global_intensity": 0.70, "global_warmth": 0.64},
 	},
 	{
 		"id": "dutch_competition",
 		"name": "Dutch Competition",
 		"tagline": "Wide tank · pressurized CO2 · red-plant heaven",
-		"body": "Aquascaping-competition Dutch street. Wide footprint (10×4×8) showcases parallel rows of red plants — Rotala H'ra, Ludwigia Super Red, Alternanthera reineckii — vivid against deep green Crypts. High CO2 + warm-spectrum bulb push the reds. Filter for flow, aquasoil substrate. Centerpiece fish: a small cardinal tetra school + corydoras team to keep the carpet clean.",
+		"body": "Aquascaping-competition Dutch street. Wide footprint showcases alternating streets of coppery-red stems and feathery green fanwort behind a low band of green and rose Crypts, against a black backdrop. High CO2 + a warm lamp push the reds. Filter for flow, aquasoil substrate. Schools of neon, ember and rummy-nose tetras cross in front of the streets, with shrimp working the carpet.",
 		"accent_color": Color8(230, 110, 90),
 		"hero_cam": {"yaw": 0.02, "pitch": 0.08, "radius": 31.5, "height": 4.9},
 		"terrain_relief": {
@@ -528,8 +532,8 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.94,
 			"substrate_depth_fraction": 0.22,
 			"light_fixture": "bar",
-			"environment_preset": "sunny_window",
-			"lighting_preset": "planted",
+			"environment_preset": "void",
+			"lighting_preset": "dim_warm",
 			"co2_level": 0.7,
 			"light_spectrum": 0.75,
 			"cycle_start_mode": "established",
@@ -545,7 +549,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"id": "nano_reef",
 		"name": "Nano Reef",
 		"tagline": "Tiny cube · high warmth · bleaching tutorial tank",
-		"body": "Compact marine cube with warm LEDs and gentle aeration — corals glow at night, while overheating can bleach colonies if warmth isn't managed. Stocked with a bonded clownfish pair, a darting firefish goby, a royal gramma, and a sand-perching watchman goby.",
+		"body": "Compact marine cube with warm LEDs and gentle aeration — corals glow at night, while overheating can bleach colonies if warmth isn't managed. Stocked with a bonded clownfish pair, a darting firefish goby, and a sand-perching watchman goby around one stacked rock pinnacle.",
 		"accent_color": Color8(255, 175, 95),
 		"hero_cam": {"yaw": -0.88, "pitch": 0.22, "radius": 14.5, "height": 3.5},
 		"terrain_relief": {
@@ -687,6 +691,8 @@ const SCENARIOS: Array[Dictionary] = [
 			"camera_fov": 48.0,
 			"vessel_preset": "custom",
 		},
+		# Warm from behind, but low enough that the blades stay green.
+		"lighting_overrides": {"backlight_intensity": 0.30, "global_intensity": 0.62},
 	},
 	{
 		"id": "hex_jungle",
@@ -739,17 +745,22 @@ const SCENARIOS: Array[Dictionary] = [
 		# this tank keeps the backlit_jungle mood with its own colours: the
 		# pink LED bar the photos are lit by and a warmer, yellower lamp.
 		"lighting_overrides": {
-			"tank_fixture_color": Color(1.0, 0.74, 0.9),
-			"light_tint_rgb": Color(1.0, 0.74, 0.9),
+			"tank_fixture_color": Color(1.0, 0.90, 0.95),
+			# The rig multiplies fixture colour by this tint: pink in both cut
+			# green twice and the valli rendered beige. Lamp kept low so it does
+			# not wash the blades out.
+			"light_tint_rgb": Color(0.88, 1.0, 0.92),
 			"backlight_color": Color(1.0, 0.76, 0.34),
-			"backlight_intensity": 0.95,
+			"backlight_intensity": 0.30,
+			"global_intensity": 0.70,
+			"tank_fixture_intensity": 0.75,
 		},
 	},
 	{
 		"id": "counter_nano",
 		"name": "Counter Nano",
 		"tagline": "Rimless cube · clip-on LED · floating garden on top",
-		"body": "The small cube that lives on a bathroom counter under a clip-on gooseneck LED, airline arcing in over the rim. One upright stone, one wood branch, moss over both — and a thick floating mat of duckweed and salvinia with a hyacinth rosette trailing roots down the column. Green dust on the glass. Deliberately understocked: shrimp, a couple of guppies, and the surface doing the work.",
+		"body": "The small cube that lives on a bathroom counter under a clip-on gooseneck LED, airline arcing in over the rim. One upright stone, one wood branch, moss over both — under a thick floating mat of duckweed and salvinia with a hyacinth rosette trailing roots down the column. Green dust on the glass. Deliberately understocked: shrimp, chili rasboras, bumblebee gobies, and the surface doing the work.",
 		"accent_color": Color8(140, 200, 170),
 		"silhouette": "🪴🫧",
 		"hero_cam": {"yaw": -0.38, "pitch": 0.26, "radius": 11.8, "height": 4.5},
@@ -784,6 +795,12 @@ const SCENARIOS: Array[Dictionary] = [
 			"camera_fov": 43.0,
 			"water_surface_fraction": 0.94,
 			"vessel_preset": "custom",
+		},
+		"lighting_overrides": {
+			"tank_fixture_color": Color(0.97, 1.0, 0.80),
+			"tank_fixture_intensity": 0.86,
+			"global_intensity": 0.56,
+			"global_warmth": 0.58,
 		},
 	},
 	{
@@ -864,7 +881,7 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.93,
 			"substrate_depth_fraction": 0.20,
 			"light_fixture": "spotlight",
-			"environment_preset": "dark_cabinet",
+			"environment_preset": "void",
 			"lighting_preset": "dim_warm",
 			"cycle_start_mode": "established",
 			"camera_yaw": -0.42,
@@ -901,8 +918,8 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.93,
 			"substrate_depth_fraction": 0.22,
 			"light_fixture": "bar",
-			"environment_preset": "bedroom_desk",
-			"lighting_preset": "planted",
+			"environment_preset": "void",
+			"lighting_preset": "dim_warm",
 			"cycle_start_mode": "established",
 			"camera_yaw": -0.38,
 			"camera_pitch": 0.15,
@@ -948,12 +965,16 @@ const SCENARIOS: Array[Dictionary] = [
 			"camera_fov": 45.0,
 			"vessel_preset": "custom",
 		},
+		"lighting_overrides": {
+			"tank_fixture_color": Color(1.0, 0.93, 0.80),
+			"global_warmth": 0.72,
+		},
 	},
 	{
 		"id": "fancy_goldfish_zen",
 		"name": "Fancy Goldfish Courtyard",
 		"tagline": "Bubble-eye & fantail goldfish · river pebbles · serene zen",
-		"body": "Two bubble-eye and three fantail goldfish drifting gracefully over smooth river pebbles and hardy broad-leaf greens. Gentle filtration, open swimming lanes, and warm courtyard light.",
+		"body": "Two bubble-eye and three fantail goldfish drifting gracefully past a torii gate, a lit stone lantern and hardy broad-leaf greens. Gentle filtration, open swimming lanes, and warm courtyard light.",
 		"accent_color": Color8(244, 152, 54),
 		"hero_cam": {"yaw": -0.36, "pitch": 0.22, "radius": 24.5, "height": 4.6},
 		"terrain_relief": {
@@ -962,6 +983,12 @@ const SCENARIOS: Array[Dictionary] = [
 			"relief_preset": "worn_path",
 			"leaf_litter": false,
 			"pebble_scatter": true,
+		},
+		"lighting_overrides": {
+			"tank_fixture_color": Color(1.0, 0.77, 0.83),
+			"tank_fixture_intensity": 0.8,
+			"global_intensity": 0.56,
+			"global_warmth": 0.66,
 		},
 		"config": {
 			"tank_preset": "fancy_goldfish_zen",
@@ -975,8 +1002,8 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.93,
 			"substrate_depth_fraction": 0.20,
 			"light_fixture": "bar",
-			"environment_preset": "sunny_window",
-			"lighting_preset": "cozy_shop",
+			"environment_preset": "void",
+			"lighting_preset": "dim_warm",
 			"cycle_start_mode": "established",
 			"camera_yaw": -0.36,
 			"camera_pitch": 0.22,
@@ -1027,7 +1054,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"id": "clown_loach_river",
 		"name": "Clown Loach Riverbed",
 		"tagline": "5 clown loaches · 5 panda corys · rummy-nose dither shoal",
-		"body": "A bustling Asian-Amazon river floor: five playful orange-and-black clown loaches weaving around smooth cobbles alongside five panda corys, topped by a crisp school of rummy-nose tetras.",
+		"body": "A bustling Asian-Amazon river floor: five playful orange-and-black clown loaches weave between two cobble banks and the sand channel that parts them, alongside five panda corys, topped by a crisp school of rummy-nose tetras.",
 		"accent_color": Color8(240, 128, 46),
 		"hero_cam": {"yaw": -0.40, "pitch": 0.16, "radius": 26.0, "height": 4.8},
 		"terrain_relief": {
@@ -1049,8 +1076,8 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.93,
 			"substrate_depth_fraction": 0.22,
 			"light_fixture": "bar",
-			"environment_preset": "bedroom_desk",
-			"lighting_preset": "planted",
+			"environment_preset": "void",
+			"lighting_preset": "dim_warm",
 			"cycle_start_mode": "established",
 			"camera_yaw": -0.40,
 			"camera_pitch": 0.16,
@@ -1059,6 +1086,7 @@ const SCENARIOS: Array[Dictionary] = [
 			"camera_fov": 45.0,
 			"vessel_preset": "custom",
 		},
+		"lighting_overrides": {"tank_fixture_intensity": 0.54},
 	},
 	{
 		"id": "betta_blackwater",
@@ -1077,7 +1105,8 @@ const SCENARIOS: Array[Dictionary] = [
 		"config": {
 			"tank_preset": "betta_blackwater",
 			"substrate_type": "aquasoil",
-			"aeration_type": "none",
+			"aeration_type": "disk",
+			"aeration_strength": 0.25,
 			"tank_shape": "box",
 			"tank_half_w": 8.0,
 			"tank_half_d": 5.0,
@@ -1101,7 +1130,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"id": "discus_cathedral",
 		"name": "Discus Cathedral",
 		"tagline": "5 royal discus · 12 cardinal tetras · tall rimless showcase",
-		"body": "A tall, serene showpiece built for five slow-gliding discus with plenty of vertical room. Twelve cardinal tetras shimmer through the mid-water while five panda corys keep the pale sand spotless.",
+		"body": "A tall, serene showpiece built for five slow-gliding discus with plenty of vertical room. A stone arch stands on a raised step behind ruined columns, cardinal tetras shimmer through the mid-water and five panda corys keep the pale sand spotless.",
 		"accent_color": Color8(88, 178, 232),
 		"hero_cam": {"yaw": 0.32, "pitch": 0.10, "radius": 25.0, "height": 5.8},
 		"terrain_relief": {
@@ -1123,8 +1152,8 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.94,
 			"substrate_depth_fraction": 0.15,
 			"light_fixture": "pendant",
-			"environment_preset": "daylight_study",
-			"lighting_preset": "cozy_shop",
+			"environment_preset": "void",
+			"lighting_preset": "dim_warm",
 			"cycle_start_mode": "established",
 			"camera_yaw": 0.32,
 			"camera_pitch": 0.10,
@@ -1133,12 +1162,16 @@ const SCENARIOS: Array[Dictionary] = [
 			"camera_fov": 42.0,
 			"vessel_preset": "custom",
 		},
+		"lighting_overrides": {
+			"tank_fixture_intensity": 0.58,
+			"global_intensity": 0.46,
+		},
 	},
 	{
 		"id": "apisto_harem",
 		"name": "Apistogramma Harem",
 		"tagline": "4 dwarf cichlids · 10 ember tetras · blackwater leaf bed",
-		"body": "One showy male apisto and three females carving out territory among warm almond leaf litter and caves, while ten glowing ember tetras act as calm dither fish overhead.",
+		"body": "One showy male apisto and three females carving out territory among warm almond leaf litter and coconut-shell and clay-pot caves, while ten glowing ember tetras act as calm dither fish overhead.",
 		"accent_color": Color8(232, 144, 66),
 		"hero_cam": {"yaw": -0.26, "pitch": 0.19, "radius": 20.5, "height": 3.8},
 		"terrain_relief": {
@@ -1151,7 +1184,8 @@ const SCENARIOS: Array[Dictionary] = [
 		"config": {
 			"tank_preset": "apisto_harem",
 			"substrate_type": "aquasoil",
-			"aeration_type": "none",
+			"aeration_type": "disk",
+			"aeration_strength": 0.25,
 			"tank_shape": "box",
 			"tank_half_w": 8.8,
 			"tank_half_d": 5.0,
@@ -1160,7 +1194,7 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.92,
 			"substrate_depth_fraction": 0.21,
 			"light_fixture": "spotlight",
-			"environment_preset": "blackwater_den",
+			"environment_preset": "void",
 			"lighting_preset": "dim_warm",
 			"cycle_start_mode": "established",
 			"camera_yaw": -0.26,
@@ -1175,7 +1209,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"id": "kuhli_noodle_den",
 		"name": "Kuhli Loach Noodle Den",
 		"tagline": "8 banded kuhli loaches · 10 harlequin rasboras · soft sand",
-		"body": "A dim, gentle creek bed where eight striped kuhli loaches tangle and weave across fine sand and river stones, with harlequin rasboras cruising above.",
+		"body": "A dim, gentle creek bed where eight striped kuhli loaches tangle and weave through a den of side-by-side hollow logs, river stones and fine sand, with harlequin rasboras cruising above.",
 		"accent_color": Color8(216, 168, 92),
 		"hero_cam": {"yaw": 0.36, "pitch": 0.22, "radius": 21.0, "height": 3.6},
 		"terrain_relief": {
@@ -1197,7 +1231,7 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.93,
 			"substrate_depth_fraction": 0.20,
 			"light_fixture": "bar",
-			"environment_preset": "daylight_study",
+			"environment_preset": "void",
 			"lighting_preset": "dim_warm",
 			"cycle_start_mode": "established",
 			"camera_yaw": 0.36,
@@ -1211,8 +1245,8 @@ const SCENARIOS: Array[Dictionary] = [
 	{
 		"id": "hillstream_rapid",
 		"name": "Hillstream Loach Rapid",
-		"tagline": "6 hillstream loaches · 10 danios · cool high-flow river",
-		"body": "A wide, shallow mountain-stream tank built for high oxygen and brisk current. Six flat hillstream loaches cling to smooth river cobbles while zebra danios zip through the upper rapid.",
+		"tagline": "6 hillstream loaches · danios and white clouds · cool high-flow river",
+		"body": "A wide, shallow mountain-stream tank built for high oxygen and brisk current. Six flat hillstream loaches cling to a run of river stones that steps down across the bed while danios and white clouds zip through the water above.",
 		"accent_color": Color8(94, 198, 178),
 		"hero_cam": {"yaw": -0.16, "pitch": 0.14, "radius": 23.0, "height": 3.2},
 		"terrain_relief": {
@@ -1234,8 +1268,8 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.94,
 			"substrate_depth_fraction": 0.18,
 			"light_fixture": "bar",
-			"environment_preset": "daylight_study",
-			"lighting_preset": "sunny",
+			"environment_preset": "void",
+			"lighting_preset": "shop_display",
 			"cycle_start_mode": "established",
 			"camera_yaw": -0.16,
 			"camera_pitch": 0.14,
@@ -1271,8 +1305,8 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.94,
 			"substrate_depth_fraction": 0.17,
 			"light_fixture": "bar",
-			"environment_preset": "daylight_study",
-			"lighting_preset": "sunny",
+			"environment_preset": "sunny_window",
+			"lighting_preset": "shop_display",
 			"cycle_start_mode": "established",
 			"camera_yaw": 0.24,
 			"camera_pitch": 0.16,
@@ -1296,6 +1330,12 @@ const SCENARIOS: Array[Dictionary] = [
 			"leaf_litter": true,
 			"pebble_scatter": false,
 		},
+		"lighting_overrides": {
+			"tank_fixture_color": Color(1.0, 0.92, 0.78),
+			"tank_fixture_intensity": 0.86,
+			"global_intensity": 0.58,
+			"global_warmth": 0.72,
+		},
 		"config": {
 			"tank_preset": "sunken_ruins",
 			"substrate_type": "aquasoil",
@@ -1308,8 +1348,8 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.93,
 			"substrate_depth_fraction": 0.19,
 			"light_fixture": "pendant",
-			"environment_preset": "daylight_study",
-			"lighting_preset": "planted",
+			"environment_preset": "void",
+			"lighting_preset": "dim_warm",
 			"cycle_start_mode": "established",
 			"camera_yaw": -0.34,
 			"camera_pitch": 0.15,
@@ -1345,7 +1385,7 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.94,
 			"substrate_depth_fraction": 0.18,
 			"light_fixture": "bar",
-			"environment_preset": "daylight_study",
+			"environment_preset": "void",
 			"lighting_preset": "cozy_shop",
 			"cycle_start_mode": "established",
 			"camera_yaw": 0.19,
@@ -1362,7 +1402,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"tagline": "1 showpiece flowerhorn · clean bright sand · monolith spire",
 		"body": "A bold, uncluttered wet-pet tank designed around one interactive centerpiece flowerhorn. Open pale sand keeps swimming lanes clear around a dramatic dragon-stone spire and terracotta cave.",
 		"accent_color": Color8(236, 98, 128),
-		"hero_cam": {"yaw": -0.18, "pitch": 0.12, "radius": 22.6, "height": 4.4},
+		"hero_cam": {"yaw": -0.18, "pitch": 0.12, "radius": 24.6, "height": 4.4},
 		"terrain_relief": {
 			"slope_plan": "back_high",
 			"substrate_profile": "sand",
@@ -1382,8 +1422,8 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.94,
 			"substrate_depth_fraction": 0.16,
 			"light_fixture": "pendant",
-			"environment_preset": "daylight_study",
-			"lighting_preset": "sunny",
+			"environment_preset": "void",
+			"lighting_preset": "cozy_shop",
 			"cycle_start_mode": "established",
 			"camera_yaw": -0.18,
 			"camera_pitch": 0.12,
@@ -1397,7 +1437,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"id": "angelfish_pillar",
 		"name": "Angelfish Hex Pillar",
 		"tagline": "4 angelfish · 8 rummy-nose · tall hexagonal column",
-		"body": "A striking hexagonal showcase column whose vertical height lets four angelfish fan their sweeping dorsal and anal fins around a central spiderwood root while rummy-nose tetras orbit below.",
+		"body": "A striking hexagonal showcase column whose vertical height lets four angelfish fan their sweeping dorsal and anal fins around a stepped dragon-stone pillar while rummy-nose tetras orbit it.",
 		"accent_color": Color8(192, 186, 236),
 		"hero_cam": {"yaw": 0.42, "pitch": 0.11, "radius": 23.5, "height": 5.6},
 		"terrain_relief": {
@@ -1419,8 +1459,8 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.94,
 			"substrate_depth_fraction": 0.16,
 			"light_fixture": "pendant",
-			"environment_preset": "daylight_study",
-			"lighting_preset": "planted",
+			"environment_preset": "void",
+			"lighting_preset": "cozy_shop",
 			"cycle_start_mode": "established",
 			"camera_yaw": 0.42,
 			"camera_pitch": 0.11,
@@ -1434,7 +1474,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"id": "betta_sorority",
 		"name": "Planted Betta Sorority",
 		"tagline": "5 jewel bettas · 6 shrimp · dense sightline-breaking garden",
-		"body": "A heavily planted aquasoil garden packed with leaf perches, coconut hides, and moss balls so five colorful bettas can explore peacefully with plenty of cover.",
+		"body": "A heavily planted aquasoil garden packed with leaf perches, a coconut hide, and moss balls so five colorful bettas can explore peacefully with plenty of cover.",
 		"accent_color": Color8(214, 112, 198),
 		"hero_cam": {"yaw": -0.29, "pitch": 0.16, "radius": 21.8, "height": 4.0},
 		"terrain_relief": {
@@ -1447,7 +1487,8 @@ const SCENARIOS: Array[Dictionary] = [
 		"config": {
 			"tank_preset": "betta_sorority",
 			"substrate_type": "aquasoil",
-			"aeration_type": "none",
+			"aeration_type": "disk",
+			"aeration_strength": 0.25,
 			"tank_shape": "box",
 			"tank_half_w": 9.6,
 			"tank_half_d": 5.0,
@@ -1456,8 +1497,8 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.93,
 			"substrate_depth_fraction": 0.20,
 			"light_fixture": "bar",
-			"environment_preset": "daylight_study",
-			"lighting_preset": "planted",
+			"environment_preset": "void",
+			"lighting_preset": "dim_warm",
 			"cycle_start_mode": "established",
 			"camera_yaw": -0.29,
 			"camera_pitch": 0.16,
@@ -1470,8 +1511,8 @@ const SCENARIOS: Array[Dictionary] = [
 	{
 		"id": "glass_catfish_twilight",
 		"name": "Ghost Catfish Twilight",
-		"tagline": "8 glass catfish · 6 ember tetras · dim sunken-log current",
-		"body": "Eight translucent ghost catfish hover together in a gentle current beneath a hollow sunken log, lit softly against warm dim twilight with six glowing ember tetras.",
+		"tagline": "8 glass catfish · 6 ember tetras · dim twilight over sunken logs",
+		"body": "Eight translucent ghost catfish hover together in a gentle current around sunken logs and a spreading branch, lit softly in dim, warm twilight with six glowing ember tetras.",
 		"accent_color": Color8(132, 178, 224),
 		"hero_cam": {"yaw": 0.28, "pitch": 0.18, "radius": 21.4, "height": 3.9},
 		"terrain_relief": {
@@ -1493,7 +1534,7 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.93,
 			"substrate_depth_fraction": 0.19,
 			"light_fixture": "spotlight",
-			"environment_preset": "blackwater_den",
+			"environment_preset": "void",
 			"lighting_preset": "dim_warm",
 			"cycle_start_mode": "established",
 			"camera_yaw": 0.28,
@@ -1503,12 +1544,13 @@ const SCENARIOS: Array[Dictionary] = [
 			"camera_fov": 44.0,
 			"vessel_preset": "custom",
 		},
+		"lighting_overrides": {"tank_fixture_intensity": 0.56, "moonlight_enabled": true, "moonlight_intensity": 0.35},
 	},
 	{
 		"id": "killifish_moss_cube",
 		"name": "Killifish Bonsai Cube",
 		"tagline": "6 killifish · 6 shrimp · bonsai driftwood rimless cube",
-		"body": "A crisp rimless desktop cube centered on a miniature bonsai driftwood tree, velvety moss balls, and a tidy glass shrimp dish beneath six jewel-bright killifish.",
+		"body": "A crisp rimless desktop cube built around a miniature bonsai driftwood tree, velvety moss balls, and a tidy glass shrimp dish beneath six jewel-bright killifish.",
 		"accent_color": Color8(116, 214, 134),
 		"hero_cam": {"yaw": -0.38, "pitch": 0.20, "radius": 18.2, "height": 3.8},
 		"terrain_relief": {
@@ -1521,7 +1563,8 @@ const SCENARIOS: Array[Dictionary] = [
 		"config": {
 			"tank_preset": "killifish_moss_cube",
 			"substrate_type": "aquasoil",
-			"aeration_type": "none",
+			"aeration_type": "disk",
+			"aeration_strength": 0.25,
 			"tank_shape": "cube",
 			"tank_half_w": 6.4,
 			"tank_half_d": 6.4,
@@ -1530,7 +1573,7 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.93,
 			"substrate_depth_fraction": 0.20,
 			"light_fixture": "pendant",
-			"environment_preset": "daylight_study",
+			"environment_preset": "void",
 			"lighting_preset": "cozy_shop",
 			"cycle_start_mode": "established",
 			"camera_yaw": -0.38,
@@ -1540,14 +1583,18 @@ const SCENARIOS: Array[Dictionary] = [
 			"camera_fov": 45.0,
 			"vessel_preset": "custom",
 		},
+		"lighting_overrides": {
+			"tank_fixture_intensity": 0.86,
+			"global_intensity": 0.58,
+		},
 	},
 	{
 		"id": "hatchetfish_canopy",
 		"name": "Amazon Canopy Stream",
 		"tagline": "8 hatchetfish · 6 panda corys · sunlit top-to-bottom strata",
-		"body": "A textbook Amazonian contrast: eight keel-bellied hatchetfish cruise just beneath the bright surface canopy while six whiskered panda corys sift fine sand and almond leaves below.",
+		"body": "A textbook Amazonian contrast: eight keel-bellied hatchetfish cruise just beneath a surface canopy of vallisneria, lily pads and mossy branches while six whiskered panda corys sift fine sand and fallen leaves below.",
 		"accent_color": Color8(164, 214, 232),
-		"hero_cam": {"yaw": 0.21, "pitch": 0.13, "radius": 23.4, "height": 4.2},
+		"hero_cam": {"yaw": 0.21, "pitch": 0.03, "radius": 23.4, "height": 4.2},
 		"terrain_relief": {
 			"slope_plan": "back_high",
 			"substrate_profile": "sand",
@@ -1567,11 +1614,11 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.94,
 			"substrate_depth_fraction": 0.18,
 			"light_fixture": "bar",
-			"environment_preset": "daylight_study",
-			"lighting_preset": "planted",
+			"environment_preset": "void",
+			"lighting_preset": "dim_warm",
 			"cycle_start_mode": "established",
 			"camera_yaw": 0.21,
-			"camera_pitch": 0.13,
+			"camera_pitch": 0.03,
 			"camera_radius": 24.4,
 			"camera_target_y": 4.2,
 			"camera_fov": 43.0,
@@ -1582,7 +1629,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"id": "jelly_cylinder",
 		"name": "360° Cylinder Showcase",
 		"tagline": "3 angelfish · 12 neon tetras · tall rimless glass cylinder",
-		"body": "A sculptural 360-degree glass cylinder where three angelfish and twelve neon tetras orbit a central spiderwood root under a sleek blown-glass lily pipe.",
+		"body": "A sculptural 360-degree glass cylinder where three angelfish and twelve neon tetras orbit a tall, forking driftwood tree beside a sleek blown-glass lily pipe.",
 		"accent_color": Color8(138, 206, 244),
 		"hero_cam": {"yaw": 0.48, "pitch": 0.13, "radius": 24.0, "height": 5.5},
 		"terrain_relief": {
@@ -1591,6 +1638,12 @@ const SCENARIOS: Array[Dictionary] = [
 			"relief_preset": "island",
 			"leaf_litter": false,
 			"pebble_scatter": false,
+		},
+		"lighting_overrides": {
+			"tank_fixture_color": Color(1.0, 0.80, 0.73),
+			"tank_fixture_intensity": 0.8,
+			"global_intensity": 0.56,
+			"global_warmth": 0.68,
 		},
 		"config": {
 			"tank_preset": "jelly_cylinder",
@@ -1604,8 +1657,8 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.94,
 			"substrate_depth_fraction": 0.16,
 			"light_fixture": "pendant",
-			"environment_preset": "daylight_study",
-			"lighting_preset": "sunny",
+			"environment_preset": "void",
+			"lighting_preset": "dim_warm",
 			"cycle_start_mode": "established",
 			"camera_yaw": 0.48,
 			"camera_pitch": 0.13,
@@ -1641,7 +1694,7 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.93,
 			"substrate_depth_fraction": 0.18,
 			"light_fixture": "bar",
-			"environment_preset": "daylight_study",
+			"environment_preset": "void",
 			"lighting_preset": "cozy_shop",
 			"cycle_start_mode": "established",
 			"camera_yaw": -0.22,
@@ -1656,7 +1709,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"id": "pearl_gourami_palace",
 		"name": "Pearl Gourami Tea Garden",
 		"tagline": "4 pearl gouramis · 12 harlequin rasboras · 4 kuhli loaches",
-		"body": "A tranquil Southeast Asian tea garden anchored by a bonsai driftwood tree and pagoda lantern, where four pearl gouramis trail delicate feelers above rasboras and kuhlis.",
+		"body": "A tranquil tea garden with a shrine at its heart: a wooden gate and seated statue on a raised terrace, two glowing stone lanterns and a bonsai, where four pearl gouramis trail delicate feelers above rasboras and kuhlis.",
 		"accent_color": Color8(226, 162, 118),
 		"hero_cam": {"yaw": 0.27, "pitch": 0.15, "radius": 23.0, "height": 4.3},
 		"terrain_relief": {
@@ -1669,7 +1722,8 @@ const SCENARIOS: Array[Dictionary] = [
 		"config": {
 			"tank_preset": "pearl_gourami_palace",
 			"substrate_type": "aquasoil",
-			"aeration_type": "none",
+			"aeration_type": "disk",
+			"aeration_strength": 0.25,
 			"tank_shape": "box",
 			"tank_half_w": 10.4,
 			"tank_half_d": 5.2,
@@ -1678,8 +1732,8 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.93,
 			"substrate_depth_fraction": 0.19,
 			"light_fixture": "pendant",
-			"environment_preset": "daylight_study",
-			"lighting_preset": "planted",
+			"environment_preset": "void",
+			"lighting_preset": "cozy_shop",
 			"cycle_start_mode": "established",
 			"camera_yaw": 0.27,
 			"camera_pitch": 0.15,
@@ -1715,8 +1769,8 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.94,
 			"substrate_depth_fraction": 0.18,
 			"light_fixture": "bar",
-			"environment_preset": "daylight_study",
-			"lighting_preset": "sunny",
+			"environment_preset": "sunny_window",
+			"lighting_preset": "noon_spring",
 			"cycle_start_mode": "established",
 			"camera_yaw": -0.15,
 			"camera_pitch": 0.14,
@@ -1752,7 +1806,7 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.94,
 			"substrate_depth_fraction": 0.17,
 			"light_fixture": "pendant",
-			"environment_preset": "daylight_study",
+			"environment_preset": "void",
 			"lighting_preset": "dim_warm",
 			"cycle_start_mode": "established",
 			"camera_yaw": 0.31,
@@ -1771,7 +1825,7 @@ const SCENARIOS: Array[Dictionary] = [
 		"accent_color": Color8(94, 196, 118),
 		# VT #483 regrade: side-on sphere silhouette instead of a top-down
 		# look into an empty upper water band.
-		"hero_cam": {"yaw": -0.62, "pitch": 0.06, "radius": 19.8, "height": 4.0},
+		"hero_cam": {"yaw": -0.62, "pitch": 0.16, "radius": 19.8, "height": 3.4},
 		"terrain_relief": {
 			"slope_plan": "bowl",
 			"substrate_profile": "aquasoil",
@@ -1782,7 +1836,8 @@ const SCENARIOS: Array[Dictionary] = [
 		"config": {
 			"tank_preset": "marimo_sphere_desk",
 			"substrate_type": "aquasoil",
-			"aeration_type": "none",
+			"aeration_type": "disk",
+			"aeration_strength": 0.25,
 			"tank_shape": "sphere",
 			"tank_half_w": 6.2,
 			"tank_half_d": 6.2,
@@ -1791,15 +1846,65 @@ const SCENARIOS: Array[Dictionary] = [
 			"water_surface_fraction": 0.90,
 			"substrate_depth_fraction": 0.22,
 			"light_fixture": "spotlight",
-			"environment_preset": "daylight_study",
+			"environment_preset": "void",
 			"lighting_preset": "cozy_shop",
 			"cycle_start_mode": "established",
 			"camera_yaw": -0.62,
-			"camera_pitch": 0.06,
+			"camera_pitch": 0.16,
 			"camera_radius": 19.8,
-			"camera_target_y": 4.0,
+			"camera_target_y": 3.4,
 			"camera_fov": 45.0,
 			"vessel_preset": "custom",
+		},
+	},
+	{
+		"id": "crane_marsh",
+		"name": "Crane Marsh",
+		"tagline": "Chili rasboras · porcelain crane · dawn light",
+		"body": "A porcelain crane stands over a shallow meadow. Follow the red school across the open water to a pink lotus lamp, then look among the leaves for shrimp.",
+		"accent_color": Color8(248, 170, 153),
+		"silhouette": "🪶",
+		"hero_cam": {"yaw": -0.18, "pitch": 0.12, "radius": 15.6, "height": 2.9},
+		"terrain_relief": {
+			"slope_plan": "back_high", "substrate_profile": "aquasoil",
+			"relief_preset": "grade", "leaf_litter": false, "pebble_scatter": true,
+		},
+		"config": {
+			"tank_preset": "crane_marsh", "cycle_start_mode": "established",
+			"substrate_type": "aquasoil", "aeration_type": "filter", "aeration_strength": 0.90,
+			"tank_shape": "box", "vessel_preset": "custom",
+			"tank_half_w": 8.5, "tank_half_d": 4.0, "tank_height": 5.6,
+			"stocking_ref_dims": Vector3(8.5, 4.0, 5.6),
+			"water_surface_fraction": 0.92, "substrate_depth_fraction": 0.20,
+			"light_fixture": "bar", "environment_preset": "void",
+			"lighting_preset": "dawn_mist",
+			"camera_yaw": -0.18, "camera_pitch": 0.12, "camera_radius": 15.6,
+			"camera_target_y": 2.9, "camera_fov": 45.0,
+		},
+	},
+	{
+		"id": "bronze_grotto",
+		"name": "Bronze Grotto",
+		"tagline": "Shrimp and snails · moss · warm desk light",
+		"body": "Spot the gold spiral on the bronze snail, then find the living snails grazing nearby. Shrimp slip between cholla wood and little clay tubes along the gravel bank.",
+		"accent_color": Color8(228, 176, 98),
+		"silhouette": "🐌",
+		"hero_cam": {"yaw": -0.24, "pitch": 0.14, "radius": 11.6, "height": 2.95},
+		"terrain_relief": {
+			"slope_plan": "side_bank", "substrate_profile": "inert_gravel",
+			"relief_preset": "hill", "leaf_litter": false, "pebble_scatter": true,
+		},
+		"config": {
+			"tank_preset": "bronze_grotto", "cycle_start_mode": "established",
+			"substrate_type": "inert_gravel", "aeration_type": "disk", "aeration_strength": 0.75,
+			"tank_shape": "box", "vessel_preset": "custom",
+			"tank_half_w": 5.0, "tank_half_d": 4.0, "tank_height": 6.0,
+			"stocking_ref_dims": Vector3(5.0, 4.0, 6.0),
+			"water_surface_fraction": 0.94, "substrate_depth_fraction": 0.23,
+			"light_fixture": "spotlight", "environment_preset": "bedroom_desk",
+			"lighting_preset": "cozy_shop",
+			"camera_yaw": -0.24, "camera_pitch": 0.14, "camera_radius": 11.6,
+			"camera_target_y": 2.95, "camera_fov": 45.0,
 		},
 	},
 	{
@@ -2019,8 +2124,8 @@ func _ready() -> void:
 	panel.add_child(vb)
 
 	vb.add_child(PanelTheme.make_panel_header("Choose a tank template", _cancel))
-	vb.add_child(PanelTheme.make_subtitle(
-		"A living world, ready to make your own. Start with a favorite below."))
+	_summary = PanelTheme.make_subtitle("")
+	vb.add_child(_summary)
 
 	vb.add_child(_build_size_row())
 
@@ -2029,20 +2134,22 @@ func _ready() -> void:
 	_controls_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_controls_row.visible = false
 	_search_box = LineEdit.new()
-	_search_box.placeholder_text = "Search fish, style, or shape..."
+	_search_box.placeholder_text = tr("Fish, plants, decor, shape…")
+	_search_box.tooltip_text = tr("Combine words to narrow your search, like easy shrimp or lotus lamp.")
 	_search_box.clear_button_enabled = true
 	_search_box.custom_minimum_size = Vector2(220, 28)
 	_search_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_search_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_search_box.text_changed.connect(func(q: String) -> void:
 		_search_text = q.strip_edges().to_lower()
-		_rebuild_template_grid())
+		_filter_template_cards())
 	_controls_row.add_child(_search_box)
 
 	_filter_row = HFlowContainer.new()
 	_filter_row.add_theme_constant_override("h_separation", 5)
 	_filter_row.add_theme_constant_override("v_separation", 4)
 	_filter_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_filter_row.size_flags_stretch_ratio = 1.45
 	for flt in TEMPLATE_FILTERS:
 		var fb := Button.new()
 		fb.text = flt
@@ -2050,11 +2157,15 @@ func _ready() -> void:
 		fb.pressed.connect(func(f = flt):
 			_active_filter = f
 			_refresh_filter_buttons()
-			_rebuild_template_grid())
+			_filter_template_cards())
 		_filter_buttons[flt] = fb
 		_filter_row.add_child(fb)
 	_controls_row.add_child(_filter_row)
 	vb.add_child(_controls_row)
+	_reset_search = PanelTheme.make_secondary_button(tr("Clear search and filters"))
+	_reset_search.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_reset_search.pressed.connect(_clear_template_filters)
+	vb.add_child(_reset_search)
 	var scroll := ScrollContainer.new()
 	_template_scroll = scroll
 	scroll.resized.connect(_fit_template_previews)
@@ -2129,11 +2240,7 @@ func _refresh_filter_buttons() -> void:
 func _toggle_browse_all() -> void:
 	_showing_all = not _showing_all
 	if not _showing_all:
-		_search_text = ""
-		_active_filter = "All"
-		if _search_box != null:
-			_search_box.text = ""
-		_refresh_filter_buttons()
+		_clear_template_filters()
 	_sync_browse_chrome()
 	_rebuild_template_grid()
 	_layout_templates()
@@ -2155,6 +2262,13 @@ func _scenario_matches_filter(sc: Dictionary, flt: String) -> bool:
 	var preset: String = String(cfg.get("tank_preset", ""))
 	var hw: float = float(cfg.get("tank_half_w", 6.0))
 	match flt:
+		"Sculptures":
+			var data: Dictionary = TemplateConfig.TANK_PRESETS.get(preset, {})
+			for item in data.get("starter_objects", []):
+				if item.get("id", "") in ["stone_lantern", "buddha_statue", "emerald_horse",
+						"bronze_snail", "porcelain_crane", "lotus_lamp"]:
+					return true
+			return false
 		"Pairs & Species":
 			return sid in ["mated_oscars", "mated_rams", "pea_puffer_shoal",
 				"fancy_goldfish_zen", "betta_blackwater", "apex_predator",
@@ -2162,7 +2276,7 @@ func _scenario_matches_filter(sc: Dictionary, flt: String) -> bool:
 				"discus_cathedral", "kuhli_noodle_den", "hillstream_rapid",
 				"shell_dweller_lake", "tiger_barb_school", "flowerhorn_monolith",
 				"betta_sorority", "glass_catfish_twilight", "figure_eight_brackish",
-				"severum_amazon", "marimo_sphere_desk"]
+				"severum_amazon", "marimo_sphere_desk", "bronze_grotto"]
 		"Reef":
 			return sid in ["reef", "nano_reef", "clownfish_tang_reef"] or preset.contains("reef")
 		"Biotope":
@@ -2180,7 +2294,7 @@ func _scenario_matches_filter(sc: Dictionary, flt: String) -> bool:
 				"iwagumi", "mated_rams", "clown_loach_river", "walstad", "wildcard",
 				"discus_cathedral", "kuhli_noodle_den", "sunken_ruins", "tiger_barb_school",
 				"angelfish_pillar", "killifish_moss_cube", "hatchetfish_canopy",
-				"jelly_cylinder", "pearl_gourami_palace", "swordtail_guppy_meadow"]
+				"jelly_cylinder", "pearl_gourami_palace", "swordtail_guppy_meadow", "crane_marsh"]
 	return true
 
 
@@ -2194,38 +2308,94 @@ func _rebuild_template_grid() -> void:
 	_template_previews.clear()
 	var list: Array = SCENARIOS if _showing_all else _ordered_scenarios()
 	for template in list:
-		if _showing_all and not _scenario_matches_filter(template, _active_filter):
-			continue
-		if _showing_all and not _search_text.is_empty():
-			var tcfg: Dictionary = template.get("config", {})
-			var hay: String = ("%s %s %s %s %s %s" % [
-				String(template.get("id", "")),
-				String(template.get("name", "")),
-				String(template.get("tagline", "")),
-				String(template.get("body", "")),
-				String(tcfg.get("tank_shape", "")),
-				_stock_badge_text(template),
-			]).to_lower()
-			if hay.find(_search_text) == -1:
-				continue
 		_template_grid.add_child(_build_card(template))
-	if _template_scroll != null:
-		_template_scroll.scroll_vertical = 0
-		_fit_template_previews()
+	_filter_template_cards()
+
+
+func _clear_template_filters() -> void:
+	_search_text = ""
+	_active_filter = "All"
+	_search_box.text = ""
+	_refresh_filter_buttons()
+	if _showing_all:
+		_filter_template_cards()
+		_search_box.grab_focus()
+
+
+# Keep cards alive while typing. Rebuilding the whole grid on each keypress
+# reloads preview textures and loses the user's expanded details.
+func _filter_template_cards() -> void:
+	var terms := _search_text.replace("_", " ").split(" ", false)
+	var count := 0
+	for card: Control in _template_grid.get_children():
+		var show_card := true
+		if _showing_all:
+			show_card = _scenario_matches_filter(card.get_meta("scenario"), _active_filter)
+			var searchable: String = card.get_meta("searchable")
+			for term in terms:
+				if term in ["easy", "moderate", "hard"]:
+					if term == card.get_meta("difficulty"):
+						continue
+					show_card = false
+					break
+				if not searchable.contains(term):
+					show_card = false
+					break
+		card.visible = show_card
+		if show_card:
+			count += 1
+	_reset_search.visible = count == 0
+	if not _showing_all:
+		_summary.text = tr("Change the tank size to compare volume and starting populations.")
+	elif count == 0:
+		_summary.text = tr("No templates match. Try fewer words or a different category.")
+	else:
+		_summary.text = tr("%d of %d templates · Search by difficulty, residents, plants or decor.") % [count, SCENARIOS.size()]
+	_template_scroll.scroll_vertical = 0
+	_fit_template_previews()
+
+
+static func _starter_names(preset: Dictionary) -> String:
+	var names: Array[String] = []
+	for item in preset.get("starter_objects", []):
+		var id := String(item.get("id", ""))
+		var label := String(AquascapeObjectLibrary.get_object(id).get("name", id.capitalize()))
+		if not names.has(label):
+			names.append(label)
+	return ", ".join(names)
+
+
+static func _searchable_text(sc: Dictionary, preset: Dictionary, decor: String) -> String:
+	var terms := PackedStringArray([sc.id, sc.name, sc.tagline, sc.body])
+	if not sc.get("is_wildcard", false):
+		var cfg: Dictionary = sc.config
+		var lighting: Dictionary = TemplateConfig.LIGHTING_PRESETS.get(cfg.get("lighting_preset", ""), {})
+		terms.append_array(PackedStringArray([cfg.get("tank_shape", ""), cfg.get("substrate_type", ""),
+			lighting.get("label", ""), decor]))
+		terms.append(_stock_badge_text(sc))
+		for key in preset.get("stocking", {}):
+			terms.append(key)
+		var palette: Dictionary = preset.get("plant_palette", {})
+		for key in palette:
+			if float(palette[key]) > 0.0:
+				terms.append({"valli": "vallisneria", "crypt": "cryptocoryne"}.get(key, key))
+	return " ".join(terms).replace("_", " ").to_lower()
 
 
 func _fit_template_previews() -> void:
 	# Reserve the bottom of the first row for the roster, description and
 	# actions. Short windows can otherwise clip the Use buttons entirely.
-	var preview_height := clampf(_template_scroll.size.y - 228.0, 128.0, 184.0)
+	var preview_height := clampf(_template_scroll.size.y - 246.0, 112.0, 184.0)
 	for preview in _template_previews:
 		preview.custom_minimum_size.y = preview_height
 
 
-static func _stock_badge_text(sc: Dictionary) -> String:
+static func _stock_badge_text(sc: Dictionary, scale_factor: float = 1.0) -> String:
+	if sc.get("is_wildcard", false):
+		return "Stocking revealed after the roll"
 	var cfg: Dictionary = sc.get("config", {})
 	var preset_key: String = String(cfg.get("tank_preset", ""))
-	var presets: Dictionary = TankConfig.TANK_PRESETS
+	var presets: Dictionary = TemplateConfig.TANK_PRESETS
 	if not presets.has(preset_key):
 		return ""
 	var p: Dictionary = presets[preset_key]
@@ -2234,10 +2404,15 @@ static func _stock_badge_text(sc: Dictionary) -> String:
 	for sp_k in stocking.keys():
 		var v: Variant = stocking[sp_k]
 		if (v is int or v is float) and int(v) > 0:
-			var nice: String = String(sp_k).replace("_", " ").capitalize()
-			parts.append("%d %s" % [int(v), nice])
-		if parts.size() >= 3:
-			break
+			var entry: Dictionary = TemplateConfig.SPECIES_LIBRARY.get(sp_k, {})
+			var nice := String(entry.get("label", String(sp_k).capitalize()))
+			parts.append("%d %s" % [TankSizing.scale_count(int(v), scale_factor), nice])
+	# Snail colonies spawn separately from scaled fish and shrimp groups.
+	if p.has("snail_morph"):
+		parts.append(String(p.snail_morph).capitalize() + " snails")
+	var mysteries := clampi(int(p.get("mystery_snails", 0)), 0, 4)
+	if mysteries > 0:
+		parts.append("1 Mystery snail" if mysteries == 1 else "%d Mystery snails" % mysteries)
 	return " · ".join(parts)
 
 
@@ -2270,6 +2445,12 @@ func _build_card(sc: Dictionary) -> Control:
 	var sid: String = String(sc.get("id", ""))
 	var meta: Dictionary = Ol.SCENARIO_META.get(sid, {})
 	var tier_i: int = int(meta.get("tier", 1))
+	var wildcard := bool(sc.get("is_wildcard", false))
+	var preset: Dictionary = TemplateConfig.TANK_PRESETS.get(sc.config.get("tank_preset", ""), {})
+	var decor := "" if wildcard else _starter_names(preset)
+	card.set_meta("scenario", sc)
+	card.set_meta("searchable", _searchable_text(sc, preset, decor))
+	card.set_meta("difficulty", Ol.tier_label(tier_i).to_lower())
 
 	# Visual hero container with overlaid difficulty pill in top-right corner.
 	var hero := Control.new()
@@ -2333,9 +2514,7 @@ func _build_card(sc: Dictionary) -> Control:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_child(title)
 
-	var stock_summary: String = _stock_badge_text(sc)
-	var stock_lbl := _card_caption(stock_summary)
-	stock_lbl.visible = not stock_summary.is_empty()
+	var stock_lbl := _card_caption("")
 	stock_lbl.max_lines_visible = 2
 	stock_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	stock_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2408,7 +2587,8 @@ func _build_card(sc: Dictionary) -> Control:
 	details.add_theme_constant_override("separation", 6)
 	vb.add_child(details)
 	for text in [String(meta.get("tier_why", "")),
-		Ol.scenario_whats_in_tank(sc.get("config", {}))]:
+		(tr("Decor · %s") % decor) if not decor.is_empty() else "",
+		"" if wildcard else Ol.scenario_whats_in_tank(sc.get("config", {}))]:
 		if text.strip_edges().is_empty():
 			continue
 		details.add_child(_card_caption(text))
@@ -2426,8 +2606,8 @@ func _build_card(sc: Dictionary) -> Control:
 	size_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	size_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(size_lbl)
-	_size_rows.append([size_lbl, eq_lbl, sc])
-	_refresh_size_row(size_lbl, eq_lbl, sc)
+	_size_rows.append([size_lbl, eq_lbl, sc, stock_lbl])
+	_refresh_size_row(size_lbl, eq_lbl, sc, stock_lbl)
 
 	var more := PanelTheme.make_ghost_button("ⓘ")
 	more.tooltip_text = tr("Show tank details & equilibrium notes")
@@ -2436,6 +2616,8 @@ func _build_card(sc: Dictionary) -> Control:
 	more.toggle_mode = true
 	more.toggled.connect(func(on: bool):
 		details.visible = on
+		stock_lbl.max_lines_visible = -1 if on else 2
+		_refresh_roster_text(stock_lbl)
 		more.text = "✕" if on else "ⓘ")
 	actions.add_child(more)
 
@@ -2473,9 +2655,9 @@ func _layout_templates() -> void:
 		return
 	var metrics: Dictionary = _template_layout_metrics()
 	# Give filters the full row on narrow screens. Sharing the row with
-	# search used to turn six filters into a tall column beside the field.
+	# search can turn the filters into a tall column beside the field.
 	var target: Vector2 = metrics["target"]
-	_controls_row.vertical = target.x < 780.0
+	_controls_row.vertical = target.x < 860.0
 	_apply_template_panel_size(target)
 	if _template_grid != null:
 		_template_grid.columns = int(metrics["columns"])
@@ -2537,12 +2719,14 @@ func _build_size_row() -> Control:
 func _set_size_scale(s: float) -> void:
 	_size_scale = s
 	for r in _size_rows:
-		_refresh_size_row(r[0], r[1], r[2])
+		_refresh_size_row(r[0], r[1], r[2], r[3])
 
 
-func _refresh_size_row(size_lbl: Label, eq_lbl: Label, sc: Dictionary) -> void:
+func _refresh_size_row(size_lbl: Label, eq_lbl: Label, sc: Dictionary, stock_lbl: Label) -> void:
 	var config: Dictionary = sc.get("config", {})
 	if bool(sc.get("is_wildcard", false)):
+		stock_lbl.tooltip_text = tr(_stock_badge_text(sc))
+		_refresh_roster_text(stock_lbl)
 		size_lbl.text = tr("Random (%s)") % tr(_size_step_label())
 		return
 	var shape: String = String(config.get("tank_shape", "box"))
@@ -2550,10 +2734,21 @@ func _refresh_size_row(size_lbl: Label, eq_lbl: Label, sc: Dictionary) -> void:
 		float(config.get("tank_half_d", 4.0)), float(config.get("tank_height", 7.0)), _size_scale)
 	size_lbl.text = TankSizing.size_caption(shape, d.x, d.y, d.z,
 		float(config.get("water_surface_fraction", 0.93)))
-	if eq_lbl != null:
-		var ref: Vector3 = config.get("stocking_ref_dims", Vector3.ZERO)
-		var k: float = TankSizing.stocking_scale_for(shape, d, ref)
-		eq_lbl.text = "⚖ " + _equilibrium_hint(String(config.get("tank_preset", "")), k)
+	var ref: Vector3 = config.get("stocking_ref_dims", Vector3.ZERO)
+	var k: float = TankSizing.stocking_scale_for(shape, d, ref)
+	stock_lbl.tooltip_text = _stock_badge_text(sc, k)
+	_refresh_roster_text(stock_lbl)
+	stock_lbl.visible = not stock_lbl.text.is_empty()
+	stock_lbl.mouse_filter = Control.MOUSE_FILTER_PASS
+	eq_lbl.text = "⚖ " + _equilibrium_hint(String(config.get("tank_preset", "")), k)
+
+
+func _refresh_roster_text(stock_lbl: Label) -> void:
+	var groups := stock_lbl.tooltip_text.split(" · ")
+	if stock_lbl.max_lines_visible > 0 and groups.size() > 3:
+		stock_lbl.text = tr("%s · +%d more") % [" · ".join(groups.slice(0, 3)), groups.size() - 3]
+	else:
+		stock_lbl.text = stock_lbl.tooltip_text
 
 
 func _size_step_label() -> String:

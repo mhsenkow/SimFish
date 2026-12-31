@@ -30,6 +30,12 @@ class TankSim extends Node:
 	var water_chemistry: Variant = null
 	var substrate: Variant = null
 
+	func daylight() -> float:
+		return 1.0
+
+	func query_plants_in_radius(_pos: Vector3, _radius: float) -> Array:
+		return plants
+
 
 # Box tank: x in [-4, 4], z in [-3, 3], substrate at 1.6, water at 6.5.
 class BoxTank extends Node3D:
@@ -87,6 +93,7 @@ func _initialize() -> void:
 	_builder = world_script.new()
 
 	_test_binding(t)
+	_test_anatomy(t)
 	_test_head_leads(t)
 	_test_surface_blend(t)
 	_test_film_sink(t)
@@ -138,6 +145,47 @@ func _test_binding(t: TestSupport.Suite) -> void:
 	# #565: pedal-wave bands exist under the foot (glass pad or sole).
 	t.check(sn._pedal_bands.size() >= 3, "pedal-wave bands are bound (#565)")
 	sn.queue_free()
+
+
+func _test_anatomy(t: TestSupport.Suite) -> void:
+	var sn := _spawn(Vector3(0, 1.7, 0), Vector3.UP, Vector2.RIGHT, "apple", true)
+	t.check(sn._foot_pivot.is_ancestor_of(sn._eye_stalks), "tentacles travel with the muzzle")
+	t.check(not sn._shell_voxels.is_empty(), "shell has weatherable voxels")
+	for voxel in sn._shell_voxels:
+		t.check(voxel.get_parent() == sn._shell_pivot, "flesh and trapdoor are excluded from erosion")
+	for child in sn._foot_pivot.get_children():
+		if child is MeshInstance3D and child != sn._glass_pad:
+			t.check(child.position.y + child.get_aabb().position.y >= -0.001,
+				"soft tissue sits on or above the sole")
+	t.check(not sn._glass_pad.visible, "substrate snail has no visible pane pad")
+	sn.wall_normal = Vector3.RIGHT
+	sn._tick_pedal_waves(DT)
+	t.check(sn._glass_pad.visible, "substrate snail gains contact pad on the pane")
+	sn.wall_normal = Vector3.DOWN
+	sn._film_dwell = 10.0
+	sn._sync_initial_orientation(false)
+	sn._tick_pedal_waves(DT)
+	t.check(not sn._glass_pad.visible, "inverted snail releases pane pad")
+	sn._tick_apple_siphon(1.0)
+	t.check(sn._apple_siphon.visible and sn._apple_siphon.global_basis.x.normalized().dot(Vector3.UP) > 0.95,
+		"an inverted apple snail reaches up toward air")
+	sn.queue_free()
+
+	var coil := _spawn(Vector3(0, 1.7, 0), Vector3.UP, Vector2.RIGHT, "ramshorn")
+	t.check(coil._shell_voxels.all(func(v: MeshInstance3D) -> bool: return v.visible),
+		"ramshorn wears the same spiral it displays")
+	var first: MeshInstance3D = coil._shell_voxels[0]
+	var original := SnailScript._voxel_albedo(first)
+	var shared := VoxelMat.make_translucent(original)
+	coil.is_baby = true
+	coil.age = 0.0
+	coil._apply_ramshorn_young_translucency()
+	t.check(SnailScript._voxel_albedo(first).a < original.a, "young coils transmit more light")
+	t.equals(shared.get_shader_parameter("albedo"), original, "changing age preserves the shared pigment")
+	coil.shell_condition = 0.0
+	coil._apply_shell_visual()
+	t.check(not first.visible, "shell damage erodes the visible coil")
+	coil.queue_free()
 
 
 func _test_head_leads(t: TestSupport.Suite) -> void:

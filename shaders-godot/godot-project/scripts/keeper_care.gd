@@ -241,29 +241,16 @@ static func bond_stage_label(stage: int) -> String:
 
 
 static func placeholder_for_fish(f: Fish, sim: Node) -> String:
-	var tier: int = tier_from_sim(sim)
-	var nm: String = f.fish_name if f != null and f.fish_name != "" else "they"
-	if f != null and f.is_guardian and tier <= Tier.STRESSED:
-		return "advisor mode — ask me what the tank needs…"
-	match tier:
-		Tier.CRISIS, Tier.STRESSED:
-			return "steady the tank first — then %s can talk back…" % nm
-		Tier.STEADY:
-			return "say something… (comfort words land easier now)"
-		_:
-			return "say something… (Enter to send)"
+	var nm := f.fish_name.left(16) if f != null and f.fish_name != "" else "your fish"
+	if tier_from_sim(sim) <= Tier.STRESSED:
+		return "Ask %s what feels wrong…" % nm
+	return "Talk to %s…" % nm
 
 
 static func placeholder_for_tank(sim: Node) -> String:
-	match tier_from_sim(sim):
-		Tier.CRISIS, Tier.STRESSED:
-			return "speak to the tank… (it's struggling — ask how it is)"
-		_:
-			# Rotate a hint at the inner-life questions the tank can answer.
-			var hints: Array = ["Enter to send, Esc to clear", "ask what it's thinking",
-					"ask what it dreamed", "ask who is friends with whom", "ask about a fish by name"]
-			var slot: int = int(float(Time.get_ticks_msec()) / 45000.0) % hints.size()
-			return "speak to the tank… (%s)" % hints[slot]
+	if tier_from_sim(sim) <= Tier.STRESSED:
+		return "Ask the tank what it needs…"
+	return "Talk to the tank…"
 
 
 # Short status line under a tank exchange: what the tank understood and who

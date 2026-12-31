@@ -4,7 +4,7 @@ A generative pixel-art aquarium running as a 3D voxel scene through a palette-qu
 
 The aesthetic is **pixel art with sim depth underneath**. Internal sim runs continuous; render pass quantizes to chunky pixels + a 48-color palette with region-aware dither, hue-bank palette lock, optional outline + CRT overlay, and time-of-day tinting. Animation emerges from physics, not keyframes.
 
-**Latest release: [v0.2.60](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.60)** · [GitHub Pages](https://mhsenkow.github.io/SimFish/docs/) · [Steam Early Access](https://store.steampowered.com/app/4796460/)
+**Latest release: [v0.2.61](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.61)** · [GitHub Pages](https://mhsenkow.github.io/SimFish/docs/) · [Steam Early Access](https://store.steampowered.com/app/4796460/)
 
 Docs map: [docs/INDEX.md](docs/INDEX.md) · release history: [CHANGELOG.md](CHANGELOG.md)
 
@@ -12,11 +12,11 @@ Docs map: [docs/INDEX.md](docs/INDEX.md) · release history: [CHANGELOG.md](CHAN
 
 | Area | Status |
 |---|---|
-| **Playable builds** | macOS (notarized), Windows, Linux, Android — free on [GitHub Releases](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.60) · [App Store for iPhone, iPad and Mac](https://apps.apple.com/app/id6823230910) |
+| **Playable builds** | macOS (notarized), Windows, Linux, Android — free on [GitHub Releases](https://github.com/mhsenkow/SimFish/releases/tag/v0.2.61) · [App Store for iPhone, iPad and Mac](https://apps.apple.com/app/id6823230910) |
 | **Steam** | Available in Early Access; desktop builds share the same game source as GitHub. |
-| **Ecosystem sim** | Walstad nutrient loop, **44** scenario presets (`scenario_picker.gd`), **100** fish + **73** plant templates, saltwater reef mode, aquascaping craft |
+| **Ecosystem sim** | Walstad nutrient loop, **46** scenario presets (`scenario_picker.gd`), **100** fish + **73** plant templates, saltwater reef mode, aquascaping craft |
 | **Fish minds** | Active inference, world model, inter-fish signals, emotional contagion, and saved music associations |
-| **Keeper loop** | Care tiers gate conversation — steady the tank first, then fish open up; comfort words soothe spooked fish |
+| **Keeper loop** | On-device chat with the tank or a single fish, separate conversation histories and quick actions tied to replies |
 | **Performance** | GPU bone-palette skinning for crowded fauna batches (~14× sync cut), instance-upload guards, school merges, adaptive fidelity; v0.2.56 hot-path + architecture hardening; v0.2.57 visual confirmation |
 | **Motion** | Travelling-wave body bend, anticipation/follow-through, pose library, timing and exaggeration layers |
 | **In progress** | Remaining Visual Truth open items (484/500), sentience eval harness hardening, mind-kernel GDExtension, Steam EA polish |
@@ -30,11 +30,13 @@ Current captures from the game (**v0.2.57** / Visual Truth era habitats from v0.
 | | |
 |---|---|
 | ![Tank shelf with Living tank action](docs/img/tank-shelf-v038.webp) | ![Responsive template picker](docs/img/tank-templates-v038.webp) |
-| Continue a tank or start a living garden | Browse 44 templates |
+| Continue a tank or start a living garden | Browse 46 templates |
 | ![Saltwater coral reef cube with marine fish and turquoise lighting](docs/img/reef-v055.webp) | ![Underwater photo-mode view with Snell window surface, driftwood and schooling fish](docs/img/close-fauna-v055.webp) |
 | Reef cube · coral forms & marine fish | Photo mode · Snell's window & fauna |
 | ![Wide Iwagumi stone garden with schooling fish](docs/img/iwagumi-v055.webp) | ![Tall blackwater biotope with layered substrate and warm lighting](docs/img/blackwater-v055.webp) |
 | Iwagumi · wide stone garden | Blackwater · tall biotope |
+
+![Clown Loach River with rocky banks and warm sand](docs/img/clown-loach-v061.webp)
 
 ![Golden-hour dusk room lighting over a planted tank](docs/img/dusk-room-v055.webp)
 
@@ -65,14 +67,14 @@ Available in Early Access on [Steam](https://store.steampowered.com/app/4796460/
 
 ## Pick your tank
 
-Choose **+ Living tank** to start a populated Quick Garden with gentle lo-fi music and automatic feeding. Choose **Templates** to browse **44** curated themes, each combining a tank shape, substrate, aeration, lighting, and stocking. Every scenario produces a visibly different
+Choose **+ Living tank** to start a populated Quick Garden with gentle lo-fi music and automatic feeding. Choose **Templates** to browse **46** curated themes, each combining a tank shape, substrate, aeration, lighting, and stocking. Every scenario produces a visibly different
 silhouette of glass on the desk, not just a different fish mix.
 
 | Scenario | Shape · W×D×H (units) | Highlights |
 |---|---|---|
 | **Beginner sandbox** | box · tuned starter | Safest learning tank — light stocking, established cycle |
-| **Walstad Jungle** | box · 25×14×10 | Default planted community: cardinal tetras, harlequins, cory, mouthbrooding gourami pair, cleaner shrimp |
-| **Iwagumi Stone Garden** | wide box · 30×11×7.5 | Sand + bright sun + a single tetra school over almost-empty negative space |
+| **Walstad Jungle** | box · 25×14×10 | Cardinal tetras and harlequins swim through stems above corydoras and shrimp |
+| **Iwagumi Stone Garden** | wide box · 30×11×7.5 | Two schools above sunlit sand and a low carpet |
 | **Blackwater Biotope** | column · 15×10×13.5 | Tall narrow tank, driftwood-stained warm water, killifish + cory + guppy |
 | **Coral Reef Cube** | **cube** · 16²×10 | Saltwater · ocean sand · corals, anemones, clams, mixed reef morphs |
 | **Cichlid Hex Showtank** | **hex** · 18²×12.5 | Hexagonal show tank, angelfish + gourami pairs defend wedges of floor |
@@ -82,6 +84,8 @@ silhouette of glass on the desk, not just a different fish mix.
 | **Shrimp sanctuary** | nano | Shrimp-focused colony, no fish predators |
 | **Dutch competition** | planted | High-CO₂ red-plant showcase |
 | **Nano reef** | small reef | Warmth / bleaching tutorial |
+| **Crane Marsh** | shallow box · 17×8×5.6 | A porcelain crane and lotus lamp frame a school of chili rasboras |
+| **Bronze Grotto** | nano box · 10×8×6 | Shrimp and snails graze around moss, cholla wood and a bronze snail sculpture |
 | **Snail bar** | cleanup crew | Snail-forward stocking |
 | **Valli jungle** | dense planted | Vallisneria-heavy reference jungle |
 | **Hex jungle** | hex planted | Nonrectangular dense plant mass |
@@ -90,7 +94,7 @@ silhouette of glass on the desk, not just a different fish mix.
 | **Wildcard** | varies | Random or AI roll — preview before commit |
 
 *(Dims above for the classic eight. Remaining themes live in
-`scenario_picker.gd` `SCENARIOS` — **44** total.)*
+`scenario_picker.gd` `SCENARIOS` — **46** total.)*
 
 Sizes are full width × depth × height in game units (Settings → Tank uses
 the same numbers). All templates and catalogue vessels share one scale
@@ -123,7 +127,7 @@ reef preset) the substrate type. The included presets:
 | Classic community *(default)* | Cardinal tetras + harlequins + cory + dwarf gourami pair + cleaner shrimp |
 | Community (balanced) | Tetras + guppies + bottom group + 1 betta apex |
 | Tetra school (peaceful) | Pure schoolers + dense shrimp colony, no apex predator |
-| Iwagumi (single school) | One tetra school over sand — pure negative space (used by scenario picker) |
+| Iwagumi (two schools) | Cardinal tetras and chili rasboras cross a wide stone garden |
 | Apex predator + prey | Lots of prey + a betta and a puffer competing for snacks |
 | Cichlid pairs | Angelfish + gourami pairs + cory (used by Cichlid Hex scenario) |
 | Polyp lab (no fish) | Shrimp colony only — freshwater hydra polyps auto-spawn (sphere scenario) |
@@ -193,10 +197,16 @@ Substrate nutrients ← waste deposits + reservoir trickle
 
 ## Recent additions
 
-Canon through **v0.2.60**: [CHANGELOG.md](CHANGELOG.md). Per-tag stubs:
+Canon through **v0.2.61**: [CHANGELOG.md](CHANGELOG.md). Per-tag stubs:
 `docs/RELEASE_v0.2.*.md`. Historical pass measurements:
 [docs/archive/passes/](docs/archive/passes/). Full doc map:
 [docs/INDEX.md](docs/INDEX.md).
+
+### v0.2.61 — New ground
+
+Forty of the 46 tank templates have a new look, and raised ground finally shows up: rocky banks in Clown Loach River, a temple on a mound in Sunken Ruins. Start a new tank from the template picker to see them. Your existing tanks keep their layouts.
+
+[Release notes](docs/RELEASE_v0.2.61.md)
 
 ### v0.2.60 — Room to swim
 
@@ -424,7 +434,7 @@ forward-moving Walstad ecosystem (save format v4 → v5). Highlights:
   1536 px viewport stretched onto a phone still yields a ~7 mm button
 
 ### Tank scenarios (the picker shown above)
-- **44** curated themes in `scenario_picker.gd` with distinct shapes (box, cube, hex, cylinder, sphere, …) + footprints + lighting + stocking
+- **46** curated themes in `scenario_picker.gd` with distinct shapes (box, cube, hex, cylinder, sphere, …) + footprints + lighting + stocking
 - Includes fishless (`polyp_lab`), reef / nano reef, jungles, night lamp, wildcard, and the classic Walstad / Iwagumi / blackwater set
 
 ## Controls
@@ -449,6 +459,36 @@ forward-moving Walstad ecosystem (save format v4 → v5). Highlights:
 | Click on a creature | Open the PiP portal that follows it |
 | C | Toggle PiP portal |
 | ESC | Clear follow target |
+
+### Talk to the tank
+
+Press **Enter** to focus the chat box. Ask the tank “How is the water?” or
+click a fish to follow it and ask “Who is your friend?” Press **Enter** again
+or click **Send**. **Esc** clears your draft and **Stop** cancels a pending reply.
+
+Open **Ask…** for questions about the current tank. Try “Who is hungry?”,
+then “Tell me more.” After a change, ask “How about now?” or use **Changes?**.
+The tank can also talk about its snails, shrimp, clams, and floating plants.
+When the local model is already running, the tank can speak first during a
+quiet moment. You can follow up on that observation for about 90 seconds.
+
+Use **Residents** to find someone, or **Talk to tank** to return from a fish.
+Each fish has a separate conversation. Unsent drafts stay with their intended
+recipient while you're in the tank. The tank uses its last 16 ledger entries
+to recall completed exchanges, including an introduction like “Call me Ash”
+or a feeling like “I'm tired”. “Forget my name” stops nickname use. Previous
+conversation text can still appear in the local history and Chronicle.
+
+Gold questions fill the box so you can edit before sending. Teal buttons
+open tools such as **Check water** or a group in **Residents**. **Pick flakes**
+selects the food. Tap the water when you're ready to feed.
+
+Direct replies require the local Guardian model on desktop. If it can't
+answer, chat shows a status message. Ambient thoughts can still use templates.
+Under **Settings → AI**, turn off **Quiet mode** and enable **Guardian voice
+and local chat** and **Talk to the tank or a followed fish**. For individual
+fish, enable **Fish thoughts when following or inspecting** too. If prompted,
+choose **Enable local model** or **Download Guardian mind**.
 
 ### Simulation
 
@@ -509,6 +549,25 @@ To export your own macOS build:
 cd shaders-godot/godot-project
 godot --path . --headless --export-debug "macOS" ../../build/WalstadLoom.app
 ```
+
+### Test local chat on desktop
+
+Install the native extension and bundled SmolLM2 model once, then run the
+probe through the isolated launcher. It starts conversations with the tank
+and a fish, checks real model replies and saves screenshots under
+`output/dev_runs/`. It refuses to run with a mock model or the usual save directory.
+
+```bash
+./scripts/install_godot_llama.sh
+./scripts/fetch_guardian_model.sh
+GUARDIAN_LLM_HEADLESS=1 ./scripts/dev_run.sh --path shaders-godot/godot-project \
+  --script res://dev/keeper_chat_probe.gd
+```
+
+Add `TANK_CHAT_SCENE=bronze_grotto` to the environment for a fishless tank,
+or `TANK_CHAT_SCENE=crane_marsh` for named fish, promises, and oxygen recovery.
+Combine the latter with `TANK_CHAT_PERSONAL=1` to exercise personal recall.
+Use `--headless` before `--path` to skip screenshots.
 
 ### CI releases (macOS + Windows + Linux + Android)
 
@@ -605,6 +664,8 @@ module map: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 **Persistence.** Each tank slot has its own directory under `user://tanks/<slot>/` with `config.cfg` (tank parameters), `state.json` (full sim snapshot — substrate, plants, fish, shrimp, snails, eggs, waste), `meta.cfg` (name, runtime, timestamps), and `thumbnail.png`. The save header includes `substrate_type` and `tank_preset` so `TankSaves.is_active_save_compatible()` can reject loads that would put saltwater fish in a freshwater tank or load the old preset's stocking after the player switched presets.
 
+**Save recovery.** If the game cannot read a snapshot, choose **Restore from backup** to load the newest compatible copy from `state.json.bak`, `.bak.1`, or `.bak.2`. The option appears only when a usable copy exists. **Back to tanks** leaves the files untouched. **Start fresh** moves the snapshot and its backups into the slot’s `invalidated/` directory. A save from a newer game version stays in place until you open it with a compatible build.
+
 ## Roadmap
 
 Done since the original roadmap:
@@ -621,7 +682,7 @@ Done since the original roadmap:
 - [x] Region-aware dither, time-of-day palette, integer upscale, outline shader, palette bank lock, CRT overlay, pixel-snap camera (8-bit aesthetic batch)
 - [x] Wave-coupled caustics, night bioluminescence, god-ray fish occlusion, plant SSS, filter bubble stream, glass meniscus ring, sand ripple sculpting, driftwood algae (beauty + water fidelity batch)
 - [x] Plant spatial grid, voxel LOD, self-tuning render tier, frame-budget sparkline, lazy substrate ticks (performance batch)
-- [x] New-tank scenario picker — **44** themed combos with distinct shapes + footprints + stocking (`scenario_picker.gd`)
+- [x] New-tank scenario picker — **46** themed combos with distinct shapes + footprints + stocking (`scenario_picker.gd`)
 
 Up next: [`docs/GOALS.md`](docs/GOALS.md) (sections A–H checklist) and the
 director backlogs in [`docs/INDEX.md`](docs/INDEX.md) (Holistic 400, mega

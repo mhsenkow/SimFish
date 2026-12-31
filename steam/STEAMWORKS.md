@@ -9,7 +9,7 @@
 |---|---|
 | App ID | **4796460** |
 | Store / package name | **walstad loom** |
-| Desktop depot target | **v0.2.60** (Room to swim) |
+| Desktop depot target | **v0.2.61** (New ground) |
 | Store art / capsules | Visual Truth set from **v0.2.55** unless regenerated |
 | Partner store edit id | **1202304** (uploads target this; shipping AppID stays 4796460) |
 
@@ -171,7 +171,7 @@ STEAM_USERNAME=your_partner_account ./steam/upload.sh
 `upload.sh` generates VDFs from templates, runs `steamcmd`, and uploads to a
 **draft** build. Set the build live in Steamworks → Builds. Keep
 `app_build.vdf.template` `desc` aligned with the shipping tag (currently
-**v0.2.60**).
+**v0.2.61**).
 
 ## Store page checklist
 
@@ -220,5 +220,5 @@ Package IDs from app creation (reference):
 ## GitHub releases vs Steam
 
 GitHub Releases (`walstad-loom-*.zip`) remain for direct downloads (latest:
-**v0.2.60**). Steam builds use the same export presets; stage with
+**v0.2.61**). Steam builds use the same export presets; stage with
 `steam/stage_content.sh` before upload.

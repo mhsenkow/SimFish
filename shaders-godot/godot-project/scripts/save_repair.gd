@@ -18,6 +18,8 @@ static func sanitize(d: Variant) -> Dictionary:
 	out["plants"] = _repair_entity_array(out.get("plants", []), MAX_PLANTS)
 	out["fish_eggs"] = _repair_entity_array(out.get("fish_eggs", []), 256)
 	out["shrimp"] = _repair_entity_array(out.get("shrimp", []), 256)
+	out["snail_eggs"] = _repair_entity_array(out.get("snail_eggs", []), 128)
+	out["trumpet_snails"] = _repair_entity_array(out.get("trumpet_snails", []), 128)
 	out["snails"] = _repair_entity_array(out.get("snails", []), 128)
 	if out.has("discovered_species") and not (out["discovered_species"] is Array):
 		out.erase("discovered_species")

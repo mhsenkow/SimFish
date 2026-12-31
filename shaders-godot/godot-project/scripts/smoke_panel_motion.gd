@@ -19,6 +19,12 @@ func _initialize() -> void:
 		cfg.set("reduced_motion", false)
 	AccessibilityRuntime.reset_cache_for_test()
 
+	var preview := PanelTheme.make_living_preview(Color.WHITE, 1.7)
+	var preview_mat := (preview.get_child(0) as ColorRect).material as ShaderMaterial
+	TestSupport.check(failed, preview_mat.get_shader_parameter("shimmer_speed") == 1.0,
+		"normal confirmation previews animate")
+	preview.free()
+
 	var panel := PanelContainer.new()
 	panel.size = Vector2(320, 480)
 	panel.visible = false
@@ -74,6 +80,11 @@ func _initialize() -> void:
 	if cfg != null:
 		cfg.set("reduced_motion", true)
 		AccessibilityRuntime.reset_cache_for_test()
+		preview = PanelTheme.make_living_preview(Color.WHITE, 1.7)
+		preview_mat = (preview.get_child(0) as ColorRect).material as ShaderMaterial
+		TestSupport.check(failed, preview_mat.get_shader_parameter("shimmer_speed") == 0.0,
+			"reduced motion freezes confirmation previews")
+		preview.free()
 		TestSupport.check(failed, AccessibilityRuntime.reduced_motion_enabled(),
 			"reduced motion reads back from config")
 		PanelTheme.transition_panel(panel, false)

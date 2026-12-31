@@ -106,10 +106,6 @@ static func _append_underside_midrib(out: Array, center: Vector3, t: float) -> v
 		t, true, false))
 
 
-static func _size_at_shade(full: Vector3, shade_t: float) -> Vector3:
-	return _petiole_size(full) if shade_t < 0.08 else full
-
-
 # Subtle alternating bites along ruffled margins (stays connected as one blade).
 static func _ruffle_margin_offset(dx: int, row: int) -> float:
 	if dx == 0:
@@ -405,7 +401,7 @@ static func _nodes_from_template(tpl: Array, ramp: Array, age_frac: float,
 
 # ---- Paddle leaf (rosette plants: Crypts, Swords) ----
 # A flat, 2-3 voxel wide, 4-7 voxel tall pointed oval. Wider in the middle,
-# tapering at both ends. The midrib (center column) is slightly darker.
+# tapering at both ends. The midrib (center column) catches light.
 static func build_paddle(length: int, ramp: Array, age_frac: float,
 		width: int = 2, flatten: float = 0.55, mods: Dictionary = {}) -> Array:
 	return _nodes_from_template(
@@ -423,9 +419,13 @@ static func _template_paddle(length: int, width: int, flatten: float,
 		var profile: float = 1.0 - absf(t - 0.4) / 0.6
 		profile = clampf(profile, 0.2, 1.0)
 		var row_width: int = maxi(1, int(float(width) * profile))
+		# Width two is the live rosette default. Rounding down previously
+		# left only a midrib unless a row landed exactly at t = 0.4.
+		if width == 2 and profile >= 0.62 and i > 0:
+			row_width = 2
 		var row_half: int = int(row_width / 2.0)
 		# VISUAL_TRUTH #261 — arched droop: midrib row peaks, tips hang.
-		var arch_y: float = sin(t * PI) * VOXEL_SIZE * 0.2
+		var arch_y: float = sin(t * PI) * VOXEL_SIZE * 0.06
 		for dx in range(-row_half, row_half + 1):
 			var is_midrib: bool = dx == 0
 			var sx: float = VOXEL_SIZE * lerpf(0.78, 0.96, profile)
@@ -440,17 +440,18 @@ static func _template_paddle(length: int, width: int, flatten: float,
 			# Raised midrib ridge along the center column.
 			var ridge_z: float = 0.0
 			if is_midrib and t > 0.1 and t < 0.92:
-				ridge_z = VOXEL_SIZE * 0.10
+				ridge_z = VOXEL_SIZE * 0.055
 				sz *= 1.12
 			var center := Vector3(
-				float(dx) * VOXEL_SIZE * 0.68 + _wave_x_offset(wavy, dx, i),
-				float(i) * VOXEL_SIZE * 0.82 + arch_y + _quilt_offset(quilted, i * 3 + dx),
+				float(dx) * VOXEL_SIZE * 0.65 + _wave_x_offset(wavy, dx, i) * 0.40,
+				float(i) * VOXEL_SIZE * 0.79 + arch_y + _quilt_offset(quilted, i * 3 + dx) * 0.3,
 				# Graceful arching cupped blade with gently drooping tip.
-				VOXEL_SIZE * (0.12 * absf(float(dx)) - 0.42 * sin(t * PI) - 0.16 * t * t) + ridge_z,
+				VOXEL_SIZE * (0.10 * absf(float(dx)) - 0.14 * sin(t * PI) - 0.11 * t * t) + ridge_z,
 			)
-			out.append(LeafVoxel.new(
-				center,
-				_size_at_shade(Vector3(sx, sy, sz), t), t, is_midrib))
+			# Narrow the petiole across the stalk, preserving its length.
+			if i == 0:
+				sx *= 0.5
+			out.append(LeafVoxel.new(center, Vector3(sx, sy, sz), t, is_midrib))
 			if is_midrib and length >= 4 and width >= 2 and t > 0.22 and t < 0.88:
 				_append_underside_midrib(out, center, t)
 	return out
@@ -715,22 +716,19 @@ static func _template_spade(length: int, width: int, quilted: bool,
 		var row_width: int = 1 if row == length - 1 else clampi(int(float(width) * profile), 1, width + 1)
 		var row_half: int = int(float(row_width) / 2.0)
 		for dx in range(-row_half, row_half + 1):
-			var sy: float = VOXEL_SIZE * 0.78
+			var sy: float = VOXEL_SIZE * 0.87
 			var sx: float = VOXEL_SIZE * 0.88
 			var sz: float = VOXEL_SIZE * (0.24 if dx == 0 else 0.20)
 			if row == 0:
-				var pet := _petiole_size(Vector3(sx, sy, sz))
-				sx = pet.x
-				sy = pet.y
-				sz = pet.z
+				sx *= 0.50
 			if row == length - 1:
-				sy = VOXEL_SIZE * 0.56
+				sy = VOXEL_SIZE * 0.76
 				sx = VOXEL_SIZE * 0.48
 				sz = VOXEL_SIZE * 0.18
 			var center := Vector3(
-				float(dx) * VOXEL_SIZE * 0.7 + _wave_x_offset(wavy, dx, row),
-				float(row) * VOXEL_SIZE * 0.72 + _quilt_offset(quilted, row * 3 + dx),
-				VOXEL_SIZE * (0.14 * absf(float(dx)) - 0.26 * sin(t * PI) - 0.10 * t * t),
+				float(dx) * VOXEL_SIZE * 0.68 + _wave_x_offset(wavy, dx, row) * 0.42,
+				float(row) * VOXEL_SIZE * 0.72 + _quilt_offset(quilted, row * 3 + dx) * 0.30,
+				VOXEL_SIZE * (0.14 * absf(float(dx)) - 0.14 * sin(t * PI) - 0.10 * t * t),
 			)
 			out.append(LeafVoxel.new(
 				center,
@@ -742,7 +740,7 @@ static func _template_spade(length: int, width: int, quilted: bool,
 
 
 # ---- Cordate (heart) leaf (Red Root Floater, Limnobium) ----
-# Heart shape with a notch at the base. 4 voxels wide × 3-4 tall.
+# Heart shape with a notch at the base, seven cells wide by six tall.
 static func build_cordate(ramp: Array, age_frac: float,
 		mods: Dictionary = {}) -> Array:
 	return _nodes_from_template(
@@ -753,35 +751,21 @@ static func build_cordate(ramp: Array, age_frac: float,
 
 static func _template_cordate(quilted: bool, wavy: bool) -> Array:
 	var out: Array = []
-	# Pattern: 1 = voxel, 0 = empty. Heart shape laid out top-down.
-	var pattern: Array = [
-		[0, 1, 1, 1, 1, 0],  # top (widest)
-		[1, 1, 1, 1, 1, 1],
-		[1, 1, 1, 1, 1, 1],
-		[0, 1, 1, 1, 1, 0],
-		[0, 1, 0, 0, 0, 1],
-		[0, 0, 0, 1, 0, 0],
-	]
-	for row in pattern.size():
-		for col in pattern[row].size():
-			if pattern[row][col] == 0:
-				continue
-			var t: float = float(row) / float(pattern.size() - 1)
-			var col_centered: int = col - 3
-			out.append(LeafVoxel.new(
-				Vector3(
-					float(col_centered) * VOXEL_SIZE * 0.7
-						+ _wave_x_offset(wavy, col_centered, row),
-					float(pattern.size() - 1 - row) * VOXEL_SIZE * 0.55
-						+ _quilt_offset(quilted, row * 3 + col),
-					VOXEL_SIZE * (0.10 * absf(float(col_centered)) - 0.18 * sin(t * PI)),
-				),
-				Vector3(
-					VOXEL_SIZE * 0.82,
-					VOXEL_SIZE * 0.62,
-					VOXEL_SIZE * 0.24,
-				),
-				t, col == 2 or col == 3))
+	# Petiole at the basal sinus, two rounded lobes, then a single tip.
+	# The central vein runs to the apex with progressively lighter growth.
+	const ROWS := [[-1, 1], [-2, -1, 0, 1, 2], [-3, -2, -1, 0, 1, 2, 3],
+		[-2, -1, 0, 1, 2], [-1, 0, 1], [0]]
+	for row in ROWS.size():
+		var t := float(row) / float(ROWS.size() - 1)
+		for dx: int in ROWS[row]:
+			var edge := absf(float(dx))
+			var tip := row == ROWS.size() - 1
+			var x := float(dx) * VOXEL_SIZE * 0.64
+			x += signf(float(dx)) * _wave_x_offset(wavy, dx, row) * 0.45
+			var y := float(row) * VOXEL_SIZE * 0.54 + _quilt_offset(quilted, row * 3 + dx) * 0.35
+			var z := VOXEL_SIZE * (edge * 0.10 - 0.22 * sin(t * PI) - 0.11 * t * t)
+			var size := Vector3(0.52 if tip else 0.84, 0.70, 0.26 if dx == 0 else 0.21)
+			out.append(LeafVoxel.new(Vector3(x, y, z), VOXEL_SIZE * size, t, dx == 0))
 	return out
 
 
@@ -799,35 +783,27 @@ static func _template_pinnate(length: int, quilted: bool) -> Array:
 	var out: Array = []
 	for i in length:
 		var t: float = float(i) / float(maxi(1, length - 1))
-		var arch_z: float = -sin(t * PI) * VOXEL_SIZE * 0.32 - t * t * VOXEL_SIZE * 0.14
-		# Central rachis (midrib).
-		var rach_sz := Vector3(VOXEL_SIZE * 0.24, VOXEL_SIZE * 0.86, VOXEL_SIZE * 0.22)
+		# Keep the arch shallow near the base so the first pair grows
+		# directly from the stalk even on short, quilted fronds.
+		var arch_z := -VOXEL_SIZE * (0.14 * sin(t * PI) + 0.08 * t * t)
+		var y := float(i) * VOXEL_SIZE * 0.76 + _quilt_offset(quilted, i) * 0.28
+		var rach_sz := Vector3(0.24, 0.90, 0.23) * VOXEL_SIZE
 		if i == 0:
-			rach_sz = _petiole_size(rach_sz)
-		out.append(LeafVoxel.new(
-			Vector3(0.0, float(i) * VOXEL_SIZE * 0.76
-				+ _quilt_offset(quilted, i), arch_z),
-			rach_sz,
-			t, true, false))
-		# VISUAL_TRUTH #296 — paired thin arched leaflets on both sides; bare base/tip.
+			rach_sz.x *= 0.58
+		out.append(LeafVoxel.new(Vector3(0.0, y, arch_z), rach_sz, t, true, false))
 		if i < 1 or i >= length - 1:
 			continue
 		var leaflet_len: int = clampi(int(round(3.0 - t * 2.2)), 1, 3)
 		for side in [-1, 1]:
+			# Stagger the opposite pinnae slightly. Sweep each pair toward
+			# the tip and cup its margin without gaps at the rachis.
 			for j in leaflet_len:
-				var jt: float = float(j) / float(maxi(1, leaflet_len - 1))
-				var pin_y: float = float(i) * VOXEL_SIZE * 0.76 \
-					+ float(j) * VOXEL_SIZE * 0.14 \
-					+ _quilt_offset(quilted, i + j) * 0.25
-				var pin_x: float = float(side) * (VOXEL_SIZE * 0.46 + float(j) * VOXEL_SIZE * 0.48)
-				var pin_z: float = arch_z + VOXEL_SIZE * (0.08 * float(j) - 0.10 * jt * jt)
-				out.append(LeafVoxel.new(
-					Vector3(pin_x, pin_y, pin_z),
-					Vector3(
-						VOXEL_SIZE * lerpf(0.56, 0.42, jt),
-						VOXEL_SIZE * lerpf(0.36, 0.24, jt),
-						VOXEL_SIZE * 0.18,
-					),
+				var jt := float(j) / float(maxi(1, leaflet_len - 1))
+				var pin_y := y + VOXEL_SIZE * (0.09 + float(side) * 0.055 + float(j) * 0.16)
+				var pin_x := float(side) * VOXEL_SIZE * (0.32 + float(j) * 0.44)
+				var pin_z := arch_z + VOXEL_SIZE * (0.10 * float(j) - 0.15 * jt * jt)
+				var size := Vector3(lerpf(0.58, 0.42, jt), lerpf(0.38, 0.23, jt), 0.18)
+				out.append(LeafVoxel.new(Vector3(pin_x, pin_y, pin_z), VOXEL_SIZE * size,
 					minf(t + jt * 0.15, 1.0), j == 0))
 	return out
 
@@ -1287,7 +1263,9 @@ static func build_round_pad(radius: int, ramp: Array, age_frac: float,
 			if dx * dx + dz * dz > r2:
 				continue
 			var t: float = sqrt(float(dx * dx + dz * dz)) / float(radius)
-			if t > 0.85 and randf() < 0.3:
+			# At radius one the four edge voxels are the entire blade.
+			# Eroding one moves the center of a tilted pad off its stem.
+			if radius > 1 and t > 0.85 and randf() < 0.3:
 				continue
 			var color: Color = _modify_color(
 				_leaf_color(ramp, 1.0 - t, age_frac, false), 1.0 - t, varieg, tone_under_v, iridescence)
@@ -1650,7 +1628,7 @@ static func _leaf_color(ramp: Array, t: float, age_frac: float,
 	var idx_hi: int = idx_lo + 1
 	var frac: float = idx_f - float(idx_lo)
 	var color: Color = (ramp[idx_lo] as Color).lerp(ramp[idx_hi] as Color, frac)
-	# Midrib is slightly darker for visible venation.
+	# Midrib catches light for visible venation.
 	if is_midrib:
 		color = color.lightened(0.16)
 	# Fresh tip growth reads one step brighter than the blade interior.

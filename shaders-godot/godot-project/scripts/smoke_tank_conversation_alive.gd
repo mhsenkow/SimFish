@@ -24,6 +24,7 @@ func _initialize() -> void:
 	_test_dream_via_tick()
 	_test_dawn_share_once()
 	_test_dawn_initiation()
+	_test_local_reminders()
 	_test_intents()
 	for f in _all_fish:
 		if is_instance_valid(f):
@@ -242,6 +243,37 @@ func _test_dawn_initiation() -> void:
 	t.check(str(out.get("line", "")).contains("Old Fin"), "shared dream is the real one (%s)" % out.get("line", ""))
 	var again: Dictionary = TankDialogue.maybe_initiate(sim, tm, rt, st, 100.0, 5000.0, true, true)
 	t.check(str(again.get("kind", "")) != "dream", "dream initiation fires once")
+
+
+func _local_event(sim: Node, rt: Dictionary, at: float, present: bool = true) -> Dictionary:
+	# Enough quiet for a reminder, still too early for a musing.
+	return TankDialogue.maybe_initiate(sim, TankMind.ensure(sim), rt, TankMind.keeper_state(sim),
+			TankDialogue.INIT_KEEPER_QUIET_S, at, true, present, true)
+
+
+func _test_local_reminders() -> void:
+	var sim := _dreamt_sim()
+	var tm := TankMind.ensure(sim)
+	var rt := {}
+	TankMind.keeper_reply(sim, "I'll feed you soon", true)
+	sim._last_feed_unix = int(Time.get_unix_time_from_system()) + 1
+	TankMind.keeper_reply(sim, "Hello again", true)
+	var promise := TankDialogue.untold_outcome(tm)
+	t.equals(promise.get("status"), "kept", "direct chat already resolved the promise")
+	t.check(_local_event(sim, rt, 0, false).is_empty(), "reminders wait for someone to listen")
+	var first := _local_event(sim, rt, 1)
+	t.equals(first.get("kind"), "promise", "poll finds the outcome resolved in chat")
+	t.check(not first.has("line") and not promise.get("told", true), "request supplies no speech and consumes no outcome")
+	var gap := TankDialogue.INIT_MIN_GAP_S
+	var cooldown := TankDialogue.INIT_KIND_COOLDOWN_S
+	t.check(_local_event(sim, rt, gap).is_empty(), "the dream waits through the global gap")
+	t.equals(_local_event(sim, rt, 1 + gap).get("kind"), "dream", "the dream gets its own turn")
+	t.check(_local_event(sim, rt, cooldown).is_empty(), "interrupted reminders respect the per-kind cooldown")
+	t.equals(_local_event(sim, rt, 1 + cooldown).get("kind"), "promise", "the unsaid outcome becomes eligible again")
+	promise.told = true
+	t.equals(_local_event(sim, rt, 1 + cooldown + gap).get("kind"), "dream", "the unsaid dream becomes eligible again")
+	tm.last_dream.told = true
+	t.check(_local_event(sim, rt, 1 + 2 * cooldown + gap).is_empty(), "neither reminder repeats once heard")
 
 
 func _test_intents() -> void:

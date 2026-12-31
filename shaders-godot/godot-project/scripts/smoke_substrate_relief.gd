@@ -5,7 +5,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	var t := TestSupport.Suite.new("smoke_substrate_relief")
-	t.check(ScenarioPicker.SCENARIOS.size() == 44, "44 scenario templates")
+	t.check(ScenarioPicker.SCENARIOS.size() == 46, "46 scenario templates")
 	for sc: Dictionary in ScenarioPicker.SCENARIOS:
 		var scenario_id: String = String(sc.get("id", ""))
 		var relief_v: Variant = sc.get("terrain_relief", null)
@@ -90,6 +90,18 @@ func _initialize() -> void:
 	_check_island_cardinal_slope(island, t, "back", false, island.half_d * 0.72, 0.0, 0.0)
 	_check_island_cardinal_slope(island, t, "left", true, -island.half_w * 0.72, 0.0, 0.0)
 	_check_island_cardinal_slope(island, t, "right", true, island.half_w * 0.72, 0.0, 0.0)
+
+	# A brush hanging over the glass must add one layer per pass at the edge too.
+	var rim := TerrainVoxelGrid.new()
+	rim.configure(4.0, 4.0, 4.0, 4.0, 4.0, 0.0)
+	rim.populate_initial(sculpt_ok, sand_mat, island_rng, "box", {})
+	var rim_x: float = -rim.half_w * 0.98
+	var rim_before: float = rim.surface_y_at(rim_x, 0.0)
+	rim.place_brush(rim_x, 0.0, 5, sand_mat, sculpt_ok)
+	rim.place_brush(rim_x, 0.0, 5, sand_mat, sculpt_ok)
+	var rim_rise: float = rim.surface_y_at(rim_x, 0.0) - rim_before
+	t.in_range(rim_rise, 0.1, TerrainVoxelGrid.CELL_SIZE * 2.05,
+		"edge brush does not pile up against the glass")
 
 	var cliff := TerrainVoxelGrid.new()
 	cliff.configure(4.0, 4.0, 4.0, 4.0, 4.0, 0.0)

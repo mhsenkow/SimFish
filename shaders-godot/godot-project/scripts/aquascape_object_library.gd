@@ -738,6 +738,53 @@ static func _sand_castle_voxels() -> Array:
 	return v
 
 
+static func _bronze_snail_voxels() -> Array:
+	var v: Array = []
+	for x in range(-2, 3):
+		v.append(_v(x, 0, 0, Color8(51, 57, 66)))
+		v.append(_v(x, 1, 0, Color8(47, 134, 119)))
+	for x in range(-2, 1):
+		for y in range(2, 5):
+			v.append(_v(x, y, 0, Color8(161, 92, 46)))
+	v.append(_v(-1, 3, 1, Color8(249, 188, 88)))
+	v.append(_v(2, 2, 0, Color8(47, 134, 119)))
+	v.append(_v(2, 3, 0, Color8(249, 188, 88)))
+	return v
+
+
+static func _porcelain_crane_voxels() -> Array:
+	var ink := Color8(36, 43, 57)
+	var ivory := Color8(244, 234, 208)
+	var v: Array = []
+	for x in range(-1, 2):
+		v.append(_v(x, 0, 0, ink))
+		v.append(_v(x, 3, 0, ivory))
+	v.append(_v(-2, 3, 0, ink))
+	for y in [1, 2]:
+		v.append(_v(0, y, 0, ink))
+	for y in [4, 5, 6]:
+		v.append(_v(1, y, 0, ink if y == 5 else ivory))
+	v.append(_v(1, 7, 0, Color8(203, 48, 38)))
+	v.append(_v(2, 6, 0, Color8(222, 155, 64)))
+	return v
+
+
+static func _lotus_lamp_voxels() -> Array:
+	var v: Array = [_v(0, 0, 0, Color8(45, 116, 107))]
+	for y in [1, 2]:
+		v.append(_v(0, y, 0, Color8(255, 199, 82)))
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			if x == 0 and z == 0:
+				continue
+			v.append(_v(x, 1, z, Color8(209, 86, 124)))
+			if x == 0 or z == 0:
+				v.append(_v(x * 2, 1, z * 2, Color8(255, 172, 177)))
+			else:
+				v.append(_v(x, 2, z, Color8(255, 172, 177)))
+	return v
+
+
 static func _emerald_horse_voxels() -> Array:
 	var emerald := Color8(18, 98, 72)
 	var obsidian := Color8(18, 22, 24)
@@ -965,6 +1012,21 @@ static func _ensure_objects() -> void:
 		"id": "emerald_horse", "name": "Emerald Rearing Horse", "category": "Ornaments", "icon": "🐎",
 		"description": "Glossy mid-century emerald and obsidian glazed ceramic stallion — striking vertical focal point.",
 		"voxels": _emerald_horse_voxels(),
+	},
+	{
+		"id": "bronze_snail", "name": "Bronze Snail", "category": "Ornaments", "icon": "🐌",
+		"description": "A weathered copper snail with a raised gold spiral on both sides of its shell.",
+		"voxels": _bronze_snail_voxels(),
+	},
+	{
+		"id": "porcelain_crane", "name": "Porcelain Crane", "category": "Ornaments", "icon": "🪶",
+		"description": "A red-crowned crane in ivory and ink glazes on a gold-edged plinth.",
+		"voxels": _porcelain_crane_voxels(),
+	},
+	{
+		"id": "lotus_lamp", "name": "Lotus Lamp", "category": "Ornaments", "icon": "🪷",
+		"description": "Two tiers of rose petals cradle a glowing amber heart.",
+		"voxels": _lotus_lamp_voxels(),
 	},
 	{
 		"id": "rocket_lava_lamp", "name": "Rocket Lava Lamp", "category": "Themed", "icon": "🚀",

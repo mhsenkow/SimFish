@@ -206,6 +206,7 @@ var _heterophylly_applied: bool = false
 # per-plant so a bed of stems doesn't nod in lockstep.
 var _circumnutation_phase: float = randf() * TAU
 var _flow_stress_timer: float = 0.0
+var _flow_height_fraction: float = 0.0
 var _dormant_timer: float = 0.0
 var _bulb_buried: bool = false
 var _leaf_states: Array = []  # parallel to _leaf_groups: Dictionary per leaf
@@ -2965,6 +2966,15 @@ func _ensure_foliage_batch() -> VoxelBatch:
 	return _foliage_batch
 
 
+# Curl relative to the midrib so translating or turning a blade never pulls
+# its stalk away from the stem. Scale each box locally after composition.
+func _curled_leaf_frame(frame: Transform3D) -> Transform3D:
+	if leaf_form in ["paddle", "spade", "oval", "cordate"]:
+		var curl_sign: float = 1.0 if asymmetry_seed % 2 == 0 else -1.0
+		frame.basis = frame.basis.rotated(frame.basis.y.normalized(), curl_sign * 0.12)
+	return frame
+
+
 # Bake a freshly-built leaf into the foliage MultiMesh. LeafShapes returns
 # MeshInstance3D *templates* (positioned relative to leaf_node, never added to
 # the tree); we read each one's transform, box size and color, fold in
@@ -2973,7 +2983,7 @@ func _ensure_foliage_batch() -> VoxelBatch:
 # leaf_node itself is a transient transform holder — the caller frees it.
 func _bake_leaf(leaf_node: Node3D, leaf_voxels: Array) -> Array:
 	var batch := _ensure_foliage_batch()
-	var leaf_xform: Transform3D = leaf_node.transform
+	var leaf_xform: Transform3D = _curled_leaf_frame(leaf_node.transform)
 	var group: Array = []
 	var leaf_phase: float = _stable_leaf_phase(leaf_xform.origin, _leaf_groups.size())
 	var thin: float = _shade_thin_mult()
@@ -2994,7 +3004,7 @@ func _bake_leaf(leaf_node: Node3D, leaf_voxels: Array) -> Array:
 				if a != null:
 					col = a
 		var inst_xform: Transform3D = leaf_xform * mi.transform
-		var scaled := Transform3D(inst_xform.basis.scaled(size), inst_xform.origin)
+		var scaled := inst_xform.scaled_local(size)
 		var baked_color: Color = _apply_baked_self_occlusion(
 			_voxel_depth_jitter(col, inst_xform.origin), inst_xform.origin)
 		var handle: VoxelBatch.Handle = batch.add(scaled, baked_color)
@@ -3018,6 +3028,7 @@ func _bake_leaf(leaf_node: Node3D, leaf_voxels: Array) -> Array:
 # cache.
 func _bake_leaf_template(leaf_xform: Transform3D, template: Array,
 		ramp: Array, age_frac: float, mods: Dictionary) -> Array:
+	leaf_xform = _curled_leaf_frame(leaf_xform)
 	var batch := _ensure_foliage_batch()
 	var group: Array = []
 	var leaf_phase: float = _stable_leaf_phase(leaf_xform.origin, _leaf_groups.size())
@@ -3031,10 +3042,7 @@ func _bake_leaf_template(leaf_xform: Transform3D, template: Array,
 			continue
 		var lv: LeafShapes.LeafVoxel = v
 		var inst_xform: Transform3D = leaf_xform * lv.xform
-		if leaf_form in ["paddle", "spade", "oval", "cordate"] and absf(inst_xform.origin.x) > VOXEL_SIZE * 0.35:
-			var curl_sign: float = 1.0 if asymmetry_seed % 2 == 0 else -1.0
-			inst_xform.origin.y += curl_sign * absf(inst_xform.origin.x) * 0.12
-		var scaled := Transform3D(inst_xform.basis.scaled(lv.size), inst_xform.origin)
+		var scaled := inst_xform.scaled_local(lv.size)
 		var color: Color = _voxel_depth_jitter(
 			lv.base_color(ramp, age_frac, mods), inst_xform.origin)
 		if mods.get("two_faced", false):
@@ -5133,7 +5141,9 @@ func _grow_carpet_creep_round_pair(ramp: Array, age_frac: float,
 	stem_mi.position = base_pos
 	stem_mi.rotation.y = creep_yaw
 	_register_stem_voxel(stem_mi)
-	var pitch: float = lerpf(0.20, PI * 0.48, habit)
+	# Round pads are built in XZ, so a compact mat needs near-zero
+	# tilt. A quarter turn would stand the blade on its edge.
+	var pitch: float = lerpf(0.60, 0.03, habit)
 	var pack: float = lerpf(0.85, 1.08, habit)
 	var radius: int = clampi(int(2.0 * lsm * pack), 1, 4)
 	for pair_i in 2:
@@ -6132,6 +6142,11 @@ func tick(dt: float, substrate: SubstrateGrid) -> void:
 	_world_pos = global_position
 	_clamp_root_to_footprint()
 	plant_age_s += dt
+	# Emersed → submersed transition. Skipped entirely once the timer
+	# has run out (which is the case for any plant older than ~1 minute).
+	if _emersed_remaining > 0.0:
+		_emersed_remaining = maxf(0.0, _emersed_remaining - dt)
+
 	_pollination_cooldown_s = maxf(0.0, _pollination_cooldown_s - dt)
 	if life_phase == LifePhase.DORMANT_BULB:
 		_tick_dormant_bulb(dt, substrate)
@@ -6331,14 +6346,7 @@ func tick(dt: float, substrate: SubstrateGrid) -> void:
 
 	_grazing_pressure = maxf(0.0, _grazing_pressure - dt * 0.015)
 
-	# Thigmomorphogenesis (#4)
-	var flow_mag: float = absf(_get_flow_bias())
-	if flow_mag > 0.08:
-		_flow_stress_timer += dt
-	else:
-		_flow_stress_timer = maxf(0.0, _flow_stress_timer - dt * 0.5)
-	if _flow_stress_timer > 8.0:
-		max_height = maxi(4, int(float(max_height) * 0.995))
+	_tick_flow_stress(dt, absf(flow_bias))
 
 	_tick_leaf_ecology(dt, substrate, sim_v)
 	_tick_age_senescence(dt)
@@ -6524,11 +6532,6 @@ func tick(dt: float, substrate: SubstrateGrid) -> void:
 	_tick_rhizome_division(dt)
 	tick_fern_plantlet_drift(dt, _sample_plant_flow_velocity())
 
-	# Emersed → submersed transition. Skipped entirely once the timer
-	# has run out (which is the case for any plant older than ~1 minute).
-	if _emersed_remaining > 0.0:
-		_emersed_remaining = maxf(0.0, _emersed_remaining - dt)
-
 	# Crypt melt trigger throttled to every 5 sec. Water chemistry doesn't
 	# crash in a single tick, so checking it every 0.1s was wasteful. The
 	# trigger probability is scaled by the throttle period so the overall
@@ -6554,6 +6557,23 @@ func tick(dt: float, substrate: SubstrateGrid) -> void:
 								"%s is melting — leaves dropping, will regrow from the rhizome."
 								% label, 2)
 							_record_melt_cluster(sim_d)
+
+
+# Thigmomorphogenesis (#4). Apply the 0.5% reduction per stressed second,
+# carrying fractional voxels so frequent ticks don't remove a whole node each.
+func _tick_flow_stress(dt: float, magnitude: float) -> void:
+	if magnitude <= 0.08:
+		_flow_stress_timer = maxf(0.0, _flow_stress_timer - dt * 0.5)
+		return
+	_flow_stress_timer += dt
+	var stressed_s: float = minf(dt, _flow_stress_timer - 8.0)
+	var height_floor: int = maxi(4, current_height)
+	if stressed_s <= 0.0 or max_height <= height_floor:
+		return
+	var target: float = maxf(float(height_floor),
+		(float(max_height) - _flow_height_fraction) * pow(0.995, stressed_s))
+	max_height = ceili(target)
+	_flow_height_fraction = float(max_height) - target
 
 
 func _tick_light_resources(dt: float, light_pen: float, exposure: float) -> void:

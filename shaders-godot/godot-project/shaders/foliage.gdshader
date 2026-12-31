@@ -57,6 +57,7 @@ uniform float palette_warmth : hint_range(-1.0, 1.0) = 0.0;
 uniform float palette_value : hint_range(0.7, 1.3) = 1.0;
 // 1 = skip vertex displacement. Tip blooms must stay locked to the stem.
 uniform float motion_lock : hint_range(0.0, 1.0) = 0.0;
+uniform float leaf_radial_veins : hint_range(0.0, 1.0) = 0.0;
 uniform float leaf_axis_veins : hint_range(0.0, 1.0) = 0.0;
 uniform float edge_bias : hint_range(-1.0, 1.0) = 0.0;
 
@@ -123,6 +124,7 @@ void fragment() {
     float f = iaq_leaf_face_value(n_ws);
     vec3 col = apply_vibrancy(albedo.rgb * f, color_vibrancy);
     col *= iaq_leaf_axis_veins(v_local, leaf_axis_veins);
+    col *= iaq_leaf_radial_veins(vec3(UV.x, 0.0, UV.y), leaf_radial_veins);
     // Subtle organic spatial leaf variation matching foliage_mm.gdshader.
     float leaf_var = sin(v_world_pos.x * 5.3 + v_world_pos.z * 4.7);
     float leaf_warm = cos(v_world_pos.y * 6.1 - v_world_pos.x * 3.9);

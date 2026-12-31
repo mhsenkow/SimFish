@@ -32,6 +32,7 @@ const CASES: Array[Dictionary] = [
 		"height": 6.0,
 		"substrate": "eco_complete",
 		"min_corner_plants": 2,
+		"min_hill_rise": 0.3,
 	},
 ]
 
@@ -84,6 +85,19 @@ func _check_case(world: Node3D, case: Dictionary) -> String:
 	var plants_root: Node = world.get("plants_root")
 	if plants_root == null:
 		return "plants_root missing"
+	if case.has("min_hill_rise"):
+		# "raise" terrain entries must survive the world's own voxel check.
+		var low: float = INF
+		var high: float = -INF
+		for ix in range(-9, 10):
+			for iz in range(-9, 10):
+				var y: float = float(world.call("column_surface_y",
+					float(ix) * 0.1 * float(case["half_w"]), float(iz) * 0.1 * float(case["half_d"])))
+				low = minf(low, y)
+				high = maxf(high, y)
+		var bed: float = float(world.get("SUBSTRATE_DEPTH"))
+		if high < bed + float(case["min_hill_rise"]):
+			return "no raised ground (bed %.2f, low %.2f, high %.2f)" % [bed, low, high]
 	var carpet_positions: PackedVector2Array = PackedVector2Array()
 	var hydra_positions: PackedVector2Array = PackedVector2Array()
 	var all_positions: PackedVector2Array = PackedVector2Array()

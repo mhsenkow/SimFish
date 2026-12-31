@@ -24,7 +24,7 @@ const NON_FISH_KEYS: Array[String] = [
 func _initialize() -> void:
 	var t := TestSupport.Suite.new("smoke_template_qa")
 	var scenarios: Array = Picker.SCENARIOS
-	t.check(scenarios.size() == 44, "all 44 scenario templates registered (%d)" % scenarios.size())
+	t.check(scenarios.size() == 46, "all 46 scenario templates registered (%d)" % scenarios.size())
 
 	var picker_probe := Picker.new()
 	var fish_species_ok: Dictionary = {}

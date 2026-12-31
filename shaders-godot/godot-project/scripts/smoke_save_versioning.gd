@@ -86,7 +86,7 @@ func _initialize() -> void:
 		"a far-future save must also be refused")
 
 	# --- Garbage stamps are refused, and distinguishable from unstamped ---
-	for junk in [{"v": "banana"}, {"v": []}, {"v": {}}, {"v": true}]:
+	for junk in [{"v": "banana"}, {"v": []}, {"v": {}}, {"v": true}, {"v": 1.000001}, {"v": INF}, {"v": NAN}]:
 		var bad: Dictionary = {"sim": {}}
 		bad[SaveMigrations.VERSION_KEY] = junk["v"]
 		TestSupport.check(failed, SaveMigrations.version_of(bad) == -1,

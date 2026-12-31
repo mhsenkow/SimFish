@@ -90,8 +90,10 @@ var _fps_cap_option: OptionButton
 # Restored when Battery saver turns off (ON forces fps_cap=30).
 var _fps_cap_before_battery: int = 0
 # Restored when Calm turns off (ON forces reduced motion + no moment camera).
-var _pre_calm_reduced_motion: bool = false
-var _pre_calm_moments_camera: bool = true
+# If the panel opens with Calm already saved, keep the quieter settings.
+# Only an explicit toggle can capture the previous choices for this panel.
+var _pre_calm_reduced_motion: bool = true
+var _pre_calm_moments_camera: bool = false
 # Controls tagged with a TankConfig property for Detail-level filtering.
 var _curated_rows: Array[Control] = []
 var _fauna_schooling_slider: HSlider
@@ -1157,7 +1159,7 @@ func _build_ai_tab(vbox_ai: VBoxContainer) -> void:
 	_voice_detail_box.add_theme_constant_override("separation", 6)
 	_row_host(vbox_ai).add_child(_voice_detail_box)
 	_guardian_voice_check = CheckBox.new()
-	_guardian_voice_check.text = tr("Guardian diary lines (built-in model when available)")
+	_guardian_voice_check.text = tr("Guardian voice and local chat")
 	_guardian_voice_check.toggled.connect(_on_guardian_voice_toggled)
 	_voice_detail_box.add_child(_guardian_voice_check)
 	_fish_thought_voice_check = CheckBox.new()
@@ -1167,11 +1169,11 @@ func _build_ai_tab(vbox_ai: VBoxContainer) -> void:
 	_add_section(vbox_ai, "Keeper ears (local)")
 	var keeper_desc := PanelTheme.make_description()
 	keeper_desc.text = (
-		"Your words reach the followed fish as feeling, never commands. "
+		"Chat needs the on-device model. Your words can affect mood and trust. "
 		+ "Gaze and cursor are optional social signals. Mic uses volume only — no speech-to-text.")
 	_row_host(vbox_ai).add_child(keeper_desc)
 	_keeper_ears_check = CheckBox.new()
-	_keeper_ears_check.text = tr("Text channel to followed fish")
+	_keeper_ears_check.text = tr("Talk to the tank or a followed fish")
 	_keeper_ears_check.toggled.connect(_on_keeper_ears_toggled)
 	_row_host(vbox_ai).add_child(_keeper_ears_check)
 	_keeper_gaze_check = CheckBox.new()
@@ -1869,9 +1871,6 @@ func _pull_from_config() -> void:
 		_calm_check.set_pressed_no_signal(bool(TankConfig.calm_mode))
 	if _moments_camera_check != null:
 		_moments_camera_check.set_pressed_no_signal(bool(TankConfig.moments_camera))
-	if bool(TankConfig.calm_mode):
-		_pre_calm_reduced_motion = true
-		_pre_calm_moments_camera = false
 	if _high_contrast_check != null:
 		_high_contrast_check.set_pressed_no_signal(bool(TankConfig.high_contrast))
 	_sync_colorblind_option()
@@ -2204,7 +2203,12 @@ func _sync_guardian_download_button() -> void:
 	var glm := AppServices.guardian_llm()
 	var llm_ready: bool = glm != null and glm.has_method("is_ready") and bool(glm.call("is_ready"))
 	var declined: bool = str(TankConfig.guardian_mind_consent) == "declined"
-	btn.visible = declined or (not llm_ready and str(TankConfig.guardian_mind_consent) != "accepted")
+	if glm == null:
+		btn.visible = false
+		return
+	var busy: bool = glm.state in [glm.State.DOWNLOADING, glm.State.LOADING]
+	btn.visible = not busy and (declined or not llm_ready)
+	btn.text = tr("Enable local model") if glm.has_bundled_model() else tr("Download Guardian mind")
 
 
 func _on_guardian_voice_toggled(on: bool) -> void:
@@ -2864,9 +2868,6 @@ func _on_apply() -> void:
 		var clear_save: bool = _stocking_settings_changed()
 		if not clear_save and saves.has_method("is_active_save_compatible"):
 			clear_save = not saves.is_active_save_compatible()
-		if not clear_save and saves.has_method("is_stocking_fauna_compatible"):
-			clear_save = not saves.is_stocking_fauna_compatible(
-				TankConfig.tank_preset, TankConfig.substrate_type)
 		if clear_save and saves.has_method("clear_active_state"):
 			saves.clear_active_state()
 	TankConfig.rebuild_terrain_on_load = true

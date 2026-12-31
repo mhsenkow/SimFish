@@ -24,4 +24,26 @@ func _initialize() -> void:
 		await process_frame
 	t.check(not tabs.get_tab_bar().get_offset_buttons_visible(), "all seven tabs fit without scroll arrows")
 	tabs.queue_free()
+	var cfg := root.get_node("TankConfig")
+	var saved := [cfg.calm_mode, cfg.reduced_motion, cfg.moments_camera]
+	cfg.calm_mode = false
+	cfg.reduced_motion = false
+	cfg.moments_camera = true
+	var panel: PanelContainer = load("res://scripts/settings_panel.gd").new()
+	root.add_child(panel)
+	var calm: CheckBox = panel.get("_calm_check")
+	calm.button_pressed = true
+	t.check(cfg.calm_mode and cfg.reduced_motion and not cfg.moments_camera,
+		"Calm quiets motion and the moment camera")
+	panel.call("_pull_from_config")
+	calm.button_pressed = false
+	t.check(not cfg.calm_mode and not cfg.reduced_motion and cfg.moments_camera,
+		"refreshing Settings preserves the choices from before Calm")
+	t.check(not panel.get("_reduced_motion_check").button_pressed and
+		panel.get("_moments_camera_check").button_pressed, "restored checkboxes match the settings")
+	panel.queue_free()
+	cfg.calm_mode = saved[0]
+	cfg.reduced_motion = saved[1]
+	cfg.moments_camera = saved[2]
+	await process_frame
 	quit(t.finish())

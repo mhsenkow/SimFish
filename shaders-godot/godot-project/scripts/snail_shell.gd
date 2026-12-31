@@ -7,9 +7,8 @@
 # plumbing:
 #     add_box.call(parent: Node3D, pos: Vector3, size: Vector3, color: Color)
 #
-# build() lays down the shell whorls + ornaments + foot. Eye-stalks are left to
-# the caller: world.gd attaches an animated "EyeStalks" pivot; the preview adds
-# a static pair.
+# Shared anatomy for the tank and previews. Live snails animate the paired
+# stalks from their base on the foot.
 #
 # Model frame: the head is +X (eye stalks, aperture lip, the foot's long axis)
 # and the shell's dorsal side is +Y. snail.gd turns +X onto the crawl
@@ -75,15 +74,19 @@ static func build(parent: Node3D, g: Dictionary, add_box: Callable,
 					Vector3(maxf(s, 0.02), maxf(s * 0.72, 0.42 * spire * ss / float(n - 1) + 0.01),
 						maxf(s, 0.02)), band.call(i))
 		"tower":
-			# Tall narrow many-whorl spire (trumpet / rabbit / cerith).
-			var n: int = maxi(whorls, 6) * 2 * whorl_mul
+			# A broad shoulder above each narrow suture. Adjacent whorls
+			# lean backward together and share no coplanar sides.
+			var n: int = maxi(whorls, 6)
+			var step: float = 0.66 * spire * ss / float(n)
 			for i in n:
-				var t: float = float(i) / float(maxi(1, n - 1))
-				var y: float = (0.02 + t * 0.66 * spire) * ss
-				var s: float = (0.14 * (1.0 - t * 0.78)) * ss
-				add_box.call(parent, Vector3(0, y, 0),
-					Vector3(maxf(s, 0.02), maxf(s, 0.66 * spire * ss / float(n - 1) + 0.01),
-						maxf(s, 0.02)), band.call(i))
+				var t: float = float(i) / float(n - 1)
+				var width: float = lerpf(0.17, 0.045, t) * ss
+				var x: float = -0.115 * t * ss
+				var y: float = -0.012 * ss + step * float(i)
+				add_box.call(parent, Vector3(x, y + step * 0.32, 0),
+					Vector3(width, step * 0.69, width * 0.92), shell_color)
+				add_box.call(parent, Vector3(x - 0.006 * ss, y + step * 0.82, 0),
+					Vector3(width * 0.70, step * 0.43, width * 0.66), shell_dark)
 		"assassin":
 			# Bumblebee-striped predatory spindle (Clea helena) with pointed spire.
 			var n: int = maxi(whorls, 5) * 2
@@ -111,16 +114,23 @@ static func build(parent: Node3D, g: Dictionary, add_box: Callable,
 					Vector3(cos(hang) * 0.15 * ss, 0.14 * ss + absf(sin(hang)) * 0.05 * ss, sin(hang) * 0.06 * ss),
 					Vector3(0.024 * ss, 0.09 * ss, 0.024 * ss), shell_dark)
 		"ramshorn":
-			# Flat planispiral coil: whorls wound in one vertical plane, thin in
-			# Z, fattening toward the outer whorl.
-			var n: int = maxi(whorls, 5) * 4
+			# A single planispiral for previews, growth and shell wear.
+			# Wind outward to the foot. A raised seam follows both faces.
+			var n: int = clampi(whorls * 6, 30, 36)
+			var center := Vector3(-0.042 * ss, 0.084 * ss, 0)
+			# The central septum closes the gap inside the first turn.
+			add_box.call(parent, center, Vector3(0.175, 0.175, 0.016) * ss, shell_dark)
+			var turns: float = 1.35 + float(whorls) * 0.10
 			for i in n:
-				var t: float = float(i) / float(maxi(1, n - 1))
-				var ang: float = t * TAU * 1.6
-				var r: float = (0.02 + t * 0.17) * ss
-				var s: float = (0.05 + t * 0.09) * ss
-				add_box.call(parent, Vector3(cos(ang) * r, 0.04 * ss + sin(ang) * r, 0.0),
-					Vector3(maxf(s, 0.02), maxf(s, 0.02), maxf(s * 0.45, 0.02)), band.call(i))
+				var t: float = float(i) / float(n - 1)
+				var angle: float = (t - 1.0) * TAU * turns - 0.86
+				var r: float = (0.018 + t * 0.155) * ss
+				var size: float = (0.038 + t * 0.078) * ss
+				var radial := Vector3(cos(angle), sin(angle), 0)
+				add_box.call(parent, center + radial * r,
+					Vector3(size, size, size * 0.62), shell_color)
+				add_box.call(parent, center + radial * (r - size * 0.23),
+					Vector3(size * 0.42, size * 0.42, size * 0.78 + ss * 0.01), shell_dark.darkened(0.25))
 		"limpet":
 			# Low conical cap: stacked flattened discs shrinking upward (smooth
 			# dome), no spire.
@@ -270,38 +280,47 @@ static func build(parent: Node3D, g: Dictionary, add_box: Callable,
 		add_box.call(foot_parent, Vector3(0, foot_size.y * 0.5, 0), foot_size, foot_col)
 	else:
 		add_box.call(parent, Vector3(0, foot_y, 0), foot_size, foot_col)
-	for speck in 3:
-		var sx: float = (float(speck) - 1.0) * 0.05 * ss
-		add_box.call(foot_parent if foot_parent != null else parent,
-			Vector3(sx, foot_y + 0.02 * ss, 0.02 * ss),
-			Vector3(0.012, 0.012, 0.012) * ss, foot_col.darkened(0.35))
-	# Expressive sensory tentacles + glossy eye-beads at the front of the foot.
+	# Use one coordinate system for all soft tissue. In a preview there
+	# is no foot pivot, so the sole itself is below the model origin.
 	var head_host: Node3D = foot_parent if foot_parent != null else parent
-	var tent_col: Color = foot_col.lightened(0.14)
-	var tent_y: float = foot_size.y * 0.75 if foot_parent != null else foot_y + 0.03 * ss
+	var sole: float = 0.0 if foot_parent != null else foot_y - foot_size.y * 0.5
+	var top: float = sole + foot_size.y
+	# A muscular mantle bridges the sole and the body whorl. The tapering
+	# tail and protruding muzzle break up the old rectangular silhouette.
+	add_box.call(head_host, Vector3(0, top + 0.042 * ss, 0),
+		Vector3(foot_size.x * 0.74, 0.115 * ss, foot_size.z * 0.82), foot_col.darkened(0.16))
+	add_box.call(head_host, Vector3(-foot_size.x * 0.55, sole + foot_size.y * 0.32, 0),
+		Vector3(0.075 * ss, foot_size.y * 0.62, foot_size.z * 0.56), foot_col)
+	var muzzle_x: float = foot_size.x * 0.50
+	add_box.call(head_host, Vector3(muzzle_x, top - 0.004 * ss, 0),
+		Vector3(0.108, 0.075, 0.134) * ss, foot_col.lightened(0.08))
+	add_box.call(head_host, Vector3(muzzle_x + 0.048 * ss, top - 0.022 * ss, 0),
+		Vector3(0.024, 0.018, 0.066) * ss, foot_col.darkened(0.38))
+	var stalks := Node3D.new()
+	stalks.name = "EyeStalks"
+	head_host.add_child(stalks)
+	stalks.position = Vector3(muzzle_x + 0.028 * ss, top + 0.020 * ss, 0)
+	var reach: float = 0.155 if shape == "apple" else 0.098
 	for side: float in [-1.0, 1.0]:
-		add_box.call(head_host,
-			Vector3(0.14 * ss, tent_y + 0.035 * ss, side * 0.048 * ss),
-			Vector3(0.09 * ss, 0.016 * ss, 0.016 * ss), tent_col)
-		add_box.call(head_host,
-			Vector3(0.19 * ss, tent_y + 0.050 * ss, side * 0.054 * ss),
-			Vector3(0.024 * ss, 0.024 * ss, 0.024 * ss), Color8(12, 14, 18))
-		add_box.call(head_host,
-			Vector3(0.20 * ss, tent_y + 0.056 * ss, side * 0.050 * ss),
-			Vector3(0.010 * ss, 0.010 * ss, 0.010 * ss), Color8(248, 250, 252))
-	# Pale suction sole rim beneath the gliding foot + mystery/assassin siphon snorkel.
-	add_box.call(head_host,
-		Vector3(0.0, (0.006 * ss) if foot_parent != null else (foot_y - foot_size.y * 0.45), 0.0),
+		# Two overlapping steps angle each tentacle up, forward and out.
+		add_box.call(stalks, Vector3(0, reach * 0.25, side * 0.046) * ss,
+			Vector3(0.032, reach * 0.60, 0.026) * ss, foot_col)
+		add_box.call(stalks, Vector3(0.020, reach * 0.73, side * 0.060) * ss,
+			Vector3(0.022, reach * 0.56, 0.018) * ss, foot_col.lightened(0.14))
+		add_box.call(stalks, Vector3(0.030, reach, side * 0.063) * ss,
+			Vector3.ONE * 0.032 * ss, Color8(12, 14, 18))
+		add_box.call(stalks, Vector3(0.044, reach + 0.008, side * 0.073) * ss,
+			Vector3.ONE * 0.012 * ss, Color8(248, 250, 252))
+	add_box.call(head_host, Vector3(0, sole + 0.007 * ss, 0),
 		Vector3(foot_size.x * 1.06, 0.014 * ss, foot_size.z * 1.06), foot_col.lightened(0.22))
-	if shape in ["apple", "assassin"]:
-		add_box.call(head_host,
-			Vector3(0.16 * ss, tent_y + 0.06 * ss, -0.06 * ss),
-			Vector3(0.11 * ss, 0.022 * ss, 0.022 * ss), foot_col.lightened(0.24))
+	# Live apple snails extend their own moving siphon at the waterline.
+	if shape == "assassin" or (shape == "apple" and foot_parent == null):
+		add_box.call(head_host, Vector3(muzzle_x + 0.060 * ss, top + 0.016 * ss, -0.06 * ss),
+			Vector3(0.11, 0.022, 0.022) * ss, foot_col.lightened(0.24))
 	# Glossy nacreous highlight bead on rounded/banded shells.
-	if shape in ["turbo", "apple", "ramshorn", "horned", "assassin"]:
-		# The ramshorn's coil is a thin disc, so its bead sits closer in.
+	if shape in ["turbo", "apple", "horned", "assassin"]:
 		add_box.call(parent,
-			Vector3(0.04 * ss, 0.17 * ss, (0.032 if shape == "ramshorn" else 0.05) * ss),
+			Vector3(0.04 * ss, 0.17 * ss, 0.05 * ss),
 			Vector3(0.045 * ss, 0.032 * ss, 0.045 * ss), shell_color.lightened(0.45))
 	if operculum:
 		var op_pivot := Node3D.new()

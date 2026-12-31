@@ -26,6 +26,14 @@ class LocalLampWorld extends Node3D:
 		return Vector2(x, z)
 
 
+	func effective_warmth_at(_pos: Vector3) -> float:
+		return 0.55
+
+
+	func sample_flow(_pos: Vector3) -> Vector3:
+		return Vector3.ZERO
+
+
 	func irradiance_at(pos: Vector3) -> float:
 		return LightingRig.beam_coverage(pos, Vector3(0.0, 8.0, 0.0),
 			Vector3.ZERO, aim, LightingRig.cone_params(20.0, 20.0, 1.0))

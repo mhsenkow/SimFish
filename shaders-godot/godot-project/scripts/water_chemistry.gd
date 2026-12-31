@@ -170,10 +170,12 @@ func tick(dt: float, sim: SimDriver, world: Node, plant_biomass: int,
 	ammonia = maxf(0.0, ammonia - plant_nh3_uptake)
 	var plant_no2_uptake: float = nitrite * plant_uptake * 0.16 * dt
 	nitrite = maxf(0.0, nitrite - plant_no2_uptake)
-	var nh3_to_no2: float = ammonia * bacteria * 0.32 * nitri_act * dt
+	# A coarse step can exhaust the source pool. Cap the transfer itself
+	# so the receiving pool cannot gain more nitrogen than was available.
+	var nh3_to_no2: float = minf(ammonia, ammonia * bacteria * 0.32 * nitri_act * dt)
 	ammonia = maxf(0.0, ammonia - nh3_to_no2)
 	nitrite += nh3_to_no2
-	var no2_to_no3: float = nitrite * bacteria * 0.26 * nitri_act * dt
+	var no2_to_no3: float = minf(nitrite, nitrite * bacteria * 0.26 * nitri_act * dt)
 	nitrite = maxf(0.0, nitrite - no2_to_no3)
 	nitrate += no2_to_no3
 	# Old-tank nitrate creep (#8): part of the bioload mineralizes all the way
@@ -195,7 +197,9 @@ func tick(dt: float, sim: SimDriver, world: Node, plant_biomass: int,
 	nitrate = soft_ceil(nitrate, 3.0)
 	# General hardness slowly drawn down by plant uptake (#9). Not replenished
 	# except by a water change; surfaces as soft-water drift over a long tank.
-	gh = maxf(1.0, gh - clampf(float(plant_biomass) / 6000.0, 0.0, 0.0006) * dt)
+	# Shell building can already have drawn GH below the plant uptake floor.
+	if gh > 1.0:
+		gh = maxf(1.0, gh - clampf(float(plant_biomass) / 6000.0, 0.0, 0.0006) * dt)
 	# Trace iron (#58): drawn down by planting (reds especially), trickle back
 	# from substrate but slower than a heavy red tank consumes it.
 	iron = clampf(
@@ -253,8 +257,10 @@ func add_gh(amount: float) -> void:
 func apply_water_change(fraction: float = 0.35) -> void:
 	var f: float = clampf(fraction, 0.0, 0.9)
 	nitrate = nitrate * (1.0 - f)
-	ammonia = ammonia * (1.0 - f * 0.7)
-	nitrite = nitrite * (1.0 - f * 0.7)
+	var retained: float = 1.0 - f * 0.7
+	ammonia *= retained
+	toxic_ammonia *= retained
+	nitrite *= retained
 	gh = lerpf(gh, 7.0, f)
 	kh = lerpf(kh, 4.0, f * 0.8)
 	iron = lerpf(iron, 0.7, f)
@@ -313,7 +319,7 @@ func _tick_reef(dt: float, sim: SimDriver, world: Node, plant_biomass: int,
 	toxic_ammonia = ammonia * 0.5
 	var uptake: float = clampf(float(plant_biomass) / 380.0, 0.0, 1.0)
 	reef_nutrients = clampf(
-		reef_nutrients + dt * (0.0012 + waste_ammonia * 0.08) - uptake * 0.0016,
+		reef_nutrients + dt * (0.0012 + waste_ammonia * 0.08 - uptake * 0.0016),
 		0.08, 1.0)
 	var warmth: float = 0.55
 	if sim != null:

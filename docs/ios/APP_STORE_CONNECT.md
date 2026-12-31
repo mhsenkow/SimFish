@@ -7,7 +7,7 @@ Price: **$2.99** USD base (GitHub releases stay free; Steam is separate)
 Shell: Godot 4.6 iOS export (`build/ios/`)
 
 - **Play / download:** [README](../../README.md)
-- **Doc map:** [docs/INDEX.md](../INDEX.md) (platform / store · operational facts through **v0.2.60**)
+- **Doc map:** [docs/INDEX.md](../INDEX.md) (platform / store · operational facts through **v0.2.61**)
 - **iOS path checklist:** [IOS_APP_STORE.md](../IOS_APP_STORE.md) · **Play:** [ANDROID_PLAY.md](../ANDROID_PLAY.md)
 
 ## Name
@@ -23,7 +23,7 @@ One-time purchase. No ads, no subscriptions, works offline. Start a planted Wals
 walstad loom is a living pixel-art aquarium and quiet desktop companion. A 3D voxel aquascape becomes warm, palette-quantized pixel art backed by a real Walstad-style food web and gentle generative lo-fi.
 
 • One-tap Living tank — ready to watch with automatic feeding and ambient lo-fi
-• 18 habitat templates — planted jungles, shrimp sanctuaries, nano cubes, and saltwater reefs
+• 46 habitat templates — planted jungles, shrimp sanctuaries, nano cubes, and saltwater reefs
 • 30+ aquatic fauna species & 50+ aquatic plants — fish school, breed, shelter, and form individual routines
 • Real Walstad ecosystem — plants draw substrate nutrients, shrimp and snails graze, and water chemistry balances naturally
 • Photo mode & creature follow — zoom in on a favorite fish or leave it running quietly beside your work
@@ -54,10 +54,10 @@ https://mhsenkow.github.io/SimFish/docs/privacy.html
 2. Wait for the aquascape to build; pinch/drag camera; open Care / Feed.  
 3. Optional: Settings → confirm touch controls.  
 
-No login. Target build **0.2.60 (73)** for iOS **1.0.5** and macOS **1.0.3**.
+No login. Target build **0.2.61 (74)** for iOS **1.0.6** and macOS **1.0.3**.
 
 ## Build / encryption
-- Binary **0.2.60**, build **73**
+- Binary **0.2.61**, build **74**
 - `ITSAppUsesNonExemptEncryption` = false (HTTPS only; no custom crypto)
 
 ## API upload
@@ -92,6 +92,10 @@ xcodebuild -exportArchive -archivePath Archive.xcarchive \
 5. Paste Name / Subtitle / Description / Keywords / URLs above  
 6. Upload IPA → assign to 1.0 → screenshots (iPhone 6.7" + iPad 13")  
 7. App Privacy → Data Not Collected  
+
+## Release targets (2026-12-31)
+
+iOS **1.0.5** (build 73) is live. macOS **1.0.3** was still waiting for review with build 73, so build **74** replaces it there; iOS gets a new **1.0.6** listing.
 
 ## Release targets (2026-12-26)
 

@@ -6,7 +6,6 @@
 
 extends Node
 
-const _SynthRingBuffer = preload("res://scripts/synth_ring_buffer.gd")
 const _PotatoAmbientBed = preload("res://scripts/potato_ambient_bed.gd")
 const _TankVoiceAudio = preload("res://scripts/tank_voice_audio.gd")
 const _UtteranceScript = preload("res://scripts/utterance.gd")
@@ -223,8 +222,8 @@ var _player_air: AudioStreamPlayer = null
 var _playback_drums: AudioStreamGeneratorPlayback = null
 var _playback_synth: AudioStreamGeneratorPlayback = null
 var _playback_air: AudioStreamGeneratorPlayback = null
-# PERFORMANCE_REALTIME #79 / REFINEMENT_II #30 — synth on worker + ring buffer;
-# main thread only drains SynthRingBuffer into AudioStreamGeneratorPlayback.
+# The worker queues all three buses together. A separate synth-only write
+# duplicates samples and consumes the headroom needed to drain the other buses.
 var _synth_mutex: Mutex = Mutex.new()
 var _synth_queue_drums: PackedVector2Array = PackedVector2Array()
 var _synth_queue_synth: PackedVector2Array = PackedVector2Array()
@@ -640,6 +639,10 @@ func _exit_tree() -> void:
 	# tanks - kept running against a half-torn-down object. In practice that
 	# shows up as the process hanging on exit rather than as a clean crash,
 	# which is why it was easy to miss.
+	_finish_synth_task()
+
+
+func _finish_synth_task() -> void:
 	if _synth_task_id >= 0:
 		WorkerThreadPool.wait_for_task_completion(_synth_task_id)
 		_synth_task_id = -1
@@ -797,7 +800,13 @@ func _plink_bed_active() -> bool:
 
 
 func silence_immediately() -> void:
+	# A dispatched task may still be waiting to acquire the mutex. Join it
+	# before clearing the queues so it cannot repopulate them after mute.
+	_finish_synth_task()
 	_synth_mutex.lock()
+	_synth_queue_drums.clear()
+	_synth_queue_synth.clear()
+	_synth_queue_air.clear()
 	_pending.clear()
 	_bubble_bursts.clear()
 	_synth_mutex.unlock()
@@ -3067,15 +3076,13 @@ func _run_synth_batch(batch: int) -> void:
 func _drain_synth_queues(max_frames: int = -1) -> int:
 	if _playback_drums == null or _playback_synth == null or _playback_air == null:
 		return 0
-	var ring_written: int = 0
-	if _SynthRingBuffer.filled() > 0 and max_frames != 0:
-		var cap: int = max_frames if max_frames > 0 else _SynthRingBuffer.filled()
-		ring_written = _SynthRingBuffer.pop_into(_playback_synth, null, cap)
 	# Retain samples that cannot fit this frame instead of discarding the tail.
 	# Full drains keep the existing cheap array transfer; only partial drains slice.
 	var limit: int = _playback_headroom()
 	if max_frames >= 0:
-		limit = mini(limit, maxi(0, max_frames - ring_written))
+		limit = mini(limit, max_frames)
+	if limit == 0:
+		return 0
 	_synth_mutex.lock()
 	var n: int = mini(limit, mini(_synth_queue_drums.size(),
 		mini(_synth_queue_synth.size(), _synth_queue_air.size())))
@@ -3087,11 +3094,11 @@ func _drain_synth_queues(max_frames: int = -1) -> int:
 		_synth_queue_synth = s.slice(n) if n < s.size() else PackedVector2Array()
 		_synth_queue_air = a.slice(n) if n < a.size() else PackedVector2Array()
 	_synth_mutex.unlock()
-	for i in n:
-		_playback_drums.push_frame(d[i])
-		_playback_synth.push_frame(s[i])
-		_playback_air.push_frame(a[i])
-	return n + ring_written
+	if n > 0:
+		_playback_drums.push_buffer(d if n == d.size() else d.slice(0, n))
+		_playback_synth.push_buffer(s if n == s.size() else s.slice(0, n))
+		_playback_air.push_buffer(a if n == a.size() else a.slice(0, n))
+	return n
 
 
 func _fill_playback_buffers(batch: int) -> void:
@@ -3381,15 +3388,6 @@ func _fill_playback_buffers(batch: int) -> void:
 	_synth_queue_drums.append_array(blk_drums)
 	_synth_queue_synth.append_array(blk_synth)
 	_synth_queue_air.append_array(blk_air)
-	if batch > 0:
-		var ring_l := PackedFloat32Array()
-		var ring_r := PackedFloat32Array()
-		ring_l.resize(batch)
-		ring_r.resize(batch)
-		for i in batch:
-			ring_l[i] = blk_synth[i].x
-			ring_r[i] = blk_synth[i].y
-		_SynthRingBuffer.push_stereo(ring_l, ring_r)
 
 	for j in range(_pending.size() - 1, -1, -1):
 		if j >= _pending.size():
@@ -3556,12 +3554,10 @@ func _process(_dt: float) -> void:
 			break
 		if _synth_task_id >= 0:
 			if WorkerThreadPool.is_task_completed(_synth_task_id):
-				WorkerThreadPool.wait_for_task_completion(_synth_task_id)
-				_synth_task_id = -1
+				_finish_synth_task()
 			else:
 				if headroom < 128:
-					WorkerThreadPool.wait_for_task_completion(_synth_task_id)
-					_synth_task_id = -1
+					_finish_synth_task()
 					_drain_synth_queues()
 				break
 		var batch: int = mini(headroom, MAX_SAMPLES_CATCHUP)

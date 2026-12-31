@@ -13,6 +13,8 @@ signal status_changed(message: String)
 signal ready_changed(is_ready: bool)
 signal consent_required(needs_download: bool)
 signal download_progress_changed(progress: float, detail: String)
+# Interactive replies never enter the template-upgrade or partial-text channels.
+signal chat_finished(key: String, output: String)
 signal generation_partial(cache_key: String, partial_text: String)
 signal tier_sync_requested()
 signal generation_completed(cache_key: String, line: String, fallback: String, context: Dictionary, is_mock: bool)
@@ -439,6 +441,43 @@ func status_summary() -> String:
 			return ""
 
 
+# An empty reason means a chat request can start or wait for the bundled model.
+# Never download a model, grant consent or enable a disabled voice from chat.
+func chat_unavailable_reason() -> String:
+	if _mock or not _platform_supported() or not _extension_available():
+		return "Local chat needs the desktop Guardian engine."
+	var cfg := AppServices.tank_config()
+	if cfg == null or not cfg.guardian_companion_enabled or not cfg.guardian_voice_enabled \
+			or cfg.sentience_voice_off or not cfg.keeper_ears_enabled:
+		return "Enable Guardian voice and keeper input in Settings to chat."
+	if not _voice_budget_allows_inprocess():
+		return "Local chat is paused on low power or low device tier."
+	if cfg.guardian_mind_consent != "accepted":
+		return "Enable the local Guardian model in Settings to chat."
+	if state == State.DOWNLOADING:
+		return "The local model is downloading. Try again when it finishes."
+	if state == State.ERROR:
+		return "Local model failed to load. Check Guardian settings."
+	if is_ready():
+		return "" if _llama != null else "Local model unavailable."
+	if state != State.LOADING and _resolve_model_path().is_empty():
+		return "Install the local Guardian model in Settings to chat."
+	return ""
+
+
+# One foreground turn takes priority over queued ambient thoughts. The current
+# decode still finishes on its own worker, and no ambient cache sees the reply.
+func queue_chat(key: String, prompt: String) -> bool:
+	if not is_ready() or chat_unavailable_reason() != "" or not key.begins_with("chat|") \
+			or prompt.is_empty() or prompt.length() > MAX_PROMPT_CHARS:
+		return false
+	if _queue.size() >= QUEUE_MAX:
+		_queue.pop_back()
+	_queue.push_front({"key": key, "chat": true, "prompt": prompt, "num_predict": 52})
+	_pump_queue()
+	return true
+
+
 func queue_generate(cache_key: String, prompt: String, fallback: String,
 		context: Dictionary = {}, num_predict: int = -1) -> void:
 	# Never load the GGUF from here — first guardian line during sim startup
@@ -471,7 +510,8 @@ func queue_generate(cache_key: String, prompt: String, fallback: String,
 	_queue_seq += 1
 	var dropped: int = 0
 	while _queue.size() > QUEUE_MAX:
-		_queue.pop_front()
+		# A pending keeper turn is never evicted by ambient upgrades.
+		_queue.remove_at(1 if _queue.front().get("chat", false) else 0)
 		dropped += 1
 	if dropped > 0:
 		# Sync template already showed; surface that the model upgrade was dropped.
@@ -961,6 +1001,9 @@ func _resolve_current_with_fallback(reason: String) -> void:
 	_active_job_id = -1
 	if job.is_empty() or bool(job.get("_warmup", false)):
 		return
+	if job.get("chat", false):
+		chat_finished.emit(job.key, "")
+		return
 	MindNarrator.gen_attempts += 1
 	MindNarrator.fallback_uses += 1
 	MindNarrator.last_reject_reason = reason
@@ -1019,6 +1062,12 @@ func _on_generation_finished(full_text: String) -> void:
 	_current_job = {}
 	state = State.READY
 	if job.is_empty() or bool(job.get("_warmup", false)):
+		_pump_queue()
+		return
+	if job.get("chat", false):
+		# Output is still untrusted. KeeperChatModel checks grounding and
+		# speaker identity before any text reaches UI, memory or buttons.
+		chat_finished.emit(job.key, full_text if not _mock and _native_error == "" else "")
 		_pump_queue()
 		return
 	var fb: String = str(job.get("fallback", ""))

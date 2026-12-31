@@ -228,7 +228,7 @@ func peek_saved_substrate_type() -> String:
 	if not FileAccess.file_exists(path):
 		return ""
 	var d: Dictionary = read_json(path)
-	var sim_d: Dictionary = d.get("sim", {})
+	var sim_d: Dictionary = _saved_sim(d)
 	return String(sim_d.get("substrate_type", ""))
 
 
@@ -241,26 +241,38 @@ func peek_saved_preset() -> String:
 	if not FileAccess.file_exists(path):
 		return ""
 	var d: Dictionary = read_json(path)
-	var sim_d: Dictionary = d.get("sim", {})
+	var sim_d: Dictionary = _saved_sim(d)
 	return String(sim_d.get("tank_preset", ""))
 
 
-# True when state.json exists AND it's safe to restore into the current
-# TankConfig. False when there's no save, the save is malformed, or it
-# conflicts with the active tank in a way that would produce nonsense
-# (substrate mismatch, preset mismatch, or ecology mismatch). World.gd
-# uses this to decide between "skip initial spawn + load_state" vs
-# "do initial spawn".
+func _saved_sim(d: Dictionary) -> Dictionary:
+	return d["sim"] if d.get("sim") is Dictionary else {}
+
+
+func _saved_array(d: Dictionary, key: String) -> Array:
+	return d[key] if d.get(key) is Array else []
+
+
+# Only known ecological conflicts should retire a save. Leave unreadable
+# and unsupported snapshots in place for SaveManager's recovery dialogs.
 func is_active_save_compatible() -> bool:
 	if not has_state_for_active_slot():
 		return false
+	return is_snapshot_compatible(read_json(state_path(active_slot)))
+
+
+func is_snapshot_compatible(d: Dictionary) -> bool:
+	var version: int = SaveMigrations.version_of(d)
+	if d.is_empty() or version < 1 or version > SaveMigrations.CURRENT_VERSION:
+		return true
+	var sim: Dictionary = _saved_sim(d)
 	var cfg := AppServices.tank_config()
 	if cfg == null:
 		return true  # can't validate, assume OK
 	# Substrate mismatch — the original compatibility check. Saltwater corals
 	# in a freshwater tank (or vice versa) make no ecological sense.
 	var cur: String = String(cfg.substrate_type)
-	var saved: String = peek_saved_substrate_type()
+	var saved: String = str(sim.get("substrate_type", ""))
 	if saved != "" and saved != cur:
 		return false
 	# Preset mismatch — if the player switched stocking presets (e.g.
@@ -270,7 +282,7 @@ func is_active_save_compatible() -> bool:
 	# dropdown doesn't change anything". Empty saved_preset means a legacy
 	# save predating this field — skip the check rather than invalidate it.
 	var cur_preset: String = String(cfg.tank_preset)
-	var saved_preset: String = peek_saved_preset()
+	var saved_preset: String = str(sim.get("tank_preset", ""))
 	if saved_preset != "" and saved_preset != cur_preset:
 		return false
 	# Ecological fallback (catches legacy saves that don't have substrate_type
@@ -278,15 +290,20 @@ func is_active_save_compatible() -> bool:
 	# saved plants contain no corals, the save is from a freshwater spawn
 	# that doesn't make sense in this tank. Same in reverse.
 	var cur_is_salt: bool = _substrate_is_saltwater(cur)
-	var save_has_coral: bool = _peek_saved_has_coral()
-	var save_has_freshwater_plant: bool = _peek_saved_has_freshwater_plant()
+	var save_has_coral := false
+	var save_has_freshwater_plant := false
+	for plant in _saved_array(d, "plants"):
+		if plant is Dictionary:
+			match plant.get("subclass", ""):
+				"coral":
+					save_has_coral = true
+				"plant", "spiral_plant", "branch_plant":
+					save_has_freshwater_plant = true
 	if cur_is_salt and not save_has_coral and save_has_freshwater_plant:
 		return false
 	if not cur_is_salt and save_has_coral and not save_has_freshwater_plant:
 		return false
-	if not is_stocking_fauna_compatible():
-		return false
-	return true
+	return _stocking_matches(d, cur_preset, cur)
 
 
 # Saved fish/shrimp species must match the active preset's stocking dict.
@@ -302,11 +319,14 @@ func is_stocking_fauna_compatible(preset_key: String = "", substrate_type: Strin
 	var sub: String = substrate_type
 	if sub == "":
 		sub = String(cfg.substrate_type) if cfg != null else ""
+	return _stocking_matches(read_json(state_path(active_slot)), p_key, sub)
+
+
+func _stocking_matches(d: Dictionary, p_key: String, sub: String) -> bool:
 	var preset: Dictionary = TankConfig.TANK_PRESETS.get(p_key, {})
 	var stocking: Dictionary = preset.get("stocking", {})
 	if stocking.is_empty():
 		return true
-	var d: Dictionary = read_json(state_path(active_slot))
 	if d.is_empty():
 		return true
 	var allowed_fish: Array[String] = []
@@ -317,18 +337,18 @@ func is_stocking_fauna_compatible(preset_key: String = "", substrate_type: Strin
 	# spawned when the authored species is missing, so its saves are valid.
 	for v in preset.get("stocking_fallback", {}).values():
 		allowed_fish.append(String(v))
-	for f in d.get("fish", []):
+	for f in _saved_array(d, "fish"):
 		if not f is Dictionary:
 			continue
 		var species: String = _species_from_creature_save(f)
 		if species != "" and species not in allowed_fish:
 			return false
 	var wants_shrimp: bool = stocking.has("shrimp") and int(stocking["shrimp"]) > 0
-	if not wants_shrimp and d.get("shrimp", []).size() > 0:
+	if not wants_shrimp and _saved_array(d, "shrimp").size() > 0:
 		return false
 	var is_salt: bool = _substrate_is_saltwater(sub)
 	if is_salt:
-		for p in d.get("plants", []):
+		for p in _saved_array(d, "plants"):
 			if p is Dictionary:
 				var subc: String = String(p.get("subclass", ""))
 				if subc == "plant" or subc == "spiral_plant" or subc == "branch_plant":
@@ -352,68 +372,87 @@ func _substrate_is_saltwater(sub_type: String) -> bool:
 	return sub_type == "ocean_sand"
 
 
-# Cheap peek: reads state.json and reports whether ANY saved plant is a coral.
-# Used by the compatibility heuristic above. Returns false if no save exists
-# or it can't be parsed (caller treats those as "no coral").
-func _peek_saved_has_coral() -> bool:
-	var d: Dictionary = read_json(state_path(active_slot))
-	for p in d.get("plants", []):
-		if p is Dictionary and String(p.get("subclass", "")) == "coral":
-			return true
-	return false
+func _backup_paths(path: String) -> Array[String]:
+	var base := path + ".bak"
+	var paths: Array[String] = [base]
+	for i in range(1, BACKUP_COUNT):
+		paths.append("%s.%d" % [base, i])
+	return paths
 
 
-func _peek_saved_has_freshwater_plant() -> bool:
-	var d: Dictionary = read_json(state_path(active_slot))
-	for p in d.get("plants", []):
-		if not (p is Dictionary):
-			continue
-		var sub: String = String(p.get("subclass", ""))
-		if sub == "plant" or sub == "spiral_plant" or sub == "branch_plant":
-			return true
-	return false
+# Offer the most recent usable generation. Do not load an unrelated tank
+# or treat a version stamp alone as a recoverable snapshot.
+func recovery_path(path: String) -> String:
+	for candidate in _backup_paths(path):
+		if not recovery_snapshot(candidate).is_empty():
+			return candidate
+	return ""
 
 
-# Retire the active slot's state.json (and its .bak). Used when we detect
-# an incompatible save: the user just changed substrate to a type that
-# can't host the previous plants/creatures. Keep an exact recovery copy.
-func clear_active_state() -> void:
+func recovery_snapshot(path: String) -> Dictionary:
+	var d := read_json(path)
+	if not d.get("sim") is Dictionary:
+		return {}
+	var migration := SaveMigrations.migrate(d)
+	if not migration.get("ok", false):
+		return {}
+	var migrated: Dictionary = migration["dict"]
+	return migrated if is_snapshot_compatible(migrated) else {}
+
+
+# Keep all generations together so later tanks cannot inherit stale backups.
+func clear_active_state() -> bool:
 	_save_manager().flush_pending_writes()
 	var sp: String = state_path(active_slot)
-	var bp: String = state_backup_path(active_slot)
-	if not FileAccess.file_exists(sp) and not FileAccess.file_exists(bp):
-		return
+	var paths := _backup_paths(sp)
+	# Archive the primary last. If any move fails it stays in place.
+	paths.reverse()
+	paths.append(sp)
+	if not paths.any(FileAccess.file_exists):
+		return true
 	var archive: String = _slot_dir(active_slot).path_join("invalidated").path_join(
 		"%d_%d" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec()])
 	_ensure_dir(archive)
-	for path in [sp, bp]:
+	for path in paths:
 		if not FileAccess.file_exists(path):
 			continue
 		var err: Error = DirAccess.rename_absolute(path, archive.path_join(path.get_file()))
 		if err != OK:
 			push_error("TankSaves: could not preserve incompatible state %s (%s)" % [path, err])
+			return false
+	return true
 
 
 # Atomic write: write to .tmp then rename. Prevents half-written files if
 # the OS kills the process mid-save.
 func write_text_atomic(path: String, text: String) -> Error:
-	_ensure_dir(path.get_base_dir())
-	var tmp: String = path + ".tmp"
+	return write_snapshot_atomic(path, text)
+
+
+# Shared by synchronous writes and the save worker. A short write or a
+# snapshot larger than the reader accepts must never displace a good save.
+static func write_snapshot_atomic(path: String, text: String, limit: int = MAX_JSON_BYTES) -> Error:
+	var bytes := text.to_utf8_buffer()
+	if bytes.size() > limit:
+		return ERR_OUT_OF_MEMORY
+	var directory := path.get_base_dir()
+	if not DirAccess.dir_exists_absolute(directory):
+		var mkdir_error := DirAccess.make_dir_recursive_absolute(directory)
+		if mkdir_error != OK:
+			return mkdir_error
+	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return FileAccess.get_open_error()
-	f.store_string(text)
+	var stored := f.store_buffer(bytes)
 	f.close()
-	# Best-effort backup of the previous file before clobbering it. Used by
-	# the corruption-recovery flow.
+	# Check the on-disk length after close has flushed buffered output.
+	if not stored or FileAccess.get_size(tmp) != bytes.size():
+		DirAccess.remove_absolute(tmp)
+		return ERR_FILE_CANT_WRITE
 	if FileAccess.file_exists(path):
-		_rotate_backups(path)
-	var err: Error = DirAccess.rename_absolute(tmp, path)
-	return err
-
-
-func _rotate_backups(path: String) -> void:
-	rotate_backups_static(path, BACKUP_COUNT)
+		rotate_backups_static(path)
+	return DirAccess.rename_absolute(tmp, path)
 
 
 static func rotate_backups_static(path: String, backup_count: int = BACKUP_COUNT) -> void:

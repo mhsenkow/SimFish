@@ -349,13 +349,15 @@ const TANK_PRESETS: Dictionary = {
 		},
 		"phenotype_spread": 0.5,
 		"plant_palette": {
-			"valli": 0.35, "crypt": 0.65, "red_stem": 1.35,
-			"carpet": 0.55, "moss": 0.35, "java_fern": 0.45,
+			"valli": 0.35, "crypt": 1.2, "red_stem": 2.4,
+			"carpet": 1.5, "moss": 0.35, "java_fern": 0.45,
 		},
 		"plant_layout": {
 			"mode": "dutch_rows",
 			"extras": {"spirals": 0, "branch_ferns": 2, "hydra": 0, "marimo": 1, "riccia": 1},
 		},
+		# Rows only: reeds and pad stalks cut straight across the streets.
+		"surface_extras": false,
 		"description": "Pure schoolers (tetras + danios) + dense shrimp colony. No apex.",
 	},
 	"apex_tank": {
@@ -381,13 +383,22 @@ const TANK_PRESETS: Dictionary = {
 			"extras": {"spirals": 0, "branch_ferns": 2, "hydra": 0, "marimo": 1, "riccia": 0},
 		},
 		"hardscape_style": "predator_corners",
+		"description": "Lots of prey + a betta and a puffer claiming opposite corners. Two rock dens face each other across dark sand: a tall dragon-stone crag at the back, a low grey boulder cave at the front. The prey schools try to hold the open middle.",
 		"terrain_relief": [
-			# Two opposing corner mounds give each apex a defensible
-			# territory; the middle stays open for chases.
-			{"x": -0.65, "z": -0.55, "radius": 4, "mode": "raise"},
-			{"x":  0.65, "z":  0.55, "radius": 4, "mode": "raise"},
+			{"x": -0.80, "z": -0.75, "radius": 8, "mode": "raise"},
+			{"x": -0.75, "z": -0.70, "radius": 5, "mode": "raise"},
+			{"x": 0.80, "z": 0.45, "radius": 5, "mode": "raise"},
 		],
-		"description": "Lots of prey + a betta and a puffer claiming opposite corners. Each apex gets a raised territorial mound; the prey schools try to hold the open middle.",
+		"starter_objects": [
+			{"id": "dragon_spire", "xz": Vector2(-0.50, -0.22), "yaw": 14.0, "scale": 2.00, "sink": 0.00},
+			{"id": "dragon_spire", "xz": Vector2(-0.61, -0.06), "yaw": -38.0, "scale": 1.55, "sink": 0.06},
+			{"id": "dragon_spire", "xz": Vector2(-0.40, -0.36), "yaw": 62.0, "scale": 1.45, "sink": 0.06},
+			{"id": "spiderwood", "xz": Vector2(-0.34, -0.10), "yaw": 24.0, "scale": 1.70, "sink": 0.08},
+			{"id": "cave_mouth", "xz": Vector2(0.50, 0.20), "yaw": -22.0, "scale": 1.60, "sink": 0.10},
+			{"id": "boulder", "xz": Vector2(0.62, 0.32), "yaw": 18.0, "scale": 2.00, "sink": 0.12},
+			{"id": "seiryu_stone", "xz": Vector2(0.62, 0.02), "yaw": 48.0, "scale": 1.80, "sink": 0.06},
+			{"id": "boulder", "xz": Vector2(0.36, 0.40), "yaw": -30.0, "scale": 1.10, "sink": 0.25},
+		],
 	},
 	"diverse": {
 		"label": "Diverse founding stock",
@@ -435,21 +446,23 @@ const TANK_PRESETS: Dictionary = {
 		# whole catalogue of leaf forms (ribbon, paddle, lance, needle,
 		# moss, paddle-epiphyte) visible at once.
 		"plant_palette": {
-			"valli": 0.85, "crypt": 1.0, "red_stem": 1.1,
-			"carpet": 0.9, "moss": 1.3, "java_fern": 1.3,
+			"valli": 0.85, "crypt": 1.0, "red_stem": 1.2,
+			"carpet": 1.8, "moss": 1.3, "java_fern": 1.3,
 		},
 		"plant_layout": {
-			"mode": "ridge_strip",
+			"mode": "scatter",
 			"extras": {"spirals": 4, "branch_ferns": 6, "hydra": 2, "marimo": 2, "riccia": 3},
 		},
 		"hardscape_style": "twin_logs",
+		"wood_form": "spider",
+		"surface_extras": {"lily_pads": [0, 1], "nautilus": 0, "cattails": 0, "fractal_moss": [2, 4]},
 		"terrain_relief": [
 			# Central planted ridge runs front-to-back, with a small
 			# foreground dip where the cory team patrols.
 			{"x": 0.0,  "z": 0.0,  "radius": 5, "mode": "raise"},
 			{"x": 0.0,  "z": 0.65, "radius": 3, "mode": "dig"},
 		],
-		"description": "Showcase of every behavior: angelfish + dwarf gourami pairs both incubate fry in their throats (visible bulge), defend territories from same-species rivals, and dance distinct courtship patterns. Killifish dart at the surface, guppies parallel-display, corydoras shuffle the substrate. A planted central ridge + twin driftwood logs frame the action.",
+		"description": "Showcase of every behavior: angelfish + dwarf gourami pairs both incubate fry in their throats (visible bulge), defend territories from same-species rivals, and dance distinct courtship patterns. Killifish dart at the surface, guppies parallel-display, corydoras shuffle the substrate. Rosy stem bunches step up through crypts and carpet to a vallisneria wall, with a mossy spiderwood root branching across the open side.",
 	},
 	"custom": {
 		"label": "Custom",
@@ -468,7 +481,16 @@ const TANK_PRESETS: Dictionary = {
 		"substrate": "ocean_sand",
 		"hardscape_style": "live_rock",
 		"surface_extras": false,
-		"description": "Coral reef + mixed tropical school. Each fish unique. Plants replaced by corals.",
+		"description": "Twin live-rock bommies with a sand channel between them + mixed tropical school. Each fish unique. Plants replaced by corals.",
+		"starter_objects": [
+			{"id": "dragon_spire", "xz": Vector2(-0.58, -0.44), "yaw": 20.0, "scale": 2.0, "sink": 0.04},
+			{"id": "boulder", "xz": Vector2(-0.42, -0.22), "yaw": -24.0, "scale": 2.0, "sink": 0.1},
+			{"id": "boulder", "xz": Vector2(-0.64, -0.16), "yaw": 38.0, "scale": 1.8, "sink": 0.12},
+			{"id": "coral_arch", "xz": Vector2(-0.46, -0.02), "yaw": 16.0, "scale": 1.6, "sink": 0.42},
+			{"id": "dragon_spire", "xz": Vector2(0.6, -0.16), "yaw": -150.0, "scale": 1.5, "sink": 0.06},
+			{"id": "boulder", "xz": Vector2(0.46, 0.0), "yaw": 14.0, "scale": 1.8, "sink": 0.1},
+			{"id": "coral_arch", "xz": Vector2(0.58, 0.26), "yaw": -28.0, "scale": 1.3, "sink": 0.45},
+		],
 	},
 	# ---- Scenario-specific presets ----
 	# Tightly-curated stocking dicts that pair with the new-tank scenario
@@ -487,6 +509,14 @@ const TANK_PRESETS: Dictionary = {
 		"hardscape_style": "live_rock",
 		"surface_extras": false,
 		"description": "Pico reef cube — very light bioload; warmth-management bleaching tutorial.",
+		"starter_objects": [
+			{"id": "dragon_spire", "xz": Vector2(-0.36, -0.34), "yaw": -14.0, "scale": 2.0, "sink": 0.0},
+			{"id": "dragon_spire", "xz": Vector2(-0.18, -0.2), "yaw": 150.0, "scale": 1.5, "sink": 0.1},
+			{"id": "boulder", "xz": Vector2(-0.44, -0.12), "yaw": 28.0, "scale": 1.6, "sink": 0.12},
+			{"id": "boulder", "xz": Vector2(-0.02, -0.08), "yaw": -18.0, "scale": 1.3, "sink": 0.15},
+			{"id": "coral_arch", "xz": Vector2(-0.26, 0.06), "yaw": 12.0, "scale": 1.2, "sink": 0.46},
+			{"id": "pebble", "xz": Vector2(0.1, 0.12), "yaw": 40.0, "scale": 1.8, "sink": 0.1},
+		],
 	},
 	"polyp_lab": {
 		"label": "Polyp lab (no fish)",
@@ -499,7 +529,8 @@ const TANK_PRESETS: Dictionary = {
 		# Visual signature: a single moss-and-needle-grass tuft in the
 		# middle of the sphere, no other plants — keeps the polyps and
 		# clams visually dominant but with a green island for life. A
-		# small driftwood nub sticks up like a fallen branch.
+		# mossy bonsai driftwood gives the island its height: bare wood
+		# quantizes to the same grey as the wall behind it.
 		# Fishless-tank O2 fix (#64): no aeration means plant photosynthesis is
 		# the only thing carrying the shrimp colony through the pre-dawn O2
 		# trough, so the moss-and-grass island is denser than purely cosmetic.
@@ -510,12 +541,12 @@ const TANK_PRESETS: Dictionary = {
 		"plant_layout": {
 			"mode": "central_island",
 			"island_radius": 1.35,
-			"island_carpet": 5,
-			"island_moss": 2,
+			"island_carpet": 14,
+			"island_moss": 6,
 			"hydra_min_center_dist": 1.55,
 			"hydra_edge_bias": 0.62,
 			"clam_min_center_dist": 1.35,
-			"extras": {"spirals": 0, "branch_ferns": 0, "hydra": 7, "marimo": 0, "riccia": 0},
+			"extras": {"spirals": 0, "branch_ferns": 0, "hydra": 11, "marimo": 0, "riccia": 0},
 		},
 		"hardscape_style": "polyp_jar",
 		"terrain_relief": [
@@ -525,11 +556,19 @@ const TANK_PRESETS: Dictionary = {
 			{"x": 0.0, "z": 1.6, "radius": 2, "mode": "dig"},
 			{"x": 0.0, "z": -1.6, "radius": 2, "mode": "dig"},
 		],
-		"description": "Fishless biosphere: dense cherry shrimp colony + freshwater hydra polyps + filter-feeding clams. A single moss-and-grass island in the middle gives shrimp cover; the rest is open substrate.",
+		"description": "Fishless biosphere: dense cherry shrimp colony + freshwater hydra polyps + filter-feeding clams. A single island of moss, grass and a mossy bonsai driftwood in the middle gives shrimp cover; the rest is open substrate.",
+		"starter_objects": [
+			{"id": "bonsai_tree", "xz": Vector2(-0.06, 0.04), "yaw": 16.0, "scale": 2.0, "sink": 0.0},
+			{"id": "bonsai_tree", "xz": Vector2(0.14, -0.12), "yaw": -140.0, "scale": 1.4, "sink": 0.06},
+			{"id": "moss_ball", "xz": Vector2(0.2, 0.12), "yaw": 0.0, "scale": 2.0, "sink": 0.05},
+			{"id": "moss_ball", "xz": Vector2(0.28, -0.02), "yaw": 0.0, "scale": 1.4, "sink": 0.05},
+			{"id": "moss_ball", "xz": Vector2(-0.24, 0.16), "yaw": 0.0, "scale": 1.6, "sink": 0.05},
+			{"id": "shell_bed", "xz": Vector2(0.04, 0.24), "yaw": 24.0, "scale": 1.5, "sink": 0.06},
+		],
 	},
 	"iwagumi_school": {
-		"label": "Iwagumi (single school)",
-		# Pure cardinal-tetra school, no apex, sparse cleanup crew.
+		"label": "Iwagumi (two schools)",
+		# Two peaceful schools and a small cleanup crew.
 		"stocking": {"cardinal_tetra": 12, "chili_rasbora": 8, "shrimp": 4},
 		"phenotype_spread": 0.2,
 		# Pure carpet — no stem plants, no rosettes. The negative space
@@ -550,7 +589,18 @@ const TANK_PRESETS: Dictionary = {
 			{"x": -0.45, "z": 0.0, "radius": 4, "mode": "raise"},
 			{"x":  0.55, "z": 0.0, "radius": 5, "mode": "raise"},
 		],
-		"description": "Zen-garden minimalism: a single tight cardinal tetra school over sand. Just three stones + a clean carpet — no driftwood, no stems. Two gentle dunes rise on either side of the stones.",
+		# The named stones: main (oyaishi), its lower companion, and a
+		# counterweight across the open sand. Tall enough to stand clear of
+		# the carpet, where the procedural stones sink into it. Dragon stone
+		# backs the seiryu: its warm grey separates from the blue rear pane.
+		"starter_objects": [
+			{"id": "dragon_spire", "xz": Vector2(0.31, -0.20), "yaw": 160.0, "scale": 2.0, "sink": 0.18},
+			{"id": "seiryu_stone", "xz": Vector2(0.27, -0.08), "yaw": 12.0, "scale": 1.7, "sink": 0.06},
+			{"id": "seiryu_stone", "xz": Vector2(0.15, 0.02), "yaw": 196.0, "scale": 1.25, "sink": 0.14},
+			{"id": "dragon_spire", "xz": Vector2(-0.45, -0.14), "yaw": 215.0, "scale": 1.4, "sink": 0.28},
+			{"id": "seiryu_stone", "xz": Vector2(-0.41, -0.04), "yaw": 168.0, "scale": 1.0, "sink": 0.14},
+		],
+		"description": "Cardinal tetras and chili rasboras school over pale sand. A tall main stone and its companion stand right of centre, a third answers from the left, and a low carpet runs between them.",
 	},
 	"cichlid_pairs": {
 		"label": "Cichlid pairs",
@@ -580,7 +630,16 @@ const TANK_PRESETS: Dictionary = {
 			{"x":  0.55, "z": 0.0, "radius": 4, "mode": "raise"},
 			{"x":  0.0,  "z": 0.0, "radius": 3, "mode": "dig"},
 		],
-		"description": "Cichlids: an angelfish pair, a severum, rams, and kribs. Corydoras work the lane between two stone plateaus.",
+		# The dominant pair's outcrop on the left plateau, with a slate cave
+		# at its foot; a single stone marks the rival territory.
+		"starter_objects": [
+			{"id": "seiryu_stone", "xz": Vector2(-0.30, -0.18), "yaw": 24.0, "scale": 2.0, "sink": 0.04},
+			{"id": "seiryu_stone", "xz": Vector2(-0.16, -0.30), "yaw": 200.0, "scale": 2.0, "sink": 0.14},
+			{"id": "seiryu_stone", "xz": Vector2(-0.38, 0.02), "yaw": 150.0, "scale": 1.4, "sink": 0.12},
+			{"id": "slate_cave", "xz": Vector2(-0.16, -0.04), "yaw": 24.0, "scale": 1.5, "sink": 0.06},
+			{"id": "seiryu_stone", "xz": Vector2(0.40, -0.04), "yaw": -18.0, "scale": 1.5, "sink": 0.10},
+		],
+		"description": "Cichlids: an angelfish pair, a severum, rams, and kribs. Corydoras work the sand lane between a stacked outcrop with a slate cave and a lone rival stone.",
 	},
 	"blackwater_biotope": {
 		"label": "Blackwater biotope",
@@ -607,25 +666,47 @@ const TANK_PRESETS: Dictionary = {
 			{"x": -0.45, "z": -0.30, "radius": 4, "mode": "raise"},
 			{"x":  0.45, "z":  0.40, "radius": 3, "mode": "dig"},
 		],
-		"description": "Amazonian biotope: surface-darting killifish, bottom-sifting cory, livebearer guppies. A tangle of driftwood dominates one side, with a leaf-litter hollow on the other. Moss + java fern carpet the wood.",
+		# Pale roots in front of the dark trunk, so the wood reads through the
+		# moss. The wood and leaves also leach tannin, which turns the water
+		# amber instead of olive from the first minute.
+		"starter_objects": [
+			{"id": "spiderwood", "xz": Vector2(-0.26, 0.20), "yaw": 14.0, "scale": 2.0, "sink": 0.04},
+			{"id": "spiderwood", "xz": Vector2(-0.12, 0.02), "yaw": 160.0, "scale": 2.0, "sink": 0.02},
+			{"id": "leaf_pile", "xz": Vector2(0.28, 0.42), "yaw": 14.0, "scale": 2.0, "sink": 0.0},
+			{"id": "leaf_pile", "xz": Vector2(0.46, 0.26), "yaw": -38.0, "scale": 1.8, "sink": 0.0},
+		],
+		"description": "Amazonian biotope: surface-darting killifish, bottom-sifting cory, livebearer guppies. Pale roots fan out below a mossy trunk, with a leaf-litter hollow to one side. Moss + java fern carpet the wood.",
 	},
 	"shrimp_sanctuary": {
 		"label": "Shrimp sanctuary (nano planted)",
-		# Spiderwood is the classic shrimp-tank hardscape - thin limbs give
-		# them surface to graze and somewhere to hide.
-		"wood_form": "spider",
+		# The pale spiderwood object is the focal branch; the procedural wood
+		# stays a low stump so its limbs do not criss-cross mid-water.
+		"wood_form": "stump",
 		"stocking": {"shrimp": 22},
 		"phenotype_spread": 1.0,
 		"plant_palette": {
 			"valli": 0.0, "crypt": 0.55, "red_stem": 0.0,
-			"carpet": 1.15, "moss": 1.25, "java_fern": 0.65,
+			"carpet": 1.90, "moss": 1.25, "java_fern": 0.65,
 		},
 		"plant_layout": {
 			"mode": "nano_planted",
 			"extras": {"spirals": 0, "branch_ferns": 0, "hydra": 0, "marimo": 1, "riccia": 2},
 		},
 		"hardscape_style": "polyp_jar",
-		"description": "Nano shrimp tank: dense Monte Carlo-style carpet, bucephalandra-like crypts on stones, Christmas moss on a tiny driftwood branch. No predator fish.",
+		"surface_extras": {"lily_pads": 0, "nautilus": 0, "cattails": 0, "fractal_moss": [5, 8]},
+		# An explicit bed: the default back-high grade leaves this dark
+		# substrate stepped into rows of black bricks along the front glass.
+		"terrain_relief": [
+			{"x": -0.45, "z": -0.35, "radius": 5, "mode": "raise"},
+			{"x": 0.60, "z": -0.55, "radius": 4, "mode": "raise"},
+		],
+		"starter_objects": [
+			{"id": "spiderwood", "xz": Vector2(-0.28, 0.02), "yaw": 14.0, "scale": 2.0, "sink": 0.05},
+			{"id": "cholla_wood", "xz": Vector2(0.22, 0.42), "yaw": -20.0, "scale": 1.50, "sink": 0.06},
+			{"id": "shrimp_tubes", "xz": Vector2(0.44, 0.08), "yaw": -24.0, "scale": 1.50, "sink": 0.06},
+			{"id": "moss_ball", "xz": Vector2(-0.02, 0.36), "yaw": 0.0, "scale": 1.70, "sink": 0.05},
+		],
+		"description": "Nano shrimp tank: dense Monte Carlo-style carpet, bucephalandra-like crypts on stones, Christmas moss, a pale spiderwood branch, cholla wood and clay tubes. No predator fish.",
 	},
 	# ---- Keeper reference tanks --------------------------------------------
 	# The three presets below are modelled on real photographs of the tanks
@@ -676,17 +757,15 @@ const TANK_PRESETS: Dictionary = {
 		# plant species is allowed to take the whole tank — the blades run
 		# floor to surface and then bend and lie along it.
 		"plant_palette": {
-			"valli": 3.10, "crypt": 0.35, "red_stem": 0.0,
+			"valli": 3.10, "crypt": 0.70, "red_stem": 0.0,
 			"carpet": 0.15, "moss": 1.00, "java_fern": 0.55,
 		},
 		"plant_layout": {
 			"mode": "ridge_strip",
-			# HOLISTIC #021 — keep a readable mid-water passage and put the
-			# tall blade mass on the tank's focal side instead of a centred hedge.
-			"passage_clear": true,
-			# Wall to wall: the rows alone landed as two clumps in open water.
-			# Fill stands skip the passage, so the swim lane survives.
-			"valli_fill": 18,
+			# Off: the cleared lane split the jungle into two clumps in open water.
+			"passage_clear": false,
+			# Wall to wall, as in the photos.
+			"valli_fill": 36,
 			"extras": {"spirals": 0, "branch_ferns": 2, "hydra": 0, "marimo": 0, "riccia": 1},
 		},
 		# Not twin_logs: that style runs the full three-island Iwagumi stone set
@@ -745,7 +824,7 @@ const TANK_PRESETS: Dictionary = {
 			"extras": {"spirals": 0, "branch_ferns": 1, "hydra": 0, "marimo": 0, "riccia": 1},
 			# Valli wall to wall: the background rows alone leave a hex
 			# floor bare in front (see world._spawn_plants_for_layout).
-			"valli_fill": 22,
+			"valli_fill": 40,
 		},
 		# Glass cloche front-left, red-brown pebbles over the gravel cap, no
 		# stone islands and no driftwood in frame.
@@ -812,10 +891,16 @@ const TANK_PRESETS: Dictionary = {
 			"extras": {"spirals": 0, "branch_ferns": 1, "hydra": 0, "marimo": 1, "riccia": 9},
 		},
 		"hardscape_style": "iwagumi",
+		"surface_extras": {"lily_pads": 0, "nautilus": 0, "cattails": 0, "fractal_moss": [3, 5]},
+		# The photo's one upright stone and one wood branch.
+		"starter_objects": [
+			{"id": "seiryu_stone", "xz": Vector2(-0.26, -0.10), "yaw": 18.0, "scale": 2.0, "sink": 0.06},
+			{"id": "spiderwood", "xz": Vector2(0.10, -0.04), "yaw": 24.0, "scale": 2.0, "sink": 0.04},
+		],
 		"terrain_relief": [
 			{"x":  0.15, "z": -0.35, "radius": 3, "mode": "raise"},
 		],
-		"description": "Small rimless cube on a bathroom counter under a clip-on gooseneck LED. Chili rasboras and bumblebee gobies under a floating mat. One upright stone, moss, duckweed.",
+		"description": "Small rimless cube on a bathroom counter under a clip-on gooseneck LED. Chili rasboras and bumblebee gobies under a floating mat. One upright stone, one branch, moss, duckweed.",
 	},
 	"livebearer_show": {
 		"label": "Livebearer show",
@@ -901,10 +986,19 @@ const TANK_PRESETS: Dictionary = {
 		"plant_layout": {"mode": "corner_refuge"},
 		"surface_extras": {"lily_pads": 0, "nautilus": 0, "cattails": 0, "fractal_moss": [3, 6]},
 		"description": "Two mated Oscars claiming a spacious dark-wood and slate tank.",
+		"terrain_relief": [
+			{"x": 0.75, "z": -0.75, "radius": 8, "mode": "raise"},
+			{"x": 0.70, "z": -0.65, "radius": 5, "mode": "raise"},
+			{"x": -0.80, "z": -0.80, "radius": 6, "mode": "raise"},
+		],
 		"starter_objects": [
-			{"id": "hollow_log", "xz": Vector2(-0.34, -0.10), "yaw": 18.0, "scale": 1.25, "sink": 0.08},
-			{"id": "slate_cave", "xz": Vector2(0.36, -0.18), "yaw": -15.0, "scale": 1.20, "sink": 0.06},
-			{"id": "rocket_lava_lamp", "xz": Vector2(0.02, -0.22), "yaw": 0.0, "scale": 1.0, "sink": 0.04},
+			{"id": "seiryu_stone", "xz": Vector2(0.46, -0.38), "yaw": -12.0, "scale": 2.00, "sink": 0.00},
+			{"id": "seiryu_stone", "xz": Vector2(0.58, -0.28), "yaw": 34.0, "scale": 1.90, "sink": 0.05},
+			{"id": "seiryu_stone", "xz": Vector2(0.34, -0.42), "yaw": 60.0, "scale": 1.50, "sink": 0.10},
+			{"id": "slate_cave", "xz": Vector2(0.36, -0.14), "yaw": -32.0, "scale": 1.80, "sink": 0.05},
+			{"id": "slate_cave", "xz": Vector2(0.58, -0.02), "yaw": 38.0, "scale": 1.40, "sink": 0.10},
+			{"id": "boulder", "xz": Vector2(0.47, 0.04), "yaw": -35.0, "scale": 1.20, "sink": 0.22},
+			{"id": "spiderwood", "xz": Vector2(-0.58, -0.10), "yaw": 18.0, "scale": 2.00, "sink": 0.04},
 		],
 	},
 	"mated_rams": {
@@ -912,19 +1006,27 @@ const TANK_PRESETS: Dictionary = {
 		"stocking": {"ram": 2, "neon_tetra": 8, "panda_cory": 4},
 		"phenotype_spread": 0.18,
 		"hardscape_style": "twin_logs",
-		"wood_form": "branch",
+		"wood_form": "manzanita",
 		"plant_palette": {
 			"valli": 0.65, "crypt": 0.90, "red_stem": 0.35,
 			"carpet": 0.55, "moss": 0.85, "java_fern": 0.80,
 		},
 		"plant_layout": {"mode": "plateau_flank"},
 		"surface_extras": {"lily_pads": [2, 4], "nautilus": 0, "cattails": [0, 2], "fractal_moss": [4, 7]},
-		"description": "A bonded pair of rams over flat spawning slate with neon tetras and panda corys.",
+		"description": "A bonded pair of rams guarding flat spawning slate beneath fanned manzanita wood, with neon tetras and panda corys.",
+		"terrain_relief": [
+			{"x": 0.60, "z": -0.60, "radius": 7, "mode": "raise"},
+			{"x": 0.60, "z": -0.60, "radius": 4, "mode": "raise"},
+			{"x": -0.80, "z": -0.80, "radius": 6, "mode": "raise"},
+		],
 		"starter_objects": [
-			{"id": "clay_pot", "xz": Vector2(-0.32, -0.10), "yaw": 24.0, "scale": 1.05, "sink": 0.14},
-			{"id": "leaf_pile", "xz": Vector2(0.18, 0.16), "yaw": 12.0, "scale": 1.0, "sink": 0.0},
-			{"id": "spiderwood", "xz": Vector2(0.36, -0.20), "yaw": -28.0, "scale": 1.05, "sink": 0.05},
-			{"id": "emerald_horse", "xz": Vector2(-0.04, -0.22), "yaw": 14.0, "scale": 1.0, "sink": 0.04},
+			{"id": "slate_cave", "xz": Vector2(-0.30, 0.06), "yaw": 14.0, "scale": 2.00, "sink": 0.06},
+			{"id": "slate_cave", "xz": Vector2(-0.50, -0.20), "yaw": -24.0, "scale": 1.70, "sink": 0.04},
+			{"id": "boulder", "xz": Vector2(-0.12, -0.14), "yaw": 30.0, "scale": 1.40, "sink": 0.20},
+			{"id": "spiderwood", "xz": Vector2(0.44, -0.36), "yaw": -28.0, "scale": 2.00, "sink": 0.04},
+			{"id": "mopani_stump", "xz": Vector2(0.50, -0.16), "yaw": 20.0, "scale": 1.70, "sink": 0.10},
+			{"id": "clay_pot", "xz": Vector2(0.28, 0.14), "yaw": -26.0, "scale": 1.70, "sink": 0.14},
+			{"id": "leaf_pile", "xz": Vector2(0.06, 0.34), "yaw": 12.0, "scale": 1.60, "sink": 0.00},
 		],
 	},
 	"pea_puffer_shoal": {
@@ -934,20 +1036,25 @@ const TANK_PRESETS: Dictionary = {
 		"hardscape_style": "jungle_bed",
 		"wood_form": "spider",
 		"plant_palette": {
-			"valli": 1.60, "crypt": 1.25, "red_stem": 0.90,
-			"carpet": 0.95, "moss": 1.40, "java_fern": 1.15,
+			"valli": 1.60, "crypt": 2.20, "red_stem": 0.90,
+			"carpet": 2.20, "moss": 1.40, "java_fern": 1.15,
 		},
 		"plant_layout": {
-			"mode": "wood_moss",
+			"mode": "ridge_strip",
+			"valli_fill": 18,
 			"extras": {"spirals": 1, "branch_ferns": 2, "hydra": 0, "marimo": 2, "riccia": 3},
 		},
 		"surface_extras": {"lily_pads": [2, 4], "nautilus": 0, "cattails": [0, 2], "fractal_moss": [4, 7]},
 		"description": "A lively shoal of five pea puffers weaving through dense sightline-breaking plants.",
 		"starter_objects": [
-			{"id": "spiderwood", "xz": Vector2(-0.28, -0.12), "yaw": 22.0, "scale": 1.15, "sink": 0.05},
-			{"id": "coconut_hut", "xz": Vector2(0.32, 0.08), "yaw": -20.0, "scale": 1.0, "sink": 0.08},
-			{"id": "moss_ball", "xz": Vector2(-0.02, 0.24), "yaw": 0.0, "scale": 1.0, "sink": 0.05},
-			{"id": "sand_castle", "xz": Vector2(0.04, -0.20), "yaw": -10.0, "scale": 1.05, "sink": 0.06},
+			{"id": "spiderwood", "xz": Vector2(-0.34, 0.06), "yaw": 22.0, "scale": 2.0, "sink": 0.05},
+			{"id": "spiderwood", "xz": Vector2(-0.18, -0.16), "yaw": 170.0, "scale": 1.7, "sink": 0.05},
+			{"id": "coconut_hut", "xz": Vector2(0.36, 0.14), "yaw": -20.0, "scale": 1.6, "sink": 0.08},
+			{"id": "moss_ball", "xz": Vector2(0.06, 0.34), "yaw": 0.0, "scale": 2.0, "sink": 0.08},
+			{"id": "moss_ball", "xz": Vector2(0.14, 0.24), "yaw": 60.0, "scale": 1.4, "sink": 0.08},
+			{"id": "hollow_log", "xz": Vector2(0.36, 0.46), "yaw": 14.0, "scale": 1.6, "sink": 0.10},
+			{"id": "moss_ball", "xz": Vector2(-0.46, 0.46), "yaw": 20.0, "scale": 2.0, "sink": 0.10},
+			{"id": "leaf_pile", "xz": Vector2(-0.12, 0.44), "yaw": 12.0, "scale": 1.6, "sink": 0.0},
 		],
 	},
 	"fancy_goldfish_zen": {
@@ -964,11 +1071,16 @@ const TANK_PRESETS: Dictionary = {
 			"extras": {"spirals": 0, "branch_ferns": 1, "hydra": 0, "marimo": 3, "riccia": 0},
 		},
 		"surface_extras": false,
-		"description": "Bubble-eye and fantail goldfish cruising over smooth river pebbles and broad leaves.",
+		"description": "Bubble-eye and fantail goldfish cruising an open pebbled courtyard, past a torii gate, a lit stone lantern and a seated meditator.",
 		"starter_objects": [
-			{"id": "stone_lantern", "xz": Vector2(-0.36, -0.22), "yaw": 12.0, "scale": 1.15, "sink": 0.04},
-			{"id": "buddha_statue", "xz": Vector2(0.34, -0.18), "yaw": -16.0, "scale": 1.10, "sink": 0.04},
-			{"id": "moss_ball", "xz": Vector2(0.0, 0.18), "yaw": 0.0, "scale": 1.20, "sink": 0.05},
+			{"id": "torii", "xz": Vector2(0.20, -0.20), "yaw": -12.0, "scale": 2.00, "sink": 0.00},
+			{"id": "stone_lantern", "xz": Vector2(0.62, 0.08), "yaw": -16.0, "scale": 2.00, "sink": 0.00},
+			{"id": "buddha_statue", "xz": Vector2(-0.50, -0.06), "yaw": 22.0, "scale": 2.00, "sink": 0.00},
+			{"id": "bonsai_tree", "xz": Vector2(0.50, -0.40), "yaw": 10.0, "scale": 2.00, "sink": 0.00},
+			{"id": "moss_ball", "xz": Vector2(0.36, 0.20), "yaw": 0.0, "scale": 1.80, "sink": 0.08},
+			{"id": "moss_ball", "xz": Vector2(-0.36, 0.08), "yaw": 0.0, "scale": 1.50, "sink": 0.08},
+			{"id": "pebble", "xz": Vector2(0.18, 0.04), "yaw": 20.0, "scale": 2.00, "sink": 0.10},
+			{"id": "pebble", "xz": Vector2(0.10, 0.26), "yaw": 70.0, "scale": 1.80, "sink": 0.10},
 		],
 	},
 	"clownfish_tang_reef": {
@@ -980,7 +1092,12 @@ const TANK_PRESETS: Dictionary = {
 		"surface_extras": false,
 		"description": "A mated pair of ocellaris clownfish and a yellow tang patrolling a sunlit coral arch.",
 		"starter_objects": [
-			{"id": "coral_arch", "xz": Vector2(0.0, -0.06), "yaw": 8.0, "scale": 1.25, "sink": 0.06},
+			{"id": "coral_arch", "xz": Vector2(0.2, -0.02), "yaw": -24.0, "scale": 2.0, "sink": 0.0},
+			{"id": "boulder", "xz": Vector2(0.03, -0.24), "yaw": 20.0, "scale": 1.8, "sink": 0.1},
+			{"id": "dragon_spire", "xz": Vector2(-0.02, -0.46), "yaw": -160.0, "scale": 1.9, "sink": 0.04},
+			{"id": "boulder", "xz": Vector2(0.38, 0.12), "yaw": -34.0, "scale": 1.7, "sink": 0.14},
+			{"id": "coral_arch", "xz": Vector2(0.4, -0.3), "yaw": 10.0, "scale": 1.5, "sink": 0.4},
+			{"id": "pebble", "xz": Vector2(0.12, 0.24), "yaw": 30.0, "scale": 2.0, "sink": 0.1},
 		],
 	},
 	"clown_loach_river": {
@@ -995,10 +1112,46 @@ const TANK_PRESETS: Dictionary = {
 		},
 		"plant_layout": {"mode": "ridge_strip", "passage_clear": true},
 		"surface_extras": {"lily_pads": 0, "nautilus": 0, "cattails": 0, "fractal_moss": [3, 6]},
-		"description": "Five clown loaches and panda corys foraging across river cobbles beneath rummy-nose tetras.",
+		"description": "Five clown loaches and panda corys foraging along a sand channel between two banks of river cobbles, beneath rummy-nose tetras.",
+		"terrain_relief": [
+			{"x": -0.90, "z": -0.80, "radius": 8, "mode": "raise"},
+			{"x": -0.90, "z": -0.75, "radius": 8, "mode": "raise"},
+			{"x": -0.85, "z": -0.70, "radius": 7, "mode": "raise"},
+			{"x": -0.85, "z": -0.60, "radius": 6, "mode": "raise"},
+			{"x": -0.90, "z": 0.10, "radius": 6, "mode": "raise"},
+			{"x": 0.90, "z": -0.80, "radius": 8, "mode": "raise"},
+			{"x": 0.90, "z": -0.75, "radius": 7, "mode": "raise"},
+			{"x": 0.90, "z": -0.70, "radius": 6, "mode": "raise"},
+			{"x": 0.90, "z": 0.10, "radius": 5, "mode": "raise"},
+			{"x": 0.00, "z": -0.70, "radius": 3, "mode": "dig"},
+			{"x": 0.00, "z": -0.10, "radius": 3, "mode": "dig"},
+			{"x": 0.00, "z": 0.50, "radius": 3, "mode": "dig"},
+		],
 		"starter_objects": [
-			{"id": "hollow_log", "xz": Vector2(-0.30, -0.08), "yaw": 14.0, "scale": 1.20, "sink": 0.08},
-			{"id": "pleco_cave", "xz": Vector2(0.32, 0.12), "yaw": -35.0, "scale": 1.10, "sink": 0.10},
+			{"id": "seiryu_stone", "xz": Vector2(-0.60, -0.50), "yaw": 20.0, "scale": 2.00, "sink": 0.00},
+			{"id": "seiryu_stone", "xz": Vector2(-0.48, -0.60), "yaw": -35.0, "scale": 1.70, "sink": 0.00},
+			{"id": "boulder", "xz": Vector2(-0.50, -0.36), "yaw": -30.0, "scale": 2.00, "sink": 0.05},
+			{"id": "boulder", "xz": Vector2(-0.62, -0.24), "yaw": 15.0, "scale": 2.00, "sink": 0.08},
+			{"id": "boulder", "xz": Vector2(-0.40, -0.20), "yaw": 55.0, "scale": 1.60, "sink": 0.12},
+			{"id": "boulder", "xz": Vector2(-0.52, -0.02), "yaw": -20.0, "scale": 2.00, "sink": 0.15},
+			{"id": "boulder", "xz": Vector2(-0.62, 0.22), "yaw": 35.0, "scale": 1.70, "sink": 0.18},
+			{"id": "boulder", "xz": Vector2(-0.42, 0.12), "yaw": 70.0, "scale": 1.20, "sink": 0.20},
+			{"id": "spiderwood", "xz": Vector2(-0.38, -0.42), "yaw": -15.0, "scale": 2.00, "sink": 0.00},
+			{"id": "hollow_log", "xz": Vector2(-0.26, -0.02), "yaw": 34.0, "scale": 2.00, "sink": 0.08},
+			{"id": "seiryu_stone", "xz": Vector2(0.60, -0.56), "yaw": -25.0, "scale": 2.00, "sink": 0.00},
+			{"id": "seiryu_stone", "xz": Vector2(0.48, -0.62), "yaw": 40.0, "scale": 1.50, "sink": 0.00},
+			{"id": "boulder", "xz": Vector2(0.50, -0.38), "yaw": 20.0, "scale": 2.00, "sink": 0.08},
+			{"id": "boulder", "xz": Vector2(0.62, -0.22), "yaw": -40.0, "scale": 2.00, "sink": 0.10},
+			{"id": "boulder", "xz": Vector2(0.40, -0.26), "yaw": 10.0, "scale": 1.50, "sink": 0.15},
+			{"id": "boulder", "xz": Vector2(0.54, 0.02), "yaw": 60.0, "scale": 2.00, "sink": 0.15},
+			{"id": "boulder", "xz": Vector2(0.63, 0.28), "yaw": -10.0, "scale": 1.50, "sink": 0.20},
+			{"id": "boulder", "xz": Vector2(0.40, 0.02), "yaw": 35.0, "scale": 1.10, "sink": 0.22},
+			{"id": "spiderwood", "xz": Vector2(0.44, -0.50), "yaw": 110.0, "scale": 1.80, "sink": 0.00},
+			{"id": "pleco_cave", "xz": Vector2(0.44, 0.28), "yaw": -35.0, "scale": 2.00, "sink": 0.08},
+			{"id": "pebble", "xz": Vector2(-0.12, -0.36), "yaw": 20.0, "scale": 2.00, "sink": 0.05},
+			{"id": "pebble", "xz": Vector2(0.26, -0.10), "yaw": -40.0, "scale": 2.00, "sink": 0.05},
+			{"id": "pebble", "xz": Vector2(-0.26, 0.36), "yaw": 65.0, "scale": 2.00, "sink": 0.05},
+			{"id": "pebble", "xz": Vector2(0.22, 0.44), "yaw": 10.0, "scale": 1.80, "sink": 0.05},
 		],
 	},
 	"betta_blackwater": {
@@ -1018,27 +1171,36 @@ const TANK_PRESETS: Dictionary = {
 		"surface_extras": {"lily_pads": [4, 6], "nautilus": 0, "cattails": [0, 1], "fractal_moss": [4, 7]},
 		"description": "A single show halfmoon betta in a calm, tannin-warm desktop jungle.",
 		"starter_objects": [
-			{"id": "betta_hammock", "xz": Vector2(0.28, -0.14), "yaw": -20.0, "scale": 1.05, "sink": 0.0},
-			{"id": "catappa_bark", "xz": Vector2(-0.26, 0.08), "yaw": 26.0, "scale": 1.0, "sink": 0.06},
-			{"id": "leaf_pile", "xz": Vector2(0.04, 0.22), "yaw": 15.0, "scale": 1.0, "sink": 0.0},
+			{"id": "betta_hammock", "xz": Vector2(0.26, -0.10), "yaw": -20.0, "scale": 1.90, "sink": 0.00},
+			{"id": "catappa_bark", "xz": Vector2(-0.06, 0.30), "yaw": -112.0, "scale": 1.50, "sink": 0.06},
+			{"id": "leaf_pile", "xz": Vector2(0.14, 0.34), "yaw": 15.0, "scale": 1.70, "sink": 0.00},
+			{"id": "leaf_pile", "xz": Vector2(0.44, 0.18), "yaw": -40.0, "scale": 1.50, "sink": 0.00},
 		],
 	},
 	"discus_cathedral": {
 		"label": "Discus cathedral",
 		"stocking": {"discus": 5, "cardinal_tetra": 12, "panda_cory": 5},
 		"phenotype_spread": 0.16,
-		"hardscape_style": "blackwater_heavy_wood",
+		"hardscape_style": "jungle_bed",
 		"wood_form": "branch",
 		"plant_palette": {
-			"valli": 1.35, "crypt": 0.45, "red_stem": 0.20,
+			"valli": 2.00, "crypt": 0.45, "red_stem": 0.20,
 			"carpet": 0.10, "moss": 0.90, "java_fern": 0.85,
 		},
 		"plant_layout": {"mode": "ridge_strip", "passage_clear": true},
 		"surface_extras": {"lily_pads": [2, 4], "nautilus": 0, "cattails": [0, 2], "fractal_moss": [4, 7]},
-		"description": "Five royal discus gliding slowly through a tall rimless tank above cardinal tetras and panda corys.",
+		"description": "Five royal discus gliding slowly past a stone arch raised between ruined columns, above cardinal tetras and panda corys.",
+		"terrain_relief": [
+			{"x": -0.08, "z": -0.70, "radius": 6, "mode": "island"},
+			{"x": -0.08, "z": -0.90, "radius": 5, "mode": "island"},
+			{"x": -0.08, "z": -0.90, "radius": 5, "mode": "island"},
+		],
 		"starter_objects": [
-			{"id": "spiderwood", "xz": Vector2(-0.34, -0.18), "yaw": 18.0, "scale": 1.35, "sink": 0.05},
-			{"id": "mopani_stump", "xz": Vector2(0.32, -0.10), "yaw": -22.0, "scale": 1.20, "sink": 0.08},
+			{"id": "ruin_column", "xz": Vector2(-0.23, 0.14), "yaw": 18.0, "scale": 2.00, "sink": 0.02},
+			{"id": "ruin_column", "xz": Vector2(0.11, 0.14), "yaw": 18.0, "scale": 2.00, "sink": 0.02},
+			{"id": "ruin_column", "xz": Vector2(-0.23, -0.18), "yaw": 18.0, "scale": 2.00, "sink": 0.00},
+			{"id": "ruin_column", "xz": Vector2(0.11, -0.18), "yaw": 18.0, "scale": 2.00, "sink": 0.00},
+			{"id": "arch", "xz": Vector2(-0.06, -0.55), "yaw": 18.0, "scale": 2.00, "sink": 0.00},
 		],
 	},
 	"apisto_harem": {
@@ -1046,19 +1208,28 @@ const TANK_PRESETS: Dictionary = {
 		"stocking": {"apisto": 4, "ember_tetra": 10},
 		"phenotype_spread": 0.14,
 		"hardscape_style": "blackwater_heavy_wood",
-		"wood_form": "branch",
+		"wood_form": "spider",
 		"plant_palette": {
-			"valli": 0.45, "crypt": 0.60, "red_stem": 0.0,
+			"valli": 1.10, "crypt": 1.30, "red_stem": 0.0,
 			"carpet": 0.15, "moss": 1.30, "java_fern": 1.00,
 		},
 		"plant_layout": {"mode": "wood_moss"},
 		"surface_extras": {"lily_pads": [2, 4], "nautilus": 0, "cattails": [0, 2], "fractal_moss": [4, 7]},
-		"description": "A dwarf cichlid harem claiming caves in warm leaf-litter blackwater beneath ember tetras.",
+		"description": "A dwarf cichlid harem claiming coconut-shell and clay-pot caves in warm leaf-litter blackwater beneath ember tetras.",
+		"terrain_relief": [
+			{"x": -0.66, "z": -0.40, "radius": 7, "mode": "raise"},
+			{"x": -0.66, "z": -0.40, "radius": 4, "mode": "raise"},
+			{"x": 0.66, "z": -0.45, "radius": 7, "mode": "raise"},
+			{"x": 0.66, "z": -0.45, "radius": 5, "mode": "raise"},
+		],
 		"starter_objects": [
-			{"id": "coconut_hut", "xz": Vector2(-0.34, 0.06), "yaw": 28.0, "scale": 1.05, "sink": 0.08},
-			{"id": "coconut_hut", "xz": Vector2(0.32, -0.06), "yaw": -32.0, "scale": 1.0, "sink": 0.08},
-			{"id": "leaf_pile", "xz": Vector2(0.0, 0.20), "yaw": 0.0, "scale": 1.15, "sink": 0.0},
-			{"id": "catappa_bark", "xz": Vector2(-0.04, -0.22), "yaw": 12.0, "scale": 1.05, "sink": 0.06},
+			{"id": "coconut_hut", "xz": Vector2(-0.46, 0.04), "yaw": -14.0, "scale": 2.00, "sink": 0.02},
+			{"id": "coconut_hut", "xz": Vector2(0.46, -0.02), "yaw": -22.0, "scale": 2.00, "sink": 0.02},
+			{"id": "clay_pot", "xz": Vector2(0.06, 0.18), "yaw": -16.0, "scale": 1.70, "sink": 0.08},
+			{"id": "spiderwood", "xz": Vector2(-0.56, -0.38), "yaw": 20.0, "scale": 2.00, "sink": 0.04},
+			{"id": "leaf_pile", "xz": Vector2(-0.22, 0.34), "yaw": 0.0, "scale": 1.80, "sink": 0.00},
+			{"id": "leaf_pile", "xz": Vector2(0.32, 0.36), "yaw": 40.0, "scale": 1.70, "sink": 0.00},
+			{"id": "leaf_pile", "xz": Vector2(0.02, -0.14), "yaw": -30.0, "scale": 1.80, "sink": 0.00},
 		],
 	},
 	"kuhli_noodle_den": {
@@ -1069,15 +1240,26 @@ const TANK_PRESETS: Dictionary = {
 		"wood_form": "log",
 		"plant_palette": {
 			"valli": 0.60, "crypt": 0.85, "red_stem": 0.0,
-			"carpet": 0.10, "moss": 1.00, "java_fern": 0.85,
+			"carpet": 0.35, "moss": 1.00, "java_fern": 0.85,
 		},
 		"plant_layout": {"mode": "corner_refuge"},
 		"surface_extras": {"lily_pads": 0, "nautilus": 0, "cattails": 0, "fractal_moss": [3, 6]},
-		"description": "Eight banded kuhli loaches weaving across soft river sand under a shoal of harlequin rasboras.",
+		"description": "Eight banded kuhli loaches weaving through a den of side-by-side hollow logs on soft river sand under a shoal of harlequin rasboras.",
+		"terrain_relief": [
+			{"x": -0.62, "z": -0.45, "radius": 8, "mode": "raise"},
+			{"x": -0.60, "z": -0.45, "radius": 6, "mode": "raise"},
+			{"x": -0.66, "z": -0.70, "radius": 4, "mode": "raise"},
+			{"x": 0.85, "z": -0.80, "radius": 5, "mode": "raise"},
+		],
 		"starter_objects": [
-			{"id": "shrimp_tubes", "xz": Vector2(-0.30, 0.10), "yaw": 20.0, "scale": 1.15, "sink": 0.06},
-			{"id": "hollow_log", "xz": Vector2(0.24, -0.14), "yaw": -14.0, "scale": 1.15, "sink": 0.08},
-			{"id": "leaf_pile", "xz": Vector2(0.02, 0.22), "yaw": 10.0, "scale": 1.05, "sink": 0.0},
+			{"id": "hollow_log", "xz": Vector2(-0.60, 0.04), "yaw": -66.0, "scale": 2.00, "sink": 0.00},
+			{"id": "hollow_log", "xz": Vector2(-0.36, 0.10), "yaw": -76.0, "scale": 2.00, "sink": 0.00},
+			{"id": "hollow_log", "xz": Vector2(-0.14, 0.16), "yaw": -56.0, "scale": 1.70, "sink": 0.04},
+			{"id": "hollow_log", "xz": Vector2(-0.48, -0.42), "yaw": 10.0, "scale": 2.00, "sink": 0.00},
+			{"id": "boulder", "xz": Vector2(-0.14, -0.32), "yaw": -30.0, "scale": 1.80, "sink": 0.08},
+			{"id": "pleco_cave", "xz": Vector2(0.44, 0.06), "yaw": 20.0, "scale": 2.00, "sink": 0.04},
+			{"id": "boulder", "xz": Vector2(0.60, -0.16), "yaw": 40.0, "scale": 1.60, "sink": 0.12},
+			{"id": "leaf_pile", "xz": Vector2(0.18, 0.38), "yaw": 10.0, "scale": 1.70, "sink": 0.00},
 		],
 	},
 	"hillstream_rapid": {
@@ -1091,10 +1273,39 @@ const TANK_PRESETS: Dictionary = {
 		},
 		"plant_layout": {"mode": "corner_refuge"},
 		"surface_extras": {"lily_pads": 0, "nautilus": 0, "cattails": 0, "fractal_moss": [3, 6]},
-		"description": "Six hillstream loaches grazing smooth cobbles in a fast, heavily oxygenated shallow river tank.",
+		"description": "Six hillstream loaches grazing a run of cobbles that steps down from a stony bank in a fast, shallow, oxygen-rich river tank.",
+		"terrain_relief": [
+			{"x": -0.95, "z": -0.80, "radius": 8, "mode": "raise"},
+			{"x": -0.45, "z": -0.40, "radius": 5, "mode": "raise"},
+			{"x": 0.70, "z": -0.95, "radius": 4, "mode": "raise"},
+		],
 		"starter_objects": [
-			{"id": "seiryu_stone", "xz": Vector2(-0.28, -0.10), "yaw": 14.0, "scale": 1.15, "sink": 0.10},
-			{"id": "slate_cave", "xz": Vector2(0.30, -0.06), "yaw": -18.0, "scale": 1.15, "sink": 0.08},
+			{"id": "seiryu_stone", "xz": Vector2(-0.60, -0.52), "yaw": 18.0, "scale": 2.00, "sink": 0.00},
+			{"id": "seiryu_stone", "xz": Vector2(-0.45, -0.60), "yaw": -30.0, "scale": 1.50, "sink": 0.05},
+			{"id": "boulder", "xz": Vector2(-0.62, -0.18), "yaw": 40.0, "scale": 2.00, "sink": 0.08},
+			{"id": "boulder", "xz": Vector2(-0.47, -0.32), "yaw": -20.0, "scale": 1.90, "sink": 0.05},
+			{"id": "boulder", "xz": Vector2(-0.52, 0.08), "yaw": 62.0, "scale": 1.40, "sink": 0.20},
+			{"id": "boulder", "xz": Vector2(-0.34, -0.30), "yaw": 12.0, "scale": 2.00, "sink": 0.10},
+			{"id": "boulder", "xz": Vector2(-0.36, 0.02), "yaw": -35.0, "scale": 1.70, "sink": 0.18},
+			{"id": "boulder", "xz": Vector2(-0.22, -0.12), "yaw": 25.0, "scale": 1.50, "sink": 0.15},
+			{"id": "boulder", "xz": Vector2(-0.20, 0.20), "yaw": -12.0, "scale": 1.90, "sink": 0.18},
+			{"id": "boulder", "xz": Vector2(-0.07, 0.02), "yaw": 48.0, "scale": 1.20, "sink": 0.20},
+			{"id": "boulder", "xz": Vector2(-0.02, 0.32), "yaw": 70.0, "scale": 1.40, "sink": 0.25},
+			{"id": "boulder", "xz": Vector2(0.10, 0.12), "yaw": -28.0, "scale": 1.70, "sink": 0.20},
+			{"id": "boulder", "xz": Vector2(0.20, 0.40), "yaw": 15.0, "scale": 1.80, "sink": 0.22},
+			{"id": "boulder", "xz": Vector2(0.30, 0.18), "yaw": -50.0, "scale": 1.10, "sink": 0.25},
+			{"id": "boulder", "xz": Vector2(0.40, 0.44), "yaw": 30.0, "scale": 1.40, "sink": 0.28},
+			{"id": "boulder", "xz": Vector2(0.56, 0.50), "yaw": -15.0, "scale": 1.60, "sink": 0.28},
+			{"id": "boulder", "xz": Vector2(0.50, 0.26), "yaw": 65.0, "scale": 0.80, "sink": 0.25},
+			{"id": "pebble", "xz": Vector2(-0.44, 0.34), "yaw": 20.0, "scale": 2.00, "sink": 0.05},
+			{"id": "pebble", "xz": Vector2(-0.10, -0.24), "yaw": -30.0, "scale": 2.00, "sink": 0.05},
+			{"id": "pebble", "xz": Vector2(0.06, 0.54), "yaw": 70.0, "scale": 2.00, "sink": 0.05},
+			{"id": "pebble", "xz": Vector2(0.22, -0.06), "yaw": 10.0, "scale": 1.80, "sink": 0.05},
+			{"id": "pebble", "xz": Vector2(0.42, 0.06), "yaw": -45.0, "scale": 2.00, "sink": 0.05},
+			{"id": "pebble", "xz": Vector2(0.64, 0.24), "yaw": 33.0, "scale": 1.80, "sink": 0.05},
+			{"id": "pebble", "xz": Vector2(-0.30, 0.48), "yaw": -70.0, "scale": 1.60, "sink": 0.05},
+			{"id": "slate_cave", "xz": Vector2(0.46, -0.46), "yaw": -18.0, "scale": 2.00, "sink": 0.05},
+			{"id": "boulder", "xz": Vector2(0.60, -0.36), "yaw": 24.0, "scale": 1.30, "sink": 0.20},
 		],
 	},
 	"shell_dweller_lake": {
@@ -1112,10 +1323,23 @@ const TANK_PRESETS: Dictionary = {
 		},
 		"surface_extras": false,
 		"description": "Crisp pale sand and alkaline Rift Lake rockwork patrolled by striped frontosa and mbuna.",
+		"terrain_relief": [
+			{"x": 0.65, "z": -0.75, "radius": 8, "mode": "raise"},
+			{"x": 0.65, "z": -0.70, "radius": 6, "mode": "raise"},
+			{"x": 0.65, "z": -0.70, "radius": 4, "mode": "raise"},
+			{"x": -0.85, "z": -0.80, "radius": 5, "mode": "raise"},
+		],
 		"starter_objects": [
-			{"id": "shell_bed", "xz": Vector2(-0.28, 0.16), "yaw": 12.0, "scale": 1.15, "sink": 0.05},
-			{"id": "shell_bed", "xz": Vector2(0.26, 0.18), "yaw": -24.0, "scale": 1.10, "sink": 0.05},
-			{"id": "seiryu_stone", "xz": Vector2(0.0, -0.22), "yaw": 8.0, "scale": 1.30, "sink": 0.08},
+			{"id": "seiryu_stone", "xz": Vector2(0.42, -0.42), "yaw": 8.0, "scale": 2.00, "sink": 0.00},
+			{"id": "seiryu_stone", "xz": Vector2(0.55, -0.32), "yaw": -50.0, "scale": 1.80, "sink": 0.04},
+			{"id": "seiryu_stone", "xz": Vector2(0.30, -0.40), "yaw": 70.0, "scale": 1.40, "sink": 0.08},
+			{"id": "slate_cave", "xz": Vector2(0.36, -0.12), "yaw": -32.0, "scale": 1.80, "sink": 0.06},
+			{"id": "slate_cave", "xz": Vector2(0.58, -0.02), "yaw": 40.0, "scale": 1.40, "sink": 0.10},
+			{"id": "boulder", "xz": Vector2(0.47, 0.06), "yaw": 30.0, "scale": 1.20, "sink": 0.20},
+			{"id": "seiryu_stone", "xz": Vector2(-0.58, -0.40), "yaw": 40.0, "scale": 1.90, "sink": 0.05},
+			{"id": "boulder", "xz": Vector2(-0.44, -0.34), "yaw": -15.0, "scale": 1.60, "sink": 0.18},
+			{"id": "shell_bed", "xz": Vector2(-0.30, 0.10), "yaw": 12.0, "scale": 2.00, "sink": 0.02},
+			{"id": "shell_bed", "xz": Vector2(-0.10, 0.30), "yaw": -40.0, "scale": 1.50, "sink": 0.05},
 		],
 	},
 	"sunken_ruins": {
@@ -1124,17 +1348,27 @@ const TANK_PRESETS: Dictionary = {
 		"phenotype_spread": 0.16,
 		"hardscape_style": "boulder_field",
 		"plant_palette": {
-			"valli": 1.15, "crypt": 0.75, "red_stem": 0.40,
-			"carpet": 0.65, "moss": 1.35, "java_fern": 1.05,
+			"valli": 1.15, "crypt": 1.20, "red_stem": 0.40,
+			"carpet": 1.80, "moss": 1.50, "java_fern": 1.20,
 		},
-		"plant_layout": {"mode": "plateau_flank"},
+		"plant_layout": {"mode": "ridge_strip"},
+		"terrain_relief": [
+			{"x": -0.35, "z": -0.55, "radius": 8, "mode": "raise"},
+			{"x": -0.35, "z": -0.60, "radius": 6, "mode": "raise"},
+		],
 		"surface_extras": false,
-		"description": "Sunbeams cutting through an overgrown sunken temple teeming with cardinal and congo tetras.",
+		"description": "A stone temple doorway behind broken columns, a freestanding arch and spilled amphorae, all greening over as cardinal and congo tetras stream past.",
 		"starter_objects": [
-			{"id": "ruin_column", "xz": Vector2(-0.34, -0.14), "yaw": 10.0, "scale": 1.15, "sink": 0.06},
-			{"id": "ruin_column", "xz": Vector2(0.34, -0.16), "yaw": -16.0, "scale": 1.05, "sink": 0.06},
-			{"id": "amphora", "xz": Vector2(-0.10, 0.20), "yaw": 34.0, "scale": 1.10, "sink": 0.18},
-			{"id": "arch", "xz": Vector2(0.04, -0.18), "yaw": 0.0, "scale": 1.20, "sink": 0.06},
+			{"id": "cave_mouth", "xz": Vector2(-0.22, -0.36), "yaw": 0.0, "scale": 2.00, "sink": 0.00},
+			{"id": "ruin_column", "xz": Vector2(-0.42, -0.30), "yaw": 10.0, "scale": 2.00, "sink": 0.00},
+			{"id": "ruin_column", "xz": Vector2(-0.03, -0.30), "yaw": -8.0, "scale": 2.00, "sink": 0.00},
+			{"id": "ruin_column", "xz": Vector2(-0.50, 0.02), "yaw": 24.0, "scale": 2.00, "sink": 0.04},
+			{"id": "ruin_column", "xz": Vector2(0.05, 0.04), "yaw": -16.0, "scale": 1.70, "sink": 0.10},
+			{"id": "arch", "xz": Vector2(0.40, -0.30), "yaw": -14.0, "scale": 2.00, "sink": 0.00},
+			{"id": "ruin_column", "xz": Vector2(0.60, -0.10), "yaw": 40.0, "scale": 1.50, "sink": 0.45},
+			{"id": "ruin_column", "xz": Vector2(0.24, 0.10), "yaw": 70.0, "scale": 1.60, "sink": 0.50},
+			{"id": "amphora", "xz": Vector2(0.16, 0.30), "yaw": 34.0, "scale": 1.80, "sink": 0.08},
+			{"id": "amphora", "xz": Vector2(-0.32, 0.22), "yaw": -20.0, "scale": 1.40, "sink": 0.25},
 		],
 	},
 	"tiger_barb_school": {
@@ -1142,7 +1376,7 @@ const TANK_PRESETS: Dictionary = {
 		"stocking": {"tiger_barb": 9, "red_tail_shark": 1, "yoyo_loach": 4},
 		"phenotype_spread": 0.18,
 		"hardscape_style": "twin_logs",
-		"wood_form": "stump",
+		"wood_form": "manzanita",
 		"plant_palette": {
 			"valli": 1.10, "crypt": 0.70, "red_stem": 0.45,
 			"carpet": 0.35, "moss": 0.85, "java_fern": 0.80,
@@ -1150,9 +1384,19 @@ const TANK_PRESETS: Dictionary = {
 		"plant_layout": {"mode": "ridge_strip", "passage_clear": true},
 		"surface_extras": {"lily_pads": [2, 4], "nautilus": 0, "cattails": [0, 2], "fractal_moss": [4, 7]},
 		"description": "A bold shoal of nine striped tiger barbs darting above a red-tail shark and four yoyo loaches.",
+		"terrain_relief": [
+			{"x": 0.75, "z": -0.70, "radius": 8, "mode": "raise"},
+			{"x": 0.70, "z": -0.60, "radius": 5, "mode": "raise"},
+			{"x": -0.80, "z": -0.80, "radius": 5, "mode": "raise"},
+		],
 		"starter_objects": [
-			{"id": "dragon_spire", "xz": Vector2(-0.30, -0.14), "yaw": 16.0, "scale": 1.20, "sink": 0.08},
-			{"id": "mopani_stump", "xz": Vector2(0.30, 0.06), "yaw": -22.0, "scale": 1.15, "sink": 0.08},
+			{"id": "dragon_spire", "xz": Vector2(0.42, -0.34), "yaw": 16.0, "scale": 2.00, "sink": 0.00},
+			{"id": "dragon_spire", "xz": Vector2(0.54, -0.26), "yaw": -50.0, "scale": 1.70, "sink": 0.05},
+			{"id": "dragon_spire", "xz": Vector2(0.32, -0.28), "yaw": 95.0, "scale": 1.40, "sink": 0.10},
+			{"id": "dragon_spire", "xz": Vector2(0.46, -0.10), "yaw": 140.0, "scale": 1.10, "sink": 0.15},
+			{"id": "mopani_stump", "xz": Vector2(-0.44, -0.20), "yaw": -22.0, "scale": 2.00, "sink": 0.08},
+			{"id": "hollow_log", "xz": Vector2(-0.30, 0.12), "yaw": 24.0, "scale": 1.70, "sink": 0.10},
+			{"id": "dragon_spire", "xz": Vector2(-0.58, -0.40), "yaw": 40.0, "scale": 1.30, "sink": 0.10},
 		],
 	},
 	"flowerhorn_monolith": {
@@ -1169,28 +1413,43 @@ const TANK_PRESETS: Dictionary = {
 			"extras": {"spirals": 0, "branch_ferns": 0, "hydra": 0, "marimo": 0, "riccia": 0},
 		},
 		"surface_extras": false,
-		"description": "One showpiece flowerhorn commanding an uncluttered bright-sand showcase with a single focal spire.",
+		"description": "One showpiece flowerhorn commanding an uncluttered bright-sand showcase with one towering dragon-stone monolith.",
+		"terrain_relief": [
+			{"x": -0.52, "z": -0.40, "radius": 8, "mode": "raise"},
+		],
 		"starter_objects": [
-			{"id": "dragon_spire", "xz": Vector2(-0.32, -0.14), "yaw": 14.0, "scale": 1.25, "sink": 0.08},
-			{"id": "clay_pot", "xz": Vector2(0.32, 0.10), "yaw": -30.0, "scale": 1.15, "sink": 0.14},
+			{"id": "dragon_spire", "xz": Vector2(-0.36, -0.24), "yaw": 14.0, "scale": 2.00, "sink": 0.00},
+			{"id": "dragon_spire", "xz": Vector2(-0.46, -0.12), "yaw": -38.0, "scale": 1.45, "sink": 0.08},
+			{"id": "dragon_spire", "xz": Vector2(-0.27, -0.30), "yaw": 62.0, "scale": 1.30, "sink": 0.08},
+			{"id": "clay_pot", "xz": Vector2(0.44, 0.02), "yaw": -30.0, "scale": 1.90, "sink": 0.14},
 		],
 	},
 	"angelfish_pillar": {
 		"label": "Angelfish hex pillar",
 		"stocking": {"angelfish": 4, "rummy_nose": 8},
 		"phenotype_spread": 0.14,
-		"hardscape_style": "blackwater_heavy_wood",
+		"hardscape_style": "jungle_bed",
 		"wood_form": "branch",
 		"plant_palette": {
 			"valli": 1.75, "crypt": 0.40, "red_stem": 0.0,
-			"carpet": 0.35, "moss": 0.90, "java_fern": 0.80,
+			"carpet": 2.00, "moss": 0.90, "java_fern": 0.80,
 		},
 		"plant_layout": {"mode": "ridge_strip", "passage_clear": true},
 		"surface_extras": {"lily_pads": [2, 4], "nautilus": 0, "cattails": [0, 2], "fractal_moss": [4, 7]},
-		"description": "Four tall angelfish and eight rummy-nose tetras drifting through a vertical hexagonal column.",
+		"description": "Four tall angelfish and eight rummy-nose tetras circling a stepped dragon-stone pillar in a vertical hexagonal column.",
+		"terrain_relief": [
+			{"x": 0.00, "z": 0.00, "radius": 5, "mode": "island"},
+			{"x": 0.00, "z": 0.00, "radius": 3, "mode": "island"},
+			{"x": 0.00, "z": 0.00, "radius": 3, "mode": "island"},
+			{"x": 0.00, "z": 0.00, "radius": 2, "mode": "island"},
+			{"x": 0.00, "z": 0.00, "radius": 2, "mode": "island"},
+		],
 		"starter_objects": [
-			{"id": "spiderwood", "xz": Vector2(0.0, -0.06), "yaw": 24.0, "scale": 1.25, "sink": 0.06},
-			{"id": "slate_cave", "xz": Vector2(-0.18, 0.16), "yaw": -12.0, "scale": 0.95, "sink": 0.06},
+			{"id": "dragon_spire", "xz": Vector2(0.00, 0.00), "yaw": 24.0, "scale": 2.00, "sink": 0.02},
+			{"id": "dragon_spire", "xz": Vector2(-0.15, 0.10), "yaw": -50.0, "scale": 1.90, "sink": 0.05},
+			{"id": "dragon_spire", "xz": Vector2(0.15, 0.10), "yaw": 100.0, "scale": 1.80, "sink": 0.05},
+			{"id": "dragon_spire", "xz": Vector2(0.02, -0.20), "yaw": 160.0, "scale": 1.90, "sink": 0.05},
+			{"id": "dragon_spire", "xz": Vector2(0.02, 0.22), "yaw": 200.0, "scale": 1.30, "sink": 0.10},
 		],
 	},
 	"betta_sorority": {
@@ -1198,21 +1457,29 @@ const TANK_PRESETS: Dictionary = {
 		"stocking": {"betta": 5, "shrimp": 6},
 		"phenotype_spread": 0.28,
 		"hardscape_style": "jungle_bed",
-		"wood_form": "spider",
+		"wood_form": "branch",
 		"plant_palette": {
-			"valli": 1.30, "crypt": 1.10, "red_stem": 0.85,
-			"carpet": 0.80, "moss": 1.30, "java_fern": 1.10,
+			"valli": 1.30, "crypt": 1.10, "red_stem": 1.20,
+			"carpet": 1.40, "moss": 1.30, "java_fern": 1.10,
 		},
 		"plant_layout": {
-			"mode": "wood_moss",
+			"mode": "scatter",
 			"extras": {"spirals": 1, "branch_ferns": 2, "hydra": 0, "marimo": 2, "riccia": 3},
 		},
 		"surface_extras": {"lily_pads": [4, 6], "nautilus": 0, "cattails": [0, 1], "fractal_moss": [4, 7]},
 		"description": "Five jewel-toned bettas weaving through lush sightline-breaking plants and cozy leaf perches.",
+		"terrain_relief": [
+			{"x": 0.70, "z": -0.75, "radius": 8, "mode": "raise"},
+			{"x": 0.70, "z": -0.70, "radius": 5, "mode": "raise"},
+			{"x": -0.80, "z": -0.80, "radius": 6, "mode": "raise"},
+		],
 		"starter_objects": [
-			{"id": "betta_hammock", "xz": Vector2(-0.32, -0.12), "yaw": 18.0, "scale": 1.05, "sink": 0.0},
-			{"id": "coconut_hut", "xz": Vector2(0.30, 0.10), "yaw": -24.0, "scale": 1.05, "sink": 0.08},
-			{"id": "moss_ball", "xz": Vector2(0.0, 0.22), "yaw": 0.0, "scale": 1.05, "sink": 0.05},
+			{"id": "betta_hammock", "xz": Vector2(-0.36, 0.06), "yaw": 18.0, "scale": 1.90, "sink": 0.00},
+			{"id": "betta_hammock", "xz": Vector2(0.10, -0.10), "yaw": -30.0, "scale": 1.60, "sink": 0.00},
+			{"id": "coconut_hut", "xz": Vector2(0.34, 0.24), "yaw": -24.0, "scale": 1.80, "sink": 0.06},
+			{"id": "moss_ball", "xz": Vector2(-0.10, 0.32), "yaw": 0.0, "scale": 1.60, "sink": 0.05},
+			{"id": "moss_ball", "xz": Vector2(0.02, 0.40), "yaw": 40.0, "scale": 1.10, "sink": 0.05},
+			{"id": "moss_ball", "xz": Vector2(-0.52, 0.30), "yaw": 0.0, "scale": 1.30, "sink": 0.05},
 		],
 	},
 	"glass_catfish_twilight": {
@@ -1220,28 +1487,39 @@ const TANK_PRESETS: Dictionary = {
 		"stocking": {"glass_cat": 8, "ember_tetra": 6},
 		"phenotype_spread": 0.12,
 		"hardscape_style": "twin_logs",
-		"wood_form": "log",
+		"wood_form": "branch",
 		"plant_palette": {
 			"valli": 1.10, "crypt": 0.55, "red_stem": 0.0,
 			"carpet": 0.15, "moss": 1.00, "java_fern": 0.95,
 		},
 		"plant_layout": {"mode": "corner_refuge"},
 		"surface_extras": {"lily_pads": [2, 4], "nautilus": 0, "cattails": [0, 2], "fractal_moss": [4, 7]},
-		"description": "Eight translucent glass catfish hovering in unison beneath a sunken log in moody twilight.",
+		"description": "Eight translucent glass catfish hovering in unison around sunken logs and a spreading branch in moody twilight.",
+		"terrain_relief": [
+			{"x": -0.75, "z": -0.70, "radius": 8, "mode": "raise"},
+			{"x": -0.75, "z": -0.70, "radius": 5, "mode": "raise"},
+			{"x": 0.85, "z": -0.80, "radius": 5, "mode": "raise"},
+		],
 		"starter_objects": [
-			{"id": "hollow_log", "xz": Vector2(-0.24, -0.10), "yaw": 12.0, "scale": 1.20, "sink": 0.08},
-			{"id": "catappa_bark", "xz": Vector2(0.30, 0.14), "yaw": -28.0, "scale": 1.05, "sink": 0.06},
+			{"id": "hollow_log", "xz": Vector2(-0.34, -0.10), "yaw": 14.0, "scale": 2.00, "sink": 0.05},
+			{"id": "hollow_log", "xz": Vector2(-0.02, -0.22), "yaw": -12.0, "scale": 1.90, "sink": 0.08},
+			{"id": "mopani_stump", "xz": Vector2(-0.58, -0.36), "yaw": 30.0, "scale": 2.00, "sink": 0.05},
+			{"id": "spiderwood", "xz": Vector2(-0.46, -0.40), "yaw": -25.0, "scale": 2.00, "sink": 0.00},
+			{"id": "spiderwood", "xz": Vector2(0.56, -0.42), "yaw": 60.0, "scale": 1.60, "sink": 0.05},
+			{"id": "catappa_bark", "xz": Vector2(0.34, 0.16), "yaw": -28.0, "scale": 1.60, "sink": 0.06},
+			{"id": "leaf_pile", "xz": Vector2(0.08, 0.28), "yaw": 20.0, "scale": 1.60, "sink": 0.00},
 		],
 	},
 	"killifish_moss_cube": {
 		"label": "Killifish bonsai cube",
 		"stocking": {"killifish": 6, "shrimp": 6},
 		"phenotype_spread": 0.22,
-		"hardscape_style": "polyp_jar",
-		"wood_form": "spider",
+		"hardscape_style": "jungle_bed",
+		# The climbing form: a trunk with a moss canopy is the bonsai itself.
+		"wood_form": "branch",
 		"plant_palette": {
 			"valli": 0.0, "crypt": 0.45, "red_stem": 0.25,
-			"carpet": 0.95, "moss": 1.55, "java_fern": 0.70,
+			"carpet": 1.70, "moss": 1.55, "java_fern": 0.70,
 		},
 		"plant_layout": {
 			"mode": "nano_planted",
@@ -1250,56 +1528,61 @@ const TANK_PRESETS: Dictionary = {
 		"surface_extras": {"lily_pads": 0, "nautilus": 0, "cattails": 0, "fractal_moss": [3, 6]},
 		"description": "A jewel-box rimless cube built around a moss-canopy bonsai driftwood tree and vibrant killifish.",
 		"starter_objects": [
-			{"id": "bonsai_tree", "xz": Vector2(0.0, -0.08), "yaw": 16.0, "scale": 1.10, "sink": 0.06},
-			{"id": "moss_ball", "xz": Vector2(-0.28, 0.22), "yaw": 0.0, "scale": 0.95, "sink": 0.05},
-			{"id": "feeding_dish", "xz": Vector2(0.28, 0.24), "yaw": 0.0, "scale": 0.95, "sink": 0.04},
+			{"id": "moss_ball", "xz": Vector2(-0.04, 0.40), "yaw": 0.0, "scale": 2.0, "sink": 0.10},
+			{"id": "moss_ball", "xz": Vector2(0.08, 0.30), "yaw": 50.0, "scale": 1.4, "sink": 0.08},
+			{"id": "feeding_dish", "xz": Vector2(0.38, 0.38), "yaw": 0.0, "scale": 1.3, "sink": 0.04},
 		],
 	},
 	"hatchetfish_canopy": {
 		"label": "Amazon canopy stream",
 		"stocking": {"marble_hatchetfish": 8, "panda_cory": 6},
 		"phenotype_spread": 0.14,
-		"hardscape_style": "blackwater_heavy_wood",
-		"wood_form": "spider",
+		"hardscape_style": "jungle_bed",
+		"wood_form": "branch",
 		"plant_palette": {
-			"valli": 0.85, "crypt": 0.50, "red_stem": 0.0,
-			"carpet": 0.15, "moss": 0.90, "java_fern": 0.80,
+			"valli": 2.60, "crypt": 0.50, "red_stem": 0.0,
+			"carpet": 0.15, "moss": 1.40, "java_fern": 1.40,
 		},
 		"plant_layout": {
-			"mode": "wood_moss",
-			"extras": {"spirals": 0, "branch_ferns": 1, "hydra": 0, "marimo": 0, "riccia": 6},
+			"mode": "ridge_strip",
+			"extras": {"spirals": 0, "branch_ferns": 1, "hydra": 0, "marimo": 0, "riccia": 2},
 		},
-		"surface_extras": {"lily_pads": [4, 6], "nautilus": 0, "cattails": [0, 1], "fractal_moss": [4, 7]},
-		"description": "Eight silver hatchetfish skimming the sunlit canopy while six panda corys patrol the leaf-strewn floor.",
+		"surface_extras": {"lily_pads": [12, 15], "nautilus": 0, "cattails": 0, "fractal_moss": [4, 7]},
+		"description": "Eight silver hatchetfish skimming under a surface canopy of trailing vallisneria, lily pads and mossy branches while six panda corys patrol the leaf-strewn floor.",
 		"starter_objects": [
-			{"id": "spiderwood", "xz": Vector2(-0.30, -0.14), "yaw": 20.0, "scale": 1.25, "sink": 0.05},
-			{"id": "leaf_pile", "xz": Vector2(0.22, 0.16), "yaw": -14.0, "scale": 1.15, "sink": 0.0},
+			{"id": "hollow_log", "xz": Vector2(0.34, 0.08), "yaw": -18.0, "scale": 1.90, "sink": 0.12},
+			{"id": "leaf_pile", "xz": Vector2(0.10, 0.24), "yaw": -14.0, "scale": 1.90, "sink": 0.00},
+			{"id": "leaf_pile", "xz": Vector2(-0.12, 0.36), "yaw": 30.0, "scale": 1.50, "sink": 0.00},
 		],
 	},
 	"jelly_cylinder": {
 		"label": "360° cylinder showcase",
 		"stocking": {"angelfish": 3, "neon_tetra": 12},
 		"phenotype_spread": 0.14,
-		"hardscape_style": "iwagumi",
-		"wood_form": "spider",
+		"hardscape_style": "jungle_bed",
+		"wood_form": "manzanita",
 		"plant_palette": {
-			"valli": 1.20, "crypt": 0.35, "red_stem": 0.0,
-			"carpet": 0.45, "moss": 0.75, "java_fern": 0.55,
+			"valli": 0.60, "crypt": 1.20, "red_stem": 0.0,
+			"carpet": 2.00, "moss": 1.00, "java_fern": 1.10,
 		},
-		"plant_layout": {"mode": "central_island"},
+		"plant_layout": {"mode": "wood_moss"},
 		"surface_extras": false,
-		"description": "A dramatic 360-degree glass cylinder with three gliding angelfish orbiting a central spiderwood column above neon tetras.",
+		"description": "A dramatic 360-degree glass cylinder with three gliding angelfish circling a tall, forking driftwood tree above neon tetras.",
 		"starter_objects": [
-			{"id": "spiderwood", "xz": Vector2(0.0, 0.0), "yaw": 18.0, "scale": 1.20, "sink": 0.06},
-			{"id": "glass_lily_pipe", "xz": Vector2(0.26, -0.22), "yaw": -45.0, "scale": 1.0, "sink": 0.0},
+			{"id": "spiderwood", "xz": Vector2(-0.06, 0.04), "yaw": 18.0, "scale": 2.00, "sink": 0.04},
+			{"id": "spiderwood", "xz": Vector2(0.10, -0.10), "yaw": 150.0, "scale": 1.70, "sink": 0.04},
+			{"id": "seiryu_stone", "xz": Vector2(0.20, 0.14), "yaw": -20.0, "scale": 1.50, "sink": 0.12},
+			{"id": "seiryu_stone", "xz": Vector2(-0.24, -0.08), "yaw": 40.0, "scale": 1.20, "sink": 0.15},
+			{"id": "moss_ball", "xz": Vector2(0.04, 0.32), "yaw": 0.0, "scale": 1.60, "sink": 0.05},
+			{"id": "glass_lily_pipe", "xz": Vector2(0.42, -0.40), "yaw": -45.0, "scale": 2.00, "sink": 0.00},
 		],
 	},
 	"figure_eight_brackish": {
 		"label": "Brackish figure-eight cove",
 		"stocking": {"figure_eight_puffer": 3, "bumblebee_goby": 4},
 		"phenotype_spread": 0.16,
-		"hardscape_style": "boulder_field",
-		"wood_form": "stump",
+		"hardscape_style": "twin_logs",
+		"wood_form": "spider",
 		"plant_palette": {
 			"valli": 0.40, "crypt": 0.25, "red_stem": 0.0,
 			"carpet": 0.0, "moss": 0.50, "java_fern": 0.85,
@@ -1308,31 +1591,38 @@ const TANK_PRESETS: Dictionary = {
 		"surface_extras": {"lily_pads": 0, "nautilus": 0, "cattails": 0, "fractal_moss": [3, 6]},
 		"description": "Three inquisitive figure-eight puffers and four striped bumblebee gobies cruising a sandy mangrove cove.",
 		"starter_objects": [
-			{"id": "mopani_stump", "xz": Vector2(-0.30, -0.12), "yaw": 22.0, "scale": 1.20, "sink": 0.08},
-			{"id": "slate_cave", "xz": Vector2(0.32, -0.10), "yaw": -18.0, "scale": 1.10, "sink": 0.06},
-			{"id": "shell_bed", "xz": Vector2(0.0, 0.22), "yaw": 10.0, "scale": 1.05, "sink": 0.04},
+			{"id": "spiderwood", "xz": Vector2(-0.34, -0.16), "yaw": 18.0, "scale": 2.0, "sink": 0.05},
+			{"id": "spiderwood", "xz": Vector2(-0.5, -0.34), "yaw": 130.0, "scale": 2.0, "sink": 0.05},
+			{"id": "mopani_stump", "xz": Vector2(-0.4, -0.02), "yaw": 22.0, "scale": 2.0, "sink": 0.1},
+			{"id": "slate_cave", "xz": Vector2(0.4, -0.14), "yaw": -18.0, "scale": 1.9, "sink": 0.06},
+			{"id": "shell_bed", "xz": Vector2(0.1, 0.24), "yaw": 10.0, "scale": 1.8, "sink": 0.06},
 		],
 	},
 	"pearl_gourami_palace": {
 		"label": "Pearl gourami tea garden",
 		"stocking": {"pearl_gourami": 4, "harlequin_rasbora": 12, "kuhli_loach": 4},
 		"phenotype_spread": 0.16,
-		"hardscape_style": "twin_logs",
+		"hardscape_style": "jungle_bed",
 		"wood_form": "branch",
 		"plant_palette": {
-			"valli": 1.15, "crypt": 0.95, "red_stem": 0.55,
-			"carpet": 0.55, "moss": 1.25, "java_fern": 0.95,
+			"valli": 0.75, "crypt": 0.95, "red_stem": 0.80,
+			"carpet": 1.50, "moss": 1.25, "java_fern": 0.95,
 		},
 		"plant_layout": {
-			"mode": "wood_moss",
-			"extras": {"spirals": 1, "branch_ferns": 1, "hydra": 0, "marimo": 1, "riccia": 4},
+			"mode": "scatter",
+			"extras": {"spirals": 0, "branch_ferns": 1, "hydra": 0, "marimo": 1, "riccia": 4},
 		},
 		"surface_extras": {"lily_pads": [4, 6], "nautilus": 0, "cattails": [0, 1], "fractal_moss": [4, 7]},
-		"description": "Four lace-finned pearl gouramis drifting serenely over a bonsai tea garden with harlequin rasboras and kuhli loaches.",
+		"description": "Four lace-finned pearl gouramis drifting serenely over a planted tea garden: a wooden gate and seated statue on a raised terrace, two lit lanterns and a bonsai, with harlequin rasboras and kuhli loaches.",
+		"terrain_relief": [
+			{"x": 0.42, "z": -0.36, "radius": 6, "mode": "island"},
+		],
 		"starter_objects": [
-			{"id": "bonsai_tree", "xz": Vector2(-0.26, -0.10), "yaw": 14.0, "scale": 1.15, "sink": 0.06},
-			{"id": "stone_lantern", "xz": Vector2(0.34, -0.18), "yaw": -12.0, "scale": 1.05, "sink": 0.04},
-			{"id": "leaf_pile", "xz": Vector2(0.04, 0.20), "yaw": 8.0, "scale": 1.10, "sink": 0.0},
+			{"id": "torii", "xz": Vector2(0.30, -0.10), "yaw": 15.0, "scale": 2.00, "sink": 0.02},
+			{"id": "buddha_statue", "xz": Vector2(0.27, -0.36), "yaw": 15.0, "scale": 1.70, "sink": 0.02},
+			{"id": "stone_lantern", "xz": Vector2(0.06, 0.08), "yaw": 15.0, "scale": 1.70, "sink": 0.04},
+			{"id": "stone_lantern", "xz": Vector2(0.55, -0.02), "yaw": 15.0, "scale": 1.70, "sink": 0.04},
+			{"id": "bonsai_tree", "xz": Vector2(-0.46, 0.10), "yaw": 20.0, "scale": 2.00, "sink": 0.06},
 		],
 	},
 	"swordtail_guppy_meadow": {
@@ -1342,16 +1632,16 @@ const TANK_PRESETS: Dictionary = {
 		"hardscape_style": "jungle_bed",
 		"wood_form": "branch",
 		"plant_palette": {
-			"valli": 1.25, "crypt": 0.85, "red_stem": 0.80,
-			"carpet": 0.90, "moss": 1.20, "java_fern": 0.80,
+			"valli": 1.1, "crypt": 0.85, "red_stem": 1.1,
+			"carpet": 2.4, "moss": 1.20, "java_fern": 0.80,
 		},
-		"plant_layout": {"mode": "ridge_strip", "passage_clear": true},
+		"plant_layout": {"mode": "scatter", "extras": {"spirals": 0, "branch_ferns": 2, "hydra": 0, "marimo": 3, "riccia": 4}},
 		"surface_extras": {"lily_pads": [2, 4], "nautilus": 0, "cattails": [0, 2], "fractal_moss": [4, 7]},
 		"description": "A cheerful, beginner-friendly breeding meadow alive with flashing swordtails, fancy guppies, and plump platies.",
 		"starter_objects": [
 			{"id": "sponge_filter", "xz": Vector2(-0.38, -0.22), "yaw": 0.0, "scale": 1.0, "sink": 0.0},
-			{"id": "cholla_wood", "xz": Vector2(0.18, 0.14), "yaw": 28.0, "scale": 1.10, "sink": 0.04},
-			{"id": "moss_ball", "xz": Vector2(-0.10, 0.22), "yaw": 0.0, "scale": 1.05, "sink": 0.05},
+			{"id": "cholla_wood", "xz": Vector2(0.24, 0.50), "yaw": 18.0, "scale": 2.0, "sink": 0.04},
+			{"id": "moss_ball", "xz": Vector2(-0.16, 0.56), "yaw": 0.0, "scale": 2.0, "sink": 0.05},
 		],
 	},
 	"severum_amazon": {
@@ -1359,7 +1649,7 @@ const TANK_PRESETS: Dictionary = {
 		"stocking": {"severum": 2, "congo_tetra": 10, "bristlenose_pleco": 2},
 		"phenotype_spread": 0.15,
 		"hardscape_style": "blackwater_heavy_wood",
-		"wood_form": "stump",
+		"wood_form": "branch",
 		"plant_palette": {
 			"valli": 0.75, "crypt": 0.50, "red_stem": 0.0,
 			"carpet": 0.10, "moss": 0.95, "java_fern": 1.10,
@@ -1367,10 +1657,19 @@ const TANK_PRESETS: Dictionary = {
 		"plant_layout": {"mode": "plateau_flank"},
 		"surface_extras": {"lily_pads": [2, 4], "nautilus": 0, "cattails": [0, 2], "fractal_moss": [4, 7]},
 		"description": "A stately mated pair of severums cruising a wide South American driftwood scape with congo tetras and bristlenose plecos.",
+		"terrain_relief": [
+			{"x": -0.75, "z": -0.75, "radius": 8, "mode": "raise"},
+			{"x": -0.70, "z": -0.70, "radius": 5, "mode": "raise"},
+			{"x": 0.80, "z": -0.75, "radius": 6, "mode": "raise"},
+		],
 		"starter_objects": [
-			{"id": "hollow_log", "xz": Vector2(-0.30, -0.10), "yaw": 16.0, "scale": 1.25, "sink": 0.08},
-			{"id": "mopani_stump", "xz": Vector2(0.32, -0.16), "yaw": -24.0, "scale": 1.25, "sink": 0.08},
-			{"id": "clay_pot", "xz": Vector2(0.04, 0.18), "yaw": 18.0, "scale": 1.05, "sink": 0.12},
+			{"id": "mopani_stump", "xz": Vector2(-0.46, -0.34), "yaw": 16.0, "scale": 2.00, "sink": 0.06},
+			{"id": "spiderwood", "xz": Vector2(-0.40, -0.40), "yaw": -20.0, "scale": 2.00, "sink": 0.02},
+			{"id": "spiderwood", "xz": Vector2(-0.60, -0.16), "yaw": 48.0, "scale": 1.70, "sink": 0.06},
+			{"id": "hollow_log", "xz": Vector2(-0.30, 0.06), "yaw": 16.0, "scale": 1.90, "sink": 0.10},
+			{"id": "mopani_stump", "xz": Vector2(0.52, -0.30), "yaw": -24.0, "scale": 1.90, "sink": 0.08},
+			{"id": "spiderwood", "xz": Vector2(0.60, -0.36), "yaw": 75.0, "scale": 1.60, "sink": 0.06},
+			{"id": "clay_pot", "xz": Vector2(0.34, 0.24), "yaw": 18.0, "scale": 1.30, "sink": 0.14},
 		],
 	},
 	"marimo_sphere_desk": {
@@ -1380,19 +1679,86 @@ const TANK_PRESETS: Dictionary = {
 		"hardscape_style": "polyp_jar",
 		"plant_palette": {
 			"valli": 0.0, "crypt": 0.20, "red_stem": 0.0,
-			"carpet": 0.55, "moss": 1.35, "java_fern": 0.30,
+			"carpet": 0.60, "moss": 1.35, "java_fern": 0.30,
 		},
 		"plant_layout": {
 			"mode": "nano_planted",
-			"extras": {"spirals": 0, "branch_ferns": 0, "hydra": 0, "marimo": 3, "riccia": 2},
+			"extras": {"spirals": 0, "branch_ferns": 0, "hydra": 0, "marimo": 8, "riccia": 2},
 		},
 		"surface_extras": {"lily_pads": 0, "nautilus": 0, "cattails": 0, "fractal_moss": [3, 6]},
 		"description": "A serene glass desktop sphere built around velvety marimo moss balls, cholla wood, and a bustling colony of twelve shrimp.",
+		"terrain_relief": [
+			{"x": -0.10, "z": 0.42, "radius": 4, "mode": "raise"},
+			{"x": 0.46, "z": -0.30, "radius": 3, "mode": "raise"},
+		],
+		# One big touching pile and a smaller pair: a lone 4 cm ball
+		# disappears in this globe, a heap of them is the subject.
 		"starter_objects": [
-			{"id": "moss_ball", "xz": Vector2(-0.22, 0.08), "yaw": 0.0, "scale": 1.15, "sink": 0.05},
-			{"id": "moss_ball", "xz": Vector2(0.24, -0.06), "yaw": 0.0, "scale": 0.95, "sink": 0.05},
-			{"id": "cholla_wood", "xz": Vector2(0.0, -0.18), "yaw": 24.0, "scale": 0.85, "sink": 0.04},
-			{"id": "feeding_dish", "xz": Vector2(0.04, 0.24), "yaw": 0.0, "scale": 0.85, "sink": 0.04},
+			{"id": "moss_ball", "xz": Vector2(-0.16, 0.40), "yaw": 0.0, "scale": 2.0, "sink": 0.05},
+			{"id": "moss_ball", "xz": Vector2(-0.01, 0.42), "yaw": 40.0, "scale": 1.75, "sink": 0.05},
+			{"id": "moss_ball", "xz": Vector2(-0.10, 0.53), "yaw": 80.0, "scale": 1.40, "sink": 0.05},
+			{"id": "moss_ball", "xz": Vector2(-0.30, 0.45), "yaw": 20.0, "scale": 1.55, "sink": 0.05},
+			{"id": "moss_ball", "xz": Vector2(0.34, 0.34), "yaw": 60.0, "scale": 1.90, "sink": 0.05},
+			{"id": "moss_ball", "xz": Vector2(0.45, 0.41), "yaw": 10.0, "scale": 1.30, "sink": 0.05},
+			{"id": "cholla_wood", "xz": Vector2(0.10, -0.08), "yaw": 24.0, "scale": 1.70, "sink": 0.04},
+			{"id": "feeding_dish", "xz": Vector2(0.14, 0.52), "yaw": 0.0, "scale": 0.95, "sink": 0.04},
+		],
+	},
+	"crane_marsh": {
+		"label": "Crane Marsh",
+		"description": "Chili rasboras cross a ribbon of open water between the red-crowned crane and a glowing lotus. Shrimp graze the grassy banks below.",
+		"stocking": {"chili_rasbora": 10, "shrimp": 6},
+		"phenotype_spread": 0.18,
+		"hardscape_style": "iwagumi",
+		"plant_palette": {
+			"valli": 1.60, "crypt": 1.50, "red_stem": 0.0,
+			"carpet": 2.40, "moss": 0.45, "java_fern": 0.25,
+		},
+		"plant_layout": {
+			"mode": "ridge_strip", "passage_clear": true, "valli_fill": 4,
+			"extras": {"spirals": 0, "branch_ferns": 0, "hydra": 0, "marimo": 0, "riccia": 4},
+		},
+		"surface_extras": {"lily_pads": 3, "nautilus": 0, "cattails": 6, "fractal_moss": 5},
+		"terrain_relief": [
+			{"x": -0.72, "z": -0.55, "radius": 5, "mode": "raise"},
+			{"x": 0.62, "z": -0.25, "radius": 3, "mode": "raise"},
+			{"x": 0.04, "z": 0.35, "radius": 3, "mode": "dig"},
+		],
+		# Keep the sculptures in front of the two procedural stone groups.
+		"starter_objects": [
+			{"id": "porcelain_crane", "xz": Vector2(-0.18, 0.26), "yaw": -20.0, "scale": 2.0, "sink": 0.025},
+			{"id": "lotus_lamp", "xz": Vector2(0.36, 0.50), "yaw": 12.0, "scale": 1.60, "sink": 0.04},
+			# Mossy tussocks at the bird's feet.
+			{"id": "moss_ball", "xz": Vector2(-0.34, 0.46), "yaw": 0.0, "scale": 1.80, "sink": 0.35},
+			{"id": "moss_ball", "xz": Vector2(-0.42, 0.34), "yaw": 30.0, "scale": 1.40, "sink": 0.35},
+			{"id": "moss_ball", "xz": Vector2(0.06, 0.56), "yaw": 60.0, "scale": 1.40, "sink": 0.35},
+		],
+	},
+	"bronze_grotto": {
+		"label": "Bronze Grotto",
+		"description": "Red ramshorns and a gold mystery snail echo the bronze spiral on the gravel. Twelve shrimp browse the moss and cholla wood.",
+		"stocking": {"shrimp": 12},
+		"snail_morph": "red_ramshorn",
+		"mystery_snails": 1,
+		"phenotype_spread": 0.65,
+		"hardscape_style": "polyp_jar",
+		"plant_palette": {
+			"valli": 0.0, "crypt": 0.90, "red_stem": 0.0,
+			"carpet": 0.25, "moss": 1.40, "java_fern": 0.80,
+		},
+		"plant_layout": {
+			"mode": "nano_planted",
+			"extras": {"spirals": 0, "branch_ferns": 1, "hydra": 0, "marimo": 2, "riccia": 1},
+		},
+		"surface_extras": {"lily_pads": 0, "nautilus": 0, "cattails": 0, "fractal_moss": 5},
+		"terrain_relief": [
+			{"x": 0.65, "z": -0.55, "radius": 5, "mode": "raise"},
+			{"x": -0.65, "z": -0.42, "radius": 3, "mode": "raise"},
+		],
+		"starter_objects": [
+			{"id": "bronze_snail", "xz": Vector2(0.36, 0.46), "yaw": -158.0, "scale": 1.65, "sink": 0.04},
+			{"id": "shrimp_tubes", "xz": Vector2(-0.48, 0.28), "yaw": 15.0, "scale": 1.40, "sink": 0.06},
+			{"id": "cholla_wood", "xz": Vector2(-0.22, 0.60), "yaw": -18.0, "scale": 1.05, "sink": 0.06},
 		],
 	},
 }

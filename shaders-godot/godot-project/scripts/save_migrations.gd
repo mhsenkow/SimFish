@@ -55,7 +55,7 @@ static func version_of(d: Dictionary) -> int:
 			# JSON round-trips small ints as floats often enough to allow it,
 			# but only when it is actually integral.
 			var f: float = float(raw)
-			return int(f) if is_equal_approx(f, floorf(f)) else -1
+			return int(f) if is_finite(f) and f == floorf(f) else -1
 		TYPE_STRING, TYPE_STRING_NAME:
 			var s: String = String(raw)
 			return int(s) if s.is_valid_int() else -1

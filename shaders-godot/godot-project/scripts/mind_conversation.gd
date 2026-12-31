@@ -72,6 +72,7 @@ static func on_keeper_submit(f: Fish, text: String, sim: Node, result: Dictionar
 	MindKeeperModel.on_keeper_line(f, text, result, sim)
 	var convo: Dictionary = ensure_convo(f)
 	convo["active"] = true
+	convo["local_chat"] = result.get("local_chat", false)
 	convo["ttl"] = SESSION_TTL_S
 	convo["turn"] = "fish"
 	convo["last_keeper_t"] = Time.get_ticks_msec()
@@ -101,7 +102,7 @@ static func tick(f: Fish, dt: float, sim: Node) -> void:
 	if KeeperInput.gaze_fish_id != str(f.id) and KeeperInput.gaze_seconds < 1.0:
 		convo["ttl"] -= dt * 0.6
 	if float(convo.get("ttl", 0.0)) <= 0.0:
-		if was_active and not bool(convo.get("pending_goodbye", false)):
+		if was_active and not convo.get("local_chat", false) and not bool(convo.get("pending_goodbye", false)):
 			convo["pending_goodbye"] = true
 			_queue_goodbye(f, sim)
 		convo["active"] = false

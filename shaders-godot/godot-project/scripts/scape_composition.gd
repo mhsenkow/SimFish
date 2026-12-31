@@ -424,6 +424,46 @@ static func bias_toward(x: float, target: float, pull: float) -> float:
 	return x + clampf(want - x, -FOCAL_MAX_SHIFT, FOCAL_MAX_SHIFT)
 
 
+# Reserve an inner crown, then spread neighbours over successive annuli.
+# Jitter the golden angle to break up spokes. A shallow ellipse produces
+# runner drifts for carpets while leaving broad crypt rosettes room.
+static func stand_offset(index: int, count: int, radius: float, phase: float,
+		aspect: float, turn_roll: float, radial_roll: float) -> Vector2:
+	var angle := phase + float(index) * 2.39996323 + (turn_roll - 0.5) * 0.42
+	var extent := sqrt((float(index) + 0.45 + 0.50 * radial_roll) / float(maxi(1, count)))
+	if index == 0:
+		extent = 0.12 * radial_roll
+	return Vector2(cos(angle), sin(angle) * aspect) * radius * extent
+
+
+# Stone cells are oriented boxes mapping [-1,1] to the finished voxel.
+# A seed can put a small chip a whole voxel off a miniature stone. Pull
+# it back to the nearest solid face after rotation and weathering. Use
+# the reach along the actual contact ray so even thin tilted ledges touch.
+static func seat_stone_cell(cell: Transform3D, supports: Array[Transform3D],
+		floor_y: float, bury: float) -> Vector3:
+	var pos := cell.origin
+	if supports.is_empty():
+		var half_height := absf(cell.basis.x.y) + absf(cell.basis.y.y) + absf(cell.basis.z.y)
+		pos.y = floor_y + half_height + maxf(bury, -half_height)
+		return pos
+	var nearest := Vector3.ZERO
+	var distance_sq := INF
+	for support in supports:
+		var local := support.affine_inverse() * pos
+		var contact := support * local.clamp(-Vector3.ONE, Vector3.ONE)
+		var d := pos.distance_squared_to(contact)
+		if d < distance_sq:
+			nearest = contact
+			distance_sq = d
+	var delta := pos - nearest
+	var local_delta := (cell.basis.inverse() * delta).abs()
+	var reach := local_delta[local_delta.max_axis_index()]
+	if reach <= 0.82:
+		return pos
+	return nearest + delta * (0.82 / reach)
+
+
 # ---- Live scape ------------------------------------------------------------
 
 # Build the item list from a running tank. Kept here rather than in world.gd so

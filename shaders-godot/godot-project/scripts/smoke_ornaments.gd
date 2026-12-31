@@ -31,4 +31,37 @@ func _initialize() -> void:
 	var opening: float = AquascapeObjectMeshes.footprint("arch").x
 	t.check(opening > 1.4, "the arch is wide enough to swim through")
 	arch.free()
+	for id in ["stone_lantern", "buddha_statue", "emerald_horse", "bronze_snail", "porcelain_crane", "lotus_lamp"]:
+		t.check(not AquascapeObjectLibrary.voxels_for(id).is_empty(), "%s has blueprint cells" % id)
+		var statue := AquascapeObjectMeshes.spawn(id)
+		var footprint := AquascapeObjectMeshes.footprint(id)
+		var bounds := AABB(Vector3(-0.5 * footprint.x, 0, -0.5 * footprint.z), footprint).grow(0.0001)
+		var contained := true
+		var pieces: Array[AABB] = []
+		for part: MeshInstance3D in statue.get_children():
+			pieces.append(part.transform * part.get_aabb())
+			for vertex in part.mesh.get_faces():
+				if not bounds.has_point(part.transform * vertex):
+					contained = false
+		t.check(contained, "%s fits its placement preview even at rotated extremities" % id)
+		# Flood from the base to catch isolated trim or detached limbs.
+		var connected: Array[AABB] = [pieces.pop_front()]
+		for current in connected:
+			for i in range(pieces.size() - 1, -1, -1):
+				if current.grow(0.0001).intersects(pieces[i]):
+					connected.append(pieces.pop_at(i))
+		t.check(pieces.is_empty(), "%s has no floating details" % id)
+		if id == "stone_lantern":
+			var light := statue.get_node("Light") as MeshInstance3D
+			var roof := statue.get_node("Eaves") as MeshInstance3D
+			t.check(light.material_override is StandardMaterial3D and light.material_override.emission_enabled,
+				"lantern still lights its four windows")
+			t.check(roof.get_aabb().size.x > light.get_aabb().size.x * 2.0, "wide overhanging eaves")
+		if id == "emerald_horse":
+			var hoof_count := 0
+			for piece in connected:
+				if piece.position.y < 0.16 and piece.end.y > 0.16:
+					hoof_count += 1
+			t.equals(hoof_count, 2, "two separate hind hooves support the rearing horse")
+		statue.free()
 	quit(t.finish())

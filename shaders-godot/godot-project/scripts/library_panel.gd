@@ -2377,11 +2377,6 @@ func _build_preview_snail_shell(snail: Node3D, g: Dictionary) -> void:
 		voxel.material_override = VoxelMat.make_fauna(color)
 		parent.add_child(voxel)
 	SnailShell.build(snail, genome, add_box)
-	var ss: float = maxf(0.2, float(genome.get("shell_size", 1.0)))
-	var body: Color = genome.get("body_color", Color8(44, 31, 21))
-	for side in [-1.0, 1.0]:
-		add_box.call(snail, Vector3(0.10, -0.01 * ss, side * 0.06),
-			Vector3(0.03, 0.10 * ss, 0.03), body)
 
 
 func _preview_color(c: Variant) -> Color:

@@ -86,6 +86,11 @@ func _initialize() -> void:
 
 	# High habit keeps pads near the substrate (mat, not column).
 	var mc_hi_y: float = _mean_leaf_y(mc)
+	for group in mc._leaf_groups:
+		t.equals(group.size(), 5, "radius-one pad retains all four edges")
+		for handle in group:
+			t.check(handle.transform.basis.y.normalized().dot(Vector3.UP) > 0.97,
+				"CO₂-rich carpet pads rest nearly flat")
 	var mc_leggy := _make(host, {
 		"species_id": "monte_carlo",
 		"leaf_form": "round",

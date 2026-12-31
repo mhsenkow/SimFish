@@ -12,6 +12,7 @@ func _init() -> void:
 	_test_founding(t)
 	_test_crisis_recovery(t)
 	_test_arcs(t)
+	_test_keeper_replies(t)
 	_test_no_duplicate_sentences(t)
 	_test_save_roundtrip(t)
 	_test_migration(t)
@@ -149,6 +150,40 @@ func _test_arcs(t: TestSupport.Suite) -> void:
 			dup = true
 		titles[nm] = true
 	t.check(not dup, "chapter titles are unique")
+
+
+func _test_keeper_replies(t: TestSupport.Suite) -> void:
+	var sim := preload("res://scripts/tank_conversation_test_stub.gd").new()
+	var watcher := Chron.new()
+	watcher._sim = sim
+	watcher.data = Chron.new_state()
+	sim.set_meta(Chron.META_KEY, watcher)
+	var first := {"text": "Who is hungry?", "said": ""}
+	var entries := [first]
+	sim._tank_mind = {"keeper_turns": 1, "keeper_memory": {"entries": entries},
+			"last_keeper_text": first.text, "keeper_recent_lines": ["The snails are resting."]}
+	watcher._poll_keeper()
+	var pending := Chron.save_for(sim)
+	t.check(pending.open.ev.is_empty(), "a save during generation cannot borrow an earlier observation")
+	first.said = "Pip is hungry."
+	first["local_chat"] = true
+	var saved := Chron.save_for(sim)
+	t.equals(saved.open.ev, [_ev("keeper_talk", 1, {"c": first.text, "r": first.said})],
+			"save picks up the matching reply before the next timed poll")
+	entries.append({"text": "Forget it", "said": ""})
+	entries.append({"text": "Who else?", "said": "Only Pip.", "local_chat": true})
+	entries.append({"text": "How is the water?", "said": "It feels calm.", "local_chat": true})
+	sim._tank_mind.keeper_turns = 4
+	watcher._poll_keeper()
+	watcher._poll_keeper()
+	var events: Array = watcher.data.open.ev
+	t.equals(events.size(), 3, "several replies between polls, no duplicated or cancelled turns")
+	if events.size() == 3:
+		t.equals(events[1].r, "Only Pip.", "first quick reply keeps its place")
+		t.equals(events[2].c, "How is the water?", "newest reply stays with its question")
+	t.check(watcher._pending_keeper.is_empty(), "ambient fish speech cannot join a direct exchange")
+	watcher.free()
+	sim.free()
 
 
 func _test_no_duplicate_sentences(t: TestSupport.Suite) -> void:

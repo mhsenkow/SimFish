@@ -1436,6 +1436,7 @@ static func save_for(sim: Node) -> Dictionary:
 	var w: Node = for_sim(sim)
 	if w == null:
 		return {}
+	w.call("_poll_keeper")
 	w.call("_flush_pending_keeper")
 	return to_save(w.get("data"))
 
@@ -1455,6 +1456,7 @@ static func load_for(sim: Node, d: Dictionary) -> void:
 			st["keeper_turns"] = int((tm as Dictionary).get("keeper_turns", 0))
 		for f in _fish_of(sim):
 			w.call("_register_known", f)
+	w.set("_pending_keeper", {})
 	w.set("data", st)
 	w.call("_invalidate")
 	var saved_unix: int = int(d.get("saved_unix", 0))
@@ -1873,15 +1875,30 @@ func _poll_keeper() -> void:
 		return
 	data["keeper_turns"] = turns
 	_flush_pending_keeper()
-	var recent: Variant = (tm as Dictionary).get("keeper_recent_lines", [])
-	var reply: String = ""
-	if recent is Array and not (recent as Array).is_empty():
-		reply = String((recent as Array)[-1])
-	_pending_keeper = {
-		"ms": Time.get_ticks_msec(),
-		"c": String((tm as Dictionary).get("last_keeper_text", "")),
-		"r": reply,
-	}
+	# The turn counter advances on submission. The reply arrives later on
+	# that same ledger entry. Recent speech can belong to a different turn
+	# or even a spontaneous observation.
+	var ledger: Variant = tm.get("keeper_memory")
+	var entries: Variant = ledger.get("entries") if ledger is Dictionary else null
+	if not entries is Array:
+		return
+	for i in range(maxi(0, entries.size() - (turns - seen)), entries.size()):
+		var entry: Variant = entries[i]
+		if not entry is Dictionary or not entry.get("text") is String or not entry.get("said") is String:
+			continue
+		var latest: bool = i == entries.size() - 1
+		if entry.said.is_empty():
+			# Only the newest turn can still finish. Skip abandoned ones.
+			if latest:
+				data["keeper_turns"] = turns - 1
+			continue
+		var fields := {"c": entry.text, "r": entry.said}
+		if latest and not entry.get("local_chat", false):
+			# Only the old collective exchange invites a fish to chime in.
+			_pending_keeper = fields
+			_pending_keeper["ms"] = Time.get_ticks_msec()
+		else:
+			_record(make_event("keeper_talk", _day(), fields))
 
 
 func _flush_pending_keeper() -> void:

@@ -54,8 +54,6 @@ static func try_load(host: Node, sim: Node, world: Node, aquascape: AquascapeCon
 	var saves := AppServices.tank_saves()
 	if saves == null:
 		return
-	if not saves.is_active_save_compatible():
-		return
 	var path: String = saves.state_path(int(saves.active_slot))
 	if not FileAccess.file_exists(path):
 		return
@@ -63,6 +61,15 @@ static func try_load(host: Node, sim: Node, world: Node, aquascape: AquascapeCon
 	if d.is_empty():
 		if host.has_method("_show_corrupt_save_prompt"):
 			host.call("_show_corrupt_save_prompt", path)
+		return
+	if not saves.is_snapshot_compatible(d):
+		# The world normally archives mismatches before loading. If the
+		# file is still here, protect it from the next autosave.
+		if host.has_method("_show_incompatible_save_prompt"):
+			host.call("_show_incompatible_save_prompt", path, {
+				"refused": "stocking",
+				"reason": "This save does not match the tank settings. Your save is still in place.",
+			})
 		return
 	# Schema gate (BROAD_DIRECTIONS #4). A save from a newer build is refused
 	# outright rather than loaded with its new fields silently dropped — the
@@ -260,22 +267,6 @@ static func _async_serialize_and_write(path: String, payload: Variant) -> void:
 
 
 static func _async_write_save(path: String, json_text: String) -> void:
-	# Worker thread — no scene tree access; mirror TankSaves.write_text_atomic.
-	var base_dir: String = path.get_base_dir()
-	if not DirAccess.dir_exists_absolute(base_dir):
-		DirAccess.make_dir_recursive_absolute(base_dir)
-	var tmp: String = path + ".tmp"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		# Worker thread: push_warning is thread-safe, AppLog's file handle is
-		# not, so this path deliberately stays on push_warning.
-		push_warning("[walstad_loom] async save open failed at %s: err %d" % [tmp, FileAccess.get_open_error()])
-		return
-	f.store_string(json_text)
-	f.close()
-	if FileAccess.file_exists(path):
-		var ts_script := preload("res://scripts/tank_saves.gd")
-		ts_script.rotate_backups_static(path)
-	var err: Error = DirAccess.rename_absolute(tmp, path)
+	var err: Error = preload("res://scripts/tank_saves.gd").write_snapshot_atomic(path, json_text)
 	if err != OK:
-		push_warning("[walstad_loom] async save rename failed at %s: err %d" % [path, err])
+		push_warning("[walstad_loom] async save failed at %s: %s" % [path, error_string(err)])

@@ -42,6 +42,7 @@ const CONTRACT: Dictionary = {
 		"query_plants_in_radius": 2,
 	},
 	"World": {
+		"_build_snail_body": 1,
 		"irradiance_at": 1,
 		"plants_at_capacity": 0,
 		"clamp_xyz_in_tank": 1,
@@ -113,6 +114,16 @@ static func column_surface_y(world: Object, x: float, z: float,
 	if not _has(world, "column_surface_y"):
 		return fallback
 	return float(world.call("column_surface_y", x, z))
+
+
+# Ancestor discovery may walk through ordinary containers before World.
+static func is_snail_builder(node: Node) -> bool:
+	return is_instance_valid(node) and node.has_method("_build_snail_body")
+
+
+static func _build_snail_body(world: Object, snail: Node3D) -> void:
+	if _has(world, "_build_snail_body"):
+		world.call("_build_snail_body", snail)
 
 
 static func sample_flow(world: Object, pos: Vector3) -> Vector3:

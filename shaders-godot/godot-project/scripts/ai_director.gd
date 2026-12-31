@@ -696,6 +696,7 @@ func queue_fish_thought(f: Fish, sim: Node, situation: String = "inspect") -> St
 	ctx["voice_style"] = MindNarrator.voice_style_label(fid, f.personality, f.species)
 	ctx["primary_process"] = FishMindScience.primary_process(f)
 	ctx["fish_id"] = fid
+	ctx["local_chat"] = f._convo.get("local_chat", false)
 	var fb: String = MindNarrator.template_fish_reply(ctx) if is_reply \
 			else MindNarrator.template_fish_thought(ctx)
 	if situation == "keeper_initiate" and fb == "I hear you":
@@ -760,7 +761,10 @@ func _pump_fish_thought() -> void:
 		glm.call("queue_generate", full_key, prompt, fb, ctx, n_pred)
 		_thought_pending.pop_front()
 		return
-	var llm: Dictionary = _resolve_guardian_llm()
+	# Never forward a keeper exchange to an optional HTTP provider, even
+	# as part of a later ambient thought after the local engine unloads.
+	var private_turn := not str(ctx.get("keeper_text", "")).is_empty() or bool(ctx.get("local_chat", false))
+	var llm: Dictionary = {} if private_turn else _resolve_guardian_llm()
 	if llm.is_empty():
 		_thought_pending.pop_front()
 		if not _thought_pending.is_empty():

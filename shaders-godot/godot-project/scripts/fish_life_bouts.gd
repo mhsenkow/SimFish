@@ -82,15 +82,18 @@ static func bout_speed(f: Fish, target_spd: float, dt: float, eligible: bool,
 		daylight: float) -> float:
 	_seed(f)
 	f._bout_clock += dt
-	f._bout_t -= dt
-	var emergency: bool = emergency_interrupt(f)
-	if emergency and f._bout_kind != BOUT_CRUISE:
-		_abort_bout_soft(f)
-	if f._bout_t <= 0.0 or (not eligible and f._bout_kind != BOUT_CRUISE) or emergency:
-		if emergency:
+	# Roll a single recovery interval on entry. Hold it while the emergency
+	# lasts so frame rate cannot advance the fish's behaviour RNG stream.
+	if emergency_interrupt(f):
+		if not f._bout_interrupted:
 			_abort_bout_soft(f)
-		else:
-			_next_bout(f, eligible and not emergency, daylight)
+			f._bout_interrupted = true
+		f._bout_env = move_toward(f._bout_env, 1.0, dt * 2.2 * maxf(absf(1.0 - f._bout_env), 0.25))
+		return target_spd * f._bout_env
+	f._bout_interrupted = false
+	f._bout_t -= dt
+	if f._bout_t <= 0.0 or (not eligible and f._bout_kind != BOUT_CRUISE):
+		_next_bout(f, eligible, daylight)
 	var level: float
 	match f._bout_kind:
 		BOUT_HOVER:
@@ -101,13 +104,9 @@ static func bout_speed(f: Fish, target_spd: float, dt: float, eligible: bool,
 		_:
 			level = f._cruise_mult * (1.0 + 0.2 * sin(f._bout_clock * f._bout_w.x + f._bout_w.z)
 				+ 0.1 * sin(f._bout_clock * f._bout_w.y + f._bout_w.w))
-			# #338: danio glide between bursts rides a lower cruise floor.
-			if f.species == "danio" and f.get_meta("_danio_glide", false):
-				level *= 0.28
-	if not eligible or emergency:
+	if not eligible:
 		level = 1.0
-	# Emergency return eases toward cruise; never use dart snap-rate.
-	var rate: float = 2.2 if emergency else (7.0 if f._bout_kind == BOUT_DART else 1.4)
+	var rate: float = 7.0 if f._bout_kind == BOUT_DART else 1.4
 	f._bout_env = move_toward(f._bout_env, level, dt * rate * maxf(absf(level - f._bout_env), 0.25))
 	return target_spd * f._bout_env
 
@@ -115,7 +114,6 @@ static func bout_speed(f: Fish, target_spd: float, dt: float, eligible: bool,
 static func _next_bout(f: Fish, eligible: bool, daylight: float) -> void:
 	var r: RandomNumberGenerator = f._behavior_rng()
 	f._bout_yaw = 0.0
-	f.set_meta("_danio_glide", false)
 	var dur_mult: float = FishTiming.life_stage_bout_dur_mult(f.maturity)
 	# #355: satiety lengthens holds; hunger shortens them.
 	var hunger_hold: float = lerpf(1.25, 0.75, clampf(f.hunger, 0.0, 1.0))
@@ -134,7 +132,7 @@ static func _next_bout(f: Fish, eligible: bool, daylight: float) -> void:
 	var dart_lo: float = float(w[4])
 	var dart_hi: float = float(w[5])
 	var night: bool = daylight < 0.25
-	var p_dart: float = 0.0 if night or f.maturity == Fish.MATURITY_SENESCENT else 0.2
+	var p_dart: float = 0.2
 	var p_hover: float = 0.36 if night else 0.2
 	# Station-keepers (angel/betta/pleco sit) may park; active schoolers should
 	# mostly cruise — long near-zero hover bouts read as "frozen but wagging".
@@ -166,8 +164,8 @@ static func _next_bout(f: Fish, eligible: bool, daylight: float) -> void:
 		dart_hi = 1.1
 		hover_lo = 0.4
 		hover_hi = 1.2
-	# Never two darts back to back - a dart is punctuation.
-	if f._bout_kind == BOUT_DART:
+	# Apply vetoes last so species and arousal bonuses cannot restore darts.
+	if night or f.maturity == Fish.MATURITY_SENESCENT or f._bout_kind == BOUT_DART:
 		p_dart = 0.0
 	var roll: float = r.randf()
 	if roll < p_dart:
@@ -182,20 +180,15 @@ static func _next_bout(f: Fish, eligible: bool, daylight: float) -> void:
 			* dur_mult * hover_hold
 		# Park species may nearly stop; schoolers "hover" as a soft glide so
 		# their home spot still drifts over a few seconds.
-		if park_species:
+		if f.species == "danio":
+			f._bout_level = r.randf_range(0.18, 0.32)
+		elif park_species:
 			f._bout_level = r.randf_range(0.14, 0.34)
 		else:
 			f._bout_level = r.randf_range(0.38, 0.62)
-		if f.species == "danio":
-			f.set_meta("_danio_glide", true)
-			f._bout_level = r.randf_range(0.18, 0.32)
 	else:
 		f._bout_kind = BOUT_CRUISE
 		f._bout_t = FishTiming.lognormal_between(r, cruise_lo, cruise_hi) * dur_mult
-		if f.species == "danio" and r.randf() < 0.55:
-			# Burst-and-glide: a short cruise that will drop into a glide next.
-			f.set_meta("_danio_glide", false)
-			f._bout_t = FishTiming.lognormal_between(r, 0.5, 1.5) * dur_mult
 
 
 static func is_darting(f: Fish) -> bool:

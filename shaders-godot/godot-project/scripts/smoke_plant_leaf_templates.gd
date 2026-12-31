@@ -124,7 +124,10 @@ func _initialize() -> void:
 		if v.modulated and v.shade_t > 0.74:
 			margin = v
 	TestSupport.check(failed, margin != null, "pinnate template has a margin voxel")
-	for i in 24:
+	# At 90% variegation, 24 random draws all lighten about 8% of the
+	# time. Exercise both outcomes with a reproducible sequence.
+	seed(4242)
+	for i in 128:
 		seen[str(margin.base_color(RAMP, 0.4, varieg_mods).to_html())] = true
 	TestSupport.check(failed, seen.size() > 1,
 		"variegation still rolls per bake off a shared template (%d colors)"
@@ -143,6 +146,26 @@ func _initialize() -> void:
 		TestSupport.check(failed, tpl_form.size() == int(EXPECTED_VOXELS[form]),
 			"%s template holds %d voxels (got %d)"
 				% [form, int(EXPECTED_VOXELS[form]), tpl_form.size()])
+
+	# Broad blades and fern pinnae should form one connected surface.
+	for form in ["paddle", "cordate", "pinnate", "spade"]:
+		var params := _params_for(form)
+		if form == "paddle":
+			params.width = 2
+		var blade := LeafShapes.get_leaf_template(form, params)
+		var boxes: Array[AABB] = []
+		var shoulders := false
+		for part: LeafShapes.LeafVoxel in blade:
+			boxes.append(AABB(part.xform.origin - part.size * 0.5, part.size))
+			if not part.midrib:
+				shoulders = true
+		var joined: Array[AABB] = [boxes.pop_front()]
+		for box in joined:
+			for j in range(boxes.size() - 1, -1, -1):
+				if box.intersects(boxes[j]):
+					joined.append(boxes.pop_at(j))
+		TestSupport.check(failed, boxes.is_empty() and shoulders,
+			"%s has a connected blade with margins (%d detached)" % [form, boxes.size()])
 
 	# ---- A grown plant baked through templates behaves ----------------------
 	for form in ["paddle", "ribbon", "lance", "needle", "spade", "cordate",
@@ -225,13 +248,21 @@ func _check_form_parity(failed: Array[String], host: Node3D, form: String) -> vo
 	else:
 		var worst_pos: float = 0.0
 		var worst_basis: float = 0.0
+		var worst_size: float = 0.0
 		for i in from_tpl.size():
 			var a: VoxelBatch.Handle = from_tpl[i]
 			var b: VoxelBatch.Handle = from_nodes[i]
+			var lv: LeafShapes.LeafVoxel = tpl[i]
+			var local_box := holder.transform * lv.xform
+			for axis in 3:
+				var expected: Vector3 = local_box.basis[axis] * lv.size[axis]
+				worst_size = maxf(worst_size, (a.transform.basis[axis] - expected).length())
 			worst_pos = maxf(worst_pos, a.transform.origin.distance_to(b.transform.origin))
 			for axis in 3:
 				worst_basis = maxf(worst_basis,
 					(a.transform.basis[axis] - b.transform.basis[axis]).length())
+		TestSupport.check(failed, worst_size < 0.0001,
+			"%s preserves each voxel's local dimensions after rotation (worst %.5f)" % [form, worst_size])
 		if worst_pos > 0.0001:
 			failed.append("%s: instance origins match (worst %.5f)" % [form, worst_pos])
 		if worst_basis > 0.0001:

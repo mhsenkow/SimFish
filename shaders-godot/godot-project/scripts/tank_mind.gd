@@ -979,7 +979,7 @@ static func _opener_variants(topic: String, st: Dictionary, w: String) -> Array:
 
 # The collective reply. Returns {line, topics, heard, understood}. Records the
 # line in tm["keeper_recent_lines"] and never repeats the previous line.
-static func keeper_reply(sim, text: String) -> Dictionary:
+static func keeper_reply(sim, text: String, local_chat: bool = false) -> Dictionary:
 	var tm: Dictionary = ensure(sim)
 	var parsed: Dictionary = parse_keeper_words(text)
 	var topics: PackedStringArray = parsed["topics"]
@@ -996,6 +996,14 @@ static func keeper_reply(sim, text: String) -> Dictionary:
 	var about_id: String = str(intent_d.get("about_id", ""))
 	if intent != "" and not topics.has(intent):
 		topics.append(intent)
+	if local_chat:
+		# Hear the keeper immediately, including promises and tone. An empty
+		# "said" stays empty on cancellation. No template enters model history.
+		TankDialogue.update_promises(sim, tm, st)
+		var pledged := _remember_keeper(sim, tm, text, topics, st, "", bool(parsed.get("loud", false)))
+		return {"ok": true, "text": text, "topics": topics, "heard": heard,
+				"understood": understood, "tokens": tokens, "promise": pledged,
+				"intent": intent, "about_id": about_id, "tank_tier": KeeperCare.tier_from_sim(sim)}
 	var intent_line: String = TankDialogue.tank_intent_line(sim, tm, st, intent, about_id) if intent != "" else ""
 	var topic: String = topics[0] if not topics.is_empty() else ("known" if not known.is_empty() else "")
 	# Wellbeing is a meta-question — prefer a concrete topic when there is one.
@@ -1053,24 +1061,37 @@ static func keeper_reply(sim, text: String) -> Dictionary:
 			var urgent: String = str(_ground_variants(st, PackedStringArray([topic]))[0])
 			if chosen.length() + urgent.length() <= CALLBACK_LINE_MAX:
 				chosen = "%s. %s" % [chosen, urgent]
-	var promise: String = TankDialogue.record_keeper_line(sim, tm, text, topics, st, chosen)
-	recent.append(chosen)
-	while recent.size() > KEEPER_RECENT_MAX:
-		recent.pop_front()
-	tm["keeper_recent_lines"] = recent
+	var promise := _remember_keeper(sim, tm, text, topics, st, chosen, bool(parsed.get("loud", false)))
+	return {"line": chosen, "topics": topics, "heard": heard, "understood": understood,
+			"tokens": tokens, "callback": callback, "promise": promise,
+			"intent": intent, "about_id": about_id}
+
+
+static func _remember_keeper(sim, tm: Dictionary, text: String, topics: PackedStringArray,
+		st: Dictionary, chosen: String, loud: bool) -> String:
+	var promise := TankDialogue.record_keeper_line(sim, tm, text, topics, st, chosen)
+	if chosen != "":
+		_remember_spoken(tm, chosen)
 	tm["keeper_turns"] = int(tm.get("keeper_turns", 0)) + 1
 	tm["last_keeper_text"] = text.strip_edges().substr(0, 80)
 	# The keeper's voice is a real percept for the collective: comfort lifts
 	# mood a touch, shouting rattles it.
 	if topics.has("calm") or topics.has("love") or topics.has("greeting"):
 		tm["mood_valence"] = clampf(float(tm.get("mood_valence", 0.0)) + 0.03, -1.0, 1.0)
-	elif bool(parsed.get("loud", false)):
+	elif loud:
 		tm["mood_arousal"] = clampf(float(tm.get("mood_arousal", 0.18)) + 0.05, 0.0, 1.0)
 	_ledger(sim, tm, "the keeper spoke to all of us: \"%s\"" % text.strip_edges().substr(0, 48))
 	sim._tank_mind = tm
-	return {"line": chosen, "topics": topics, "heard": heard, "understood": understood,
-			"tokens": tokens, "callback": callback, "promise": promise,
-			"intent": intent, "about_id": about_id}
+	return promise
+
+
+static func _remember_spoken(tm: Dictionary, line: String) -> void:
+	var recent: Array = tm.get("keeper_recent_lines", [])
+	recent.append(line)
+	while recent.size() > KEEPER_RECENT_MAX:
+		recent.pop_front()
+	tm["keeper_recent_lines"] = recent
+
 
 
 const CALLBACK_LINE_MAX: int = 150

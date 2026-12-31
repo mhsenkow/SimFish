@@ -253,6 +253,17 @@ func _sync_chip_state() -> void:
 		b.modulate = Color.WHITE if f == _filter else Color(PanelTheme.DIM_FG, 0.85)
 
 
+# A link from a tank conversation should show the whole group, even when
+# the player previously searched this panel for a different resident.
+func show_group(group: int) -> void:
+	_filter = group
+	_query = ""
+	if _search != null:
+		_search.text = ""
+	_sync_chip_state()
+	_queue_rebuild()
+
+
 func _tools_btn(label: String, tip: String, method: String) -> Button:
 	var b := PanelTheme.make_secondary_button(label)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1095,12 +1106,6 @@ func _make_empty_state() -> Control:
 	elif _filter != Filter.ALL or _query != "":
 		var clear := PanelTheme.make_secondary_button(tr("Clear filters"))
 		clear.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		clear.pressed.connect(func():
-			_filter = Filter.ALL
-			_query = ""
-			if _search != null:
-				_search.text = ""
-			_sync_chip_state()
-			_queue_rebuild())
+		clear.pressed.connect(show_group.bind(Filter.ALL))
 		box.add_child(clear)
 	return box

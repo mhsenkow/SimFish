@@ -34,6 +34,8 @@ extends Node3D
 @export var clutch_morph: String = "sausage"
 @export var clutch_scale: float = 0.85
 
+var above_water: bool = false
+
 const HATCH_TIME: float = 60.0
 
 var _age: float = 0.0
@@ -72,6 +74,11 @@ func to_save_dict() -> Dictionary:
 		"inherited_shell_pattern_scale": inherited_shell_pattern_scale,
 		"inherited_shell_pattern_density": inherited_shell_pattern_density,
 		"inherited_shell_thickness": inherited_shell_thickness,
+		"inherited_parent_lineage": inherited_parent_lineage,
+		"inherited_parent_keys": inherited_parent_keys.duplicate(),
+		"clutch_morph": clutch_morph,
+		"clutch_scale": clutch_scale,
+		"above_water": above_water,
 		"age": _age,
 	}
 
@@ -101,10 +108,31 @@ func apply_save_dict(d: Dictionary) -> void:
 	inherited_shell_pattern_scale = float(d.get("inherited_shell_pattern_scale", inherited_shell_pattern_scale))
 	inherited_shell_pattern_density = float(d.get("inherited_shell_pattern_density", inherited_shell_pattern_density))
 	inherited_shell_thickness = float(d.get("inherited_shell_thickness", inherited_shell_thickness))
+	inherited_parent_lineage = str(d.get("inherited_parent_lineage", "Founders"))
+	if d.get("inherited_parent_keys") is Array:
+		inherited_parent_keys = d["inherited_parent_keys"].duplicate()
+	above_water = bool(d.get("above_water", inherited_shell_shape == "apple"))
+	var default_morph := "disc" if inherited_shell_shape == "ramshorn" else "sausage"
+	clutch_morph = str(d.get("clutch_morph", default_morph))
+	var default_scale := 0.55 if clutch_morph == "disc" else (0.95 if inherited_shell_shape == "apple" else 0.85)
+	clutch_scale = clampf(float(d.get("clutch_scale", default_scale)), 0.4, 1.2)
 	_age = float(d.get("age", 0.0))
 
 
+func reclamp_to_footprint() -> void:
+	var world := _get_world()
+	if world == null:
+		return
+	var p := SimGate.clamp_xyz_in_tank(world, global_position, 0.08)
+	if above_water and world.get("WATER_HEIGHT") != null:
+		p.y = float(world.get("WATER_HEIGHT")) + 0.11
+	global_position = p
+
+
 func _ready() -> void:
+	add_to_group("snail_eggs")
+	if wall_normal.is_finite() and not wall_normal.is_zero_approx():
+		basis = Basis(Quaternion(Vector3.UP, wall_normal.normalized()))
 	_build_visual()
 
 
@@ -113,10 +141,9 @@ func _build_visual() -> void:
 	# Ramshorn: flat disc. Pond/bladder: elongated sausage.
 	var c := Color8(235, 220, 170, 180)
 	var c2 := Color8(215, 200, 150)
-	if inherited_shell_shape == "apple":
+	if above_water:
 		c = Color8(230, 140, 160, 180)
 		c2 = Color8(210, 110, 140)
-		position.y += 0.35
 	var dot := Color8(90, 70, 50)
 	var sc: float = clampf(clutch_scale, 0.4, 1.2)
 	if clutch_morph == "disc":
@@ -193,7 +220,7 @@ func _get_world() -> Node:
 		return _world_ref
 	var n: Node = get_parent()
 	while n != null:
-		if n.has_method("_build_snail_body"):
+		if SimGate.is_snail_builder(n):
 			_world_ref = n
 			return n
 		n = n.get_parent()
@@ -213,8 +240,11 @@ func _hatch() -> void:
 		return
 	var baby := Node3D.new()
 	baby.set_script(load("res://scripts/snail.gd"))
-	parent.add_child(baby)
 	baby.position = position
+	if above_water:
+		var host := _get_world()
+		if host != null and host.get("WATER_HEIGHT") != null:
+			baby.position.y = float(host.get("WATER_HEIGHT")) - 0.08
 	baby.set("wall_normal", wall_normal)
 	baby.set("wall_min", wall_min)
 	baby.set("wall_max", wall_max)
@@ -241,12 +271,12 @@ func _hatch() -> void:
 	baby.set("_shell_thickness_explicit", true)
 	baby.set("parent_lineage", inherited_parent_lineage)
 	baby.set("_parent_keys", inherited_parent_keys.duplicate())
-	if baby.has_method("_ensure_named"):
-		baby._ensure_named()
+	# _ready derives scale, speed and the attachment plane from these traits.
+	parent.add_child(baby)
 	# Reuse world-side builder for all shell morphs; fallback keeps old behavior.
 	var world := _get_world()
-	if world != null and world.has_method("_build_snail_body"):
-		world._build_snail_body(baby)
+	if world != null:
+		SimGate._build_snail_body(world, baby)
 	else:
 		_build_baby_body(baby, inherited_shell_color, inherited_shell_size)
 	var sim := _get_sim()

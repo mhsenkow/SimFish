@@ -15,6 +15,7 @@ func _initialize() -> void:
 
 	_check_081_depth_contract(t)
 	_check_082_emergency_bout(t)
+	_check_bout_schedule(t)
 	_check_083_turn_bounds(t)
 	_check_084_fin_effort(t)
 	_check_086_speed_match(t)
@@ -63,6 +64,49 @@ func _check_082_emergency_bout(t: TestSupport.Suite) -> void:
 	f._startle_remaining = 0.4
 	t.check(LifeBouts.emergency_interrupt(f), "startle triggers emergency")
 	f.queue_free()
+
+
+func _check_bout_schedule(t: TestSupport.Suite) -> void:
+	var f: Fish = _make_fish()
+	var sim := preload("res://scripts/sim_test_stub.gd").new()
+	root.add_child(sim)
+	sim.rng.reset(42)
+	f.set_process(false)
+	f.id = "bout_schedule"
+	f.sim = sim
+	f.species = "danio"
+	f.swim_pattern = "school"
+	f.arousal = 0.9
+	f.hunger = 0.7
+	f._bout_kind = LifeBouts.BOUT_DART
+	f._bout_yaw = 0.6
+	var rng: RandomNumberGenerator = f._behavior_rng()
+	LifeBouts.bout_speed(f, 1.0, 0.05, true, 1.0)
+	var recovery: float = f._bout_t
+	var after_interrupt: int = rng.state
+	for _frame in 180:
+		LifeBouts.bout_speed(f, 1.0, 0.05, true, 1.0)
+	t.check(rng.state == after_interrupt, "sustained hunger does not consume per-frame RNG")
+	t.approx(f._bout_t, recovery, "recovery held until hunger clears")
+	t.approx(f._bout_yaw, 0.0, "interrupted dart loses yaw")
+	f.hunger = 0.48
+	LifeBouts.bout_speed(f, 1.0, 0.05, true, 1.0)
+	t.approx(f._bout_t, recovery - 0.05, "recovery resumes when fed")
+
+	# Strong species, age and arousal modifiers must respect the final vetoes.
+	for stage in [Fish.MATURITY_FRY, Fish.MATURITY_ADULT, Fish.MATURITY_SENESCENT]:
+		f.maturity = stage
+		var darts: int = 0
+		for _roll in 100:
+			LifeBouts._next_bout(f, true, 0.1 if stage == Fish.MATURITY_FRY else 1.0)
+			if LifeBouts.is_darting(f):
+				darts += 1
+		if stage == Fish.MATURITY_ADULT:
+			t.check(darts > 0, "adult danios still dart by day")
+		else:
+			t.equals(darts, 0, "no decorative darts for fry at night or seniors by day")
+	f.queue_free()
+	sim.queue_free()
 
 
 func _check_083_turn_bounds(t: TestSupport.Suite) -> void:

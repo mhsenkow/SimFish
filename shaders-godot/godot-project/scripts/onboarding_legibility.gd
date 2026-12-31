@@ -94,6 +94,8 @@ const SCENARIO_META: Dictionary = {
 	"pearl_gourami_palace": {"tier": 0, "tier_why": "Serene Asian tea garden · gentle lace-finned gouramis"},
 	"swordtail_guppy_meadow": {"tier": 0, "tier_why": "Beginner-friendly livebearers · nonstop color & fry"},
 	"severum_amazon": {"tier": 1, "tier_why": "Gentle-giant cichlid pair · wide driftwood river"},
+	"crane_marsh": {"tier": 0, "tier_why": "Peaceful schooling fish and shrimp in an established meadow"},
+	"bronze_grotto": {"tier": 0, "tier_why": "Fish-free grazing colony with sheltered feeding spots"},
 	"marimo_sphere_desk": {"tier": 0, "tier_why": "Minimalist desktop globe · peaceful shrimp & moss balls"},
 	"wildcard": {"tier": 1, "tier_why": "Random combo — preview before commit"},
 }

@@ -12,6 +12,8 @@ func _capture() -> void:
 	var script: GDScript = load("res://scripts/library_panel.gd")
 	var library: PanelContainer = script.new()
 	add_child(library)
+	# _load_preview_creature skips hidden panels, including a freshly built library.
+	library.visible = true
 	library.set_process(false)
 	library.call("_resume_preview_rendering")
 	var vp: SubViewport = library.get("_preview_viewport")
@@ -38,6 +40,8 @@ func _capture() -> void:
 	for entry in cases:
 		library.call("_load_preview_creature", entry["g"], entry["type"])
 		var tower: bool = entry["id"] == "snail_tower"
+		if entry["type"] == "snail":
+			camera.position = Vector3(2.0, 0.65, -0.7)
 		camera.size = 1.85 if tower else 1.35
 		camera.look_at(Vector3(0, 0.35 if tower else 0.15, 0), Vector3.UP)
 		for i in 8:

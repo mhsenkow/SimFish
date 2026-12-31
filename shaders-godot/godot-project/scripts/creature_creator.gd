@@ -132,6 +132,14 @@ func _ready() -> void:
 	_select_kind(Kind.FISH, true)
 
 
+func _notification(what: int) -> void:
+	# The hidden preview is detached to stop rendering. It won't be freed
+	# with our child nodes when a tank closes with the creator tucked away.
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_preview_viewport) \
+			and _preview_viewport.get_parent() == null:
+		_preview_viewport.free()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
@@ -467,7 +475,12 @@ func _rebuild_controls() -> void:
 		Kind.CORAL:   _build_coral_controls()
 		Kind.FLOATING: _build_floating_controls()
 		Kind.CLAM:    _build_clam_controls()
-	PanelTheme.arm_explore_sections.call_deferred(_controls_root)
+	# Schedule on the owner so a scene change also retires the callback.
+	_arm_creator_sections.call_deferred()
+
+
+func _arm_creator_sections() -> void:
+	PanelTheme.arm_explore_sections(_controls_root)
 
 
 func _build_fish_controls() -> void:
@@ -1456,19 +1469,12 @@ func _spawn_preview_snail(g: Dictionary) -> Node3D:
 	sn.position = Vector3(0, 0.0, 0)
 	sn.rotation.y = PI * 0.5
 	sn.scale = Vector3.ONE * SNAIL_PREVIEW_SCALE
-	var body_v: Variant = g.get("body_color", null)
-	var body_color: Color = body_v if body_v is Color else Color8(44, 31, 21)
 	# Build the shell from the shared module so the preview matches the live
 	# snail exactly — every shape, spire height, whorl count, pattern, flare
 	# and operculum, instead of the old 4-shape preview stub.
 	var add_box := func(par: Node3D, pos: Vector3, sz: Vector3, col: Color) -> void:
 		_snail_box(par, pos, sz, VoxelMat.make_fauna(col))
 	SnailShell.build(sn, g, add_box)
-	# Static eye-stalks for the preview (the live snail animates these).
-	var ss: float = float(g.get("shell_size", 1.0))
-	for zside in [0.06, -0.06]:
-		_snail_box(sn, Vector3(0.10, -0.01 * ss, zside),
-			Vector3(0.03, 0.10 * ss, 0.03), VoxelMat.make_fauna(body_color))
 	return sn
 
 

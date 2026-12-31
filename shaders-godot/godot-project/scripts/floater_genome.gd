@@ -52,13 +52,20 @@ static func enrich(src: Dictionary) -> Dictionary:
 	var morph: String = String(out.morph)
 	# Morph owns root/division honesty — always re-derive after merge so a
 	# mutated morph (or stale save) cannot keep a mismatched habit.
+	# Stored snapshots and enriched genomes already carry the effective
+	# spread rate. Apply a morph bias once, including when a mutation moves
+	# the same genome to a different morph.
+	var prior: String = str(src.get("spread_morph", morph if src.has("floater_version") else ""))
+	if prior != morph and prior != "":
+		out.spread_rate = float(out.spread_rate) / WorldFloaterManager.morph_spread_bias(prior)
 	out.root_habit = root_habit_for(morph)
 	out.division_mode = division_mode_for(morph)
 	match morph:
 		"duckweed":
 			out.palatability = maxf(float(out.palatability), 0.88)
 			out.shade_radius = 0.18
-			out.spread_rate = maxf(float(out.spread_rate), 0.82)
+			if prior != morph:
+				out.spread_rate = maxf(float(out.spread_rate), 0.82)
 		"frogbit", "water_lettuce":
 			out.shade_radius = maxf(float(out.shade_radius), 0.55)
 			out.root_biofilm_rate = maxf(float(out.root_biofilm_rate), 0.022)
@@ -82,7 +89,9 @@ static func enrich(src: Dictionary) -> Dictionary:
 			out.shade_radius = 0.22
 			out.leaf_size = minf(float(out.leaf_size), 0.26)
 			out.co2_independence = maxf(float(out.co2_independence), 0.92)
-	out.spread_rate = float(out.spread_rate) * WorldFloaterManager.morph_spread_bias(morph)
+	if prior != morph:
+		out.spread_rate = float(out.spread_rate) * WorldFloaterManager.morph_spread_bias(morph)
+	out.spread_morph = morph
 	if out.plant_name == "":
 		out.plant_name = _default_label(morph)
 	return out
@@ -139,6 +148,7 @@ static func from_floater(fp: FloatingPlant) -> Dictionary:
 		"base_color": fp.base_color,
 		"tip_color": fp.tip_color,
 		"spread_rate": fp.spread_rate,
+		"spread_morph": fp.morph,
 		"redroot_response": fp.redroot_response,
 		"palatability": fp.palatability,
 		"root_biofilm_rate": fp.root_biofilm_rate,
@@ -203,10 +213,6 @@ static func duplicate_mutate(src: Dictionary, generation: int) -> Dictionary:
 		]
 		var new_morph: String = morphs[randi() % morphs.size()]
 		out.morph = new_morph
-		# Morph hop must re-pin habit flags — do not leave the parent's
-		# root_habit / division_mode on the new morph (I48). Avoid a second
-		# enrich() here: spread_rate bias is not idempotent.
-		out.root_habit = root_habit_for(new_morph)
-		out.division_mode = division_mode_for(new_morph)
 		out.plant_name = _default_label(new_morph)
+		return enrich(out)
 	return out

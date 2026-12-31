@@ -10,7 +10,7 @@ A living pixel-art aquarium and quiet desktop companion with gentle generative l
 
 [h2]A Quiet Desktop Companion[/h2]
 [list]
-[*][b]Ready in one click:[/b] Start a populated Living tank with automatic feeding and ambient lo-fi already set up, or customize from 44 templates — from planted jungles and shrimp sanctuaries to a saltwater reef.
+[*][b]Ready in one click:[/b] Start a populated Living tank with automatic feeding and ambient lo-fi already set up, or customize from 46 templates — from planted jungles and shrimp sanctuaries to a saltwater reef.
 [*][b]Built to live alongside your work:[/b] Leave it running quietly on your screen, follow a favorite creature, snap photos, or drop in food whenever you take a break.
 [/list]
 

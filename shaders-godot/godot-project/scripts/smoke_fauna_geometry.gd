@@ -69,23 +69,33 @@ func _initialize() -> void:
 		var record := func(into: Array[AABB], pos: Vector3, size_v: Vector3) -> void:
 			var mesh_size: Vector3 = VoxelMat.get_box(size_v).size
 			into.append(AABB(pos - mesh_size * 0.5, mesh_size))
-		Shell.build(host, g, func(_parent: Node3D, pos: Vector3, size_v: Vector3, _color: Color):
-			record.call(boxes, pos, size_v))
+		Shell.build(host, g, func(parent: Node3D, pos: Vector3, size_v: Vector3, _color: Color):
+			record.call(boxes, parent.transform * pos, size_v))
 		# Continuity concerns the shell alone, so give the foot, its tentacles and
 		# eyes a parent of their own and leave them out.
 		Shell.build(host, g, func(parent: Node3D, pos: Vector3, size_v: Vector3, _color: Color):
-			if parent != foot:
+			if parent == host:
 				record.call(shell_boxes, pos, size_v), foot)
 		foot.free()
 		t.check(_connected(shell_boxes), "%s whorls stay connected at maximum spire height" % shape)
 		var preview := Node3D.new()
 		library.call("_build_preview_snail_shell", preview, g)
-		t.equals(preview.get_child_count(), boxes.size() + 2,
-			"%s preview uses the live shell and foot plus two eye stalks" % shape)
-		for i in boxes.size():
-			var mesh := preview.get_child(i) as MeshInstance3D
-			var size_v: Vector3 = (mesh.mesh as BoxMesh).size
-			t.check(mesh.position.distance_to(boxes[i].get_center()) < 0.000001 and size_v.is_equal_approx(boxes[i].size),
+		# The two eyes now share a mobile pivot with the tentacles. Flatten
+		# in emission order so their offsets are checked in model coordinates.
+		var stalks := preview.get_node_or_null("EyeStalks")
+		t.check(stalks != null and stalks.get_child_count() == 8,
+			"%s has one pair of segmented tentacles with eyes and highlights" % shape)
+		var actual: Array[AABB] = []
+		for child: Node3D in preview.get_children():
+			if child is MeshInstance3D:
+				record.call(actual, child.position, child.mesh.size)
+			else:
+				t.check(child == stalks, "%s has only the shared stalk pivot" % shape)
+				for mesh: MeshInstance3D in child.get_children():
+					record.call(actual, child.transform * mesh.position, mesh.mesh.size)
+		t.equals(actual.size(), boxes.size(), "%s has no duplicate or missing preview voxels" % shape)
+		for i in mini(actual.size(), boxes.size()):
+			t.check(actual[i].is_equal_approx(boxes[i]),
 				"%s preview box %d matches live geometry" % [shape, i])
 		preview.free()
 		host.free()

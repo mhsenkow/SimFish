@@ -69,13 +69,44 @@ func _initialize() -> void:
 		await process_frame
 		t.equals((picker.get("_template_grid") as GridContainer).get_child_count(),
 			ScenarioPicker.SCENARIOS.size(), "browse shows every template exactly once")
+		var filters: Dictionary = picker.get("_filter_buttons")
+		var search: LineEdit = picker.get("_search_box")
+		var reset: Button = picker.get("_reset_search")
+		var cards: GridContainer = picker.get("_template_grid")
+		filters["Sculptures"].pressed.emit()
+		var searches := {
+			"lotus lamp": ["crane_marsh"],
+			"bronze snail": ["bronze_grotto"],
+			"EASY mystery_snail moss": ["bronze_grotto"],
+			"chili rasbora dawn": ["crane_marsh"],
+			"hard lotus lamp": [],
+			"unmatched ornament": [],
+		}
+		for query in searches:
+			search.text = query
+			search.text_changed.emit(query)
+			await process_frame
+			var matches: Array[String] = []
+			for card: Control in cards.get_children():
+				if card.visible:
+					matches.append(card.get_meta("scenario").id)
+			var expected: Array = searches[query]
+			t.equals(matches, expected, "sculpture search for %s" % query)
+			t.equals(reset.visible, expected.is_empty(), "reset offered for empty results")
+		reset.pressed.emit()
+		await process_frame
+		t.check(search.text.is_empty() and cards.get_children().all(func(c: Control): return c.visible),
+			"reset clears both category and search")
+
 		browse.pressed.emit()
 		await process_frame
 		t.equals((picker.get("_template_grid") as GridContainer).get_child_count(),
 			3, "recommended view restores without duplicate cards")
 		var rows: Array = picker.get("_size_rows")
 		var caption: String = rows[0][0].text
+		var roster: String = rows[0][3].text
 		picker.call("_set_size_scale", 1.2)
+		t.check(rows[0][3].text != roster, "changing size updates recommended stocking")
 		t.check(rows[0][0].text != caption,
 			"size selection updates captions after switching template views")
 		picker.call("_set_size_scale", 1.0)
@@ -109,6 +140,46 @@ func _initialize() -> void:
 		t.check(String(showreel_btn.text).findn("Showreel") >= 0, "Showreel button label")
 	picker.queue_free()
 	await process_frame
+
+	if menu.get("_title_card") != null:
+		menu.call("_dismiss_title_card")
+		await process_frame
+	var origin: Button = menu.get("_new_btn")
+	var back := InputEventJoypadButton.new()
+	back.button_index = JOY_BUTTON_B
+	back.pressed = true
+	for action in ["_confirm_quit_from_menu", "_show_orientation_picker", "_show_walkthrough_offer"]:
+		origin.grab_focus()
+		menu.call(action)
+		await process_frame
+		var focused := root.gui_get_focus_owner()
+		if t.check(focused is Button and focused != origin, "%s takes keyboard focus" % action):
+			var modal := menu.get_child(-1)
+			t.check(modal.is_ancestor_of(focused), "%s focuses a modal button" % action)
+			t.check(modal.is_ancestor_of(focused.find_next_valid_focus()) and
+				modal.is_ancestor_of(focused.find_prev_valid_focus()), "%s keeps Tab inside" % action)
+			if action == "_confirm_quit_from_menu":
+				t.equals((focused as Button).text, "Cancel", "quit starts on Cancel")
+		menu.call("_unhandled_input", back)
+		await process_frame
+		t.check(root.gui_get_focus_owner() == origin, "%s restores shelf focus on gamepad Back" % action)
+		t.check(menu.get_node_or_null("MenuQuitConfirm") == null, "Back closes one overlay")
+
+	for slots in [[997], [997, 998]]:
+		menu.call("_on_delete_confirm", slots, ["Example", "Second"].slice(0, slots.size()))
+		await process_frame
+		var dialog := menu.get_node("MenuDeleteConfirm") as ConfirmationDialog
+		t.check(dialog.get_cancel_button().has_focus(), "delete defaults to Cancel for %d tanks" % slots.size())
+		var canceled: Array[bool] = []
+		dialog.canceled.connect(func(): canceled.append(true))
+		for pressed in [true, false]:
+			var enter := InputEventKey.new()
+			enter.keycode = KEY_ENTER
+			enter.pressed = pressed
+			dialog.push_input(enter)
+		await process_frame
+		t.check(not canceled.is_empty(), "Enter cancels without deleting")
+		t.check(menu.get_node_or_null("MenuDeleteConfirm") == null, "Cancel closes delete dialog")
 
 	# Couch focus helper must exist for modal focus jump.
 	var pt_src: String = (load("res://scripts/panel_theme.gd") as Script).source_code

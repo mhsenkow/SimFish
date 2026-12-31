@@ -288,14 +288,21 @@ static func promise_outcome_line(p: Dictionary) -> String:
 			"you promised to %s. it didn't come" % what][randi() % 2]
 
 
-# First resolved promise the tank has not mentioned yet (marks it told).
-static func take_untold_outcome(tm: Dictionary) -> String:
-	var mem: Dictionary = memory(tm)
-	for p in mem["promises"]:
+# The local model can lose the floor before speaking. Keep this record
+# eligible until the corresponding observation is actually shown.
+static func untold_outcome(tm: Dictionary) -> Dictionary:
+	for p in memory(tm)["promises"]:
 		if p is Dictionary and str(p.get("status", "")) in ["kept", "broken"] and not bool(p.get("told", false)):
-			p["told"] = true
-			return promise_outcome_line(p)
-	return ""
+			return p
+	return {}
+
+
+static func take_untold_outcome(tm: Dictionary) -> String:
+	var p := untold_outcome(tm)
+	if p.is_empty():
+		return ""
+	p["told"] = true
+	return promise_outcome_line(p)
 
 
 static func open_promise(tm: Dictionary, kind: String) -> Dictionary:
@@ -825,10 +832,10 @@ static func _musing_line(sim, tm: Dictionary, rt: Dictionary, st: Dictionary) ->
 # have been quiet INIT_KEEPER_QUIET_S, INIT_MIN_GAP_S between any two
 # initiations, INIT_KIND_COOLDOWN_S per kind. `enabled` = voice not off.
 static func maybe_initiate(sim, tm: Dictionary, rt: Dictionary, st: Dictionary, keeper_quiet_s: float,
-		now_s: float, enabled: bool = true, keeper_present: bool = true) -> Dictionary:
+		now_s: float, enabled: bool = true, keeper_present: bool = true, event_only: bool = false) -> Dictionary:
 	observe(sim, tm, rt, st, now_s)
 	# Morning after a dream: tell it once, if someone is there to hear it.
-	if keeper_present and dream_share_ready(tm, st):
+	if not event_only and keeper_present and dream_share_ready(tm, st):
 		var did: String = str((tm.get("last_dream", {}) as Dictionary).get("id", ""))
 		if did != "" and str(rt.get("dream_queued", "")) != did:
 			rt["dream_queued"] = did
@@ -847,14 +854,25 @@ static func maybe_initiate(sim, tm: Dictionary, rt: Dictionary, st: Dictionary, 
 		return {}
 	var pend: Array = rt.get("pending", []) as Array
 	var kind_last: Dictionary = rt.get("kind_last", {}) as Dictionary
+	if event_only:
+		# Direct chat may have resolved or shared a promise between polls.
+		# Derive these two reminders from the current records on every
+		# eligible poll, including after a cancelled or rejected generation.
+		pend = pend.filter(func(item: Dictionary): return item.kind not in ["promise", "dream"])
+		rt["pending"] = pend
+		if keeper_present:
+			if now_s - float(kind_last.get("promise", -INF)) >= INIT_KIND_COOLDOWN_S and not untold_outcome(tm).is_empty():
+				_push_pending(rt, "promise", {}, now_s)
+			if now_s - float(kind_last.get("dream", -INF)) >= INIT_KIND_COOLDOWN_S and dream_share_ready(tm, st):
+				_push_pending(rt, "dream", {}, now_s)
 	# Spontaneous thoughtful musing when the keeper is quietly watching and no
 	# urgent event is already waiting.
 	if keeper_present and pend.is_empty() and keeper_quiet_s >= INIT_MUSING_QUIET_S \
 			and now_s - float(rt.get("started_s", now_s)) >= INIT_MUSING_QUIET_S \
 			and now_s - float(kind_last.get("musing", -INF)) >= INIT_MUSING_COOLDOWN_S:
-		var mline: String = _musing_line(sim, tm, rt, st)
-		if mline != "":
-			_push_pending(rt, "musing", {"line": mline}, now_s)
+		var mline: String = "" if event_only else _musing_line(sim, tm, rt, st)
+		if event_only or mline != "":
+			_push_pending(rt, "musing", {} if event_only else {"line": mline}, now_s)
 			pend = rt.get("pending", []) as Array
 	if pend.is_empty():
 		return {}
@@ -866,15 +884,19 @@ static func maybe_initiate(sim, tm: Dictionary, rt: Dictionary, st: Dictionary, 
 			var cd: float = INIT_MUSING_COOLDOWN_S if kind == "musing" else INIT_KIND_COOLDOWN_S
 			if now_s - float(kind_last.get(kind, -INF)) < cd:
 				continue
-			var line: String = initiation_line(tm, p, st)
+			# Interactive tank speech gets the event itself. A dream or
+			# promise isn't marked heard until a local line actually lands.
+			var line: String = "" if event_only else initiation_line(tm, p, st)
 			pend.remove_at(i)
 			rt["pending"] = pend
-			if line == "":
+			if line == "" and not event_only:
 				return {}
 			kind_last[kind] = now_s
 			rt["kind_last"] = kind_last
 			rt["last_init_s"] = now_s
 			rt["count"] = int(rt.get("count", 0)) + 1
+			if event_only:
+				return p
 			return {"line": line, "kind": kind}
 	return {}
 

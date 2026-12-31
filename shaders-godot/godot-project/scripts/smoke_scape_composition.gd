@@ -204,4 +204,70 @@ func _initialize() -> void:
 		os_total += v
 	t.approx(os_total, 1.0, "an item taller than the tank still sums to 1", 0.01)
 
+	# A weathered outcrop is anchored on the local bed. Tiny inclusions and
+	# ledges stay in contact, even when the strata tilt in all three axes.
+	var axes := Basis.from_euler(Vector3(0.17, -0.42, 0.28))
+	var base := Transform3D(axes * Basis.from_scale(Vector3(0.62, 0.34, 0.5)), Vector3.ZERO)
+	var supports: Array[Transform3D] = []
+	base.origin = SC.seat_stone_cell(base, supports, 2.4, -0.08)
+	var low := INF
+	for corner in 8:
+		var vertex := AABB(-Vector3.ONE, Vector3.ONE * 2.0).get_endpoint(corner)
+		low = minf(low, (base * vertex).y)
+	t.approx(low, 2.32, "lowest rotated corner is buried by the chosen amount", 0.001)
+	supports.append(base)
+	var chip := Transform3D(Basis.from_scale(Vector3(0.04, 0.02, 0.03)),
+		base * Vector3(4.0, 0.2, 0.0))
+	var seated := SC.seat_stone_cell(chip, supports, 2.4, -0.08)
+	var contact := base * Vector3(1.0, 0.2, 0.0)
+	var inside := (chip.basis.inverse() * (contact - seated)).abs()
+	t.check(inside[inside.max_axis_index()] < 1.0, "vein shares material with the tilted rock")
+	t.check((base.affine_inverse() * seated).x > 1.0, "vein is still visible above the face")
+	chip.origin = contact
+	t.equals(SC.seat_stone_cell(chip, supports, 2.4, -0.08), contact,
+		"an attached chip retains its authored placement")
+
+	_check_stands(t)
 	quit(t.finish())
+
+
+class SlopedBed extends TerrainVoxelGrid:
+	func surface_y_at(x: float, z: float) -> float:
+		return 1.7 + x * 0.16 + z * 0.04
+
+
+func _check_stands(t: TestSupport.Suite) -> void:
+	# Use the live planter without starting a full World build.
+	var world: Node3D = load("res://scripts/world.gd").new()
+	var plants := Node3D.new()
+	root.add_child(plants)
+	var sim := SimDriver.new()
+	world.set("plants_root", plants)
+	world.set("sim", sim)
+	world.set("terrain_grid", SlopedBed.new())
+	world.set("_focal_side_cache", 1)
+	var rng: RandomNumberGenerator = world.get("_rng")
+	rng.seed = 923
+	var spec := {"leaf_form": "lance", "leaf_length": 3, "max": [11, 18],
+		"rate": 0.18, "sway": 0.16, "reaches_surface": true,
+		"ramp": [Color.DARK_GREEN, Color.GREEN, Color.YELLOW_GREEN,
+			Color.OLIVE, Color.CORAL, Color.RED]}
+	var center := Vector2(SC.power_point_x(8.0, 1) - 0.95, -1.0)
+	world.call("_spawn_stand", spec, center, 9, 0.6, 2, 4)
+	center.x = SC.bias_toward(center.x, SC.power_point_x(8.0, 1), SC.focal_pull_for_height(18))
+	t.check(plants.get_child_count() >= 4, "an unobstructed bunch keeps its crown and flanks")
+	var leaned := 0
+	for plant: Plant in plants.get_children():
+		var pos := plant.global_position
+		var delta := Vector2(pos.x, pos.z) - center
+		t.check(delta.length() <= 0.601, "shortened edge shoots stay with their stand")
+		t.approx(pos.y, world.call("column_surface_y", pos.x, pos.z),
+			"crown rests on the shifted terrain column", 0.001)
+		if plant.lean_gain > 1.0:
+			leaned += 1
+			t.check(plant.lean_override.dot(delta.normalized()) > 0.99,
+				"trimmed shoots fan out from the actual center")
+	t.check(leaned >= 2, "dome has at least two outward shoots")
+	sim.free()
+	plants.free()
+	world.free()

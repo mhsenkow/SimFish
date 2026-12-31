@@ -1829,6 +1829,7 @@ static func make_living_preview(accent: Color, preview_seed: float, height: floa
 		mat.set_shader_parameter("bottom_color", bottom)
 		mat.set_shader_parameter("fish_color", accent)
 		mat.set_shader_parameter("seed", preview_seed)
+		mat.set_shader_parameter("shimmer_speed", AccessibilityRuntime.motion_scale())
 		water.material = mat
 	frame.add_child(water)
 	return frame

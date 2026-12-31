@@ -102,7 +102,45 @@ func _initialize() -> void:
 		"P2: soft water (KH 1) must swing at least as much as hard (KH 12) — "
 			+ "soft %.4f, hard %.4f" % [soft_swing, hard_swing])
 
+	_check_chemistry_steps(t)
 	quit(t.finish())
+
+
+func _check_chemistry_steps(t: TestSupport.Suite) -> void:
+	# Keep these amounts below the soft ceilings so only the explicit
+	# background ammonia source and nitrate sink change total nitrogen.
+	var fresh := WaterChemistry.new()
+	fresh.apply_established_start()
+	fresh.ammonia = 0.2
+	fresh.nitrite = 0.1
+	var initial_n: float = fresh.ammonia + fresh.nitrite + fresh.nitrate
+	fresh.draw_carbonate(4.8)
+	var depleted_gh: float = fresh.gh
+	fresh.tick(10.0, null, null, 0, 0.0)
+	t.approx(fresh.ammonia + fresh.nitrite + fresh.nitrate,
+		initial_n + 10.0 * (0.0014 - 0.0006), "coarse nitrification conserves nitrogen")
+	t.approx(fresh.gh, depleted_gh, "plant uptake cannot replenish shell-depleted GH")
+
+	var reef := WaterChemistry.new()
+	reef.apply_reef_start()
+	var initial_nutrients: float = reef.reef_nutrients
+	reef.tick(0.0, null, null, 380, 0.0, 0.0, true)
+	t.approx(reef.reef_nutrients, initial_nutrients, "zero elapsed time means no reef uptake")
+	reef.tick(1.0, null, null, 380, 0.0, 0.0, true)
+	var split := WaterChemistry.new()
+	split.apply_reef_start()
+	for _i in 10:
+		split.tick(0.1, null, null, 380, 0.0, 0.0, true)
+	t.approx(split.reef_nutrients, reef.reef_nutrients, "reef uptake scales with elapsed time")
+
+	for chem in [fresh, reef]:
+		chem.ammonia = 0.4
+		chem.tick(0.1, null, null, 0, 0.0, 0.0, chem == reef)
+		var before: float = chem.toxic_ammonia_level()
+		t.check(before > 0.0, "water change begins with measurable toxic ammonia")
+		chem.apply_water_change(0.5)
+		t.approx(chem.toxic_ammonia_level(), before * 0.65,
+			"water change immediately dilutes toxic ammonia")
 
 
 # ---- Harness ----
@@ -140,9 +178,16 @@ func _run_cycle(samples: int) -> Array[Dictionary]:
 	return out
 
 
+class OxygenWorld extends Node:
+	func effective_warmth_at(_position: Vector3) -> float:
+		return 0.55
+
+
 func _run_o2(aeration: float) -> float:
 	var sim := SimDriver.new()
-	root.add_child(sim)
+	var world := OxygenWorld.new()
+	root.add_child(world)
+	world.add_child(sim)
 	sim.dissolved_o2 = 0.2
 	# Aeration is two rates on SimDriver, not one scalar.
 	sim.aeration_air_rate = aeration
@@ -151,20 +196,22 @@ func _run_o2(aeration: float) -> float:
 		sim.tank_age_s += 5.0
 		sim._tick(SimDriver.SIM_DT)
 	var v: float = sim.dissolved_o2
-	sim.queue_free()
+	world.queue_free()
 	return v
 
 
 func _run_o2_under_load(ammonia: float) -> float:
 	var sim := SimDriver.new()
-	root.add_child(sim)
+	var world := OxygenWorld.new()
+	root.add_child(world)
+	world.add_child(sim)
 	sim.dissolved_o2 = 0.8
 	sim.water_chemistry.ammonia = ammonia
 	for _i in 200:
 		sim.tank_age_s += 5.0
 		sim._tick(SimDriver.SIM_DT)
 	var v: float = sim.dissolved_o2
-	sim.queue_free()
+	world.queue_free()
 	return v
 
 

@@ -2861,7 +2861,7 @@ func _is_roster_creature(c: Node) -> bool:
 		return true
 	var scr: Script = c.get_script()
 	var p: String = scr.resource_path if scr != null else ""
-	return p.ends_with("snail.gd") or p.ends_with("clam.gd")
+	return p.ends_with("/snail.gd") or p.ends_with("clam.gd")
 
 
 # True when a node still belongs on the followable roster (not dying / freeing).
@@ -2899,7 +2899,7 @@ func living_creatures() -> Array:
 				continue
 			var scr: Script = sn.get_script()
 			var p: String = scr.resource_path if scr != null else ""
-			if p.ends_with("snail.gd"):
+			if p.ends_with("/snail.gd"):
 				out.append(sn)
 	return out
 
@@ -3853,7 +3853,7 @@ func _rebuild_snail_grid() -> void:
 	if snails_root == null or not is_instance_valid(snails_root):
 		return
 	for sn in snails_root.get_children():
-		if not is_instance_valid(sn):
+		if not is_instance_valid(sn) or sn.is_queued_for_deletion() or not sn.is_in_group("snails"):
 			continue
 		var sp: Vector3 = (sn as Node3D).global_position
 		var cell := Vector2i(
@@ -3882,7 +3882,7 @@ func query_snails_in_radius(pos: Vector3, max_dist: float, babies_only: bool = t
 				continue
 			var bucket: Array = _snail_grid[cell]
 			for sn in bucket:
-				if not is_instance_valid(sn):
+				if not is_instance_valid(sn) or sn.is_queued_for_deletion():
 					continue
 				if babies_only and sn.get("is_baby") != true:
 					continue
@@ -4458,7 +4458,7 @@ func _tick(dt: float) -> void:
 			if not is_instance_valid(c):
 				continue
 			# Fast group check instead of comparing each child's script path.
-			if not c.is_in_group("snails"):
+			if c.is_queued_for_deletion() or not c.is_in_group("snails"):
 				continue
 			snail_n += 1
 			_live_snails.append(c)
@@ -6313,7 +6313,7 @@ func _count_snails_and_eggs() -> Dictionary:
 	if root == null:
 		return {"snails": 0, "eggs": 0}
 	for c in root.get_children():
-		if not is_instance_valid(c):
+		if not is_instance_valid(c) or c.is_queued_for_deletion():
 			continue
 		if c.is_in_group("snails"):
 			snails += 1
@@ -6615,13 +6615,13 @@ func _pick_elite_snail() -> Node3D:
 	if root == null:
 		return null
 	for s in root.get_children():
-		if not is_instance_valid(s):
+		if not is_instance_valid(s) or s.is_queued_for_deletion():
 			continue
 		if not s.is_in_group("snails"):
 			continue
 		if s.get("is_baby") == true:
 			continue
-		var age: float = float(s.get("_age")) if s.get("_age") != null else 0.0
+		var age: float = float(s.age)
 		if age > best_age:
 			best_age = age
 			best = s as Node3D
@@ -7228,7 +7228,7 @@ func _emit_stats() -> void:
 	var snail_babies: int = 0
 	if snails_container != null:
 		for s in snails_container.get_children():
-			if not is_instance_valid(s):
+			if not is_instance_valid(s) or s.is_queued_for_deletion():
 				continue
 			# Only count nodes that look like snails (have a generation field +
 			# is_baby property). Skip stray markers / decoration / egg sacs.
@@ -7494,6 +7494,7 @@ func save_state() -> Dictionary:
 		"shrimp": [],
 		"snails": [],
 		"snail_eggs": [],
+		"trumpet_snails": [],
 		"fish_eggs": [],
 		"waste": [],
 		"algae": [],
@@ -7523,17 +7524,19 @@ func save_state() -> Dictionary:
 			out["shrimp"].append(sh.to_save_dict())
 	if snails_root != null:
 		for sn in snails_root.get_children():
-			if not is_instance_valid(sn):
+			if not is_instance_valid(sn) or sn.is_queued_for_deletion():
 				continue
 			# Snail eggs and adult snails both live under snails_root; tell
 			# them apart by script path. snail_egg has its own apply_save_dict
 			# but doesn't extend Snail.
 			var script: Script = sn.get_script()
 			var path: String = script.resource_path if script != null else ""
-			if path.ends_with("snail.gd"):
+			if path.ends_with("/snail.gd"):
 				if sn.has_method("to_save_dict"):
 					out["snails"].append(sn.to_save_dict())
-			elif path.ends_with("snail_egg.gd"):
+			elif path.ends_with("/trumpet_snail.gd"):
+				out["trumpet_snails"].append(sn.to_save_dict())
+			elif path.ends_with("/snail_egg.gd"):
 				if sn.has_method("to_save_dict"):
 					out["snail_eggs"].append(sn.to_save_dict())
 	for e in eggs:
@@ -7734,7 +7737,14 @@ func load_state(d: Dictionary) -> void:
 			id_map[String(sh.id)] = sh
 
 	# 7. Snails + snail eggs (children of snails_root).
+	_snail_grid.clear()
+	for ts_dict in d.get("trumpet_snails", []):
+		_spawn_trumpet_from_dict(ts_dict)
 	for sn_dict in d.get("snails", []):
+		# Older builds mixed the trumpet's two-field snapshot into snails.
+		if sn_dict.size() == 2 and sn_dict.has("age") and sn_dict.has("pos"):
+			_spawn_trumpet_from_dict(sn_dict)
+			continue
 		var sn: Node3D = _spawn_snail_from_dict(sn_dict)
 		if sn != null:
 			id_map[String(sn.id)] = sn
@@ -7756,7 +7766,7 @@ func load_state(d: Dictionary) -> void:
 	# 9b. Floating surface plants (stored on World, not in plants[]).
 	var w_load: Node = world_node()
 	if w_load != null and w_load.has_method("restore_floaters"):
-		w_load.restore_floaters(d.get("floaters", []))
+		w_load.restore_floaters(d.get("floaters", null))
 	if w_load != null and w_load.has_method("restore_ambient"):
 		w_load.restore_ambient(d.get("world_ambient", {}))
 	if save_ver < SAVE_STATE_VERSION and not d.has("world_ambient"):
@@ -8027,6 +8037,18 @@ func _spawn_shrimp_from_dict(d: Dictionary) -> Shrimp:
 	return sh
 
 
+func _spawn_trumpet_from_dict(d: Dictionary) -> void:
+	var container := ensure_snails_root()
+	if container == null:
+		return
+	var trumpet := preload("res://scripts/trumpet_snail.gd").new()
+	trumpet.sim = self
+	trumpet.substrate_top_y = substrate_top_y
+	trumpet.apply_save_dict(d)
+	container.add_child(trumpet)
+	trumpet.global_position = SaveHelpers.array_to_vec3(d.get("pos", []), Vector3.ZERO)
+
+
 func _spawn_snail_from_dict(d: Dictionary) -> Node3D:
 	var snails_parent: Node3D = ensure_snails_root()
 	if snails_parent == null:
@@ -8035,10 +8057,12 @@ func _spawn_snail_from_dict(d: Dictionary) -> Node3D:
 	if snail_script == null:
 		return null
 	var sn: Node3D = snail_script.new()
+	sn.snail_name = str(d.get("snail_name", ""))
 	snails_parent.add_child(sn)
 	sn.global_position = SaveHelpers.array_to_vec3(d.get("pos", []), Vector3.ZERO)
 	if sn.has_method("apply_save_dict"):
 		sn.apply_save_dict(d)
+	SimGate._build_snail_body(world_node(), sn)
 	if sn.has_method("get_saved_genome"):
 		_record_organism_discovery(sn.get_saved_genome())
 	return sn
@@ -8052,10 +8076,9 @@ func _spawn_snail_egg_from_dict(d: Dictionary) -> Node3D:
 	if egg_script == null:
 		return null
 	var se: Node3D = egg_script.new()
+	se.apply_save_dict(d)
 	snails_parent.add_child(se)
 	se.global_position = SaveHelpers.array_to_vec3(d.get("pos", []), Vector3.ZERO)
-	if se.has_method("apply_save_dict"):
-		se.apply_save_dict(d)
 	return se
 
 

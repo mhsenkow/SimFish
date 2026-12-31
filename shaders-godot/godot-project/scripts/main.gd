@@ -25,7 +25,9 @@ const KeeperCare = preload("res://scripts/keeper_care.gd")
 const MindConversation = preload("res://scripts/mind_conversation.gd")
 const _TankMindScript = preload("res://scripts/tank_mind.gd")
 const _TankDialogueScript = preload("res://scripts/tank_dialogue.gd")
-const ColonyMind = preload("res://scripts/colony_mind.gd")
+const KeeperChat = preload("res://scripts/keeper_chat.gd")
+const ChatActions = preload("res://scripts/keeper_chat_actions.gd")
+const TankTopics = preload("res://scripts/tank_chat_topics.gd")
 const UiPanelManagerScript = preload("res://scripts/ui_panel_manager.gd")
 const _DayTimeline = preload("res://scripts/day_timeline.gd")
 const OnboardingRuntimeScript = preload("res://scripts/onboarding_runtime.gd")
@@ -46,8 +48,7 @@ const BUILD_SETTLE_CURTAIN_TIMEOUT_S: float = 12.0
 const PHOTO_EXPORT_SCALE: int = 2
 const VOICE_BODY_FIRST_DELAY_S: float = 0.75
 const VOICE_TEMPLATE_DELAY_S: float = 0.35
-const TANK_COLONY_FIRST_S: float = 2.4
-const TANK_COLONY_STEP_S: float = 1.8
+
 
 
 @onready var sub_viewport: SubViewport = $SubViewport
@@ -354,16 +355,22 @@ var _keeper_ack_t: float = 0.0
 # Short visible conversation log under the strip (keeper line + replies).
 var _keeper_history_label: Label = null
 var _keeper_history: Array = []
-# fish_id -> msec deadline: replies from these fish land in the history.
-var _keeper_addressed: Dictionary = {}
 const KEEPER_HISTORY_MAX: int = 8
 const KEEPER_HISTORY_SHOWN: int = 4
-const KEEPER_REPLY_WINDOW_MS: int = 30000
-const TANK_RESPONDER_FIRST_S: float = 1.4
-const TANK_RESPONDER_STEP_S: float = 1.6
-# Fish-to-fish follow-ups after a tank exchange (TankDialogue bounds them).
-const TANK_FOLLOWUP_DELAY_S: float = 1.9
-var _tank_followup_rt: Dictionary = {}
+var _chat: KeeperChat
+var _chat_scroll: ScrollContainer
+var _chat_actions: HBoxContainer
+var _chat_compose: HBoxContainer
+var _chat_send: Button
+var _chat_switch: Button
+var _chat_topics: MenuButton
+var _chat_tank_name := ""
+var _chat_drafts := {}
+var _tank_draft_explicit := false
+var _chat_recipient := 0
+var _chat_until_ms := 0
+var _chat_prompt := ""
+var _chat_last_line := ""
 # Tank speaks first (TankDialogue rate-limits; this only throttles the poll).
 const TANK_INITIATIVE_POLL_S: float = 2.0
 var _tank_initiative_rt: Dictionary = {}
@@ -380,7 +387,6 @@ var _chatter_gen: int = 0
 # throttles the poll). The keeper counts as present after recent input.
 const KEEPER_QUESTION_POLL_S: float = 5.0
 const KEEPER_QUESTION_PRESENT_S: float = 120.0
-const KEEPER_ANSWER_REPLY_S: float = 1.2
 var _keeper_question_rt: Dictionary = {}
 var _keeper_question_cd: float = 12.0
 var _keeper_last_spoke_ms: int = 0
@@ -1994,10 +2000,6 @@ func _ready() -> void:
 		_sim.connect("guardian_recap_streaming", _on_guardian_recap_streaming)
 	if _sim != null and _sim.has_signal("fish_thought_spoke"):
 		_sim.connect("fish_thought_spoke", _on_fish_thought_spoke)
-	var ai_dir := AppServices.ai_director()
-	if ai_dir != null and ai_dir.has_signal("fish_thought_streaming"):
-		if not ai_dir.fish_thought_streaming.is_connected(_on_fish_thought_streaming):
-			ai_dir.fish_thought_streaming.connect(_on_fish_thought_streaming)
 	if _sim != null and _sim.has_signal("fish_voiced_wake"):
 		_sim.connect("fish_voiced_wake", _on_fish_voiced_wake)
 	var glm := AppServices.guardian_llm()
@@ -3250,7 +3252,7 @@ const BIOTOPE_PALETTES: Dictionary = {
 		"282420","403830","585040","706858","888070","a09880","b8b098","d0c8b0",
 		"101418","202428","303438","484c50","606468","787c80","909498","a8acb0",
 		"ffffff","f0ece0","d8d0c0","c04038","d87828","e8b830","3878a8","4048a0",
-		"682898","984878","000000","584830","383020","201810","f8f4e8","ffffff",
+		"682898","984878","000000","584830","2c4a2e","4c7844","f8f4e8","86a860",
 	],
 	"asian_peat": [
 		"080806","100e0a","1a1610","282018","383020","504830","6a6040","887858",
@@ -6867,13 +6869,16 @@ func follow_creature(creature: Node, mode: int = FollowMode.PIP) -> void:
 		_follow_saved_radius = radius
 	if _follow_target != creature:
 		_reset_pigment_on_cut()
-		_clear_follow_thought_ui()
+		# Watching a snail, shrimp or clam still addresses the whole tank.
+		if (is_instance_valid(_follow_target) and _follow_target is Fish) or creature is Fish:
+			_clear_follow_thought_ui()
 		_follow_inner_thought_last_line = ""
 		_follow_inner_thought_cd = 0.0
 		_follow_reticle_age = 0.0
 		_follow_hold_valid = false
 		_follow_slide_sign = -_follow_slide_sign
 	_follow_target = creature as Node3D
+	_switch_chat_recipient(_follow_target as Fish)
 	_follow_mode = mode
 	_auto_orbit = false
 	if creature is Fish and _sim != null:
@@ -6908,6 +6913,7 @@ func set_follow_mode(mode: int) -> void:
 # Stop following entirely: clears the target and hides the portal + info panel.
 func clear_follow() -> void:
 	var had_follow := _follow_target != null
+	var leaving_fish := _chat_recipient != 0
 	if had_follow:
 		_reset_pigment_on_cut()
 	# Give the player back the shot they had before the push-in (#8).
@@ -6916,12 +6922,14 @@ func clear_follow() -> void:
 		_apply_camera()
 	_follow_saved_radius = 0.0
 	_follow_target = null
+	_switch_chat_recipient(null)
 	_follow_mode = FollowMode.OFF
 	_follow_chasing = false
 	_follow_los_blocked_s = 0.0
 	_follow_los_nudge = Vector3.ZERO
 	_cinema_active = false
-	_clear_follow_thought_ui()
+	if leaving_fish:
+		_clear_follow_thought_ui()
 	if portal_container != null:
 		portal_container.visible = false
 	_update_portal_pip()
@@ -7279,15 +7287,8 @@ func _on_fish_thought_spoke(speaker: Fish, text: String) -> void:
 	var nm: String = _creature_display_name(speaker)
 	var line: String = text.strip_edges()
 	var follow_this: bool = _follow_target == speaker and is_instance_valid(speaker)
-	var addressed: bool = _keeper_addressed.has(fish_id) \
-			and Time.get_ticks_msec() <= int(_keeper_addressed[fish_id])
-	if _keeper_addressed.has(fish_id) and not addressed:
-		_keeper_addressed.erase(fish_id)
 	_defer_voice_presentation(func() -> void:
 		var sp: Fish = _fish_by_id(fish_id)
-		if addressed:
-			_keeper_history_push(nm, line)
-			_maybe_tank_followup(fish_id, line)
 		if follow_this and sp != null:
 			var is_reply: bool = MindConversation.session_active(sp)
 			_show_follow_thought_typewriter(sp, nm, line, is_reply)
@@ -7295,22 +7296,7 @@ func _on_fish_thought_spoke(speaker: Fish, text: String) -> void:
 			_push_notification("fish_thought", "info", nm, line, false)
 		var audio := get_node_or_null("AmbientAudio")
 		if audio != null and audio.has_method("on_fish_thought") and sp != null:
-			audio.on_fish_thought(sp, line, addressed), VOICE_BODY_FIRST_DELAY_S)
-
-
-func _on_fish_thought_streaming(fish_id: String, partial: String, situation: String) -> void:
-	if situation != "keeper_reply" or partial.strip_edges() == "":
-		return
-	if _follow_target == null or not is_instance_valid(_follow_target):
-		return
-	if String(_follow_target.id) != fish_id:
-		return
-	if _follow_thought_strip_body != null and _follow_thought_strip != null:
-		_follow_thought_strip.visible = true
-		_follow_thought_strip_body.text = partial.strip_edges()
-		_follow_thought_tw_full = partial.strip_edges()
-		_follow_thought_tw_idx = partial.length()
-		_layout_follow_thought_strip()
+			audio.on_fish_thought(sp, line, false), VOICE_BODY_FIRST_DELAY_S)
 
 
 func _pulse_creature_affect(creature: Node) -> void:
@@ -7429,18 +7415,47 @@ func _build_follow_thought_ui() -> void:
 	# instead of pushing it off-screen.
 	_follow_thought_strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var style: StyleBoxFlat = PanelTheme.make_toast_style(Color(0.42, 0.62, 0.88, 0.55))
+	style.bg_color.a = 0.98
 	_follow_thought_strip.add_theme_stylebox_override("panel", style)
 	add_child(_follow_thought_strip)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 4)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_follow_thought_strip.add_child(vb)
+	var heading := HBoxContainer.new()
+	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(heading)
 	_follow_thought_strip_name = Label.new()
 	_follow_thought_strip_name.text = ""
 	PanelTheme.as_serif_italic(_follow_thought_strip_name, PanelTheme.SIZE_CAPTION)
 	_follow_thought_strip_name.add_theme_color_override("font_color", Color8(255, 215, 130))
 	_follow_thought_strip_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(_follow_thought_strip_name)
+	_follow_thought_strip_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_follow_thought_strip_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	heading.add_child(_follow_thought_strip_name)
+	_chat_topics = MenuButton.new()
+	_chat_topics.text = tr("Ask…")
+	_chat_topics.tooltip_text = tr("Choose a question about this tank. Edit it before sending.")
+	PanelTheme.style_compact_tool_button(_chat_topics)
+	_chat_topics.focus_mode = Control.FOCUS_ALL
+	_chat_topics.flat = true
+	_chat_topics.custom_minimum_size.y = 0
+	_chat_topics.add_theme_color_override("font_color", Color8(255, 215, 145))
+	var topic_list := _chat_topics.get_popup()
+	topic_list.add_theme_font_override("font", PanelTheme.FONT_SANS)
+	topic_list.add_theme_font_size_override("font_size", PanelTheme.SIZE_CAPTION)
+	topic_list.add_theme_constant_override("v_separation", 10)
+	topic_list.add_theme_stylebox_override("panel", PanelTheme.make_toast_style(Color8(114, 160, 174)))
+	topic_list.about_to_popup.connect(_prepare_tank_topics)
+	topic_list.index_pressed.connect(_select_tank_topic)
+	heading.add_child(_chat_topics)
+	_chat_switch = Button.new()
+	PanelTheme.style_compact_tool_button(_chat_switch)
+	_chat_switch.focus_mode = Control.FOCUS_ALL
+	_chat_switch.flat = true
+	_chat_switch.custom_minimum_size.y = 0
+	_chat_switch.pressed.connect(_on_chat_switch)
+	heading.add_child(_chat_switch)
 	_follow_name_rule = ColorRect.new()
 	_follow_name_rule.custom_minimum_size = Vector2(72, 1)
 	_follow_name_rule.color = Color(1.0, 0.84, 0.45, 0.85)
@@ -7452,7 +7467,6 @@ func _build_follow_thought_ui() -> void:
 	PanelTheme.as_serif_italic(_follow_thought_strip_body, PanelTheme.SIZE_BODY)
 	_follow_thought_strip_body.add_theme_color_override("font_color", Color8(220, 232, 248))
 	_follow_thought_strip_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(_follow_thought_strip_body)
 	_keeper_history_label = Label.new()
 	_keeper_history_label.text = ""
 	_keeper_history_label.visible = false
@@ -7460,30 +7474,65 @@ func _build_follow_thought_ui() -> void:
 	PanelTheme.as_serif_italic(_keeper_history_label, PanelTheme.SIZE_CAPTION)
 	_keeper_history_label.add_theme_color_override("font_color", Color8(170, 190, 205))
 	_keeper_history_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(_keeper_history_label)
+	# Only the transcript scrolls. Tools and composer stay within reach even
+	# when the final answer wraps or the HUD has little room above the dock.
+	_chat_scroll = ScrollContainer.new()
+	_chat_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_chat_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(_chat_scroll)
+	var transcript := VBoxContainer.new()
+	transcript.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	transcript.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_chat_scroll.add_child(transcript)
+	transcript.add_child(_keeper_history_label)
+	transcript.add_child(_follow_thought_strip_body)
+	_chat_scroll.get_v_scroll_bar().changed.connect(_scroll_chat_to_end)
+	_chat = KeeperChat.new()
+	add_child(_chat)
+	_chat.finished.connect(_on_chat_finished)
+	_chat.observation.connect(_on_tank_observation)
+	_chat_actions = HBoxContainer.new()
+	_chat_actions.add_theme_constant_override("separation", 5)
+	_chat_actions.visible = false
+	vb.add_child(_chat_actions)
+	_chat_compose = HBoxContainer.new()
+	vb.add_child(_chat_compose)
 	_keeper_say_edit = LineEdit.new()
+	_keeper_say_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_keeper_say_edit.placeholder_text = "say something… (Enter to send)"
-	_keeper_say_edit.tooltip_text = (
-		"Gamified bond: steady the tank first, then they open up. "
-		+ "Comfort words (safe, calm, hello) soothe wary fish. "
-		+ "The guardian fish can advise on tank care when things are rough. "
-		+ "With no fish followed, you speak to the whole tank and a few fish answer. "
-		+ "Enter sends (or focuses this box), Esc clears.")
+	_keeper_say_edit.tooltip_text = tr("Chat with the tank or follow a fish to talk privately. Replies use the local Guardian model. Enter sends and Esc clears.")
 	_keeper_say_edit.max_length = 120
 	# Stay in the box after Enter so a conversation can continue (4.4+).
 	if "keep_editing_on_text_submit" in _keeper_say_edit:
 		_keeper_say_edit.set("keep_editing_on_text_submit", true)
 	_keeper_say_edit.visible = false
 	_keeper_say_edit.text_submitted.connect(_on_keeper_say_submitted)
+	_keeper_say_edit.text_changed.connect(func(value: String) -> void:
+		if _chat_recipient == 0 and value.strip_edges().is_empty():
+			_tank_draft_explicit = false)
+	_keeper_say_edit.focus_entered.connect(_offer_chat_openers)
 	_keeper_say_edit.focus_exited.connect(_on_keeper_say_focus_exited)
 	PanelTheme.as_sans(_keeper_say_edit, PanelTheme.SIZE_BODY)
-	vb.add_child(_keeper_say_edit)
+	_chat_compose.add_child(_keeper_say_edit)
+	_chat_send = Button.new()
+	_chat_send.text = tr("Send")
+	PanelTheme.style_compact_tool_button(_chat_send, true)
+	_chat_send.focus_mode = Control.FOCUS_ALL
+	_chat_send.pressed.connect(_on_chat_send)
+	_chat_compose.add_child(_chat_send)
+	_keeper_say_edit.visibility_changed.connect(func() -> void:
+		_chat_topics.visible = _keeper_say_edit.visible and _chat_recipient == 0
+		_chat_switch.visible = _keeper_say_edit.visible
+		_chat_send.visible = _keeper_say_edit.visible)
+	_chat_switch.visible = false
+	_switch_chat_recipient(_follow_target as Fish)
+	_chat_send.visible = false
 	_keeper_ack_label = Label.new()
 	_keeper_ack_label.text = ""
 	_keeper_ack_label.visible = false
 	_keeper_ack_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	PanelTheme.as_serif_italic(_keeper_ack_label, PanelTheme.SIZE_CAPTION)
-	_keeper_ack_label.add_theme_color_override("font_color", Color8(120, 145, 135))
+	_keeper_ack_label.add_theme_color_override("font_color", Color8(168, 208, 190))
 	_keeper_ack_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(_keeper_ack_label)
 
@@ -7499,219 +7548,304 @@ func _on_keeper_say_focus_exited() -> void:
 	_pump_notification_toast_queue()
 
 
+# Drafts live only in this scene. Instance IDs distinguish even two fish with
+# identical names. Switching away from a pending answer also cancels that job.
+func _switch_chat_recipient(fish: Fish) -> void:
+	if _chat_switch == null:
+		return
+	_chat_topics.visible = fish == null and _keeper_say_edit.visible
+	_chat_topics.get_popup().hide()
+	_chat_switch.text = tr("Talk to tank") if fish != null else tr("Residents")
+	_chat_switch.tooltip_text = tr("Stop following and talk to the tank.") if fish != null \
+			else tr("Choose a resident to talk to.")
+	var next := fish.get_instance_id() if fish != null else 0
+	if next == _chat_recipient:
+		return
+	if not _keeper_say_edit.text.is_empty():
+		_chat_drafts[_chat_recipient] = _keeper_say_edit.text
+		if _chat_drafts.size() > 16:
+			_chat_drafts.erase(_chat_drafts.keys().front())
+	_chat_recipient = next
+	_keeper_say_edit.text = _chat_drafts.get(next, "")
+	if next == 0 and _keeper_say_edit.text.is_empty():
+		_tank_draft_explicit = false
+	_keeper_say_edit.caret_column = _keeper_say_edit.text.length()
+	_chat_drafts.erase(next)
+	_chat_prompt = ""
+	_follow_name_rule.color = Color8(185, 156, 90) if fish == null else fish.base_color
+
+
+func _tank_chat_name() -> String:
+	if _chat_tank_name.is_empty():
+		# Slot metadata lives on disk. Read it once per tank scene.
+		var label := _active_tank_label().replace("\n", " ").replace("\r", " ").strip_edges()
+		_chat_tank_name = tr("The tank") if label in ["", "Tank", "New tank"] else label.left(26)
+	return _chat_tank_name
+
+
+func _prepare_tank_topics() -> void:
+	var popup := _chat_topics.get_popup()
+	popup.clear()
+	if _sim == null or _chat_recipient != 0:
+		return
+	var labels := TankTopics.choices(_sim, ChatActions.resident_types(_sim))
+	for label in labels:
+		popup.add_item(tr(TankTopics.QUESTIONS[label]))
+
+
+func _select_tank_topic(index: int) -> void:
+	var popup := _chat_topics.get_popup()
+	if _chat_recipient == 0 and index >= 0 and index < popup.item_count:
+		_fill_chat_draft(popup.get_item_text(index))
+
+
+func _on_chat_switch() -> void:
+	if is_instance_valid(_follow_target) and _follow_target is Fish:
+		clear_follow()
+		_tick_tank_channel()
+		# A keyboard shortcut or tap can keep focus in the editor across
+		# the handoff. Restore the conversation even without focus_entered.
+		_restore_chat_history(null)
+		if _keeper_say_available():
+			_keeper_say_edit.grab_focus()
+	else:
+		if not PanelTheme.is_panel_open(_residents_panel):
+			_toggle_residents_panel()
+		(_residents_panel as ResidentsPanel).show_group(ResidentsPanel.Filter.ALL)
+
+
+func _restore_chat_history(fish: Fish) -> void:
+	if not _keeper_history.is_empty() or _chat.pending:
+		return
+	var name_tag := _creature_display_name(fish) if fish != null else _tank_chat_name()
+	for entry in KeeperChat.history_for(_sim, fish).slice(-KEEPER_HISTORY_SHOWN):
+		_keeper_history.append({"who": "you → " + name_tag if entry.role == "user" else name_tag,
+				"text": entry.text})
+	_refresh_keeper_history()
+
+
+# Suggestions fill the editor. They never send on behalf of the keeper.
+func _offer_chat_openers() -> void:
+	_chat.cancel_observation()
+	_restore_chat_history(_follow_target as Fish if is_instance_valid(_follow_target) else null)
+	if _chat.pending or _chat_actions.visible or _chat_last_line != "" \
+			or _keeper_question_placeholder() != "" or not _keeper_say_edit.text.is_empty():
+		return
+	var items: Array = []
+	if is_instance_valid(_follow_target) and _follow_target is Fish:
+		items.append(_draft_chip("Mood", "How are you feeling?"))
+		items.append(_draft_chip("Friends", "Who is your friend?"))
+		items.append(_draft_chip("Dreams", "What did you dream about?"))
+	else:
+		for label in TankTopics.choices(_sim, ChatActions.resident_types(_sim)).slice(0, ChatActions.MAX_BUTTONS):
+			items.append(_draft_chip(label, TankTopics.QUESTIONS[label]))
+	_set_chat_actions(items)
+
+
+func _draft_chip(label: String, question: String) -> Dictionary:
+	return {"id": "draft", "label": tr(label) + "?", "tooltip": tr(question)}
+
+
+func _fill_chat_draft(question: String) -> void:
+	if _keeper_say_edit.text.is_empty():
+		_keeper_say_edit.text = question
+		_keeper_say_edit.caret_column = question.length()
+		if _chat_recipient == 0:
+			_tank_draft_explicit = true
+	else:
+		_show_keeper_ack(tr("Send or clear your draft first."))
+	_keeper_say_edit.grab_focus()
+
+
+func _reply_tools(line: String, fish: Fish) -> void:
+	if fish == null and _chat_prompt != "" and _chat.personal_turn:
+		# The keeper talking about feeling tired isn't a cue to open a
+		# resident's stats or change the light schedule.
+		_set_chat_actions([_draft_chip("And you", TankTopics.QUESTIONS.Mood),
+				_draft_chip("Watch", TankTopics.QUESTIONS.Watch)])
+		return
+	var tools := ChatActions.for_exchange(_chat_prompt, line, _sim, fish, _chat.about_id if _chat_prompt != "" else "")
+	if fish == null:
+		var topics := TankTopics.choices(_sim, ChatActions.resident_types(_sim), tools, _chat_prompt, line)
+		for label in topics.slice(0, mini(2, ChatActions.MAX_BUTTONS - tools.size())):
+			tools.append(_draft_chip(label, TankTopics.QUESTIONS[label]))
+		_set_chat_actions(tools)
+		return
+	if tools.size() < ChatActions.MAX_BUTTONS:
+		var ids := tools.map(func(tool: Dictionary): return tool.id)
+		if "water" in ids:
+			tools.append(_draft_chip("Breathing", "How does it feel to breathe now?"))
+		elif "light" in ids:
+			tools.append(_draft_chip("Rest", "Do you feel like resting?"))
+		elif "plant" in ids:
+			tools.append(_draft_chip("Surface", "What can you see at the surface?"))
+		elif "surface" in ids:
+			tools.append(_draft_chip("Light", "How do the lights feel?"))
+		elif "mind" in ids:
+			tools.append(_draft_chip("Thoughts", "What are you thinking about?"))
+		elif "residents" in ids:
+			tools.append(_draft_chip("Friends", "Who is your friend?"))
+		elif "chronicle" in ids:
+			tools.append(_draft_chip("Now", "Has anything changed since we last spoke?"))
+		else:
+			tools.append(_draft_chip("More", "What else have you noticed?"))
+		# Do not invite a loop if the keeper just used this question.
+		if tools.back().tooltip == _chat_prompt:
+			tools[-1] = _draft_chip("Now", "Has anything changed since we last spoke?") \
+					if not _chat_prompt.begins_with("Has anything changed") else _draft_chip("Mood", "How are you feeling?")
+	_set_chat_actions(tools)
+
+
+func _on_chat_send() -> void:
+	if _chat.pending:
+		_chat.cancel()
+		var speaker := _follow_target as Fish if is_instance_valid(_follow_target) else null
+		_on_chat_finished(speaker, "", tr("Stopped. Your draft is ready to edit."))
+	else:
+		_submit_keeper_line(_keeper_say_edit.text)
+	_keeper_say_edit.grab_focus()
+
+
+func _chat_active() -> bool:
+	return _chat != null and (_chat.pending or Time.get_ticks_msec() < _chat_until_ms
+			or _keeper_input_active() or _chat_topics.get_popup().visible)
+
+
 func _submit_keeper_line(raw: String) -> void:
-	var line: String = raw.strip_edges()
-	if line == "":
+	var line := raw.strip_edges()
+	if line == "" or _chat == null or _sim == null:
 		return
-	# A fish (or the tank) asked something: this line is the answer.
-	if _try_answer_keeper_question(line):
+	if _chat.pending:
+		_show_keeper_ack(tr("Waiting for a reply. Your next message is still in the box."))
 		return
-	if _follow_target == null or not is_instance_valid(_follow_target) or not (_follow_target is Fish):
-		_submit_tank_line(line)
+	var fish := _follow_target as Fish if is_instance_valid(_follow_target) else null
+	var question: Dictionary = {}
+	# Keep a chosen tank topic addressed to the tank, even if the keeper
+	# edits it or a fish asks a question before they press Send.
+	if not (_chat_recipient == 0 and _tank_draft_explicit) and _keeper_question_placeholder() != "":
+		question = KeeperInput.pending_fish_question(_sim)
+		if not question.get("collective", false):
+			fish = _fish_by_id(str(question.get("fish_id", "")))
+			if fish != null and fish != _follow_target:
+				_keeper_say_edit.text = ""
+				_assign_creature_target(fish)
+				_keeper_say_edit.text = line
+	var issue := _chat.send(_sim, fish, line, question)
+	if issue != "":
+		_show_keeper_ack(issue)
+		if issue.to_lower().contains("settings"):
+			_set_chat_actions([{"id": "settings", "label": tr("AI settings"),
+					"tooltip": tr("Check local model and voice options.")}])
 		return
-	var f: Fish = _follow_target as Fish
-	var result: Dictionary = KeeperInput.submit_to_fish(f, line, _sim)
-	if not bool(result.get("ok", false)):
-		var reason_line: String = KeeperInput.ui_ack_line(result, f.fish_name, _sim, f)
-		if reason_line != "":
-			_show_keeper_ack(reason_line)
-		return
-	MindConversation.on_keeper_submit(f, line, _sim, result)
-	if _keeper_say_edit != null:
-		_keeper_say_edit.text = ""
-	_keeper_history_push("you → %s" % _creature_display_name(f), line)
-	_keeper_addressed[String(f.id)] = Time.get_ticks_msec() + KEEPER_REPLY_WINDOW_MS
+	_chat_prompt = line
+	_chat_last_line = ""
+	_keeper_say_edit.text = ""
+	if _chat_recipient == 0:
+		_tank_draft_explicit = false
 	_keeper_last_spoke_ms = Time.get_ticks_msec()
 	_chatter_gen += 1
-	# Talking to one fish is not a tank exchange: no fish-to-fish chatter.
-	_tank_followup_rt = {}
-	var ack: String = KeeperInput.ui_ack_line(result, f.fish_name, _sim, f)
-	if bool(result.get("is_guardian_advisor", false)):
-		var advisor: String = KeeperCare.guardian_advisor_line(f, _sim)
-		if advisor != "":
-			ack = advisor if ack == "" else "%s · %s" % [ack, advisor]
-	elif _sim != null:
-		var interject: String = KeeperCare.maybe_guardian_interject(_sim, f)
-		if interject != "":
-			ack = "%s · %s" % [ack, interject]
-			if _sim.has_method("append_fish_journal_entry"):
-				var g: Fish = _sim._find_guardian_fish() if _sim.has_method("_find_guardian_fish") else null
-				if g != null:
-					_sim.append_fish_journal_entry(g, interject, PackedStringArray(["advisor", "tank_care"]))
-	_show_keeper_ack(ack)
-	MindDebug.log_stream(f, "keeper → %s" % str(result.get("text", line)))
-	if _sim != null and _sim.has_method("request_keeper_reply"):
-		_sim.request_keeper_reply(f, result)
-	elif f.has_method("pulse_affect_cue"):
-		f.pulse_affect_cue()
-	if not bool(result.get("too_wary", false)):
-		f._keeper_message_salience = maxf(float(f._keeper_message_salience), 0.48)
+	_follow_thought_tw_gen += 1
+	_follow_thought_tw_full = ""
+	_follow_thought_strip_body.text = ""
+	_keeper_ack_label.visible = false
+	_keeper_ack_t = 0.0
+	var who := _creature_display_name(fish) if fish != null else _tank_chat_name()
+	_follow_thought_strip_name.text = who + tr("  ·  thinking locally…")
+	_chat_send.text = tr("Stop")
+	_set_chat_actions([])
+	_keeper_history_push("you → %s" % who, line)
+	if fish != null:
+		_pulse_creature_affect(fish)
 
 
-# "Speak to the tank": no fish followed. The collective answers at once in
-# the strip; 1–3 relevant fish answer afterwards through the normal per-fish
-# reply pipeline (so they show as fish speaking — toast / strip / journal).
-func _submit_tank_line(line: String) -> void:
-	if _sim == null:
-		return
-	var result: Dictionary = KeeperInput.submit_to_tank(_sim, line, target)
-	if not bool(result.get("ok", false)):
-		var why: String = KeeperCare.tank_feedback(result, _sim)
-		if why != "":
-			_show_keeper_ack(why)
-		return
-	if _keeper_say_edit != null:
-		_keeper_say_edit.text = ""
-	var said: String = str(result.get("text", line))
-	_keeper_history_push("you → the tank", said)
+func _on_chat_finished(fish: Fish, line: String, issue: String) -> void:
+	_chat_send.text = tr("Send")
 	_keeper_last_spoke_ms = Time.get_ticks_msec()
-	_chatter_gen += 1
-	_TankDialogueScript.begin_exchange(_tank_followup_rt,
-			result.get("responder_ids", PackedStringArray()),
-			result.get("topics", PackedStringArray()), Time.get_ticks_msec())
-	var tank_line: String = str(result.get("line", ""))
-	if tank_line != "":
-		_keeper_history_push("the tank", tank_line)
-		_show_tank_voice(tank_line)
-	_show_keeper_ack(KeeperCare.tank_feedback(result, _sim))
-	_schedule_colony_chorus(said, result.get("topics", PackedStringArray()))
-	var ids: PackedStringArray = result.get("responder_ids", PackedStringArray())
-	# "what are you thinking / dreaming / who's your friend / tell me about X":
-	# grounded per-fish answers precomputed by KeeperInput.submit_to_tank.
-	var answers: Dictionary = result.get("fish_answers", {}) as Dictionary
-	for i in ids.size():
-		var fid: String = ids[i]
-		var answer: String = str(answers.get(fid, ""))
-		_keeper_addressed[fid] = Time.get_ticks_msec() + KEEPER_REPLY_WINDOW_MS
-		var tree := get_tree()
-		if tree == null:
-			break
-		tree.create_timer(TANK_RESPONDER_FIRST_S + TANK_RESPONDER_STEP_S * float(i)).timeout.connect(
-				func() -> void: _tank_responder_answer(fid, said, answer), CONNECT_ONE_SHOT)
-
-
-# Invertebrate collectives answer when the keeper's line concerns them
-# (shrimp / snails / substrate). Spaced after the tank's reply so the
-# chorus reads as a second voice, not a pile-on.
-func _schedule_colony_chorus(text: String, topics: PackedStringArray) -> void:
-	if _sim == null or not _voice_ui_enabled():
+	_chat_until_ms = _keeper_last_spoke_ms + 30000
+	_refresh_keeper_question_placeholder()
+	var who := _creature_display_name(fish) if is_instance_valid(fish) else _tank_chat_name()
+	_follow_thought_strip_name.text = who
+	if issue != "":
+		if _keeper_say_edit.text.is_empty():
+			_keeper_say_edit.text = _chat_prompt
+			_keeper_say_edit.caret_column = _chat_prompt.length()
+			if _chat_recipient == 0:
+				_tank_draft_explicit = true
+		_show_keeper_ack(issue)
 		return
-	var parts: Array = ColonyMind.chorus(_sim, text, topics, 1)
-	if parts.is_empty():
-		return
-	var tree := get_tree()
-	if tree == null:
-		return
-	for i in parts.size():
-		var part: Dictionary = parts[i]
-		var delay: float = TANK_COLONY_FIRST_S + TANK_COLONY_STEP_S * float(i)
-		tree.create_timer(delay).timeout.connect(func() -> void:
-			_present_colony_line(part), CONNECT_ONE_SHOT)
-
-
-func _present_colony_line(part: Dictionary) -> void:
-	if not _voice_ui_enabled():
-		return
-	var line: String = str(part.get("line", "")).strip_edges()
-	var who: String = str(part.get("speaker", "the colony"))
-	if line == "":
-		return
+	_chat_last_line = line
+	_follow_thought_strip_name.text = who + tr("  ·  on device")
+	_follow_thought_tw_gen += 1
+	_follow_thought_tw_full = line
+	_follow_thought_tw_idx = line.length()
+	_follow_thought_strip_body.text = line
+	_follow_thought_strip_body.visible = true
+	_keeper_ack_t = 0.0
+	_keeper_ack_label.text = ""
+	_keeper_ack_label.visible = false
 	_keeper_history_push(who, line)
-	if _follow_target == null and _tank_channel_available():
-		# Keep the tank strip label as the colony speaker for this beat.
-		if _follow_thought_strip == null:
-			_build_follow_thought_ui()
-		_follow_thought_strip_name.text = who
-		_follow_thought_tw_full = line
-		_follow_thought_tw_idx = 0
-		_follow_thought_tw_gen += 1
-		var gen: int = _follow_thought_tw_gen
-		_follow_thought_strip_body.text = ""
-		_follow_thought_strip_body.visible = true
-		_follow_thought_strip.visible = true
-		_refresh_keeper_history()
-		_follow_thought_typewriter_step(gen)
-	elif has_method("push_notification"):
-		_push_notification("fish_thought", "info", who, line, false)
+	_reply_tools(line, fish)
 	var audio := get_node_or_null("AmbientAudio")
-	if audio != null and audio.has_method("play_bloop"):
-		audio.play_bloop("bloop", absi(line.hash()) & 0xFFFF, 0.35)
+	if fish != null:
+		_pulse_creature_affect(fish)
+		if audio != null and audio.has_method("on_fish_thought"):
+			audio.on_fish_thought(fish, line, true)
+	elif audio != null and audio.has_method("play_tank_voice"):
+		audio.play_tank_voice(line)
 
 
-func _tank_responder_answer(fish_id: String, text: String, answer: String = "") -> void:
-	var f: Fish = _fish_by_id(fish_id)
-	if f == null or _sim == null:
-		return
-	var result: Dictionary = KeeperInput.submit_to_fish(f, text, _sim)
-	if not bool(result.get("ok", false)):
-		return
-	MindConversation.on_keeper_submit(f, text, _sim, result)
-	_keeper_addressed[fish_id] = Time.get_ticks_msec() + KEEPER_REPLY_WINDOW_MS
-	if answer != "" and MindConversation.should_reply_words(f, result):
-		_present_tank_intent_answer(f, answer)
-		return
-	var reply: String = ""
-	if _sim.has_method("request_keeper_reply"):
-		reply = String(_sim.request_keeper_reply(f, result))
-	if reply == "":
-		# Too wary / tank too rough for words: still answer visibly.
-		_pulse_creature_affect(f)
+func _set_chat_actions(items: Array) -> void:
+	for old in _chat_actions.get_children():
+		_chat_actions.remove_child(old)
+		old.queue_free()
+	for item in items:
+		var button := Button.new()
+		button.text = item.label
+		button.tooltip_text = item.tooltip
+		PanelTheme.style_compact_tool_button(button)
+		button.focus_mode = Control.FOCUS_ALL
+		button.clip_text = true
+		button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		if item.id == "draft":
+			button.add_theme_color_override("font_color", Color8(255, 215, 145))
+			button.set_meta("draft", true)
+			button.pressed.connect(func(): _fill_chat_draft(button.tooltip_text))
+		else:
+			button.add_theme_color_override("font_color", Color8(160, 225, 210))
+			button.pressed.connect(_on_chat_action.bind(item.id))
+		_chat_actions.add_child(button)
+	_chat_actions.visible = not items.is_empty()
+	_layout_follow_thought_strip()
 
 
-# A responder's grounded answer to an inner-life question (thinking / dream /
-# friend / about <fish>) — shown like any fish reply to the keeper.
-func _present_tank_intent_answer(f: Fish, answer: String) -> void:
-	if not _voice_ui_enabled():
+func _on_chat_action(id: String) -> void:
+	if id == "settings":
+		ui_open_side(UiPanelManager.SIDE_SETTINGS)
+		if settings_panel != null:
+			settings_panel.focus_settings_tab("ai")
+		_set_chat_actions([])
 		return
-	var nm: String = _creature_display_name(f)
-	_pulse_creature_affect(f)
-	MindConversation.note_reply(f, answer, _sim)
-	_keeper_history_push(nm, answer)
-	if _follow_target != null and has_method("push_notification"):
-		_push_notification("fish_thought", "info", nm, answer, false)
-	var audio := get_node_or_null("AmbientAudio")
-	if audio != null and audio.has_method("on_fish_thought"):
-		audio.on_fish_thought(f, answer, true)
-	_maybe_tank_followup(String(f.id), answer)
-
-
-# A tank responder's reply just landed: maybe another fish reacts to it
-# (agree / contradict / tease from its own state). TankDialogue caps this at
-# 2 per keeper line; a follow-up can itself draw the second one.
-func _maybe_tank_followup(speaker_id: String, speaker_line: String) -> void:
-	if _tank_followup_rt.is_empty() or _sim == null or not _voice_ui_enabled():
+	if _chat_last_line == "" or _chat.pending or not _voice_ui_enabled():
 		return
-	var speaker: Fish = _fish_by_id(speaker_id)
-	if speaker == null:
-		return
-	var fu: Dictionary = _TankDialogueScript.maybe_followup(_sim, _tank_followup_rt, speaker,
-			speaker_line, Time.get_ticks_msec())
-	if fu.is_empty():
-		return
-	var tree := get_tree()
-	if tree == null:
-		return
-	tree.create_timer(TANK_FOLLOWUP_DELAY_S).timeout.connect(func() -> void:
-		_present_tank_followup(fu), CONNECT_ONE_SHOT)
-
-
-func _present_tank_followup(fu: Dictionary) -> void:
-	var fid: String = str(fu.get("fish_id", ""))
-	var f: Fish = _fish_by_id(fid)
-	if f == null or not _voice_ui_enabled():
-		return
-	var line: String = str(fu.get("line", ""))
-	if line == "":
-		return
-	_pulse_creature_affect(f)
-	MindConversation.note_reply(f, line, _sim)
-	_keeper_history_push("%s → %s" % [str(fu.get("name", _creature_display_name(f))),
-			str(fu.get("to", "…"))], line)
-	# The strip log shows it in tank mode; while following a fish, toast it.
-	if _follow_target != null and has_method("push_notification"):
-		_push_notification("fish_thought", "info", _creature_display_name(f), line, false)
-	# The reaction can itself draw one more (bounded by TankDialogue).
-	_maybe_tank_followup(fid, line)
+	var fish := _follow_target as Fish if is_instance_valid(_follow_target) else null
+	var message := ChatActions.perform(self, id, fish)
+	if _chat_last_line != "":
+		_chat.last_action = message
+		_show_keeper_ack(message)
+		# Browsing a roster or checking readings leaves the suggestions
+		# intact. Offer a comparison after opening a care control.
+		if id != "light" and not id.begins_with("food:"):
+			return
+		var draft: Button
+		for chip: Button in _chat_actions.get_children():
+			if chip.get_meta("draft", false):
+				if chip.tooltip_text in [tr(TankTopics.QUESTIONS.Changes), tr("Has anything changed since we last spoke?")]:
+					return
+				draft = chip
+		if draft != null:
+			draft.text = tr("Now?")
+			draft.tooltip_text = tr("Has anything changed since we last spoke?")
+			_layout_follow_thought_strip()
 
 
 # Tank speaks first when something important happened and the keeper has
@@ -7725,22 +7859,37 @@ func _tick_tank_initiative(dt: float) -> void:
 		return
 	var quiet_s: float = float(Time.get_ticks_msec() - _keeper_last_spoke_ms) / 1000.0
 	var now_s: float = float(Time.get_ticks_msec()) / 1000.0
-	var out: Dictionary = _TankMindScript.maybe_initiate(_sim, _tank_initiative_rt, quiet_s, now_s,
-			_hud_idle_seconds < KEEPER_PRESENT_IDLE_S)
-	if out.is_empty():
+	var tm := _TankMindScript.ensure(_sim)
+	var state := _TankMindScript.keeper_state(_sim)
+	var service := AppServices.guardian_llm()
+	if _chat == null or _chat_recipient != 0 or not _tank_channel_available() \
+			or _keeper_question_placeholder() != "" or not _keeper_say_edit.text.is_empty() \
+			or service == null or not service.is_ready() or service.chat_unavailable_reason() != "":
+		# Keep the diff current and let promises resolve even without a voice.
+		_TankDialogueScript.observe(_sim, tm, _tank_initiative_rt, state, now_s)
 		return
-	var line: String = str(out.get("line", ""))
-	if line == "" or not _voice_ui_enabled():
+	var event := _TankDialogueScript.maybe_initiate(_sim, tm, _tank_initiative_rt, state,
+			quiet_s, now_s, _TankMindScript.enabled(), _hud_idle_seconds < KEEPER_PRESENT_IDLE_S, true)
+	if not event.is_empty():
+		event.index = _tank_initiative_rt.get("count", 0)
+		_chat.notice(_sim, event)
+
+
+func _on_tank_observation(line: String, context: Dictionary) -> void:
+	if _chat_active() or _chat_recipient != 0 or not _tank_channel_available() \
+			or _keeper_question_placeholder() != "" or not _keeper_say_edit.text.is_empty() \
+			or not _keeper_say_available():
 		return
-	_keeper_history_push("the tank", line)
-	if _follow_target == null and _tank_channel_available():
-		_show_tank_voice(line)
-	else:
-		var audio := get_node_or_null("AmbientAudio")
-		if audio != null and audio.has_method("play_tank_voice"):
-			audio.play_tank_voice(line)
-		if has_method("push_notification"):
-			_push_notification("fish_thought", "info", "the tank", line, false)
+	if context.notice == "o2_low" and _sim.dissolved_o2 >= 0.5:
+		return
+	_chat.remember_observation(_sim, line, context)
+	_keeper_history_push(_tank_chat_name(), line)
+	_show_tank_voice(line)
+	_follow_thought_strip_name.text = _tank_chat_name() + tr("  ·  on device")
+	_chat_prompt = ""
+	_chat_last_line = line
+	_chat_until_ms = Time.get_ticks_msec() + 30000
+	_reply_tools(line, null)
 
 
 # --- Fish ask the keeper -------------------------------------------------------
@@ -7757,7 +7906,7 @@ func _tick_keeper_questions(dt: float) -> void:
 	if _sim == null or not _sim_ready_for_voice():
 		return
 	var now_ms: int = Time.get_ticks_msec()
-	var busy: bool = _TankDialogueScript.exchange_active(_tank_followup_rt, now_ms)
+	var busy: bool = _chat_active()
 	if _keeper_say_edit != null and _keeper_say_edit.has_focus() \
 			and _keeper_say_edit.text.strip_edges() != "":
 		busy = true
@@ -7788,6 +7937,7 @@ func _tick_keeper_questions(dt: float) -> void:
 
 
 func _present_keeper_question_line(who: String, line: String, f: Fish, is_question: bool) -> void:
+	_dismiss_chat_actions()
 	_keeper_history_push(who, line)
 	var tank_strip: bool = _follow_target == null and _tank_channel_available()
 	var following_asker: bool = f != null and _follow_target == f
@@ -7846,8 +7996,8 @@ func _keeper_question_placeholder() -> String:
 	if q.is_empty():
 		return ""
 	# Following another fish: the line goes to that fish, not the asker.
-	if is_instance_valid(_follow_target) and _follow_target is Fish and not bool(q.get("collective", false)) \
-			and String((_follow_target as Fish).id) != str(q.get("fish_id", "")):
+	if is_instance_valid(_follow_target) and _follow_target is Fish \
+			and (bool(q.get("collective", false)) or String((_follow_target as Fish).id) != str(q.get("fish_id", ""))):
 		return ""
 	return KeeperCare.placeholder_for_question(q)
 
@@ -7862,48 +8012,6 @@ func _refresh_keeper_question_placeholder() -> void:
 		_keeper_say_edit.placeholder_text = KeeperCare.placeholder_for_fish(_follow_target as Fish, _sim)
 	else:
 		_keeper_say_edit.placeholder_text = KeeperCare.placeholder_for_tank(_sim)
-
-
-# True when `line` was consumed as the answer to a pending question.
-func _try_answer_keeper_question(line: String) -> bool:
-	if _sim == null or _keeper_question_placeholder() == "":
-		return false
-	var res: Dictionary = KeeperInput.answer_fish_question(_sim, line)
-	if res.is_empty():
-		return false
-	if _keeper_say_edit != null:
-		_keeper_say_edit.text = ""
-	var nm: String = str(res.get("name", ""))
-	var collective: bool = bool(res.get("collective", false))
-	_keeper_history_push("you → %s" % ("the tank" if collective else nm), str(res.get("text", line)))
-	_keeper_last_spoke_ms = Time.get_ticks_msec()
-	_chatter_gen += 1
-	_show_keeper_ack(KeeperCare.question_answer_feedback(res))
-	_refresh_keeper_question_placeholder()
-	var tree := get_tree()
-	if tree == null:
-		return true
-	tree.create_timer(KEEPER_ANSWER_REPLY_S).timeout.connect(func() -> void:
-		_present_question_answer_reply(res), CONNECT_ONE_SHOT)
-	return true
-
-
-func _present_question_answer_reply(res: Dictionary) -> void:
-	if not _voice_ui_enabled():
-		return
-	var line: String = str(res.get("line", ""))
-	if line == "":
-		return
-	if bool(res.get("collective", false)):
-		_keeper_history_push("the tank", line)
-		if _follow_target == null and _tank_channel_available():
-			_show_tank_voice(line)
-		return
-	var f: Fish = _fish_by_id(str(res.get("fish_id", "")))
-	if f == null:
-		return
-	MindConversation.note_reply(f, line, _sim)
-	_present_keeper_question_line(_creature_display_name(f), line, f, false)
 
 
 func _sim_ready_for_voice() -> bool:
@@ -7926,7 +8034,7 @@ func _tick_overheard_chatter(dt: float) -> void:
 			or not cfg.has_method("effective_fish_thought_voice_enabled")
 			or bool(cfg.effective_fish_thought_voice_enabled()))
 	var now_ms: int = Time.get_ticks_msec()
-	var busy: bool = _TankDialogueScript.exchange_active(_tank_followup_rt, now_ms)
+	var busy: bool = _chat_active()
 	if _keeper_say_edit != null and _keeper_say_edit.has_focus() \
 			and _keeper_say_edit.text.strip_edges() != "":
 		busy = true
@@ -7990,9 +8098,12 @@ func _present_chatter_line(entry: Dictionary, gen: int) -> void:
 
 
 func _show_tank_voice(line: String) -> void:
+	if _chat_active():
+		return
+	_dismiss_chat_actions()
 	if _follow_thought_strip == null:
 		_build_follow_thought_ui()
-	_follow_thought_strip_name.text = tr("the tank")
+	_follow_thought_strip_name.text = _tank_chat_name()
 	_follow_thought_tw_full = line.strip_edges()
 	_follow_thought_tw_idx = 0
 	_follow_thought_tw_gen += 1
@@ -8008,7 +8119,7 @@ func _show_tank_voice(line: String) -> void:
 
 
 func _keeper_history_push(who: String, text: String) -> void:
-	var t: String = text.strip_edges().substr(0, 110)
+	var t: String = text.strip_edges().substr(0, 240)
 	if t == "":
 		return
 	if not _keeper_history.is_empty():
@@ -8021,6 +8132,10 @@ func _keeper_history_push(who: String, text: String) -> void:
 	_refresh_keeper_history()
 
 
+func _scroll_chat_to_end() -> void:
+	_chat_scroll.scroll_vertical = int(_chat_scroll.get_v_scroll_bar().max_value)
+
+
 func _refresh_keeper_history() -> void:
 	if _keeper_history_label == null:
 		return
@@ -8030,9 +8145,10 @@ func _refresh_keeper_history() -> void:
 	for i in range(_keeper_history.size() - 1, -1, -1):
 		var e: Dictionary = _keeper_history[i]
 		var txt: String = str(e.get("text", ""))
-		if lines.is_empty() and live != "" and txt == live and not str(e.get("who", "")).begins_with("you"):
+		var who := str(e.get("who", ""))
+		if i == _keeper_history.size() - 1 and live != "" and txt == live and not who.begins_with("you →"):
 			continue
-		lines.insert(0, "%s: %s" % [str(e.get("who", "")), txt])
+		lines.insert(0, "%s: %s" % [tr("You") if who.begins_with("you →") else who, txt])
 		if lines.size() >= KEEPER_HISTORY_SHOWN:
 			break
 	_keeper_history_label.text = "\n".join(lines)
@@ -8067,9 +8183,12 @@ func _show_keeper_ack(text: String) -> void:
 
 
 func _tick_keeper_input(dt: float) -> void:
-	_tick_tank_initiative(dt)
-	_tick_overheard_chatter(dt)
-	_tick_keeper_questions(dt)
+	if not _chat_active():
+		_tick_tank_initiative(dt)
+		_tick_overheard_chatter(dt)
+		_tick_keeper_questions(dt)
+	elif not KeeperInput.ears_enabled():
+		_clear_follow_thought_ui()
 	if _keeper_ack_t > 0.0:
 		_keeper_ack_t = maxf(0.0, _keeper_ack_t - dt)
 		if _keeper_ack_t <= 0.0 and _keeper_ack_label != null:
@@ -8120,6 +8239,8 @@ func _tick_keeper_input(dt: float) -> void:
 func _tick_tank_channel() -> void:
 	if _follow_thought_strip == null or _keeper_say_edit == null:
 		return
+	if _follow_thought_strip.get_meta("_hidden_for_modal", false):
+		return
 	if not _tank_channel_available():
 		if _keeper_say_edit.visible:
 			if _keeper_say_edit.has_focus():
@@ -8134,7 +8255,7 @@ func _tick_tank_channel() -> void:
 		_keeper_say_edit.placeholder_text = KeeperCare.placeholder_for_tank(_sim)
 		_layout_follow_thought_strip()
 	if _follow_thought_strip_name != null and _follow_thought_strip_name.text == "":
-		_follow_thought_strip_name.text = tr("the tank")
+		_follow_thought_strip_name.text = _tank_chat_name()
 	if _follow_thought_strip_body != null:
 		_follow_thought_strip_body.visible = _follow_thought_strip_body.text != ""
 	# Placeholder follows tank tier (or an open question); slow cadence.
@@ -8150,10 +8271,8 @@ func _layout_follow_thought_strip() -> void:
 
 # The strip lives in the top of BOTTOM_LEFT_STACK (beside whichever left
 # panel is open, above the toasts) and never grows past it. Its height is
-# MEASURED at the width it will have: get_line_count() before the label had
-# been laid out at that width counted one word per line, which once made a
-# 1500 px strip starting at y = -694. max_lines_visible caps the body so the
-# container's own minimum cannot outgrow the region either.
+# measured at its final width. The transcript can scroll within the available
+# space without forcing the send button or actions outside the HUD.
 func _layout_follow_thought_strip_in(regions: Dictionary) -> void:
 	if _follow_thought_strip == null:
 		return
@@ -8178,43 +8297,29 @@ func _layout_follow_thought_strip_in(regions: Dictionary) -> void:
 	var inner_w: float = maxf(40.0, strip_w - 28.0)
 	var fixed_h: float = 20.0 + 8.0
 	if _follow_thought_strip_name != null and _follow_thought_strip_name.text != "":
-		fixed_h += _label_line_h(_follow_thought_strip_name) + 4.0
+		fixed_h += maxf(_label_line_h(_follow_thought_strip_name), _chat_switch.get_combined_minimum_size().y) + 4.0
 	if _keeper_say_edit != null and _keeper_say_edit.visible:
-		fixed_h += maxf(34.0, _keeper_say_edit.get_combined_minimum_size().y) + 4.0
+		fixed_h += maxf(34.0, _chat_compose.get_combined_minimum_size().y) + 4.0
+	if _chat_actions != null and _chat_actions.visible:
+		fixed_h += _chat_actions.get_combined_minimum_size().y + 4.0
 	if _keeper_ack_label != null and _keeper_ack_label.visible:
+		_keeper_ack_label.max_lines_visible = 2
 		fixed_h += _label_text_h(_keeper_ack_label, inner_w, 2) + 4.0
+	var text_h := 0.0
 	if _keeper_history_label != null and _keeper_history_label.visible:
-		_keeper_history_label.max_lines_visible = 3
-		fixed_h += _label_text_h(_keeper_history_label, inner_w, 3) + 4.0
-	var strip_h: float = maxf(92.0, fixed_h)
-	if _follow_thought_strip_body != null:
-		var body_line: float = _label_line_h(_follow_thought_strip_body)
-		var fit_lines: int = maxi(1, int(floor((area.size.y - fixed_h) / maxf(1.0, body_line))))
-		_follow_thought_strip_body.max_lines_visible = fit_lines
-		if _follow_thought_strip_body.text != "":
-			strip_h = maxf(strip_h,
-				fixed_h + _label_text_h(_follow_thought_strip_body, inner_w, fit_lines))
-	strip_h = minf(strip_h, area.size.y)
-	# The estimate above can undercount the container's own overhead; trim
-	# body lines until its real minimum fits the area.
+		text_h += _label_text_h(_keeper_history_label, inner_w - 12.0, 6) + 4.0
 	if _follow_thought_strip_body != null and _follow_thought_strip_body.text != "":
-		var body_line2: float = maxf(1.0, _label_line_h(_follow_thought_strip_body))
-		for _i in 6:
-			var real_h: float = _follow_thought_strip.get_combined_minimum_size().y
-			if real_h <= area.size.y + 0.5:
-				break
-			var cut: int = int(ceil((real_h - area.size.y) / body_line2))
-			if _follow_thought_strip_body.max_lines_visible > 1:
-				_follow_thought_strip_body.max_lines_visible = maxi(1,
-					_follow_thought_strip_body.max_lines_visible - cut)
-			elif _keeper_history_label != null and _keeper_history_label.visible \
-					and _keeper_history_label.max_lines_visible > 1:
-				_keeper_history_label.max_lines_visible = maxi(1,
-					_keeper_history_label.max_lines_visible - cut)
-			else:
-				break
-		strip_h = minf(maxf(strip_h, _follow_thought_strip.get_combined_minimum_size().y),
-			area.size.y)
+		text_h += _label_text_h(_follow_thought_strip_body, inner_w - 12.0, 8)
+	var strip_h := minf(area.size.y, maxf(92.0, fixed_h + minf(text_h, 150.0)))
+	_chat_scroll.visible = text_h > 0.0
+	# Short replies need small, left-aligned pills. Split a narrow row evenly
+	# if its natural widths together would otherwise push it outside the HUD.
+	if _chat_actions.visible:
+		var chip_w := (inner_w + 5.0) / maxi(1, _chat_actions.get_child_count()) - 5.0
+		for chip: Button in _chat_actions.get_children():
+			var font := chip.get_theme_font("font")
+			var width := font.get_string_size(chip.text, HORIZONTAL_ALIGNMENT_LEFT, -1, chip.get_theme_font_size("font_size")).x
+			chip.custom_minimum_size.x = minf(chip_w, width + 24.0)
 	_follow_thought_strip.z_index = PanelTheme.Z_STACK
 	_follow_thought_strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	HudLayout.place(_follow_thought_strip,
@@ -8239,7 +8344,21 @@ func _label_text_h(l: Label, width: float, max_lines: int) -> float:
 	return float(mini(lines, max_lines)) * line_h
 
 
+func _dismiss_chat_actions() -> void:
+	_chat_last_line = ""
+	if _chat_actions != null and _chat_actions.visible:
+		_set_chat_actions([])
+
+
 func _clear_follow_thought_ui() -> void:
+	if _chat != null:
+		_chat.cancel()
+		_chat_send.text = tr("Send")
+		_chat_until_ms = 0
+		_dismiss_chat_actions()
+		_keeper_history.clear()
+		_keeper_history_label.text = ""
+		_keeper_history_label.visible = false
 	_follow_thought_tw_gen += 1
 	_follow_thought_tw_full = ""
 	_follow_thought_tw_idx = 0
@@ -8322,12 +8441,13 @@ func show_sound_cue(words: String) -> void:
 
 func _show_follow_thought_typewriter(speaker: Fish, speaker_name: String, text: String,
 		is_reply: bool = false) -> void:
-	if _follow_target != speaker or not is_instance_valid(speaker):
+	if _chat_active() or _follow_target != speaker or not is_instance_valid(speaker):
 		return
 	var line: String = text.strip_edges()
 	if line == "":
 		_clear_follow_thought_ui()
 		return
+	_dismiss_chat_actions()
 	_ensure_follow_thought_symbol(speaker)
 	_pulse_follow_thought_symbol()
 	if _follow_thought_strip == null:
@@ -8363,6 +8483,7 @@ func _follow_thought_typewriter_step(gen: int) -> void:
 		_layout_follow_thought_strip()
 		return
 	_follow_thought_tw_idx += 1
+	_chat_scroll.visible = true
 	_follow_thought_strip_body.text = _follow_thought_tw_full.substr(0, _follow_thought_tw_idx)
 	if _follow_thought_tw_idx >= _follow_thought_tw_full.length():
 		_layout_follow_thought_strip()
@@ -8380,6 +8501,8 @@ func _follow_thought_typewriter_step(gen: int) -> void:
 
 
 func _tick_follow_inner_thoughts(dt: float) -> void:
+	if _chat_active():
+		return
 	if _follow_mode == FollowMode.OFF or _sim == null:
 		return
 	if _follow_target == null or not is_instance_valid(_follow_target) or not (_follow_target is Fish):
@@ -8419,7 +8542,7 @@ func _tick_workspace_inspector(dt: float) -> void:
 	var show_panel: bool = OS.is_debug_build()
 	if cfg != null and cfg.get("inner_life_panel") != null:
 		show_panel = bool(cfg.inner_life_panel)
-	if not show_panel:
+	if not show_panel or _chat_active():
 		if _workspace_inspector != null and is_instance_valid(_workspace_inspector):
 			_workspace_inspector.visible = false
 		return
@@ -10191,6 +10314,8 @@ func _input(event: InputEvent) -> void:
 	# the fish on the polled Esc shortcut); Enter from nowhere focuses it.
 	if event.is_action_pressed("ui_cancel") and _keeper_input_active():
 		_keeper_say_edit.text = ""
+		if _chat_recipient == 0:
+			_tank_draft_explicit = false
 		_keeper_say_edit.release_focus()
 		_key_was_pressed[KEY_ESCAPE] = true
 		get_viewport().set_input_as_handled()
@@ -12958,7 +13083,9 @@ func _apply_available_center_framing() -> void:
 # are showing, the follow-thought strip + say box sit directly above them.
 func _bottom_stack_rects(regions: Dictionary) -> Dictionary:
 	var stack: Rect2 = regions[HudLayout.BOTTOM_LEFT_STACK]
-	if _notification_toast_active > 0 and not _keeper_input_active():
+	if _notification_toast_active > 0:
+		# Existing toasts keep their own band even before the input gains
+		# focus. The transcript scrolls above them until they clear.
 		return HudLayout.bottom_stack_rects(stack)
 	var strip := Rect2(stack.position.x, stack.position.y, stack.size.x, stack.size.y)
 	var th: float = minf(PanelTheme.TOAST_STACK_H, stack.size.y)
@@ -17150,9 +17277,6 @@ var _save_pending_time_scale: float = 1.0
 
 func _try_load_saved_state() -> void:
 	SaveManager.try_load(self, _sim, world, _aquascape, &"_save_restored")
-	var saves := AppServices.tank_saves()
-	if saves != null and FileAccess.file_exists(saves.state_path(int(saves.active_slot))) and not saves.is_active_save_compatible():
-		_save_restore_blocked = true
 	if _sim != null and _sim.has_method("reset_make_it_there_session"):
 		_sim.reset_make_it_there_session()
 	_sync_speed_hud()
@@ -17277,7 +17401,9 @@ func _finish_save_thumbnail(img: Image, path: String) -> void:
 func _show_incompatible_save_prompt(_state_path: String, mig: Dictionary) -> void:
 	_save_restore_blocked = true
 	var dialog := AcceptDialog.new()
-	dialog.title = "Save format too new"
+	dialog.title = "Cannot open tank"
+	if mig.get("refused") == "future":
+		dialog.title = "Save format too new"
 	dialog.dialog_text = String(mig.get("reason", "This tank's save cannot be opened."))
 	if String(mig.get("refused", "")) == "future":
 		# No destructive option: the tank is recoverable by updating.
@@ -17293,13 +17419,17 @@ func _show_incompatible_save_prompt(_state_path: String, mig: Dictionary) -> voi
 # fires when state.json existed but failed to parse — corruption.
 func _show_corrupt_save_prompt(state_path: String) -> void:
 	_save_restore_blocked = true
-	var bak_path: String = state_path + ".bak"
+	var saves := AppServices.tank_saves()
+	var bak_path: String = saves.recovery_path(state_path) if saves != null else ""
 	var dialog := AcceptDialog.new()
 	dialog.title = "Save file problem"
 	dialog.ok_button_text = "Back to tanks"
 	dialog.dialog_text = "This tank's save file cannot be read. It has been left untouched."
-	if FileAccess.file_exists(bak_path):
-		dialog.dialog_text += "\nA backup is available."
+	if not bak_path.is_empty():
+		if bak_path == state_path + ".bak":
+			dialog.dialog_text += "\nA backup is available."
+		else:
+			dialog.dialog_text += "\nThe latest backup is unavailable. You can restore an older backup."
 		dialog.add_button("Restore from backup", true, "restore_bak")
 	dialog.add_button("Start fresh", false, "start_fresh")
 	add_child(dialog)
@@ -17312,12 +17442,11 @@ func _show_corrupt_save_prompt(state_path: String) -> void:
 func _handle_corrupt_save_action(action: StringName, dialog: AcceptDialog, bak_path: String) -> void:
 	var saves := AppServices.tank_saves()
 	if String(action) == "restore_bak":
-		var d: Dictionary = saves.read_json(bak_path) if saves != null else {}
-		var mig: Dictionary = SaveMigrations.migrate(d) if not d.is_empty() else {"ok": false}
-		if not bool(mig.get("ok", false)) or _sim == null:
-			dialog.dialog_text = "The backup could not be restored. Both files have been left untouched."
+		var d: Dictionary = saves.recovery_snapshot(bak_path) if saves != null else {}
+		if d.is_empty() or _sim == null:
+			dialog.dialog_text = "The backup could not be restored. Your files have been left untouched."
 			return
-		d = SaveRepair.sanitize(mig.get("dict", d))
+		d = SaveRepair.sanitize(d)
 		_sim.load_state(d)
 		preload("res://scripts/tank_chronicle.gd").load_for(_sim, d)
 		if d.has("terrain") and world != null and world.has_method("terrain_apply_save_dict"):
@@ -17330,9 +17459,8 @@ func _handle_corrupt_save_action(action: StringName, dialog: AcceptDialog, bak_p
 	elif String(action) == "start_fresh":
 		if saves == null:
 			return
-		saves.clear_active_state()
-		if FileAccess.file_exists(saves.state_path(int(saves.active_slot))) or FileAccess.file_exists(bak_path):
-			dialog.dialog_text = "The old save could not be preserved. It has been left untouched."
+		if not saves.clear_active_state():
+			dialog.dialog_text = "Could not archive all save files. Your current save is still in place."
 			return
 	else:
 		return

@@ -282,9 +282,24 @@ func _confirm_quit_from_menu() -> void:
 		overlay.queue_free()
 		get_tree().quit())
 	row.add_child(quit_btn)
-	cancel.focus_neighbor_right = quit_btn.get_path()
-	quit_btn.focus_neighbor_left = cancel.get_path()
-	cancel.call_deferred("grab_focus")
+	_focus_menu_modal(overlay, cancel)
+
+
+func _focus_menu_modal(overlay: Control, first: Button) -> void:
+	# Keyboard users need the same focus boundary as couch mode.
+	PanelTheme.seal_focus_scope(overlay)
+	var previous := get_viewport().gui_get_focus_owner()
+	if previous != null:
+		overlay.tree_exited.connect(_restore_menu_focus.bind(previous.get_instance_id()), CONNECT_ONE_SHOT)
+	first.grab_focus()
+
+
+func _restore_menu_focus(previous_id: int) -> void:
+	if not is_inside_tree() or get_viewport().gui_get_focus_owner() != null:
+		return
+	var previous := instance_from_id(previous_id) as Control
+	if previous != null and previous.is_visible_in_tree() and previous.focus_mode != Control.FOCUS_NONE:
+		previous.grab_focus()
 
 
 func _toggle_overflow_menu() -> void:
@@ -542,27 +557,19 @@ func _make_card(entry: Dictionary) -> Control:
 	thumb_wrap.add_theme_stylebox_override("panel", thumb_style)
 	vb.add_child(thumb_wrap)
 
-	var thumb := TextureRect.new()
-	thumb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	thumb.offset_left = 2.0
-	thumb.offset_top = 2.0
-	thumb.offset_right = -2.0
-	thumb.offset_bottom = -2.0
-	thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var photo: Texture2D
 	var thumb_path: String = _slot_thumbnail_path(slot, entry)
 	if thumb_path != "":
 		var img: Image = preload("res://scripts/tank_thumbnail.gd").load_image(thumb_path)
 		if img != null:
-			thumb.texture = ImageTexture.create_from_image(img)
+			photo = ImageTexture.create_from_image(img)
 	var water_colors: Dictionary = _slot_water_colors(slot)
-	if thumb.texture == null and bool(entry.get("has_saved_state", false)):
+	if photo == null and bool(entry.get("has_saved_state", false)):
 		var water: Color = water_colors["top"] if bool(water_colors.get("set", false)) else Color("25434b")
-		thumb.texture = ImageTexture.create_from_image(
+		photo = ImageTexture.create_from_image(
 			preload("res://scripts/tank_thumbnail.gd").illustration(slot, water))
 		thumb_wrap.tooltip_text = tr("Tank illustration — a fresh photo is saved when you open it.")
-	if thumb.texture == null:
+	if photo == null:
 		thumb_wrap.tooltip_text = tr("This tank has not been opened yet.")
 		var ph := ColorRect.new()
 		ph.color = Color(
@@ -584,6 +591,16 @@ func _make_card(entry: Dictionary) -> Control:
 			ph.material = mat
 		thumb_wrap.add_child(ph)
 	else:
+		var thumb := TextureRect.new()
+		thumb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		thumb.offset_left = 2.0
+		thumb.offset_top = 2.0
+		thumb.offset_right = -2.0
+		thumb.offset_bottom = -2.0
+		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		thumb.texture = photo
 		thumb.material = _living_photo(slot)
 		thumb_wrap.add_child(thumb)
 
@@ -783,6 +800,11 @@ func _focus_first_menu_control() -> void:
 	var gp := AppServices.gamepad_input()
 	if gp == null or not gp.couch_focus_wanted():
 		return
+	# Connecting a controller while a modal is open must not activate the shelf behind it.
+	for modal in ["MenuQuitConfirm", "MenuOrientationPicker", "MenuWalkthroughOffer",
+			"MenuDeleteConfirm", "ScenarioPicker", "InfoPopup"]:
+		if has_node(modal):
+			return
 	var open_btns: Array[Button] = []
 	for card in _grid.get_children():
 		_collect_open_buttons(card, open_btns)
@@ -846,44 +868,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_confirm_quit_from_menu()
 			get_viewport().set_input_as_handled()
 			return
-		if kev.keycode == KEY_ESCAPE:
-			var info_popup := get_node_or_null("InfoPopup")
-			if info_popup != null:
-				info_popup.queue_free()
-				get_viewport().set_input_as_handled()
-				return
-			# Consent owns Esc before quit — otherwise MenuQuitConfirm opens under it.
-			if _dismiss_guardian_consent_if_open():
-				get_viewport().set_input_as_handled()
-				return
-			var walkthrough := get_node_or_null("MenuWalkthroughOffer")
-			if walkthrough != null:
-				_pending_scenario.clear()
-				walkthrough.queue_free()
-				get_viewport().set_input_as_handled()
-				return
-			var orientation := get_node_or_null("MenuOrientationPicker")
-			if orientation != null:
-				orientation.queue_free()
-				get_viewport().set_input_as_handled()
-				return
-			var delete_confirm := get_node_or_null("MenuDeleteConfirm")
-			if delete_confirm != null:
-				delete_confirm.queue_free()
-				get_viewport().set_input_as_handled()
-				return
-			var existing_quit := get_node_or_null("MenuQuitConfirm")
-			if existing_quit != null:
-				existing_quit.queue_free()
-				get_viewport().set_input_as_handled()
-				return
-			if _is_window_fullscreen():
-				_toggle_window_fullscreen()
-				get_viewport().set_input_as_handled()
-				return
-			_confirm_quit_from_menu()
-			get_viewport().set_input_as_handled()
-			return
+	if event.is_action_pressed("ui_cancel") \
+			or (event is InputEventKey and event.keycode == KEY_ESCAPE) \
+			or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_B):
+		_handle_menu_back()
+		get_viewport().set_input_as_handled()
+		return
 	var accept: bool = event.is_action_pressed("ui_accept") \
 			or event.is_action_pressed("feed")
 	if not accept and event is InputEventJoypadButton:
@@ -893,6 +883,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _activate_focused_button():
 		get_viewport().set_input_as_handled()
+
+
+func _handle_menu_back() -> void:
+	var info_popup := get_node_or_null("InfoPopup")
+	if info_popup != null:
+		info_popup.queue_free()
+		return
+	if _dismiss_guardian_consent_if_open():
+		return
+	for modal in ["MenuWalkthroughOffer", "MenuOrientationPicker", "MenuDeleteConfirm", "MenuQuitConfirm"]:
+		var overlay := get_node_or_null(modal)
+		if overlay != null:
+			if modal == "MenuWalkthroughOffer":
+				_pending_scenario.clear()
+			overlay.queue_free()
+			return
+	if _is_window_fullscreen():
+		_toggle_window_fullscreen()
+		return
+	_confirm_quit_from_menu()
 
 
 func _activate_focused_button() -> bool:
@@ -1375,13 +1385,15 @@ func _show_orientation_picker(then: Callable = Callable()) -> void:
 			cont.call())
 		return b
 
-	vb.add_child(make_choice.call("Auto", "auto",
-		"match screen — portrait gives cylinder, landscape gives box"))
+	var auto_choice: Button = make_choice.call("Auto", "auto",
+		"match screen — portrait gives cylinder, landscape gives box")
+	vb.add_child(auto_choice)
 	vb.add_child(make_choice.call("Portrait", "round", "tall cylindrical tank"))
 	vb.add_child(make_choice.call("Landscape", "rect", "wide rectangular tank"))
 
 	var footer := PanelTheme.make_panel_footer(func(): overlay.queue_free())
 	vb.add_child(footer)
+	_focus_menu_modal(overlay, auto_choice)
 
 
 func _on_scenario_chosen(scenario: Dictionary) -> void:
@@ -1458,6 +1470,7 @@ func _show_walkthrough_offer() -> void:
 	row.add_child(skip)
 	row.add_child(yes)
 	vb.add_child(row)
+	_focus_menu_modal(overlay, yes)
 
 
 func _start_showreel() -> void:
@@ -1814,6 +1827,8 @@ func _on_delete_confirm(slots: Array, names: Array) -> void:
 		dialog.queue_free())
 	dialog.canceled.connect(func(): dialog.queue_free())
 	dialog.popup_centered()
+	# Default to the reversible action for both single and bulk deletion.
+	dialog.get_cancel_button().grab_focus()
 
 
 func _on_guardian_consent_required(needs_download: bool) -> void:

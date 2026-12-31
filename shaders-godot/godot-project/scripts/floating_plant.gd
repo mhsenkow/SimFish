@@ -73,6 +73,9 @@ var _visual_dirty: bool = true
 var _light_response_t: float = 0.0
 var _light_exposure_avg: float = 0.5
 var _roots_lod_hidden: bool = false
+var _root_parts: Array[MeshInstance3D] = []
+var _root_rest: Array[Transform3D] = []
+var _built_root_length: float = 0.4
 var _view_lod_hidden: bool = false
 var _lod_tick: int = 0
 # VISUAL_TRUTH #287 — stable colony layout per clump (not per rebuild).
@@ -96,8 +99,7 @@ func uses_curtain_roots() -> bool:
 
 
 static func shutdown_static_caches() -> void:
-	_morph_shell_cache.clear()
-	_morph_shell_order.clear()
+	clear_shell_cache()
 	_root_curtain_mat = null
 
 
@@ -155,6 +157,15 @@ func init_genome(g: Dictionary) -> void:
 		linked_parent_id = String(g.linked_parent_id)
 	if g.has("generation"):
 		generation = int(g.generation)
+	bud_timer = maxf(0.0, float(g.get("bud_timer", 0.0)))
+	turion_age_s = maxf(0.0, float(g.get("turion_age_s", 0.0)))
+	_turion_recovery_ticks = clampi(int(g.get("turion_recovery_ticks", 0)), 0, 12)
+	_low_light_ticks = clampi(int(g.get("low_light_ticks", 0)), 0, 18)
+	tether_timer = maxf(0.0, float(g.get("tether_timer", 0.0)))
+	visible = not turion_buried
+	if g.has("spin_rate") and g.has("floater_version"):
+		spin_rate = float(g.spin_rate)
+	id = String(g.get("id", id))
 	if id == "":
 		id = "%d_%d" % [Time.get_ticks_msec(), randi()]
 	_clump_seed = _seed_from_id(id)
@@ -166,8 +177,10 @@ func get_genome() -> Dictionary:
 	return FloaterGenome.from_floater(self)
 
 
-# Per-clump sim step (10 Hz from World._floater_growth_step).
+# Per-clump growth step (three simulated seconds in World).
 func tick(dt: float, world: Node, sim: Node) -> void:
+	if dt <= 0.0:
+		return
 	var clock_light: float = SimGate.daylight(sim, 1.0)
 	var dl: float = SimGate.irradiance(sim, 1.0)
 	if is_instance_valid(world):
@@ -248,10 +261,12 @@ func tick(dt: float, world: Node, sim: Node) -> void:
 		vitality = 0.0
 	# Root plasticity (#19)
 	var root_target: float = lerpf(root_length * 0.6, root_length * 1.25, 1.0 - nitrate)
-	root_length_current = lerpf(root_length_current, root_target, dt * 0.12)
+	root_length_current = lerpf(root_length_current, root_target, 1.0 - exp(-dt * 0.12))
 	# Root biofilm (#33)
 	root_biofilm = clampf(root_biofilm + root_biofilm_rate * dt * (0.4 + nitrate * 0.6), 0.0, 1.0)
 	# Budding (#12-13)
+	var old_bud := bud_stage
+	var old_flower := flower_stage
 	_tick_budding(dt, dl, nutrients)
 	# Turion sink (#14) — requires SUSTAINED low light + cold, not a single
 	# dark frame, so turions only form after a real adverse spell. Recovers
@@ -265,41 +280,32 @@ func tick(dt: float, world: Node, sim: Node) -> void:
 		_low_light_ticks = 0
 	# Flowering (#42)
 	_tick_flowering(clock_light)
+	# Recoloring cannot add a bloom or remove a detached daughter.
+	if old_bud != bud_stage or old_flower != flower_stage:
+		_build()
 	# Decay visual (#49) — surface_sink() applies the dip at drift time; don't
 	# also mutate position.y here or the transform can desync + go non-finite.
-	if vitality < 0.25:
-		_decay_sink = lerpf(_decay_sink, 0.02, dt * 2.0)
-		rotation.x = lerpf(rotation.x, 0.25, dt)
-	else:
-		_decay_sink = lerpf(_decay_sink, 0.0, dt * 3.0)
+	var wilting := vitality < 0.25
+	var sink_rate := 2.0 if wilting else 3.0
+	_decay_sink = lerpf(_decay_sink, 0.02 if wilting else 0.0, 1.0 - exp(-dt * sink_rate))
+	rotation.x = lerpf(rotation.x, 0.25 if wilting else 0.0, 1.0 - exp(-dt))
 	if not rotation.is_finite():
 		rotation = Vector3.ZERO
-	if age_s < 120.0:
-		var grow: float = clampf(lerpf(0.88, 1.0, age_s / 120.0), 0.5, 1.0)
-		scale = Vector3.ONE * grow
-	elif not scale.is_finite() or scale.x < 0.01:
-		scale = Vector3.ONE
-	_apply_vitality_visual(dl, world)
+	_apply_vitality_visual()
 	_lod_tick += 1
 	if transform.is_finite() and _lod_tick % 10 == 0:
 		_update_view_lod()
 		_update_mat_lod()
-	# REAL_TANK_FIDELITY #59 — roots sway on the flow field independently of leaves.
-	if world != null:
-		var flow: Vector3 = PlantEcology.flow_at(world, global_position + Vector3(0, -0.4, 0))
-		for child in get_children():
-			if child is MeshInstance3D and bool(child.get_meta("root_curtain", false)):
-				# The curtain sways in its vertex shader; the flow only leans it.
-				child.rotation.x = lerpf(child.rotation.x, flow.z * 0.22, 0.2)
-				child.rotation.z = lerpf(child.rotation.z, flow.x * 0.22, 0.2)
-			elif child is MeshInstance3D and bool(child.get_meta("root_sway", false)):
-				var ph: float = float(child.get_meta("root_phase", 0.0))
-				child.rotation.x = sin(age_s * 1.1 + ph) * 0.12 + flow.z * 0.35
-				child.rotation.z = cos(age_s * 0.9 + ph) * 0.10 + flow.x * 0.35
+	if not _root_parts.is_empty():
+		var flow := Vector3.ZERO
+		if world != null:
+			flow = PlantEcology.flow_at(world, global_position + Vector3.DOWN * 0.4)
+		_pose_roots(flow)
 	_light_response_t += dt
 	if _visual_dirty or _light_response_t >= 6.0:
 		_light_response_t = 0.0
 		tick_light_response(_light_exposure_avg, world)
+		_visual_dirty = false
 	# Allelopathy at root tips (#25)
 	if world != null and sim != null and sim.get("substrate") != null and root_length_current > 0.2:
 		var tips: Array = root_world_positions()
@@ -427,7 +433,7 @@ func _update_root_lod() -> void:
 
 
 func _tick_budding(dt: float, dl: float, nutrients: float) -> void:
-	if bud_stage == BudStage.DETACH:
+	if bud_stage == BudStage.DETACH or spread_rate <= 0.0:
 		return
 	if vitality < 0.45 or dl < 0.3 or _neighbor_density > 0.42:
 		return
@@ -526,11 +532,15 @@ func _tick_flowering(dl: float) -> void:
 
 func _set_foliage_albedo(mi: MeshInstance3D, col: Color, sss: float = -1.0) -> void:
 	var mat: ShaderMaterial = mi.material_override as ShaderMaterial
-	if mat == null:
-		mat = VoxelMat.make_foliage(col)
+	# Duplicated shells share resources, including VoxelMat's palette entries.
+	# Detach only at the first live color change, before writing any uniforms.
+	if not mi.has_meta("live_foliage"):
+		if mat == null:
+			mat = VoxelMat.make_foliage(col)
+		mat = mat.duplicate() as ShaderMaterial
 		mi.material_override = mat
-	else:
-		mat.set_shader_parameter("albedo", col)
+		mi.set_meta("live_foliage", true)
+	mat.set_shader_parameter("albedo", col)
 	if sss >= 0.0:
 		mat.set_shader_parameter("sss_strength", sss)
 
@@ -540,6 +550,8 @@ func tick_light_response(daylight: float, world: Node = null) -> void:
 	var tannin: float = 0.0
 	if world != null and world.get("tannins") != null:
 		tannin = clampf(float(world.tannins), 0.0, 1.0)
+	var month_now: int = int(Time.get_datetime_dict_from_system().get("month", 6))
+	var season: float = sin((float(month_now) - 1.0) / 12.0 * TAU)
 	var leaf_tint: Color = base_color.lerp(Color8(45, 75, 55), tannin * 0.35)
 	for c in get_children():
 		if c is MeshInstance3D and String(c.name).begins_with("leaf"):
@@ -547,17 +559,15 @@ func tick_light_response(daylight: float, world: Node = null) -> void:
 			var col: Color = leaf_tint
 			if morph == "azolla":
 				col = Color8(78, 150, 62).lerp(Color8(186, 48, 42), clampf(daylight, 0.0, 1.0))
-			var month_now: int = int(Time.get_datetime_dict_from_system().get("month", 6))
-			var season: float = sin((float(month_now) - 1.0) / 12.0 * TAU)
 			if season < -0.35:
 				col = col.lerp(Color8(176, 72, 40), clampf(-season, 0.0, 1.0) * 0.55)
 			elif season > 0.35:
 				col = col.lightened(0.16)
-			elif redroot_response > 0.0 and String(c.name).begins_with("root"):
-				var redness: float = clampf(redroot_response * daylight, 0.0, 1.0)
-				col = base_color.darkened(0.35).lerp(Color(0.78, 0.28, 0.30), redness * 0.85)
 			else:
-				col = _edge_center_color(mi.position, leaf_tint)
+				col = _edge_center_color(mi.position, col)
+			if mi.has_meta("blade_rib"):
+				col = col.lightened(0.18)
+			col = col.lerp(Color8(95, 70, 40), (1.0 - vitality) * 0.65)
 			_set_foliage_albedo(mi, col)
 		elif c is MeshInstance3D and String(c.name).begins_with("root") \
 				and not c.has_meta("root_curtain"):
@@ -574,30 +584,16 @@ func _edge_center_color(local_pos: Vector3, base: Color) -> Color:
 	return bronze.lerp(base, edge * (1.0 - _neighbor_density * 0.5))
 
 
-func _apply_vitality_visual(dl: float, _world: Node) -> void:
-	if not _visual_dirty and vitality > 0.25:
-		return
-	_visual_dirty = false
-	var health: float = clampf(vitality, 0.0, 1.0)
-	var brown: Color = Color8(95, 70, 40)
-	var tint: Color = base_color.lerp(brown, (1.0 - health) * 0.65)
-	var age_frac: float = clampf(age_s / 120.0, 0.0, 1.0)
-	var s: float = clampf(lerpf(0.75, 1.0, health) * lerpf(0.88, 1.0, age_frac), 0.5, 1.0)
-	scale = Vector3.ONE * s
-	if _visual_dirty or vitality < 0.3:
-		_recolor_leaves(tint, dl)
-
-
-func _recolor_leaves(tint: Color, _dl: float) -> void:
-	for c in get_children():
-		if c is MeshInstance3D and String(c.name).begins_with("leaf"):
-			_set_foliage_albedo(c as MeshInstance3D, _edge_center_color(c.position, tint))
+func _apply_vitality_visual() -> void:
+	var health := lerpf(0.75, 1.0, vitality)
+	var growth := lerpf(0.88, 1.0, clampf(age_s / 120.0, 0.0, 1.0))
+	scale = Vector3.ONE * health * growth
 
 
 # ---- Interaction API ----
 
 func nibble(amount: int) -> int:
-	if turion_buried or vitality <= 0.05:
+	if amount <= 0 or turion_buried or vitality <= 0.05:
 		return 0
 	var pal: float = graze_palatability()
 	if randf() > pal:
@@ -607,7 +603,8 @@ func nibble(amount: int) -> int:
 	leaf_count = maxi(1, leaf_count - taken)
 	if vitality < 0.08 or leaf_count <= 0:
 		vitality = 0.0
-	_visual_dirty = true
+	elif taken > 0:
+		_build()
 	return taken
 
 
@@ -661,14 +658,34 @@ func canopy_radius() -> float:
 	return leaf_size * k * maxf(scale.x, 0.1)
 
 
+# Deform the complete submerged leaf from its attachment point. Rotating
+# individual lobes around their own centres separates them from the stem.
+func _pose_roots(flow: Vector3) -> void:
+	var lean := Vector3(flow.z, 0.0, -flow.x) * 0.22
+	if not uses_curtain_roots():
+		lean += Vector3(sin(age_s * 1.1) * 0.12, 0.0, cos(age_s * 0.9) * 0.10)
+	var stretch := clampf(root_length_current / _built_root_length, 0.2, 3.0)
+	var bend := Basis.from_euler(lean)
+	for i in _root_parts.size():
+		var rest := _root_rest[i]
+		rest.origin.y *= stretch
+		rest.basis.y *= stretch
+		_root_parts[i].transform = Transform3D(bend * rest.basis, bend * rest.origin)
+
+
 func root_world_positions() -> Array:
 	var out: Array = []
-	var n: int = 3
-	for i in n:
-		var ang: float = float(i) / float(n) * TAU
-		var rx: float = cos(ang) * leaf_size * 0.2
-		var rz: float = sin(ang) * leaf_size * 0.2
-		out.append(global_position + Vector3(rx, -root_length_current * 0.5, rz))
+	if _root_parts.is_empty() or not is_surface_active():
+		return out
+	if uses_curtain_roots():
+		var curtain := _root_parts[0]
+		for sample: Vector3 in curtain.get_meta("grazing_sites", []):
+			out.append(curtain.global_transform * sample)
+	else:
+		for part in _root_parts:
+			if part.name == &"false_root_stem":
+				continue
+			out.append(part.global_transform * (Vector3.DOWN * part.get_aabb().size.y * 0.45))
 	return out
 
 
@@ -688,10 +705,14 @@ func should_remove() -> bool:
 
 func _shell_cache_key() -> String:
 	var flower_k: int = flower_stage if flower_stage != FlowerStage.NONE else 0
-	var root_q: int = int(snappedf(root_length_current, 0.25) * 4.0)
+	var root_q: int = roundi(root_length_current * 40.0)
 	var flags: int = (1 if quilted else 0) | (2 if wavy else 0)
-	return "%s|%s|%s|%d|%d|%d|rq%d|f%d" % [
+	# A shell includes the actual leaf dimensions and pigments. Reusing a
+	# dwarf plant's geometry for a full-size clone also misaligns its shadow.
+	return "%s|%s|%s|%d|%d|%d|rq%d|f%d|%.3f|%s|%s|%s|%.1f|%.2f|%d" % [
 		morph, root_habit, division_mode, leaf_count, bud_stage, flower_k, root_q, flags,
+		leaf_size, base_color.to_html(), tip_color.to_html(), str(underside_tone),
+		root_biofilm, redroot_response, _clump_seed if morph == "duckweed" else 0,
 	]
 
 
@@ -759,7 +780,15 @@ func _build() -> void:
 		if flower_stage != FlowerStage.NONE:
 			_add_flower_voxel()
 		_store_shell_cache(key)
+	_root_parts.clear()
+	_root_rest.clear()
+	_built_root_length = maxf(root_length_current, 0.001)
+	for child in get_children():
+		if child is MeshInstance3D and (child.has_meta("root_sway") or child.has_meta("root_curtain")):
+			_root_parts.append(child)
+			_root_rest.append(child.transform)
 	_visual_dirty = true
+	_roots_lod_hidden = false
 	_update_root_lod()
 
 
@@ -799,21 +828,60 @@ func _clump_rng() -> RandomNumberGenerator:
 	return rng
 
 
-func _make_floater_foliage(color: Color, radial_veins: float = 0.0,
-		underside_amt: float = 0.0) -> ShaderMaterial:
-	var mat: ShaderMaterial = VoxelMat.make_foliage(color).duplicate() as ShaderMaterial
-	if radial_veins > 0.0:
-		mat.set_shader_parameter("leaf_radial_veins", radial_veins)
-	if underside_amt > 0.0:
-		mat.set_shader_parameter("underside_amount", underside_amt)
-		mat.set_shader_parameter("underside_tint", Vector3(0.48, 0.58, 0.32))
-	return mat
+# One closed, faceted blade per pad. UV holds normalized radial coordinates
+# independent of leaf size so the veins fan out from one shared crown.
+func _round_pad(center: Vector3, radius: float, col: Color, yaw: float, lily: bool) -> MeshInstance3D:
+	var sides := 16 if lily else 10
+	var notch := 0.33 if lily else 0.0
+	var half_h := clampf(radius * 0.15, 0.013, 0.028)
+	var top := Vector3.UP * half_h
+	var drop := Vector3.DOWN * half_h * 2.0
+	var rim: Array[Vector3] = []
+	for i in sides + 1:
+		var a := lerpf(notch, TAU - notch, float(i) / float(sides))
+		var lift := half_h * (0.32 + 0.13 * sin(a * 3.0))
+		rim.append(top + Vector3(cos(a) * radius, lift, sin(a) * radius))
+	if not lily:
+		rim[sides] = rim[0]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for i in sides:
+		var a := rim[i]
+		var b := rim[i + 1]
+		_pad_triangle(st, radius, top, a, b)
+		_pad_triangle(st, radius, top + drop, b + drop, a + drop)
+		_pad_edge(st, radius, a, b, drop)
+	if lily:
+		_pad_edge(st, radius, top, rim[0], drop)
+		_pad_edge(st, radius, rim[sides], top, drop)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mat := VoxelMat.make_foliage(col).duplicate() as ShaderMaterial
+	mat.set_shader_parameter("leaf_radial_veins", 0.86 if lily else 0.94)
+	mat.set_shader_parameter("underside_amount", 0.60 if lily else 0.32)
+	if underside_tone is Color:
+		var tone: Color = underside_tone
+		mat.set_shader_parameter("underside_tint", Vector3(tone.r, tone.g, tone.b))
+	mi.material_override = mat
+	_configure_mesh_instance(mi)
+	mi.name = "leaf_pad_%d" % get_child_count()
+	mi.position = center
+	mi.rotation.y = yaw
+	add_child(mi)
+	return mi
 
 
-func _apply_frogbit_pad_paint(mi: MeshInstance3D, color: Color, vein_strength: float,
-		underside: bool) -> void:
-	mi.material_override = _make_floater_foliage(
-		color, vein_strength, 0.42 if underside else 0.18)
+static func _pad_triangle(st: SurfaceTool, radius: float, a: Vector3, b: Vector3, c: Vector3) -> void:
+	for v: Vector3 in [a, b, c]:
+		st.set_uv(Vector2(v.x, v.z) / radius)
+		st.add_vertex(v)
+
+
+static func _pad_edge(st: SurfaceTool, radius: float, a: Vector3, b: Vector3, drop: Vector3) -> void:
+	_pad_triangle(st, radius, a, a + drop, b)
+	_pad_triangle(st, radius, b, a + drop, b + drop)
 
 
 func _leaf(pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZERO,
@@ -834,13 +902,14 @@ func _leaf(pos: Vector3, size: Vector3, color: Color, rot: Vector3 = Vector3.ZER
 		mi.rotation = rot
 	mi.name = "leaf_%d" % get_child_count()
 	# Wet meniscus rim (#45) — skip on tiny mats; doubles mesh count for duckweed.
-	if absf(pos.y) < 0.05 and morph not in ["duckweed", "azolla"]:
+	if absf(pos.y) < 0.05 and morph not in ["duckweed", "azolla", "water_lettuce", "water_spangle", "water_hyacinth"]:
 		var rim := MeshInstance3D.new()
 		rim.mesh = VoxelMat.get_box(Vector3(sz.x * 1.02, 0.03, sz.z * 1.02))
 		rim.material_override = VoxelMat.make(Color8(200, 235, 245))
 		_configure_mesh_instance(rim)
 		rim.position = pos + Vector3(0, -0.02, 0)
 		rim.name = "meniscus"
+		rim.rotation = rot
 		add_child(rim)
 	return mi
 
@@ -876,7 +945,7 @@ func _root_strands(count: int, length: float, spread: float = 1.0) -> void:
 			var seg_len: float = length * (0.7 + 0.5 * float((i % 3)) / 2.0)
 			var mi := MeshInstance3D.new()
 			mi.mesh = VoxelMat.get_box(Vector3(0.05 + root_biofilm * 0.03, seg_len, 0.05 + root_biofilm * 0.03))
-			var mat: ShaderMaterial = VoxelMat.make_foliage(bio_col)
+			var mat: ShaderMaterial = VoxelMat.make_foliage(bio_col).duplicate() as ShaderMaterial
 			mat.set_shader_parameter("sss_strength", 0.42)
 			mi.material_override = mat
 			_configure_mesh_instance(mi)
@@ -918,7 +987,7 @@ func _false_root_leaf(length: float) -> void:
 	stem.name = "false_root_stem"
 	stem.set_meta("root_sway", true)
 	add_child(stem)
-	stem.position = Vector3(0.0, -len_y * 0.28 - 0.02, 0.0)
+	stem.position = Vector3(0.0, -len_y * 0.275, 0.0)
 	for i in lobes:
 		var t: float = float(i) / float(maxi(1, lobes - 1))
 		var ang: float = lerpf(-1.1, 1.1, t)
@@ -932,8 +1001,8 @@ func _false_root_leaf(length: float) -> void:
 		lobe.set_meta("root_sway", true)
 		lobe.set_meta("root_phase", ang)
 		add_child(lobe)
-		lobe.position = Vector3(sin(ang) * leaf_size * 0.18, -len_y * lerpf(0.45, 0.75, t) - 0.02, 0.0)
 		lobe.rotation = Vector3(0.15, 0.0, ang * 0.55)
+		lobe.position = Vector3.DOWN * len_y * lerpf(0.26, 0.53, t) - lobe.basis.y * lh * 0.46
 
 
 # Daughter visible while SWELL (#566 / I42.d) — attach shape follows division_mode.
@@ -990,27 +1059,34 @@ func _root_curtain(count: int, length: float, spread: float) -> void:
 	# Thin: overlapping wide ribbons merge into one solid post (first capture).
 	var half_w: float = clampf(0.016 + length * 0.006, 0.016, 0.032)
 	var base_i: int = 0
+	# A stable spiral keeps neighbouring strands apart. Long leaders hang
+	# near the centre and shorter fringe roots follow the edge of the crown.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _seed_from_id(morph) + leaf_count
+	var sites: Array[Vector3] = []
+	var turn := rng.randf() * TAU
 	for i in count:
-		var ang: float = randf() * TAU
-		# Hung across the whole crown, not a 0.07 tuft at its centre - the
-		# tuft read as a single brown post from below.
-		var rad: float = leaf_size * spread * lerpf(0.12, 0.8, sqrt(randf()))
+		var ang := turn + float(i) * 2.39996323 + rng.randf_range(-0.12, 0.12)
+		var zone := sqrt((float(i) + 0.5) / float(count))
+		var rad := leaf_size * minf(spread * 0.72, 0.76) * zone
 		var out_dir := Vector2(cos(ang), sin(ang))
 		var root_xz: Vector2 = out_dir * rad
-		# A few long leaders, most strands shorter: a curtain, not a comb.
-		var seg_len: float = length * lerpf(0.5, 1.0, pow(randf(), 0.6))
+		var seg_len := length * clampf(1.06 - zone * 0.44 + rng.randf_range(-0.18, 0.18), 0.42, 1.0)
 		var segs: int = clampi(int(seg_len / 0.16), 3, 12)
-		var phase: float = randf() * TAU
-		# Strands fan outward as they hang, plus a little wander.
-		var bend: Vector2 = out_dir * seg_len * randf_range(0.05, 0.14) \
-			+ Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 0.03 * seg_len
+		var phase := rng.randf() * TAU
+		var bend := out_dir * seg_len * rng.randf_range(0.05, 0.14)
+		var curl := out_dir.orthogonal() * seg_len * rng.randf_range(-0.025, 0.025)
+		# Sample one actual strand from each third of the curtain for shrimp.
+		if i == 0 or i == int(count / 3.0) or i == int(count * 2.0 / 3.0):
+			var strand_tip := root_xz + bend
+			sites.append(Vector3(strand_tip.x, -0.02 - seg_len, strand_tip.y))
 		for ribbon in 2:
 			var a: float = phase + float(ribbon) * PI * 0.5
 			var side := Vector3(cos(a), 0.0, sin(a))
 			for k in segs + 1:
 				var v: float = float(k) / float(segs)
-				var c := Vector3(root_xz.x + bend.x * v * v, -0.02 - v * seg_len,
-					root_xz.y + bend.y * v * v)
+				var path := root_xz + bend * v * v + curl * sin(v * PI)
+				var c := Vector3(path.x, -0.02 - v * seg_len, path.y)
 				var hw: float = half_w * lerpf(1.0, 0.6, v)
 				var col: Color = crown.lerp(body, smoothstep(0.0, 0.3, v)) if v < 0.5 \
 					else body.lerp(tip, smoothstep(0.5, 1.0, v))
@@ -1038,6 +1114,7 @@ func _root_curtain(count: int, length: float, spread: float) -> void:
 	mi.sorting_offset = 0.0
 	mi.name = "root_curtain"
 	mi.set_meta("root_curtain", true)
+	mi.set_meta("grazing_sites", sites)
 	add_child(mi)
 
 
@@ -1075,52 +1152,28 @@ func _build_duckweed() -> void:
 
 # VISUAL_TRUTH #282 — round surface pad with radial notch + red underside.
 func _build_lily_pad() -> void:
-	var pad: float = leaf_size * 0.58
+	var pad: float = maxf(leaf_size * 0.58, 0.01)
 	var hub_col: Color = Color8(108, 162, 78)
-	_lily_pad_radial_disc(Vector3.ZERO, pad, hub_col)
+	_round_pad(Vector3.ZERO, pad, hub_col, -0.4, true)
 	var n: int = clampi(maxi(leaf_count - 1, 0), 0, 2)
 	for i in n:
 		var ang: float = float(i + 1) / float(n + 1) * TAU + 0.35
 		var r: float = leaf_size * 0.68
 		var col: Color = _ring_color(i, maxi(n, 1))
 		var off := Vector3(cos(ang) * r, 0.015, sin(ang) * r)
-		_lily_pad_radial_disc(off, pad * 0.88, col)
+		_round_pad(off, pad * 0.88, col, PI - ang, true)
 	_root_strands(1, root_length_current * 0.32, 0.35)
-
-
-func _lily_pad_radial_disc(center: Vector3, radius: float, col: Color) -> void:
-	var cell: float = leaf_size * 0.20
-	var notch_ang: float = 0.0
-	var cols: int = int(ceil(radius / cell)) + 1
-	for dx in range(-cols, cols + 1):
-		for dz in range(-cols, cols + 1):
-			var lx: float = float(dx) * cell
-			var lz: float = float(dz) * cell
-			if Vector2(lx, lz).length() > radius:
-				continue
-			var ang: float = atan2(lx, lz)
-			if absf(wrapf(ang - notch_ang, -PI, PI)) < 0.42 and lz > cell * 0.15:
-				continue
-			var vox := _leaf(center + Vector3(lx, 0.0, lz),
-				Vector3(cell * 0.88, 0.055, cell * 0.88), col,
-				Vector3.ZERO, true)
-			_apply_frogbit_pad_paint(vox, col, 0.86, true)
 
 
 func _build_frogbit() -> void:
 	var n: int = clampi(leaf_count, 5, 8)
-	var pad: float = leaf_size * 0.52
-	var hub_col: Color = Color8(214, 230, 186)
-	var hub := _leaf(Vector3.ZERO, Vector3(pad, 0.08, pad), hub_col)
-	_apply_frogbit_pad_paint(hub, hub_col, 0.94, false)
+	var pad := maxf(leaf_size * 0.31, 0.01)
+	_round_pad(Vector3.ZERO, pad, Color8(188, 218, 145), 0.0, false)
 	for i in n:
 		var ang: float = float(i) / float(n) * TAU + 0.08 * sin(float(i) * 1.7)
-		var r: float = leaf_size * lerpf(0.58, 0.76, float(i % 3) / 2.0)
-		var ring_col: Color = _ring_color(i, n)
-		var ring := _leaf(Vector3(cos(ang) * r, 0.02, sin(ang) * r),
-			Vector3(pad * 1.05, 0.08, pad * 1.05), ring_col,
-			Vector3(0, ang, 0), true)
-		_apply_frogbit_pad_paint(ring, ring_col, 0.88, true)
+		var r: float = leaf_size * lerpf(0.54, 0.64, float(i % 3) / 2.0)
+		var center := Vector3(cos(ang) * r, 0.012 * float(i % 2), sin(ang) * r)
+		_round_pad(center, pad * (1.0 + 0.09 * sin(ang * 2.0)), _ring_color(i, n), -ang, false)
 	_build_frogbit_root_beard()
 
 
@@ -1131,20 +1184,27 @@ func _build_frogbit_root_beard() -> void:
 	_root_strands(strands, beard_len, spread)
 
 
+# The floating pairs and the submerged false leaf share one creeping stem.
+func _fern_rhizome(pairs: int, spacing: float) -> void:
+	var stem := MeshInstance3D.new()
+	stem.name = "Rhizome"
+	stem.mesh = VoxelMat.get_box(Vector3(leaf_size * 0.12, 0.035,
+		leaf_size * (float(pairs - 1) * spacing + 0.16)))
+	stem.material_override = VoxelMat.make_foliage(base_color.darkened(0.28))
+	_configure_mesh_instance(stem)
+	add_child(stem)
+
+
 func _build_salvinia() -> void:
-	# VISUAL_TRUTH #285 — paired floating ovals with a bright trichome row.
 	var pairs: int = clampi(int(round(float(leaf_count) / 2.0)), 2, 4)
+	_fern_rhizome(pairs, 0.72)
 	for i in pairs:
-		var z: float = (float(i) - float(pairs) * 0.5) * leaf_size * 0.95
-		var col: Color = _ring_color(i, pairs)
-		for side in [-1.0, 1.0]:
-			var center := Vector3(side * leaf_size * 0.52, 0.02, z)
-			_leaf(center,
-				Vector3(leaf_size * 0.62, 0.055, leaf_size * 0.46), col,
-				Vector3(0.0, side * 0.08, 0.0))
-			_leaf(center + Vector3(0.0, 0.0, side * leaf_size * 0.14),
-				Vector3(leaf_size * 0.42, 0.045, leaf_size * 0.34), col.lightened(0.05),
-				Vector3(0.0, side * 0.12, 0.0))
+		var z := (float(i) - float(pairs - 1) * 0.5) * leaf_size * 0.72
+		var col := _ring_color(i, pairs)
+		for side: float in [-1.0, 1.0]:
+			var center := Vector3(side * leaf_size * 0.39, 0.012, z)
+			var blade := _round_pad(center, leaf_size * 0.42, col, side * 0.12, false)
+			blade.scale.z = 0.76
 			_salvinia_hair_row(center)
 	_root_strands(2, root_length_current * 0.6, 0.5)
 
@@ -1154,12 +1214,12 @@ func _salvinia_hair_row(center: Vector3) -> void:
 	var pick: Color = Color8(238, 248, 214)
 	for h in hairs:
 		var t: float = float(h) / float(maxi(1, hairs - 1))
-		var hz: float = (t - 0.5) * leaf_size * 0.52
+		var hz: float = (t - 0.5) * leaf_size * 0.48
 		var bump := MeshInstance3D.new()
 		bump.mesh = VoxelMat.get_box(Vector3(leaf_size * 0.065, 0.038, leaf_size * 0.065))
 		bump.material_override = VoxelMat.make_foliage(pick)
 		_configure_mesh_instance(bump)
-		bump.position = center + Vector3(0.0, 0.075, hz)
+		bump.position = center + Vector3(0.0, clampf(leaf_size * 0.063, 0.013, 0.028) + 0.012, hz)
 		bump.name = "hair_%d" % h
 		add_child(bump)
 
@@ -1167,27 +1227,28 @@ func _salvinia_hair_row(center: Vector3) -> void:
 func _build_water_lettuce() -> void:
 	# VISUAL_TRUTH #286 — rosette funnel with ribbed, upturned leaves.
 	var n: int = clampi(leaf_count, 5, 8)
-	var cup_y: float = leaf_size * 0.42
-	_leaf(Vector3.ZERO, Vector3(leaf_size * 0.22, 0.08, leaf_size * 0.22),
+	_leaf(Vector3.ZERO, Vector3(leaf_size * 0.32, 0.08, leaf_size * 0.32),
 		Color8(150, 188, 108).lightened(0.06))
 	for i in n:
 		var ang: float = float(i) / float(n) * TAU
 		var tier: float = float(i % 3) / 2.0
-		var r: float = leaf_size * lerpf(0.62, 0.34, tier)
-		var wall_tilt: float = lerpf(0.42, 0.78, tier)
-		var y: float = cup_y * lerpf(0.55, 1.05, tier)
-		var pos := Vector3(cos(ang) * r, y, sin(ang) * r)
-		var leaf_col: Color = Color8(186, 214, 150)
-		var leaf := _leaf(pos,
-			Vector3(leaf_size * 0.46, 0.085, leaf_size * 0.88), leaf_col,
-			Vector3(0.0, -ang, wall_tilt), true)
-		leaf.rotation.x += 0.12
+		var tilt := lerpf(0.42, 0.96, tier)
+		var blade_len := leaf_size * lerpf(0.91, 0.68, tier)
+		var width := leaf_size * lerpf(0.44, 0.33, tier)
+		var thickness := clampf(leaf_size * 0.16, 0.025, 0.065)
+		# Local X runs from the crown to the raised tip. Fit the ribs to
+		# that same blade in local space so even the inner ones stay seated.
+		var rot := Vector3(0.0, -ang, tilt)
+		var frame := Basis.from_euler(rot)
+		var pos := frame.x * blade_len * 0.5
+		var col := Color8(116, 172, 92).lerp(Color8(186, 214, 150), tier)
+		var blade := _leaf(pos, Vector3(blade_len, thickness, width), col, rot)
+		var actual := (blade.mesh as BoxMesh).size
 		for rib_i in 3:
-			var rib_t: float = float(rib_i) / 2.0
-			var rib_offset: float = (rib_t - 0.5) * leaf_size * 0.34
-			var rib := _leaf(pos + Vector3(sin(ang) * rib_offset, leaf_size * 0.05, -cos(ang) * rib_offset),
-				Vector3(leaf_size * 0.06, 0.028, leaf_size * 0.78), Color8(118, 148, 88))
-			rib.rotation = leaf.rotation
+			var offset := Vector3(0.0, actual.y * 0.50, (rib_i - 1) * actual.z * 0.29)
+			var rib := _leaf(pos + frame * offset,
+				Vector3(actual.x * 0.86, thickness * 0.38, actual.z * 0.10), col.lightened(0.18), rot)
+			rib.set_meta("blade_rib", true)
 	_root_strands(8, root_length_current * 1.2, 1.5)
 
 
@@ -1195,14 +1256,17 @@ func _build_red_root() -> void:
 	var n: int = clampi(leaf_count, 3, 6)
 	var blush: float = clampf(redroot_response, 0.0, 1.0)
 	var top_col: Color = Color8(74, 146, 60).lerp(Color8(178, 56, 62), blush * 0.65)
+	_round_pad(Vector3.ZERO, leaf_size * 0.32, top_col.lightened(0.14), 0.0, false)
 	for i in n:
-		var ang: float = float(i) / float(n) * TAU + randf_range(-0.18, 0.18)
-		var r: float = leaf_size * lerpf(0.46, 0.64, float(i % 2))
-		var tilt: Vector3 = Vector3(0.08, ang, 0.06)
-		_leaf(Vector3(cos(ang) * r, 0.0, sin(ang) * r),
-			Vector3(leaf_size * 0.92, 0.04, leaf_size * 0.78), Color8(168, 40, 48), tilt)
-		_leaf(Vector3(cos(ang) * r, 0.022, sin(ang) * r),
-			Vector3(leaf_size * 0.68, 0.048, leaf_size * 0.58), top_col, tilt)
+		var ang := float(i) / float(n) * TAU + 0.12 * sin(float(i) * 1.7)
+		var r := leaf_size * lerpf(0.45, 0.57, float(i % 2))
+		var pos := Vector3(cos(ang) * r, 0.012 * float(i % 3), sin(ang) * r)
+		var blade := _round_pad(pos, leaf_size * 0.43, top_col, -ang, false)
+		blade.scale.z = 0.84
+		blade.rotation.z = 0.13
+		var mat := blade.material_override as ShaderMaterial
+		mat.set_shader_parameter("underside_tint", Vector3(0.68, 0.13, 0.15))
+		mat.set_shader_parameter("underside_amount", 0.76)
 	var strands: int = clampi(5 + (3 if redroot_response > 0.5 else 0), 5, 9)
 	_root_strands(strands, root_length_current * 1.15, 0.95)
 
@@ -1249,90 +1313,88 @@ func _build_riccia() -> void:
 
 
 func _build_water_hyacinth() -> void:
-	var n: int = clampi(leaf_count, 4, 7)
+	var n := clampi(leaf_count, 4, 7)
 	for i in n:
-		var ang: float = float(i) / float(n) * TAU
-		var r: float = leaf_size * 0.56
-		var leaf := _leaf(Vector3(cos(ang) * r, leaf_size * 0.22, sin(ang) * r),
-			Vector3(leaf_size * 0.58, 0.06, leaf_size * 0.64), _ring_color(i, n))
-		leaf.rotation = Vector3(0.18, -ang, 0.42)
-		# Inflated buoyant petiole bladder at the base of each spoon leaf.
-		_leaf(Vector3(cos(ang) * r * 0.48, leaf_size * 0.08, sin(ang) * r * 0.48),
-			Vector3(leaf_size * 0.22, leaf_size * 0.18, leaf_size * 0.22), Color8(86, 146, 68),
-			Vector3(0.0, -ang, 0.0))
+		var ang := float(i) / float(n) * TAU
+		var tilt := 0.48 + 0.13 * sin(ang * 3.0)
+		var axis := Vector3(cos(ang), 0.0, sin(ang))
+		# The swollen petiole connects the crown to a raised spoon-shaped blade.
+		var neck := _leaf((axis * 0.29 + Vector3.UP * 0.12) * leaf_size,
+			Vector3(0.40, 0.23, 0.24) * leaf_size, Color8(86, 146, 68),
+			Vector3(0.0, -ang, 0.31))
+		var blade_center := neck.position + neck.basis.x * (leaf_size * 0.31)
+		var blade := _round_pad(blade_center, leaf_size * 0.34, _ring_color(i, n), -ang, false)
+		blade.rotation.z = tilt
+		blade.scale.z = 0.86
 	_root_strands(6, root_length_current * 1.1, 1.2)
-	# Central crown rosette base.
-	_leaf(Vector3.ZERO, Vector3(leaf_size * 0.38, leaf_size * 0.26, leaf_size * 0.38), Color8(70, 130, 60))
+	_leaf(Vector3.ZERO, Vector3(0.38, 0.26, 0.38) * leaf_size, Color8(70, 130, 60))
 
 
 func _build_water_spangle() -> void:
 	var pairs: int = clampi(int(round(float(leaf_count) / 2.0)), 2, 5)
+	_fern_rhizome(pairs, 0.8)
 	for i in pairs:
-		var z: float = (float(i) - float(pairs) * 0.5) * leaf_size * 0.8
+		var z: float = (float(i) - float(pairs - 1) * 0.5) * leaf_size * 0.8
 		for side in [-1.0, 1.0]:
-			_leaf(Vector3(side * leaf_size * 0.45, 0.01, z),
+			_leaf(Vector3(side * leaf_size * 0.39, 0.01, z),
 				Vector3(leaf_size * 0.85, 0.05, leaf_size * 0.55), Color8(96, 160, 78))
-			var crease := _leaf(Vector3(side * leaf_size * 0.45, 0.03, z),
+			var crease := _leaf(Vector3(side * leaf_size * 0.39, 0.03, z),
 				Vector3(leaf_size * 0.08, 0.02, leaf_size * 0.5), Color8(48, 90, 40))
 			crease.rotation.y = 0.0
 	_root_strands(2, root_length_current * 0.45, 0.45)
 
 
-# Bloom on a floater. Sized and seated RELATIVE TO THE LEAF (#19 follow-up).
-#
-# This used to be a single 0.12 cube at `leaf_size * 0.25` above the origin.
-# A floater's main leaf is only `leaf_size * 0.55` (≈0.165) across and 0.07
-# thick, so that cube was ~73% of the whole leaf's width, TALLER than the
-# leaf is wide, and hovering clear above it — it read as a pastel block
-# bobbing near the plant rather than a flower on it.
-#
-# Now: a flat petal plate seated into the leaf surface plus a small center
-# pip, both scaled from leaf_size so a big floater gets a big bloom and a
-# duckweed frond gets a speck.
+func _flower_part(label: String, at: Vector3, size: Vector3, tint: Color) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = label
+	part.mesh = VoxelMat.get_box(size * leaf_size)
+	part.material_override = VoxelMat.make_foliage(tint)
+	_configure_mesh_instance(part)
+	part.position = at
+	add_child(part)
+	return part
+
+
 func _add_flower_voxel() -> void:
-	var open: bool = flower_stage == FlowerStage.OPEN
-	# Fractions of leaf_size, not absolute units — the old bug was a fixed
-	# size that swamped small morphs.
-	var petal_w: float = leaf_size * (0.30 if open else 0.17)
-	var petal_h: float = leaf_size * 0.055
-	var bloom: Color = Color8(240, 200, 220) if open else Color8(180, 140, 90)
-	if morph == "water_hyacinth":
-		bloom = Color8(168, 120, 210)
-		petal_w *= 0.45
-		petal_h = leaf_size * 0.22
-	elif morph == "frogbit":
-		bloom = Color8(246, 246, 240)
-		petal_w *= 0.62
-	# Leaf plate is 0.07 tall and centred on y=0, so its top is ~0.035.
-	# Seat the bloom just into that surface instead of floating above it.
-	var seat_y: float = 0.030
-
-	var petals := MeshInstance3D.new()
-	petals.mesh = VoxelMat.get_box(Vector3(petal_w, petal_h, petal_w * 0.85))
-	petals.material_override = VoxelMat.make_foliage(bloom)
-	_configure_mesh_instance(petals)
-	petals.position = Vector3(0, seat_y, 0)
-	petals.name = "flower"
-	add_child(petals)
-	if morph == "water_hyacinth" and open:
-		for i in 3:
-			var floret := MeshInstance3D.new()
-			floret.mesh = VoxelMat.get_box(Vector3(petal_w * 0.7, petal_h * 0.45, petal_w * 0.7))
-			floret.material_override = VoxelMat.make_foliage(bloom.lightened(0.08 * float(i)))
-			floret.position = Vector3(0, seat_y + petal_h * float(i + 1) * 0.7, 0)
-			add_child(floret)
-
-	# Center pip only once open — a closed bud is a single form.
-	if not open:
+	# Seat each bloom on the actual crown. The frogbit pad has a clamped
+	# thickness, while lettuce has a fixed crown and hyacinth scales with size.
+	var seat := 0.04
+	if morph == "frogbit":
+		seat = clampf(leaf_size * 0.31 * 0.15, 0.013, 0.028)
+	elif morph == "water_hyacinth":
+		seat = leaf_size * 0.13
+	var base := Vector3.UP * seat
+	if flower_stage != FlowerStage.OPEN:
+		_flower_part("flower", base + Vector3.UP * leaf_size * 0.04,
+			Vector3(0.10, 0.12, 0.10), Color8(178, 198, 97))
 		return
-	var pip := MeshInstance3D.new()
-	var pip_w: float = petal_w * 0.36
-	pip.mesh = VoxelMat.get_box(Vector3(pip_w, petal_h * 1.4, pip_w))
-	pip.material_override = VoxelMat.make_foliage(Color8(250, 235, 180))
-	_configure_mesh_instance(pip)
-	pip.position = Vector3(0, seat_y + petal_h * 0.7, 0)
-	pip.name = "flower_center"
-	add_child(pip)
+	var gold := Color8(250, 201, 72)
+	if morph == "water_hyacinth":
+		# Alternate the violet florets up a continuous stalk. Taper toward the tip.
+		_flower_part("flower", base + Vector3.UP * leaf_size * 0.31,
+			Vector3(0.055, 0.68, 0.055), Color8(117, 156, 68))
+		for i in 5:
+			var a := float(i) * 2.39996
+			var span := 0.19 - 0.014 * i
+			var pos := Vector3(cos(a) * span * 0.42, 0.21 + 0.10 * i, sin(a) * span * 0.42)
+			var floret := _flower_part("floret_%d" % i, base + pos * leaf_size,
+				Vector3(span, 0.11, span * 0.77), Color8(143, 94, 205).lightened(i * 0.085))
+			floret.rotation = Vector3(0.0, -a, 0.22)
+		_flower_part("flower_center", base + Vector3.UP * leaf_size * 0.66,
+			Vector3(0.06, 0.06, 0.06), gold)
+	elif morph == "frogbit":
+		for i in 3:
+			var a := TAU * float(i) / 3.0
+			var pos := Vector3(cos(a) * 0.084, 0.032, sin(a) * 0.084)
+			var petal := _flower_part("flower" if i == 0 else "petal_%d" % i,
+				base + pos * leaf_size, Vector3(0.17, 0.052, 0.115), Color8(248, 246, 225))
+			petal.rotation = Vector3(0.0, -a, 0.26)
+		_flower_part("flower_center", base + Vector3.UP * leaf_size * 0.036,
+			Vector3(0.085, 0.09, 0.085), gold)
+	else:
+		_flower_part("flower", base, Vector3(0.15, 0.095, 0.12), Color8(201, 218, 143))
+		_flower_part("flower_center", base + Vector3.UP * leaf_size * 0.058,
+			Vector3(0.05, 0.09, 0.05), Color8(247, 238, 184))
 
 
 # ---- Save / load v2 ----
@@ -1370,6 +1432,12 @@ func to_state() -> Dictionary:
 		"light_exposure_avg": _light_exposure_avg,
 		"root_length_current": root_length_current,
 		"bud_stage": bud_stage,
+		"bud_timer": bud_timer,
+		"turion_age_s": turion_age_s,
+		"turion_recovery_ticks": _turion_recovery_ticks,
+		"low_light_ticks": _low_light_ticks,
+		"spin_rate": spin_rate,
+		"tether_timer": tether_timer,
 		"flower_stage": flower_stage,
 		"turion_buried": turion_buried,
 		"linked_parent_id": linked_parent_id,

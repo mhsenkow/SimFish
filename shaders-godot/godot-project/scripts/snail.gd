@@ -102,6 +102,7 @@ const HUNGER_RATE: float = 0.011          # /s hunger climb (~75s fed -> hungry)
 const STARVE_HUNGER: float = 0.85         # above this, energy drains
 const STARVE_DRAIN: float = 0.030         # /s energy lost while starving (~110s empty -> dead)
 const ENERGY_REGEN: float = 0.06          # /s energy regained when well-fed
+const WAFER_BITE: float = 0.14           # same rasp size as a grazing shrimp
 const FEED_WASTE: float = 0.55            # hunger relief from a waste particle
 const FEED_ALGAE: float = 0.5             # hunger relief from algae
 const FEED_PLANT: float = 0.28            # hunger relief from rasping plant/coral
@@ -154,6 +155,7 @@ var _operculum_pivot: Node3D = null
 var _body: Node3D = null
 var _shell_pivot: Node3D = null
 var _foot_pivot: Node3D = null
+var _glass_pad: Node3D = null
 var _transform_warned: bool = false
 var _operculum_ext: float = 0.0
 var _eye_phase: float = 0.0
@@ -475,9 +477,12 @@ func _ready() -> void:
 func bind_body() -> void:
 	_body = get_node_or_null("Body") as Node3D
 	var parts: Node = _body if _body != null else self
-	_eye_stalks = parts.get_node_or_null("EyeStalks") as Node3D
 	_shell_pivot = parts.get_node_or_null("Shell") as Node3D
 	_foot_pivot = parts.get_node_or_null("Foot") as Node3D
+	_eye_stalks = parts.get_node_or_null("Foot/EyeStalks") as Node3D
+	if _eye_stalks == null:
+		_eye_stalks = parts.get_node_or_null("EyeStalks") as Node3D
+	_glass_pad = parts.get_node_or_null("Foot/GlassFootPad") as Node3D
 	var op_parent: Node = _shell_pivot if _shell_pivot != null else parts
 	_operculum_pivot = op_parent.get_node_or_null("Operculum") as Node3D
 	if _operculum_pivot != null:
@@ -486,7 +491,6 @@ func bind_body() -> void:
 	_ensure_pedal_bands()
 	_ensure_foot_ruffle()
 	_ensure_nerite_pattern_overlay()
-	_ensure_ramshorn_truth()
 	_ensure_limpet_glass_dome()
 	_ensure_apple_siphon()
 	# Nerites / limpets crawl with a reverse pedal wave (tailward bands).
@@ -521,26 +525,6 @@ static func nerite_pattern_for_id(snail_id: int) -> String:
 	if _NERITE_PATTERN_TEMPLATES.is_empty():
 		return NERITE_PATTERN_ZEBRA
 	return _NERITE_PATTERN_TEMPLATES[posmod(snail_id, _NERITE_PATTERN_TEMPLATES.size())]
-
-
-# VISUAL_TRUTH #308 — flat planispiral coil in one vertical plane (thin in Z).
-static func ramshorn_planispiral_layers(ss: float, whorls: int) -> Array:
-	var layers: Array = []
-	var coil_whorls: int = maxi(whorls, 5)
-	var turns: float = 1.55 + float(coil_whorls) * 0.26
-	var n: int = coil_whorls * 8
-	for i in n:
-		var t: float = float(i) / float(maxi(1, n - 1))
-		var ang: float = t * TAU * turns
-		var r: float = (0.022 + t * 0.188) * ss
-		var s: float = (0.04 + t * 0.098) * ss
-		var thin_z: float = maxf(s * 0.36, 0.011)
-		layers.append({
-			"pos": Vector3(cos(ang) * r, 0.034 * ss + sin(ang) * r * 0.94, 0.0),
-			"size": Vector3(maxf(s, 0.018), maxf(s * 0.9, 0.018), thin_z),
-			"band_i": i,
-		})
-	return layers
 
 
 # VISUAL_TRUTH #312 — flattened cone cap rings (low, wide domes on glass limpets).
@@ -608,7 +592,18 @@ func _process(dt: float) -> void:
 		return
 	dt += _lod_carry
 	_lod_carry = 0.0
-	dt = minf(dt, MAX_STEP_DT)
+	# Consume accelerated time in stable crawl steps. Keep a backlog only
+	# after an unusually long frame, without monopolising the next frame.
+	var elapsed := minf(dt, 32.0 * MAX_STEP_DT)
+	_lod_carry = dt - elapsed
+	var steps := maxi(1, ceili(elapsed / MAX_STEP_DT))
+	for i in steps:
+		if is_queued_for_deletion():
+			break
+		_step_snail(elapsed / float(steps), sim)
+
+
+func _step_snail(dt: float, sim: Node) -> void:
 	_sanitize_wall_normal()
 	_tick_surface_blend(dt)
 	age += dt
@@ -1382,7 +1377,11 @@ func _check_waste_nearby(tangent: Vector3, bitangent: Vector3, dt: float) -> voi
 	if sim.has_method("query_waste_in_radius"):
 		waste_near = sim.query_waste_in_radius(global_position, 5.0)
 	for w in waste_near:
-		if not is_instance_valid(w):
+		if not is_instance_valid(w) or w.is_queued_for_deletion():
+			continue
+		# The waste grid can still hold pooled particles until its next
+		# refresh. Snail pellets go back to the substrate, never to a snail.
+		if not (w is WasteParticle) or not w.visible or w.kind == WasteParticle.KIND_SNAIL or w.nutrient_value <= 0.0:
 			continue
 		var to_w_pos: Vector3 = (w as Node3D).global_position - global_position
 		if absf(wall_normal.dot(to_w_pos)) > OFF_PLANE_MAX:
@@ -1474,15 +1473,20 @@ func _check_waste_nearby(tangent: Vector3, bitangent: Vector3, dt: float) -> voi
 	var bite_reach: float = 0.45 if best is Plant else 0.25
 	if to_w.length() < bite_reach:
 		if best is WasteParticle:
-			# It's waste — type-checked so we never try to erase a non-waste
-			# node (algae / plant / floater) from the typed waste array.
-			var nv_consumed: float = float(best.get("nutrient_value") if best.get("nutrient_value") != null else 0.1)
-			sim.waste.erase(best)
-			if sim.has_method("recycle_waste"):
-				sim.recycle_waste(best as WasteParticle)
-			else:
-				(best as Node3D).queue_free()
-			hunger = clampf(hunger - FEED_WASTE, 0.0, 1.0)
+			var food := best as WasteParticle
+			var nv_consumed := food.nutrient_value
+			var finished := true
+			if food.kind == WasteParticle.KIND_FOOD and food.food_subtype == WasteParticle.FOOD_SUB_WAFER:
+				finished = food.rasp_wafer(WAFER_BITE)
+				if not finished:
+					nv_consumed -= food.nutrient_value
+			if finished:
+				sim.waste.erase(food)
+				if sim.has_method("recycle_waste"):
+					sim.recycle_waste(food)
+				else:
+					food.queue_free()
+			hunger = maxf(0.0, hunger - FEED_WASTE * minf(1.0, nv_consumed / WAFER_BITE))
 			# Detritivore → biofilm feedback. The snail's rasping breaks
 			# the waste into bacteria-accessible fragments — biofilm grows
 			# slightly faster, which in turn speeds the N-cycle. This is
@@ -2612,6 +2616,9 @@ func _ensure_pedal_bands() -> void:
 
 
 func _tick_pedal_waves(_dt: float) -> void:
+	if _glass_pad != null:
+		_glass_pad.visible = not _sinking and absf(wall_normal.y) < 0.45 \
+			and not is_instance_valid(_attached_plant) and not is_surface_blending()
 	if _pedal_bands.is_empty():
 		return
 	# Hide during surface blends / clamps so band AABBs never pierce glass/floor.
@@ -2628,9 +2635,11 @@ func _tick_pedal_waves(_dt: float) -> void:
 			continue
 		# Bands travel headward (+X) with the pedal wave (or reverse for nerites).
 		var u: float = fposmod(_pulse_phase * _pedal_dir / TAU + float(i) / float(_pedal_bands.size()), 1.0)
-		band.position = Vector3((u - 0.5) * span * 2.0, 0.018 * shell_size, 0.0)
+		# Put stripes on the pane side of the transparent pad so the opaque
+		# foot cannot hide the contraction. Narrow the ends as they wrap.
+		band.position = Vector3((u - 0.5) * span * 1.78, -0.017 * shell_size, 0.0)
 		band.visible = bands_on and amp > 0.08
-		band.scale = Vector3(1.0, lerpf(0.35, 1.0, amp), 1.0)
+		band.scale = Vector3(1.0, lerpf(0.35, 1.0, amp), 0.25 + 0.75 * sin(u * PI))
 
 
 # #567: shell rocks 2–4° with each foot pulse; swings then settles after turns.
@@ -2671,7 +2680,11 @@ func _count_snails() -> int:
 	var parent := get_parent()
 	if parent == null:
 		return 0
-	return parent.get_child_count()
+	var count := 0
+	for sibling in parent.get_children():
+		if not sibling.is_queued_for_deletion() and (sibling.is_in_group("snails") or sibling.is_in_group("snail_eggs")):
+			count += 1
+	return count
 
 
 func _lay_egg_sac() -> void:
@@ -2683,17 +2696,12 @@ func _lay_egg_sac() -> void:
 	# that hatches will look like a drifted-color child of this snail.
 	var sac := Node3D.new()
 	sac.set_script(load("res://scripts/snail_egg.gd"))
-	get_parent().add_child(sac)
-	sac.position = position + wall_normal * 0.04
+	# Fill the clutch before _ready builds its species-specific geometry.
 	var w := _world_node()
-	sac.global_position = SimGate.clamp_xyz_in_tank(
-		w, sac.global_position, 0.30, shell_size * 0.08)
+	var nest := global_position + wall_normal * 0.04
+	nest = SimGate.clamp_xyz_in_tank(w, nest, 0.30, shell_size * 0.08)
 	if shell_shape == "apple":
-		# Mystery / apple clutches sit above the waterline (#322).
-		var gp: Vector3 = sac.global_position
-		gp.y = _water_y() + 0.11 + randf_range(-0.02, 0.05)
-		gp = SimGate.clamp_xyz_in_tank(w, gp, 0.30, shell_size * 0.08)
-		sac.global_position = gp
+		nest.y = _water_y() + 0.11 + randf_range(-0.02, 0.05)
 	sac.set("wall_normal", wall_normal)
 	sac.set("wall_min", wall_min)
 	sac.set("wall_max", wall_max)
@@ -2703,6 +2711,7 @@ func _lay_egg_sac() -> void:
 	sac.set("clutch_scale", 0.55 if clutch == "disc" else 0.85)
 	if shell_shape == "apple":
 		sac.set("clutch_scale", 0.95)
+		sac.set("above_water", true)
 	# Inherit shell traits with mutation. Color drift ~0.18 per generation;
 	# size mutation small so the trend is mostly visual.
 	var color_muta := 0.18
@@ -2761,6 +2770,8 @@ func _lay_egg_sac() -> void:
 		clampf(shell_thickness + randf_range(-0.06, 0.06) + thick_bias, 0.05, 1.0))
 	sac.set("inherited_parent_lineage", snail_name)
 	sac.set("inherited_parent_keys", SpeciesLibScript.parent_keys_for_breeding([get_saved_genome()]))
+	get_parent().add_child(sac)
+	sac.global_position = nest
 
 
 func _mutate_shell_shape(base_shape: String) -> String:
@@ -2848,7 +2859,8 @@ func _tick_eye_stalks(dt: float) -> void:
 	# during retraction. Width stays steady so they don't look thinner.
 	var stalk_scale_y: float = lerpf(0.1, 1.0, ext)
 	if is_finite(stalk_scale_y):
-		_eye_stalks.scale = Vector3(1.0, stalk_scale_y, 1.0)
+		_eye_stalks.scale = Vector3(lerpf(0.22, 1.0, ext), stalk_scale_y, 1.0)
+		_eye_stalks.visible = ext > 0.055
 
 
 func _shows_aperture_operculum() -> bool:
@@ -2900,66 +2912,18 @@ func _apply_ramshorn_young_translucency() -> void:
 	if shell_shape != "ramshorn":
 		return
 	var youth: float = _ramshorn_youth_translucency()
-	var targets: Array[MeshInstance3D] = []
-	for vi in _shell_voxels.size():
-		var mi: MeshInstance3D = _shell_voxels[vi]
-		if mi != null and is_instance_valid(mi):
-			targets.append(mi)
-	if _shell_pivot != null:
-		for child in _shell_pivot.get_children():
-			if child is MeshInstance3D and String(child.name).begins_with("RamshornSpiral"):
-				targets.append(child as MeshInstance3D)
-	for mi in targets:
-		var base: Color = _voxel_albedo(mi)
-		if youth <= 0.01:
-			var opaque := Color(base.r, base.g, base.b, 0.72)
-			if mi.material_override is ShaderMaterial:
-				(mi.material_override as ShaderMaterial).set_shader_parameter("albedo", opaque)
-			else:
-				mi.material_override = VoxelMat.make_translucent(opaque)
+	var alpha: float = lerpf(0.72, 0.32, youth)
+	for i in _shell_voxels.size():
+		var mi: MeshInstance3D = _shell_voxels[i]
+		if not is_instance_valid(mi):
 			continue
-		var alpha: float = lerpf(0.72, 0.32, youth)
-		var tc := Color(base.r, base.g, base.b, alpha)
-		if mi.material_override is ShaderMaterial:
-			(mi.material_override as ShaderMaterial).set_shader_parameter("albedo", tc)
-		else:
-			mi.material_override = VoxelMat.make_translucent(tc)
-
-
-# VISUAL_TRUTH #308 — replace coarse ramshorn stack with a thin planispiral cap.
-func _ensure_ramshorn_truth() -> void:
-	if _shell_pivot == null or shell_shape != "ramshorn":
-		return
-	for child in _shell_pivot.get_children():
-		if child is MeshInstance3D and String(child.name).begins_with("RamshornSpiral"):
-			# Detach now: a queued node keeps its name until the frame ends,
-			# and the replacement would be renamed out of this lookup.
-			_shell_pivot.remove_child(child)
-			child.queue_free()
-	for mi in _shell_voxels:
-		if mi != null and is_instance_valid(mi):
-			mi.visible = false
-	var ss: float = maxf(shell_size, 0.35)
-	var dark: Color = _shell_pattern_dark()
-	var band := func(i: int) -> Color:
-		return shell_color if (i % 2) == 0 else dark
-	var layers: Array = ramshorn_planispiral_layers(ss, whorl_count)
-	for li in layers.size():
-		var spec: Dictionary = layers[li]
-		var band_i: int = int(spec.get("band_i", li))
-		var sp := MeshInstance3D.new()
-		sp.name = "RamshornSpiral%d" % li
-		sp.mesh = VoxelMat.get_box(spec["size"])
-		var col: Color = band.call(band_i)
-		var youth: float = _ramshorn_youth_translucency()
-		if youth > 0.01:
-			sp.material_override = VoxelMat.make_translucent(
-				Color(col.r, col.g, col.b, lerpf(0.88, 0.36, youth)))
-		else:
-			sp.material_override = VoxelMat.make_translucent(Color(col.r, col.g, col.b, 0.72))
-		sp.position = spec["pos"]
-		_shell_pivot.add_child(sp)
-	_apply_ramshorn_young_translucency()
+		# Cached materials are shared across tanks and individuals. Acquire
+		# a translucent variant instead of altering the shared pigment.
+		var base := _voxel_albedo(mi)
+		base.a = alpha
+		mi.material_override = VoxelMat.make_translucent(base)
+		mi.remove_meta(_META_OWN_MAT)
+		_shell_base_colors[i].a = alpha
 
 
 # VISUAL_TRUTH #322 — white nerite egg dots on wood / glass (static props).
@@ -2967,8 +2931,18 @@ func _lay_nerite_static_clutch() -> void:
 	var parent := get_parent()
 	if parent == null:
 		return
+	# These inert dots cannot hatch. Retire the oldest marks independently
+	# of the population limit so they never displace living snails.
+	var marks: Array[Node] = []
+	for sibling in parent.get_children():
+		if sibling.is_in_group("nerite_marks") and not sibling.is_queued_for_deletion():
+			marks.append(sibling)
+	if marks.size() >= 12:
+		marks[0].queue_free()
 	var prop := Node3D.new()
 	prop.name = "NeriteEggClutch"
+	prop.add_to_group("nerite_marks")
+	prop.basis = Basis(Quaternion(Vector3.UP, wall_normal.normalized()))
 	parent.add_child(prop)
 	prop.position = position + wall_normal * 0.028
 	var w := _world_node()
@@ -2986,7 +2960,7 @@ func _lay_nerite_static_clutch() -> void:
 		dot.material_override = VoxelMat.make_fauna(dot_col)
 		var ang: float = rng.randf_range(-PI, PI)
 		var rad: float = rng.randf_range(0.02, 0.11)
-		dot.position = Vector3(cos(ang) * rad, rng.randf_range(-0.02, 0.03), sin(ang) * rad * 0.6)
+		dot.position = Vector3(cos(ang) * rad, rng.randf_range(0.0, 0.006), sin(ang) * rad * 0.6)
 		prop.add_child(dot)
 
 
@@ -3141,14 +3115,17 @@ func _tick_apple_siphon(dt: float) -> void:
 		return
 	var ss: float = maxf(shell_size, 0.35)
 	var ext: float = _apple_siphon_ext
-	_apple_siphon.scale = Vector3(lerpf(0.4, 1.75, ext), lerpf(0.85, 1.05, ext), 1.0)
-	var base_x: float = 0.11 * ss
-	_apple_siphon.position.x = base_x + 0.035 * ss * ext
-	# Under the film the snail is inverted; point the tube toward the air gap.
-	if SnailSurface.is_film_normal(wall_normal):
-		_apple_siphon.rotation.x = lerpf(0.0, -0.55, ext)
-	else:
-		_apple_siphon.rotation.x = lerpf(0.0, 0.35, ext)
+	# Swing the long (+X) axis toward world up, including when inverted.
+	# Keep the tube rooted on the muzzle as its free end extends.
+	var up: Vector3 = _body.global_basis.orthonormalized().transposed() * Vector3.UP
+	var axis: Vector3 = Vector3(0.42, 0.0, -0.35).lerp(up, ext * 0.84).normalized()
+	var length: float = lerpf(0.022, 0.16, ext) * ss
+	var base := Vector3(0.145, -0.082, -0.060) * ss
+	if _foot_pivot != null:
+		base = _foot_pivot.transform * (Vector3(0.145, 0.073, -0.060) * ss)
+	_apple_siphon.basis = Basis(Quaternion(Vector3.RIGHT, axis)) \
+		* Basis.from_scale(Vector3(length / (0.05 * ss), 1.0, 1.0))
+	_apple_siphon.position = base + axis * length * 0.5
 
 
 # VISUAL_TRUTH #311 — ruffled lip where the apple/mystery foot meets the glass.
@@ -3298,7 +3275,7 @@ func _check_predator_threat(dt: float) -> void:
 			continue
 		if not f.snail_predator:
 			continue
-		var d2: float = f.position.distance_squared_to(position)
+		var d2: float = f.global_position.distance_squared_to(global_position)
 		if d2 < nearest_d2:
 			nearest_d2 = d2
 			nearest_threat = f
@@ -3480,6 +3457,9 @@ func _apply_local_spacing(tangent: Vector3, bitangent: Vector3) -> void:
 func to_save_dict() -> Dictionary:
 	return {
 		"id": id,
+		"snail_name": snail_name,
+		"parent_lineage": parent_lineage,
+		"parent_keys": _parent_keys.duplicate(),
 		"pos": SaveHelpers.vec3_to_array(global_position),
 		"wall_normal": SaveHelpers.vec3_to_array(wall_normal),
 		# Must ride along with wall_normal: a DOWN normal means "under the
@@ -3538,6 +3518,11 @@ func to_save_dict() -> Dictionary:
 
 func apply_save_dict(d: Dictionary) -> void:
 	id = String(d.get("id", id))
+	if not str(d.get("snail_name", "")).is_empty():
+		snail_name = str(d["snail_name"])
+	parent_lineage = str(d.get("parent_lineage", parent_lineage))
+	if d.get("parent_keys") is Array:
+		_parent_keys = d["parent_keys"].duplicate()
 	wall_normal = SaveHelpers.array_to_vec3(d.get("wall_normal", []), wall_normal)
 	_film_dwell = maxf(0.0, float(d.get("film_dwell", 0.0)))
 	# Belt and braces: an inverted normal with no glide time left cannot

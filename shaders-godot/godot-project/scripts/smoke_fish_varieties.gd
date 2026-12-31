@@ -107,6 +107,9 @@ func _initialize() -> void:
 	var def_g: Dictionary = creator.call("_default_genome_for", 0)
 	t.check(def_g.has("eye_sac_size") and def_g.has("dorsal_absent") and def_g.has("double_tail"),
 		"CreatureCreator default fish genome includes fancy anatomy fields")
+	var preview: SubViewport = creator.get("_preview_viewport")
+	t.check(is_instance_valid(preview) and preview.get_parent() == null, "hidden preview is detached")
 	creator.free()
+	t.check(not is_instance_valid(preview), "detached preview released with creator")
 	panel.free()
 	quit(t.finish())
